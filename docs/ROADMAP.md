@@ -11,21 +11,20 @@
 - [x] Initial metadata adapters for mathematics, physics, chemistry, biology, and engineering.
 - [x] Typed observation records with measurement units, timestamps, methods, evidence references, and optional standard uncertainty.
 - [x] Referential integrity checks linking observations and claims to evidence records.
+- [x] Initial first-order uncertainty budgets for independent components.
+- [x] Typed instrument calibration records and calibration-to-evidence reference checks.
 
 ## Next
 
-1. Add uncertainty budgets and propagation policies for derived quantities.
-2. Connect traceability checks to end-to-end analysis reports and persisted scientific-system records.
-3. Add source authentication, versioned registries, and calibration records.
-4. Add domain-specific validation integrations (proof assistants, scientific
-   computing libraries, curated chemistry/biology registries, and engineering
-   verification records).
-5. Add benchmark datasets with provenance, baselines, and adversarial cases.
-6. Add cross-domain mapping contracts that preserve units, semantics, causal
-   assumptions, and validation boundaries.
+1. Implement correlated uncertainty and covariance-aware propagation.
+2. Add derived-quantity unit algebra and nonlinear propagation safeguards.
+3. Connect calibration validity and uncertainty budgets to observation records.
+4. Add reproducible computational experiment records and deterministic replay tests.
+5. Add source authentication, versioned registries, and benchmark datasets.
+6. Add domain-specific validation integrations and cross-domain semantic mapping contracts.
 
 ## Release discipline
 
-A completed adapter or traceability check means its documented metadata and
-referential-integrity checks exist; it does not mean that IMIA can solve,
-authenticate, or validate the underlying scientific claim.
+A completed uncertainty calculation means the declared mathematical model and
+assumptions were applied; it does not establish that the model, input data,
+calibration, or scientific interpretation is correct.
