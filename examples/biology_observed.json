@@ -1,0 +1,12 @@
+{
+  "system_id": "biology-observed",
+  "title": "Synthetic observed network",
+  "domain": "biology",
+  "nodes": [
+    {"id": "gene_A", "label": "Gene A", "kind": "gene"},
+    {"id": "protein_B", "label": "Protein B", "kind": "protein"}
+  ],
+  "edges": [{"source": "gene_A", "target": "protein_B", "relation": "encodes"}],
+  "constraints": [{"id": "C1", "description": "Protein has source gene", "status": "unknown"}],
+  "assumptions": ["Synthetic demonstration only."]
+}
