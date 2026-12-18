@@ -10,6 +10,8 @@ Observe → Represent → Validate → Analyze → Generate hypotheses → Verif
 
 The initial vertical slice includes versioned scientific-system contracts, graph topology, observed-versus-target gap analysis, bounded hypothesis templates, evidence-gated claim states, JSON reports, and a CLI.
 
+The first five domain metadata adapters cover mathematics, physics, chemistry, biology, and engineering. They provide initial schema-level checks, not full scientific solvers or discipline-grade validators. See [Domain Adapters](docs/DOMAIN_ADAPTERS.md).
+
 ## Quick start
 
 Python 3.10+.
@@ -34,11 +36,11 @@ imia analyze examples/biology_observed.json examples/biology_target.json --out r
 
 ## Architecture
 
-See [Architecture](docs/ARCHITECTURE.md), [Scientific State Model](docs/SCIENTIFIC_STATE_MODEL.md), [Verification Policy](docs/VERIFICATION_POLICY.md), and [Roadmap](docs/ROADMAP.md).
+See [Architecture](docs/ARCHITECTURE.md), [Scientific State Model](docs/SCIENTIFIC_STATE_MODEL.md), [Verification Policy](docs/VERIFICATION_POLICY.md), [Evidence and Units](docs/EVIDENCE_AND_UNITS.md), [Domain Adapters](docs/DOMAIN_ADAPTERS.md), and [Roadmap](docs/ROADMAP.md).
 
 ## Scientific limitations
 
-The target system must be supplied explicitly. The v1 gap score is a transparent heuristic, not a universal scientific distance and is not calibrated across disciplines. Graph relationships do not establish causality. Generated hypotheses are proposals, not findings. A SHA-256 digest supports content-integrity checking but does not establish authenticity or truth. Domain adapters must preserve units, semantics, uncertainty, and domain-specific validation.
+The target system must be supplied explicitly. The v1 gap score is a transparent heuristic, not a universal scientific distance and is not calibrated across disciplines. Graph relationships do not establish causality. Generated hypotheses are proposals, not findings. A SHA-256 digest supports content-integrity checking but does not establish authenticity or truth. Domain adapters preserve discipline-specific metadata boundaries but do not establish scientific validity.
 
 The initial evidence record and SI unit registry are limited foundations; they do not authenticate sources or replace domain-grade metrology. See [Evidence and Units](docs/EVIDENCE_AND_UNITS.md). The included datasets are synthetic software demonstrations only. Do not use demo output for clinical, safety-critical, engineering, or policy decisions.
 
