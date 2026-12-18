@@ -9,12 +9,14 @@
 - [x] Typed evidence provenance record.
 - [x] Initial SI unit registry and dimensional compatibility checks.
 - [x] Initial metadata adapters for mathematics, physics, chemistry, biology, and engineering.
+- [x] Typed observation records with measurement units, timestamps, methods, evidence references, and optional standard uncertainty.
+- [x] Referential integrity checks linking observations and claims to evidence records.
 
 ## Next
 
-1. Add domain-specific typed observation and measurement records.
-2. Connect evidence records to observations and claims with referential validation.
-3. Add uncertainty representation and propagation policies.
+1. Add uncertainty budgets and propagation policies for derived quantities.
+2. Connect traceability checks to end-to-end analysis reports and persisted scientific-system records.
+3. Add source authentication, versioned registries, and calibration records.
 4. Add domain-specific validation integrations (proof assistants, scientific
    computing libraries, curated chemistry/biology registries, and engineering
    verification records).
@@ -24,5 +26,6 @@
 
 ## Release discipline
 
-A completed adapter means its documented metadata checks and tests exist; it
-does not mean that IMIA can solve or validate the underlying discipline.
+A completed adapter or traceability check means its documented metadata and
+referential-integrity checks exist; it does not mean that IMIA can solve,
+authenticate, or validate the underlying scientific claim.
