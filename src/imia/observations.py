@@ -1,9 +1,10 @@
 """Typed scientific observations with explicit measurement context."""
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
+import math
 from typing import Any
 
-from imia.units import Quantity
+from imia.units import Quantity, require_compatible
 
 
 @dataclass
@@ -29,25 +30,22 @@ class ObservationRecord:
             parsed = datetime.fromisoformat(self.observed_at.replace("Z", "+00:00"))
             if parsed.tzinfo is None or parsed.utcoffset() is None:
                 errors.append("observed_at must include a timezone")
-        except ValueError:
+        except (ValueError, AttributeError):
             errors.append("observed_at must be an ISO-8601 timestamp")
         try:
             self.value.validate()
         except (ValueError, AttributeError) as exc:
             errors.append(f"value invalid: {exc}")
         if self.standard_uncertainty is not None:
-            if self.standard_uncertainty < 0:
-                errors.append("standard_uncertainty must be non-negative")
+            if not math.isfinite(self.standard_uncertainty) or self.standard_uncertainty < 0:
+                errors.append("standard_uncertainty must be finite and non-negative")
             if self.uncertainty_unit is None:
                 errors.append("uncertainty_unit is required when uncertainty is provided")
             else:
                 try:
-                    Quantity(self.standard_uncertainty, self.uncertainty_unit).validate()
-                    if self.value.unit in __import__("imia.units", fromlist=["UNITS"]).UNITS:
-                        from imia.units import require_compatible
-                        require_compatible(self.value, Quantity(
-                            self.standard_uncertainty, self.uncertainty_unit
-                        ))
+                    uncertainty = Quantity(self.standard_uncertainty, self.uncertainty_unit)
+                    uncertainty.validate()
+                    require_compatible(self.value, uncertainty)
                 except ValueError as exc:
                     errors.append(f"uncertainty invalid: {exc}")
         elif self.uncertainty_unit is not None:
