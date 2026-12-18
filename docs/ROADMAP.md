@@ -1,24 +1,28 @@
 # Roadmap
 
-## v0.1 — Executable reference slice
-- [x] Typed system contract and structural validation
-- [x] Content fingerprint
-- [x] Graph comparison and gap metrics
-- [x] Bounded hypothesis templates
-- [x] Evidence-gated claim lifecycle
-- [x] CLI, examples, and tests
+## Completed
 
-## v0.2 — Evidence and measurement
-- [x] Typed evidence provenance record and content fingerprint
-- [x] Starter SI unit registry and dimensional compatibility checks
-- [ ] JSON Schema publication and migration tests
-- [ ] Signed provenance, run manifests, and audit trail
-- [ ] Property-based and adversarial tests
+- [x] Versioned shared scientific-system contract.
+- [x] Graph topology and observed-versus-target gap analysis.
+- [x] Bounded hypothesis templates with explicit proposed status.
+- [x] Evidence-gated claim lifecycle.
+- [x] Typed evidence provenance record.
+- [x] Initial SI unit registry and dimensional compatibility checks.
+- [x] Initial metadata adapters for mathematics, physics, chemistry, biology, and engineering.
 
-## v0.3 — Domain adapters
-Mathematics, physics, chemistry, biology, engineering, computing, earth systems, economics, social science, and medicine. Each adapter requires domain expert review and benchmark data.
+## Next
 
-## v1.0 — Evaluated integrated system
-Calibrated uncertainty, temporal/causal models, reproducible experiment orchestration, formal verification integrations, cross-domain transfer evaluation.
+1. Add domain-specific typed observation and measurement records.
+2. Connect evidence records to observations and claims with referential validation.
+3. Add uncertainty representation and propagation policies.
+4. Add domain-specific validation integrations (proof assistants, scientific
+   computing libraries, curated chemistry/biology registries, and engineering
+   verification records).
+5. Add benchmark datasets with provenance, baselines, and adversarial cases.
+6. Add cross-domain mapping contracts that preserve units, semantics, causal
+   assumptions, and validation boundaries.
 
-No release should claim autonomous scientific discovery solely from generated hypotheses. Require tests, benchmark results, provenance review, reproducibility, security review, and explicit limitations.
+## Release discipline
+
+A completed adapter means its documented metadata checks and tests exist; it
+does not mean that IMIA can solve or validate the underlying discipline.
