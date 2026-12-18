@@ -9,7 +9,11 @@
 - [x] CLI, examples, and tests
 
 ## v0.2 — Evidence and measurement
-Typed evidence/provenance, units, dimensional analysis, JSON Schema, run manifests, audit trail, property-based tests.
+- [x] Typed evidence provenance record and content fingerprint
+- [x] Starter SI unit registry and dimensional compatibility checks
+- [ ] JSON Schema publication and migration tests
+- [ ] Signed provenance, run manifests, and audit trail
+- [ ] Property-based and adversarial tests
 
 ## v0.3 — Domain adapters
 Mathematics, physics, chemistry, biology, engineering, computing, earth systems, economics, social science, and medicine. Each adapter requires domain expert review and benchmark data.
