@@ -1,0 +1,52 @@
+# IMIA Ω — Integrated Multidisciplinary Intelligence Architecture
+
+IMIA Ω is an evidence-aware software architecture for representing scientific systems, identifying structural gaps, generating testable hypotheses, and tracking verification across disciplines.
+
+**Release scope:** executable reference implementation (v0.1.0). This is not a general scientific-intelligence system and does not automatically establish scientific truth.
+
+## Pipeline
+
+Observe → Represent → Validate → Analyze → Generate hypotheses → Verify → Preserve
+
+The initial vertical slice includes versioned scientific-system contracts, graph topology, observed-versus-target gap analysis, bounded hypothesis templates, evidence-gated claim states, JSON reports, and a CLI.
+
+## Quick start
+
+Python 3.10+.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+imia demo
+pytest
+```
+
+Windows: `.venv\\Scripts\\activate`.
+
+## CLI
+
+```bash
+imia demo
+imia validate examples/biology_observed.json
+imia analyze examples/biology_observed.json examples/biology_target.json --out report.json
+```
+
+## Architecture
+
+See [Architecture](docs/ARCHITECTURE.md), [Scientific State Model](docs/SCIENTIFIC_STATE_MODEL.md), [Verification Policy](docs/VERIFICATION_POLICY.md), and [Roadmap](docs/ROADMAP.md).
+
+## Scientific limitations
+
+The target system must be supplied explicitly. The v1 gap score is a transparent heuristic, not a universal scientific distance and is not calibrated across disciplines. Graph relationships do not establish causality. Generated hypotheses are proposals, not findings. A SHA-256 digest supports content-integrity checking but does not establish authenticity or truth. Domain adapters must preserve units, semantics, uncertainty, and domain-specific validation.
+
+The included datasets are synthetic software demonstrations only. Do not use demo output for clinical, safety-critical, engineering, or policy decisions.
+
+## Development
+
+```bash
+ruff check .
+pytest
+```
+
+Contributions require tests, provenance for external data, documented assumptions, and limitations. See [CONTRIBUTING.md](CONTRIBUTING.md).
