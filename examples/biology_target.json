@@ -1,0 +1,16 @@
+{
+  "system_id": "biology-target",
+  "title": "Synthetic target network",
+  "domain": "biology",
+  "nodes": [
+    {"id": "gene_A", "label": "Gene A", "kind": "gene"},
+    {"id": "protein_B", "label": "Protein B", "kind": "protein"},
+    {"id": "metabolite_C", "label": "Metabolite C", "kind": "metabolite"}
+  ],
+  "edges": [
+    {"source": "gene_A", "target": "protein_B", "relation": "encodes"},
+    {"source": "protein_B", "target": "metabolite_C", "relation": "catalyzes"}
+  ],
+  "constraints": [{"id": "C1", "description": "Protein has source gene", "status": "satisfied"}],
+  "assumptions": ["Synthetic target for testing only."]
+}
