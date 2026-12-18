@@ -10,7 +10,7 @@ Observe → Represent → Validate → Analyze → Generate hypotheses → Verif
 
 The initial vertical slice includes versioned scientific-system contracts, graph topology, observed-versus-target gap analysis, bounded hypothesis templates, evidence-gated claim states, JSON reports, and a CLI.
 
-The first five domain metadata adapters cover mathematics, physics, chemistry, biology, and engineering. They provide initial schema-level checks, not full scientific solvers or discipline-grade validators. See [Domain Adapters](docs/DOMAIN_ADAPTERS.md).
+The first five domain metadata adapters cover mathematics, physics, chemistry, biology, and engineering. They provide initial schema-level checks, not full scientific solvers or discipline-grade validators. See [Domain Adapters](docs/DOMAIN_ADAPTERS.md). Typed observations now capture measured quantities, timestamps, methods, evidence references, and optional standard uncertainty. Traceability checks connect observations and claims to registered evidence IDs; they check referential integrity, not scientific support. See [Observations and Traceability](docs/OBSERVATIONS_AND_TRACEABILITY.md).
 
 ## Quick start
 
@@ -36,7 +36,7 @@ imia analyze examples/biology_observed.json examples/biology_target.json --out r
 
 ## Architecture
 
-See [Architecture](docs/ARCHITECTURE.md), [Scientific State Model](docs/SCIENTIFIC_STATE_MODEL.md), [Verification Policy](docs/VERIFICATION_POLICY.md), [Evidence and Units](docs/EVIDENCE_AND_UNITS.md), [Domain Adapters](docs/DOMAIN_ADAPTERS.md), and [Roadmap](docs/ROADMAP.md).
+See [Architecture](docs/ARCHITECTURE.md), [Scientific State Model](docs/SCIENTIFIC_STATE_MODEL.md), [Verification Policy](docs/VERIFICATION_POLICY.md), [Evidence and Units](docs/EVIDENCE_AND_UNITS.md), [Observations and Traceability](docs/OBSERVATIONS_AND_TRACEABILITY.md), [Domain Adapters](docs/DOMAIN_ADAPTERS.md), and [Roadmap](docs/ROADMAP.md).
 
 ## Scientific limitations
 
