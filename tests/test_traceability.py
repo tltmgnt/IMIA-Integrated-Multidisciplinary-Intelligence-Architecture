@@ -85,3 +85,20 @@ def test_observation_requires_timezone():
     result = validate_traceability([evidence()], [record])
     assert not result.valid
     assert any("must include a timezone" in error for error in result.errors)
+
+def test_calibration_evidence_reference_is_checked():
+    from imia.calibration import CalibrationRecord
+
+    calibration = CalibrationRecord(
+        calibration_id="CAL-2",
+        instrument_id="METER-2",
+        calibrated_at="2026-01-01T00:00:00Z",
+        valid_until="2027-01-01T00:00:00Z",
+        reference_standard_id="STD-2",
+        method="comparison",
+        standard_uncertainty=Quantity(0.01, "m"),
+        evidence_refs=["E-missing"],
+    )
+    result = validate_traceability([evidence()], calibration_records=[calibration])
+    assert not result.valid
+    assert any("CAL-2" in error and "E-missing" in error for error in result.errors)
