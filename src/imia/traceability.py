@@ -1,5 +1,6 @@
 """Referential integrity checks across observations, calibrations, evidence, and claims."""
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Iterable
 
 from imia.calibration import CalibrationRecord
@@ -38,6 +39,7 @@ def validate_traceability(
     evidence_by_id: dict[str, EvidenceRecord] = {}
     observation_ids: set[str] = set()
     calibration_ids: set[str] = set()
+    calibrations_by_id: dict[str, CalibrationRecord] = {}
     links_checked = 0
 
     for record in evidence:
@@ -67,6 +69,40 @@ def validate_traceability(
                 f"{observation.subject_id}"
             )
         check_evidence_refs(f"observation {observation.observation_id}", observation.evidence_refs)
+        if observation.calibration_id is not None:
+            calibration = calibrations_by_id.get(observation.calibration_id)
+            if calibration is None:
+                errors.append(
+                    f"observation {observation.observation_id}: missing calibration "
+                    f"{observation.calibration_id}"
+                )
+            else:
+                try:
+                    observed_at = datetime.fromisoformat(
+                        observation.observed_at.replace("Z", "+00:00")
+                    )
+                    calibrated_at = datetime.fromisoformat(
+                        calibration.calibrated_at.replace("Z", "+00:00")
+                    )
+                    valid_until = datetime.fromisoformat(
+                        calibration.valid_until.replace("Z", "+00:00")
+                    )
+                    if not calibrated_at <= observed_at <= valid_until:
+                        errors.append(
+                            f"observation {observation.observation_id}: calibration "
+                            f"{calibration.calibration_id} was not valid at observation time"
+                        )
+                    if observation.uncertainty_budget is not None:
+                        calibration_uncertainty = calibration.standard_uncertainty
+                        budget_unit = observation.uncertainty_budget.output_unit
+                        if calibration_uncertainty.unit != budget_unit:
+                            errors.append(
+                                f"observation {observation.observation_id}: calibration "
+                                "uncertainty unit must match uncertainty budget output unit"
+                            )
+                except (ValueError, AttributeError):
+                    # The individual records already carry timestamp/unit validation errors.
+                    pass
 
     for calibration in calibration_list:
         errors.extend(
@@ -76,6 +112,7 @@ def validate_traceability(
         if calibration.calibration_id in calibration_ids:
             errors.append(f"duplicate calibration_id: {calibration.calibration_id}")
         calibration_ids.add(calibration.calibration_id)
+        calibrations_by_id[calibration.calibration_id] = calibration
         check_evidence_refs(
             f"calibration {calibration.calibration_id}", calibration.evidence_refs
         )
