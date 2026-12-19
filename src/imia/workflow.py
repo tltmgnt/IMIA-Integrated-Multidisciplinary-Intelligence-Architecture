@@ -1,11 +1,15 @@
 """Deterministic end-to-end workflow for bounded integer optimization."""
 from __future__ import annotations
+
+import json
+import os
+import tempfile
 from datetime import datetime, timezone
 from hashlib import sha256
 from itertools import product
-import json, os, tempfile
 from pathlib import Path
 from typing import Any
+
 
 class WorkflowError(ValueError):
     """Invalid problem or execution-budget violation."""
