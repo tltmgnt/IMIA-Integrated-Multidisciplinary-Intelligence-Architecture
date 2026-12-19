@@ -35,3 +35,20 @@ chronological validity interval, and a finite non-negative uncertainty.
 - A calibration record is a structured assertion, not proof that a calibration
   occurred or that the reference standard is traceable. Its evidence links
   must be checked and reviewed independently.
+
+
+## Covariance-aware propagation
+
+`propagate_covariance` accepts standard uncertainties, sensitivity
+coefficients, and a covariance matrix and computes the first-order result
+`u_c(y) = sqrt(J C J^T)`. It validates matrix dimensions, finite values,
+symmetry, diagonal consistency, and positive semidefiniteness.
+
+The caller must identify the model linearity as `locally_linear`,
+`unknown`, or `strongly_nonlinear`. Strongly nonlinear models are
+rejected unless the caller explicitly opts into a first-order approximation.
+Unknown or overridden nonlinear cases carry a warning in the result.
+
+This remains a first-order local approximation. It does not estimate
+nonlinearity, infer covariance from raw observations, or replace Monte Carlo
+or distribution-based propagation when those methods are required.

@@ -8,6 +8,7 @@ from imia.uncertainty import (
     UncertaintyBudget,
     UncertaintyComponent,
     propagate_sum_difference,
+    propagate_covariance,
 )
 
 
@@ -78,3 +79,42 @@ def test_calibration_requires_timezone():
 def test_calibration_rejects_negative_uncertainty():
     record = calibration(standard_uncertainty=Quantity(-0.01, "m"))
     assert any("non-negative" in error for error in record.validate())
+
+
+def test_covariance_propagation_includes_correlation():
+    result = propagate_covariance(
+        [0.2, 0.1], [1.0, 1.0],
+        [[0.04, 0.01], [0.01, 0.01]],
+        linearity="locally_linear",
+    )
+    assert result["combined_standard_uncertainty"] == pytest.approx(math.sqrt(0.07))
+    assert result["warning"] is None
+
+
+def test_covariance_propagation_negative_correlation():
+    result = propagate_covariance(
+        [0.2, 0.1], [1.0, -1.0],
+        [[0.04, 0.01], [0.01, 0.01]],
+        linearity="locally_linear",
+    )
+    assert result["combined_standard_uncertainty"] == pytest.approx(math.sqrt(0.03))
+
+
+@pytest.mark.parametrize("matrix", [
+    [[0.04, 0.02], [0.01, 0.01]],  # asymmetric
+    [[0.04, 0.03], [0.03, 0.01]],  # not positive semidefinite
+    [[0.03, 0.0], [0.0, 0.01]],    # diagonal mismatch
+])
+def test_covariance_propagation_rejects_invalid_matrix(matrix):
+    with pytest.raises(ValueError):
+        propagate_covariance([0.2, 0.1], [1.0, 1.0], matrix)
+
+
+def test_strongly_nonlinear_model_requires_explicit_first_order_override():
+    args = ([0.2], [1.0], [[0.04]])
+    with pytest.raises(ValueError, match="strongly nonlinear"):
+        propagate_covariance(*args, linearity="strongly_nonlinear")
+    result = propagate_covariance(
+        *args, linearity="strongly_nonlinear", allow_first_order_approximation=True
+    )
+    assert result["warning"] is not None
