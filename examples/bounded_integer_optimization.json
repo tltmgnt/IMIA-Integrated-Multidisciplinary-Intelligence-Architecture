@@ -1,0 +1,13 @@
+{
+  "problem_id": "production-plan-1",
+  "title": "Small production planning example",
+  "variables": {
+    "widgets": {"min": 0, "max": 5},
+    "gadgets": {"min": 0, "max": 4}
+  },
+  "objective": {"sense": "max", "coefficients": {"widgets": 5, "gadgets": 4}},
+  "constraints": [
+    {"name": "labor", "coefficients": {"widgets": 2, "gadgets": 1}, "sense": "<=", "rhs": 8},
+    {"name": "material", "coefficients": {"widgets": 1, "gadgets": 2}, "sense": "<=", "rhs": 7}
+  ]
+}

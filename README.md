@@ -8,47 +8,51 @@ IMIA Ω is an evidence-aware software architecture for representing scientific s
 
 Observe → Represent → Validate → Analyze → Generate hypotheses → Verify → Preserve
 
-The initial vertical slice includes versioned scientific-system contracts, graph topology, observed-versus-target gap analysis, bounded hypothesis templates, evidence-gated claim states, JSON reports, and a CLI.
+The foundation includes versioned scientific-system contracts, graph topology, observed-versus-target gap analysis, bounded hypothesis templates, evidence-gated claim states, JSON reports, and a CLI.
 
-The first five domain metadata adapters cover mathematics, physics, chemistry, biology, and engineering. They provide initial schema-level checks, not full scientific solvers or discipline-grade validators. See [Domain Adapters](docs/DOMAIN_ADAPTERS.md). Typed observations now capture measured quantities, timestamps, methods, evidence references, and optional standard uncertainty. Traceability checks connect observations, calibration records, and claims to registered evidence IDs. An initial independent-component uncertainty budget uses first-order root-sum-of-squares propagation. These features check structure and declared assumptions, not scientific support. See [Observations and Traceability](docs/OBSERVATIONS_AND_TRACEABILITY.md) and [Uncertainty and Calibration](docs/UNCERTAINTY_AND_CALIBRATION.md).
+Five domain metadata adapters cover mathematics, physics, chemistry, biology, and engineering. Typed observations capture measured quantities, timestamps, methods, evidence references, and optional standard uncertainty. Traceability checks connect observations, calibration records, and claims to registered evidence IDs. The uncertainty budget implements first-order root-sum-of-squares for declared independent components. These features check structure and declared assumptions, not scientific support.
 
-## Quick start
+## IMIA 1.0 bounded end-to-end workflow
 
-Python 3.10+.
+**Register problem → represent structure (TOPOS/UMDG) → select method (MMRE) → generate candidate (ADE) → independently recheck (FVIE) → preserve run artifact (RSMI).**
 
-```bash
+~~~bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 imia demo
-pytest
-```
-
-Windows: `.venv\\Scripts\\activate`.
-
-## CLI
-
-```bash
-imia demo
 imia validate examples/biology_observed.json
 imia analyze examples/biology_observed.json examples/biology_target.json --out report.json
-```
+imia solve examples/bounded_integer_optimization.json --out run-artifact.json
+pytest
+~~~
 
-## Architecture
+The integrated workflow currently supports finite bounded integer variables and linear integer objectives/constraints, using exhaustive enumeration with a configurable state budget. See docs/END_TO_END_WORKFLOW.md for its contract, rationale, and limitations.
 
-See [Architecture](docs/ARCHITECTURE.md), [Scientific State Model](docs/SCIENTIFIC_STATE_MODEL.md), [Verification Policy](docs/VERIFICATION_POLICY.md), [Evidence and Units](docs/EVIDENCE_AND_UNITS.md), [Observations and Traceability](docs/OBSERVATIONS_AND_TRACEABILITY.md), [Uncertainty and Calibration](docs/UNCERTAINTY_AND_CALIBRATION.md), [Domain Adapters](docs/DOMAIN_ADAPTERS.md), and [Roadmap](docs/ROADMAP.md).
+## Architecture and implementation docs
+
+- docs/ARCHITECTURE.md
+- docs/SCIENTIFIC_STATE_MODEL.md
+- docs/VERIFICATION_POLICY.md
+- docs/EVIDENCE_AND_UNITS.md
+- docs/OBSERVATIONS_AND_TRACEABILITY.md
+- docs/UNCERTAINTY_AND_CALIBRATION.md
+- docs/DOMAIN_ADAPTERS.md
+- docs/END_TO_END_WORKFLOW.md
+- docs/ROADMAP.md
 
 ## Scientific limitations
 
 The target system must be supplied explicitly. The v1 gap score is a transparent heuristic, not a universal scientific distance and is not calibrated across disciplines. Graph relationships do not establish causality. Generated hypotheses are proposals, not findings. A SHA-256 digest supports content-integrity checking but does not establish authenticity or truth. Domain adapters preserve discipline-specific metadata boundaries but do not establish scientific validity.
 
-The initial evidence record and SI unit registry are limited foundations; they do not authenticate sources or replace domain-grade metrology. See [Evidence and Units](docs/EVIDENCE_AND_UNITS.md). The included datasets are synthetic software demonstrations only. Do not use demo output for clinical, safety-critical, engineering, or policy decisions.
+The bounded optimizer is exact only for the declared finite integer search space and encoded linear model. It is not a general-purpose solver. Included datasets are synthetic software demonstrations only. Do not use demo output for clinical, safety-critical, engineering, financial, or policy decisions.
 
 ## Development
 
-```bash
+~~~bash
 ruff check .
 pytest
-```
+python -m unittest discover -s tests -p "test_workflow.py" -v
+~~~
 
-Contributions require tests, provenance for external data, documented assumptions, and limitations. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions require tests, provenance for external data, documented assumptions, and limitations. See CONTRIBUTING.md.
