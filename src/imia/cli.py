@@ -2,12 +2,16 @@
 import argparse
 import json
 from pathlib import Path
+
 from .contracts import ScientificSystem
 from .engine import run_analysis
 from .examples import biology_pair
+from .workflow import run_problem, save_artifact
+
 
 def load_system(path):
     return ScientificSystem.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
+
 
 def main():
     parser = argparse.ArgumentParser(prog="imia")
@@ -19,7 +23,26 @@ def main():
     analyze.add_argument("observed")
     analyze.add_argument("target")
     analyze.add_argument("--out", default="-")
+    solve = sub.add_parser("solve", help="run bounded integer optimization workflow")
+    solve.add_argument("problem")
+    solve.add_argument("--out", default="run-artifact.json")
+    solve.add_argument("--max-states", type=int, default=100000)
     args = parser.parse_args()
+
+    if args.command == "solve":
+        problem = json.loads(Path(args.problem).read_text(encoding="utf-8"))
+        result = run_problem(problem, max_states=args.max_states)
+        save_artifact(result, args.out)
+        print(json.dumps({
+            "run_id": result["run_id"],
+            "candidate": result["candidate"],
+            "verification": result["verification"],
+            "disposition": result["disposition"],
+            "artifact": args.out,
+            "artifact_digest": result["artifact_digest"],
+        }, indent=2, sort_keys=True))
+        return
+
     if args.command == "validate":
         errors = load_system(args.file).validate()
         print(json.dumps({"valid": not errors, "errors": errors}, indent=2))
@@ -30,10 +53,11 @@ def main():
         observed, target = load_system(args.observed), load_system(args.target)
     report = json.dumps(run_analysis(observed, target), indent=2, sort_keys=True)
     if args.command == "analyze" and args.out != "-":
-        Path(args.out).write_text(report + "\n", encoding="utf-8")
+        Path(args.out).write_text(report + "\\n", encoding="utf-8")
         print(f"Report written to {args.out}")
     else:
         print(report)
+
 
 if __name__ == "__main__":
     main()
