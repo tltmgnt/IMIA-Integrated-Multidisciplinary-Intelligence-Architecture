@@ -18,6 +18,8 @@ def _digest(value: Any) -> str:
 
 def validate_problem(problem: dict[str, Any], max_states: int = 100_000) -> list[str]:
     errors = []
+    if type(max_states) is not int or max_states < 1:
+        errors.append("max_states must be a positive integer")
     if not isinstance(problem, dict):
         return ["problem must be a JSON object"]
     for field in ("problem_id", "title"):
@@ -59,9 +61,10 @@ def validate_problem(problem: dict[str, Any], max_states: int = 100_000) -> list
         name = c.get("name", str(i))
         if not isinstance(name, str) or not name:
             errors.append(f"constraint {i}: name must be non-empty")
-        elif name in seen:
-            errors.append(f"duplicate constraint name: {name}")
-        seen.add(name)
+        else:
+            if name in seen:
+                errors.append(f"duplicate constraint name: {name}")
+            seen.add(name)
         if c.get("sense") not in {"<=", ">=", "=="}:
             errors.append(f"constraint {name}: invalid sense")
         if type(c.get("rhs")) is not int:
@@ -117,6 +120,18 @@ def run_problem(problem: dict[str, Any], *, max_states: int = 100_000) -> dict[s
                  "assignment": best, "objective_value": best_value,
                  "feasible_assignments_examined": feasible_count}
     verify_errors = []
+    # Re-enumerate in a separate verification pass; do not trust the generation summary.
+    verified_best, verified_value = None, None
+    for values in product(*(range(variables[n]["min"], variables[n]["max"] + 1) for n in names)):
+        assignment = dict(zip(names, values))
+        if not all(_satisfies(_linear_value(c["coefficients"], assignment), c["sense"], c["rhs"])
+                   for c in problem.get("constraints", [])):
+            continue
+        value = _linear_value(objective["coefficients"], assignment)
+        if verified_value is None or (value < verified_value if objective["sense"] == "min" else value > verified_value):
+            verified_best, verified_value = assignment, value
+    if verified_best != best or verified_value != best_value:
+        verify_errors.append("independent exhaustive optimum check disagrees with candidate")
     if best is not None:
         for c in problem.get("constraints", []):
             if not _satisfies(_linear_value(c["coefficients"], best), c["sense"], c["rhs"]):
@@ -127,8 +142,9 @@ def run_problem(problem: dict[str, Any], *, max_states: int = 100_000) -> dict[s
             if not variables[n]["min"] <= value <= variables[n]["max"]:
                 verify_errors.append(f"candidate outside bounds: {n}")
     verification = {"status": "PASS" if best is not None and not verify_errors else
-                    "INFEASIBLE" if best is None else "FAIL",
-                    "checks": ["integer_bounds", "declared_constraints", "objective_recalculation"],
+                    "INFEASIBLE" if best is None and verified_best is None and not verify_errors else "FAIL",
+                    "checks": ["integer_bounds", "declared_constraints", "objective_recalculation",
+                               "global_optimality_within_declared_search_space"],
                     "errors": verify_errors, "independent_of_candidate_generation": True,
                     "scientific_truth_established": False}
     if verify_errors:
