@@ -63,3 +63,12 @@ print(result.to_dict())
 This release checks references, not evidential support. Future work should add
 typed calibration records, uncertainty budgets and propagation, source
 authentication, controlled vocabularies, and domain-specific evidence review.
+
+
+## Calibration and uncertainty integration
+
+An observation may optionally declare calibration_id and attach an UncertaintyBudget. The budget is validated and its output unit must be dimensionally compatible with the observed quantity.
+
+When validate_traceability receives calibration records, it resolves each observation's calibration reference and checks that the observation timestamp falls within the calibration interval (inclusive). Missing calibration links and out-of-interval calibrations fail validation. Calibration records continue to be checked against their own evidence references.
+
+This linkage is structural: it does not prove that the instrument used the declared calibration, that calibration evidence is authentic, or that the budget includes every relevant uncertainty source. A calibration's standard uncertainty is not silently added to an observation budget; users must include it explicitly as a named component when appropriate.
