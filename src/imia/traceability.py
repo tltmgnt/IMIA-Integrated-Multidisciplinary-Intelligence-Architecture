@@ -6,6 +6,7 @@ from typing import Iterable
 from imia.calibration import CalibrationRecord
 from imia.evidence import EvidenceRecord
 from imia.observations import ObservationRecord
+from imia.units import require_compatible
 from imia.verification import ClaimRecord
 
 
@@ -94,12 +95,10 @@ def validate_traceability(
                         )
                     if observation.uncertainty_budget is not None:
                         calibration_uncertainty = calibration.standard_uncertainty
-                        budget_unit = observation.uncertainty_budget.output_unit
-                        if calibration_uncertainty.unit != budget_unit:
-                            errors.append(
-                                f"observation {observation.observation_id}: calibration "
-                                "uncertainty unit must match uncertainty budget output unit"
-                            )
+                        require_compatible(
+                            calibration_uncertainty,
+                            observation.value,
+                        )
                 except (ValueError, AttributeError):
                     # The individual records already carry timestamp/unit validation errors.
                     pass
