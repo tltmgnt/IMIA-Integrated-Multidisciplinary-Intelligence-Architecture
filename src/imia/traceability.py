@@ -40,7 +40,9 @@ def validate_traceability(
     evidence_by_id: dict[str, EvidenceRecord] = {}
     observation_ids: set[str] = set()
     calibration_ids: set[str] = set()
-    calibrations_by_id: dict[str, CalibrationRecord] = {}
+    calibrations_by_id: dict[str, CalibrationRecord] = {
+        record.calibration_id: record for record in calibration_list
+    }
     links_checked = 0
 
     for record in evidence:
@@ -111,7 +113,6 @@ def validate_traceability(
         if calibration.calibration_id in calibration_ids:
             errors.append(f"duplicate calibration_id: {calibration.calibration_id}")
         calibration_ids.add(calibration.calibration_id)
-        calibrations_by_id[calibration.calibration_id] = calibration
         check_evidence_refs(
             f"calibration {calibration.calibration_id}", calibration.evidence_refs
         )
