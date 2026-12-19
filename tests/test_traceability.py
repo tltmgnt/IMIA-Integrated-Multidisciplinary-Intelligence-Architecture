@@ -102,3 +102,79 @@ def test_calibration_evidence_reference_is_checked():
     result = validate_traceability([evidence()], calibration_records=[calibration])
     assert not result.valid
     assert any("CAL-2" in error and "E-missing" in error for error in result.errors)
+
+
+def test_observation_links_to_calibration_valid_at_observation_time():
+    from imia.calibration import CalibrationRecord
+
+    calibration = CalibrationRecord(
+        calibration_id="CAL-1",
+        instrument_id="METER-1",
+        calibrated_at="2026-01-01T00:00:00Z",
+        valid_until="2027-01-01T00:00:00Z",
+        reference_standard_id="STD-1",
+        method="comparison",
+        standard_uncertainty=Quantity(0.01, "m"),
+        evidence_refs=["E-1"],
+    )
+    record = observation(
+        observed_at="2026-06-01T00:00:00Z",
+        calibration_id="CAL-1",
+    )
+    result = validate_traceability(
+        [evidence()], [record], calibration_records=[calibration]
+    )
+    assert result.valid
+
+
+def test_observation_rejects_missing_calibration_link():
+    record = observation(calibration_id="CAL-MISSING")
+    result = validate_traceability([evidence()], [record])
+    assert not result.valid
+    assert any("missing calibration CAL-MISSING" in error for error in result.errors)
+
+
+def test_observation_rejects_calibration_outside_validity_interval():
+    from imia.calibration import CalibrationRecord
+
+    calibration = CalibrationRecord(
+        calibration_id="CAL-OLD",
+        instrument_id="METER-1",
+        calibrated_at="2025-01-01T00:00:00Z",
+        valid_until="2025-12-31T00:00:00Z",
+        reference_standard_id="STD-1",
+        method="comparison",
+        standard_uncertainty=Quantity(0.01, "m"),
+        evidence_refs=["E-1"],
+    )
+    record = observation(
+        observed_at="2026-06-01T00:00:00Z",
+        calibration_id="CAL-OLD",
+    )
+    result = validate_traceability(
+        [evidence()], [record], calibration_records=[calibration]
+    )
+    assert not result.valid
+    assert any("not valid at observation time" in error for error in result.errors)
+
+
+def test_observation_validates_attached_uncertainty_budget_unit():
+    from imia.uncertainty import UncertaintyBudget, UncertaintyComponent
+
+    record = observation(
+        uncertainty_budget=UncertaintyBudget(
+            "length", "m", [UncertaintyComponent("instrument", 0.01)]
+        )
+    )
+    assert record.validate() == []
+
+
+def test_observation_rejects_incompatible_uncertainty_budget_unit():
+    from imia.uncertainty import UncertaintyBudget, UncertaintyComponent
+
+    record = observation(
+        uncertainty_budget=UncertaintyBudget(
+            "duration", "s", [UncertaintyComponent("clock", 0.01)]
+        )
+    )
+    assert any("incompatible dimensions" in error for error in record.validate())

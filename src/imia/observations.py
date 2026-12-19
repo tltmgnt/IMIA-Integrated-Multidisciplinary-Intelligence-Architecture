@@ -5,6 +5,7 @@ import math
 from typing import Any
 
 from imia.units import Quantity, require_compatible
+from imia.uncertainty import UncertaintyBudget
 
 
 @dataclass
@@ -18,6 +19,8 @@ class ObservationRecord:
     evidence_refs: list[str] = field(default_factory=list)
     standard_uncertainty: float | None = None
     uncertainty_unit: str | None = None
+    calibration_id: str | None = None
+    uncertainty_budget: UncertaintyBudget | None = None
     conditions: dict[str, Any] = field(default_factory=dict)
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -50,6 +53,20 @@ class ObservationRecord:
                     errors.append(f"uncertainty invalid: {exc}")
         elif self.uncertainty_unit is not None:
             errors.append("uncertainty_unit supplied without standard_uncertainty")
+        if self.uncertainty_budget is not None:
+            try:
+                budget_errors = self.uncertainty_budget.validate()
+                errors.extend(f"uncertainty_budget: {error}" for error in budget_errors)
+                if not budget_errors:
+                    budget_quantity = Quantity(
+                        self.uncertainty_budget.standard_uncertainty(),
+                        self.uncertainty_budget.output_unit,
+                    )
+                    require_compatible(self.value, budget_quantity)
+            except (ValueError, AttributeError) as exc:
+                errors.append(f"uncertainty_budget invalid: {exc}")
+        if self.calibration_id is not None and not self.calibration_id.strip():
+            errors.append("calibration_id must not be empty when supplied")
         return errors
 
     def to_dict(self) -> dict[str, Any]:
