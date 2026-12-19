@@ -24,4 +24,7 @@ jobs:
       - name: Test
         run: pytest
       - name: CLI smoke test
-        run: imia demo
+        run: |
+          imia demo
+          imia solve examples/bounded_integer_optimization.json --out /tmp/imia-run.json
+          test -s /tmp/imia-run.json
