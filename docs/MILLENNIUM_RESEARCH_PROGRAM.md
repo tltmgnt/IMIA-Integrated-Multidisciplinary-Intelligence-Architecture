@@ -116,9 +116,10 @@ bounds or finite SAT experiments are not a general separation proof.
   the invariant that generated plans do not claim a solution.
 - Existing IMIA evidence, review, ledger, and dependency-impact facilities remain
   the intended shared assurance layer.
-- Lean/Mathlib project integration, problem-specific formal libraries, literature
-  ingestion, external theorem-prover execution, and independent expert review are
-  subsequent milestones; they are not represented as completed here.
+- A pinned Lean/Mathlib starter project and formal-check evidence adapter are now
+  implemented. Problem-specific formal libraries, automatic proof execution from
+  Python, literature ingestion, and independent expert review remain subsequent
+  milestones; no Millennium problem has been formalized by this pilot.
 
 ## Next milestones
 
