@@ -41,5 +41,6 @@ jobs:
         with:
           lean-version: leanprover/lean4:v4.37.1
           use-mathlib-cache: true
+          lake-package-directory: formal/lean
       - name: Compile formal proof project
         run: lake build
