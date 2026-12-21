@@ -89,3 +89,13 @@ python -m unittest discover -s tests -p "test_experiment_replay.py" -v
 ~~~
 
 Contributions require tests, provenance for external data, documented assumptions, and limitations. See CONTRIBUTING.md.
+
+
+## Lean formal verification pilot
+
+A pinned Lean 4 / Mathlib project and formal-check evidence adapter are available.
+The pilot compiles two elementary identities and records theorem metadata,
+imports, declared axioms, toolchain versions, compiler result, and artifact hash.
+A successful build is not automatic acceptance of a mathematical claim; statement
+fidelity and axiom review remain required. See
+[docs/LEAN_FORMAL_VERIFICATION_ADAPTER.md](docs/LEAN_FORMAL_VERIFICATION_ADAPTER.md).
