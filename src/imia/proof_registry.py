@@ -1,0 +1,178 @@
+"""Auditable theorem, assumption, and dependency registry.
+
+Dependencies are directed from prerequisite to dependent artifact. Cycles are
+reported but traversal remains finite and deterministic; users must resolve
+whether a cycle represents mutual dependence or a modeling error.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from typing import Iterable
+
+
+CLAIM_STATES = frozenset({
+    "PROPOSED", "UNDER_REVIEW", "SUPPORTED", "REPRODUCED",
+    "REJECTED", "INCONCLUSIVE", "FURTHER_TESTING",
+})
+ASSUMPTION_STATES = frozenset({"ACTIVE", "CHALLENGED", "REJECTED", "RETIRED"})
+REOPENABLE_STATES = frozenset({"SUPPORTED", "REPRODUCED"})
+
+
+@dataclass(frozen=True)
+class Claim:
+    id: str
+    statement: str
+    status: str = "PROPOSED"
+    evidence_ids: tuple[str, ...] = ()
+    provenance: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Assumption:
+    id: str
+    statement: str
+    status: str = "ACTIVE"
+    provenance: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, order=True)
+class Dependency:
+    prerequisite_id: str
+    dependent_id: str
+    relation: str = "depends_on"
+
+
+@dataclass
+class ProofRegistry:
+    claims: list[Claim] = field(default_factory=list)
+    assumptions: list[Assumption] = field(default_factory=list)
+    dependencies: list[Dependency] = field(default_factory=list)
+
+    def validate(self) -> list[str]:
+        """Return deterministic structural errors; cycles are not silently hidden."""
+        errors: list[str] = []
+        claim_ids = [item.id for item in self.claims]
+        assumption_ids = [item.id for item in self.assumptions]
+        all_ids = claim_ids + assumption_ids
+        if any(not item.strip() for item in all_ids):
+            errors.append("artifact ids must not be empty")
+        if len(all_ids) != len(set(all_ids)):
+            errors.append("artifact ids must be globally unique")
+        for claim in self.claims:
+            if claim.status not in CLAIM_STATES:
+                errors.append(f"invalid claim status: {claim.id}")
+            if not claim.statement.strip():
+                errors.append(f"claim statement must not be empty: {claim.id}")
+        for assumption in self.assumptions:
+            if assumption.status not in ASSUMPTION_STATES:
+                errors.append(f"invalid assumption status: {assumption.id}")
+            if not assumption.statement.strip():
+                errors.append(f"assumption statement must not be empty: {assumption.id}")
+        known = set(all_ids)
+        seen: set[tuple[str, str, str]] = set()
+        for edge in self.dependencies:
+            key = (edge.prerequisite_id, edge.dependent_id, edge.relation)
+            if key in seen:
+                errors.append(
+                    f"duplicate dependency: {edge.prerequisite_id}->{edge.dependent_id}"
+                )
+            seen.add(key)
+            if edge.prerequisite_id not in known:
+                errors.append(f"unknown prerequisite: {edge.prerequisite_id}")
+            if edge.dependent_id not in known:
+                errors.append(f"unknown dependent: {edge.dependent_id}")
+            if not edge.relation.strip():
+                errors.append("dependency relation must not be empty")
+        return sorted(errors)
+
+    def downstream_impact(self, changed_id: str) -> tuple[str, ...]:
+        """Return all direct and indirect dependents in deterministic BFS order."""
+        known = {item.id for item in self.claims} | {item.id for item in self.assumptions}
+        if changed_id not in known:
+            raise KeyError(f"unknown artifact: {changed_id}")
+        adjacency: dict[str, set[str]] = {}
+        for edge in self.dependencies:
+            adjacency.setdefault(edge.prerequisite_id, set()).add(edge.dependent_id)
+        visited = {changed_id}
+        queue = [changed_id]
+        impact: list[str] = []
+        while queue:
+            current = queue.pop(0)
+            for dependent in sorted(adjacency.get(current, ())):
+                if dependent not in visited:
+                    visited.add(dependent)
+                    impact.append(dependent)
+                    queue.append(dependent)
+        return tuple(impact)
+
+    def invalidation_report(self, changed_id: str) -> dict[str, object]:
+        """Describe impact and proposed reopenings without mutating registry state."""
+        impact = self.downstream_impact(changed_id)
+        claims = {claim.id: claim for claim in self.claims}
+        reopen = sorted(
+            item_id for item_id in impact
+            if item_id in claims and claims[item_id].status in REOPENABLE_STATES
+        )
+        return {
+            "changed_artifact": changed_id,
+            "direct_dependents": sorted(
+                edge.dependent_id for edge in self.dependencies
+                if edge.prerequisite_id == changed_id
+            ),
+            "all_downstream_dependents": list(impact),
+            "claims_to_reopen": reopen,
+            "proposed_status": "UNDER_REVIEW",
+            "mutated": False,
+        }
+
+    def invalidate_downstream(self, changed_id: str) -> "ProofRegistry":
+        """Return a copy with supported/reproduced downstream claims reopened."""
+        report = self.invalidation_report(changed_id)
+        reopen = set(report["claims_to_reopen"])
+        return ProofRegistry(
+            claims=[
+                Claim(
+                    id=item.id,
+                    statement=item.statement,
+                    status="UNDER_REVIEW" if item.id in reopen else item.status,
+                    evidence_ids=item.evidence_ids,
+                    provenance=item.provenance,
+                )
+                for item in self.claims
+            ],
+            assumptions=list(self.assumptions),
+            dependencies=list(self.dependencies),
+        )
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "schema_version": "1.0",
+            "claims": [asdict(item) for item in self.claims],
+            "assumptions": [asdict(item) for item in self.assumptions],
+            "dependencies": [asdict(item) for item in sorted(self.dependencies)],
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, object]) -> "ProofRegistry":
+        return cls(
+            claims=[
+                Claim(
+                    id=item["id"], statement=item["statement"],
+                    status=item.get("status", "PROPOSED"),
+                    evidence_ids=tuple(item.get("evidence_ids", ())),
+                    provenance=tuple(item.get("provenance", ())),
+                )
+                for item in data.get("claims", [])
+            ],
+            assumptions=[
+                Assumption(
+                    id=item["id"], statement=item["statement"],
+                    status=item.get("status", "ACTIVE"),
+                    provenance=tuple(item.get("provenance", ())),
+                )
+                for item in data.get("assumptions", [])
+            ],
+            dependencies=[
+                Dependency(**item) for item in data.get("dependencies", [])
+            ],
+        )

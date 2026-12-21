@@ -21,7 +21,9 @@ class MillenniumProblem:
 
     def to_dict(self) -> dict[str, object]:
         return {
-            "id": self.id, "title": self.title, "field": self.field,
+            "id": self.id,
+            "title": self.title,
+            "field": self.field,
             "target": self.target,
             "core_obligations": list(self.core_obligations),
             "computational_support": list(self.computational_support),
@@ -42,47 +44,154 @@ _COMMON_ACCEPTANCE = (
 
 PROBLEMS: tuple[MillenniumProblem, ...] = (
     MillenniumProblem(
-        "riemann-hypothesis", "Riemann Hypothesis", "analytic number theory",
-        "Prove every nontrivial zero rho of the analytically continued Riemann zeta function has Re(rho) = 1/2.",
-        ("Specify analytic continuation and functional equation.", "Control all nontrivial zeros, not only a finite computed range.", "Bridge computational evidence to a uniform theorem."),
-        ("High-precision zero computations for exploration.", "Interval-arithmetic checks with explicit error bounds.", "Symbolic exploration of equivalent criteria and explicit formulas."),
-        "Formalize definitions and lemmas; finite zero checks cannot establish the universal statement.",
-        _COMMON_ACCEPTANCE),
+        id="riemann-hypothesis",
+        title="Riemann Hypothesis",
+        field="analytic number theory",
+        target=(
+            "Prove that every nontrivial zero rho of the analytically continued "
+            "Riemann zeta function has Re(rho) = 1/2."
+        ),
+        core_obligations=(
+            "Specify the analytic continuation and functional equation being used.",
+            "Control all nontrivial zeros, not merely a finite computed range.",
+            "Bridge any computational evidence to a uniform theorem.",
+        ),
+        computational_support=(
+            "High-precision zero computations for falsification and exploration.",
+            "Interval-arithmetic checks with explicit error bounds.",
+            "Symbolic exploration of equivalent criteria and explicit formulas.",
+        ),
+        formal_verification_boundary=(
+            "Formalize definitions, cited lemmas, and proof steps; finite zero checks "
+            "cannot establish the universal statement."
+        ),
+        acceptance_criteria=_COMMON_ACCEPTANCE,
+    ),
     MillenniumProblem(
-        "navier-stokes", "Navier–Stokes Existence and Smoothness", "nonlinear partial differential equations",
-        "Resolve the Clay formulation for three-dimensional incompressible Navier–Stokes on the specified domain and data class.",
-        ("Freeze the exact domain, forcing, and initial-data class.", "Track energy inequalities and regularity assumptions without circularity.", "Prove global regularity or construct a qualifying finite-time singularity."),
-        ("Numerical PDE experiments for conjecture generation only.", "Validated numerics and rigorous a posteriori bounds where applicable.", "Scaling, blow-up scenario, and stability analysis."),
-        "Numerical simulations alone cannot prove global regularity or singularity.",
-        _COMMON_ACCEPTANCE),
+        id="navier-stokes",
+        title="Navier–Stokes Existence and Smoothness",
+        field="nonlinear partial differential equations",
+        target=(
+            "Resolve the Clay formulation for three-dimensional incompressible "
+            "Navier–Stokes on the specified domain and data class: establish global "
+            "existence and smoothness, or provide a qualifying breakdown example."
+        ),
+        core_obligations=(
+            "Freeze the exact Clay problem statement, domain, forcing, and initial-data class.",
+            "Track energy inequalities and regularity assumptions without circularity.",
+            "Prove global regularity or construct a valid finite-time singularity.",
+        ),
+        computational_support=(
+            "Numerical PDE experiments for conjecture generation only.",
+            "Validated numerics and rigorous a posteriori bounds where applicable.",
+            "Scaling, blow-up scenario, and stability analysis.",
+        ),
+        formal_verification_boundary=(
+            "Formalize functional-analytic lemmas and estimates; numerical simulations "
+            "alone cannot prove global regularity or singularity."
+        ),
+        acceptance_criteria=_COMMON_ACCEPTANCE,
+    ),
     MillenniumProblem(
-        "yang-mills-mass-gap", "Yang–Mills Existence and Mass Gap", "mathematical physics",
-        "Construct a nontrivial four-dimensional quantum Yang–Mills theory for a compact simple gauge group and prove a strictly positive mass gap.",
-        ("Specify gauge group, observables, axioms, and continuum construction.", "Establish existence and nontriviality.", "Derive a positive spectral gap with rigorous control of limits."),
-        ("Lattice gauge calculations as exploratory evidence.", "Renormalization and scaling experiments with finite-size limitations.", "Symbolic checks of identities and candidate bounds."),
-        "Discretized or perturbative evidence does not establish the continuum theory.",
-        _COMMON_ACCEPTANCE),
+        id="yang-mills-mass-gap",
+        title="Yang–Mills Existence and Mass Gap",
+        field="mathematical physics",
+        target=(
+            "Construct a nontrivial quantum Yang–Mills theory on four-dimensional "
+            "space-time for a compact simple gauge group and prove a strictly positive "
+            "mass gap under the Clay formulation."
+        ),
+        core_obligations=(
+            "Specify the gauge group, observables, axioms, and continuum construction.",
+            "Establish existence and nontriviality of the quantum field theory.",
+            "Derive a positive spectral gap with rigorous control of limits.",
+        ),
+        computational_support=(
+            "Lattice gauge calculations as exploratory evidence.",
+            "Renormalization and scaling experiments with explicit finite-size limitations.",
+            "Symbolic checks of identities and candidate bounds.",
+        ),
+        formal_verification_boundary=(
+            "Formalize algebraic and analytic components; discretized or perturbative "
+            "evidence does not establish the continuum theory."
+        ),
+        acceptance_criteria=_COMMON_ACCEPTANCE,
+    ),
     MillenniumProblem(
-        "hodge-conjecture", "Hodge Conjecture", "algebraic geometry",
-        "For a smooth projective complex variety, prove every rational cohomology class of type (p,p) is a rational linear combination of algebraic cycle classes of codimension p.",
-        ("Make smoothness, projectivity, coefficients, and codimension explicit.", "Distinguish rational Hodge classes from integral variants.", "Construct cycles or prove the required span statement."),
-        ("Exact computations in cohomology rings for bounded examples.", "Computer algebra exploration of cycle classes and intersection pairings.", "Search for counterexamples to stronger variants."),
-        "Examples and dimension-specific results do not prove the general conjecture.",
-        _COMMON_ACCEPTANCE),
+        id="hodge-conjecture",
+        title="Hodge Conjecture",
+        field="algebraic geometry",
+        target=(
+            "For a smooth projective complex variety, prove that every rational "
+            "cohomology class of type (p,p) is a rational linear combination of "
+            "classes of algebraic cycles of codimension p."
+        ),
+        core_obligations=(
+            "Make smoothness, projectivity, coefficients, and codimension explicit.",
+            "Distinguish rational Hodge classes from integral or other coefficient variants.",
+            "Construct algebraic cycles or prove the required span statement.",
+        ),
+        computational_support=(
+            "Exact computations in cohomology rings for bounded examples.",
+            "Computer algebra exploration of cycle classes and intersection pairings.",
+            "Search for counterexamples to proposed stronger variants.",
+        ),
+        formal_verification_boundary=(
+            "Formalize definitions and algebraic-geometric lemmas; examples and "
+            "dimension-specific results do not prove the general conjecture."
+        ),
+        acceptance_criteria=_COMMON_ACCEPTANCE,
+    ),
     MillenniumProblem(
-        "birch-swinnerton-dyer", "Birch and Swinnerton-Dyer Conjecture", "arithmetic geometry",
-        "Relate elliptic-curve rank over Q to the order of vanishing at s=1 of its Hasse–Weil L-function, including the full leading-term formula.",
-        ("Separate rank-equals-analytic-rank from the leading-coefficient formula.", "State exact hypotheses and arithmetic invariants.", "Prove the full leading-term expression."),
-        ("Elliptic-curve arithmetic and descent computations.", "Certified high-precision L-function evaluation.", "Bounded conductor/rank exploration, not universal proof."),
-        "Finite curve databases cannot establish the universal statement.",
-        _COMMON_ACCEPTANCE),
+        id="birch-swinnerton-dyer",
+        title="Birch and Swinnerton-Dyer Conjecture",
+        field="arithmetic geometry",
+        target=(
+            "Relate the rank of an elliptic curve over the rationals to the order "
+            "of vanishing at s=1 of its Hasse–Weil L-function, together with the "
+            "leading-term formula in the full conjecture."
+        ),
+        core_obligations=(
+            "Separate the rank-equals-analytic-rank statement from the leading-coefficient formula.",
+            "State hypotheses and the exact version of the L-function and arithmetic invariants.",
+            "Prove both directions and account for the full leading-term expression.",
+        ),
+        computational_support=(
+            "Elliptic-curve arithmetic and descent computations.",
+            "High-precision L-function evaluation with certified error bounds.",
+            "Search bounded conductor/rank ranges for conjecture testing, not universal proof.",
+        ),
+        formal_verification_boundary=(
+            "Formalize elliptic-curve definitions and cited theorems; finite curve databases "
+            "cannot establish the universal statement."
+        ),
+        acceptance_criteria=_COMMON_ACCEPTANCE,
+    ),
     MillenniumProblem(
-        "p-vs-np", "P versus NP", "computational complexity theory",
-        "Determine whether P = NP in the standard deterministic polynomial-time model.",
-        ("Fix machine model and polynomial-time reductions.", "For equality, give a uniform polynomial-time algorithm for every NP language.", "For separation, prove a lower bound for all polynomial-time algorithms in the model."),
-        ("SAT and proof-complexity experiments for bounded instances.", "Automated search for restricted circuit lower bounds.", "Adversarial review for nonuniformity or hidden super-polynomial steps."),
-        "Finite search or restricted-model lower bounds do not settle P versus NP.",
-        _COMMON_ACCEPTANCE),
+        id="p-vs-np",
+        title="P versus NP",
+        field="computational complexity theory",
+        target=(
+            "Determine whether P = NP, using the standard deterministic polynomial-time "
+            "complexity classes and a fully specified computational model."
+        ),
+        core_obligations=(
+            "Fix the machine model and polynomial-time reductions.",
+            "For P = NP, give a uniform polynomial-time algorithm for every NP language.",
+            "For P != NP, prove a lower bound that applies to all polynomial-time algorithms "
+            "in the stated model.",
+        ),
+        computational_support=(
+            "SAT and proof-complexity experiments for bounded instances.",
+            "Automated search for restricted circuit lower bounds.",
+            "Adversarial review for hidden nonuniformity, model changes, or super-polynomial steps.",
+        ),
+        formal_verification_boundary=(
+            "Formalize complexity definitions and reductions; exhaustive finite search "
+            "or lower bounds for restricted models do not settle P versus NP."
+        ),
+        acceptance_criteria=_COMMON_ACCEPTANCE,
+    ),
 )
 
 _INDEX = {problem.id: problem for problem in PROBLEMS}
