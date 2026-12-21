@@ -112,3 +112,8 @@ provenance while keeping claim-state promotion separate. See
 ## Theorem-to-claim traceability
 
 A human-reviewed traceability layer links Lean declarations to registered IMIA claims. Approval requires a passed formal check and an exact statement match after whitespace folding; it records reviewer, rationale, assumptions, and artifact hash without promoting the claim. This conservative check is not semantic equivalence. See [docs/THEOREM_CLAIM_TRACEABILITY.md](docs/THEOREM_CLAIM_TRACEABILITY.md).
+
+
+## Theorem prerequisite and assumption audit
+
+IMIA can audit researcher-declared theorem prerequisites against registered assumptions and the dependency graph. It flags missing or inactive assumptions, missing edges, unsupported prerequisite claims, dependency cycles, failed formal checks, and missing approved theorem-to-claim traceability. The report is non-mutating and does not establish mathematical necessity or proof validity. See [docs/THEOREM_PREREQUISITE_AUDIT.md](docs/THEOREM_PREREQUISITE_AUDIT.md).
