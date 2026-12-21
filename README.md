@@ -4,13 +4,58 @@ IMIA Ω is an evidence-aware software architecture for representing scientific s
 
 **Release scope:** executable reference implementation (v0.1.0). This is not a general scientific-intelligence system and does not automatically establish scientific truth.
 
+## Architecture at a glance
+
+The diagram shows how a scientific question becomes an auditable result. Arrows indicate information flow, not automatic scientific validation.
+
+```mermaid
+flowchart TD
+    A["Scientific problem + target"] --> B["Represent state · TOPOS / UMDG"]
+    B --> C["Identify gaps · TGA"]
+    C --> D["Select method · MMRE"]
+    D --> E["Generate candidate · ADE"]
+    E --> F["Independent recheck · FVIE"]
+    F --> G["Preserve run artifact · RSMI"]
+    H["Evidence, observations and uncertainty"] --> B
+    H --> F
+    F -->|Insufficient evidence| I["Review or revise"]
+    I --> B
+    classDef input fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef analysis fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
+    classDef verify fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef review fill:#fef3c7,stroke:#d97706,color:#78350f
+    class A,H input
+    class B,C,D,E analysis
+    class F,G verify
+    class I review
+```
+
+## Domain adapter layer
+
+```mermaid
+flowchart LR
+    A["Scientific state"] --> B["Shared graph and evidence contracts"]
+    B --> C["Domain metadata adapters"]
+    C --> D["Metadata warnings"]
+    B --> E["Gap analysis and verification"]
+    D --> E
+    classDef core fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef domain fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
+    classDef warn fill:#fef3c7,stroke:#d97706,color:#78350f
+    class A,B,E core
+    class C domain
+    class D warn
+```
+
+Adapters cover mathematics, physics, chemistry, biology, engineering, neuroscience, medicine, astronomy, earth and environmental sciences, economics, cognitive science, materials science, and information science. They check selected metadata requirements; they do not certify scientific validity. See [extended domain adapters](docs/EXTENDED_DOMAIN_ADAPTERS.md).
+
 ## Pipeline
 
 Observe → Represent → Validate → Analyze → Generate hypotheses → Verify → Preserve
 
 The foundation includes versioned scientific-system contracts, graph topology, observed-versus-target gap analysis, bounded hypothesis templates, evidence-gated claim states, JSON reports, and a CLI.
 
-Five domain metadata adapters cover mathematics, physics, chemistry, biology, and engineering. Typed observations capture measured quantities, timestamps, methods, evidence references, and optional standard uncertainty. Traceability checks connect observations, calibration records, and claims to registered evidence IDs. The uncertainty budget implements first-order root-sum-of-squares for declared independent components. These features check structure and declared assumptions, not scientific support.
+Domain metadata adapters cover the disciplines listed above. Typed observations capture measured quantities, timestamps, methods, evidence references, and optional standard uncertainty. Traceability checks connect observations, calibration records, and claims to registered evidence IDs. The uncertainty budget implements first-order root-sum-of-squares for declared independent components. These features check structure and declared assumptions, not scientific support.
 
 ## IMIA 1.0 bounded end-to-end workflow
 
