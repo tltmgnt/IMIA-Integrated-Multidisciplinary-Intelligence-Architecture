@@ -107,3 +107,8 @@ Lean formal-check records can now be linked to claims in the proof dependency
 registry. The registry preserves proof artifact hashes, compiler outcomes, and
 provenance while keeping claim-state promotion separate. See
 [docs/FORMAL_CHECK_PROOF_REGISTRY_INTEGRATION.md](docs/FORMAL_CHECK_PROOF_REGISTRY_INTEGRATION.md).
+
+
+## Theorem-to-claim traceability
+
+A human-reviewed traceability layer links Lean declarations to registered IMIA claims. Approval requires a passed formal check and an exact statement match after whitespace folding; it records reviewer, rationale, assumptions, and artifact hash without promoting the claim. This conservative check is not semantic equivalence. See [docs/THEOREM_CLAIM_TRACEABILITY.md](docs/THEOREM_CLAIM_TRACEABILITY.md).
