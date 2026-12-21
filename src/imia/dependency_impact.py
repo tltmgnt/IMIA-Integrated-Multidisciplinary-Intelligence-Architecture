@@ -11,10 +11,12 @@ class DependencyGraph:
         if len(set(nodes)) != len(nodes):
             raise ValueError("duplicate node")
         self._children = {n: set() for n in nodes}
+        self._parents = {n: set() for n in nodes}
         for source, target in edges:
             if source not in self._children or target not in self._children:
                 raise ValueError("unknown edge endpoint")
             self._children[source].add(target)
+            self._parents[target].add(source)
 
     def affected(self, changed):
         """Return sorted transitive dependents, excluding changed nodes.
@@ -33,6 +35,12 @@ class DependencyGraph:
                     seen.add(child)
                     queue.append(child)
         return sorted(seen - changed)
+
+    def prerequisites(self, node):
+        """Return direct prerequisites in deterministic order."""
+        if node not in self._parents:
+            raise ValueError("unknown node")
+        return sorted(self._parents[node])
 
     def impact(self, changed):
         changed = set(changed)
