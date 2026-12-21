@@ -67,10 +67,16 @@ class RevalidationQueue:
         return result
 
     def snapshot(self):
+        """Return a deterministic JSON-native snapshot suitable for round-tripping."""
+        tasks = []
+        for node in sorted(self.tasks):
+            item = asdict(self.tasks[node])
+            item["prerequisites"] = list(item["prerequisites"])
+            tasks.append(item)
         return {
             "schema_version": 1,
             "changed": list(self.changed),
-            "tasks": [asdict(self.tasks[k]) for k in sorted(self.tasks)],
+            "tasks": tasks,
         }
 
     def save(self, path):
