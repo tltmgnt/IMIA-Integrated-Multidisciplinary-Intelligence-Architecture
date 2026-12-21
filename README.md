@@ -29,6 +29,21 @@ pytest
 
 The integrated workflow currently supports finite bounded integer variables and linear integer objectives/constraints, using exhaustive enumeration with a configurable state budget. See docs/END_TO_END_WORKFLOW.md for its contract, rationale, and limitations.
 
+## Millennium research program
+
+IMIA includes a structured research registry for the six non-Poincaré Millennium Prize Problems. It organizes proof obligations, bounded computational support, formal-verification boundaries, and non-certifying research plans; it does not claim to solve any of the problems.
+
+See [docs/MILLENNIUM_RESEARCH_PROGRAM.md](docs/MILLENNIUM_RESEARCH_PROGRAM.md) and [formal/README.md](formal/README.md).
+
+~~~python
+from imia.millennium import list_problems, research_plan
+
+for problem in list_problems():
+    print(problem.id, problem.title)
+
+plan = research_plan("riemann-hypothesis")
+~~~
+
 ## Architecture and implementation docs
 
 - docs/ARCHITECTURE.md
@@ -40,6 +55,8 @@ The integrated workflow currently supports finite bounded integer variables and 
 - docs/DOMAIN_ADAPTERS.md
 - docs/END_TO_END_WORKFLOW.md
 - docs/ROADMAP.md
+- docs/MILLENNIUM_RESEARCH_PROGRAM.md
+- formal/README.md
 
 ## Scientific limitations
 
