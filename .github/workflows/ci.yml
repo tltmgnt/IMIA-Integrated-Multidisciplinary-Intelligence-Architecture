@@ -28,3 +28,18 @@ jobs:
           imia demo
           imia solve examples/bounded_integer_optimization.json --out /tmp/imia-run.json
           test -s /tmp/imia-run.json
+
+  lean-formal-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: formal/lean
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean toolchain
+        uses: leanprover/lean-action@v1
+        with:
+          lean-version: leanprover/lean4:v4.37.1
+          use-mathlib-cache: true
+      - name: Compile formal proof project
+        run: lake build
