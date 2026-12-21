@@ -99,3 +99,11 @@ imports, declared axioms, toolchain versions, compiler result, and artifact hash
 A successful build is not automatic acceptance of a mathematical claim; statement
 fidelity and axiom review remain required. See
 [docs/LEAN_FORMAL_VERIFICATION_ADAPTER.md](docs/LEAN_FORMAL_VERIFICATION_ADAPTER.md).
+
+
+## Formal proof evidence integration
+
+Lean formal-check records can now be linked to claims in the proof dependency
+registry. The registry preserves proof artifact hashes, compiler outcomes, and
+provenance while keeping claim-state promotion separate. See
+[docs/FORMAL_CHECK_PROOF_REGISTRY_INTEGRATION.md](docs/FORMAL_CHECK_PROOF_REGISTRY_INTEGRATION.md).

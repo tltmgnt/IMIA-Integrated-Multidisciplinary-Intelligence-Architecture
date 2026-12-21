@@ -86,3 +86,80 @@ def create_formal_check_record(
             "tect_x_automatic_promotion": False,
         },
     }
+
+
+def register_formal_check(
+    registry,
+    claim_id: str,
+    record: dict[str, object],
+    *,
+    evidence_id: str,
+):
+    """Attach a formal-check record to a claim without changing its claim state.
+
+    Failed and not-run checks are retained as evidence too. A passing compiler
+    result never promotes a claim; TECT-X review remains a separate operation.
+    """
+    from imia.proof_registry import FormalCheckEvidence, ProofRegistry, Claim
+
+    if not isinstance(registry, ProofRegistry):
+        raise TypeError("registry must be a ProofRegistry")
+    errors = registry.validate()
+    if errors:
+        raise ValueError("proof registry must validate: " + "; ".join(errors))
+    if not isinstance(evidence_id, str) or not evidence_id.strip():
+        raise ValueError("evidence_id must be a non-empty string")
+    if any(item.id == evidence_id for item in registry.formal_checks):
+        raise ValueError(f"duplicate formal-check evidence id: {evidence_id}")
+    claims = [item for item in registry.claims if item.id == claim_id]
+    if len(claims) != 1:
+        raise KeyError(f"unknown claim: {claim_id}")
+
+    try:
+        theorem_name = record["theorem_name"]
+        artifact = record["proof_artifact"]
+        execution = record["execution"]
+        artifact_hash = artifact["sha256"]
+        status = execution["formal_check_status"]
+    except (KeyError, TypeError) as error:
+        raise ValueError("record is missing required formal-check fields") from error
+
+    if not isinstance(theorem_name, str) or not theorem_name.strip():
+        raise ValueError("record theorem_name must be non-empty")
+    if not isinstance(artifact_hash, str) or len(artifact_hash) != 64 or any(
+        char not in "0123456789abcdef" for char in artifact_hash.lower()
+    ):
+        raise ValueError("record proof artifact SHA-256 is invalid")
+    if status not in {
+        "FORMAL_CHECK_PASSED", "FORMAL_CHECK_FAILED", "FORMAL_CHECK_NOT_RUN"
+    }:
+        raise ValueError("record formal_check_status is invalid")
+
+    formal_evidence = FormalCheckEvidence(
+        id=evidence_id,
+        claim_id=claim_id,
+        theorem_name=theorem_name,
+        formal_check_status=status,
+        artifact_sha256=artifact_hash,
+        record=record,
+    )
+    revised_claims = []
+    for claim in registry.claims:
+        if claim.id == claim_id:
+            revised_claims.append(
+                Claim(
+                    id=claim.id,
+                    statement=claim.statement,
+                    status=claim.status,
+                    evidence_ids=tuple(dict.fromkeys(claim.evidence_ids + (evidence_id,))),
+                    provenance=claim.provenance + (f"formal-check:{evidence_id}",),
+                )
+            )
+        else:
+            revised_claims.append(claim)
+    return ProofRegistry(
+        claims=revised_claims,
+        assumptions=list(registry.assumptions),
+        dependencies=list(registry.dependencies),
+        formal_checks=registry.formal_checks + [formal_evidence],
+    )

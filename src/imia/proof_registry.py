@@ -42,11 +42,22 @@ class Dependency:
     relation: str = "depends_on"
 
 
+@dataclass(frozen=True)
+class FormalCheckEvidence:
+    id: str
+    claim_id: str
+    theorem_name: str
+    formal_check_status: str
+    artifact_sha256: str
+    record: dict[str, object]
+
+
 @dataclass
 class ProofRegistry:
     claims: list[Claim] = field(default_factory=list)
     assumptions: list[Assumption] = field(default_factory=list)
     dependencies: list[Dependency] = field(default_factory=list)
+    formal_checks: list[FormalCheckEvidence] = field(default_factory=list)
 
     def validate(self) -> list[str]:
         """Return deterministic structural errors; cycles are not silently hidden."""
@@ -68,6 +79,23 @@ class ProofRegistry:
                 errors.append(f"invalid assumption status: {assumption.id}")
             if not assumption.statement.strip():
                 errors.append(f"assumption statement must not be empty: {assumption.id}")
+        claim_id_set = set(claim_ids)
+        formal_check_ids = [item.id for item in self.formal_checks]
+        if len(formal_check_ids) != len(set(formal_check_ids)):
+            errors.append("formal-check evidence ids must be unique")
+        for item in self.formal_checks:
+            if not item.id.strip():
+                errors.append("formal-check evidence id must not be empty")
+            if item.claim_id not in claim_id_set:
+                errors.append(f"formal-check evidence references unknown claim: {item.id}")
+            if item.formal_check_status not in {
+                "FORMAL_CHECK_PASSED", "FORMAL_CHECK_FAILED", "FORMAL_CHECK_NOT_RUN"
+            }:
+                errors.append(f"invalid formal-check status: {item.id}")
+            if len(item.artifact_sha256) != 64 or any(
+                char not in "0123456789abcdef" for char in item.artifact_sha256.lower()
+            ):
+                errors.append(f"invalid formal-check artifact hash: {item.id}")
         known = set(all_ids)
         seen: set[tuple[str, str, str]] = set()
         for edge in self.dependencies:
@@ -142,6 +170,7 @@ class ProofRegistry:
             ],
             assumptions=list(self.assumptions),
             dependencies=list(self.dependencies),
+            formal_checks=list(self.formal_checks),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -150,6 +179,7 @@ class ProofRegistry:
             "claims": [asdict(item) for item in self.claims],
             "assumptions": [asdict(item) for item in self.assumptions],
             "dependencies": [asdict(item) for item in sorted(self.dependencies)],
+            "formal_checks": [asdict(item) for item in sorted(self.formal_checks, key=lambda x: x.id)],
         }
 
     @classmethod
@@ -174,5 +204,8 @@ class ProofRegistry:
             ],
             dependencies=[
                 Dependency(**item) for item in data.get("dependencies", [])
+            ],
+            formal_checks=[
+                FormalCheckEvidence(**item) for item in data.get("formal_checks", [])
             ],
         )
