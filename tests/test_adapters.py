@@ -63,6 +63,6 @@ def test_mathematics_flags_untracked_proof_system():
 
 
 def test_unknown_domain_is_explicitly_unsupported():
-    result = validate_domain(system("neuroscience"))
+    result = validate_domain(system("unsupported_domain"))
     assert not result.valid
-    assert "no domain adapter registered for: neuroscience" in result.errors
+    assert "no domain adapter registered for: unsupported_domain" in result.errors
