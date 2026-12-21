@@ -42,7 +42,8 @@ def test_traversal_is_cycle_safe_and_deterministic():
 def test_paths_are_bounded_and_simple():
     graph = sample_graph()
     assert graph.paths("src:paper", "claim:1") == [["src:paper", "ev:1", "claim:1"]]
-    with pytest.raises(ValueError):\n        graph.paths("src:paper", "claim:1", max_paths=0)
+    with pytest.raises(ValueError):
+        graph.paths("src:paper", "claim:1", max_paths=0)
 
 
 def test_rejects_invalid_nodes_edges_and_duplicate_ids():
