@@ -125,3 +125,8 @@ A human-reviewed traceability layer links Lean declarations to registered IMIA c
 ## Theorem prerequisite and assumption audit
 
 IMIA can audit researcher-declared theorem prerequisites against registered assumptions and the dependency graph. It flags missing or inactive assumptions, missing edges, unsupported prerequisite claims, dependency cycles, failed formal checks, and missing approved theorem-to-claim traceability. The report is non-mutating and does not establish mathematical necessity or proof validity. See [docs/THEOREM_PREREQUISITE_AUDIT.md](docs/THEOREM_PREREQUISITE_AUDIT.md).
+
+
+### Millennium proof-registry integration
+
+The six Millennium workspaces can register obligations as proposed proof-registry claims, synchronize formal-check references, and run the existing non-mutating prerequisite audit. See [docs/MILLENNIUM_PROOF_REGISTRY_INTEGRATION.md](docs/MILLENNIUM_PROOF_REGISTRY_INTEGRATION.md). These operations do not promote claims or certify a solution.
