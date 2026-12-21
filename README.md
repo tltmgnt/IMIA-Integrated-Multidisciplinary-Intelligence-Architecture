@@ -43,6 +43,21 @@ assert replay["valid"] and replay["reproduced"]
 
 Replay validates retained record/artifact digests and the hash-linked event sequence, then re-executes the bounded integer workflow using the recorded state budget. It does not execute arbitrary code or reproduce external/laboratory experiments. See docs/COMPUTATIONAL_EXPERIMENTS.md.
 
+## Millennium research program
+
+IMIA includes a structured research registry for the six non-Poincaré Millennium Prize Problems. It organizes proof obligations, bounded computational support, formal-verification boundaries, and non-certifying research plans; it does not claim to solve any of the problems.
+
+See [docs/MILLENNIUM_RESEARCH_PROGRAM.md](docs/MILLENNIUM_RESEARCH_PROGRAM.md) and [formal/README.md](formal/README.md).
+
+~~~python
+from imia.millennium import list_problems, research_plan
+
+for problem in list_problems():
+    print(problem.id, problem.title)
+
+plan = research_plan("riemann-hypothesis")
+~~~
+
 ## Architecture and implementation docs
 
 - docs/ARCHITECTURE.md
@@ -55,6 +70,8 @@ Replay validates retained record/artifact digests and the hash-linked event sequ
 - docs/END_TO_END_WORKFLOW.md
 - docs/COMPUTATIONAL_EXPERIMENTS.md
 - docs/ROADMAP.md
+- docs/MILLENNIUM_RESEARCH_PROGRAM.md
+- formal/README.md
 
 ## Scientific limitations
 
