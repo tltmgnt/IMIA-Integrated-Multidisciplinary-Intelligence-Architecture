@@ -1,0 +1,10 @@
+[
+  "tests/test_extensions.py::test_claim_cannot_self_accept",
+  "tests/test_extensions.py::test_dag_and_cycle",
+  "tests/test_extensions.py::test_experiment_budget",
+  "tests/test_extensions.py::test_hypothesis_requires_falsifier",
+  "tests/test_extensions.py::test_optimizer_and_budget",
+  "tests/test_extensions.py::test_orchestration_cycle",
+  "tests/test_extensions.py::test_orchestration_dependency_order",
+  "tests/test_extensions.py::test_run_fingerprint_stable"
+]
