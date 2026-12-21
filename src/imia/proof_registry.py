@@ -52,12 +52,27 @@ class FormalCheckEvidence:
     record: dict[str, object]
 
 
+@dataclass(frozen=True)
+class TheoremClaimTraceability:
+    id: str
+    claim_id: str
+    formal_check_id: str
+    decision: str
+    statement_match: bool
+    reviewer: str
+    review_record_id: str
+    mapping_rationale: str
+    assumption_ids: tuple[str, ...]
+    artifact_sha256: str
+
+
 @dataclass
 class ProofRegistry:
     claims: list[Claim] = field(default_factory=list)
     assumptions: list[Assumption] = field(default_factory=list)
     dependencies: list[Dependency] = field(default_factory=list)
     formal_checks: list[FormalCheckEvidence] = field(default_factory=list)
+    traceability_reviews: list[TheoremClaimTraceability] = field(default_factory=list)
 
     def validate(self) -> list[str]:
         """Return deterministic structural errors; cycles are not silently hidden."""
@@ -96,6 +111,27 @@ class ProofRegistry:
                 char not in "0123456789abcdef" for char in item.artifact_sha256.lower()
             ):
                 errors.append(f"invalid formal-check artifact hash: {item.id}")
+        traceability_ids = [item.id for item in self.traceability_reviews]
+        if len(traceability_ids) != len(set(traceability_ids)):
+            errors.append("traceability review ids must be unique")
+        formal_by_id = {item.id: item for item in self.formal_checks}
+        assumption_id_set = set(assumption_ids)
+        for item in self.traceability_reviews:
+            if not item.id.strip() or not item.reviewer.strip() or not item.review_record_id.strip():
+                errors.append(f"traceability review metadata must not be empty: {item.id}")
+            if item.decision not in {"APPROVED", "REJECTED", "NEEDS_REVIEW"}:
+                errors.append(f"invalid traceability decision: {item.id}")
+            if item.claim_id not in claim_id_set:
+                errors.append(f"traceability review references unknown claim: {item.id}")
+            check = formal_by_id.get(item.formal_check_id)
+            if check is None:
+                errors.append(f"traceability review references unknown formal check: {item.id}")
+            elif check.claim_id != item.claim_id:
+                errors.append(f"traceability review claim/formal-check mismatch: {item.id}")
+            if not set(item.assumption_ids).issubset(assumption_id_set):
+                errors.append(f"traceability review references unknown assumption: {item.id}")
+            if len(item.artifact_sha256) != 64 or any(char not in "0123456789abcdef" for char in item.artifact_sha256.lower()):
+                errors.append(f"invalid traceability artifact hash: {item.id}")
         known = set(all_ids)
         seen: set[tuple[str, str, str]] = set()
         for edge in self.dependencies:
@@ -171,6 +207,7 @@ class ProofRegistry:
             assumptions=list(self.assumptions),
             dependencies=list(self.dependencies),
             formal_checks=list(self.formal_checks),
+            traceability_reviews=list(self.traceability_reviews),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -180,6 +217,7 @@ class ProofRegistry:
             "assumptions": [asdict(item) for item in self.assumptions],
             "dependencies": [asdict(item) for item in sorted(self.dependencies)],
             "formal_checks": [asdict(item) for item in sorted(self.formal_checks, key=lambda x: x.id)],
+            "traceability_reviews": [asdict(item) for item in sorted(self.traceability_reviews, key=lambda x: x.id)],
         }
 
     @classmethod
@@ -207,5 +245,9 @@ class ProofRegistry:
             ],
             formal_checks=[
                 FormalCheckEvidence(**item) for item in data.get("formal_checks", [])
+            ],
+            traceability_reviews=[
+                TheoremClaimTraceability(**{**item, "assumption_ids": tuple(item.get("assumption_ids", ()))})
+                for item in data.get("traceability_reviews", [])
             ],
         )
