@@ -195,10 +195,10 @@ def ingest_report(report: Any) -> dict[str, Any]:
         "packets": intake_packets,
         "limitations": [
             "Candidate text is untrusted research data, not a theorem or proof.",
-            "Assumptions are captured as one verbatim assumption record pending decomposition and review.",
+            "Assumptions are captured verbatim as one record pending decomposition and review.",
             "No Lean, Mathlib, Coq, or other kernel check is performed by this adapter.",
             "No proof-registry persistence or claim-state promotion occurs.",
-            "Finite computations and model-generated arguments do not establish a Millennium problem.",
+            "Finite computations and model-generated arguments do not establish a Millennium result.",
         ],
     }
 
