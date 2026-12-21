@@ -1,4 +1,5 @@
 import copy
+import json
 
 import pytest
 
@@ -19,6 +20,7 @@ def _intake():
                 "id": "remetheon-claim:PNP:abc123",
                 "statement": "OPEN RESEARCH QUESTION: a proposed conditional lemma.",
                 "status": "PROPOSED",
+                "provenance": [json.dumps({"route_id": "PNP.ROUTE.1", "claim_ref": "PNP.CLAIM.1"})],
             },
             "assumption": {
                 "statement": "Assume a finite encoding and a stated size bound.",
@@ -44,6 +46,8 @@ def test_builds_review_gated_task_without_generating_lean_or_promoting():
     assert plan["status"] == "PLANNING_ONLY"
     task = plan["tasks"][0]
     assert task["status"] == "DRAFT_REQUIRES_HUMAN_SPECIFICATION"
+    assert task["source_traceable_claim_ref"] == "PNP.CLAIM.1"
+    assert task["source_route_id"] == "PNP.ROUTE.1"
     assert task["lean_source_generated"] is False
     assert task["kernel_check_status"] == "NOT_RUN"
     assert task["proof_registry_write"] is False
