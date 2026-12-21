@@ -162,4 +162,5 @@ def register_formal_check(
         assumptions=list(registry.assumptions),
         dependencies=list(registry.dependencies),
         formal_checks=registry.formal_checks + [formal_evidence],
+        traceability_reviews=list(registry.traceability_reviews),
     )
