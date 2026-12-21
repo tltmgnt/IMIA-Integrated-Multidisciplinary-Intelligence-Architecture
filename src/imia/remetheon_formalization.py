@@ -6,6 +6,7 @@ assert theorem truth, run a kernel, or change claim/proof status.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from typing import Any
 
@@ -65,7 +66,7 @@ def build_formalization_plan(intake: Any) -> dict[str, Any]:
         assumptions = _required_text(packet.get("assumption", {}).get("statement")
                                      if type(packet.get("assumption")) is dict else None,
                                      "assumption.statement")
-        route_id = _required_text(
+        quantifier_scope = _required_text(
             context.get("quantifier_scope_to_review"), "quantifier_scope_to_review"
         )
         unresolved = _required_text(
@@ -74,15 +75,27 @@ def build_formalization_plan(intake: Any) -> dict[str, Any]:
         if claim_id in seen:
             raise ValueError("duplicate candidate claim ID")
         seen.add(claim_id)
-        route_token = _required_text(context.get("next_human_action"), "next_human_action")
-        task_id = _task_id(track, claim_id, route_token)
+        provenance = claim.get("provenance")
+        if type(provenance) is not list or not provenance or not isinstance(provenance[0], str):
+            raise ValueError("claim provenance must preserve the REMETHEON route identity")
+        try:
+            provenance_record = json.loads(provenance[0])
+        except (TypeError, ValueError):
+            raise ValueError("claim provenance is not valid JSON") from None
+        if type(provenance_record) is not dict:
+            raise ValueError("claim provenance must decode to an object")
+        route_id = _required_text(provenance_record.get("route_id"), "provenance.route_id")
+        source_claim_ref = _required_text(provenance_record.get("claim_ref"), "provenance.claim_ref")
+        task_id = _task_id(track, claim_id, route_id)
         tasks.append({
             "task_id": task_id,
             "track": track,
             "source_claim_id": claim_id,
+            "source_traceable_claim_ref": source_claim_ref,
+            "source_route_id": route_id,
             "candidate_statement": statement,
             "assumptions_verbatim": assumptions,
-            "quantifier_scope_for_expert_review": route_id,
+            "quantifier_scope_for_expert_review": quantifier_scope,
             "unresolved_global_bridge": unresolved,
             "formalization_steps": [
                 "Have a domain expert normalize all quantifiers and definitions.",
