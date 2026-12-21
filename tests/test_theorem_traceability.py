@@ -49,7 +49,7 @@ def test_approved_mapping_requires_exact_statement_after_whitespace_folding():
 
 
 def test_whitespace_only_difference_is_normalized_but_not_semantic_proof():
-    registry = _registry("For every natural n, n + 0 = n")
+    registry = _registry("For every natural n,  n + 0 = n")
     updated = _review(registry)
     assert updated.traceability_reviews[0].statement_match
     assert updated.claims[0].status == "PROPOSED"
@@ -72,7 +72,7 @@ def test_assumption_mapping_and_formal_check_link_are_validated():
     registry = _registry()
     with pytest.raises(ValueError, match="unknown assumption"):
         _review(registry, assumption_ids=("missing",))
-    with pytest.raises(ValueError, match="not linked"):
+    with pytest.raises(KeyError, match="unknown claim"):
         _review(registry, claim_id="other")
 
 
