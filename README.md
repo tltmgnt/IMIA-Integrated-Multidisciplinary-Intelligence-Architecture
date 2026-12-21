@@ -10,7 +10,7 @@ Observe → Represent → Validate → Analyze → Generate hypotheses → Verif
 
 The foundation includes versioned scientific-system contracts, graph topology, observed-versus-target gap analysis, bounded hypothesis templates, evidence-gated claim states, JSON reports, and a CLI.
 
-Five domain metadata adapters cover mathematics, physics, chemistry, biology, and engineering. Typed observations capture measured quantities, timestamps, methods, evidence references, and optional standard uncertainty. Traceability checks connect observations, calibration records, and claims to registered evidence IDs. The uncertainty budget implements first-order root-sum-of-squares for declared independent components. These features check structure and declared assumptions, not scientific support.
+Five domain metadata adapters cover mathematics, physics, chemistry, biology, and engineering. Typed observations capture measured quantities, timestamps, methods, evidence references, and optional standard uncertainty. Traceability checks connect observations, calibration records, and claims to registered evidence IDs. Uncertainty support includes first-order independent-component and covariance-aware propagation with explicit nonlinear-model safeguards. These features check structure and declared assumptions, not scientific support.
 
 ## IMIA 1.0 bounded end-to-end workflow
 
@@ -29,6 +29,20 @@ pytest
 
 The integrated workflow currently supports finite bounded integer variables and linear integer objectives/constraints, using exhaustive enumeration with a configurable state budget. See docs/END_TO_END_WORKFLOW.md for its contract, rationale, and limitations.
 
+## Reproducible computational experiments
+
+Create a versioned experiment record and replay it:
+
+~~~python
+from imia.experiment import create_experiment_record, replay_experiment
+
+record = create_experiment_record(problem, max_states=100_000)
+replay = replay_experiment(record)
+assert replay["valid"] and replay["reproduced"]
+~~~
+
+Replay validates retained record/artifact digests and the hash-linked event sequence, then re-executes the bounded integer workflow using the recorded state budget. It does not execute arbitrary code or reproduce external/laboratory experiments. See docs/COMPUTATIONAL_EXPERIMENTS.md.
+
 ## Architecture and implementation docs
 
 - docs/ARCHITECTURE.md
@@ -39,13 +53,14 @@ The integrated workflow currently supports finite bounded integer variables and 
 - docs/UNCERTAINTY_AND_CALIBRATION.md
 - docs/DOMAIN_ADAPTERS.md
 - docs/END_TO_END_WORKFLOW.md
+- docs/COMPUTATIONAL_EXPERIMENTS.md
 - docs/ROADMAP.md
 
 ## Scientific limitations
 
 The target system must be supplied explicitly. The v1 gap score is a transparent heuristic, not a universal scientific distance and is not calibrated across disciplines. Graph relationships do not establish causality. Generated hypotheses are proposals, not findings. A SHA-256 digest supports content-integrity checking but does not establish authenticity or truth. Domain adapters preserve discipline-specific metadata boundaries but do not establish scientific validity.
 
-The bounded optimizer is exact only for the declared finite integer search space and encoded linear model. It is not a general-purpose solver. Included datasets are synthetic software demonstrations only. Do not use demo output for clinical, safety-critical, engineering, financial, or policy decisions.
+The bounded optimizer is exact only for the declared finite integer search space and encoded linear model. It is not a general-purpose solver. Experiment replay establishes reproducibility only for the bounded deterministic computation and retained configuration; it does not validate the scientific model, data, or interpretation. Included datasets are synthetic software demonstrations only. Do not use demo output for clinical, safety-critical, engineering, financial, or policy decisions.
 
 ## Development
 
@@ -53,6 +68,7 @@ The bounded optimizer is exact only for the declared finite integer search space
 ruff check .
 pytest
 python -m unittest discover -s tests -p "test_workflow.py" -v
+python -m unittest discover -s tests -p "test_experiment_replay.py" -v
 ~~~
 
 Contributions require tests, provenance for external data, documented assumptions, and limitations. See CONTRIBUTING.md.
