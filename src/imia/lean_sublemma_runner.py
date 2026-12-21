@@ -1,9 +1,4 @@
-"""Run a human-reviewed Lean sublemma and record reproducible check evidence.
-
-This is a local verification adapter, not a sandbox for untrusted Lean source.
-Only trusted, human-reviewed source inside the pinned IMIA Lean project may be
-submitted. The runner never edits proof registries or promotes claims.
-"""
+"""Run a human-reviewed Lean sublemma and record reproducible check evidence."""
 from __future__ import annotations
 import argparse, hashlib, json, re, subprocess, tempfile
 from pathlib import Path
@@ -12,11 +7,16 @@ from typing import Any
 SCHEMA = "imia.lean.sublemma-check.v1"
 DEFAULT_TIMEOUT_SECONDS = 120
 MAX_SOURCE_BYTES = 512_000
-_FORBIDDEN = re.compile(r"\\b(?:sorry|admit|axiom)\\b")
+_FORBIDDEN = re.compile(r"\b(?:sorry|admit|axiom)\b")
 _THEOREM_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_'.]*$")
 
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+def _decode_output(value: Any) -> str:
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return value or ""
 
 def verify_sublemma(source_path: str | Path, theorem_name: str, *,
                     project_dir: str | Path, timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
@@ -60,7 +60,7 @@ def verify_sublemma(source_path: str | Path, theorem_name: str, *,
                 "theorem_name": theorem_name,
                 "source_path": source.relative_to(project).as_posix(),
                 "source_sha256": _sha256(raw), "timeout_seconds": timeout_seconds,
-                "stdout": exc.stdout or "", "stderr": exc.stderr or "",
+                "stdout": _decode_output(exc.stdout), "stderr": _decode_output(exc.stderr),
                 "human_reviewed": True, "proof_registry_mutated": False,
                 "claim_promoted": False, "millennium_problem_solved": False,
             }
