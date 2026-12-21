@@ -39,6 +39,7 @@ def check_integrity(bundle, baseline, observations):
         if (fp.evidence_id != r.evidence_id or fp.source_id != r.source_id
                 or fp.metadata_digest != r.digest()):
             raise ValueError("baseline does not match audit metadata")
+        verify(r, b"", fp)  # validate fingerprint even when observation is missing
         if r.evidence_id not in observations:
             results[r.evidence_id] = "missing"
         else:
