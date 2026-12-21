@@ -77,7 +77,7 @@ plan = research_plan("riemann-hypothesis")
 
 The target system must be supplied explicitly. The v1 gap score is a transparent heuristic, not a universal scientific distance and is not calibrated across disciplines. Graph relationships do not establish causality. Generated hypotheses are proposals, not findings. A SHA-256 digest supports content-integrity checking but does not establish authenticity or truth. Domain adapters preserve discipline-specific metadata boundaries but do not establish scientific validity.
 
-The bounded optimizer is exact only for the declared finite integer search space and encoded linear model. It is not a general-purpose solver. Experiment replay establishes reproducibility only for the bounded deterministic computation and retained configuration; it does not validate the scientific model, data, or interpretation. Included datasets are synthetic software demonstrations only. Do not use demo output for clinical, safety-critical, engineering, financial, or policy decisions.
+The scientific knowledge graph records caller-declared source, evidence, claim, experiment, model, verification, and result relationships; it does not infer or prove them. See docs/SCIENTIFIC_KNOWLEDGE_GRAPH.md. The bounded optimizer is exact only for the declared finite integer search space and encoded linear model. It is not a general-purpose solver. Experiment replay establishes reproducibility only for the bounded deterministic computation and retained configuration; it does not validate the scientific model, data, or interpretation. Included datasets are synthetic software demonstrations only. Do not use demo output for clinical, safety-critical, engineering, financial, or policy decisions.
 
 ## Development
 
