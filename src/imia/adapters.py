@@ -122,6 +122,63 @@ class EngineeringAdapter(DomainAdapter):
                     warnings.append(f"{node.id}: verification_method not recorded")
 
 
+
+
+class MetadataDomainAdapter(DomainAdapter):
+    """Lightweight checks of declared metadata, not scientific validation."""
+
+    kinds: tuple[str, ...] = ()
+    required_metadata: tuple[str, ...] = ()
+
+    def validate_nodes(self, system, errors, warnings, checks):
+        checks.append(f"{self.domain}_metadata")
+        for node in system.nodes:
+            if node.kind in self.kinds:
+                for key in self.required_metadata:
+                    if key not in node.attributes or node.attributes[key] is None or node.attributes[key] == "":
+                        warnings.append(f"{node.id}: {key} not recorded")
+
+class NeuroscienceAdapter(MetadataDomainAdapter):
+    domain = "neuroscience"
+    kinds = ["neuron","brain_region","neural_signal"]
+    required_metadata = ["species","measurement_method","spatial_scale"]
+
+class MedicineAdapter(MetadataDomainAdapter):
+    domain = "medicine"
+    kinds = ["clinical_observation","clinical_model","patient_cohort"]
+    required_metadata = ["population","study_design","evidence_reference"]
+
+class AstronomyAdapter(MetadataDomainAdapter):
+    domain = "astronomy"
+    kinds = ["celestial_object","observation","orbit"]
+    required_metadata = ["reference_frame","observation_time","instrument"]
+
+class EarthEnvironmentalAdapter(MetadataDomainAdapter):
+    domain = "earth and environmental sciences"
+    kinds = ["ecosystem","environmental_observation","climate_model"]
+    required_metadata = ["location","time_scale","measurement_method"]
+
+class EconomicsAdapter(MetadataDomainAdapter):
+    domain = "economics"
+    kinds = ["economic_model","market","economic_indicator"]
+    required_metadata = ["population","time_period","assumptions"]
+
+class CognitiveScienceAdapter(MetadataDomainAdapter):
+    domain = "cognitive science"
+    kinds = ["cognitive_model","task","behavioral_observation"]
+    required_metadata = ["task_protocol","population","measurement_method"]
+
+class MaterialsScienceAdapter(MetadataDomainAdapter):
+    domain = "materials science"
+    kinds = ["material","material_property","specimen"]
+    required_metadata = ["composition","measurement_conditions","measurement_method"]
+
+class InformationScienceAdapter(MetadataDomainAdapter):
+    domain = "information science"
+    kinds = ["information_object","dataset","information_model"]
+    required_metadata = ["schema","provenance","version"]
+
+
 ADAPTERS: dict[str, DomainAdapter] = {
     adapter.domain: adapter
     for adapter in (
@@ -130,6 +187,14 @@ ADAPTERS: dict[str, DomainAdapter] = {
         ChemistryAdapter(),
         BiologyAdapter(),
         EngineeringAdapter(),
+        NeuroscienceAdapter(),
+        MedicineAdapter(),
+        AstronomyAdapter(),
+        EarthEnvironmentalAdapter(),
+        EconomicsAdapter(),
+        CognitiveScienceAdapter(),
+        MaterialsScienceAdapter(),
+        InformationScienceAdapter(),
     )
 }
 
