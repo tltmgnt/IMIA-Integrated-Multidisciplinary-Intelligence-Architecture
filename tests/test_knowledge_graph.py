@@ -25,10 +25,10 @@ def test_trace_claim_returns_full_upstream_provenance():
     graph = sample_graph()
     trace = graph.trace_claim("claim:1")
     assert [n["node_id"] for n in trace["nodes"]] == [
-        "claim:1", "ev:1", "result:1", "src:paper", "verify:1"
+        "claim:1", "ev:1", "exp:1", "result:1", "src:paper", "verify:1"
     ]
     assert {e["relation"] for e in trace["edges"]} == {
-        "provides", "supports", "validates", "derived_from"
+        "provides", "supports", "validates", "derived_from", "produces"
     }
 
 
