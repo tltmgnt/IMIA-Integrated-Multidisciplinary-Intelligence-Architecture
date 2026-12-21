@@ -234,6 +234,142 @@ def all_dashboards(directory: str | Path = "research/millennium") -> list[dict[s
     return reports
 
 
+
+def register_obligation_claims(workspace: dict[str, Any], registry=None):
+    """Create stable PROPOSED proof-registry claims for workspace obligations.
+
+    Existing matching claims are preserved. A conflicting statement under a
+    generated ID is rejected. This is registration/traceability, not proof.
+    """
+    from imia.proof_registry import Claim, ProofRegistry
+
+    if not isinstance(registry, ProofRegistry):
+        raise TypeError("registry must be a ProofRegistry")
+    errors = validate_workspace(workspace)
+    if errors:
+        raise ValueError("invalid workspace: " + "; ".join(errors))
+    errors = registry.validate()
+    if errors:
+        raise ValueError("proof registry must validate: " + "; ".join(errors))
+
+    claims = {item.id: item for item in registry.claims}
+    revised = list(registry.claims)
+    mapping: dict[str, str] = {}
+    for obligation in workspace["obligations"]:
+        claim_id = f"millennium:{workspace['problem']['id']}:{obligation['id']}"
+        existing = claims.get(claim_id)
+        if existing is not None:
+            if existing.statement != obligation["statement"]:
+                raise ValueError(f"registry claim statement conflicts with obligation: {claim_id}")
+        else:
+            revised.append(Claim(
+                id=claim_id,
+                statement=obligation["statement"],
+                status="PROPOSED",
+                evidence_ids=tuple(obligation.get("evidence_ids", ())),
+                provenance=(f"millennium-workspace:{workspace['problem']['id']}",),
+            ))
+        obligation["claim_id"] = claim_id
+        mapping[obligation["id"]] = claim_id
+
+    linked = ProofRegistry(
+        claims=revised,
+        assumptions=list(registry.assumptions),
+        dependencies=list(registry.dependencies),
+        formal_checks=list(registry.formal_checks),
+        traceability_reviews=list(registry.traceability_reviews),
+    )
+    errors = linked.validate()
+    if errors:
+        raise ValueError("linked proof registry is invalid: " + "; ".join(errors))
+    workspace["proof_registry"] = linked.to_dict()
+    return linked, mapping
+
+
+def load_workspace_proof_registry(workspace: dict[str, Any]):
+    """Load and validate the serialized proof registry linked to a workspace."""
+    from imia.proof_registry import ProofRegistry
+
+    data = workspace.get("proof_registry")
+    if data is None:
+        raise ValueError("workspace has no linked proof registry")
+    registry = ProofRegistry.from_dict(data)
+    errors = registry.validate()
+    if errors:
+        raise ValueError("linked proof registry is invalid: " + "; ".join(errors))
+    return registry
+
+
+def audit_workspace_obligation(
+    workspace: dict[str, Any],
+    obligation_id: str,
+    registry,
+    *,
+    formal_check_id: str,
+    required_assumption_ids: tuple[str, ...] = (),
+    required_claim_ids: tuple[str, ...] = (),
+) -> dict[str, Any]:
+    """Run the existing non-mutating prerequisite audit for one obligation."""
+    from imia.prerequisite_audit import audit_theorem_prerequisites
+
+    obligation = next(
+        (item for item in workspace["obligations"] if item["id"] == obligation_id),
+        None,
+    )
+    if obligation is None:
+        raise KeyError(f"unknown obligation: {obligation_id}")
+    claim_id = obligation.get("claim_id")
+    if not claim_id:
+        raise ValueError("obligation is not linked to a proof-registry claim")
+    return audit_theorem_prerequisites(
+        registry,
+        claim_id=claim_id,
+        formal_check_id=formal_check_id,
+        required_assumption_ids=required_assumption_ids,
+        required_claim_ids=required_claim_ids,
+    )
+
+
+def synchronize_formal_checks(workspace: dict[str, Any], registry) -> int:
+    """Copy registry formal-check references into matching workspace obligations.
+
+    The operation does not change obligation status or claim governance state.
+    """
+    from imia.proof_registry import ProofRegistry
+
+    if not isinstance(registry, ProofRegistry):
+        raise TypeError("registry must be a ProofRegistry")
+    errors = registry.validate()
+    if errors:
+        raise ValueError("proof registry must validate: " + "; ".join(errors))
+    by_claim = {claim.id: claim for claim in registry.claims}
+    checks = sorted(registry.formal_checks, key=lambda item: item.id)
+    count = 0
+    status_map = {
+        "FORMAL_CHECK_PASSED": "PASSED",
+        "FORMAL_CHECK_FAILED": "FAILED",
+        "FORMAL_CHECK_NOT_RUN": "NOT_RUN",
+    }
+    for obligation in workspace["obligations"]:
+        claim_id = obligation.get("claim_id")
+        if not claim_id or claim_id not in by_claim:
+            continue
+        for check in checks:
+            if check.claim_id != claim_id:
+                continue
+            if check.id not in obligation["formal_check_ids"]:
+                obligation["formal_check_ids"].append(check.id)
+                workspace["formal_checks"].append({
+                    "id": check.id,
+                    "obligation_id": obligation["id"],
+                    "status": status_map[check.formal_check_status],
+                    "recorded_at": _now(),
+                    "source": "proof_registry",
+                })
+                count += 1
+    return count
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m imia.millennium_workspace")
     parser.add_argument("--directory", default="research/millennium")
