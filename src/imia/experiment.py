@@ -5,9 +5,9 @@ It does not rerun arbitrary user code or external experiments.
 """
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from hashlib import sha256
-import json
 from typing import Any
 
 from imia.workflow import run_problem
@@ -79,7 +79,6 @@ def create_experiment_record(
     if not isinstance(software_version, str) or not software_version.strip():
         raise ValueError("software_version must be a non-empty string")
     environment_data = environment or {}
-    # Ensure metadata is JSON-compatible and rejects NaN/Infinity.
     _canonical(environment_data)
     artifact = run_problem(problem, max_states=max_states)
     record = {
@@ -124,7 +123,6 @@ def replay_experiment(record: dict[str, Any]) -> dict[str, Any]:
         errors.append("run artifact digest mismatch")
     errors.extend(_event_chain_errors(artifact))
     problem = record.get("problem")
-    # Version 1 stores the problem in the run artifact; retain compatibility with that shape.
     if problem is None:
         problem = artifact.get("problem")
     try:
