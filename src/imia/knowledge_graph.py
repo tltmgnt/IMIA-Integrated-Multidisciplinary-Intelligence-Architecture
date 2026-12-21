@@ -50,9 +50,9 @@ class ScientificKnowledgeGraph:
         self._nodes = {}
         self._edges = {}
         for node in nodes:
-            self.add_node(**asdict(node) if isinstance(node, KnowledgeNode) else node)
+            self.add_node(**(asdict(node) if isinstance(node, KnowledgeNode) else node))
         for edge in edges:
-            self.add_edge(**asdict(edge) if isinstance(edge, KnowledgeEdge) else edge)
+            self.add_edge(**(asdict(edge) if isinstance(edge, KnowledgeEdge) else edge))
 
     @property
     def nodes(self):
