@@ -8,7 +8,7 @@ def test_execution_and_benchmark():
     result = execute(MockProvider(), "Why is 2 even?", "run-1")
     assert result["completed"]
     assert result["bundle"]["run_id"] == "run-1"
-    assert all(e["to_state"] == "proposed" for e in result["bundle"]["events"])
+    assert all(e["action"] == "proposed" for e in result["bundle"]["events"])
     report = benchmark(MockProvider())
     assert report["completion_rate"] == 1
     assert report["replay_rate"] == 1
