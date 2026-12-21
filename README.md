@@ -47,7 +47,7 @@ Replay validates retained record/artifact digests and the hash-linked event sequ
 
 IMIA includes a structured research registry for the six non-Poincaré Millennium Prize Problems. It organizes proof obligations, bounded computational support, formal-verification boundaries, and non-certifying research plans; it does not claim to solve any of the problems.
 
-See [docs/MILLENNIUM_RESEARCH_PROGRAM.md](docs/MILLENNIUM_RESEARCH_PROGRAM.md) and [formal/README.md](formal/README.md).
+See [docs/MILLENNIUM_RESEARCH_PROGRAM.md](docs/MILLENNIUM_RESEARCH_PROGRAM.md), [docs/SIX_PROBLEM_RESEARCH_ORCHESTRATOR.md](docs/SIX_PROBLEM_RESEARCH_ORCHESTRATOR.md), and [formal/README.md](formal/README.md).
 
 ~~~python
 from imia.millennium import list_problems, research_plan
@@ -56,6 +56,14 @@ for problem in list_problems():
     print(problem.id, problem.title)
 
 plan = research_plan("riemann-hypothesis")
+~~~
+
+Persistent research workspaces and dashboards are available:
+
+~~~bash
+python -m imia.millennium_workspace list
+python -m imia.millennium_workspace init riemann-hypothesis
+python -m imia.millennium_workspace dashboard
 ~~~
 
 ## Architecture and implementation docs
