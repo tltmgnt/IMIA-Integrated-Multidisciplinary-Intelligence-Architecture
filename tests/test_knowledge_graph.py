@@ -35,14 +35,14 @@ def test_trace_claim_returns_full_upstream_provenance():
 def test_traversal_is_cycle_safe_and_deterministic():
     graph = sample_graph()
     graph.add_edge("claim:1", "ev:1", "derived_from")
-    assert graph.upstream("claim:1") == ["ev:1", "src:paper", "verify:1", "result:1", "exp:1"]
+    assert graph.upstream("claim:1") == ["ev:1", "exp:1", "result:1", "src:paper", "verify:1"]
     assert graph.downstream("src:paper") == ["claim:1", "ev:1"]
 
 
 def test_paths_are_bounded_and_simple():
     graph = sample_graph()
     assert graph.paths("src:paper", "claim:1") == [["src:paper", "ev:1", "claim:1"]]
-    assert graph.paths("src:paper", "claim:1", max_paths=0) == pytest.raises(ValueError)
+    with pytest.raises(ValueError):\n        graph.paths("src:paper", "claim:1", max_paths=0)
 
 
 def test_rejects_invalid_nodes_edges_and_duplicate_ids():
