@@ -12,7 +12,7 @@ import json
 import re
 from typing import Iterable
 
-from imia.scientific_gap_intake_216 import ScientificGap
+from imia.scientific_gap_intake_216 import ScientificGap\nfrom imia.science_portfolio_campaign_215 import SCIENCE_DOMAINS
 
 DESCRIPTOR_FIELDS = ("shared_structures", "candidate_mechanisms", "methods", "variables")
 FIELD_WEIGHTS = {
