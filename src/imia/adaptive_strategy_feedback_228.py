@@ -54,7 +54,7 @@ class StrategyObservation:
 
     def validate(self):
         for name in ("observation_id", "candidate_id", "outcome",
-                     "evidence_state", "reproduction_ref", "researcher_feedback",
+                     "evidence_state", "researcher_feedback",
                      "recorded_at"):
             _required(getattr(self, name), name)
         if self.outcome not in OUTCOMES:
