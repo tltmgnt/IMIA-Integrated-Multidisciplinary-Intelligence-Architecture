@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import hashlib
 import json
+import math
 from typing import Iterable
 
 from imia.research_strategy_synthesis_227 import (
@@ -42,7 +43,7 @@ def _required(value, name):
 
 def _nonnegative(value, name):
     if (not isinstance(value, (int, float)) or isinstance(value, bool)
-            or value < 0):
+            or not math.isfinite(value) or value < 0):
         raise ValueError(f"{name} must be a non-negative number")
 
 
@@ -55,6 +56,7 @@ class IndependentLearningAttestation:
     independent_reproduction_ref: str
     independent_reviewer_ref: str
     independence_attestation_ref: str
+    source_observation_ids: tuple[str, ...]
     counterexample_refs: tuple[str, ...]
 
     def validate(self):
@@ -64,6 +66,13 @@ class IndependentLearningAttestation:
             _required(getattr(self, name), name)
         if self.outcome not in REPRODUCIBLE_OUTCOMES:
             raise ValueError("outcome is not eligible for reproduced learning")
+        if (not isinstance(self.source_observation_ids, tuple)
+                or not self.source_observation_ids
+                or any(not isinstance(x, str) or not x.strip()
+                       for x in self.source_observation_ids)):
+            raise ValueError("source_observation_ids must contain observation IDs")
+        if len(set(self.source_observation_ids)) != len(self.source_observation_ids):
+            raise ValueError("duplicate source observation ID")
         if not isinstance(self.counterexample_refs, tuple) or any(
                 not isinstance(x, str) or not x.strip() for x in self.counterexample_refs):
             raise ValueError("counterexample_refs must be non-empty strings")
@@ -157,6 +166,11 @@ def build_research_resource_allocation(
         raise ValueError("duplicate candidate attestation")
     for attestation in rows:
         attestation.validate()
+        source_feedback = next((x for x in feedback.feedback
+                                if x.candidate_id == attestation.candidate_id), None)
+        if source_feedback is None or not set(attestation.source_observation_ids).issubset(
+                set(source_feedback.observation_ids)):
+            raise ValueError("attestation must bind to source feedback observation IDs")
     by_candidate = {a.candidate_id: a for a in rows}
     assessment_by_id = {a.candidate_id: a for a in strategy.assessments}
     if any(candidate_id not in assessment_by_id for candidate_id in by_candidate):
