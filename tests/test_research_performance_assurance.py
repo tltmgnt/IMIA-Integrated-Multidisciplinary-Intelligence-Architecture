@@ -224,5 +224,12 @@ class ResearchPerformanceAssuranceTests(unittest.TestCase):
         self.assertEqual(report.final_status, "CHALLENGED")
 
 
+    def test_forged_corpus_evaluation_status_is_rejected(self):
+        corpus, benchmark, evaluation, review = setup_assurance()
+        forged = replace(evaluation, status="INCOMPLETE")
+        with self.assertRaisesRegex(ValueError, "metrics/status"):
+            build_research_performance_assurance_report(corpus, benchmark, forged, review)
+
+
 if __name__ == "__main__":
     unittest.main()
