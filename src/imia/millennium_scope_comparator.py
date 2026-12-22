@@ -19,7 +19,7 @@ SCOPE_FIELDS = (
 
 def _normalize(value: str) -> str:
     """Fold whitespace only; preserve mathematical symbols and wording."""
-    return re.sub(r"\\s+", " ", value).strip()
+    return re.sub(r"\s+", " ", value).strip()
 
 
 def _validate_scope(name: str, scope: Mapping[str, Any]) -> None:
