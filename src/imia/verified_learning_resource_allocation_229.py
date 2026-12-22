@@ -195,6 +195,8 @@ def build_research_resource_allocation(
         blockers = []
         if candidate_id not in strategy.selected_candidate_ids:
             blockers.append("NOT_SELECTED_IN_SOURCE_STRATEGY")
+        if not assessment.eligible or assessment.selection_status != "SELECTED_FOR_HUMAN_REVIEW":
+            blockers.append("SOURCE_STRATEGY_ASSESSMENT_NOT_ELIGIBLE")
         attestation = by_candidate.get(candidate_id)
         delta = adjustments.get(candidate_id, 0.0)
         if delta != 0 and attestation is None:
