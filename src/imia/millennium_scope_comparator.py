@@ -19,7 +19,7 @@ SCOPE_FIELDS = (
 
 def _normalize(value: str) -> str:
     """Fold whitespace only; preserve mathematical symbols and wording."""
-    return re.sub(r"\\s+", " ", value).strip()
+    return re.sub(r"\s+", " ", value).strip()
 
 
 def _validate_scope(name: str, scope: Mapping[str, Any]) -> None:
@@ -52,8 +52,6 @@ def _compare_pair(left_name: str, left: Mapping[str, Any], right_name: str, righ
         else:
             mismatches.append(field)
             details[field] = {left_name: left_value, right_name: right_value}
-    # A known contradiction is more informative than incompleteness elsewhere.
-    # This precedence is mirrored by the aggregate report status.
     status = "MISMATCH" if mismatches else (
         "INCOMPLETE" if missing else "STRUCTURALLY_ALIGNED"
     )
