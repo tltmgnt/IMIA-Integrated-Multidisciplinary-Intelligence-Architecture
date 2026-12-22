@@ -19,7 +19,7 @@ class ExtractionTests(unittest.TestCase):
                   "'Demo' depends on axioms: [a, a]",
                   "'Demo' depends on axioms: [a,]",
                   "'Demo' depends on axioms: [a] trailing",
-                  "'Demo' depends on axioms: [a]\\n'Demo' depends on axioms: [b]"):
+                  "'Demo' depends on axioms: [a]\n'Demo' depends on axioms: [b]"):
             with self.subTest(s=s), self.assertRaises(ValueError):
                 extract_axioms(record(s), "Demo")
     def test_integrity_and_identity(self):
