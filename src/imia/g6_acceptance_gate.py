@@ -32,7 +32,7 @@ def assess_acceptance(registry: ProofRegistry, execution_id: str,
                 or p["source_sha256"] != check.artifact_sha256 or p["return_code"] != 0):
                 reasons.append("execution identity or result mismatch")
             line = p["tool_output"].get("axiom_report_line") or ""
-            match = re.fullmatch(r"'" + re.escape(check.theorem_name) + r"' depends on axioms: \\[([^\\]]*)\\]", line)
+            match = re.fullmatch(r"'" + re.escape(check.theorem_name) + r"' depends on axioms: \[([^\]]*)\]", line)
             if not match:
                 reasons.append("missing or unrecognized axiom report")
             else:
