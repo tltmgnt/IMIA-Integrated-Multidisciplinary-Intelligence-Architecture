@@ -1,0 +1,25 @@
+name: Canonical polynomial coefficients
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  canonical-coefficients:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run canonicalization and replay tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p test_canonical_polynomial_coefficients.py
+      - name: Install pinned Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check canonical coefficient theorem
+        working-directory: formal/lean
+        run: |
+          lake update
+          lake env lean IMIA/CanonicalCoefficients.lean
