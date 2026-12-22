@@ -44,6 +44,19 @@ def test_missing_hypothesis_is_incomplete_not_a_match():
     assert "lean.hypotheses" in result["comparisons"][1]["missing_fields"]
 
 
+def test_pairwise_mismatch_takes_precedence_over_unrelated_missing_fields():
+    official = _scope(domain="all smooth 3D data")
+    manuscript = _scope(domain="periodic smooth 3D data")
+    lean = _scope()
+    del manuscript["forcing_conditions"]
+    result = compare_millennium_statement_scopes(official, manuscript, lean)
+    pair = result["comparisons"][0]
+    assert pair["status"] == "MISMATCH"
+    assert "domain" in pair["mismatched_fields"]
+    assert "manuscript.forcing_conditions" in pair["missing_fields"]
+    assert result["structural_status"] == "MISMATCH"
+
+
 def test_blank_field_is_incomplete():
     result = compare_millennium_statement_scopes(
         _scope(initial_conditions=""), _scope(), _scope()
