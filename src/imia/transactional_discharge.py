@@ -56,10 +56,8 @@ def transition(database, report, certificate, artifact, *, reviewer=None, eviden
             _event(db, key, "REOPENED", current)
             row = ("REOPENED", current)
         if reviewer is not None:
-            from imia.automatic_invalidation import _deps
-            _deps(db)
-            blocked = db.execute("SELECT d.parent FROM formal_dependencies d LEFT JOIN formal_obligations p ON p.id=d.parent WHERE d.child=? AND (p.state IS NULL OR p.state != 'DISCHARGED')", (key,)).fetchall()
-            if blocked:
+            from imia.dependency_assurance import dependency_report
+            if not dependency_report(db, key)["eligible"]:
                 raise ValueError("undischarged dependency")
             if not isinstance(reviewer, str) or not reviewer.strip() or not current or evidence != current:
                 raise ValueError("reviewer and latest matching successful execution required")
