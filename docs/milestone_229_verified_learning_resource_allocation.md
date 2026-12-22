@@ -31,4 +31,4 @@ A declared attestation is still caller-supplied metadata. This module does not a
 - Preserves `proof_validity=NOT_VERIFIED`, `theorem_resolution=NOT_ASSESSED`, and `claim_state_mutated=false`.
 
 ## Validation
-Fourteen synthetic tests are authored for reproduction gating, approval separation, global/campaign limits, source binding, duplicate rejection, digest integrity, and proof-state protection. Test execution must be confirmed separately.
+Sixteen synthetic tests are authored for reproduction gating, approval separation, global/campaign limits, source binding, duplicate rejection, digest integrity, and proof-state protection. Test execution must be confirmed separately.
