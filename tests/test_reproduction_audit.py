@@ -69,7 +69,7 @@ class ReproductionAuditTests(unittest.TestCase):
         run = self.run_record("r1", "env-1", "runner-1")
         report = audit_reproductions("audit-6", [baseline], [run])
         self.assertEqual(report.assessments[0].status,
-                         "INSUFFICIENT_MATCHING_REPRODUCTIONS")
+                         "INSUFFICIENT_INDEPENDENT_RUNS")
 
     def test_proof_validity_promotion_rejected(self):
         baseline = self.run_record("base", "env-base", "runner-base")
