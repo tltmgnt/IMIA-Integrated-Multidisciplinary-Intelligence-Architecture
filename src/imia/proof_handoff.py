@@ -30,6 +30,12 @@ def build_handoff(items, candidates, alignments, assumptions, obligation_id,
         "obligation_statement": o.statement, "candidate_statement": c.statement,
         "candidate_proof": proof_text, "readiness": report,
         "evidence_record": evidence_record,
+        "assumption_records": [
+            {"id": a.id, "statement": a.statement,
+             "dependencies": sorted(a.dependencies), "evidence": sorted(a.evidence),
+             "reviewer": a.reviewer, "status": a.status}
+            for a in sorted(assumptions, key=lambda a: a.id)
+        ],
         "questions": sorted(questions),
         "review_instructions": [
             "Check source and statement fidelity.",
