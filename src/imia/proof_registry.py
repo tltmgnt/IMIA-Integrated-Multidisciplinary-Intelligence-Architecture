@@ -109,6 +109,16 @@ class AdversarialChallengeEvidence:
     record: dict[str, object] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class CounterexampleSearchEvidence:
+    id: str
+    claim_id: str
+    status: str
+    specification_sha256: str
+    result_sha256: str
+    record: dict[str, object] = field(default_factory=dict)
+
+
 @dataclass
 class ProofRegistry:
     claims: list[Claim] = field(default_factory=list)
@@ -120,6 +130,7 @@ class ProofRegistry:
     independent_reproductions: list[IndependentReproductionEvidence] = field(default_factory=list)
     kernel_consensus: list[KernelConsensusEvidence] = field(default_factory=list)
     adversarial_challenges: list[AdversarialChallengeEvidence] = field(default_factory=list)
+    counterexample_searches: list[CounterexampleSearchEvidence] = field(default_factory=list)
 
     def validate(self) -> list[str]:
         """Return deterministic structural errors; cycles are not silently hidden."""
@@ -211,6 +222,18 @@ class ProofRegistry:
             for digest in (item.source_sha256, item.plan_sha256, item.result_sha256):
                 if len(digest) != 64 or any(ch not in '0123456789abcdef' for ch in digest.lower()):
                     errors.append(f'invalid adversarial-challenge digest: {item.id}')
+        search_ids = [item.id for item in self.counterexample_searches]
+        if len(search_ids) != len(set(search_ids)):
+            errors.append('counterexample-search evidence ids must be unique')
+        search_statuses = {'COUNTEREXAMPLE_FOUND', 'NO_COUNTEREXAMPLE_WITHIN_BOUNDS', 'SEARCH_INCOMPLETE', 'SEARCH_INVALID'}
+        for item in self.counterexample_searches:
+            if not item.id.strip() or item.status not in search_statuses:
+                errors.append(f'invalid counterexample-search metadata: {item.id}')
+            if item.claim_id and item.claim_id not in claim_id_set:
+                errors.append(f'counterexample search references unknown claim: {item.id}')
+            for digest in (item.specification_sha256, item.result_sha256):
+                if len(digest) != 64 or any(ch not in '0123456789abcdef' for ch in digest.lower()):
+                    errors.append(f'invalid counterexample-search digest: {item.id}')
         traceability_ids = [item.id for item in self.traceability_reviews]
         if len(traceability_ids) != len(set(traceability_ids)):
             errors.append("traceability review ids must be unique")
@@ -312,6 +335,7 @@ class ProofRegistry:
             independent_reproductions=list(self.independent_reproductions),
             kernel_consensus=list(self.kernel_consensus),
             adversarial_challenges=list(self.adversarial_challenges),
+            counterexample_searches=list(self.counterexample_searches),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -326,6 +350,7 @@ class ProofRegistry:
             "independent_reproductions": [asdict(item) for item in sorted(self.independent_reproductions, key=lambda x: x.id)],
             "kernel_consensus": [{**asdict(item), "environment_ids": list(item.environment_ids)} for item in sorted(self.kernel_consensus, key=lambda x: x.id)],
             "adversarial_challenges": [asdict(item) for item in sorted(self.adversarial_challenges, key=lambda x: x.id)],
+            "counterexample_searches": [asdict(item) for item in sorted(self.counterexample_searches, key=lambda x: x.id)],
         }
 
     @classmethod
@@ -365,4 +390,5 @@ class ProofRegistry:
             independent_reproductions=[IndependentReproductionEvidence(**item) for item in data.get("independent_reproductions", [])],
             kernel_consensus=[KernelConsensusEvidence(**{**item, "environment_ids": tuple(item.get("environment_ids", ()))}) for item in data.get("kernel_consensus", [])],
             adversarial_challenges=[AdversarialChallengeEvidence(**item) for item in data.get("adversarial_challenges", [])],
+            counterexample_searches=[CounterexampleSearchEvidence(**item) for item in data.get("counterexample_searches", [])],
         )
