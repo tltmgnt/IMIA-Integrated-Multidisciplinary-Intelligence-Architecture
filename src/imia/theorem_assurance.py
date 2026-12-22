@@ -250,6 +250,7 @@ def register_statement_traceability_review(
         traceability_reviews=list(registry.traceability_reviews) + [review],
         axiom_audits=list(registry.axiom_audits),
         independent_reproductions=list(registry.independent_reproductions),
+        kernel_consensus=list(registry.kernel_consensus),
     )
     final_errors = updated.validate()
     if final_errors:
