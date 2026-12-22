@@ -24,7 +24,7 @@ def test_replay_failure_rejected():
 
 def test_binding_and_authentication_failure():
     record = {"sha256": "e"*64, "payload": {"source_sha256": "a"*64}}
-    binding = {"sha256": "f"*64, "payload": {"candidate_id": "c1", "root": "t"}
+    binding = {"sha256": "f"*64, "payload": {"candidate_id": "c1", "root": "t"}}
     with patch("imia.g6_authenticated_replay.replay_capture", return_value={"accepted": True}), \
          patch("imia.g6_authenticated_replay.bind_candidate", return_value=binding), \
          patch("imia.g6_authenticated_replay.evaluate_attestation", return_value=("authentication failed",)) as verify:
