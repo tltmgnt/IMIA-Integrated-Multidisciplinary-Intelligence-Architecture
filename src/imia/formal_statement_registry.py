@@ -116,17 +116,16 @@ def register_statement(
     if prior and any(x.problem_id != problem_id for x in prior):
         raise ValueError("statement_id cannot be reused across problems")
     version = max((x.version for x in prior), default=0) + 1
-    updated = tuple(
-        FormalStatementVersion(**{**asdict(x), "status": "SUPERSEDED",
-                                  "record_sha256": ""})
-        for x in registry.versions
-    )
-    # Recompute superseded records after changing their status.
+    # Supersede only the previous versions of this same logical statement.
     normalized = []
-    for item in updated:
-        payload = item.payload()
-        normalized.append(FormalStatementVersion(**payload,
-                                                  record_sha256=_digest(payload)))
+    for item in registry.versions:
+        if item.problem_id == problem_id and item.statement_id == statement_id:
+            payload = {**item.payload(), "status": "SUPERSEDED"}
+            normalized.append(FormalStatementVersion(
+                **payload, record_sha256=_digest(payload)
+            ))
+        else:
+            normalized.append(item)
     record = FormalStatementVersion(
         problem_id=adapter.problem_id, statement_id=statement_id,
         version=version, source_reference=source_reference,
