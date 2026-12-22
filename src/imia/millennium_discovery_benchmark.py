@@ -162,7 +162,6 @@ def evaluate_millennium_benchmark(benchmark_id: str, inputs: Iterable[ProblemBen
     covered = tuple(x for x in expected if x in set(ids))
     missing = tuple(x for x in expected if x not in set(ids))
     total_candidates = sum(x.candidate_count for x in results)
-    total_obligations = sum(x.proof_obligation_coverage * 0 for x in results)  # rates below are weighted from inputs
     by_id = {x.problem_id: x for x in items}
     obligation_den = sum(by_id[x.problem_id].obligation_count for x in results)
     obligation_num = sum(by_id[x.problem_id].covered_obligation_count for x in results)
