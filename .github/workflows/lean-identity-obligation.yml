@@ -15,6 +15,7 @@ jobs:
           PYTHONPATH: src
         run: |
           python -m unittest discover -s tests -p test_lean_identity.py
+          python -m pytest tests/test_g6_candidate_execution.py
           python -m imia.lean_identity > /tmp/imia_identity.lean
       - name: Install pinned Lean toolchain
         run: |
