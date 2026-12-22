@@ -44,6 +44,15 @@ jobs:
         run: python scripts/build_millennium_strategies.py
       - name: Build candidate lemma review ledger
         run: python scripts/build_millennium_lemma_ledger.py
+      - name: Build candidate intake and evaluation
+        run: python scripts/build_millennium_candidates.py
+      - name: Upload candidate evaluations
+        uses: actions/upload-artifact@v4
+        with:
+          name: millennium-candidate-evaluations
+          path: artifacts/millennium-candidates/
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload candidate lemma review ledger
         uses: actions/upload-artifact@v4
         with:
