@@ -49,4 +49,4 @@ Reviewer signatures and organization independence remain dependent on the extern
 
 ## Tests
 
-Twenty-five synthetic unit tests cover event sequencing, uniqueness, append-only behavior, assignment, evidence submission, fail-closed reassessment, export/import, tamper detection, six-problem coverage, and proof-state invariants. Tests are authored but must be executed by CI or a local test runner before any passing status is claimed.
+Twenty-seven synthetic unit tests cover event sequencing, uniqueness, append-only behavior, assignment, evidence submission, fail-closed reassessment, export/import, tamper detection, six-problem coverage, and proof-state invariants. Tests are authored but must be executed by CI or a local test runner before any passing status is claimed.
