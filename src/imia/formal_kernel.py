@@ -17,9 +17,9 @@ from typing import Any, Iterable, Mapping
 
 from imia.formal_verification import register_formal_check
 
-_PLACEHOLDER = re.compile(r"\\b(?:sorry|admit|admitted)\\b")
-_DECLARATION = re.compile(r"\\b(?:theorem|lemma)\\s+([A-Za-z_][A-Za-z0-9_'.]*)")
-_AXIOM = re.compile(r"\\baxiom\\s+([A-Za-z_][A-Za-z0-9_'.]*)")
+_PLACEHOLDER = re.compile(r"\b(?:sorry|admit|admitted)\b")
+_DECLARATION = re.compile(r"\b(?:theorem|lemma)\s+([A-Za-z_][A-Za-z0-9_'.]*)")
+_AXIOM = re.compile(r"\baxiom\s+([A-Za-z_][A-Za-z0-9_'.]*)")
 
 
 def _canonical(value: Any) -> bytes:
