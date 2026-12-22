@@ -115,36 +115,6 @@ def _cycles(by_id: dict[str, ObligationSpec]):
                 if path and path[-1] == node: path.pop()
     return tuple(sorted(set(found)))
 
-def assess_proof_obligation_closure(claim_id: str, obligations: Iterable[ObligationSpec],
-    search_reports: Iterable[LeanTacticSearchReport]) -> ProofObligationClosureReport:
-    """Require one exact-bound Lean search report for each reachable obligation."""
-    _required(claim_id, "claim_id")
-    rows = tuple(obligations)
-    if not rows: raise ValueError("obligations must be nonempty")
-    for item in rows: item.validate()
-    by_id = {x.obligation_id: x for x in rows}
-    if len(by_id) != len(rows): raise ValueError("duplicate obligation ID")
-    roots = tuple(sorted(x.obligation_id for x in rows if x.claim_id == claim_id))
-    if not roots: raise ValueError("claim has no mapped root obligation")
-    for item in rows:
-        for dep in item.depends_on:
-            if dep not in by_id: raise ValueError(f"unknown dependency {dep!r} from {item.obligation_id!r}")
-            if by_id[dep].problem_id != item.problem_id:
-                raise ValueError("cross-problem dependency requires an explicit reviewed transfer")
-    cycles = _cycles(by_id)
-    if cycles: raise ValueError("dependency cycle: " + repr(cycles))
-    reachable = _closure(by_id, roots)
-    reports = tuple(search_reports)
-    report_by_id = {}
-    for report in reports:
-        validate_lean_tactic_search_report(report)
-        if report.search_id in report_by_id: raise ValueError("duplicate search report ID")
-        report_by_id[report.search_id] = report
-    # A search report may only be assigned to one obligation, and assignment
-    # is explicit through the search_id -> obligation_id map supplied below.
-    raise_if_extra = set(report_by_id)
-    return _build_report(claim_id, roots, reachable, by_id, report_by_id)
-
 def _build_report(claim_id, roots, reachable, by_id, reports):
     # Reports are keyed by obligation ID by the public wrapper's normalized mapping.
     evidence, missing, unresolved, blocked = [], [], [], []
