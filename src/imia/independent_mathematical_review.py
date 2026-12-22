@@ -348,6 +348,7 @@ def assess_independent_reviews_and_reproduction(
                 and attestation.statement_version == case.statement_version
                 and attestation.statement_text_sha256 == case.statement_text_sha256
                 and attestation.source_sha256 == case.source_sha256
+                and attestation.run.fingerprint.source_sha256 == binding.formal_source_sha256
                 and attestation.candidate_id == candidate_id
                 and attestation.benchmark_result_sha256 == result_digest
                 and attestation.evidence_sha256 == evidence_digest
