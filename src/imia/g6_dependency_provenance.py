@@ -24,5 +24,5 @@ def evaluate_dependency_provenance(record, graph, statement, attestation, *,
     if errors:
         return {"accepted": False, "errors": errors, "proof_validity": "NOT_ASSESSED"}
     return {"accepted": True, "errors": (), "binding_sha256": binding["sha256"],
-            "graph_complete": graph["payload"]["complete"],
+            "reported_graph_complete": graph["payload"]["complete"],
             "proof_validity": "NOT_ASSESSED"}
