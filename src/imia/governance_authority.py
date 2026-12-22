@@ -34,7 +34,17 @@ class GovernanceAuthority:
             artifact_digest TEXT NOT NULL, evidence_digest TEXT NOT NULL,
             decision TEXT NOT NULL, rationale TEXT NOT NULL, issued_at TEXT NOT NULL,
             signature TEXT NOT NULL, payload_digest TEXT NOT NULL,
+            key_version INTEGER NOT NULL DEFAULT 1,
             UNIQUE(actor,node,version,decision,payload_digest));
+        CREATE TABLE IF NOT EXISTS governance_principals (
+            actor TEXT PRIMARY KEY, key_fingerprint TEXT NOT NULL,
+            key_version INTEGER NOT NULL, roles_json TEXT NOT NULL,
+            revoked INTEGER NOT NULL DEFAULT 0, revocation_reason TEXT);
+        CREATE TABLE IF NOT EXISTS governance_audit_anchors (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, audit_sequence INTEGER NOT NULL,
+            head_hash TEXT NOT NULL, anchor_service TEXT NOT NULL,
+            receipt_json TEXT NOT NULL, anchored_at TEXT NOT NULL,
+            UNIQUE(audit_sequence, head_hash));
         CREATE TABLE IF NOT EXISTS governance_audit (
             seq INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT NOT NULL,
             actor TEXT NOT NULL, node TEXT NOT NULL, version INTEGER NOT NULL,
@@ -49,14 +59,36 @@ class GovernanceAuthority:
             SELECT RAISE(ABORT, 'governance audit is append-only');
         END;
         """)
+        columns = {row[1] for row in self.db.execute("PRAGMA table_info(governance_attestations)")}
+        if "key_version" not in columns:
+            self.db.execute("ALTER TABLE governance_attestations ADD COLUMN key_version INTEGER NOT NULL DEFAULT 1")
+        for actor, principal in self.principals.items():
+            fingerprint = hashlib.sha256(principal["key"]).hexdigest()
+            row = self.db.execute("SELECT key_fingerprint,key_version,revoked FROM governance_principals WHERE actor=?", (actor,)).fetchone()
+            if row is None:
+                self.db.execute("INSERT INTO governance_principals(actor,key_fingerprint,key_version,roles_json) VALUES(?,?,1,?)",
+                    (actor, fingerprint, json.dumps(sorted(principal["roles"]))))
+                principal["key_version"] = 1
+                principal["revoked"] = False
+            else:
+                if row[0] != fingerprint:
+                    next_version = row[1] + 1
+                    self.db.execute("UPDATE governance_principals SET key_fingerprint=?,key_version=?,roles_json=? WHERE actor=?",
+                        (fingerprint, next_version, json.dumps(sorted(principal["roles"])), actor))
+                    principal["key_version"] = next_version
+                else:
+                    principal["key_version"] = row[1]
+                    self.db.execute("UPDATE governance_principals SET roles_json=? WHERE actor=?",
+                        (json.dumps(sorted(principal["roles"])), actor))
+                principal["revoked"] = bool(row[2])
         self.db.commit()
-        # Once this service is installed, legacy unsigned review calls are blocked.
         self.registry.require_signed_reviews = True
 
     @staticmethod
     def payload(*, actor, role, node, version, artifact_digest,
-                evidence_digest, decision, rationale, issued_at):
+                evidence_digest, decision, rationale, issued_at, key_version=1):
         return {"actor": actor, "role": role, "node": node, "version": version,
+                "key_version": key_version,
                 "artifact_digest": artifact_digest, "evidence_digest": evidence_digest,
                 "decision": decision, "rationale": rationale, "issued_at": issued_at}
 
@@ -103,8 +135,12 @@ class GovernanceAuthority:
                       evidence_digest, decision, rationale, issued_at, signature,
                       now=None):
         principal = self.principals.get(actor)
-        if principal is None or role not in principal["roles"]:
-            raise PermissionError("unknown principal or unauthorized role")
+        if principal is None or principal.get("revoked") or role not in principal["roles"]:
+            raise PermissionError("unknown, revoked, or unauthorized principal")
+        stored = self.db.execute("SELECT key_fingerprint,key_version,revoked FROM governance_principals WHERE actor=?", (actor,)).fetchone()
+        if (stored is None or stored[2] or stored[0] != hashlib.sha256(principal["key"]).hexdigest()
+                or stored[1] != principal["key_version"]):
+            raise PermissionError("principal key is revoked or out of date")
         if decision not in ("APPROVE", "REJECT"):
             raise ValueError("decision must be APPROVE or REJECT")
         if not isinstance(rationale, str) or not rationale.strip():
@@ -138,7 +174,8 @@ class GovernanceAuthority:
             raise ValueError("evidence metadata invalid or expired")
         payload = self.payload(actor=actor, role=role, node=node, version=version,
             artifact_digest=artifact_digest, evidence_digest=evidence_digest,
-            decision=decision, rationale=rationale, issued_at=issued_at)
+            decision=decision, rationale=rationale, issued_at=issued_at,
+            key_version=principal["key_version"])
         expected = self.signature(payload, principal["key"])
         if not isinstance(signature, str) or not hmac.compare_digest(signature, expected):
             raise PermissionError("invalid governance signature")
@@ -146,6 +183,11 @@ class GovernanceAuthority:
         created_at = current.astimezone(timezone.utc).isoformat()
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
+            live_principal = self.db.execute("SELECT key_fingerprint,key_version,revoked FROM governance_principals WHERE actor=?", (actor,)).fetchone()
+            if (live_principal is None or live_principal[2] or
+                live_principal[0] != hashlib.sha256(principal["key"]).hexdigest() or
+                live_principal[1] != principal["key_version"]):
+                raise PermissionError("principal was revoked or rotated during authorization")
             live = self.registry._snapshot()
             if (node not in live or live[node]["version"] != version or
                 digest(live[node]["artifact"]) != artifact_digest):
@@ -164,10 +206,11 @@ class GovernanceAuthority:
                     raise ValueError("dependency gate blocked")
             self.db.execute("""INSERT INTO governance_attestations
                 (actor,role,node,version,artifact_digest,evidence_digest,decision,
-                 rationale,issued_at,signature,payload_digest)
-                 VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                 rationale,issued_at,signature,payload_digest,key_version)
+                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (actor, role, node, version, artifact_digest, evidence_digest,
-                 decision, rationale, issued_at, signature, payload_digest))
+                 decision, rationale, issued_at, signature, payload_digest,
+                 principal["key_version"]))
             self.db.execute("UPDATE heads SET review=? WHERE node=?",
                 ("approved" if decision == "APPROVE" else "pending", node))
             self.registry._event("SIGNED_REVIEW_RECORDED", node,
@@ -180,7 +223,88 @@ class GovernanceAuthority:
         return {"status": "RECORDED", "node": node, "version": version,
                 "actor": actor, "role": role, "decision": decision,
                 "evidence_revision": revision, "payload_digest": payload_digest,
-                "identity_provider_verified": False}
+                "identity_provider_verified": False,
+                "key_version": principal["key_version"]}
+
+
+    def revoke_principal(self, actor, reason, *, now=None):
+        if actor not in self.principals:
+            raise ValueError("unknown principal")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("revocation reason required")
+        created = (now or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat()
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            cur = self.db.execute("UPDATE governance_principals SET revoked=1,revocation_reason=? WHERE actor=?", (reason, actor))
+            if cur.rowcount != 1:
+                raise ValueError("principal record not found")
+            self.principals[actor]["revoked"] = True
+            self._append_audit("PRINCIPAL_REVOKED", actor, "", 0,
+                               digest({"actor": actor, "reason": reason}), created)
+        return {"actor": actor, "revoked": True}
+
+    def rotate_principal(self, actor, new_key, *, roles=None, now=None):
+        if actor not in self.principals:
+            raise ValueError("unknown principal")
+        if not isinstance(new_key, bytes) or len(new_key) < 32:
+            raise ValueError("new key must contain at least 32 bytes")
+        new_roles = frozenset(roles) if roles is not None else self.principals[actor]["roles"]
+        created = (now or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat()
+        fingerprint = hashlib.sha256(new_key).hexdigest()
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            row = self.db.execute("SELECT key_version FROM governance_principals WHERE actor=?", (actor,)).fetchone()
+            if row is None:
+                raise ValueError("principal record not found")
+            next_version = row[0] + 1
+            self.db.execute("""UPDATE governance_principals SET key_fingerprint=?,
+                key_version=?,roles_json=?,revoked=0,revocation_reason=NULL WHERE actor=?""",
+                (fingerprint, next_version, json.dumps(sorted(new_roles)), actor))
+            self.principals[actor] = {"key": new_key, "roles": new_roles,
+                                      "key_version": next_version, "revoked": False}
+            self._append_audit("PRINCIPAL_KEY_ROTATED", actor, "", next_version,
+                digest({"actor": actor, "key_fingerprint": fingerprint,
+                        "key_version": next_version}), created)
+        return {"actor": actor, "key_version": next_version,
+                "key_fingerprint": fingerprint, "revoked": False}
+
+    def anchor_audit(self, anchor_client):
+        """Publish the current audit head using an independently operated client.
+
+        Client contract: anchor(sequence, head_hash) -> JSON-safe receipt.
+        No network access or receipt authentication is performed here.
+        """
+        state = self.verify_audit()
+        if not state["valid"]:
+            raise ValueError("cannot anchor an invalid audit chain")
+        sequence, head_hash = state["records_checked"], state["head_hash"]
+        receipt = anchor_client.anchor(sequence, head_hash)
+        service = getattr(anchor_client, "service_id", None)
+        if not isinstance(receipt, dict) or not receipt:
+            raise ValueError("anchor service must return a non-empty receipt")
+        if not isinstance(service, str) or not service.strip():
+            raise ValueError("anchor client must identify its service")
+        receipt_json = json.dumps(receipt, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        anchored_at = datetime.now(timezone.utc).isoformat()
+        with self.db:
+            self.db.execute("""INSERT OR IGNORE INTO governance_audit_anchors
+                (audit_sequence,head_hash,anchor_service,receipt_json,anchored_at)
+                VALUES(?,?,?,?,?)""", (sequence, head_hash, service, receipt_json, anchored_at))
+        return {"audit_sequence": sequence, "head_hash": head_hash,
+                "anchor_service": service, "receipt": receipt}
+
+    def verify_anchor(self, receipt_verifier):
+        results = []
+        rows = self.db.execute("""SELECT audit_sequence,head_hash,anchor_service,
+            receipt_json,anchored_at FROM governance_audit_anchors ORDER BY id""")
+        for sequence, head_hash, service, receipt_json, anchored_at in rows:
+            receipt = json.loads(receipt_json)
+            valid = bool(receipt_verifier(service, sequence, head_hash, receipt))
+            results.append({"audit_sequence": sequence, "head_hash": head_hash,
+                            "anchor_service": service, "anchored_at": anchored_at,
+                            "receipt_valid": valid})
+        return {"valid": all(item["receipt_valid"] for item in results),
+                "anchors_checked": len(results), "anchors": results}
 
     def history(self, node):
         rows = self.db.execute("""SELECT actor,role,version,artifact_digest,

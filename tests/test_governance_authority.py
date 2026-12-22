@@ -43,6 +43,7 @@ class GovernanceTests(unittest.TestCase):
         payload = self.authority.payload(**{k: args[k] for k in (
             "actor", "role", "node", "version", "artifact_digest",
             "evidence_digest", "decision", "rationale", "issued_at")})
+        payload["key_version"] = self.authority.principals["reviewer"]["key_version"]
         args["signature"] = self.authority.signature(payload, self.key)
         args["now"] = self.now
         return args
@@ -99,3 +100,36 @@ class GovernanceTests(unittest.TestCase):
         with self.assertRaises(Exception):
             self.reg.db.execute("UPDATE governance_audit SET actor='intruder' WHERE seq=1")
         self.assertTrue(self.authority.verify_audit()["valid"])
+
+    def test_revoked_principal_cannot_attest(self):
+        self.authority.revoke_principal("reviewer", "credential compromise")
+        with self.assertRaises(PermissionError):
+            self.authority.record_review(**self.request())
+
+    def test_key_rotation_invalidates_old_signature_and_accepts_new_key(self):
+        old_request = self.request()
+        new_key = b"n" * 32
+        rotated = self.authority.rotate_principal("reviewer", new_key)
+        self.assertEqual(rotated["key_version"], 2)
+        with self.assertRaises(PermissionError):
+            self.authority.record_review(**old_request)
+        self.key = new_key
+        result = self.authority.record_review(**self.request())
+        self.assertEqual(result["key_version"], 2)
+        self.assertEqual(self.authority.verify_audit()["records_checked"], 2)
+
+    def test_external_audit_anchor_receipt_is_verifiable(self):
+        class TestAnchor:
+            service_id = "independent-test-anchor"
+            def anchor(self, sequence, head_hash):
+                return {"sequence": sequence, "head_hash": head_hash,
+                        "receipt_id": "receipt-001"}
+        self.authority.revoke_principal("reviewer", "test event")
+        anchored = self.authority.anchor_audit(TestAnchor())
+        self.assertEqual(anchored["audit_sequence"], 1)
+        result = self.authority.verify_anchor(
+            lambda service, seq, head, receipt:
+                service == "independent-test-anchor" and
+                receipt["sequence"] == seq and receipt["head_hash"] == head)
+        self.assertTrue(result["valid"])
+        self.assertEqual(result["anchors_checked"], 1)
