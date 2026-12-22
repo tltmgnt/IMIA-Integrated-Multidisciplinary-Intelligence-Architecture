@@ -16,6 +16,9 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_lean_identity.py
           python -m imia.lean_identity > /tmp/imia_identity.lean
-      - uses: leanprover/lean-action@v1
+      - name: Install pinned Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Check generated theorem
         run: lean /tmp/imia_identity.lean
