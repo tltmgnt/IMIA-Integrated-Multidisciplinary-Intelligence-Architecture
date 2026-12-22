@@ -128,6 +128,8 @@ class ProofRegistry:
         if len(axiom_audit_ids) != len(set(axiom_audit_ids)):
             errors.append("axiom-audit evidence ids must be unique")
         for item in self.axiom_audits:
+            if not item.id.strip():
+                errors.append("axiom-audit evidence id must not be empty")
             check = formal_by_id.get(item.formal_check_id)
             if check is None:
                 errors.append(f"axiom audit references unknown formal check: {item.id}")
