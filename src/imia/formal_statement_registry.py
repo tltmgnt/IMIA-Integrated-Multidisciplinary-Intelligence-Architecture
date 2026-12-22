@@ -236,8 +236,8 @@ def assess_lean_conformance(
             reasons.append("Lean source digest does not match supplied source bytes.")
         # This is a conservative presence check, not a Lean parser or elaborator.
         declaration_pattern = re.compile(
-            r"(?m)^\\s*(?:theorem|lemma|def)\\s+"
-            + re.escape(binding.declaration_name) + r"\\b"
+            r"(?m)^\s*(?:theorem|lemma|def)\s+"
+            + re.escape(binding.declaration_name) + r"\b"
         )
         if not declaration_pattern.search(binding.source_bytes.decode("utf-8", errors="replace")):
             status = "DECLARATION_MISMATCH"
