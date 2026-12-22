@@ -39,4 +39,4 @@ All reports preserve proof_validity=NOT_VERIFIED, theorem_resolution=NOT_ASSESSE
 
 ## Tests
 
-Twenty-four synthetic tests cover fail-closed gates, invalid inputs, exact criteria matching, signature-verifier absence/failure, organization diversity, cross-problem evidence, duplicate IDs/nonces, digest validation, six-problem aggregation, report integrity, and proof-state invariants. Tests are authored but are not claimed as executed or passing.
+Twenty-five synthetic tests cover fail-closed gates, invalid inputs, exact criteria matching, signature-verifier absence/failure, organization diversity, cross-problem evidence, duplicate IDs/nonces, digest validation, six-problem aggregation, report integrity, and proof-state invariants. Tests are authored but are not claimed as executed or passing.
