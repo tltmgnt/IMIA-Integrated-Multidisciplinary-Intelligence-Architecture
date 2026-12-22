@@ -68,6 +68,14 @@ class ResearchPrioritizationTests(unittest.TestCase):
             build_research_allocation_plan(
                 [replace(task("a"), urgency=1.5)], resource_capacity=CAPACITY)
 
+    def test_non_finite_metrics_and_resource_values_rejected(self):
+        with self.assertRaises(ValueError):
+            build_research_allocation_plan(
+                [replace(task("a"), urgency=float("nan"))], resource_capacity=CAPACITY)
+        with self.assertRaises(ValueError):
+            build_research_allocation_plan(
+                [task("a")], resource_capacity=(("compute_hours", float("inf")), ("reviewer_hours", 2)))
+
     def test_unknown_resource_rejected(self):
         with self.assertRaises(ValueError):
             build_research_allocation_plan(
