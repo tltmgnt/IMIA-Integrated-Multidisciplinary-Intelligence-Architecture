@@ -77,6 +77,12 @@ class GovernanceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.authority.record_review(**self.request())
 
+    def test_expired_evidence_rejected(self):
+        args = self.request()
+        args["now"] = datetime(2026, 2, 2, tzinfo=timezone.utc)
+        with self.assertRaises(ValueError):
+            self.authority.record_review(**args)
+
 
 if __import__("sys").modules.get("__main__") is not None:
     unittest.main()
