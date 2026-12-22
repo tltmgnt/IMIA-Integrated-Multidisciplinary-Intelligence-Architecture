@@ -28,8 +28,7 @@ class GovernanceTests(unittest.TestCase):
                         "rationale": "metadata fixture", "artifact_digest": pin,
                         "version": 1, "evidence_digest": digest(records)}}
         self.life.register("claim-1", manifest)
-        self.pin = pin
-        self.evidence_pin = digest(records)
+        self.pin, self.evidence_pin = pin, digest(records)
         self.now = datetime(2026, 1, 2, tzinfo=timezone.utc)
 
     def tearDown(self):
@@ -54,6 +53,7 @@ class GovernanceTests(unittest.TestCase):
         self.assertEqual(self.reg.snapshot()["claim-1"]["review"], "approved")
         self.assertEqual(len(self.authority.history("claim-1")), 1)
         self.assertFalse(result["identity_provider_verified"])
+        self.assertTrue(self.authority.verify_audit()["valid"])
 
     def test_tampered_signature_rejected(self):
         args = self.request()
@@ -83,6 +83,19 @@ class GovernanceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.authority.record_review(**args)
 
+    def test_unsigned_approval_path_blocked_after_authority_install(self):
+        with self.assertRaises(PermissionError):
+            self.reg.review("claim-1", True)
 
-if __import__("sys").modules.get("__main__") is not None:
-    unittest.main()
+    def test_exact_attestation_replay_rejected(self):
+        args = self.request()
+        self.authority.record_review(**args)
+        with self.assertRaises(PermissionError):
+            self.authority.record_review(**args)
+        self.assertEqual(len(self.authority.audit_history()), 1)
+
+    def test_audit_chain_is_append_only_and_detects_corruption(self):
+        self.authority.record_review(**self.request())
+        with self.assertRaises(Exception):
+            self.reg.db.execute("UPDATE governance_audit SET actor='intruder' WHERE seq=1")
+        self.assertTrue(self.authority.verify_audit()["valid"])
