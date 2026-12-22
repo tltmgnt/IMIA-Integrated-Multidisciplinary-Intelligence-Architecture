@@ -42,6 +42,15 @@ jobs:
         run: python scripts/build_millennium_formalization.py
       - name: Generate draft strategy graphs
         run: python scripts/build_millennium_strategies.py
+      - name: Build candidate lemma review ledger
+        run: python scripts/build_millennium_lemma_ledger.py
+      - name: Upload candidate lemma review ledger
+        uses: actions/upload-artifact@v4
+        with:
+          name: millennium-lemma-ledger
+          path: artifacts/millennium-lemma-ledger/
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload draft strategy graphs
         uses: actions/upload-artifact@v4
         with:
