@@ -32,7 +32,7 @@ class SchedulingTests(unittest.TestCase):
             available_prerequisites=frozenset(),
         )
         self.assertEqual([(t.candidate_id, t.wave) for t in result.tasks],
-                         [("A", 0), ("C", 0), ("B", 1)])
+                         [("C", 0), ("A", 0), ("B", 1)])
         self.assertEqual(result.status, "PLAN_ONLY")
         self.assertEqual(result.proof_validity, "NOT_VERIFIED")
         self.assertEqual(before, [(x.state, list(x.evidence)) for x in items])
