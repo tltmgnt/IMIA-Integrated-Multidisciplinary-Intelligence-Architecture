@@ -25,5 +25,5 @@ class ProvenanceGateTests(unittest.TestCase):
     def test_accepted_binding_not_proof(self, attest, _):
         result = self.evaluate()
         self.assertTrue(result["accepted"])
-        self.assertFalse(result["graph_complete"])
+        self.assertFalse(result["reported_graph_complete"])
         self.assertEqual(result["proof_validity"], "NOT_ASSESSED")
