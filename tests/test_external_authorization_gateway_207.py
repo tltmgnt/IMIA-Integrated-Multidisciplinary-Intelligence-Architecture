@@ -136,6 +136,15 @@ class GatewayTests(unittest.TestCase):
         result=evaluate_gap_feedback((gap,),(evidence,),external_closure_authorizations={"gap-1":digest},
             external_closure_authorization_verifier=callback)
         self.assertEqual(result[0].resulting_state,"CLOSED_BY_EXTERNAL_AUTHORITY")
+    def test_malformed_authority_record_blocks(self):
+        kw=dict(self.kw); kw["authority_lookup"]=lambda aid:{"authority_id":aid}
+        self.assertIn("AUTHORITY_REGISTRY_RECORD_INVALID",verify_external_authorization(self.decision,**kw).blockers)
+    def test_invalid_binding_does_not_consume_nonce(self):
+        consumed=[]
+        kw=dict(self.kw); kw["expected_package_sha256"]=h("wrong")
+        kw["consume_nonce"]=lambda *a:consumed.append(a) or True
+        verify_external_authorization(self.decision,**kw)
+        self.assertEqual(consumed,[])
     def test_proof_state_never_promoted(self):
         result=verify_external_authorization(self.decision,**self.kw)
         self.assertEqual(result.proof_validity,"NOT_VERIFIED")
