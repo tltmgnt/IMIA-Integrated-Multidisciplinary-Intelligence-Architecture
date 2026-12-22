@@ -40,10 +40,11 @@ possible portfolio objective.
 
 ## Evidence and theorem-state boundary
 
-A ledger outcome labeled VERIFIED is counted only as declared verified
-evidence associated with a gap/obligation. The module does not authenticate the
+A ledger outcome labeled VERIFIED is counted only as a distinct declared
+evidence association with a gap/obligation. It does not reduce the unresolved
+gap count or establish gap closure. The module does not authenticate the
 verifier, inspect the report, validate proof semantics, or independently run
-Lean. Such a label does not establish gap closure or theorem proof. Metrics
+Lean. Such a label does not establish theorem proof. Metrics
 are based on caller-supplied snapshots and estimates.
 
 The report always preserves `proof_validity=NOT_VERIFIED`,
