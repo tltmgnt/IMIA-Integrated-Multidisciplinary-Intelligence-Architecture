@@ -183,9 +183,14 @@ def verify_external_authorization(
         blockers.append("AUTHORIZATION_NOT_YET_VALID")
     if expires <= now:
         blockers.append("AUTHORIZATION_EXPIRED")
-    authority = authority_lookup(decision.authority_id)
+    try:
+        authority = authority_lookup(decision.authority_id)
+    except Exception:
+        authority = None
+        blockers.append("AUTHORITY_REGISTRY_UNAVAILABLE")
     if authority is None:
-        blockers.append("AUTHORITY_NOT_REGISTERED")
+        if "AUTHORITY_REGISTRY_UNAVAILABLE" not in blockers:
+            blockers.append("AUTHORITY_NOT_REGISTERED")
     else:
         if authority.authority_id != decision.authority_id:
             blockers.append("AUTHORITY_IDENTITY_MISMATCH")
