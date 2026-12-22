@@ -11,6 +11,8 @@ def digest(value):
 
 def check_audit(artifact):
     """Check internal consistency; not authentication of the artifact."""
+    if not isinstance(artifact, dict):
+        return False
     try:
         data = deepcopy(artifact)
         claimed = data.pop("artifact_digest")
