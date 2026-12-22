@@ -84,6 +84,13 @@ class CrossDisciplinaryDiscoveryTests(unittest.TestCase):
             unresolved_risks=("risk:one",))
         self.assertLess(item.connection_score, 100)
 
+    def test_forged_descriptor_domain_rejected(self):
+        left = describe_gap(gap("gap-a", "life_sciences", "genetics"),
+                            shared_structures=("network",), candidate_mechanisms=("feedback",),
+                            methods=("perturbation",), variables=("time",))
+        with self.assertRaises(ValueError):
+            replace(left, domain_id="alchemy").validate()
+
     def test_empty_descriptor_rejected(self):
         with self.assertRaises(ValueError):
             describe_gap(gap("gap-a", "life_sciences", "genetics"),
