@@ -252,10 +252,13 @@ def assess_external_proof_audits(
         else:
             audit_id, auditor_org = audit.audit_id, audit.auditor_organization
             findings, evidence = audit.findings, audit.audit_evidence_sha256
+            upstream_digests = dict(case.evidence_digests)
             exact = (
                 audit.claim_id == case.claim_id
                 and audit.candidate_id == case.candidate_id
                 and audit.acceptance_report_sha256 == acceptance_report.report_sha256
+                and upstream_digests.get("statement_sha256") == audit.statement_sha256
+                and upstream_digests.get("source_sha256") == audit.source_sha256
             )
             if not exact:
                 blockers.append("external audit is not bound to the exact claim, candidate, and acceptance report")
