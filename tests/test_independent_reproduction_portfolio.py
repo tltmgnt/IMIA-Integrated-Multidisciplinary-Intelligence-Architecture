@@ -76,7 +76,7 @@ class IndependentReproductionPortfolioTests(unittest.TestCase):
         fields["root_obligations"]=("lemma","root")
         c=ProofObligationClosureReport(**fields,report_sha256=digest(fields))
         rec=self.pair()
-        with self.assertRaisesRegex(ValueError,"every reachable"):
+        with self.assertRaisesRegex(ValueError,"reused"):
             assess(rec,{"root":("r1","r2"),"lemma":("r1",)},rows,c)
     def test_missing_reachable_obligation_assignment_rejected(self):
         rows=[obligation(),replace(obligation(),obligation_id="lemma")]
