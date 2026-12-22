@@ -8,7 +8,7 @@ def imiaListEval : List ℤ → ℤ → ℤ
   | a :: rest, x => imiaListEval rest x * x + a
 
 /-- Interpret a coefficient list as a genuine polynomial object over the integers. -/
-def imiaListPolynomial : List ℤ → Polynomial ℤ
+noncomputable def imiaListPolynomial : List ℤ → Polynomial ℤ
   | [] => 0
   | a :: rest => Polynomial.C a + Polynomial.X * imiaListPolynomial rest
 
