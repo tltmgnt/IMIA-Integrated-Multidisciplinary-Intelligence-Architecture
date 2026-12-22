@@ -92,6 +92,18 @@ class ExperimentalEvidenceIntegration:
         hypothesis_ids = design_report.get("hypothesis_ids", [])
         if not isinstance(evidence_profiles, dict) or set(evidence_profiles) != set(hypothesis_ids):
             raise ExperimentIntegrationError("evidence profiles must cover every design hypothesis")
+        # Validate every profile and assessment option before invoking the runner;
+        # this avoids preventable partial execution/evidence writes from bad inputs.
+        for hypothesis_id, profile in evidence_profiles.items():
+            if not isinstance(profile, dict):
+                raise ExperimentIntegrationError("each evidence profile must be an object")
+            for field in ("quality", "independence"):
+                value = profile.get(field)
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= float(value) <= 1:
+                    raise ExperimentIntegrationError(field + " must be numeric and between 0 and 1")
+            self._text(profile.get("source_ref"), "source_ref")
+        if stale_after_days is not None and (isinstance(stale_after_days, bool) or not isinstance(stale_after_days, int) or stale_after_days < 0):
+            raise ExperimentIntegrationError("stale_after_days must be a non-negative integer")
         if not isinstance(interpretation_by_status, dict) or set(interpretation_by_status) != {"REPRODUCED", "FAILED", "INCONCLUSIVE"}:
             raise ExperimentIntegrationError("interpretation map must define REPRODUCED, FAILED, and INCONCLUSIVE")
         for status, mapping in interpretation_by_status.items():
