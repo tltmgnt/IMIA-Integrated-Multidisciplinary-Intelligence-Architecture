@@ -87,6 +87,7 @@ class CrossDisciplinaryConnection:
     evidence_refs: tuple[str, ...]
     unresolved_risks: tuple[str, ...]
     required_reviews: tuple[str, ...]
+    review_receipts: tuple[str, ...]
     state: str
     eligible_for_experiment_design: bool
     connection_sha256: str
@@ -104,8 +105,12 @@ class CrossDisciplinaryConnection:
             raise ValueError("unsupported connection state")
         if not self.candidate_transfer_question.strip() or not self.falsifiable_prediction.strip():
             raise ValueError("transfer question and falsifiable prediction are required")
-        if not self.transfer_assumptions or not self.evidence_refs or not self.unresolved_risks:
-            raise ValueError("assumptions, evidence references, and risks must be recorded")
+        if not self.transfer_assumptions or not self.evidence_refs:
+            raise ValueError("assumptions and evidence references must be recorded")
+        if self.state == "SUPPORTED_FOR_TESTING":
+            organizations = {receipt.split(":", 1)[0] for receipt in self.review_receipts}
+            if len(self.review_receipts) < 2 or len(organizations) < 2:
+                raise ValueError("supported state requires review receipts from at least two distinct organizations")
         if not self.required_reviews:
             raise ValueError("at least one required review must be declared")
         scores = dict(self.overlap_by_dimension)
@@ -154,6 +159,7 @@ def discover_connection(
     unresolved_risks: Iterable[str],
     required_reviews: Iterable[str] = ("independent_domain_experts", "methods_review"),
     state: str = "CANDIDATE",
+    review_receipts: Iterable[str] = (),
 ) -> CrossDisciplinaryConnection:
     """Create a reviewable candidate link from explicit descriptors and human rationale."""
     left.validate()
@@ -169,8 +175,13 @@ def discover_connection(
     score = round(sum(value * FIELD_WEIGHTS[field] for field, value in overlaps) * 100, 2)
     assumptions = _tokens(transfer_assumptions, "transfer_assumptions")
     refs = _tokens(evidence_refs, "evidence_refs")
-    risks = _tokens(unresolved_risks, "unresolved_risks")
+    risks = tuple(sorted(set(unresolved_risks)))
+    if any(not isinstance(x, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_.:-]{1,99}", x) for x in risks):
+        raise ValueError("unresolved risks must be normalized identifiers")
     reviews = _tokens(required_reviews, "required_reviews")
+    receipts = tuple(sorted(set(review_receipts)))
+    if any(not isinstance(x, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{1,49}:[a-z0-9][a-z0-9_.:-]{1,99}", x) for x in receipts):
+        raise ValueError("review receipts must use organization:receipt-id format")
     eligible = state == "SUPPORTED_FOR_TESTING" and not risks
     payload = dict(
         connection_id=connection_id, left_gap_id=left.gap_id, right_gap_id=right.gap_id,
@@ -179,7 +190,7 @@ def discover_connection(
         candidate_transfer_question=candidate_transfer_question,
         falsifiable_prediction=falsifiable_prediction,
         transfer_assumptions=assumptions, evidence_refs=refs,
-        unresolved_risks=risks, required_reviews=reviews, state=state,
+        unresolved_risks=risks, required_reviews=reviews, review_receipts=receipts, state=state,
         eligible_for_experiment_design=eligible,
     )
     connection = CrossDisciplinaryConnection(**payload, connection_sha256=_digest(payload))
