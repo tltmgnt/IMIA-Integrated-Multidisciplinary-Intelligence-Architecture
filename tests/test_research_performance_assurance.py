@@ -67,7 +67,7 @@ def setup_assurance(benchmark_status="PASS", include_reviews=True, include_repro
             )
             for i in range(3):
                 run = ReproductionRun(
-                    run_id="BASELINE" if i == 0 else case.case_id + ":run:" + str(i),
+                    run_id=case.case_id + (":BASELINE" if i == 0 else ":run:" + str(i)),
                     case_id=case.case_id, environment_id="env-" + str(i),
                     runner_id="runner-" + str(i), fingerprint=fp,
                     outcome="COMPLETED_WITH_EVIDENCE",
