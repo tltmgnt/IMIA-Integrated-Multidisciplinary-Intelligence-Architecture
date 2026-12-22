@@ -48,10 +48,13 @@ def execute(certificate, artifact, database, *, lean="lean", timeout=30):
                "millennium_solution": False}
     evidence = {"payload": payload, "sha256": digest(payload)}
     with sqlite3.connect(database) as db:
+        db.execute("BEGIN IMMEDIATE")
         db.execute("CREATE TABLE IF NOT EXISTS lean_runs "
                    "(id INTEGER PRIMARY KEY, certificate TEXT NOT NULL, evidence TEXT NOT NULL)")
         db.execute("INSERT INTO lean_runs(certificate, evidence) VALUES (?, ?)",
                    (certificate["sha256"], json.dumps(evidence, sort_keys=True)))
+        from imia.automatic_invalidation import invalidate
+        invalidate(db, certificate["sha256"], evidence["sha256"])
     return evidence
 
 
