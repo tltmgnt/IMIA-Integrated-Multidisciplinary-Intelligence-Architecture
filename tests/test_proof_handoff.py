@@ -50,6 +50,20 @@ class HandoffTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.build(questions=("",))
 
+    def test_one_shot_questions_are_preserved(self):
+        package = self.build(questions=(q for q in ("second", "first")))
+        self.assertEqual(package["payload"]["questions"], ["first", "second"])
+
+    def test_assumption_review_records_are_included(self):
+        from imia.assumption_review import Assumption
+        assumption = Assumption("a", "Exact assumption", dependencies=(),
+                                evidence=("source:1",), reviewer="reviewer",
+                                status="ACCEPTED")
+        package = self.build(assumptions=[assumption])
+        self.assertEqual(package["payload"]["assumption_records"][0], {
+            "id": "a", "statement": "Exact assumption", "dependencies": [],
+            "evidence": ["source:1"], "reviewer": "reviewer", "status": "ACCEPTED"})
+
 
 if __name__ == "__main__":
     unittest.main()
