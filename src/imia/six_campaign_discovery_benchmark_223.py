@@ -48,8 +48,17 @@ class SixCampaignDiscoveryBenchmark:
     claim_state_mutated: bool
     benchmark_sha256: str
 
+def _jsonable(value: object) -> object:
+    if hasattr(value,"__dataclass_fields__"):
+        return _jsonable(asdict(value))
+    if isinstance(value,(tuple,list)):
+        return [_jsonable(item) for item in value]
+    if isinstance(value,dict):
+        return {str(key):_jsonable(item) for key,item in value.items()}
+    return value
+
 def _digest(value: object) -> str:
-    raw=json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode("utf-8")
+    raw=json.dumps(_jsonable(value),sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
 
 def _pct(numerator: int, denominator: int) -> float:
