@@ -24,6 +24,6 @@ jobs:
         working-directory: formal/lean
         run: |
           lake update
-          # Build modules through Lake so imported IMIA modules are compiled
-          # to .olean files and available on Lean's module search path.
-          lake build IMIA.CanonicalCoefficients IMIA.PolynomialEquivalence IMIA.FiniteListPolynomialBridge
+          # Build the declared library root, which imports and compiles all
+          # canonical coefficient and finite-list bridge theorem modules.
+          lake build IMIA
