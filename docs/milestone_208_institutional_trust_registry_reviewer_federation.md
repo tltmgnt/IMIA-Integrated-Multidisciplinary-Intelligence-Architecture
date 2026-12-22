@@ -29,4 +29,4 @@ Federation approval is a workflow authorization signal only. It does not prove a
 
 ## Tests
 
-Twenty-five synthetic tests cover organization separation, reviewer qualification, role/scope, key lifecycle, expiry, package binding, signatures, replay, registry integrity, atomic backend conflicts, and proof-state invariants. Test execution and CI must be reported separately.
+Twenty-nine synthetic tests cover organization separation, reviewer qualification, role/scope, key lifecycle, expiry, package binding, signatures, replay, registry integrity, atomic backend conflicts, Milestone 207 adapter compatibility, encoded signatures, and proof-state invariants. Test execution and CI must be reported separately.
