@@ -21,7 +21,7 @@ class AssuranceExecutionService:
                 continue
             version = snapshot[node]["version"]
             revision, _ = self.lifecycle._latest(node, version)
-            key = f"{node}:{version}:{revision}"
+            key = f"{node}:{version}:{revision}:{due}"
             self.scheduler.enqueue(key, node, due)
             enqueued.append(key)
         return enqueued
