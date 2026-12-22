@@ -239,7 +239,7 @@ class DiagnosticExperimentOrchestrator:
             keys = ("session_id","plan_digest","protocol_digest","claim_id",
                     "experiment_count","result_json","previous_hash","created_at")
             record = dict(zip(keys, row[:-2] + (row[-1],)))
-            stored = row[-1]
+            stored = row[-2]
             if record["previous_hash"] != previous or self._record_hash(record) != stored:
                 return {"valid": False, "records_checked": checked,
                         "failed_session": record["session_id"]}
