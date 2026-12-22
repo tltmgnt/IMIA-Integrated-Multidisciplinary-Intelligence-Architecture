@@ -134,9 +134,9 @@ class LeanKernelAttestationTests(unittest.TestCase):
         attestation = self.signed()
         assessment = self.assess(attestation)
         registry = append_kernel_attestation(
-                KernelAttestationRegistry(), attestation, statement=self.statement,
-                execution_entry=self.entry, trusted_keys={"runner-key-1": b"z" * 32},
-            )
+            KernelAttestationRegistry(), attestation, statement=self.statement,
+            execution_entry=self.entry, trusted_keys=self.keys,
+        )
         with self.assertRaisesRegex(ValueError, "duplicate"):
             append_kernel_attestation(
                 registry, attestation, statement=self.statement,
@@ -147,7 +147,10 @@ class LeanKernelAttestationTests(unittest.TestCase):
         attestation = self.signed()
         assessment = self.assess(attestation, {"runner-key-1": b"z" * 32})
         with self.assertRaisesRegex(ValueError, "only authenticated"):
-            append_kernel_attestation(KernelAttestationRegistry(), attestation, assessment)
+            append_kernel_attestation(
+                KernelAttestationRegistry(), attestation, statement=self.statement,
+                execution_entry=self.entry, trusted_keys={"runner-key-1": b"z" * 32},
+            )
 
     def test_short_signing_secret_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "32 bytes"):
