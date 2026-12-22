@@ -41,8 +41,8 @@ def fixtures():
         requires_human_review=False, proof_validity="NOT_VERIFIED",
         theorem_resolution="NOT_ASSESSED", claim_state_mutated=False)
     feedback = AdaptiveStrategyFeedbackPortfolio(**ff, portfolio_sha256=_digest(ff))
-    a1 = IndependentLearningAttestation("C1","E1","IMPROVED","ev1","rep1","rev1","ind1",())
-    a2 = IndependentLearningAttestation("C2","E2","NO_IMPROVEMENT","ev2","rep2","rev2","ind2",())
+    a1 = IndependentLearningAttestation("C1","E1","IMPROVED","ev1","rep1","rev1","ind1",("O1",),())
+    a2 = IndependentLearningAttestation("C2","E2","NO_IMPROVEMENT","ev2","rep2","rev2","ind2",("O2",),())
     return strategy, feedback, (a1,a2)
 
 
@@ -134,3 +134,14 @@ def test_digest_tampering_detected():
     p = build()
     with pytest.raises(ValueError):
         validate_research_resource_allocation(replace(p, portfolio_sha256="f"*64))
+
+def test_attestation_must_bind_to_feedback_observation():
+    s,f,a = fixtures()
+    bad = replace(a[0], source_observation_ids=("UNRELATED",))
+    with pytest.raises(ValueError):
+        build_research_resource_allocation(s,f,(bad,a[1]),budget_limit=200,duration_limit_days=10)
+
+
+def test_non_finite_budget_rejected():
+    with pytest.raises(ValueError):
+        build(budget_limit=float("nan"))
