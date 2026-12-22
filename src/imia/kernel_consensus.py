@@ -177,6 +177,7 @@ def register_kernel_consensus(
         independent_reproductions=list(registry.independent_reproductions),
         kernel_consensus=list(registry.kernel_consensus) + [item],
         adversarial_challenges=list(registry.adversarial_challenges),
+        counterexample_searches=list(registry.counterexample_searches),
     )
     final_errors = updated.validate()
     if final_errors:
