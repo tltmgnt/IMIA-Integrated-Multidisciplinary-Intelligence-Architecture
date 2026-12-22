@@ -5,7 +5,7 @@ namespace IMIA
 
 /-- Canonical coefficient function of the polynomial interpreted from a
 finite, constant-term-first coefficient list. -/
-def finiteListCanonicalCoefficientFunction (coefficients : List ℤ) : ℕ → ℤ :=
+noncomputable def finiteListCanonicalCoefficientFunction (coefficients : List ℤ) : ℕ → ℤ :=
   canonicalCoefficientFunction (imiaListPolynomial coefficients)
 
 /-- The finite-list interpretation is represented faithfully by its complete
