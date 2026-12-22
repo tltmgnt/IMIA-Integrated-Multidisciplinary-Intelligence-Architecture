@@ -276,14 +276,19 @@ def assess_independent_reviews_and_reproduction(
         item.validate()
     if len({item.review_id for item in review_items}) != len(review_items):
         raise ValueError("review IDs must be unique")
-    if len({item.reviewer_id for item in review_items}) != len(review_items):
-        raise ValueError("reviewer IDs must be globally unique")
+    if any(item.case_id not in cases for item in review_items):
+        raise ValueError("review references an unknown corpus case")
+    reviewer_case_pairs = [(item.case_id, item.reviewer_id) for item in review_items]
+    if len(set(reviewer_case_pairs)) != len(reviewer_case_pairs):
+        raise ValueError("reviewer IDs must be unique within each case")
     for item in run_items:
         if not isinstance(item, CaseReproductionAttestation):
             raise ValueError("reproductions must contain CaseReproductionAttestation")
         item.validate()
     if len({item.run.run_id for item in run_items}) != len(run_items):
         raise ValueError("reproduction run IDs must be globally unique")
+    if any(item.run.case_id not in cases for item in run_items):
+        raise ValueError("reproduction references an unknown corpus case")
 
     assessments = []
     for case_id, case in sorted(cases.items()):
