@@ -78,7 +78,14 @@ class MillenniumFinalSystemEvaluationTests(unittest.TestCase):
         self.assertEqual(report.decision,"SIX_PROBLEM_PORTFOLIO_ELIGIBLE_FOR_FINAL_HUMAN_REVIEW")
     def test_campaign_not_ready_blocks_problem(self):
         cp,bm,pa,ev=fixtures()
-        first=replace(cp.campaign_reports[0],decision="INCOMPLETE_OR_BLOCKED")
+        from imia.end_to_end_millennium_validation import create_stage_record, assess_campaign
+        original=cp.campaign_reports[0]
+        binding=original.binding
+        stages=list(original.stage_records)
+        prior=stages[0]
+        stages[0]=create_stage_record(stage=prior.stage,state="PARTIAL",outcome="INCOMPLETE",
+            binding=binding,evidence_sha256="c"*64)
+        first=assess_campaign(binding,stages)
         cp=assess_portfolio("six-campaigns",[first,*cp.campaign_reports[1:]])
         report=self.evaluate((cp,bm,pa,ev))
         self.assertEqual(report.blocked_count,1)
