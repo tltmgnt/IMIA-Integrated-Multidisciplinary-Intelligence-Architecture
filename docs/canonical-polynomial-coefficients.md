@@ -1,38 +1,46 @@
-# Canonical polynomial coefficients
+# Canonical polynomial coefficients and finite-list bridge
 
 ## Semantic canonical form
 
 A polynomial over `Int` is uniquely determined by its complete coefficient
-function `Nat -> Int`. The Lean module
-`IMIA/CanonicalCoefficients.lean` formalizes coefficient extensionality,
-injectivity of the coefficient-function representation, and finite support.
-
-The formal equivalence is:
+function `Nat -> Int`. The Lean module `IMIA/CanonicalCoefficients.lean`
+formalizes coefficient extensionality, injectivity, and finite support:
 
 ```
 canonicalCoefficientFunction p = canonicalCoefficientFunction q ↔ p = q
 ```
 
-## Finite-list serialization
+## Finite-list interpretation
 
-A finite ascending coefficient list is normalized by removing every trailing
-zero. The zero polynomial is represented by the empty list. This prevents
-multiple finite-list encodings such as `[1, 2]` and `[1, 2, 0, 0]` from
-being treated as different canonical serializations.
+A finite coefficient list is interpreted in ascending order, with the constant
+term first, by `imiaListPolynomial`. Its Horner evaluation is proved equal to
+the corresponding polynomial evaluation. The new
+`IMIA/FiniteListPolynomialBridge.lean` module establishes:
 
-The Python artifact generator and tests enforce this normalization and replay
-integrity. The Lean theorem currently proves uniqueness of the complete
-coefficient-function representation; it does **not yet** prove that equality
-of the normalized Python lists is equivalent to equality of their Lean
-polynomial interpretations. That list-normalizer bridge is a remaining
-formal obligation.
+- Equality of the complete coefficient functions of two interpreted lists iff
+  their Lean polynomial objects are equal.
+- Equality of their evaluations at **every integer** iff their polynomial
+  objects are equal.
+
+These are universal semantic theorems, not finite-sample checks.
+
+## Canonical serialization boundary
+
+The Python normalizer removes trailing zeros and represents zero by the empty
+list. Thus `[1, 2]` and `[1, 2, 0, 0]` produce the same canonical artifact.
+The Lean bridge proves semantic equivalence through polynomial objects and
+coefficient functions. It does **not** yet prove a standalone theorem that
+equality of normalized Python lists is equivalent to polynomial equality;
+that exact serialization-extensionality theorem remains a separate obligation.
 
 Run:
 
 ```sh
 cd formal/lean
+lake update
 lake env lean IMIA/CanonicalCoefficients.lean
+lake env lean IMIA/PolynomialEquivalence.lean
+lake env lean IMIA/FiniteListPolynomialBridge.lean
 ```
 
-A successful Lean run checks the stated coefficient-function theorem only.
-It is not evidence for any Millennium Prize Problem solution.
+No theorem here constitutes a Millennium Prize Problem solution.
