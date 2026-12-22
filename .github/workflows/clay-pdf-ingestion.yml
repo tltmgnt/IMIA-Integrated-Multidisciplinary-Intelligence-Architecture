@@ -1,6 +1,10 @@
 name: Official Clay PDF ingestion
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/clay-pdf-ingestion.yml'
   pull_request:
     paths:
       - '.github/workflows/clay-pdf-ingestion.yml'
