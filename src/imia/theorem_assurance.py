@@ -15,7 +15,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-from imia.proof_registry import ProofRegistry, TheoremClaimTraceability
+from imia.proof_registry import AxiomAuditEvidence, ProofRegistry, TheoremClaimTraceability
 
 _THEOREM_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_'.]*(?:\.[A-Za-z_][A-Za-z0-9_'.]*)*$")
 _AXIOM_LINE = re.compile(r"depends on axioms:\s*\[([^]]*)\]")
@@ -248,6 +248,7 @@ def register_statement_traceability_review(
         dependencies=list(registry.dependencies),
         formal_checks=list(registry.formal_checks),
         traceability_reviews=list(registry.traceability_reviews) + [review],
+        axiom_audits=list(registry.axiom_audits),
     )
     final_errors = updated.validate()
     if final_errors:
@@ -271,7 +272,7 @@ def verify_traceability_record_integrity(
         errors.append("formal check missing or duplicated")
     elif checks[0].artifact_sha256 != review.artifact_sha256:
         errors.append("formal-check artifact hash mismatch")
-    if review.decision == "APPROVED" and (
+    if review.decision == "APPROVED" and len(checks) == 1 and (
         not review.statement_match or checks[0].formal_check_status != "FORMAL_CHECK_PASSED"
     ):
         errors.append("approved review lacks passing check or statement-match attestation")
@@ -283,3 +284,65 @@ def verify_traceability_record_integrity(
         "statement_match_attested": review.statement_match,
         "automatic_claim_acceptance": False,
     }
+
+
+def register_axiom_audit(
+    registry: ProofRegistry,
+    *,
+    audit_id: str,
+    formal_check_id: str,
+    audit: Mapping[str, Any],
+    policy: Mapping[str, Any] | None = None,
+) -> ProofRegistry:
+    """Persist an axiom audit beside its exact registered Lean artifact."""
+    if not isinstance(registry, ProofRegistry):
+        raise TypeError("registry must be a ProofRegistry")
+    errors = registry.validate()
+    if errors:
+        raise ValueError("proof registry must validate: " + "; ".join(errors))
+    if not isinstance(audit_id, str) or not audit_id.strip():
+        raise ValueError("audit_id must be non-empty")
+    if any(item.id == audit_id for item in registry.axiom_audits):
+        raise ValueError(f"duplicate axiom-audit id: {audit_id}")
+    checks = [item for item in registry.formal_checks if item.id == formal_check_id]
+    if len(checks) != 1:
+        raise KeyError(f"unknown formal check: {formal_check_id}")
+    check = checks[0]
+    source_hash = audit.get("source_sha256")
+    if source_hash != check.artifact_sha256:
+        raise ValueError("axiom audit source hash does not match formal-check artifact")
+    audit_hash = audit.get("audit_sha256")
+    if not isinstance(audit_hash, str) or len(audit_hash) != 64:
+        raise ValueError("audit must include an audit_sha256 digest")
+    status = audit.get("status")
+    allowed_statuses = {
+        "AXIOM_AUDIT_COMPLETE", "AXIOM_AUDIT_FAILED",
+        "AXIOM_AUDIT_NOT_RUN", "AXIOM_AUDIT_TIMEOUT",
+        "AXIOM_AUDIT_EXECUTION_ERROR", "AXIOM_AUDIT_UNPARSED",
+    }
+    if status not in allowed_statuses:
+        raise ValueError("invalid axiom-audit status")
+    policy_status = "NOT_ASSESSED"
+    if policy is not None:
+        if policy.get("audit_sha256") != audit_hash:
+            raise ValueError("axiom policy references a different audit digest")
+        policy_status = str(policy.get("status", "NOT_ASSESSED"))
+    item = AxiomAuditEvidence(
+        id=audit_id, formal_check_id=formal_check_id, status=status,
+        source_sha256=source_hash, audit_sha256=audit_hash,
+        axioms=tuple(sorted(set(audit.get("axioms", [])))),
+        policy_status=policy_status,
+        record={"audit": dict(audit), "policy": dict(policy) if policy is not None else None},
+    )
+    updated = ProofRegistry(
+        claims=list(registry.claims),
+        assumptions=list(registry.assumptions),
+        dependencies=list(registry.dependencies),
+        formal_checks=list(registry.formal_checks),
+        traceability_reviews=list(registry.traceability_reviews),
+        axiom_audits=list(registry.axiom_audits) + [item],
+    )
+    final_errors = updated.validate()
+    if final_errors:
+        raise ValueError("axiom audit failed registry validation: " + "; ".join(final_errors))
+    return updated
