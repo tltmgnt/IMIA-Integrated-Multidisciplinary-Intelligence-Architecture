@@ -50,20 +50,20 @@ class Reproduction210Tests(unittest.TestCase):
   p=package(); r=evaluate_reproduction(p,[att(p,"org-a","run-a","env-a")],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:False,now_utc="2026-12-22T11:00:00Z",consume_nonce=nonce_store())
   self.assertIn("REVIEWER_NOT_AUTHORIZED",r.assessments[0].blockers)
  def test_nonce_replay_blocks(self):
-  p=package(); r=evaluate_reproduction(p,[att(p,"org-a","run-a","env-a")],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:True,consume_nonce=lambda *x:False,now_utc="2026-12-22T11:00:00Z")
+  p=package(); r=evaluate_reproduction(p,[att(p,"org-a","run-a","env-a")],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:True,consume_nonce=lambda *x:False,now_utc="2026-12-22T11:00:00Z",consume_nonce=nonce_store())
   self.assertIn("NONCE_REPLAYED_OR_UNAVAILABLE",r.assessments[0].blockers)
  def test_wrong_package_binding(self):
   p=package(); row=att(p,"org-a","run-a","env-a")
   from dataclasses import replace
-  r=evaluate_reproduction(p,[replace(row,package_sha256=sha("other"))],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:True,now_utc="2026-12-22T11:00:00Z")
+  r=evaluate_reproduction(p,[replace(row,package_sha256=sha("other"))],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:True,now_utc="2026-12-22T11:00:00Z",consume_nonce=nonce_store())
   self.assertIn("BINDING_MISMATCH:package_sha256",r.assessments[0].blockers)
  def test_wrong_source_binding(self):
   p=package(); from dataclasses import replace
-  r=evaluate_reproduction(p,[replace(att(p,"org-a","run-a","env-a"),source_sha256=sha("other"))],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:True,now_utc="2026-12-22T11:00:00Z")
+  r=evaluate_reproduction(p,[replace(att(p,"org-a","run-a","env-a"),source_sha256=sha("other"))],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:True,now_utc="2026-12-22T11:00:00Z",consume_nonce=nonce_store())
   self.assertIn("BINDING_MISMATCH:source_sha256",r.assessments[0].blockers)
  def test_future_attestation_rejected(self):
   p=package(); from dataclasses import replace
-  r=evaluate_reproduction(p,[replace(att(p,"org-a","run-a","env-a"),issued_at_utc="2027-01-01T00:00:00Z")],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:True,now_utc="2026-12-22T11:00:00Z")
+  r=evaluate_reproduction(p,[replace(att(p,"org-a","run-a","env-a"),issued_at_utc="2027-01-01T00:00:00Z")],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:True,now_utc="2026-12-22T11:00:00Z",consume_nonce=nonce_store())
   self.assertIn("ATTESTATION_NOT_YET_VALID",r.assessments[0].blockers)
  def test_duplicate_attestation_id_rejected(self):
   p=package()
@@ -101,12 +101,12 @@ class Reproduction210Tests(unittest.TestCase):
  def test_wrong_observed_result_digest_blocks(self):
   p=package(); from dataclasses import replace
   row=replace(att(p,"org-a","run-a","env-a"),observed_result_sha256=sha("different"))
-  r=evaluate_reproduction(p,[row],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:True,now_utc="2026-12-22T11:00:00Z")
+  r=evaluate_reproduction(p,[row],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:True,now_utc="2026-12-22T11:00:00Z",consume_nonce=nonce_store())
   self.assertIn("OBSERVED_RESULT_DIGEST_MISMATCH",r.assessments[0].blockers)
  def test_invalid_attestation_does_not_consume_nonce(self):
   p=package(); consumed=[]
   r=evaluate_reproduction(p,[att(p,"org-a","run-a","env-a")],trusted_signature_verifier=lambda *x:False,
-    reviewer_authorizer=lambda *x:True,consume_nonce=lambda *x:consumed.append(x) or True,now_utc="2026-12-22T11:00:00Z")
+    reviewer_authorizer=lambda *x:True,consume_nonce=lambda *x:consumed.append(x) or True,now_utc="2026-12-22T11:00:00Z",consume_nonce=nonce_store())
   self.assertFalse(r.assessments[0].accepted); self.assertEqual(consumed,[])
  def test_proof_invariants(self):
   p=package(); r=evaluate([att(p,"org-a","run-a","env-a")],p)
