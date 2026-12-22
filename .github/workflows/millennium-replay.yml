@@ -1,0 +1,52 @@
+name: Millennium replay artifacts
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/imia/millennium_replay.py'
+      - 'src/imia/replayable_checks.py'
+      - 'src/imia/finite_evidence.py'
+      - 'src/imia/candidate_finite_review.py'
+      - 'scripts/build_millennium_replay.py'
+      - 'tests/test_millennium_replay.py'
+      - '.github/workflows/millennium-replay.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/imia/millennium_replay.py'
+      - 'src/imia/replayable_checks.py'
+      - 'src/imia/finite_evidence.py'
+      - 'src/imia/candidate_finite_review.py'
+      - 'scripts/build_millennium_replay.py'
+      - 'tests/test_millennium_replay.py'
+      - '.github/workflows/millennium-replay.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e . 'pypdf>=5,<7'
+      - name: Test replay integration
+        run: python -m unittest discover -s tests -p 'test_millennium_replay.py'
+      - name: Build research inputs
+        run: |
+          python scripts/ingest_millennium_official_statements.py
+          python scripts/extract_millennium_statements.py
+          python scripts/build_millennium_obligations.py
+          python scripts/build_millennium_formalization.py
+          python scripts/build_millennium_strategies.py
+          python scripts/build_millennium_lemma_ledger.py
+          python scripts/build_millennium_candidates.py
+          python scripts/build_millennium_replay.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: millennium-replay-report
+          path: artifacts/millennium-replay/
+          if-no-files-found: error
+          retention-days: 30
