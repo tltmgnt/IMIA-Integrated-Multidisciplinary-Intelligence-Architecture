@@ -227,20 +227,21 @@ def assess_kernel_attestation(
 def append_kernel_attestation(
     registry: KernelAttestationRegistry,
     attestation: SignedKernelAttestation,
-    assessment: KernelAttestationAssessment,
+    *,
+    statement: FormalStatementVersion,
+    execution_entry: ExecutionEvidenceEntry,
+    trusted_keys: Mapping[str, bytes],
 ) -> KernelAttestationRegistry:
-    """Append only authenticated, correctly bound assertions; reject replay."""
+    """Re-verify signature and bindings internally before append; reject replay."""
     validate_kernel_attestation_registry(registry)
-    if not isinstance(attestation, SignedKernelAttestation):
-        raise ValueError("SignedKernelAttestation required")
-    if not isinstance(assessment, KernelAttestationAssessment):
-        raise ValueError("KernelAttestationAssessment required")
+    assessment = assess_kernel_attestation(
+        attestation, statement=statement, execution_entry=execution_entry,
+        trusted_keys=trusted_keys,
+    )
     if not assessment.authenticated or assessment.status in {
         "UNAUTHENTICATED", "BINDING_MISMATCH",
     }:
         raise ValueError("only authenticated, correctly bound attestations may be registered")
-    if assessment.attestation_id != attestation.payload.attestation_id:
-        raise ValueError("assessment/attestation identity mismatch")
     existing_ids = {x.payload.attestation_id for x in registry.attestations}
     existing_nonces = {x.payload.nonce for x in registry.attestations}
     if attestation.payload.attestation_id in existing_ids:
