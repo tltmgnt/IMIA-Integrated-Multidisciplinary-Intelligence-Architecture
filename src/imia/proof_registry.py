@@ -235,6 +235,7 @@ class ProofRegistry:
             dependencies=list(self.dependencies),
             formal_checks=list(self.formal_checks),
             traceability_reviews=list(self.traceability_reviews),
+            axiom_audits=list(self.axiom_audits),
         )
 
     def to_dict(self) -> dict[str, object]:
