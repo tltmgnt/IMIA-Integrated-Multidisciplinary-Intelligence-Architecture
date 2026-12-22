@@ -32,6 +32,8 @@ def generate(lhs, degree=2, bound=3):
     lhs = normalize(lhs)
     if type(degree) is not int or type(bound) is not int or not 0 <= degree <= 5 or not 0 <= bound <= 10:
         raise ValueError("search bounds exceeded")
+    if (2 * bound + 1) ** (degree + 1) > 100000:
+        raise ValueError("search budget exceeded")
     return [normalize(p) for p in product(range(-bound, bound + 1), repeat=degree + 1)]
 
 
