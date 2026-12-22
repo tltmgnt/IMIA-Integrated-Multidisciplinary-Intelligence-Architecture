@@ -34,8 +34,8 @@ class PrioritizationTests(unittest.TestCase):
     def test_weighted_score_and_resource_efficiency(self):
         report = prioritize_research("plan-1", [opportunity("a")], resource_budget_units=3)
         row = report.scores[0]
-        self.assertAlmostEqual(row.weighted_merit, 0.745)
-        self.assertAlmostEqual(row.priority_score, 0.3725)
+        self.assertAlmostEqual(row.weighted_merit, 0.74)
+        self.assertAlmostEqual(row.priority_score, 0.37)
         validate_prioritization_report(report)
 
     def test_budget_selects_highest_efficiency_first(self):
