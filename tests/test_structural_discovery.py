@@ -24,7 +24,8 @@ class StructuralDiscoveryTests(unittest.TestCase):
             max_per_wave=2,
         )
         self.assertEqual(result.root, "T")
-        self.assertEqual(result.frontier.reachable, ("A", "B", "T"))
+                # Frontier tracks registered dependency edges, not proposed decomposition edges.
+        self.assertEqual(result.frontier.reachable, ("T",))
         self.assertEqual({c.lemma_obligation for c in result.candidates.candidates},
                          {"A", "B"})
         self.assertEqual([t.candidate_id for t in result.schedule.tasks], ["A", "B"])
