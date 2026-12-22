@@ -10,13 +10,13 @@ Each source is transcribed into the same required vocabulary: `domain`, `hypothe
 
 The comparator reports pairwise comparisons, matching fields, mismatches, missing fields, and exact mismatch text. It folds whitespace only. It does not normalize mathematical notation or infer logical equivalence.
 
-## Statuses
+## Statuses and precedence
 
+- `MISMATCH`: at least one populated field differs. A known contradiction takes precedence over missing fields.
+- `INCOMPLETE`: no populated field differs, but one or more required fields are absent or blank.
 - `STRUCTURALLY_ALIGNED`: every required field is present and transcribed strings match after whitespace folding.
-- `MISMATCH`: at least one field differs.
-- `INCOMPLETE`: one or more required fields are absent or blank and no mismatch has higher priority.
 
-Mismatch takes precedence over incomplete, which takes precedence over structural alignment.
+The same precedence is applied to pairwise and aggregate results: mismatch, then incomplete, then structural alignment. Missing fields remain listed even when a mismatch determines the status.
 
 ## Explicit non-claims
 
