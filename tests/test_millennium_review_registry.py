@@ -54,7 +54,7 @@ def test_supplied_scope_transcriptions_are_compared_but_not_verified():
 
 
 def test_missing_fields_remain_incomplete_and_are_reported():
-    partial = {field: "x" for field in SCOPE_FIELDS}
+    partial = _scope("x")
     del partial["hypotheses"]
     supplied = {
         "p-vs-np": {
