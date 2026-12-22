@@ -1,0 +1,39 @@
+name: Official Clay PDF ingestion
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/clay-pdf-ingestion.yml'
+permissions:
+  contents: read
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install IMIA
+        run: python -m pip install -e .
+      - name: Acquire and verify official PDFs
+        run: python scripts/ingest_millennium_official_statements.py
+      - name: Check six records
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m = json.loads(Path("research/millennium/official_pdf_ingestion_manifest.json").read_text())
+          assert m["record_count"] == 6
+          assert all(r["integrity_verification"]["valid"] for r in m["records"])
+          PY
+      - name: Upload verified artifacts and manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: official-clay-millennium-pdfs
+          path: |
+            artifacts/millennium/
+            research/millennium/official_pdf_ingestion_manifest.json
+          if-no-files-found: error
+          retention-days: 30
