@@ -28,7 +28,7 @@ class AdjudicationTests(unittest.TestCase):
             reviewer_authorizer=lambda c, case: c.scope == case.problem_id,
             conflict_checker=lambda c, case: False,
             independence_verifier=lambda a, b, case: a.organization_id != b.organization_id,
-            nonce_consumer=lambda n: n not in self.used and not self.used.add(n),
+            nonce_consumer=lambda authority, n: (authority, n) not in self.used and not self.used.add((authority, n)),
         )
 
     def submission(self, rid="r1", org="org1", decision="UPHELD", nonce="n1", **kw):
