@@ -73,7 +73,7 @@ def validate_problem(problem: dict[str, Any], max_states: int = 100_000) -> list
             errors.append(f"constraint {name}: invalid sense")
         if type(c.get("rhs")) is not int:
             errors.append(f"constraint {name}: rhs must be an integer")
-        cc = c.get("coefficients", {})
+        cc = c.get("coefficients")
         if not isinstance(cc, dict):
             errors.append(f"constraint {name}: coefficients must be an object")
             continue
