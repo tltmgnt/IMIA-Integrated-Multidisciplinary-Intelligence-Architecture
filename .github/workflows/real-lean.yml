@@ -1,0 +1,28 @@
+name: Real Lean replay integration
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  real-lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.37.1
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify Lean version
+        run: lean --version
+      - name: Install Python package
+        run: python -m pip install -e ".[dev]"
+      - name: Run real Lean replay tests
+        env:
+          IMIA_REAL_LEAN: "1"
+        run: python -m unittest discover -s tests -p test_real_lean_replay.py -v
