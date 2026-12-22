@@ -95,7 +95,7 @@ def replay_kernel_attestation(
     if not isinstance(statement, FormalStatementVersion):
         raise ValueError("FormalStatementVersion required")
     statement.validate()
-    if not isinstance(runner, Callable):
+    if not callable(runner):
         raise ValueError("an explicit replay runner is required")
 
     source_digest = _sha(artifact)
@@ -156,16 +156,17 @@ def replay_kernel_attestation(
                 mismatches.append("kernel binary digest mismatch")
             if result.project_manifest_sha256 != payload.project_manifest_sha256:
                 mismatches.append("project manifest digest mismatch")
-            if result.kernel_outcome != payload.kernel_outcome:
-                mismatches.append("kernel outcome mismatch")
             if result.theorem_name.strip() == "":
                 mismatches.append("theorem name missing")
             if mismatches:
                 status = "REPLAY_MISMATCH"
                 reasons.extend(mismatches)
-            elif result.returncode != 0 or result.kernel_outcome != "KERNEL_ACCEPTED":
+            elif result.kernel_outcome == "KERNEL_REJECTED" or result.returncode != 0:
                 status = "REPLAY_REJECTED"
                 reasons.append("Independent kernel replay did not accept the theorem.")
+            elif result.kernel_outcome != payload.kernel_outcome:
+                status = "REPLAY_MISMATCH"
+                reasons.append("kernel outcome mismatch")
             else:
                 status = "INDEPENDENT_REPLAY_CONFIRMED"
                 reasons.append("Independent runner reproduced the authenticated kernel-accepted outcome.")
