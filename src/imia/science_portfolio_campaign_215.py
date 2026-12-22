@@ -6,7 +6,7 @@ establish findings.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, is_dataclass
 import hashlib
 import json
 import re
@@ -110,8 +110,18 @@ DOMAIN_DESCRIPTIONS = {
 }
 
 
+def _normalize(value: object) -> object:
+    if is_dataclass(value):
+        return _normalize(asdict(value))
+    if isinstance(value, dict):
+        return {str(k): _normalize(v) for k, v in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_normalize(v) for v in value]
+    return value
+
+
 def _canonical(value: object) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"),
+    return json.dumps(_normalize(value), sort_keys=True, separators=(",", ":"),
                       ensure_ascii=False, allow_nan=False).encode("utf-8")
 
 
