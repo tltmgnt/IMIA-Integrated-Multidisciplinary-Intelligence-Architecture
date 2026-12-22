@@ -141,6 +141,8 @@ def register_independent_reproduction(
         traceability_reviews=list(registry.traceability_reviews),
         axiom_audits=list(registry.axiom_audits),
         independent_reproductions=list(registry.independent_reproductions) + [item],
+        kernel_consensus=list(registry.kernel_consensus),
+        adversarial_challenges=list(registry.adversarial_challenges),
     )
     final_errors = updated.validate()
     if final_errors:
