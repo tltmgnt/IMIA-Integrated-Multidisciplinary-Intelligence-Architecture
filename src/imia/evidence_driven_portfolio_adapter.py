@@ -6,6 +6,7 @@ existing ResearchPortfolioOptimizer. It never commits funds or launches work.
 """
 import hashlib
 import json
+import math
 import sqlite3
 import uuid
 from datetime import datetime, timezone
@@ -95,11 +96,12 @@ class EvidenceDrivenPortfolioAdapter:
                 raise PortfolioAdaptationError("policy contains unsupported fields")
             merged.update(policy)
         for key, value in merged.items():
-            _unit(value, "policy."+key)
-            if key == "max_absolute_delta_per_dimension" and value <= 0:
-                raise PortfolioAdaptationError("maximum delta must be positive")
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+                raise PortfolioAdaptationError("policy."+key+" must be a finite number")
+            if key == "max_absolute_delta_per_dimension" and not 0 < float(value) <= 1:
+                raise PortfolioAdaptationError("maximum delta must be greater than 0 and at most 1")
         for key in merged:
-            if key != "max_absolute_delta_per_dimension" and abs(merged[key]) > merged["max_absolute_delta_per_dimension"]:
+            if key != "max_absolute_delta_per_dimension" and abs(float(merged[key])) > float(merged["max_absolute_delta_per_dimension"]):
                 raise PortfolioAdaptationError("policy delta exceeds declared maximum")
         return merged
 
