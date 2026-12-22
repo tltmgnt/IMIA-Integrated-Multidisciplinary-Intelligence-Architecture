@@ -40,6 +40,15 @@ jobs:
         run: python scripts/build_millennium_obligations.py
       - name: Generate formalization drafts
         run: python scripts/build_millennium_formalization.py
+      - name: Generate draft strategy graphs
+        run: python scripts/build_millennium_strategies.py
+      - name: Upload draft strategy graphs
+        uses: actions/upload-artifact@v4
+        with:
+          name: millennium-strategy-graphs
+          path: artifacts/millennium-strategies/
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload formalization drafts
         uses: actions/upload-artifact@v4
         with:
