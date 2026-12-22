@@ -222,6 +222,13 @@ def validate_execution_registry(registry):
         missing = set(task.dependency_ids) - set(tasks)
         if missing:
             raise ValueError("unknown task dependencies: " + ",".join(sorted(missing)))
+        for dependency_id in task.dependency_ids:
+            dependency = tasks[dependency_id]
+            if (dependency.problem_id, dependency.statement_id,
+                dependency.statement_version, dependency.statement_sha256,
+                dependency.source_sha256) != (task.problem_id, task.statement_id,
+                task.statement_version, task.statement_sha256, task.source_sha256):
+                raise ValueError("dependency crosses problem or statement binding")
     _topological_order(tasks)
     for item in registry.results:
         item.validate()
@@ -313,7 +320,7 @@ def register_agent(registry, *, agent_id, role, capabilities):
 
 def _completed(records):
     return {key for key, item in records.items()
-            if item.status in {"RESULT_RECORDED", "NEEDS_REVIEW"} and item.result_id}
+            if item.status == "RESULT_RECORDED" and item.result_id}
 
 
 def plan_dispatch(registry):
