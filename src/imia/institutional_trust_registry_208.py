@@ -351,6 +351,8 @@ def append_registry_event(backend: RegistryBackend, event: RegistryEvent,
     event.validate()
     if not isinstance(expected_head_sha256, str) or not (expected_head_sha256 == "0" * 64 or _SHA.fullmatch(expected_head_sha256)):
         raise ValueError("expected registry head must be a SHA-256 digest or genesis")
+    if event.previous_event_sha256 != expected_head_sha256:
+        return False
     try:
         return bool(backend.append_event(event, expected_head_sha256))
     except Exception:
