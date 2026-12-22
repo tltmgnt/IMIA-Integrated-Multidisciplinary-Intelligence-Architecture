@@ -106,3 +106,12 @@ def test_multiple_claims_keep_separate_outcomes():
     ])
     assert result["counts"]["COUNTEREXAMPLE_FOUND"] == 1
     assert result["counts"]["NO_COUNTEREXAMPLE_WITHIN_BOUNDS"] == 1
+
+
+def test_campaign_tampering_rejected_before_registration():
+    campaign = run_falsification_campaign([
+        {"case_id": "case-1", "specification": counterexample_spec()}
+    ])
+    campaign["status"] = "NO_COUNTEREXAMPLE_WITHIN_BOUNDS"
+    with pytest.raises(ValueError, match="campaign digest mismatch"):
+        register_falsification_campaign(ProofRegistry(), campaign=campaign)
