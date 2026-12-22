@@ -253,6 +253,8 @@ def register_statement_traceability_review(
         kernel_consensus=list(registry.kernel_consensus),
         adversarial_challenges=list(registry.adversarial_challenges),
         counterexample_searches=list(registry.counterexample_searches),
+        counterexample_minimizations=list(registry.counterexample_minimizations),
+        conjecture_refinements=list(registry.conjecture_refinements),
     )
     final_errors = updated.validate()
     if final_errors:
@@ -349,6 +351,8 @@ def register_axiom_audit(
         kernel_consensus=list(registry.kernel_consensus),
         adversarial_challenges=list(registry.adversarial_challenges),
         counterexample_searches=list(registry.counterexample_searches),
+        counterexample_minimizations=list(registry.counterexample_minimizations),
+        conjecture_refinements=list(registry.conjecture_refinements),
     )
     final_errors = updated.validate()
     if final_errors:
