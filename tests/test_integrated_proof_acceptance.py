@@ -1,6 +1,6 @@
 import hashlib
 import unittest
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 from imia.proof_integrity_gate import ProofIntegrityAssessment
 from imia.lean_kernel_attestation import KernelAttestationPayload, SignedKernelAttestation
@@ -87,6 +87,10 @@ class IntegratedProofAcceptanceTests(unittest.TestCase):
             **{**env_fields, "reasons": tuple(env_fields["reasons"]),
                "assessment_sha256": digest(env_fields)}
         )
+        self.case = replace(
+            self.case,
+            environment_assessment_sha256=self.environment.assessment_sha256,
+        )
         review_item_fields = {
             "case_id": self.case.case_id, "statement_id": self.case.statement_id,
             "statement_version": 1, "candidate_id": self.case.candidate_id,
@@ -117,6 +121,9 @@ class IntegratedProofAcceptanceTests(unittest.TestCase):
         self.review_report = IndependentReviewReproductionReport(
             **{**report_fields, "assessments": (self.review_item,),
                "report_sha256": digest(report_fields)}
+        )
+        self.case = replace(
+            self.case, review_report_sha256=self.review_report.report_sha256
         )
 
     def assess(self, **overrides):
