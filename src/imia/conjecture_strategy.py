@@ -29,21 +29,33 @@ def _lean_identifier(value: Any, label: str) -> str:
     return value
 
 
-def _proof_template(theorem_name: str, lemma: Mapping[str, Any]) -> str:
-    relation = lemma["claim"]
-    coefficients = " + ".join(
-        f"({coefficient}) * {name}"
+def _lean_expression(relation: Mapping[str, Any]) -> str:
+    terms = [
+        f"({coefficient} : Int) * {name}"
         for name, coefficient in sorted(relation["coefficients"].items())
-    )
-    statement = f"{coefficients} {relation['sense']} {relation['rhs']}"
-    return (
-        f"-- UNPROVED TEMPLATE: translate the encoded proposition into Lean types.\n"
-        f"-- Domain bounds and assumptions must be formalized explicitly.\n"
-        f"theorem {theorem_name} : {statement} := by\n"
-        f"  -- TODO: establish required assumptions and prove the proposition.\n"
-        f"  sorry\n"
-    )
+    ]
+    lhs = " + ".join(terms)
+    operator = "=" if relation["sense"] == "==" else relation["sense"]
+    return f"({lhs}) {operator} ({relation['rhs']} : Int)"
 
+
+def _proof_template(
+    theorem_name: str, lemma: Mapping[str, Any], variables: Mapping[str, Any],
+    assumptions: list[Mapping[str, Any]],
+) -> str:
+    """Emit a compilable-shape Lean 4 theorem skeleton, not a proof."""
+    binders = [f"({name} : Int)" for name in sorted(variables)]
+    binders.extend(
+        f"(h_assumption_{index} : {_lean_expression(assumption)})"
+        for index, assumption in enumerate(assumptions)
+    )
+    binder_text = " ".join(binders)
+    return (
+        f"-- UNPROVED TEMPLATE: the `sorry` below is an explicit proof gap.\\n"
+        f"theorem {theorem_name} {binder_text} : {_lean_expression(lemma['claim'])} := by\\n"
+        f"  -- TODO: prove the proposition from the declared hypotheses.\\n"
+        f"  sorry\\n"
+    )
 
 def plan_conjecture_proof_strategy(
     conjecture: Mapping[str, Any], *, max_states: int = 100_000
@@ -110,7 +122,7 @@ def plan_conjecture_proof_strategy(
             "counterexample_search": result,
             "strategy_hint": strategy_hint,
             "next_step": next_step,
-            "proof_template": _proof_template(lemma_id, lemma),
+            "proof_template": _proof_template(lemma_id, lemma, conjecture["variables"], conjecture.get("assumptions", [])),
             "proof_status": "UNPROVED_TEMPLATE",
             "logical_implication_from_conjecture_established": False,
         })
