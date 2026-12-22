@@ -2,7 +2,7 @@
 from dataclasses import replace
 import pytest
 from imia.iterative_hypothesis_rechallenge_226 import RechallengeConvergencePortfolio, _digest as digest
-from imia.six_campaign_discovery_benchmark_223 import SixCampaignDiscoveryBenchmark
+from imia.six_campaign_discovery_benchmark_223 import CampaignDiscoveryMetrics, SixCampaignDiscoveryBenchmark
 from imia.research_strategy_synthesis_227 import (
     ExperimentStrategyCandidate, build_research_strategy_portfolio,
     validate_research_strategy_portfolio,
@@ -10,8 +10,10 @@ from imia.research_strategy_synthesis_227 import (
 
 
 def sources():
-    bfields=dict(campaign_metrics=tuple(), campaign_count=0, dossier_count=0,
-        campaigns_with_dossiers=0,total_hypotheses=0,total_reviewed=0,total_pending=0,
+    metric=CampaignDiscoveryMetrics("riemann_hypothesis", True, 1, 1, 0, 1, 0, 0,
+        1, 0, 0, 1, 0, 100.0, 100.0, 100.0, 100.0, "REVIEWED")
+    bfields=dict(campaign_metrics=(metric,), campaign_count=1, dossier_count=1,
+        campaigns_with_dossiers=1,total_hypotheses=1,total_reviewed=1,total_pending=0,
         total_accepted_for_test=0,overall_review_coverage_percent=0.0,
         overall_novelty_resolution_percent=0.0,overall_falsifiability_percent=0.0,
         complete_campaign_coverage=False,
