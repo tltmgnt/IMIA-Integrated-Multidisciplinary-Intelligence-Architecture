@@ -18,6 +18,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_normalized_polynomial_bridge.py'
           python -m unittest discover -s tests -p 'test_finite_degree_identity.py'
           python -m unittest discover -s tests -p 'test_universal_identity_obligation.py'
+          python -m unittest discover -s tests -p 'test_g8_semantic_translation.py'
       - name: Install pinned Lean toolchain
         run: |
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
