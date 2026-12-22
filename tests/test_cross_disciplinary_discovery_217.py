@@ -19,7 +19,7 @@ def gap(gap_id, domain, discipline):
     )
 
 
-def connection(state="CANDIDATE", risks=("transfer-validity-unresolved",), cid="link-001"):
+def connection(state="CANDIDATE", risks=("transfer-validity-unresolved",), cid="link-001", receipts=()):
     left = describe_gap(gap("gap-life", "life_sciences", "genetics"),
                         shared_structures=("feedback-network", "threshold"),
                         candidate_mechanisms=("positive-feedback",), methods=("perturbation",),
@@ -34,7 +34,7 @@ def connection(state="CANDIDATE", risks=("transfer-validity-unresolved",), cid="
         falsifiable_prediction="If the mapped feedback gain exceeds the preregistered threshold, response amplitude will increase.",
         transfer_assumptions=("mapping-preserves-causality",),
         evidence_refs=("source:to-be-reviewed",),
-        unresolved_risks=risks, state=state,
+        unresolved_risks=risks, state=state, review_receipts=receipts,
     )
 
 
@@ -111,8 +111,14 @@ class CrossDisciplinaryDiscoveryTests(unittest.TestCase):
         self.assertFalse(item.eligible_for_experiment_design)
 
     def test_supported_without_risks_can_be_eligible(self):
-        item = connection(state="SUPPORTED_FOR_TESTING", risks=())
+        item = connection(state="SUPPORTED_FOR_TESTING", risks=(),
+                          receipts=("university_a:review-001", "institute_b:review-002"))
         self.assertTrue(item.eligible_for_experiment_design)
+
+    def test_supported_state_requires_distinct_organization_receipts(self):
+        with self.assertRaises(ValueError):
+            connection(state="SUPPORTED_FOR_TESTING", risks=(),
+                       receipts=("university_a:review-001", "university_a:review-002"))
 
     def test_digest_detects_tampering(self):
         item = connection()
