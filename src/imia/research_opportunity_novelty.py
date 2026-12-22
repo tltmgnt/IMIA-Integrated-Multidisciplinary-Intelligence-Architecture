@@ -87,7 +87,9 @@ class ResearchOpportunityNoveltyAssessor:
         source_refs = _string_list(item.get("source_refs"), "direction.source_refs", 1)
         return {"direction_id": direction_id, "research_question": question,
                 "normalized_question": _norm(question), "disciplines": disciplines,
-                "source_refs": source_refs}
+                "source_refs": source_refs,
+                "concept_tags": _string_list(item.get("concept_tags", []), "direction.concept_tags"),
+                "proposition_keys": _string_list(item.get("proposition_keys", []), "direction.proposition_keys")}
 
     @staticmethod
     def _validate_literature(records):
