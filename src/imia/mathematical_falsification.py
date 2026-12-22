@@ -139,6 +139,10 @@ def register_falsification_campaign(
         raise ValueError("proof registry must validate: " + "; ".join(errors))
     if not isinstance(campaign, Mapping) or campaign.get("schema") != "imia.falsification-campaign/1.0":
         raise ValueError("unsupported falsification campaign")
+    claimed_campaign_hash = campaign.get("campaign_sha256")
+    campaign_body = {key: value for key, value in campaign.items() if key != "campaign_sha256"}
+    if not isinstance(claimed_campaign_hash, str) or _digest(campaign_body) != claimed_campaign_hash:
+        raise ValueError("campaign digest mismatch")
     cases = campaign.get("cases")
     if not isinstance(cases, list) or not cases:
         raise ValueError("campaign must contain case results")
@@ -157,6 +161,8 @@ def register_falsification_campaign(
         if not isinstance(spec_hash, str) or len(spec_hash) != 64:
             raise ValueError(f"invalid specification digest: {evidence_id}")
         claim_id = item.get("claim_id", "")
+        if not isinstance(claim_id, str):
+            claim_id = ""
         if claim_id and claim_id not in {claim.id for claim in registry.claims}:
             raise ValueError(f"unknown claim for counterexample-search evidence: {claim_id}")
         evidence.append(CounterexampleSearchEvidence(
