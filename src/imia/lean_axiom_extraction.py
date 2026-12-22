@@ -28,7 +28,7 @@ def extract_axioms(record, theorem_name):
     report = reports[0]
     if report == "does not depend on any axioms":
         return ()
-    m = re.fullmatch(r"depends on axioms: \\[([^\\]]*)\\]", report)
+    m = re.fullmatch(r"depends on axioms: \[([^\]]*)\]", report)
     if not m:
         raise ValueError("malformed axiom report")
     names = tuple(s.strip() for s in m.group(1).split(","))
