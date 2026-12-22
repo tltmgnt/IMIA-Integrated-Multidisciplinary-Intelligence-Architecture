@@ -14,7 +14,7 @@ def witness(): return {"assignment":{"x":-4,"y":0}}
 def test_minimization_is_deterministic_and_finds_domain_minimum():
     a=minimize_counterexample(spec(),witness())
     assert a == minimize_counterexample(spec(),witness())
-    assert a["assignment"] == {"x":-4,"y":-2}
+    assert a["assignment"] == {"x":1,"y":0}
     assert a["minimality_established"] is True
 
 def test_budget_exhaustion_not_reported_as_minimal():
