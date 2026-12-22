@@ -8,6 +8,7 @@ import hmac
 import json
 from datetime import datetime, timezone
 from .integration_acceptance import digest
+from .dependency_gate import assess
 
 
 class GovernanceAuthority:
@@ -100,9 +101,14 @@ class GovernanceAuthority:
                  VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
                 (actor, role, node, version, artifact_digest, evidence_digest,
                  decision, rationale, issued_at, signature, payload_digest))
-            # Registry review is the state transition; this is not a full
-            # cross-system identity provider or non-repudiation service.
-            self.registry.review(node, decision == "APPROVE")
+            # Apply the registry transition in this same SQLite transaction.
+            self.db.execute("UPDATE heads SET review=? WHERE node=?",
+                            ("approved" if decision == "APPROVE" else "pending", node))
+            self.registry._event("SIGNED_REVIEW_RECORDED", node,
+                {"actor": actor, "role": role, "version": version,
+                 "decision": decision, "payload_digest": payload_digest})
+            if decision == "REJECT":
+                self.registry._invalidate(node, live)
         return {"status": "RECORDED", "node": node, "version": version,
                 "actor": actor, "role": role, "decision": decision,
                 "evidence_revision": revision, "payload_digest": payload_digest,
