@@ -36,6 +36,7 @@ theorem canonicalCoefficientFunction_eq_iff (p q : Polynomial ℤ) :
 /-- Polynomial objects have finite coefficient support. -/
 theorem canonicalCoefficientFunction_finite_support (p : Polynomial ℤ) :
     {n : ℕ | canonicalCoefficientFunction p n ≠ 0}.Finite := by
-  simpa [canonicalCoefficientFunction] using p.finite_support
+  simpa [canonicalCoefficientFunction, Polynomial.mem_support_iff] using
+    p.support.finite_toSet
 
 end IMIA
