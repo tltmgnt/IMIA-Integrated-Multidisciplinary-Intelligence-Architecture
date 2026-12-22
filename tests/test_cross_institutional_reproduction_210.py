@@ -14,9 +14,16 @@ def att(pkg,org,runner,env,outcome="REPRODUCED",aid=None):
   pkg.statement_sha256,pkg.source_sha256,pkg.project_manifest_sha256,pkg.toolchain_manifest_sha256,
   pkg.environment_manifest_sha256,sha("result"),outcome,org,"reviewer-"+org,runner,env,
   "2026-12-22T10:00:00Z","nonce-"+org,"key-"+org,"signed")
+def nonce_store():
+ seen=set()
+ def consume(authority,nonce):
+  key=(authority,nonce)
+  if key in seen: return False
+  seen.add(key); return True
+ return consume
 def evaluate(rows,p=None):
  return evaluate_reproduction(p or package(),rows,trusted_signature_verifier=lambda k,m,s:True,
-  reviewer_authorizer=lambda reviewer,org,scope:True,now_utc="2026-12-22T11:00:00Z")
+  reviewer_authorizer=lambda reviewer,org,scope:True,now_utc="2026-12-22T11:00:00Z",consume_nonce=nonce_store())
 class Reproduction210Tests(unittest.TestCase):
  def test_two_orgs_reproduced(self):
   p=package(); r=evaluate([att(p,"org-a","run-a","env-a"),att(p,"org-b","run-b","env-b")],p)
@@ -37,10 +44,10 @@ class Reproduction210Tests(unittest.TestCase):
   p=package(); r=evaluate([att(p,"org-a","run-a","env-a"),att(p,"org-b","run-b","env-b","INCONCLUSIVE")],p)
   self.assertIn("INCONCLUSIVE_REPRODUCTION_EVIDENCE",r.blockers)
  def test_invalid_signature_rejected(self):
-  p=package(); r=evaluate_reproduction(p,[att(p,"org-a","run-a","env-a")],trusted_signature_verifier=lambda *x:False,reviewer_authorizer=lambda *x:True,now_utc="2026-12-22T11:00:00Z")
+  p=package(); r=evaluate_reproduction(p,[att(p,"org-a","run-a","env-a")],trusted_signature_verifier=lambda *x:False,reviewer_authorizer=lambda *x:True,now_utc="2026-12-22T11:00:00Z",consume_nonce=nonce_store())
   self.assertFalse(r.assessments[0].accepted)
  def test_reviewer_not_authorized(self):
-  p=package(); r=evaluate_reproduction(p,[att(p,"org-a","run-a","env-a")],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:False,now_utc="2026-12-22T11:00:00Z")
+  p=package(); r=evaluate_reproduction(p,[att(p,"org-a","run-a","env-a")],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:False,now_utc="2026-12-22T11:00:00Z",consume_nonce=nonce_store())
   self.assertIn("REVIEWER_NOT_AUTHORIZED",r.assessments[0].blockers)
  def test_nonce_replay_blocks(self):
   p=package(); r=evaluate_reproduction(p,[att(p,"org-a","run-a","env-a")],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:True,consume_nonce=lambda *x:False,now_utc="2026-12-22T11:00:00Z")
