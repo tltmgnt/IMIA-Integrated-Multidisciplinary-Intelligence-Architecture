@@ -48,7 +48,7 @@ def _ym(limit):
 def _bsd(limit):
     ps=(5,7,11,13,17,19,23,29,31,37)[:max(1,min(10,limit//40))]
     counts={str(p):sum(1 for x in range(p) for y in range(p) if (y*y-x*x*x+x)%p==0)+1 for p in ps}
-    return {"curve":"y^2=x^3-x","primes":ps},{"point_counts_including_infinity":counts,"trace_values":{p:p+1-c for p,c in counts.items()}},sum(p*p for p in ps),("Exact finite-field point counts only; do not establish analytic rank or BSD.",)
+    return {"curve":"y^2=x^3-x","primes":ps},{"point_counts_including_infinity":counts,"trace_values":{p:int(p)+1-c for p,c in counts.items()}},sum(p*p for p in ps),("Exact finite-field point counts only; do not establish analytic rank or BSD.",)
 def _hodge(limit):
     m=[[Fraction(1),Fraction(0),Fraction(1)],[Fraction(0),Fraction(1),Fraction(1)],[Fraction(1),Fraction(1),Fraction(2)]]
     a=[r[:] for r in m]; rank=0
