@@ -143,7 +143,9 @@ def build_problem_benchmark_corpus(
                       if item.problem_id == adapter.problem_id and item.status == "REGISTERED"]
         if not candidates:
             raise ValueError("missing registered statement for " + adapter.problem_id)
-        statement = max(candidates, key=lambda item: item.version)
+        if len(candidates) != 1:
+            raise ValueError("ambiguous active statement registrations for " + adapter.problem_id)
+        statement = candidates[0]
         cases.append(_make_case(adapter, statement))
     frozen = tuple(cases)
     payload = _corpus_payload(benchmark_id, frozen)
