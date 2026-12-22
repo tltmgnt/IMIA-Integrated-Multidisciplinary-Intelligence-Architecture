@@ -19,7 +19,7 @@ E = "d" * 64
 def acceptance(decision="ELIGIBLE_FOR_EXTERNAL_FINAL_REVIEW"):
     item = IntegratedAcceptanceAssessment(
         case_id="case-1", claim_id="claim-1", candidate_id="candidate-1",
-        decision=decision, blockers=(), evidence_digests=(),
+        decision=decision, blockers=(), evidence_digests=(("statement_sha256", S), ("source_sha256", SRC)),
         supporting_reviewers=("r1", "r2"),
     )
     from imia.external_proof_audit import _digest
