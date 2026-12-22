@@ -225,8 +225,10 @@ class ReviewerAuthorizationReceipt:
 
     def validate(self):
         for n in ("receipt_id", "reviewer_id", "organization_id", "role",
-                  "scope", "key_id", "decision", "nonce", "signature"):
+                  "scope", "key_id", "decision", "nonce"):
             _id(getattr(self, n), n)
+        if not isinstance(self.signature, str) or not self.signature.strip():
+            raise ValueError("signature is required")
         if self.problem_id not in OPEN_PROBLEM_IDS:
             raise ValueError("receipt must bind a canonical open problem")
         _sha(self.package_sha256, "package_sha256")
@@ -353,3 +355,27 @@ def append_registry_event(backend: RegistryBackend, event: RegistryEvent,
         return bool(backend.append_event(event, expected_head_sha256))
     except Exception:
         return False
+
+
+def make_milestone_207_authority_lookup(registry: RegistrySnapshot, *, now_utc: str):
+    """Adapt registry records to Milestone 207's AuthorityRecord lookup contract."""
+    from .external_authorization_gateway_207 import AuthorityRecord
+    registry.validate()
+    now = _utc(now_utc, "now_utc")
+    def lookup(authority_id):
+        reviewer = registry.reviewer(authority_id)
+        if reviewer is None:
+            return None
+        org = registry.organization(reviewer.organization_id)
+        active_keys = [k for k in registry.keys if k.authority_id == authority_id
+                       and k.status == "ACTIVE"
+                       and _utc(k.valid_from_utc, "key.valid_from") <= now < _utc(k.valid_until_utc, "key.valid_until")]
+        key = active_keys[0] if len(active_keys) == 1 else None
+        if org is None or key is None:
+            return None
+        role = next((r for r in reviewer.roles if r in _ALLOWED_ROLES), "")
+        return AuthorityRecord(authority_id, org.organization_id, key.key_id, role,
+            reviewer.scopes, org.active and not reviewer.suspended,
+            reviewer.qualified and now >= _utc(reviewer.valid_from_utc, "reviewer.valid_from")
+            and now < _utc(reviewer.valid_until_utc, "reviewer.valid_until"), False)
+    return lookup
