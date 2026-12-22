@@ -174,6 +174,7 @@ def verify_lean_artifact(
             **base["assurance_boundary"],
             "placeholder_scan_passed": True,
             "dependency_environment_binding_verified": False,
+            "execution_sandboxed": False,
             "compiler_exit_zero_is_not_claim_acceptance": True,
         },
     }
