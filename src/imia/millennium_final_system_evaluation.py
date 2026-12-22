@@ -118,6 +118,8 @@ def evaluate_millennium_final_system(
             campaign_decision = "MISSING"
         else:
             campaign_decision = campaign.decision
+            if campaign.binding.candidate_id != evidence.candidate_id:
+                blockers.append("CAMPAIGN_CANDIDATE_BINDING_MISMATCH")
             if campaign_decision != "READY_FOR_EXTERNAL_HUMAN_REVIEW":
                 blockers.append("CAMPAIGN_WORKFLOW_NOT_READY")
         if benchmark is None:
