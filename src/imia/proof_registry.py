@@ -78,6 +78,17 @@ class TheoremClaimTraceability:
     artifact_sha256: str
 
 
+@dataclass(frozen=True)
+class IndependentReproductionEvidence:
+    id: str
+    primary_environment_id: str
+    independent_environment_id: str
+    status: str
+    source_sha256: str
+    comparison_sha256: str
+    record: dict[str, object] = field(default_factory=dict)
+
+
 @dataclass
 class ProofRegistry:
     claims: list[Claim] = field(default_factory=list)
@@ -86,6 +97,7 @@ class ProofRegistry:
     formal_checks: list[FormalCheckEvidence] = field(default_factory=list)
     traceability_reviews: list[TheoremClaimTraceability] = field(default_factory=list)
     axiom_audits: list[AxiomAuditEvidence] = field(default_factory=list)
+    independent_reproductions: list[IndependentReproductionEvidence] = field(default_factory=list)
 
     def validate(self) -> list[str]:
         """Return deterministic structural errors; cycles are not silently hidden."""
@@ -127,6 +139,7 @@ class ProofRegistry:
         axiom_audit_ids = [item.id for item in self.axiom_audits]
         if len(axiom_audit_ids) != len(set(axiom_audit_ids)):
             errors.append("axiom-audit evidence ids must be unique")
+        formal_by_id = {item.id: item for item in self.formal_checks}
         for item in self.axiom_audits:
             if not item.id.strip():
                 errors.append("axiom-audit evidence id must not be empty")
@@ -140,6 +153,19 @@ class ProofRegistry:
             for digest in (item.source_sha256, item.audit_sha256):
                 if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest.lower()):
                     errors.append(f"invalid axiom-audit digest: {item.id}")
+        reproduction_ids = [item.id for item in self.independent_reproductions]
+        if len(reproduction_ids) != len(set(reproduction_ids)):
+            errors.append("independent-reproduction evidence ids must be unique")
+        for item in self.independent_reproductions:
+            if not item.id.strip() or not item.primary_environment_id.strip() or not item.independent_environment_id.strip():
+                errors.append(f"independent-reproduction metadata must not be empty: {item.id}")
+            if item.primary_environment_id == item.independent_environment_id:
+                errors.append(f"independent reproduction requires distinct environments: {item.id}")
+            if item.status not in {"INDEPENDENT_REPRODUCTION_MATCH", "REPRODUCTION_MISMATCH", "DEPENDENCY_ENVIRONMENT_MISMATCH", "REPRODUCTION_INCOMPLETE", "TOOLCHAIN_UNAVAILABLE"}:
+                errors.append(f"invalid independent-reproduction status: {item.id}")
+            for digest in (item.source_sha256, item.comparison_sha256):
+                if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest.lower()):
+                    errors.append(f"invalid independent-reproduction digest: {item.id}")
         traceability_ids = [item.id for item in self.traceability_reviews]
         if len(traceability_ids) != len(set(traceability_ids)):
             errors.append("traceability review ids must be unique")
@@ -238,6 +264,7 @@ class ProofRegistry:
             formal_checks=list(self.formal_checks),
             traceability_reviews=list(self.traceability_reviews),
             axiom_audits=list(self.axiom_audits),
+            independent_reproductions=list(self.independent_reproductions),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -249,6 +276,7 @@ class ProofRegistry:
             "formal_checks": [asdict(item) for item in sorted(self.formal_checks, key=lambda x: x.id)],
             "traceability_reviews": [asdict(item) for item in sorted(self.traceability_reviews, key=lambda x: x.id)],
             "axiom_audits": [asdict(item) for item in sorted(self.axiom_audits, key=lambda x: x.id)],
+            "independent_reproductions": [asdict(item) for item in sorted(self.independent_reproductions, key=lambda x: x.id)],
         }
 
     @classmethod
@@ -285,4 +313,5 @@ class ProofRegistry:
                 AxiomAuditEvidence(**{**item, "axioms": tuple(item.get("axioms", ()))})
                 for item in data.get("axiom_audits", [])
             ],
+            independent_reproductions=[IndependentReproductionEvidence(**item) for item in data.get("independent_reproductions", [])],
         )
