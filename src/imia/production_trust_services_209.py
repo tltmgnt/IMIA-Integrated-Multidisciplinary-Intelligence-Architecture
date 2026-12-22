@@ -111,18 +111,22 @@ class SQLiteRegistryEventStore:
 
     def verify_chain(self) -> bool:
         sequence, previous = 0, GENESIS
-        for raw in self.read_events(limit=10000):
-            try:
-                row = json.loads(raw.decode("utf-8"))
-                if row["sequence"] != sequence + 1 or row["previous_event_sha256"] != previous:
+        while True:
+            batch = self.read_events(after_sequence=sequence, limit=10000)
+            if not batch:
+                break
+            for raw in batch:
+                try:
+                    row = json.loads(raw.decode("utf-8"))
+                    if row["sequence"] != sequence + 1 or row["previous_event_sha256"] != previous:
+                        return False
+                    unsigned = {k: v for k, v in row.items() if k != "event_sha256"}
+                    calculated = hashlib.sha256(canonical_bytes(unsigned)).hexdigest()
+                    if calculated != row["event_sha256"]:
+                        return False
+                    previous, sequence = calculated, row["sequence"]
+                except (ValueError, KeyError, TypeError, UnicodeDecodeError):
                     return False
-                unsigned = {k: v for k, v in row.items() if k != "event_sha256"}
-                digest = hashlib.sha256(canonical_bytes(unsigned)).hexdigest()
-                if digest != row["event_sha256"]:
-                    return False
-                previous, sequence = digest, row["sequence"]
-            except (ValueError, KeyError, TypeError, UnicodeDecodeError):
-                return False
         head_sequence, head_digest = self.head()
         return sequence == head_sequence and previous == head_digest
 
@@ -226,3 +230,10 @@ def public_key_sha256(public_key_pem: bytes | str) -> str:
         return hashlib.sha256(der).hexdigest()
     except ImportError as exc:
         raise RuntimeError("install imia-omega[trust] for key parsing") from exc
+
+
+def gateway_trust_callbacks(bundle: TrustServiceBundle):
+    """Return signature-verifier and nonce-consumer callbacks for Milestone 207."""
+    if not isinstance(bundle, TrustServiceBundle):
+        raise TypeError("TrustServiceBundle required")
+    return bundle.verify_signature, bundle.consume_nonce
