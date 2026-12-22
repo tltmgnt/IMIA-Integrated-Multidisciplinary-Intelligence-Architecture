@@ -166,4 +166,5 @@ def register_formal_check(
         axiom_audits=list(registry.axiom_audits),
         independent_reproductions=list(registry.independent_reproductions),
         kernel_consensus=list(registry.kernel_consensus),
+        adversarial_challenges=list(registry.adversarial_challenges),
     )

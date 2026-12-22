@@ -251,6 +251,7 @@ def register_statement_traceability_review(
         axiom_audits=list(registry.axiom_audits),
         independent_reproductions=list(registry.independent_reproductions),
         kernel_consensus=list(registry.kernel_consensus),
+        adversarial_challenges=list(registry.adversarial_challenges),
     )
     final_errors = updated.validate()
     if final_errors:
@@ -343,6 +344,9 @@ def register_axiom_audit(
         formal_checks=list(registry.formal_checks),
         traceability_reviews=list(registry.traceability_reviews),
         axiom_audits=list(registry.axiom_audits) + [item],
+        independent_reproductions=list(registry.independent_reproductions),
+        kernel_consensus=list(registry.kernel_consensus),
+        adversarial_challenges=list(registry.adversarial_challenges),
     )
     final_errors = updated.validate()
     if final_errors:

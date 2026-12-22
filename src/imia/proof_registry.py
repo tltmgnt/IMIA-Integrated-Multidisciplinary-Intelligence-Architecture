@@ -99,6 +99,16 @@ class KernelConsensusEvidence:
     record: dict[str, object] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class AdversarialChallengeEvidence:
+    id: str
+    status: str
+    source_sha256: str
+    plan_sha256: str
+    result_sha256: str
+    record: dict[str, object] = field(default_factory=dict)
+
+
 @dataclass
 class ProofRegistry:
     claims: list[Claim] = field(default_factory=list)
@@ -109,6 +119,7 @@ class ProofRegistry:
     axiom_audits: list[AxiomAuditEvidence] = field(default_factory=list)
     independent_reproductions: list[IndependentReproductionEvidence] = field(default_factory=list)
     kernel_consensus: list[KernelConsensusEvidence] = field(default_factory=list)
+    adversarial_challenges: list[AdversarialChallengeEvidence] = field(default_factory=list)
 
     def validate(self) -> list[str]:
         """Return deterministic structural errors; cycles are not silently hidden."""
@@ -190,6 +201,16 @@ class ProofRegistry:
             for digest in (item.source_sha256, item.consensus_sha256):
                 if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest.lower()):
                     errors.append(f"invalid kernel-consensus digest: {item.id}")
+        challenge_ids = [item.id for item in self.adversarial_challenges]
+        if len(challenge_ids) != len(set(challenge_ids)):
+            errors.append('adversarial-challenge evidence ids must be unique')
+        challenge_statuses = {'CHALLENGE_SURVIVED_BOUNDED_TESTS', 'CHALLENGE_COUNTEREXAMPLE_FOUND', 'CHALLENGE_PROOF_INVALIDATED', 'CHALLENGE_INCOMPLETE', 'CHALLENGE_NOT_RUN', 'CHALLENGE_REQUIRES_HUMAN_REVIEW'}
+        for item in self.adversarial_challenges:
+            if not item.id.strip() or item.status not in challenge_statuses:
+                errors.append(f'invalid adversarial-challenge metadata: {item.id}')
+            for digest in (item.source_sha256, item.plan_sha256, item.result_sha256):
+                if len(digest) != 64 or any(ch not in '0123456789abcdef' for ch in digest.lower()):
+                    errors.append(f'invalid adversarial-challenge digest: {item.id}')
         traceability_ids = [item.id for item in self.traceability_reviews]
         if len(traceability_ids) != len(set(traceability_ids)):
             errors.append("traceability review ids must be unique")
@@ -290,6 +311,7 @@ class ProofRegistry:
             axiom_audits=list(self.axiom_audits),
             independent_reproductions=list(self.independent_reproductions),
             kernel_consensus=list(self.kernel_consensus),
+            adversarial_challenges=list(self.adversarial_challenges),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -303,6 +325,7 @@ class ProofRegistry:
             "axiom_audits": [asdict(item) for item in sorted(self.axiom_audits, key=lambda x: x.id)],
             "independent_reproductions": [asdict(item) for item in sorted(self.independent_reproductions, key=lambda x: x.id)],
             "kernel_consensus": [{**asdict(item), "environment_ids": list(item.environment_ids)} for item in sorted(self.kernel_consensus, key=lambda x: x.id)],
+            "adversarial_challenges": [asdict(item) for item in sorted(self.adversarial_challenges, key=lambda x: x.id)],
         }
 
     @classmethod
@@ -341,4 +364,5 @@ class ProofRegistry:
             ],
             independent_reproductions=[IndependentReproductionEvidence(**item) for item in data.get("independent_reproductions", [])],
             kernel_consensus=[KernelConsensusEvidence(**{**item, "environment_ids": tuple(item.get("environment_ids", ()))}) for item in data.get("kernel_consensus", [])],
+            adversarial_challenges=[AdversarialChallengeEvidence(**item) for item in data.get("adversarial_challenges", [])],
         )
