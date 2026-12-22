@@ -34,4 +34,4 @@ Validate actual remediation artifact bytes against signed evidence digests, conf
 
 ## Test scope
 
-Twenty-five synthetic unit tests cover artifact-byte validation, digest mismatch, registry provenance, signature verifier behavior, organization diversity, replay/duplicate handling, six-problem portfolio behavior, and proof-state invariants. They are authored but not claimed as executed or passing.
+Twenty-six synthetic unit tests cover artifact-byte validation, digest mismatch, registry provenance, signature verifier behavior, organization diversity, replay/duplicate handling, six-problem portfolio behavior, and proof-state invariants. They are authored but not claimed as executed or passing.
