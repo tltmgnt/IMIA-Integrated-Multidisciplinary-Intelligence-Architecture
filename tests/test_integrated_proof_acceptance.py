@@ -101,7 +101,8 @@ class IntegratedProofAcceptanceTests(unittest.TestCase):
             "claim_state_mutated": False,
         }
         self.review_item = CaseReviewReproductionAssessment(
-            **{**review_item_fields, "assessment_sha256": digest(review_item_fields)}
+            **{**review_item_fields,
+               "assessment_sha256": digest({**review_item_fields, "assessment_sha256": ""})}
         )
         report_fields = {
             "benchmark_id": "millennium-benchmark-v1", "corpus_sha256": sha("d"),
