@@ -47,7 +47,7 @@ def assess_integrity(run, *, theorem, candidate, result, theorem_name,
         if line == "does not depend on any axioms":
             pass
         else:
-            match = re.fullmatch(r"depends on axioms: \\[([^\\]]*)\\]", line)
+            match = re.fullmatch(r"depends on axioms: \[([^\]]*)\]", line)
             if not match:
                 errors.append("unrecognized axiom report")
             else:
