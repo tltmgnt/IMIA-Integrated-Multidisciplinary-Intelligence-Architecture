@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import hashlib
 import json
+import math
 from typing import Iterable
 
 from imia.six_problem_evidence_dashboard_215 import MILLENNIUM_PROBLEMS
@@ -29,7 +30,7 @@ def _text(value: str, field: str) -> None:
 def _unit(value: float, field: str) -> None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{field} must be numeric")
-    if not 0.0 <= value <= 1.0:
+    if not math.isfinite(value) or not 0.0 <= value <= 1.0:
         raise ValueError(f"{field} must be between 0 and 1")
 
 
@@ -75,7 +76,7 @@ class ResearchTask:
                 raise ValueError("resource requirements must be (resource_name, amount) pairs")
             name, amount = item
             _text(name, "resource name")
-            if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount <= 0:
+            if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount) or amount <= 0:
                 raise ValueError("resource amounts must be positive numbers")
             names.append(name)
         if len(names) != len(set(names)):
@@ -169,7 +170,7 @@ def build_research_allocation_plan(
             raise ValueError("resource capacity must be (resource_name, amount) pairs")
         name, amount = item
         _text(name, "resource capacity name")
-        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount < 0:
+        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount) or amount < 0:
             raise ValueError("resource capacities must be non-negative numbers")
         if name in capacity:
             raise ValueError("duplicate resource capacity")
