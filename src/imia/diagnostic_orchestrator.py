@@ -121,6 +121,7 @@ class DiagnosticExperimentOrchestrator:
             "baseline_manifest_digest": ReproductionEngine.validate_manifest(baseline_manifest),
             "protocol": frozen_protocol, "variants": normalized,
         }
+        self._canonical(plan)
         plan_digest = digest(plan)
         session_id = str(uuid.uuid4())
         created = now or datetime.now(timezone.utc)
