@@ -61,10 +61,9 @@ class AutonomousResearchExecutionTests(unittest.TestCase):
 
     def test_cross_problem_dependency_rejected(self):
         registry = add_task(create_execution_registry("r1"), "a")
-        registry = add_task(registry, "b", ("a",), problem="p-vs-np",
-                            statement="PNP-v1", statement_digest="e" * 64)
-        # Registry validation is run during registration and rejects cross-scope links.
-        self.assertTrue(registry.tasks)
+        with self.assertRaisesRegex(ValueError, "crosses problem"):
+            add_task(registry, "b", ("a",), problem="p-vs-np",
+                     statement="PNP-v1", statement_digest="e" * 64)
 
     def test_no_agent_blocks_task(self):
         registry = add_task(create_execution_registry("r1"))
