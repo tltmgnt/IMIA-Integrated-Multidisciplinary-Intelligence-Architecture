@@ -184,6 +184,10 @@ def validate_proof_certificate(
         raise ValueError("current verification evidence no longer satisfies policy")
     if assessment.execution_result_sha256 != certificate.execution_result_sha256:
         raise ValueError("certificate execution evidence is stale or mismatched")
+    if tuple(assessment.accepted_attestation_ids) != certificate.checker_attestation_ids:
+        raise ValueError("certificate does not enumerate the complete accepted checker set")
+    if _sha256(certificate.theorem_statement.encode("utf-8")) != certificate.statement_sha256:
+        raise ValueError("certificate theorem statement digest mismatch")
     matches = [
         entry for entry in registry.entries
         if entry.binding.candidate_id == certificate.candidate_id
