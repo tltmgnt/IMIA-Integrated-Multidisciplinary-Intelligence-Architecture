@@ -116,9 +116,9 @@ def _cycles(by_id: dict[str, ObligationSpec]):
     return tuple(sorted(set(found)))
 
 def _build_report(claim_id, roots, reachable, by_id, reports):
-    # Reports are keyed by obligation ID by the public wrapper's normalized mapping.
-    evidence, missing, unresolved, blocked = [], [], [], []
     declared_assumptions = sorted({a for oid in reachable for a in by_id[oid].assumptions})
+    base = {}
+    missing = []
     for oid in reachable:
         spec = by_id[oid]
         report = reports.get(oid)
@@ -139,13 +139,27 @@ def _build_report(claim_id, roots, reachable, by_id, reports):
                 blockers.append("SOURCE_BINDING_MISMATCH")
             status = "LEAN_ACCEPTED_REQUIRES_PROOF_REVIEW" if accepted and not blockers else "BLOCKED"
             search_id, report_sha = report.search_id, report.report_sha256
-        for dep in spec.depends_on:
-            if dep in reachable and (dep in missing or any(x.obligation_id == dep and x.evidence_state != "LEAN_ACCEPTED_REQUIRES_PROOF_REVIEW" for x in evidence)):
+        base[oid] = (status, search_id, report_sha, blockers)
+    ready = {oid for oid, (status, _, _, blockers) in base.items()
+             if status == "LEAN_ACCEPTED_REQUIRES_PROOF_REVIEW" and not blockers}
+    changed = True
+    while changed:
+        changed = False
+        for oid in tuple(ready):
+            if any(dep in reachable and dep not in ready for dep in by_id[oid].depends_on):
+                ready.remove(oid)
+                changed = True
+    evidence, unresolved, blocked = [], [], []
+    for oid in reachable:
+        status, search_id, report_sha, blockers = base[oid]
+        for dep in by_id[oid].depends_on:
+            if dep in reachable and dep not in ready:
                 blocked.append((oid, dep))
                 blockers.append("DEPENDENCY_NOT_READY:" + dep)
-        state = status if not blockers else "BLOCKED"
+        state = "LEAN_ACCEPTED_REQUIRES_PROOF_REVIEW" if oid in ready else "BLOCKED"
         if state != "LEAN_ACCEPTED_REQUIRES_PROOF_REVIEW": unresolved.append(oid)
-        evidence.append(ObligationEvidence(oid, search_id, report_sha, status, state, tuple(sorted(set(blockers)))))
+        evidence.append(ObligationEvidence(oid, search_id, report_sha, status,
+                                           state, tuple(sorted(set(blockers)))))
     coverage = (len(reachable) - len(missing)) / len(reachable) if reachable else 0.0
     if missing or unresolved or blocked:
         decision = "PROOF_OBLIGATION_CLOSURE_BLOCKED"
