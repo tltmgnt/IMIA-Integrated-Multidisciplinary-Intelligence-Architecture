@@ -5,7 +5,7 @@ from imia.institutional_trust_registry_208 import (
     OrganizationRecord, ReviewerRecord, SigningKeyRecord, RegistrySnapshot,
     ReviewerAuthorizationReceipt, RegistryEvent, RegistryBackend,
     create_registry_event, append_registry_event, verify_reviewer_federation,
-    canonical_bytes, digest,
+    canonical_bytes, digest, make_milestone_207_authority_lookup,
 )
 from imia.end_to_end_millennium_validation import OPEN_PROBLEM_IDS
 
@@ -146,6 +146,26 @@ class TrustRegistryTests(unittest.TestCase):
     def test_replacement_key_reference_checked(self):
         key=replace(self.keys[0],replaces_key_id="unknown")
         with self.assertRaises(ValueError): RegistrySnapshot(self.orgs,self.reviewers,(key,self.keys[1])).validate()
+    def test_base64_signature_encoding_accepted(self):
+        from dataclasses import replace
+        receipt=replace(self.receipt("rev-a","org-a","key-a","n1"),signature="abc+/==")
+        receipt.validate()
+    def test_registry_adapter_returns_gateway_authority(self):
+        lookup=make_milestone_207_authority_lookup(self.registry,now_utc=self.now)
+        authority=lookup("rev-a")
+        self.assertEqual(authority.organization_id,"org-a")
+        self.assertEqual(authority.key_id,"key-a")
+        self.assertTrue(authority.qualified)
+    def test_registry_adapter_rejects_unknown_reviewer(self):
+        lookup=make_milestone_207_authority_lookup(self.registry,now_utc=self.now)
+        self.assertIsNone(lookup("unknown"))
+    def test_event_previous_head_mismatch_rejected(self):
+        class Backend(RegistryBackend):
+            def append_event(self,event,expected_head_sha256): return True
+        event=create_registry_event(event_id="evt-2",sequence=2,event_type="KEY_ROTATED",
+            subject_id="rev-a",payload={"key":"key-a"},previous_event_sha256=h("other"),
+            occurred_at_utc=self.now)
+        self.assertFalse(append_registry_event(Backend(),event,h("head")))
     def test_proof_state_invariants(self):
         r=self.assess((self.receipt("rev-a","org-a","key-a","n1"),
                        self.receipt("rev-b","org-b","key-b","n2")))
