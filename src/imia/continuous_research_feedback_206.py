@@ -18,7 +18,7 @@ _GAP_TYPES = frozenset({
     "ASSUMPTION", "COMPUTATION", "REPRODUCTION", "EVIDENCE", "ADVERSARIAL",
 })
 _EVIDENCE_STATES = frozenset({"PROPOSED", "COLLECTED", "INDEPENDENTLY_VERIFIED", "REJECTED", "INCONCLUSIVE"})
-_GAP_STATES = frozenset({"OPEN", "IN_PROGRESS", "EVIDENCE_PENDING", "READY_FOR_REVIEW", "BLOCKED", "CLOSED_BY_EXTERNAL_AUTHORITY"})
+_GAP_STATES = frozenset({"OPEN", "IN_PROGRESS", "EVIDENCE_PENDING", "READY_FOR_REVIEW", "BLOCKED"})
 
 
 def _canonical(value):
@@ -187,6 +187,7 @@ def evaluate_gap_feedback(
     evidence: Iterable[ResearchEvidence],
     *,
     external_closure_authorizations: dict[str, str] | None = None,
+    external_closure_authorization_verifier=None,
 ) -> tuple[GapFeedback, ...]:
     """Update workflow state from evidence; closure requires external authority."""
     gap_rows = tuple(gaps)
@@ -225,7 +226,17 @@ def evaluate_gap_feedback(
             resulting = gap.state
         elif gap_id in authorizations:
             _sha(authorizations[gap_id], "external closure authorization digest")
-            if not independently_verified:
+            authorized = False
+            if external_closure_authorization_verifier is not None:
+                try:
+                    authorized = bool(external_closure_authorization_verifier(
+                        gap_id, authorizations[gap_id]))
+                except Exception:
+                    authorized = False
+            if not authorized:
+                blockers.append("EXTERNAL_CLOSURE_AUTHORIZATION_NOT_AUTHENTICATED")
+                resulting = "BLOCKED"
+            elif not independently_verified:
                 blockers.append("EXTERNAL_CLOSURE_AUTHORIZATION_WITHOUT_VERIFIED_EVIDENCE")
                 resulting = "BLOCKED"
             else:
@@ -257,6 +268,7 @@ def build_research_feedback_report(
     evidence: Iterable[ResearchEvidence],
     *,
     external_closure_authorizations: dict[str, str] | None = None,
+    external_closure_authorization_verifier=None,
 ) -> ResearchFeedbackReport:
     if problem_id not in OPEN_PROBLEM_IDS:
         raise ValueError("unknown or non-open problem")
@@ -267,7 +279,8 @@ def build_research_feedback_report(
     priorities = prioritize_research_gaps(gap_rows)
     feedback = evaluate_gap_feedback(
         gap_rows, evidence_rows,
-        external_closure_authorizations=external_closure_authorizations)
+        external_closure_authorizations=external_closure_authorizations,
+        external_closure_authorization_verifier=external_closure_authorization_verifier)
     open_count = sum(x.resulting_state in {"OPEN", "IN_PROGRESS", "EVIDENCE_PENDING", "BLOCKED"} for x in feedback)
     ready = sum(x.resulting_state == "READY_FOR_REVIEW" for x in feedback)
     closed = sum(x.resulting_state == "CLOSED_BY_EXTERNAL_AUTHORITY" for x in feedback)
