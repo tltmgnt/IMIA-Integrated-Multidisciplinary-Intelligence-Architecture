@@ -167,4 +167,5 @@ def register_formal_check(
         independent_reproductions=list(registry.independent_reproductions),
         kernel_consensus=list(registry.kernel_consensus),
         adversarial_challenges=list(registry.adversarial_challenges),
+        counterexample_searches=list(registry.counterexample_searches),
     )
