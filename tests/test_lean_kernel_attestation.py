@@ -118,18 +118,30 @@ class LeanKernelAttestationTests(unittest.TestCase):
     def test_append_only_registry_rejects_replayed_nonce(self):
         attestation = self.signed()
         assessment = self.assess(attestation)
-        registry = append_kernel_attestation(KernelAttestationRegistry(), attestation, assessment)
+        registry = append_kernel_attestation(
+            KernelAttestationRegistry(), attestation, statement=self.statement,
+            execution_entry=self.entry, trusted_keys=self.keys,
+        )
         with self.assertRaisesRegex(ValueError, "replayed"):
             second = self.signed(replace(self.payload, attestation_id="attest-002"))
-            append_kernel_attestation(registry, second, self.assess(second))
+            append_kernel_attestation(
+                registry, second, statement=self.statement,
+                execution_entry=self.entry, trusted_keys=self.keys,
+            )
         validate_kernel_attestation_registry(registry)
 
     def test_registry_rejects_duplicate_attestation_id(self):
         attestation = self.signed()
         assessment = self.assess(attestation)
-        registry = append_kernel_attestation(KernelAttestationRegistry(), attestation, assessment)
+        registry = append_kernel_attestation(
+                KernelAttestationRegistry(), attestation, statement=self.statement,
+                execution_entry=self.entry, trusted_keys={"runner-key-1": b"z" * 32},
+            )
         with self.assertRaisesRegex(ValueError, "duplicate"):
-            append_kernel_attestation(registry, attestation, assessment)
+            append_kernel_attestation(
+                registry, attestation, statement=self.statement,
+                execution_entry=self.entry, trusted_keys=self.keys,
+            )
 
     def test_unauthenticated_attestation_cannot_be_registered(self):
         attestation = self.signed()
