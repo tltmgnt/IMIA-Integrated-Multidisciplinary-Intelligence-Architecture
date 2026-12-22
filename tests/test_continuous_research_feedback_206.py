@@ -51,12 +51,15 @@ class FeedbackTests(unittest.TestCase):
         self.assertEqual(row.resulting_state,"READY_FOR_REVIEW")
         self.assertFalse(row.closure_authorized)
     def test_external_authority_can_close(self):
-        row=evaluate_gap_feedback((self.gap,),(self.ev,),external_closure_authorizations={"g1":sha("authority")})[0]
+        row=evaluate_gap_feedback((self.gap,),(self.ev,),external_closure_authorizations={"g1":sha("authority")},external_closure_authorization_verifier=lambda gap,digest: True)[0]
         self.assertEqual(row.resulting_state,"CLOSED_BY_EXTERNAL_AUTHORITY")
         self.assertTrue(row.closure_authorized)
     def test_authorization_without_verified_evidence_blocked(self):
         proposed=ResearchEvidence("e2","g1",self.problem,sha("draft"),"PROPOSED","draft")
         row=evaluate_gap_feedback((self.gap,),(proposed,),external_closure_authorizations={"g1":sha("authority")})[0]
+        self.assertEqual(row.resulting_state,"BLOCKED")
+    def test_closure_authorization_without_verifier_blocked(self):
+        row=evaluate_gap_feedback((self.gap,),(self.ev,),external_closure_authorizations={"g1":sha("authority")})[0]
         self.assertEqual(row.resulting_state,"BLOCKED")
     def test_collected_evidence_pending(self):
         collected=ResearchEvidence("e2","g1",self.problem,sha("draft"),"COLLECTED","local run")
