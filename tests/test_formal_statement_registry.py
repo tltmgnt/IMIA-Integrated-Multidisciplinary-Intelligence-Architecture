@@ -54,6 +54,17 @@ class FormalStatementRegistryTests(unittest.TestCase):
         self.assertEqual(updated.versions[0].status, "SUPERSEDED")
         self.assertEqual(get_statement(updated, "riemann-hypothesis", "rh-main", 1).version, 1)
 
+    def test_new_statement_does_not_supersede_unrelated_statement(self):
+        reg = registry()
+        updated = register_statement(
+            reg, problem_id="riemann-hypothesis", statement_id="rh-secondary",
+            source_reference="source:secondary", source_bytes=b"secondary source",
+            statement_text="A distinct registered statement.",
+            assumptions=("assumption B",), scope="Separate statement",
+        )
+        self.assertEqual(updated.versions[0].status, "REGISTERED")
+        self.assertEqual(updated.versions[1].status, "REGISTERED")
+
     def test_statement_digest_tampering_rejected(self):
         item = registry().versions[0]
         with self.assertRaisesRegex(ValueError, "digest mismatch"):
