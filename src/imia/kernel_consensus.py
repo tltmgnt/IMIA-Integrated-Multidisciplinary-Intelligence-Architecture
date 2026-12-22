@@ -76,7 +76,11 @@ def reconcile_kernel_consensus(
 
     required_fields = ("source_sha256", "formal_check_status", "lean_version",
                        "dependency_manifest_sha256", "axioms", "axiom_audit_sha256")
-    complete = all(all(view.get(key) not in (None, "", ()) for key in required_fields) for view in views)
+    complete = all(
+        all(view.get(key) not in (None, "") for key in required_fields if key != "axioms")
+        and view.get("axioms") is not None
+        for view in views
+    )
     source_match = complete and len({v["source_sha256"] for v in views}) == 1
     lean_match = complete and len({v["lean_version"] for v in views}) == 1
     dependency_match = complete and len({v["dependency_manifest_sha256"] for v in views}) == 1
