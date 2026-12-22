@@ -58,6 +58,18 @@ class ProblemBenchmarkCorpusTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing registered statement"):
             build_problem_benchmark_corpus(registry, benchmark_id="missing")
 
+    def test_ambiguous_active_statements_block_build(self):
+        registry = make_registry()
+        adapter = list_problem_adapters()[0]
+        registry = register_statement(
+            registry, problem_id=adapter.problem_id, statement_id="second-active",
+            source_reference="test-source:second", source_bytes=b"second source",
+            statement_text="A second separately registered statement.",
+            assumptions=(), scope="Second scope",
+        )
+        with self.assertRaisesRegex(ValueError, "ambiguous active statement"):
+            build_problem_benchmark_corpus(registry, benchmark_id="ambiguous")
+
     def test_all_cases_require_full_pipeline(self):
         corpus = build_problem_benchmark_corpus(make_registry(), benchmark_id="mbc-152")
         self.assertTrue(all(x.required_stages == PIPELINE_STAGES for x in corpus.cases))
