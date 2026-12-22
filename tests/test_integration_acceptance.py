@@ -1,7 +1,7 @@
 import unittest
 from copy import deepcopy
 from imia.integration_acceptance import run_acceptance, check_audit, example
-from imia.workflow import run_problem
+from imia.workflow import run_problem, WorkflowError
 
 
 class AcceptanceTests(unittest.TestCase):
@@ -19,6 +19,12 @@ class AcceptanceTests(unittest.TestCase):
         for artifact in ({}, None, [], {"artifact_digest": "bad"}):
             with self.subTest(artifact=artifact):
                 self.assertFalse(check_audit(artifact))
+
+    def test_missing_constraint_coefficients_rejected(self):
+        p = example()
+        del p["constraints"][0]["coefficients"]
+        with self.assertRaises(WorkflowError):
+            run_problem(p)
 
     def test_infeasible(self):
         p = example()
