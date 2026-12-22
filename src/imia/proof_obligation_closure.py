@@ -132,9 +132,11 @@ def _build_report(claim_id, roots, reachable, by_id, reports):
                 report.statement_sha256) != (spec.problem_id, spec.statement_id,
                 spec.statement_version, spec.statement_sha256):
                 blockers.append("STATEMENT_BINDING_MISMATCH")
-            accepted = report.accepted_count == 1 and any(
-                x.status == "LEAN_ACCEPTED" for x in report.attempts)
+            accepted_attempts = [x for x in report.attempts if x.status == "LEAN_ACCEPTED"]
+            accepted = report.accepted_count == 1 and len(accepted_attempts) == 1
             if not accepted: blockers.append("NO_LEAN_ACCEPTED_CANDIDATE")
+            if accepted and accepted_attempts[0].source_sha256 != spec.source_sha256:
+                blockers.append("SOURCE_BINDING_MISMATCH")
             status = "LEAN_ACCEPTED_REQUIRES_PROOF_REVIEW" if accepted and not blockers else "BLOCKED"
             search_id, report_sha = report.search_id, report.report_sha256
         for dep in spec.depends_on:
