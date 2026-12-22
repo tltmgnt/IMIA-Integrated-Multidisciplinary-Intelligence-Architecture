@@ -27,9 +27,9 @@ where C is estimated effort. The score is a prioritization heuristic, not a prob
 - EVIDENCE_PENDING: evidence exists but independent verification is outstanding.
 - READY_FOR_REVIEW: at least one evidence item is independently verified; external review remains mandatory.
 - BLOCKED: rejected evidence or invalid closure conditions require revision.
-- CLOSED_BY_EXTERNAL_AUTHORITY: a closure authorization digest is supplied and independently verified evidence exists.
+- CLOSED_BY_EXTERNAL_AUTHORITY: a closure authorization digest is supplied, an injected external authorization verifier authenticates it, and independently verified evidence exists.
 
-The module never closes a mathematical obligation solely because evidence was submitted or a score is high. External closure authorization is an input and must be authenticated by the calling assurance layer.
+The module never closes a mathematical obligation solely because evidence was submitted or a score is high. External closure authorization is not trusted by digest presence alone; the caller must provide an authorization-verifier callback. Missing or failing verification keeps the gap BLOCKED.
 
 ## Research actions
 
