@@ -173,7 +173,9 @@ class AuthenticatedIndependentVerificationTests(unittest.TestCase):
         registry, corpus, benchmark, evaluation, bindings = setup_inputs()
         principals, policy = make_policy()
         signed, _ = make_signed(corpus.cases[0], bindings[0], 0, principals)
-        changed_review = replace(signed.review, reviewer_id="impostor")
+        changed_review = replace(signed.review, reviewer_id="impostor", review_sha256="")
+        from imia.independent_mathematical_review import _digest
+        changed_review = replace(changed_review, review_sha256=_digest(changed_review.payload()))
         from imia.authenticated_independent_verification import _signature, _review_payload
         changed = replace(signed, review=changed_review, signature=_signature(
             principals["review-0"].secret, _review_payload(changed_review)
