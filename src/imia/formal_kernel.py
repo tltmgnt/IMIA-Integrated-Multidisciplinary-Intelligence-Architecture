@@ -164,6 +164,7 @@ def verify_lean_artifact(
         "execution": {
             **base["execution"],
             "exit_code": exit_code,
+            "runner_status": status,
             "stdout": stdout,
             "stderr": stderr,
             "timeout_seconds": timeout,
