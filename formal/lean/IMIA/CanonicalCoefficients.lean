@@ -21,14 +21,17 @@ theorem canonicalCoefficientFunction_injective :
   intro p q h
   apply polynomial_eq_of_all_coefficients_eq
   intro n
-  exact h n
+  exact congrFun h n
 
 /-- Equality of canonical coefficient functions is equivalent to equality of
 the represented polynomial objects. -/
 theorem canonicalCoefficientFunction_eq_iff (p q : Polynomial ℤ) :
     canonicalCoefficientFunction p = canonicalCoefficientFunction q ↔ p = q := by
   constructor
-  · exact canonicalCoefficientFunction_injective
+  · intro h
+    apply polynomial_eq_of_all_coefficients_eq
+    intro n
+    exact congrFun h n
   · intro h
     cases h
     rfl
@@ -36,7 +39,9 @@ theorem canonicalCoefficientFunction_eq_iff (p q : Polynomial ℤ) :
 /-- Polynomial objects have finite coefficient support. -/
 theorem canonicalCoefficientFunction_finite_support (p : Polynomial ℤ) :
     {n : ℕ | canonicalCoefficientFunction p n ≠ 0}.Finite := by
-  simpa [canonicalCoefficientFunction, Polynomial.mem_support_iff] using
-    p.support.finite_toSet
+  apply Set.Finite.subset p.support.finite_toSet
+  intro n hn
+  exact (Polynomial.mem_support_iff).2 (by
+    simpa [canonicalCoefficientFunction] using hn)
 
 end IMIA
