@@ -28,4 +28,4 @@ Trust-service success means only that a registered key verified a signed workflo
 
 ## Tests
 
-Twenty synthetic tests cover persistent event storage, event-chain integrity, atomic head conflicts, nonce replay and persistence, key-verifier failure behavior, and proof-state invariants. Tests are authored but must be run in the repository CI before acceptance.
+24 synthetic tests cover persistent event storage, event-chain integrity, atomic head conflicts, nonce replay and persistence, key-verifier failure behavior, and proof-state invariants. Tests are authored but must be run in the repository CI before acceptance.
