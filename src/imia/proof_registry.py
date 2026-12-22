@@ -53,6 +53,18 @@ class FormalCheckEvidence:
 
 
 @dataclass(frozen=True)
+class AxiomAuditEvidence:
+    id: str
+    formal_check_id: str
+    status: str
+    source_sha256: str
+    audit_sha256: str
+    axioms: tuple[str, ...] = ()
+    policy_status: str = "NOT_ASSESSED"
+    record: dict[str, object] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class TheoremClaimTraceability:
     id: str
     claim_id: str
@@ -73,6 +85,7 @@ class ProofRegistry:
     dependencies: list[Dependency] = field(default_factory=list)
     formal_checks: list[FormalCheckEvidence] = field(default_factory=list)
     traceability_reviews: list[TheoremClaimTraceability] = field(default_factory=list)
+    axiom_audits: list[AxiomAuditEvidence] = field(default_factory=list)
 
     def validate(self) -> list[str]:
         """Return deterministic structural errors; cycles are not silently hidden."""
@@ -111,6 +124,20 @@ class ProofRegistry:
                 char not in "0123456789abcdef" for char in item.artifact_sha256.lower()
             ):
                 errors.append(f"invalid formal-check artifact hash: {item.id}")
+        axiom_audit_ids = [item.id for item in self.axiom_audits]
+        if len(axiom_audit_ids) != len(set(axiom_audit_ids)):
+            errors.append("axiom-audit evidence ids must be unique")
+        for item in self.axiom_audits:
+            check = formal_by_id.get(item.formal_check_id)
+            if check is None:
+                errors.append(f"axiom audit references unknown formal check: {item.id}")
+            elif check.artifact_sha256 != item.source_sha256:
+                errors.append(f"axiom audit source/formal-check hash mismatch: {item.id}")
+            if item.status not in {"AXIOM_AUDIT_COMPLETE", "AXIOM_AUDIT_FAILED", "AXIOM_AUDIT_NOT_RUN", "AXIOM_AUDIT_TIMEOUT", "AXIOM_AUDIT_EXECUTION_ERROR", "AXIOM_AUDIT_UNPARSED"}:
+                errors.append(f"invalid axiom-audit status: {item.id}")
+            for digest in (item.source_sha256, item.audit_sha256):
+                if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest.lower()):
+                    errors.append(f"invalid axiom-audit digest: {item.id}")
         traceability_ids = [item.id for item in self.traceability_reviews]
         if len(traceability_ids) != len(set(traceability_ids)):
             errors.append("traceability review ids must be unique")
@@ -218,6 +245,7 @@ class ProofRegistry:
             "dependencies": [asdict(item) for item in sorted(self.dependencies)],
             "formal_checks": [asdict(item) for item in sorted(self.formal_checks, key=lambda x: x.id)],
             "traceability_reviews": [asdict(item) for item in sorted(self.traceability_reviews, key=lambda x: x.id)],
+            "axiom_audits": [asdict(item) for item in sorted(self.axiom_audits, key=lambda x: x.id)],
         }
 
     @classmethod
@@ -249,5 +277,9 @@ class ProofRegistry:
             traceability_reviews=[
                 TheoremClaimTraceability(**{**item, "assumption_ids": tuple(item.get("assumption_ids", ()))})
                 for item in data.get("traceability_reviews", [])
+            ],
+            axiom_audits=[
+                AxiomAuditEvidence(**{**item, "axioms": tuple(item.get("axioms", ()))})
+                for item in data.get("axiom_audits", [])
             ],
         )
