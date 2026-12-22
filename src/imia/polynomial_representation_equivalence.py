@@ -38,7 +38,7 @@ def imiaListEval : List Int → Int → Int
   | [], _ => 0
   | a :: rest, x => imiaListEval rest x * x + a
 
-def imiaListPolynomial : List Int → Polynomial Int
+noncomputable def imiaListPolynomial : List Int → Polynomial Int
   | [], _ => 0
   | a :: rest => Polynomial.C a + Polynomial.X * imiaListPolynomial rest
 
