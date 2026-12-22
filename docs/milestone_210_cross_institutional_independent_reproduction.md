@@ -21,4 +21,4 @@ This milestone evaluates attestations; it does not itself launch remote jobs, pr
 - Proof validity remains `NOT_VERIFIED`; theorem resolution remains `NOT_ASSESSED`; claim state is not mutated.
 
 ## Validation
-24 synthetic tests authored. Execution/CI status must be verified separately; no passing result is asserted by this document.
+26 synthetic tests authored. Execution/CI status must be verified separately; no passing result is asserted by this document.
