@@ -144,6 +144,8 @@ def search_counterexamples(
         "claim_id": claim_id,
         "status": status,
         "domain": normalized,
+        "assumptions": [dict(a) for a in assumptions],
+        "claim": dict(claim),
         "search": {
             "states_in_domain": total_states,
             "states_examined": examined,
@@ -165,7 +167,7 @@ def search_counterexamples(
 
 
 def verify_counterexample_result(result: Mapping[str, Any]) -> dict[str, Any]:
-    """Check result integrity and independently re-evaluate any reported witness."""
+    """Check result integrity and independently re-evaluate a reported witness."""
     if not isinstance(result, Mapping):
         return {"valid": False, "errors": ["result must be an object"]}
     payload = dict(result)
@@ -183,18 +185,33 @@ def verify_counterexample_result(result: Mapping[str, Any]) -> dict[str, Any]:
         else:
             domain = result.get("domain", {})
             assignment = witness["assignment"]
-            if set(assignment) != set(domain):
+            if not isinstance(domain, Mapping) or set(assignment) != set(domain):
                 errors.append("witness variables do not match declared domain")
             else:
                 for name, bounds in domain.items():
                     value = assignment[name]
-                    if type(value) is not int or not bounds["min"] <= value <= bounds["max"]:
+                    if (not isinstance(bounds, Mapping) or type(value) is not int
+                            or not bounds.get("min") <= value <= bounds.get("max")):
                         errors.append(f"witness variable outside domain: {name}")
-                if not errors:
-                    # Re-evaluate the stored witness against the result's embedded claim contract.
-                    # The full specification is not retained, so the digest binds the claim result;
-                    # semantic replay requires search_counterexamples with the original specification.
-                    if witness.get("assumptions_satisfied") is not True:
-                        errors.append("witness does not assert satisfied assumptions")
+                try:
+                    assumptions = result.get("assumptions")
+                    claim = result.get("claim")
+                    if not isinstance(assumptions, list) or not isinstance(claim, Mapping):
+                        errors.append("claim contract missing")
+                    elif not errors:
+                        assumptions_hold = all(
+                            _holds(_linear_value(a["coefficients"], assignment), a["sense"], a["rhs"])
+                            for a in assumptions
+                        )
+                        claim_holds = _holds(_linear_value(claim["coefficients"], assignment),
+                                             claim["sense"], claim["rhs"])
+                        if not assumptions_hold:
+                            errors.append("witness does not satisfy declared assumptions")
+                        if claim_holds:
+                            errors.append("witness does not falsify declared claim")
+                except (KeyError, TypeError, ValueError):
+                    errors.append("claim contract is malformed")
+    elif result.get("status") == "COUNTEREXAMPLE_FOUND":
+        errors.append("counterexample status has no witness")
     return {"valid": not errors, "errors": errors, "result_digest": claimed_digest,
             "witness_present": witness is not None}
