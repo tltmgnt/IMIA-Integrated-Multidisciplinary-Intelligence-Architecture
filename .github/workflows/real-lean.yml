@@ -25,4 +25,6 @@ jobs:
       - name: Run real Lean replay tests
         env:
           IMIA_REAL_LEAN: "1"
-        run: python -m unittest discover -s tests -p test_real_lean_replay.py -v
+        run: |
+          python -m unittest discover -s tests -p test_real_lean_replay.py -v
+          python -m unittest discover -s tests -p test_real_lean_graph.py -v
