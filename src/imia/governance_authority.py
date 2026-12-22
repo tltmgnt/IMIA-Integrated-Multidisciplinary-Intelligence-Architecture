@@ -9,6 +9,7 @@ import json
 from datetime import datetime, timezone
 from .integration_acceptance import digest
 from .dependency_gate import assess
+from .evidence_registry import assess_evidence
 
 
 class GovernanceAuthority:
@@ -78,9 +79,15 @@ class GovernanceAuthority:
         revision, manifest = self.lifecycle._latest(node, version)
         if not manifest:
             raise ValueError("evidence manifest required")
+        if manifest.get("review", {}).get("reviewer") != actor:
+            raise PermissionError("attesting actor must match declared evidence reviewer")
         expected_evidence = digest(manifest.get("reproductions"))
         if evidence_digest != expected_evidence:
             raise ValueError("evidence digest mismatch")
+        evidence_check = assess_evidence(manifest, entry["artifact"], version,
+            now=current, authorized_reviewers=self.lifecycle.reviewers)
+        if evidence_check["status"] != "METADATA_REQUIREMENTS_MET":
+            raise ValueError("evidence metadata invalid or expired")
         payload = self.payload(actor=actor, role=role, node=node, version=version,
             artifact_digest=artifact_digest, evidence_digest=evidence_digest,
             decision=decision, rationale=rationale, issued_at=issued_at)
