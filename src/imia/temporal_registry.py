@@ -1,7 +1,4 @@
-"""Local persistent temporal registry for IMIA workflow artifacts.
-
-SQLite snapshot transactions; no authenticated approvals or background worker.
-"""
+"""Local persistent temporal registry for IMIA workflow artifacts."""
 import json
 import sqlite3
 from .integration_acceptance import check_audit, digest
@@ -9,8 +6,9 @@ from .dependency_gate import assess
 
 
 class TemporalRegistry:
-    def __init__(self, path):
+    def __init__(self, path, require_signed_reviews=False):
         self.db = sqlite3.connect(path)
+        self.require_signed_reviews = bool(require_signed_reviews)
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.executescript("""
         CREATE TABLE IF NOT EXISTS versions (
@@ -48,7 +46,6 @@ class TemporalRegistry:
             return self._snapshot()
 
     def _invalidate(self, node, snapshot):
-        # Traverse reverse dependencies, including already-stale nodes.
         affected = set()
         frontier = [node]
         while frontier:
@@ -77,7 +74,6 @@ class TemporalRegistry:
             for dep, pin in dependencies.items():
                 if dep not in snapshot or digest(snapshot[dep]["artifact"]) != pin:
                     raise ValueError("missing or mismatched dependency: " + dep)
-            # Reject cycles introduced by replacing an existing node.
             def reaches(start, target, seen):
                 if start == target:
                     return True
@@ -89,16 +85,17 @@ class TemporalRegistry:
                 raise ValueError("dependency cycle")
             version = snapshot.get(node, {}).get("version", 0) + 1
             self.db.execute("INSERT INTO versions VALUES(?,?,?,?)",
-                            (node, version, json.dumps(artifact, sort_keys=True),
-                             json.dumps(dependencies, sort_keys=True)))
+                (node, version, json.dumps(artifact, sort_keys=True),
+                 json.dumps(dependencies, sort_keys=True)))
             self.db.execute("""INSERT INTO heads VALUES(?,?,'pending',0)
                 ON CONFLICT(node) DO UPDATE SET version=excluded.version,
                 review='pending',stale=0""", (node, version))
             self._event("VERSION_REGISTERED", node, {"version": version, "digest": digest(artifact)})
-            affected = self._invalidate(node, snapshot)
-            return {"version": version, "invalidated": affected}
+            return {"version": version, "invalidated": self._invalidate(node, snapshot)}
 
     def review(self, node, approved):
+        if self.require_signed_reviews:
+            raise PermissionError("signed governance attestation required; use GovernanceAuthority")
         if type(approved) is not bool:
             raise ValueError("approved must be boolean")
         with self.db:
@@ -107,7 +104,6 @@ class TemporalRegistry:
             if node not in snapshot:
                 raise ValueError("unknown node")
             if approved:
-                # Check the entire closure with the target provisionally approved.
                 if snapshot[node]["stale"] or any(v["stale"] for k,v in snapshot.items()
                     if k in self._closure(snapshot, node)):
                     raise ValueError("stale dependency requires a new version")
@@ -123,8 +119,7 @@ class TemporalRegistry:
 
     @staticmethod
     def _closure(snapshot, node):
-        seen = set()
-        pending = [node]
+        seen, pending = set(), [node]
         while pending:
             n = pending.pop()
             if n in seen or n not in snapshot:
