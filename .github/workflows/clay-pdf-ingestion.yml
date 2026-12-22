@@ -36,6 +36,15 @@ jobs:
         run: |
           python -m pip install 'pypdf>=5,<7'
           python scripts/extract_millennium_statements.py
+      - name: Build review-only obligation registry
+        run: python scripts/build_millennium_obligations.py
+      - name: Upload obligation registry
+        uses: actions/upload-artifact@v4
+        with:
+          name: millennium-obligation-registry
+          path: artifacts/millennium-obligations/
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload extracted research tasks
         uses: actions/upload-artifact@v4
         with:
