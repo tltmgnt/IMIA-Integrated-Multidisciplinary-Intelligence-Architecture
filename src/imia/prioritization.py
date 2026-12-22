@@ -231,7 +231,7 @@ def validate_prioritization_report(report: PrioritizationReport) -> None:
     selected = tuple(x.opportunity_id for x in report.scores if x.selected_within_budget)
     if selected != report.selected_opportunity_ids:
         raise ValueError("selected opportunity list mismatch")
-    if sum(x.estimated_resource_units for x in report.scores if x.selected_within_budget) != report.allocated_resource_units:
+    if abs(sum(x.estimated_resource_units for x in report.scores if x.selected_within_budget) - report.allocated_resource_units) > 1e-8:
         raise ValueError("selected resource allocation mismatch")
     covered = tuple(sorted({x.problem_id for x in report.scores if x.selected_within_budget}))
     if covered != report.open_problem_coverage:
