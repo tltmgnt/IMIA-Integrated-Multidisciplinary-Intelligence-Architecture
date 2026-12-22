@@ -12,7 +12,8 @@ import re
 from typing import Mapping
 
 from .independent_kernel_replay import (
-    IndependentReplayRecord, REPLAY_STATUSES,
+    IndependentReplayRecord, IndependentReplayRegistry,
+    validate_independent_replay_registry,
 )
 from .lean_kernel_attestation import SignedKernelAttestation
 
@@ -154,10 +155,10 @@ def assess_reproducible_environment(
     manifest.validate()
     payload = original_attestation.payload
 
-    key = trusted_keys.get(signed_manifest.key_id) if isinstance(trusted_keys, Mapping) else None
-    authenticated = False
     reasons = []
-    if not isinstance(key, bytes) or len(key) < 32:
+    env_key = trusted_keys.get(signed_manifest.key_id) if isinstance(trusted_keys, Mapping) else None
+    env_authenticated = False
+    if not isinstance(env_key, bytes) or len(env_key) < 32:
         reasons.append("No trusted shared key is configured for the environment manifest.")
     elif not isinstance(signed_manifest.signature_hmac_sha256, str) or not SHA256_RE.fullmatch(
         signed_manifest.signature_hmac_sha256
@@ -165,14 +166,40 @@ def assess_reproducible_environment(
         reasons.append("Environment manifest signature encoding is invalid.")
     else:
         expected = hmac.new(
-            key, _canonical(_signature_payload(manifest, signed_manifest.key_id)),
+            env_key, _canonical(_signature_payload(manifest, signed_manifest.key_id)),
             hashlib.sha256,
         ).hexdigest()
-        authenticated = hmac.compare_digest(
+        env_authenticated = hmac.compare_digest(
             expected, signed_manifest.signature_hmac_sha256,
         )
-        if not authenticated:
+        if not env_authenticated:
             reasons.append("Environment manifest HMAC verification failed.")
+
+    original_key = trusted_keys.get(payload.key_id) if isinstance(trusted_keys, Mapping) else None
+    original_authenticated = False
+    if not isinstance(original_key, bytes) or len(original_key) < 32:
+        reasons.append("No trusted shared key is configured for the original kernel attestation.")
+    elif not isinstance(original_attestation.signature_hmac_sha256, str) or not SHA256_RE.fullmatch(
+        original_attestation.signature_hmac_sha256
+    ):
+        reasons.append("Original kernel attestation signature encoding is invalid.")
+    else:
+        original_expected = hmac.new(
+            original_key,
+            _canonical(asdict(payload)),
+            hashlib.sha256,
+        ).hexdigest()
+        original_authenticated = hmac.compare_digest(
+            original_expected, original_attestation.signature_hmac_sha256,
+        )
+        if not original_authenticated:
+            reasons.append("Original kernel attestation HMAC verification failed.")
+
+    authenticated = env_authenticated and original_authenticated
+    try:
+        validate_independent_replay_registry(IndependentReplayRegistry((replay,)))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("independent replay record failed integrity validation") from exc
 
     mismatches = []
     if manifest.runner_id != replay.replay_runner_id:
@@ -189,12 +216,10 @@ def assess_reproducible_environment(
         mismatches.append("kernel binary digest differs from original attestation")
     if manifest.project_manifest_sha256 != payload.project_manifest_sha256:
         mismatches.append("project manifest digest differs from original attestation")
-    if manifest.lean_version != replay.source_sha256 and False:
-        mismatches.append("unreachable")
     if manifest.source_sha256 != replay.source_sha256:
         mismatches.append("source digest differs from replay record")
-    if manifest.statement_sha256 != replay.statement_sha256 if hasattr(replay, "statement_sha256") else False:
-        mismatches.append("statement digest differs from replay record")
+    if manifest.statement_sha256 != payload.statement_sha256:
+        mismatches.append("statement digest differs from original attestation")
     if replay.status != "INDEPENDENT_REPLAY_CONFIRMED":
         mismatches.append("independent replay is not confirmed")
 
