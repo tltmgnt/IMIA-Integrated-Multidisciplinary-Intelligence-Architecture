@@ -117,8 +117,10 @@ class ReproductionReport:
 def assess_attestation(row:ReproductionAttestation, package:ReproductionPackage, *,
                        trusted_signature_verifier:Callable[[str,bytes,str],bool],
                        reviewer_authorizer:Callable[[str,str,str],bool],
-                       now_utc:str, consume_nonce:Callable[[str,str],bool]|None=None):
+                       now_utc:str, consume_nonce:Callable[[str,str],bool]):
     row.validate(); package.validate(); now=_utc(now_utc,"now_utc")
+    if not callable(consume_nonce):
+        raise ValueError("durable nonce-consumption callback is required")
     blockers=[]
     expected={"package_sha256":package.package_sha256,"problem_id":package.problem_id,
       "statement_sha256":package.statement_sha256,"source_sha256":package.source_sha256,
@@ -136,7 +138,7 @@ def assess_attestation(row:ReproductionAttestation, package:ReproductionPackage,
     if not auth: blockers.append("REVIEWER_NOT_AUTHORIZED")
     if row.outcome=="REPRODUCED" and row.observed_result_sha256!=package.expected_result_sha256:
         blockers.append("OBSERVED_RESULT_DIGEST_MISMATCH")
-    if consume_nonce is not None and sig and auth and not blockers:
+    if sig and auth and not blockers:
         try:
             if not consume_nonce(row.reviewer_id,row.nonce): blockers.append("NONCE_REPLAYED_OR_UNAVAILABLE")
         except Exception: blockers.append("REPLAY_PROTECTION_UNAVAILABLE")
@@ -145,8 +147,10 @@ def assess_attestation(row:ReproductionAttestation, package:ReproductionPackage,
 
 def evaluate_reproduction(package:ReproductionPackage, attestations:Iterable[ReproductionAttestation], *,
         trusted_signature_verifier, reviewer_authorizer, now_utc:str,
-        consume_nonce=None, minimum_independent_organizations:int=2):
+        consume_nonce, minimum_independent_organizations:int=2):
     package.validate()
+    if not callable(consume_nonce):
+        raise ValueError("durable nonce-consumption callback is required")
     if isinstance(minimum_independent_organizations,bool) or not isinstance(minimum_independent_organizations,int) or minimum_independent_organizations<2: raise ValueError("minimum independent organizations must be at least two")
     rows=tuple(attestations)
     if len({x.attestation_id for x in rows})!=len(rows): raise ValueError("duplicate attestation IDs")
