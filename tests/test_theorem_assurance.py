@@ -6,7 +6,7 @@ import pytest
 from imia.formal_kernel import verify_lean_artifact
 from imia.proof_registry import Assumption, Claim, ProofRegistry
 from imia.theorem_assurance import (
-    audit_lean_axioms, classify_axiom_policy,
+    audit_lean_axioms, classify_axiom_policy, register_axiom_audit,
     register_statement_traceability_review, verify_traceability_record_integrity,
 )
 
@@ -153,3 +153,38 @@ def test_rejects_invalid_lean_theorem_identifier(tmp_path):
     proof.write_text("theorem demo : True := by trivial\n")
     with pytest.raises(ValueError, match="qualified Lean identifier"):
         audit_lean_axioms(proof, theorem_name="demo; #eval IO.println 1")
+
+
+
+def test_axiom_audit_persists_in_proof_registry_and_round_trips(tmp_path):
+    _, registry, record = _sample_registry(tmp_path)
+    audit = {
+        "status": "AXIOM_AUDIT_COMPLETE",
+        "source_sha256": record["proof_artifact"]["sha256"],
+        "audit_sha256": "c" * 64,
+        "axioms": ["propext"],
+        "axiom_set_complete": True,
+    }
+    policy = classify_axiom_policy(audit, reviewed_allowlist=["propext"])
+    updated = register_axiom_audit(
+        registry, audit_id="axiom-audit-1", formal_check_id="formal-1",
+        audit=audit, policy=policy,
+    )
+    assert updated.axiom_audits[0].status == "AXIOM_AUDIT_COMPLETE"
+    assert updated.axiom_audits[0].policy_status == "AXIOMS_WITHIN_REVIEWED_ALLOWLIST"
+    assert updated.validate() == []
+    restored = ProofRegistry.from_dict(updated.to_dict())
+    assert restored.to_dict() == updated.to_dict()
+
+
+def test_axiom_audit_attachment_rejects_wrong_source_hash(tmp_path):
+    _, registry, _ = _sample_registry(tmp_path)
+    audit = {
+        "status": "AXIOM_AUDIT_COMPLETE", "source_sha256": "d" * 64,
+        "audit_sha256": "c" * 64, "axioms": [], "axiom_set_complete": True,
+    }
+    with pytest.raises(ValueError, match="source hash"):
+        register_axiom_audit(
+            registry, audit_id="wrong-source", formal_check_id="formal-1",
+            audit=audit,
+        )
