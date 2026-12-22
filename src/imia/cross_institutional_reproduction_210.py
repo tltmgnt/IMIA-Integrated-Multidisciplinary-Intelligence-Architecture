@@ -134,7 +134,9 @@ def assess_attestation(row:ReproductionAttestation, package:ReproductionPackage,
     try: auth=bool(reviewer_authorizer(row.reviewer_id,row.organization_id,package.required_scope))
     except Exception: auth=False
     if not auth: blockers.append("REVIEWER_NOT_AUTHORIZED")
-    if consume_nonce is not None:
+    if row.outcome=="REPRODUCED" and row.observed_result_sha256!=package.expected_result_sha256:
+        blockers.append("OBSERVED_RESULT_DIGEST_MISMATCH")
+    if consume_nonce is not None and sig and auth and not blockers:
         try:
             if not consume_nonce(row.reviewer_id,row.nonce): blockers.append("NONCE_REPLAYED_OR_UNAVAILABLE")
         except Exception: blockers.append("REPLAY_PROTECTION_UNAVAILABLE")
