@@ -38,7 +38,7 @@ def _normalize_samples(samples: Sequence[Mapping[str, Any]]) -> tuple[list[str],
 
 def discover_affine_invariants(samples: Sequence[Mapping[str, Any]], *,
                                coefficient_bound: int=2, max_candidates: int=500,
-                               min_variables: int=2) -> dict[str,Any]:
+                               min_variables: int=2, max_vectors: int=100_000) -> dict[str,Any]:
     """Enumerate low-complexity exact affine equalities shared by all supplied samples."""
     if type(coefficient_bound) is not int or coefficient_bound < 1:
         raise ValueError("coefficient_bound must be a positive integer")
@@ -46,11 +46,18 @@ def discover_affine_invariants(samples: Sequence[Mapping[str, Any]], *,
         raise ValueError("max_candidates must be a positive integer")
     if type(min_variables) is not int or min_variables < 1:
         raise ValueError("min_variables must be a positive integer")
+    if type(max_vectors) is not int or max_vectors < 1:
+        raise ValueError("max_vectors must be a positive integer")
     names,points=_normalize_samples(samples)
     candidates={}
     coefficients_range=range(-coefficient_bound,coefficient_bound+1)
     examined=0
+    truncated=False
     for coeffs in product(coefficients_range,repeat=len(names)):
+        if examined >= max_vectors:
+            truncated=True
+            break
+        examined+=1
         nonzero=[i for i,c in enumerate(coeffs) if c]
         if len(nonzero)<min_variables: continue
         if coeffs[nonzero[0]]<0: continue
@@ -63,14 +70,15 @@ def discover_affine_invariants(samples: Sequence[Mapping[str, Any]], *,
         complexity=sum(abs(c) for c in coeffs)
         candidates[key]={"relation":relation,"complexity_l1":complexity,
                          "sample_count":len(points),"support":"all supplied samples"}
-        examined+=1
-        if len(candidates)>=max_candidates: break
+        if len(candidates)>=max_candidates:
+            truncated=True
+            break
     ordered=sorted(candidates.values(),key=lambda x:(x["complexity_l1"],len(x["relation"]["coefficients"]),json.dumps(x["relation"],sort_keys=True)))
     return {"schema":"imia.affine-invariant-candidates/1.0",
             "status":"CANDIDATES_DISCOVERED" if ordered else "NO_CANDIDATES_FOUND",
             "variables":names,"sample_count":len(points),"coefficient_bound":coefficient_bound,
             "candidate_count":len(ordered),"candidates":ordered,
-            "enumeration_truncated":len(ordered)>=max_candidates,
+            "enumeration_truncated":truncated,"coefficient_vectors_examined":examined,"max_vectors":max_vectors,
             "interpretation":"empirical affine equalities over supplied witness samples only",
             "proof_of_invariant":False,"automatic_claim_promotion":False}
 
@@ -93,7 +101,7 @@ def evaluate_invariants_on_samples(candidates: Sequence[Mapping[str,Any]],
     return {"status":"VALIDATION_COMPLETE","results":results,
             "interpretation":"holdout agreement is empirical and does not establish a universal invariant"}
 
-def test_invariants_on_expanded_domains(candidates: Sequence[Mapping[str,Any]],
+def evaluate_invariants_on_expanded_domains(candidates: Sequence[Mapping[str,Any]],
                                         specifications: Sequence[Mapping[str,Any]], *,
                                         max_states: int=100_000) -> dict[str,Any]:
     """Search expanded finite domains and test each newly found counterexample against candidates."""
@@ -129,7 +137,7 @@ def run_invariant_discovery(samples, validation_samples, expanded_specifications
                             coefficient_bound=2,max_candidates=500,max_states=100_000):
     discovery=discover_affine_invariants(samples,coefficient_bound=coefficient_bound,max_candidates=max_candidates)
     validation=evaluate_invariants_on_samples(discovery["candidates"],validation_samples) if discovery["candidates"] else {"status":"NOT_RUN","results":[]}
-    expanded=test_invariants_on_expanded_domains(discovery["candidates"],expanded_specifications,max_states=max_states) if discovery["candidates"] else {"status":"DISCOVERY_REQUIRES_REVIEW","runs":[],"mismatch_count":0,"proof_of_invariant":False,"automatic_claim_promotion":False}
+    expanded=evaluate_invariants_on_expanded_domains(discovery["candidates"],expanded_specifications,max_states=max_states) if discovery["candidates"] else {"status":"DISCOVERY_REQUIRES_REVIEW","runs":[],"mismatch_count":0,"proof_of_invariant":False,"automatic_claim_promotion":False}
     validation_mismatch=any(r["status"]=="SAMPLE_VALIDATION_MISMATCH" for r in validation["results"])
     if validation_mismatch: status="EXPANDED_DOMAIN_MISMATCH"
     elif not discovery["candidates"]: status="NO_CANDIDATES_FOUND"
