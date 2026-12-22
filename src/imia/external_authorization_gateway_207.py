@@ -191,6 +191,8 @@ def verify_external_authorization(
     if authority is None:
         if "AUTHORITY_REGISTRY_UNAVAILABLE" not in blockers:
             blockers.append("AUTHORITY_NOT_REGISTERED")
+    elif not isinstance(authority, AuthorityRecord):
+        blockers.append("AUTHORITY_REGISTRY_RECORD_INVALID")
     else:
         if authority.authority_id != decision.authority_id:
             blockers.append("AUTHORITY_IDENTITY_MISMATCH")
@@ -212,7 +214,7 @@ def verify_external_authorization(
     if not signature_ok:
         blockers.append("SIGNATURE_INVALID")
     # Consume nonce only after signature and identity checks; backend operation must be atomic.
-    if signature_ok and authority is not None:
+    if signature_ok and isinstance(authority, AuthorityRecord) and not blockers:
         try:
             if not consume_nonce(decision.authority_id, decision.nonce):
                 blockers.append("NONCE_REPLAYED_OR_UNAVAILABLE")
