@@ -37,6 +37,7 @@ def _sample_registry(tmp_path):
             proof, theorem_name="demo", claim_id="claim-1",
             registry=registry, evidence_id="formal-1",
         )
+    registry = ProofRegistry.from_dict(record["updated_registry"])
     return proof, registry, record
 
 
