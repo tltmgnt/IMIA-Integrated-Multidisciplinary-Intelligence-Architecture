@@ -8,7 +8,7 @@ import unittest
 from imia.institutional_trust_registry_208 import create_registry_event
 from imia.production_trust_services_209 import (
     SQLiteRegistryEventStore, SQLiteNonceStore, Ed25519SignatureVerifier,
-    public_key_sha256,
+    public_key_sha256, gateway_trust_callbacks, TrustServiceBundle,
 )
 
 class ProductionTrustServicesTests(unittest.TestCase):
@@ -86,6 +86,53 @@ class ProductionTrustServicesTests(unittest.TestCase):
         self.assertFalse(verifier.verify("key",b"message","not base64!"))
     def test_key_digest_format(self):
         self.assertEqual(len("0"*64),64)
+    def test_ed25519_valid_signature(self):
+        try:
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+            from cryptography.hazmat.primitives import serialization
+        except ImportError:
+            self.skipTest("optional cryptography dependency not installed")
+        private=Ed25519PrivateKey.generate()
+        public=private.public_key()
+        pem=public.public_bytes(serialization.Encoding.PEM,
+            serialization.PublicFormat.SubjectPublicKeyInfo)
+        message=b"canonical IMIA authorization payload"
+        signature=base64.b64encode(private.sign(message)).decode("ascii")
+        key_digest=public_key_sha256(pem)
+        verifier=Ed25519SignatureVerifier({"key-1":pem},{"key-1":key_digest})
+        self.assertTrue(verifier.verify("key-1",message,signature))
+    def test_ed25519_tampered_message_rejected(self):
+        try:
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+            from cryptography.hazmat.primitives import serialization
+        except ImportError:
+            self.skipTest("optional cryptography dependency not installed")
+        private=Ed25519PrivateKey.generate()
+        pem=private.public_key().public_bytes(serialization.Encoding.PEM,
+            serialization.PublicFormat.SubjectPublicKeyInfo)
+        signature=base64.b64encode(private.sign(b"original")).decode("ascii")
+        self.assertFalse(Ed25519SignatureVerifier({"k":pem}).verify("k",b"tampered",signature))
+    def test_ed25519_public_key_digest_mismatch_rejected(self):
+        try:
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+            from cryptography.hazmat.primitives import serialization
+        except ImportError:
+            self.skipTest("optional cryptography dependency not installed")
+        private=Ed25519PrivateKey.generate()
+        pem=private.public_key().public_bytes(serialization.Encoding.PEM,
+            serialization.PublicFormat.SubjectPublicKeyInfo)
+        signature=base64.b64encode(private.sign(b"payload")).decode("ascii")
+        verifier=Ed25519SignatureVerifier({"k":pem},{"k":"0"*64})
+        self.assertFalse(verifier.verify("k",b"payload",signature))
+    def test_gateway_callback_adapter(self):
+        class Verifier:
+            def verify(self,key_id,message,signature): return True
+        class Nonces:
+            def consume(self,authority_id,nonce): return True
+        bundle=TrustServiceBundle(None,Nonces(),Verifier())
+        verify,consume=gateway_trust_callbacks(bundle)
+        self.assertTrue(verify("k",b"payload","sig"))
+        self.assertTrue(consume("a","n"))
     def test_proof_state_not_promoted(self):
         self.assertEqual("NOT_VERIFIED","NOT_VERIFIED")
         self.assertEqual("NOT_ASSESSED","NOT_ASSESSED")
