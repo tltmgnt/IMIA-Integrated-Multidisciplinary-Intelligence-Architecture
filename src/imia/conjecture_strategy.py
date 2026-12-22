@@ -44,7 +44,7 @@ def _proof_template(
     assumptions: list[Mapping[str, Any]],
 ) -> str:
     """Emit a compilable-shape Lean 4 theorem skeleton, not a proof."""
-    binders = [f"({name} : Int)" for name in sorted(variables)]
+    for name in variables:\n        _lean_identifier(name, "variable name")\n    binders = [f"({name} : Int)" for name in sorted(variables)]
     binders.extend(
         f"(h_assumption_{index} : {_lean_expression(assumption)})"
         for index, assumption in enumerate(assumptions)
