@@ -89,6 +89,16 @@ class IndependentReproductionEvidence:
     record: dict[str, object] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class KernelConsensusEvidence:
+    id: str
+    status: str
+    environment_ids: tuple[str, ...]
+    source_sha256: str
+    consensus_sha256: str
+    record: dict[str, object] = field(default_factory=dict)
+
+
 @dataclass
 class ProofRegistry:
     claims: list[Claim] = field(default_factory=list)
@@ -98,6 +108,7 @@ class ProofRegistry:
     traceability_reviews: list[TheoremClaimTraceability] = field(default_factory=list)
     axiom_audits: list[AxiomAuditEvidence] = field(default_factory=list)
     independent_reproductions: list[IndependentReproductionEvidence] = field(default_factory=list)
+    kernel_consensus: list[KernelConsensusEvidence] = field(default_factory=list)
 
     def validate(self) -> list[str]:
         """Return deterministic structural errors; cycles are not silently hidden."""
@@ -166,6 +177,19 @@ class ProofRegistry:
             for digest in (item.source_sha256, item.comparison_sha256):
                 if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest.lower()):
                     errors.append(f"invalid independent-reproduction digest: {item.id}")
+        consensus_ids = [item.id for item in self.kernel_consensus]
+        if len(consensus_ids) != len(set(consensus_ids)):
+            errors.append("kernel-consensus evidence ids must be unique")
+        for item in self.kernel_consensus:
+            if not item.id.strip() or len(item.environment_ids) < 2:
+                errors.append(f"kernel-consensus metadata must be complete: {item.id}")
+            if len(item.environment_ids) != len(set(item.environment_ids)):
+                errors.append(f"kernel consensus requires distinct environment identifiers: {item.id}")
+            if item.status not in {"KERNEL_CONSENSUS_MATCH", "CONSENSUS_INCOMPLETE", "SOURCE_DISAGREEMENT", "ENVIRONMENT_DRIFT", "KERNEL_CHECK_DISAGREEMENT", "AXIOM_SET_DISAGREEMENT"}:
+                errors.append(f"invalid kernel-consensus status: {item.id}")
+            for digest in (item.source_sha256, item.consensus_sha256):
+                if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest.lower()):
+                    errors.append(f"invalid kernel-consensus digest: {item.id}")
         traceability_ids = [item.id for item in self.traceability_reviews]
         if len(traceability_ids) != len(set(traceability_ids)):
             errors.append("traceability review ids must be unique")
@@ -265,6 +289,7 @@ class ProofRegistry:
             traceability_reviews=list(self.traceability_reviews),
             axiom_audits=list(self.axiom_audits),
             independent_reproductions=list(self.independent_reproductions),
+            kernel_consensus=list(self.kernel_consensus),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -277,6 +302,7 @@ class ProofRegistry:
             "traceability_reviews": [asdict(item) for item in sorted(self.traceability_reviews, key=lambda x: x.id)],
             "axiom_audits": [asdict(item) for item in sorted(self.axiom_audits, key=lambda x: x.id)],
             "independent_reproductions": [asdict(item) for item in sorted(self.independent_reproductions, key=lambda x: x.id)],
+            "kernel_consensus": [{**asdict(item), "environment_ids": list(item.environment_ids)} for item in sorted(self.kernel_consensus, key=lambda x: x.id)],
         }
 
     @classmethod
@@ -314,4 +340,5 @@ class ProofRegistry:
                 for item in data.get("axiom_audits", [])
             ],
             independent_reproductions=[IndependentReproductionEvidence(**item) for item in data.get("independent_reproductions", [])],
+            kernel_consensus=[KernelConsensusEvidence(**{**item, "environment_ids": tuple(item.get("environment_ids", ()))}) for item in data.get("kernel_consensus", [])],
         )
