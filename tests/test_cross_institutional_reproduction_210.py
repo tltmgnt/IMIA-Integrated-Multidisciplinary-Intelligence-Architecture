@@ -50,7 +50,7 @@ class Reproduction210Tests(unittest.TestCase):
   p=package(); r=evaluate_reproduction(p,[att(p,"org-a","run-a","env-a")],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:False,now_utc="2026-12-22T11:00:00Z",consume_nonce=nonce_store())
   self.assertIn("REVIEWER_NOT_AUTHORIZED",r.assessments[0].blockers)
  def test_nonce_replay_blocks(self):
-  p=package(); r=evaluate_reproduction(p,[att(p,"org-a","run-a","env-a")],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:True,consume_nonce=lambda *x:False,now_utc="2026-12-22T11:00:00Z",consume_nonce=nonce_store())
+  p=package(); r=evaluate_reproduction(p,[att(p,"org-a","run-a","env-a")],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:True,consume_nonce=lambda *x:False,now_utc="2026-12-22T11:00:00Z")
   self.assertIn("NONCE_REPLAYED_OR_UNAVAILABLE",r.assessments[0].blockers)
  def test_wrong_package_binding(self):
   p=package(); row=att(p,"org-a","run-a","env-a")
@@ -106,7 +106,7 @@ class Reproduction210Tests(unittest.TestCase):
  def test_invalid_attestation_does_not_consume_nonce(self):
   p=package(); consumed=[]
   r=evaluate_reproduction(p,[att(p,"org-a","run-a","env-a")],trusted_signature_verifier=lambda *x:False,
-    reviewer_authorizer=lambda *x:True,consume_nonce=lambda *x:consumed.append(x) or True,now_utc="2026-12-22T11:00:00Z",consume_nonce=nonce_store())
+    reviewer_authorizer=lambda *x:True,consume_nonce=lambda *x:consumed.append(x) or True,now_utc="2026-12-22T11:00:00Z")
   self.assertFalse(r.assessments[0].accepted); self.assertEqual(consumed,[])
  def test_proof_invariants(self):
   p=package(); r=evaluate([att(p,"org-a","run-a","env-a")],p)
