@@ -174,7 +174,8 @@ class GovernanceAuthority:
             raise ValueError("evidence metadata invalid or expired")
         payload = self.payload(actor=actor, role=role, node=node, version=version,
             artifact_digest=artifact_digest, evidence_digest=evidence_digest,
-            decision=decision, rationale=rationale, issued_at=issued_at)
+            decision=decision, rationale=rationale, issued_at=issued_at,
+            key_version=principal["key_version"])
         expected = self.signature(payload, principal["key"])
         if not isinstance(signature, str) or not hmac.compare_digest(signature, expected):
             raise PermissionError("invalid governance signature")
@@ -182,6 +183,11 @@ class GovernanceAuthority:
         created_at = current.astimezone(timezone.utc).isoformat()
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
+            live_principal = self.db.execute("SELECT key_fingerprint,key_version,revoked FROM governance_principals WHERE actor=?", (actor,)).fetchone()
+            if (live_principal is None or live_principal[2] or
+                live_principal[0] != hashlib.sha256(principal["key"]).hexdigest() or
+                live_principal[1] != principal["key_version"]):
+                raise PermissionError("principal was revoked or rotated during authorization")
             live = self.registry._snapshot()
             if (node not in live or live[node]["version"] != version or
                 digest(live[node]["artifact"]) != artifact_digest):
