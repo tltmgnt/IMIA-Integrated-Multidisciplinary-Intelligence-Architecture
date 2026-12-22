@@ -24,6 +24,6 @@ jobs:
         working-directory: formal/lean
         run: |
           lake update
-          lake env lean IMIA/CanonicalCoefficients.lean
-          lake env lean IMIA/PolynomialEquivalence.lean
-          lake env lean IMIA/FiniteListPolynomialBridge.lean
+          # Build modules through Lake so imported IMIA modules are compiled
+          # to .olean files and available on Lean's module search path.
+          lake build IMIA.CanonicalCoefficients IMIA.PolynomialEquivalence IMIA.FiniteListPolynomialBridge
