@@ -2,7 +2,7 @@ from io import BytesIO
 
 import pytest
 
-from scripts.ingest_millennium_official_statements import (
+from imia.official_ingestion import (
     OFFICIAL_STATEMENTS,
     _download_official_pdf,
 )
