@@ -19,6 +19,13 @@ SHA="a"*64
 def digest(x):
     return hashlib.sha256(json.dumps(x,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False,default=str).encode()).hexdigest()
 PROBLEMS=tuple(x.problem_id for x in list_problem_adapters(include_solved=False))
+def redigest_assurance(report):
+    payload={"workflow_id":report.workflow_id,"integrated_acceptance_sha256":report.integrated_acceptance_sha256,
+        "external_audit_sha256":report.external_audit_sha256,"cases":[asdict(x) for x in report.cases],
+        "case_count":report.case_count,"ready_count":report.ready_count,"blocked_count":report.blocked_count,
+        "rejected_count":report.rejected_count,"decision":report.decision,"proof_validity":report.proof_validity,
+        "theorem_resolution":report.theorem_resolution,"claim_state_mutated":report.claim_state_mutated}
+    return replace(report,report_sha256=digest(payload))
 def fixtures():
     campaigns=[]; benchmarks=[]; evidence=[]; assurance_cases=[]
     for pid in PROBLEMS:
@@ -91,21 +98,26 @@ class MillenniumFinalSystemEvaluationTests(unittest.TestCase):
         self.assertEqual(report.blocked_count,1)
     def test_benchmark_campaign_mismatch_blocks(self):
         cp,bm,pa,ev=fixtures()
-        results=list(bm.results); results[0]=replace(results[0],campaign_id="wrong")
-        # Rebuild benchmark report with consistent integrity digest through public evaluator is not possible
-        # after changing a result; tampering must be rejected by its validator.
-        with self.assertRaises(ValueError):
-            self.evaluate((cp,replace(bm,results=tuple(results)),pa,ev))
+        results=list(bm.results)
+        changed=replace(results[0],campaign_id="wrong",result_sha256="")
+        changed=replace(changed,result_sha256=digest({k:v for k,v in asdict(changed).items() if k!="result_sha256"}))
+        results[0]=changed
+        altered=replace(bm,results=tuple(results),report_sha256="")
+        altered=replace(altered,report_sha256=digest({k:v for k,v in asdict(altered).items() if k!="report_sha256"}))
+        report=self.evaluate((cp,altered,pa,ev))
+        self.assertIn("CAMPAIGN_BENCHMARK_IDENTITY_MISMATCH",report.assessments[0].blockers)
     def test_missing_assurance_case_blocks(self):
         cp,bm,pa,ev=fixtures()
-        pa=replace(pa,cases=pa.cases[1:])
-        # Existing digest no longer matches; invalid upstream evidence fails closed.
-        with self.assertRaises(ValueError):
-            self.evaluate((cp,bm,pa,ev))
+        pa=replace(pa,cases=pa.cases[1:],case_count=5,ready_count=5,blocked_count=0,
+            decision="ALL_CASES_READY_FOR_FINAL_HUMAN_DECISION",report_sha256="")
+        pa=redigest_assurance(pa)
+        report=self.evaluate((cp,bm,pa,ev))
+        self.assertIn("MISSING_PROOF_ASSURANCE_CASE",report.assessments[0].blockers)
     def test_candidate_binding_mismatch_blocks(self):
         cp,bm,pa,ev=fixtures()
         ev[0]=replace(ev[0],candidate_id="other-candidate")
         report=self.evaluate((cp,bm,pa,ev))
+        self.assertIn("CAMPAIGN_CANDIDATE_BINDING_MISMATCH",report.assessments[0].blockers)
         self.assertIn("ASSURANCE_CANDIDATE_BINDING_MISMATCH",report.assessments[0].blockers)
     def test_reproduction_blocked_blocks_problem(self):
         cp,bm,pa,ev=fixtures()
