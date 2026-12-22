@@ -171,15 +171,23 @@ def execute_mathematical_research_plan(
             source_sha256=statement.source_sha256,
         )
         execution = execute_proof_search(request, runner)
-        registry = append_execution(registry, proof_registry, binding, execution)
-        statuses[task.task_id] = execution.status
+        try:
+            registry = append_execution(registry, proof_registry, binding, execution)
+            status = execution.status
+            evidence_id = "execution-" + execution.result_sha256
+            reason = ("Runner-reported exit success only; proof validity remains NOT_VERIFIED."
+                      if status == "EXECUTED" else status)
+        except ValueError as exc:
+            status = "FAILED"
+            evidence_id = ""
+            reason = "Execution evidence was rejected by the append-only registry: " + str(exc)
+        statuses[task.task_id] = status
         results.append(TaskExecutionResult(
-            task_id=task.task_id, status=execution.status,
+            task_id=task.task_id, status=status,
             dependency_ids=task.depends_on,
             execution_result_sha256=execution.result_sha256,
-            evidence_id="execution-" + execution.result_sha256,
-            reason=("Runner-reported exit success only; proof validity remains NOT_VERIFIED."
-                    if execution.status == "EXECUTED" else execution.status),
+            evidence_id=evidence_id,
+            reason=reason,
         ))
 
     payload = {
