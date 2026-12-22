@@ -8,6 +8,7 @@ A priority adjustment from Milestone 228 is eligible to influence allocation onl
 - candidate and experiment identifiers;
 - reported outcome and evidence reference;
 - independent reproduction reference;
+- exact source observation IDs from the Milestone 228 feedback record;
 - independent reviewer reference;
 - independence-attestation reference;
 - counterexample references when applicable.
@@ -26,7 +27,7 @@ A declared attestation is still caller-supplied metadata. This module does not a
 ## Integrity and safeguards
 - Binds source strategy and feedback portfolio SHA-256 digests.
 - Hashes the independent-learning attestations.
-- Rejects duplicate attestations, unknown candidates, malformed counterexample records, and source mismatch.
+- Rejects duplicate attestations, unknown candidates, malformed counterexample records, unrelated source observation IDs, non-finite resource limits, and source mismatch.
 - Preserves `proof_validity=NOT_VERIFIED`, `theorem_resolution=NOT_ASSESSED`, and `claim_state_mutated=false`.
 
 ## Validation
