@@ -176,14 +176,17 @@ def evaluate_six_problem_prioritization(
         gap = item.gap_report
         tracks = dict(item.track_states)
         track_coverage = sum(v == "COMPLETE" for v in tracks.values()) / len(tracks)
-        gap_ids = {x.gap_id for x in gap.gaps}
-        obligation_ids = {x.obligation_id for x in gap.gaps}
+        gap_pairs = {(x.gap_id, x.obligation_id) for x in gap.gaps}
         matched = [x for x in item.evidence_ledger.records
-                   if x.gap_id in gap_ids and x.obligation_id in obligation_ids]
+                   if (x.gap_id, x.obligation_id) in gap_pairs]
         stale_or_unmatched = len(item.evidence_ledger.records) - len(matched)
-        # A VERIFIED label remains declared evidence, not independent proof.
-        declared_verified = sum(x.outcome == "VERIFIED" for x in matched)
-        unresolved = max(0, gap.structural_gap_count - declared_verified)
+        # Count distinct obligations with a VERIFIED label for reporting only.
+        # Such a label never closes a gap in this prioritization module.
+        declared_verified_obligations = {
+            (x.gap_id, x.obligation_id) for x in matched if x.outcome == "VERIFIED"
+        }
+        declared_verified = len(declared_verified_obligations)
+        unresolved = gap.structural_gap_count
         blockers = tuple(sorted(set(item.blockers) |
                          ({"NO_RESEARCH_TRACK_COMPLETE"} if track_coverage == 0 else set()) |
                          ({"UNRESOLVED_STRUCTURAL_GAPS"} if unresolved else set()) |
