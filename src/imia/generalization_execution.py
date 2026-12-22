@@ -48,6 +48,8 @@ def execute(certificate, artifact, database, *, lean="lean", timeout=30):
                    "(id INTEGER PRIMARY KEY, certificate TEXT NOT NULL, evidence TEXT NOT NULL)")
         db.execute("INSERT INTO generalization_runs(certificate,evidence) VALUES (?,?)",
                    (certificate["sha256"], json.dumps(evidence, sort_keys=True)))
+        from imia.transactional_generalization import invalidate
+        invalidate(db, certificate["sha256"])
     return evidence
 
 
