@@ -63,7 +63,12 @@ class EvidenceLifecycle:
             revision += 1
             self.db.execute("INSERT INTO evidence_versions VALUES(?,?,?,?)",
                             (node, version, revision, encoded))
-            self._invalidate(node, snapshot, "evidence revision changed")
+            if revision > 1:
+                self._invalidate(node, snapshot, "evidence revision changed")
+            else:
+                self.db.execute("UPDATE heads SET review='pending' WHERE node=?", (node,))
+                self.registry._invalidate(node, snapshot)
+                self._queue(node, "initial evidence requires review")
             self.registry._event("EVIDENCE_REGISTERED", node,
                                  {"version": version, "revision": revision,
                                   "manifest_digest": digest(manifest)})
