@@ -1,7 +1,8 @@
-"""Version-bound signed governance attestations.
+"""Signed governance, mandatory review enforcement, and hash-chained audit.
 
-HMAC verifies possession of provisioned shared secrets, not real-world identity.
-Keys must be provisioned and protected by the deployment environment.
+HMAC proves possession of a provisioned shared secret, not real-world identity.
+The local SQLite hash chain is tamper-evident, not immutable against a privileged
+database administrator or replacement of the entire database.
 """
 import hashlib
 import hmac
@@ -13,28 +14,44 @@ from .evidence_registry import assess_evidence
 
 
 class GovernanceAuthority:
+    GENESIS = "0" * 64
+
     def __init__(self, registry, lifecycle, principals):
-        self.registry = registry
-        self.lifecycle = lifecycle
-        # actor -> {"key": bytes, "roles": iterable}; secrets are not persisted.
+        self.registry, self.lifecycle = registry, lifecycle
         self.principals = {}
         for actor, item in principals.items():
-            key = item.get("key")
-            roles = item.get("roles", ())
+            key, roles = item.get("key"), item.get("roles", ())
             if not isinstance(actor, str) or not actor.strip():
                 raise ValueError("principal identifier required")
             if not isinstance(key, bytes) or len(key) < 32:
                 raise ValueError("principal key must contain at least 32 bytes")
             self.principals[actor] = {"key": key, "roles": frozenset(roles)}
         self.db = registry.db
-        self.db.execute("""CREATE TABLE IF NOT EXISTS governance_attestations (
+        self.db.executescript("""
+        CREATE TABLE IF NOT EXISTS governance_attestations (
             id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL,
             role TEXT NOT NULL, node TEXT NOT NULL, version INTEGER NOT NULL,
             artifact_digest TEXT NOT NULL, evidence_digest TEXT NOT NULL,
             decision TEXT NOT NULL, rationale TEXT NOT NULL, issued_at TEXT NOT NULL,
             signature TEXT NOT NULL, payload_digest TEXT NOT NULL,
-            UNIQUE(actor,node,version,decision,payload_digest))""")
+            UNIQUE(actor,node,version,decision,payload_digest));
+        CREATE TABLE IF NOT EXISTS governance_audit (
+            seq INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT NOT NULL,
+            actor TEXT NOT NULL, node TEXT NOT NULL, version INTEGER NOT NULL,
+            payload_digest TEXT NOT NULL, created_at TEXT NOT NULL,
+            previous_hash TEXT NOT NULL, record_hash TEXT NOT NULL);
+        CREATE TRIGGER IF NOT EXISTS governance_audit_no_update
+        BEFORE UPDATE ON governance_audit BEGIN
+            SELECT RAISE(ABORT, 'governance audit is append-only');
+        END;
+        CREATE TRIGGER IF NOT EXISTS governance_audit_no_delete
+        BEFORE DELETE ON governance_audit BEGIN
+            SELECT RAISE(ABORT, 'governance audit is append-only');
+        END;
+        """)
         self.db.commit()
+        # Once this service is installed, legacy unsigned review calls are blocked.
+        self.registry.require_signed_reviews = True
 
     @staticmethod
     def payload(*, actor, role, node, version, artifact_digest,
@@ -45,15 +62,46 @@ class GovernanceAuthority:
 
     @staticmethod
     def signature(payload, key):
-        """Return expected HMAC-SHA256; callers should sign outside the service."""
         raw = json.dumps(payload, sort_keys=True, separators=(",", ":"),
                          allow_nan=False).encode("utf-8")
         return hmac.new(key, raw, hashlib.sha256).hexdigest()
 
+    @staticmethod
+    def _audit_hash(record):
+        raw = json.dumps(record, sort_keys=True, separators=(",", ":"),
+                         allow_nan=False).encode("utf-8")
+        return hashlib.sha256(raw).hexdigest()
+
+    def _append_audit(self, event, actor, node, version, payload_digest, created_at):
+        row = self.db.execute(
+            "SELECT record_hash FROM governance_audit ORDER BY seq DESC LIMIT 1").fetchone()
+        previous = row[0] if row else self.GENESIS
+        record = {"event": event, "actor": actor, "node": node, "version": version,
+                  "payload_digest": payload_digest, "created_at": created_at,
+                  "previous_hash": previous}
+        record_hash = self._audit_hash(record)
+        self.db.execute("""INSERT INTO governance_audit
+            (event,actor,node,version,payload_digest,created_at,previous_hash,record_hash)
+            VALUES(?,?,?,?,?,?,?,?)""",
+            (event, actor, node, version, payload_digest, created_at, previous, record_hash))
+        return record_hash
+
+    def verify_audit(self):
+        previous, count = self.GENESIS, 0
+        rows = self.db.execute("""SELECT event,actor,node,version,payload_digest,
+            created_at,previous_hash,record_hash FROM governance_audit ORDER BY seq""")
+        for event, actor, node, version, payload_digest, created_at, prev, stored in rows:
+            record = {"event": event, "actor": actor, "node": node, "version": version,
+                      "payload_digest": payload_digest, "created_at": created_at,
+                      "previous_hash": prev}
+            if prev != previous or not hmac.compare_digest(self._audit_hash(record), stored):
+                return {"valid": False, "records_checked": count, "failed_sequence": count + 1}
+            previous, count = stored, count + 1
+        return {"valid": True, "records_checked": count, "head_hash": previous}
+
     def record_review(self, *, actor, role, node, version, artifact_digest,
                       evidence_digest, decision, rationale, issued_at, signature,
                       now=None):
-        """Verify signature and exact current pins, persist, then apply registry review."""
         principal = self.principals.get(actor)
         if principal is None or role not in principal["roles"]:
             raise PermissionError("unknown principal or unauthorized role")
@@ -95,27 +143,40 @@ class GovernanceAuthority:
         if not isinstance(signature, str) or not hmac.compare_digest(signature, expected):
             raise PermissionError("invalid governance signature")
         payload_digest = digest(payload)
+        created_at = current.astimezone(timezone.utc).isoformat()
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
-            # Re-check pins under the write transaction to close the snapshot race.
             live = self.registry._snapshot()
             if (node not in live or live[node]["version"] != version or
                 digest(live[node]["artifact"]) != artifact_digest):
                 raise ValueError("artifact changed during authorization")
+            if self.db.execute("""SELECT 1 FROM governance_attestations
+                WHERE actor=? AND node=? AND version=? AND decision=? AND payload_digest=?""",
+                (actor, node, version, decision, payload_digest)).fetchone():
+                raise PermissionError("attestation replay rejected")
+            if decision == "APPROVE":
+                if live[node]["stale"] or any(live[n]["stale"]
+                    for n in self.registry._closure(live, node)):
+                    raise ValueError("stale dependency requires a new version")
+                candidate = {k: dict(v) for k, v in live.items()}
+                candidate[node]["review"] = "approved"
+                if assess(candidate, node)["status"] != "ELIGIBLE_FOR_HUMAN_REVIEW":
+                    raise ValueError("dependency gate blocked")
             self.db.execute("""INSERT INTO governance_attestations
                 (actor,role,node,version,artifact_digest,evidence_digest,decision,
                  rationale,issued_at,signature,payload_digest)
                  VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
                 (actor, role, node, version, artifact_digest, evidence_digest,
                  decision, rationale, issued_at, signature, payload_digest))
-            # Apply the registry transition in this same SQLite transaction.
             self.db.execute("UPDATE heads SET review=? WHERE node=?",
-                            ("approved" if decision == "APPROVE" else "pending", node))
+                ("approved" if decision == "APPROVE" else "pending", node))
             self.registry._event("SIGNED_REVIEW_RECORDED", node,
                 {"actor": actor, "role": role, "version": version,
                  "decision": decision, "payload_digest": payload_digest})
             if decision == "REJECT":
                 self.registry._invalidate(node, live)
+            self._append_audit("SIGNED_REVIEW_" + decision, actor, node,
+                               version, payload_digest, created_at)
         return {"status": "RECORDED", "node": node, "version": version,
                 "actor": actor, "role": role, "decision": decision,
                 "evidence_revision": revision, "payload_digest": payload_digest,
@@ -129,3 +190,10 @@ class GovernanceAuthority:
                  "evidence_digest": ed, "decision": d, "rationale": why,
                  "issued_at": ts, "payload_digest": pd}
                 for a,r,v,ad,ed,d,why,ts,pd in rows]
+
+    def audit_history(self):
+        return [{"seq": s, "event": e, "actor": a, "node": n, "version": v,
+                 "payload_digest": p, "created_at": t, "previous_hash": prev,
+                 "record_hash": rh}
+                for s,e,a,n,v,p,t,prev,rh in self.db.execute(
+                    "SELECT seq,event,actor,node,version,payload_digest,created_at,previous_hash,record_hash FROM governance_audit ORDER BY seq")]
