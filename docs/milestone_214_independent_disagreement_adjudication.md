@@ -25,9 +25,9 @@ No status establishes theorem validity, proof acceptance, semantic equivalence, 
 
 ## Boundaries and limitations
 - No cryptographic implementation, trust root, reviewer identity proofing, credential registry, durable nonce service, institutional independence database, or external evidence store is included.
-- Credential qualification and timestamp validity are structurally checked; actual credential authority, revocation, and current-time validity require trusted deployment callbacks/services.
+- Credential qualification and the credential validity interval at the signed submission timestamp are structurally checked; actual credential authority, revocation, and current-time validity require trusted deployment callbacks/services.
 - The independence callback must assess more than different organization labels; the module does not infer independence from names.
-- Callback correctness and atomic nonce-consumption semantics are external responsibilities.
+- Callback correctness and atomic nonce-consumption semantics are external responsibilities. The nonce callback receives `(authority_id, nonce)` and can be wired to Milestone 209 `SQLiteNonceStore.consume`.
 - Adjudication records a review outcome only. It never promotes proof state.
 
 ## Files
