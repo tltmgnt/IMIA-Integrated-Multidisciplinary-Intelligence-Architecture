@@ -1,7 +1,7 @@
 import pytest
 from imia.mathematical_invariants import (
     discover_affine_invariants,evaluate_invariants_on_samples,
-    test_invariants_on_expanded_domains,run_invariant_discovery,
+    evaluate_invariants_on_expanded_domains,run_invariant_discovery,
     register_invariant_discovery)
 from imia.proof_registry import Claim,ProofRegistry
 
@@ -27,7 +27,7 @@ def test_expanded_domain_counterexample_checks_candidate():
     spec={"claim_id":"C27","variables":{"x":{"min":-2,"max":2},"y":{"min":-2,"max":2}},
       "assumptions":[{"coefficients":{"x":1},"sense":">=","rhs":-2}],
       "claim":{"coefficients":{"x":1},"sense":">=","rhs":2}}
-    r=test_invariants_on_expanded_domains([candidate],[spec])
+    r=evaluate_invariants_on_expanded_domains([candidate],[spec])
     assert r["runs"][0]["counterexample"] is not None
     assert r["runs"][0]["invariant_checks"][0]["holds"] is False
     assert r["status"]=="EXPANDED_DOMAIN_MISMATCH"
