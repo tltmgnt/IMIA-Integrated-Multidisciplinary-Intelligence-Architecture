@@ -119,6 +119,23 @@ class GatewayTests(unittest.TestCase):
             authority_lookup=lambda aid:self.authority,trusted_signature_verifier=lambda *a:True,
             consume_nonce=lambda *a:True,now_utc="2026-12-22T12:00:00Z")
         self.assertFalse(cb("gap-other",digest))
+    def test_authority_registry_failure_blocks(self):
+        kw=dict(self.kw)
+        def fail(aid): raise RuntimeError("registry offline")
+        kw["authority_lookup"]=fail
+        self.assertIn("AUTHORITY_REGISTRY_UNAVAILABLE",verify_external_authorization(self.decision,**kw).blockers)
+    def test_callback_integrates_with_milestone_206(self):
+        from imia.continuous_research_feedback_206 import ResearchGap, ResearchEvidence, evaluate_gap_feedback
+        gap=ResearchGap("gap-1",self.problem,"PROOF_OBLIGATION","test obligation","obl-1",.8,.5,.5,.5,.8,.2)
+        evidence=ResearchEvidence("ev-1","gap-1",self.problem,self.ev,"INDEPENDENTLY_VERIFIED","independent replay","reviewer","org")
+        digest=self.decision.decision_sha256
+        callback=make_gap_closure_verifier({digest:self.decision},expected_problem_id=self.problem,
+            expected_package_sha256=self.pkg,expected_evidence_sha256_by_gap={"gap-1":self.ev},
+            authority_lookup=lambda aid:self.authority,trusted_signature_verifier=lambda *a:True,
+            consume_nonce=lambda *a:True,now_utc="2026-12-22T12:00:00Z")
+        result=evaluate_gap_feedback((gap,),(evidence,),external_closure_authorizations={"gap-1":digest},
+            external_closure_authorization_verifier=callback)
+        self.assertEqual(result[0].resulting_state,"CLOSED_BY_EXTERNAL_AUTHORITY")
     def test_proof_state_never_promoted(self):
         result=verify_external_authorization(self.decision,**self.kw)
         self.assertEqual(result.proof_validity,"NOT_VERIFIED")
