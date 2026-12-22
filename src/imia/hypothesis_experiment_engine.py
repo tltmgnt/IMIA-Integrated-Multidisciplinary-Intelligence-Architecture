@@ -67,7 +67,7 @@ def build_discovery_plans(gap_report: Mapping[str, Any], *,
         raise ValueError("gap_report must be an object")
     if type(limit) is not int or not 0 <= limit <= 500:
         raise ValueError("limit must be an integer between 0 and 500")
-    protocols = protocol_by_gap or {}
+    protocols = {} if protocol_by_gap is None else protocol_by_gap
     if not isinstance(protocols, Mapping):
         raise ValueError("protocol_by_gap must be an object")
     plans = []
