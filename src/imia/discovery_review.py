@@ -34,4 +34,6 @@ def status(registry, report):
 
 def record(registry, report, review):
     """Append a validated review only for the current report fingerprint."""
+    if review.get("decision") == "ACCEPTED" and report["payload"]["status"] != "VERIFIED_IDENTITY":
+        raise ValueError("unresolved discovery cannot be accepted")
     return registry.append(handoff(report), review)
