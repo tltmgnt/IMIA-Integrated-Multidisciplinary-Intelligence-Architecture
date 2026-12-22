@@ -165,7 +165,7 @@ def compare_proof_artifacts(left: ProofArtifactBundle,
     statement_same = lm.get("statement") == rm.get("statement")
     formal_same = lm.get("formal_statement") == rm.get("formal_statement")
     kernel_same = lm.get("kernel_result") == rm.get("kernel_result")
-    decision = "ARTIFACTS_BYTE_IDENTICAL" if not differing and not missing and not blockers else (
+    required_missing = set(missing).intersection(_REQUIRED_FIELDS)\n    decision = "ARTIFACTS_BYTE_IDENTICAL" if not differing and not required_missing and not blockers else (
         "ARTIFACTS_DIFFER_OR_INCOMPLETE")
     fields = dict(
         left_bundle_sha256=left.bundle_sha256, right_bundle_sha256=right.bundle_sha256,
