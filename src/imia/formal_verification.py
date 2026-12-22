@@ -164,4 +164,5 @@ def register_formal_check(
         formal_checks=registry.formal_checks + [formal_evidence],
         traceability_reviews=list(registry.traceability_reviews),
         axiom_audits=list(registry.axiom_audits),
+        independent_reproductions=list(registry.independent_reproductions),
     )
