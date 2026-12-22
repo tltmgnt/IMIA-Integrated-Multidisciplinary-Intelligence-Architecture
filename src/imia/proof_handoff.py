@@ -11,6 +11,10 @@ def build_handoff(items, candidates, alignments, assumptions, obligation_id,
     alignments, assumptions = list(alignments), list(assumptions)
     if not isinstance(proof_text, str) or not proof_text.strip():
         raise ValueError("candidate proof text required")
+    try:
+        questions = tuple(questions)
+    except TypeError as exc:
+        raise ValueError("review questions must be iterable") from exc
     if any(not isinstance(q, str) or not q.strip() for q in questions):
         raise ValueError("invalid review question")
     report = readiness(items, candidates, alignments, assumptions, obligation_id,
