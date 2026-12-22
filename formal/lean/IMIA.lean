@@ -1,8 +1,8 @@
 import IMIA.CanonicalCoefficients
 import IMIA.PolynomialEquivalence
 import IMIA.FiniteListPolynomialBridge
+import IMIA.FiniteDegreeIdentity
 
 /-!
-Aggregate import target for the IMIA formal library. Keeping this root module
-ensures Lake builds the library and compiles every imported theorem module.
+Aggregate import target for the IMIA formal library.
 -/
