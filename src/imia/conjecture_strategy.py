@@ -43,18 +43,20 @@ def _proof_template(
     theorem_name: str, lemma: Mapping[str, Any], variables: Mapping[str, Any],
     assumptions: list[Mapping[str, Any]],
 ) -> str:
-    """Emit a compilable-shape Lean 4 theorem skeleton, not a proof."""
-    for name in variables:\n        _lean_identifier(name, "variable name")\n    binders = [f"({name} : Int)" for name in sorted(variables)]
+    """Emit a Lean 4 theorem skeleton with an explicit unproved placeholder."""
+    for name in variables:
+        _lean_identifier(name, "variable name")
+    binders = [f"({name} : Int)" for name in sorted(variables)]
     binders.extend(
         f"(h_assumption_{index} : {_lean_expression(assumption)})"
         for index, assumption in enumerate(assumptions)
     )
     binder_text = " ".join(binders)
     return (
-        f"-- UNPROVED TEMPLATE: the `sorry` below is an explicit proof gap.\\n"
-        f"theorem {theorem_name} {binder_text} : {_lean_expression(lemma['claim'])} := by\\n"
-        f"  -- TODO: prove the proposition from the declared hypotheses.\\n"
-        f"  sorry\\n"
+        "-- UNPROVED TEMPLATE: the sorry below is an explicit proof gap.\n"
+        f"theorem {theorem_name} {binder_text} : {_lean_expression(lemma['claim'])} := by\n"
+        "  -- TODO: prove the proposition from the declared hypotheses.\n"
+        "  sorry\n"
     )
 
 def plan_conjecture_proof_strategy(
