@@ -12,7 +12,11 @@ import re
 POLARITIES = frozenset({"SUPPORTS", "CONTRADICTS", "NEUTRAL"})
 OUTCOMES = frozenset({"PROMISING", "FAILED", "INCONCLUSIVE", "COMPLETED_RECORDED"})
 REPRO = frozenset({"NOT_REPRODUCED", "REPRODUCED", "DIVERGENT", "INCONCLUSIVE", "BLOCKED"})
-ACTION_DIMENSIONS = (\n    "research_relevance", "uncertainty_reduction",\n    "dependency_readiness", "execution_feasibility", "exploration_value",\n)\nWEIGHTS = {
+ACTION_DIMENSIONS = (
+    "research_relevance", "uncertainty_reduction",
+    "dependency_readiness", "execution_feasibility", "exploration_value",
+)
+WEIGHTS = {
     "research_relevance": 0.25,
     "uncertainty_reduction": 0.20,
     "reproducibility": 0.20,
