@@ -176,13 +176,13 @@ def verify_lean_artifact(
             "compiler_exit_zero_is_not_claim_acceptance": True,
         },
     }
-    record["record_sha256"] = _sha(_canonical(record))
     if registry is not None:
         if not evidence_id:
             raise ValueError("evidence_id is required when registry is supplied")
         record["registry_result"] = "ATTACHED"
         updated = register_formal_check(registry, claim_id, record, evidence_id=evidence_id)
         record["updated_registry"] = updated.to_dict()
+    record["record_sha256"] = _sha(_canonical(record))
     return record
 
 
