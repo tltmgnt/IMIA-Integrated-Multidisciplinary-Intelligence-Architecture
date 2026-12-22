@@ -216,7 +216,9 @@ def register_opportunity(
     if any(not ({c.left_gap_id, c.right_gap_id} <= set(gap_ids))
            for c in connection_items):
         raise ValueError("connection endpoints must be included among source gaps")
-    score_values = {key: scores[key] for key in SCORE_FIELDS} if set(scores) == set(SCORE_FIELDS) else scores
+    if set(scores) != set(SCORE_FIELDS):
+        raise ValueError("scores must contain exactly the six registered dimensions")
+    score_values = {key: scores[key] for key in SCORE_FIELDS}
     for key in SCORE_FIELDS:
         _score(score_values[key], key)
     fields = dict(
