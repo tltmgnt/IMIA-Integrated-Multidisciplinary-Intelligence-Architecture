@@ -17,7 +17,8 @@ class SelectionTests(unittest.TestCase):
 
     def test_selected_and_unassigned(self):
         report = run(self.items, self.candidates, self.req, [self.manifest])
-        self.assertEqual(report["selection"][0]["disposition"], "NO_REQUIREMENT")
+        self.assertEqual(report["selection"][0]["disposition"], "SELECTED")
+        self.assertEqual(report["selection"][1]["disposition"], "NO_REQUIREMENT")
         rows = report["orchestration"]["results"]
         self.assertTrue(rows[0]["replay"]["matches"])
         self.assertEqual(rows[1]["blocked_by"], ["a"])
