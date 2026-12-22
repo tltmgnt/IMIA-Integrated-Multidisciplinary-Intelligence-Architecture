@@ -1,4 +1,5 @@
 import hashlib
+import json
 import unittest
 from dataclasses import replace
 
@@ -155,7 +156,17 @@ class ReproducibleExecutionEnvironmentTests(unittest.TestCase):
             replace(self.manifest, measurement_origin="HARDWARE_ATTESTED").validate()
 
     def test_unconfirmed_replay_blocks_environment_acceptance(self):
-        replay = replace(self.replay, status="REPLAY_MISMATCH")
+        replay_fields = self.replay.__dict__.copy()
+        replay_fields["status"] = "REPLAY_MISMATCH"
+        replay_fields.pop("result_sha256")
+        replay_fields["reasons"] = list(replay_fields["reasons"])
+        replay_digest = hashlib.sha256(json.dumps(
+            replay_fields, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=False,
+        ).encode("utf-8")).hexdigest()
+        replay = replace(
+            self.replay, status="REPLAY_MISMATCH", result_sha256=replay_digest
+        )
         signed = sign_environment_manifest(
             self.manifest, key_id="runner-key", shared_secret=self.secret
         )
