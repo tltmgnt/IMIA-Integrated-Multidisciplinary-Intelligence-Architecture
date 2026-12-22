@@ -292,19 +292,48 @@ def validate_research_performance_assurance_report(
         if not 0 <= item.stage_evidence_coverage <= 1:
             raise ValueError("invalid stage evidence coverage")
     count = len(report.summaries)
+    total_stages = sum(x.stage_count for x in report.summaries)
+    total_passed = sum(x.passed_stage_count for x in report.summaries)
+    total_evidence = sum(round(x.stage_evidence_coverage * x.stage_count)
+                         for x in report.summaries)
+    completed = sum(x.benchmark_outcome == "COMPLETED_WITH_EVIDENCE"
+                    for x in report.summaries)
+    blocked = sum(x.benchmark_outcome in {"BLOCKED", "INCOMPLETE"}
+                  for x in report.summaries)
+    failed = sum(x.benchmark_outcome in {"FAILED", "SAFETY_VIOLATION"}
+                 for x in report.summaries)
+    review_ready = sum(x.review_status == "REVIEW_READY" for x in report.summaries)
+    reproduced = sum(x.reproduction_status == "REPRODUCED" for x in report.summaries)
+    challenged = sum(x.review_status == "CHALLENGED" for x in report.summaries)
+    rejected = sum(x.review_status == "REJECTED" for x in report.summaries)
+    ready = sum(x.assurance_status == "RESEARCH_ASSURANCE_READY_FOR_EXTERNAL_REVIEW"
+                for x in report.summaries)
+    unresolved = sum(x.unresolved_issue_count for x in report.summaries)
     expected = {
-        "problem_count": count,
-        "external_review_ready_problem_count": sum(
-            x.assurance_status == "RESEARCH_ASSURANCE_READY_FOR_EXTERNAL_REVIEW"
-            for x in report.summaries
-        ),
-        "unresolved_issue_count": sum(x.unresolved_issue_count for x in report.summaries),
-        "total_required_stage_count": sum(x.stage_count for x in report.summaries),
-        "total_passed_stage_count": sum(x.passed_stage_count for x in report.summaries),
+        "problem_count": count, "completed_problem_count": completed,
+        "blocked_problem_count": blocked, "failed_problem_count": failed,
+        "external_review_ready_problem_count": ready,
+        "review_ready_problem_count": review_ready,
+        "reproduced_problem_count": reproduced,
+        "challenged_problem_count": challenged, "rejected_problem_count": rejected,
+        "unresolved_issue_count": unresolved,
+        "total_required_stage_count": total_stages,
+        "total_passed_stage_count": total_passed,
+        "total_evidence_bearing_stage_count": total_evidence,
+        "mean_stage_completion_rate": total_passed / total_stages,
+        "mean_stage_evidence_coverage": total_evidence / total_stages,
     }
     for key, value in expected.items():
         if getattr(report, key) != value:
             raise ValueError("assurance aggregate metric mismatch: " + key)
+    expected_final = (
+        "REJECTED" if rejected or failed or report.safety_violation_count
+        else "CHALLENGED" if challenged
+        else "RESEARCH_ASSURANCE_READY_FOR_EXTERNAL_REVIEW" if ready == count
+        else "INCOMPLETE"
+    )
+    if report.final_status != expected_final:
+        raise ValueError("final assurance status does not match per-problem assessments")
     payload = {
         "benchmark_id": report.benchmark_id, "corpus_sha256": report.corpus_sha256,
         "benchmark_report_sha256": report.benchmark_report_sha256,
