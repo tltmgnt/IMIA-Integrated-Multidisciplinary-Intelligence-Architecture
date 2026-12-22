@@ -12,6 +12,7 @@ from typing import Sequence
 
 from .execution_evidence_registry import (
     CandidateExecutionBinding, ExecutionEvidenceRegistry, append_execution,
+    validate_execution_registry,
 )
 from .formal_statement_registry import (
     FormalStatementRegistry, validate_statement_registry,
@@ -221,6 +222,7 @@ def validate_mathematical_research_execution_report(
         raise ValueError("MathematicalResearchExecutionReport required")
     if report.proof_validity != "NOT_VERIFIED" or report.claim_state_mutated is not False:
         raise ValueError("execution report cannot promote proof validity or mutate claims")
+    validate_execution_registry(report.execution_registry)
     if any(item.status not in TASK_STATUSES for item in report.task_results):
         raise ValueError("unsupported task status")
     task_ids = [item.task_id for item in report.task_results]
