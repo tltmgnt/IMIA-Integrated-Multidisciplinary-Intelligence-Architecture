@@ -38,6 +38,15 @@ jobs:
           python scripts/extract_millennium_statements.py
       - name: Build review-only obligation registry
         run: python scripts/build_millennium_obligations.py
+      - name: Generate formalization drafts
+        run: python scripts/build_millennium_formalization.py
+      - name: Upload formalization drafts
+        uses: actions/upload-artifact@v4
+        with:
+          name: millennium-formalization-drafts
+          path: artifacts/millennium-formalization/
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload obligation registry
         uses: actions/upload-artifact@v4
         with:
