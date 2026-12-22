@@ -37,7 +37,15 @@ requires a passing formal check and explicit reviewer attestation that the
 formal statement matches the scoped claim. The registry retains the claim's
 existing state; no automatic promotion or TECT-X transition occurs.
 
-## 4. Integrity verification
+## 4. Persistent evidence integration
+
+The ProofRegistry now stores `AxiomAuditEvidence` alongside formal-check
+evidence and theorem-to-claim traceability reviews. Each audit is bound to the
+registered formal-check artifact SHA-256 and survives registry serialization,
+round-tripping, and downstream invalidation operations. Failed, timed-out, and
+unparsed audits remain visible rather than being silently discarded.
+
+## 5. Integrity verification
 
 The review verifier checks formal-check linkage, artifact hash consistency,
 review decision constraints, and the ProofRegistry's structural invariants.
