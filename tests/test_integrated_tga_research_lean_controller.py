@@ -196,9 +196,10 @@ class IntegratedControllerTests(unittest.TestCase):
         current, target, obligation, action, gap = fixtures()
         gaps, cycle, ledger = run_research_feedback_cycle("cycle-1", current, target,
             (obligation,), (action,), (), VerificationEvidenceLedger())
+        forged = replace(cycle, ledger_before_sha256="f" * 64)
         with self.assertRaisesRegex(ValueError, "before binding"):
-            validate_feedback_cycle(cycle, gaps, VerificationEvidenceLedger(
-                ()), VerificationEvidenceLedger(( )))
+            validate_feedback_cycle(forged, gaps, VerificationEvidenceLedger(),
+                                    VerificationEvidenceLedger())
 
     def test_proof_state_mutation_rejected(self):
         current, target, obligation, action, gap = fixtures()
