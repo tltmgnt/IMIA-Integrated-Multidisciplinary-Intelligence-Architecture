@@ -103,6 +103,22 @@ class AdjudicationTests(unittest.TestCase):
                                 self.submission("r2", "org2", "UPHELD", "n2")])
         self.assertEqual(report.status, "INCONCLUSIVE")
 
+
+    def test_credential_expired_at_submission_is_rejected(self):
+        self.credentials["r1"] = replace(
+            self.credentials["r1"], valid_until="2026-12-01T00:00:00Z")
+        report = self.run_case([self.submission(),
+                                self.submission("r2", "org2", nonce="n2")])
+        self.assertEqual(len(report.accepted_submissions), 1)
+        self.assertTrue(any("not valid at submission timestamp" in item
+                            for item in report.rejected_submissions))
+
+    def test_nonce_consumption_is_scoped_to_credential_authority(self):
+        calls = []
+        self.run_case([self.submission()], nonce_consumer=lambda authority, nonce:
+                      calls.append((authority, nonce)) or True)
+        self.assertEqual(calls, [("authority-r1", "n1")])
+
     def test_missing_callbacks_fail_closed(self):
         with self.assertRaises(ValueError):
             adjudicate_disagreement(self.case, [], self.credentials)
