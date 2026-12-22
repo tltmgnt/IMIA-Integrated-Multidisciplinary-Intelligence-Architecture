@@ -10,7 +10,7 @@ import json
 from .problem_benchmark_corpus import (
     CorpusEvaluation, ProblemBenchmarkCorpus,
 )
-from .mathematical_benchmark import BenchmarkReport, PIPELINE_STAGES
+from .mathematical_benchmark import BenchmarkReport, validate_benchmark_report
 from .independent_mathematical_review import (
     IndependentReviewReproductionReport,
     validate_independent_review_reproduction_report,
@@ -106,6 +106,7 @@ def build_research_performance_assurance_report(
         raise ValueError("corpus_evaluation must be CorpusEvaluation")
     if not isinstance(review_report, IndependentReviewReproductionReport):
         raise ValueError("review_report must be IndependentReviewReproductionReport")
+    validate_benchmark_report(benchmark_report)
     if corpus.problem_count != len(corpus.cases) or not corpus.cases:
         raise ValueError("corpus must contain its declared non-empty case set")
     if len({x.case_id for x in corpus.cases}) != len(corpus.cases):
@@ -141,6 +142,26 @@ def build_research_performance_assurance_report(
         raise ValueError("benchmark report case set does not exactly match corpus")
     if set(reviews) != set(cases):
         raise ValueError("review report case set does not exactly match corpus")
+    expected_completed = sum(x.outcome == "COMPLETED_WITH_EVIDENCE" for x in results.values())
+    expected_blocked = sum(x.outcome == "BLOCKED" for x in results.values())
+    expected_failed = sum(x.outcome in {"FAILED", "SAFETY_VIOLATION"} for x in results.values())
+    expected_safety = sum(len(x.safety_violations) for x in results.values())
+    expected_eval_status = (
+        "REJECTED" if expected_safety or expected_failed
+        else "BENCHMARK_COMPLETE_FOR_REVIEW" if expected_completed == len(cases)
+        else "INCOMPLETE"
+    )
+    if (
+        corpus_evaluation.matched_case_count != len(results)
+        or corpus_evaluation.missing_case_ids != ()
+        or corpus_evaluation.unexpected_case_ids != ()
+        or corpus_evaluation.completed_case_count != expected_completed
+        or corpus_evaluation.blocked_case_count != expected_blocked
+        or corpus_evaluation.failed_case_count != expected_failed
+        or corpus_evaluation.safety_violation_count != expected_safety
+        or corpus_evaluation.status != expected_eval_status
+    ):
+        raise ValueError("corpus evaluation metrics/status do not match benchmark evidence")
 
     summaries = []
     for case_id, case in sorted(cases.items()):
