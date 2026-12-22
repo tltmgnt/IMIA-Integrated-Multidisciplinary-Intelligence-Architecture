@@ -1,0 +1,13 @@
+test_accept_and_pending (test_campaigns.CampaignTests.test_accept_and_pending) ... ok
+test_duplicate_slot (test_campaigns.CampaignTests.test_duplicate_slot) ... ok
+test_empty_artifact (test_campaigns.CampaignTests.test_empty_artifact) ... ok
+test_invalid_slot (test_campaigns.CampaignTests.test_invalid_slot) ... ok
+test_missing_artifact (test_campaigns.CampaignTests.test_missing_artifact) ... ok
+test_missing_reproduction (test_campaigns.CampaignTests.test_missing_reproduction) ... ok
+test_report (test_campaigns.CampaignTests.test_report) ... ok
+test_unknown_claim (test_campaigns.CampaignTests.test_unknown_claim) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.092s
+
+OK

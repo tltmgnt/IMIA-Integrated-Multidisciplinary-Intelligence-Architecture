@@ -1,0 +1,15 @@
+test_dependencies (test_engine.Tests.test_dependencies) ... ok
+test_interval (test_engine.Tests.test_interval) ... ok
+test_persistence (test_engine.Tests.test_persistence) ... ok
+test_replay (test_engine.Tests.test_replay) ... ok
+test_timezone (test_engine.Tests.test_timezone) ... ok
+test_evidence_and_replay (test_gate.GateTests.test_evidence_and_replay) ... ok
+test_missing_reviewer (test_gate.GateTests.test_missing_reviewer) ... ok
+test_no_skipping (test_gate.GateTests.test_no_skipping) ... ok
+test_reopen (test_gate.GateTests.test_reopen) ... ok
+test_version_isolation (test_gate.GateTests.test_version_isolation) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.059s
+
+OK

@@ -1,0 +1,25 @@
+test_dependencies (test_engine.Tests.test_dependencies) ... ok
+test_interval (test_engine.Tests.test_interval) ... ok
+test_persistence (test_engine.Tests.test_persistence) ... ok
+test_replay (test_engine.Tests.test_replay) ... ok
+test_timezone (test_engine.Tests.test_timezone) ... ok
+test_evidence_and_replay (test_gate.GateTests.test_evidence_and_replay) ... ok
+test_missing_reviewer (test_gate.GateTests.test_missing_reviewer) ... ok
+test_no_skipping (test_gate.GateTests.test_no_skipping) ... ok
+test_reopen (test_gate.GateTests.test_reopen) ... ok
+test_version_isolation (test_gate.GateTests.test_version_isolation) ... ok
+test_conflict (test_revalidation.Tests.test_conflict) ... ok
+test_cycle (test_revalidation.Tests.test_cycle) ... ok
+test_fresh_review (test_revalidation.Tests.test_fresh_review) ... ok
+test_idempotence (test_revalidation.Tests.test_idempotence) ... ok
+test_invalid_time (test_revalidation.Tests.test_invalid_time) ... ok
+test_multiple_events (test_revalidation.Tests.test_multiple_events) ... ok
+test_persistence (test_revalidation.Tests.test_persistence) ... ok
+test_propagation (test_revalidation.Tests.test_propagation) ... ok
+test_review_required (test_revalidation.Tests.test_review_required) ... ok
+test_unrelated (test_revalidation.Tests.test_unrelated) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.403s
+
+OK

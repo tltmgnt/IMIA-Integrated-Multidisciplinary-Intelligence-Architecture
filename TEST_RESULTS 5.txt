@@ -1,0 +1,21 @@
+test_accept (test_reproduction.GateTests.test_accept) ... ok
+test_duplicate_not_independent (test_reproduction.GateTests.test_duplicate_not_independent) ... ok
+test_inconclusive (test_reproduction.GateTests.test_inconclusive) ... ok
+test_invalid_threshold (test_reproduction.GateTests.test_invalid_threshold) ... ok
+test_mismatch (test_reproduction.GateTests.test_mismatch) ... ok
+test_missing_identity (test_reproduction.GateTests.test_missing_identity) ... ok
+test_no_artifact (test_reproduction.GateTests.test_no_artifact) ... ok
+test_no_evidence (test_reproduction.GateTests.test_no_evidence) ... ok
+test_no_protocol (test_reproduction.GateTests.test_no_protocol) ... ok
+test_no_reproductions (test_reproduction.GateTests.test_no_reproductions) ... ok
+test_pending (test_reproduction.GateTests.test_pending) ... ok
+test_same_institution (test_reproduction.GateTests.test_same_institution) ... ok
+test_same_researcher (test_reproduction.GateTests.test_same_researcher) ... ok
+test_two_institutions (test_reproduction.GateTests.test_two_institutions) ... ok
+test_wrong_claim (test_reproduction.GateTests.test_wrong_claim) ... ok
+test_wrong_version (test_reproduction.GateTests.test_wrong_version) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.001s
+
+OK

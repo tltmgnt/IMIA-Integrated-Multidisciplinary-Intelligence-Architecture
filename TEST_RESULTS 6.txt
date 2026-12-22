@@ -1,0 +1,15 @@
+test_accept (test_controller.TestController.test_accept) ... ok
+test_audit (test_controller.TestController.test_audit) ... ok
+test_empty_evidence (test_controller.TestController.test_empty_evidence) ... ok
+test_missing (test_controller.TestController.test_missing) ... ok
+test_no_reproduction (test_controller.TestController.test_no_reproduction) ... ok
+test_pending (test_controller.TestController.test_pending) ... ok
+test_restart (test_controller.TestController.test_restart) ... ok
+test_same_institution (test_controller.TestController.test_same_institution) ... ok
+test_threshold (test_controller.TestController.test_threshold) ... ok
+test_version (test_controller.TestController.test_version) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.172s
+
+OK
