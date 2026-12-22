@@ -91,6 +91,16 @@ class Reproduction210Tests(unittest.TestCase):
  def test_portfolio_validation(self):
   p=package(); r=evaluate([att(p,"org-a","run-a","env-a")],p)
   self.assertTrue(validate_six_problem_portfolio(assess_six_problem_portfolio([r])))
+ def test_wrong_observed_result_digest_blocks(self):
+  p=package(); from dataclasses import replace
+  row=replace(att(p,"org-a","run-a","env-a"),observed_result_sha256=sha("different"))
+  r=evaluate_reproduction(p,[row],trusted_signature_verifier=lambda *x:True,reviewer_authorizer=lambda *x:True,now_utc="2026-12-22T11:00:00Z")
+  self.assertIn("OBSERVED_RESULT_DIGEST_MISMATCH",r.assessments[0].blockers)
+ def test_invalid_attestation_does_not_consume_nonce(self):
+  p=package(); consumed=[]
+  r=evaluate_reproduction(p,[att(p,"org-a","run-a","env-a")],trusted_signature_verifier=lambda *x:False,
+    reviewer_authorizer=lambda *x:True,consume_nonce=lambda *x:consumed.append(x) or True,now_utc="2026-12-22T11:00:00Z")
+  self.assertFalse(r.assessments[0].accepted); self.assertEqual(consumed,[])
  def test_proof_invariants(self):
   p=package(); r=evaluate([att(p,"org-a","run-a","env-a")],p)
   self.assertEqual(r.proof_validity,"NOT_VERIFIED")
