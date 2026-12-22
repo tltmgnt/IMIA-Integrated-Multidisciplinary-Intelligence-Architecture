@@ -181,13 +181,14 @@ def adjudicate_disagreement(
     reviewer_authorizer: Callable[[ReviewerCredential, DisagreementCase], bool] | None = None,
     conflict_checker: Callable[[ReviewerCredential, DisagreementCase], bool] | None = None,
     independence_verifier: Callable[[ReviewerCredential, ReviewerCredential, DisagreementCase], bool] | None = None,
-    nonce_consumer: Callable[[str], bool] | None = None,
+    nonce_consumer: Callable[[str, str], bool] | None = None,
 ) -> AdjudicationReport:
     """Evaluate externally authenticated submissions; all trust callbacks are mandatory.
 
     conflict_checker returns True when a conflict EXISTS. independence_verifier
     returns True only when the two credentials are independently eligible.
-    nonce_consumer must atomically return True exactly once for a fresh nonce.
+    nonce_consumer(authority_id, nonce) must atomically return True exactly once
+    for a fresh nonce, using the authority namespace of the reviewer credential.
     """
     case.validate()
     callbacks = (signature_verifier, reviewer_authorizer, conflict_checker,
@@ -224,9 +225,14 @@ def adjudicate_disagreement(
                 raise ValueError("reviewer not authorized for this case")
             if conflict_checker(credential, case):
                 raise ValueError("reviewer conflict of interest")
+            submitted_at = datetime.fromisoformat(submission.timestamp.replace("Z", "+00:00"))
+            valid_from = datetime.fromisoformat(credential.valid_from.replace("Z", "+00:00"))
+            valid_until = datetime.fromisoformat(credential.valid_until.replace("Z", "+00:00"))
+            if not (valid_from <= submitted_at < valid_until):
+                raise ValueError("reviewer credential was not valid at submission timestamp")
             if not signature_verifier(submission, credential):
                 raise ValueError("signature verification failed")
-            if not nonce_consumer(submission.nonce):
+            if not nonce_consumer(credential.authority_id, submission.nonce):
                 raise ValueError("nonce replay or nonce service rejection")
             seen_reviewers.add(submission.reviewer_id)
             seen_nonces.add(submission.nonce)
