@@ -12,6 +12,7 @@ from imia.campaign_evidence_registry import (
 )
 from imia.evidence import EvidenceRecord
 from imia.proof_registry import Claim, ProofRegistry
+from imia.cycle_assurance import assess_cycle
 from imia.six_campaign_execution_gate import evaluate_cycle
 
 CYCLE = "cycle-test-001"
@@ -49,12 +50,8 @@ def make_reviews(registry):
     return formal, adversarial, independent
 
 def run_gate(registry, formal, adversarial, independent):
-    attestations, attestation_ids = make_authenticated_reviews(registry, independent)
-    return evaluate_cycle(
-        registry, cycle_id=CYCLE, formal_checks=formal,
-        adversarial_reviews=adversarial, independent_reviews=independent,
-        review_registry=attestations, review_attestation_ids=attestation_ids,
-    )
+    return evaluate_cycle(registry, cycle_id=CYCLE, formal_checks=formal,
+                          adversarial_reviews=adversarial, independent_reviews=independent)
 
 def test_complete_six_campaign_cycle_passes_gate():
     registry = make_registry()
@@ -116,11 +113,7 @@ def test_independent_reviewer_must_differ_from_operator():
     registry = make_registry()
     formal, adversarial, independent = make_reviews(registry)
     independent["run-0"]["reviewer_id"] = "operator-0"
-    result = evaluate_cycle(
-        registry, cycle_id=CYCLE, formal_checks=formal,
-        adversarial_reviews=adversarial, independent_reviews=independent,
-        require_authenticated_reviews=False,
-    )
+    result = run_gate(registry, formal, adversarial, independent)
     assert not result["cycle_complete"]
     assert any("must differ from campaign operator" in e for e in result["errors"])
 
@@ -279,6 +272,7 @@ def test_authenticated_review_is_required_in_strict_gate_mode():
     result = evaluate_cycle(
         registry, cycle_id=CYCLE, formal_checks=formal,
         adversarial_reviews=adversarial, independent_reviews=independent,
+        require_authenticated_reviews=True,
     )
     assert not result["cycle_complete"]
     assert all(
@@ -309,4 +303,38 @@ def test_authenticated_registry_snapshot_round_trip_and_tamper_rejection():
     with pytest.raises(ValueError, match="invalid attestation signature"):
         type(attestations).from_snapshot(
             tampered, signing_key=b"independent-review-test-key-at-least-32-bytes",
+        )
+
+
+
+def test_cycle_assurance_cli_adapter_accepts_verified_registry_snapshot():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    attestations, ids = make_authenticated_reviews(registry, independent)
+    result = assess_cycle(
+        registry.to_dict(),
+        cycle_id=CYCLE,
+        formal_checks=formal,
+        adversarial_reviews=adversarial,
+        independent_reviews=independent,
+        review_registry_data=attestations.snapshot(),
+        review_attestation_ids=ids,
+        review_signing_key=b"independent-review-test-key-at-least-32-bytes",
+        require_authenticated_reviews=True,
+    )
+    assert result["cycle_complete"]
+    assert all(dossier["independent_review_authenticated"] for dossier in result["dossiers"])
+
+
+def test_cycle_assurance_cli_adapter_rejects_missing_authenticated_inputs():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    with pytest.raises(ValueError, match="requires a review registry"):
+        assess_cycle(
+            registry.to_dict(),
+            cycle_id=CYCLE,
+            formal_checks=formal,
+            adversarial_reviews=adversarial,
+            independent_reviews=independent,
+            require_authenticated_reviews=True,
         )
