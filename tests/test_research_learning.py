@@ -287,6 +287,7 @@ def test_priority_change_requires_authenticated_approval_registry():
 def test_priority_review_requires_minimum_scored_outcomes():
     engine = OpenEndedResearchOrchestrator(
         {"EXPLORE": lambda _: {}}, total_budget=10, approval_registry=approval_registry(),
+        evidence_verifier=lambda _: True,
     )
     engine.create_session("session-1", ["Question"])
     prepare_priority_review(engine, count=2)
@@ -300,6 +301,7 @@ def test_priority_approval_is_bound_to_report_digest_and_reason():
     registry = approval_registry()
     engine = OpenEndedResearchOrchestrator(
         {"EXPLORE": lambda _: {}}, total_budget=10, approval_registry=registry,
+        evidence_verifier=lambda _: True,
     )
     engine.create_session("session-1", ["Question"])
     prepare_priority_review(engine)
