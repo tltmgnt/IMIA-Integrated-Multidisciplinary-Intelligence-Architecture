@@ -121,7 +121,7 @@ def _copy_registry(registry, **changes):
     fields = {name:list(getattr(registry,name)) for name in (
         "claims","assumptions","dependencies","formal_checks","traceability_reviews","axiom_audits",
         "independent_reproductions","kernel_consensus","adversarial_challenges","counterexample_searches",
-        "counterexample_minimizations","conjecture_refinements","invariant_discoveries")}
+        "counterexample_minimizations","conjecture_refinements","invariant_discoveries","conjecture_competitions")}
     fields.update(changes)
     return ProofRegistry(**fields)
 
