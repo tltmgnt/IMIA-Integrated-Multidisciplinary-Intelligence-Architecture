@@ -12,15 +12,15 @@ database serialize before checking the tail and inserting.
 ## Register
 
 Install optional dependencies and generate/provision an Ed25519 registry
-private key outside the repository. The ledger's trusted public key is
-separate from the registry signing key.
+private key outside the repository. The ledger uses separate custodian and evaluator public keys; the registry signing key is separate from both.
 
 ```sh
 pip install -e ".[annotation-test]"
 python scripts/tic_test_evaluation_store.py register \
   --database /secure/tic-evaluations.sqlite \
   --ledger path/to/ledger.json \
-  --ledger-public-key path/to/ledger-trusted-public.pem \
+  --ledger-custodian-public-key path/to/custodian-trusted-public.pem \\
+  --ledger-evaluator-public-key path/to/evaluator-trusted-public.pem \
   --split-manifest path/to/frozen-split.json \
   --test-inventory path/to/test-inventory.jsonl \
   --candidate path/to/locked-candidate.bin \
