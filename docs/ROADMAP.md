@@ -110,3 +110,5 @@ A completed calculation means only that the declared mathematical model and assu
 
 - [x] Add a strict TIC benchmark JSON validator/comparator with workload and methodology matching, environment-drift reporting, and explicit candidate/baseline ratios.
 - [ ] Collect actual Linux/Windows benchmark artifacts and review paired results before optimization.
+
+- [x] Preserve individual TIC benchmark repetitions and report robust median absolute deviation when raw samples are available.

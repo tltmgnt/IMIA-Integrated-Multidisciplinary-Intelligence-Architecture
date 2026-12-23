@@ -16,6 +16,12 @@ def _report(runtime=2.0, memory=100, *, platform="Linux", seed=7):
         stage: {
             "runtime_seconds": {"median": runtime, "min": runtime, "max": runtime},
             "tracemalloc_peak_bytes": {"median": memory, "max": memory},
+            "repeats": 3,
+            "samples": [
+                {"runtime_seconds": runtime * 0.9, "tracemalloc_peak_bytes": max(0, memory - 10)},
+                {"runtime_seconds": runtime, "tracemalloc_peak_bytes": memory},
+                {"runtime_seconds": runtime * 1.1, "tracemalloc_peak_bytes": memory + 10},
+            ],
         }
         for stage in MODULE.STAGES
     }
@@ -96,3 +102,43 @@ def test_zero_baseline_memory_is_explicitly_undefined():
     stage = result["comparisons"][0]["stages"]["filtration_build"]
     assert stage["memory_ratio_candidate_over_baseline"] is None
     assert stage["memory_ratio_status"] == "undefined_baseline_zero"
+
+
+
+def test_comparison_reports_raw_sample_dispersion():
+    result = MODULE.compare_reports(
+        _report(runtime=2.0, memory=100),
+        _report(runtime=1.0, memory=80),
+    )
+    stage = result["comparisons"][0]["stages"]["combined_pipeline"]
+    assert stage["sample_dispersion_status"] == "available_both"
+    assert stage["baseline_sample_count"] == 3
+    assert stage["candidate_sample_count"] == 3
+    assert stage["baseline_runtime_mad_seconds"] > 0
+    assert stage["candidate_memory_mad_bytes"] > 0
+
+
+def test_comparison_marks_legacy_reports_without_samples():
+    baseline = _report()
+    candidate = _report()
+    for report in (baseline, candidate):
+        for stage in MODULE.STAGES:
+            report["cases"][0][stage].pop("samples")
+            report["cases"][0][stage].pop("repeats")
+    result = MODULE.compare_reports(baseline, candidate)
+    stage = result["comparisons"][0]["stages"]["filtration_build"]
+    assert stage["sample_dispersion_status"] == "unavailable_in_one_or_both_reports"
+    assert stage["baseline_runtime_mad_seconds"] is None
+
+
+def test_report_loader_rejects_inconsistent_raw_sample_count(tmp_path):
+    report = _report()
+    report["cases"][0]["filtration_build"]["samples"].pop()
+    path = tmp_path / "bad-samples.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    try:
+        MODULE.load_report(path)
+    except ValueError as exc:
+        assert "exactly repeats entries" in str(exc)
+    else:
+        raise AssertionError("inconsistent sample count was accepted")

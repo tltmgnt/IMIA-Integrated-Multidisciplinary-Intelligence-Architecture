@@ -329,3 +329,13 @@ are descriptive comparisons, not causal attribution, statistical significance,
 or portable performance guarantees. `tracemalloc` still excludes native
 allocations. The comparator does not infer an optimization or change runtime
 behavior.
+
+
+The benchmark now preserves every timed repetition as raw per-stage samples
+alongside the existing min/median/max summaries. The comparator validates that
+sample count matches the declared repeat count and reports sample counts plus
+median absolute deviation (MAD) for runtime and traced memory when both reports
+contain raw samples. MAD is a robust descriptive dispersion statistic; it is
+not a confidence interval or a test of statistical significance. Older reports
+without raw samples remain comparable for their medians, with dispersion marked
+unavailable rather than inferred.

@@ -37,6 +37,10 @@ def test_benchmark_cli_writes_combined_pipeline_report(tmp_path):
     case = report["cases"][0]
     assert case["simplex_count"] > 0
     assert case["combined_pipeline"]["runtime_seconds"]["median"] >= 0
+    samples = case["combined_pipeline"]["samples"]
+    assert len(samples) == case["combined_pipeline"]["repeats"] == 1
+    assert samples[0]["runtime_seconds"] > 0
+    assert samples[0]["tracemalloc_peak_bytes"] >= 0
 
 
 def test_profile_cli_writes_stage_profiles(tmp_path):
