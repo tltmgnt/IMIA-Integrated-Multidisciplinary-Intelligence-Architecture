@@ -4,9 +4,9 @@ Bounds are valid only under the declared per-coordinate absolute-error model:
 each true coordinate differs from its supplied value by no more than its
 corresponding bound. This module makes no probabilistic or confidence claim.
 """
+from collections.abc import Sequence
 from itertools import combinations
 from math import fsum, isfinite, sqrt
-from collections.abc import Sequence
 
 from .point_cloud_uncertainty import PointCloudUncertainty
 
