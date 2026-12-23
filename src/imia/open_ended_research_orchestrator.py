@@ -508,10 +508,12 @@ class OpenEndedResearchOrchestrator:
                     self._record(session, "TOOL_ADAPTER_FAILED", {
                         "action": action, "request_id": request_id,
                         "status": tool_result.status, "provenance": provenance,
+                        "approval_receipt": approval_receipt,
                     })
                     self._retain(session, "FAILED_EXPERIMENT_OR_ADAPTER", context["question"], {
                         "action": action, "status": tool_result.status,
                         "provenance": provenance,
+                        "approval_receipt": approval_receipt,
                     })
                     return {"executed": False, "status": tool_result.status,
                             "action": action, "provenance": provenance, "output": None}
@@ -524,9 +526,11 @@ class OpenEndedResearchOrchestrator:
             error = f"{type(exc).__name__}: {exc}"
             self._retain(session, "FAILED_EXPERIMENT_OR_ADAPTER", context["question"], {
                 "action": action, "error": error,
+                "approval_receipt": approval_receipt,
             })
             self._record(session, "ADAPTER_FAILED", {
                 "action": action, "error_digest": _canonical_digest(error),
+                "approval_receipt": approval_receipt,
             })
             return {"executed": False, "status": "ADAPTER_FAILED",
                     "action": action, "error": error, "output": None}
