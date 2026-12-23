@@ -148,7 +148,18 @@ class OpenEndedResearchOrchestrator:
             raise ValueError("action is required")
         if type(requires_approval) is not bool:
             raise ValueError("requires_approval must be a boolean")
-        metadata = metadata or {}
+        if (isinstance(estimated_cost, bool)
+                or not isinstance(estimated_cost, (int, float))
+                or not math.isfinite(estimated_cost) or estimated_cost < 0):
+            raise ValueError("estimated_cost must be finite and non-negative")
+        if not isinstance(evidence_state, str) or not evidence_state.strip():
+            raise ValueError("evidence_state must be non-empty")
+        if question_id is not None and (
+            not isinstance(question_id, str) or not question_id.strip()
+        ):
+            raise ValueError("question_id must be a non-empty string or None")
+        if metadata is None:
+            metadata = {}
         allowed = {"requires_external_effect", "sensitive", "irreversible", "physical_world"}
         if not isinstance(metadata, Mapping) or not set(metadata).issubset(allowed):
             raise ValueError("metadata contains unsupported approval fields")
