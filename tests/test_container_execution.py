@@ -35,6 +35,9 @@ def test_container_command_enforces_declared_security_policy(monkeypatch):
     primary = create_experiment_record(p)
     monkeypatch.setattr("imia.container_execution._resolve_runtime", lambda _: "/usr/bin/docker")
     monkeypatch.setattr("imia.container_execution._runtime_version", lambda *a: "27.0")
+    # platform.platform() may call subprocess.run(["uname", ...]); keep this
+    # test's subprocess mock scoped to the OCI runtime invocation.
+    monkeypatch.setattr("imia.container_execution.platform.platform", lambda: "test-host")
     from imia.experiment import _replay_projection
     from imia.isolated_execution import _digest
     projection = _replay_projection(primary["run_artifact"])
