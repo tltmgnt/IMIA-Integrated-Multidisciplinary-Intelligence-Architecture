@@ -130,7 +130,7 @@ class IntegratedResearchSystem:
                 output = self._experiment_design(stage_context)
                 units = 0
             elif stage == "EXECUTION":
-                external = self.execution_runner(dict(context))
+                external = self.execution_runner(stage_context)
                 if not isinstance(external, Mapping):
                     raise IntegrationError("execution_runner must return a mapping")
                 units = external.get("execution_units")
