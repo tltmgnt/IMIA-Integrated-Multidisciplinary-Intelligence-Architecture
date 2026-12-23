@@ -33,7 +33,7 @@ class ResearchCandidate:
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 errors.append(f"{name} must be a non-empty string")
-        if self.action not in EXPLORATORY_ACTIONS:
+        if not isinstance(self.action, str) or self.action not in EXPLORATORY_ACTIONS:
             errors.append("action must be a registered exploratory action")
         for name in ("information_gain", "uncertainty_reduction", "feasibility", "risk"):
             value = getattr(self, name)
@@ -101,8 +101,9 @@ def plan_research_actions(
     items = list(candidates)
     if any(not isinstance(item, ResearchCandidate) for item in items):
         raise TypeError("candidates must contain ResearchCandidate values")
-    ids = [item.candidate_id for item in items]
-    if len(ids) != len(set(ids)):
+    valid_ids = [item.candidate_id for item in items
+                 if isinstance(item.candidate_id, str) and item.candidate_id.strip()]
+    if len(valid_ids) != len(set(valid_ids)):
         raise ValueError("candidate_id values must be unique")
 
     ranked = []
@@ -157,7 +158,20 @@ def plan_research_actions(
         })
 
     ranked.sort(key=lambda item: (-item["score"], item["candidate_id"]))
-    selected = ranked[:max_actions]
+    selected = []
+    selected_cost = 0.0
+    for item in ranked:
+        if len(selected) >= max_actions:
+            break
+        if selected_cost + item["estimated_cost"] <= available_budget + 1e-12:
+            selected.append(item)
+            selected_cost += item["estimated_cost"]
+        else:
+            rejected.append({
+                "candidate_id": item["candidate_id"],
+                "decision": "INELIGIBLE",
+                "reasons": ["CUMULATIVE_BUDGET_LIMIT"],
+            })
     return {
         "schema": SCHEMA,
         "selected": selected,
@@ -165,7 +179,7 @@ def plan_research_actions(
         "candidate_count": len(items),
         "eligible_count": len(ranked),
         "selected_count": len(selected),
-        "total_selected_cost": round(sum(x["estimated_cost"] for x in selected), 12),
+        "total_selected_cost": round(selected_cost, 12),
         "available_budget": float(available_budget),
         "max_risk": float(max_risk),
         "weights": asdict(weights),
