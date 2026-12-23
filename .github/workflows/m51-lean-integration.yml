@@ -9,19 +9,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
-        with:
-          lake-package-directory: tests/fixtures/lean_graph
-          auto-config: false
-          build: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install -e '.[dev]'
-      - run: lake update
+      - name: Install pinned Lean toolchain
+        shell: bash
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Resolve fixture Lake workspace
         working-directory: tests/fixtures/lean_graph
-      - run: lean --version
+        run: lake update
+      - name: Verify pinned Lean and Lake
         working-directory: tests/fixtures/lean_graph
-      - run: python -m pytest tests/test_lean_graph_integration.py tests/test_lean_proof_graph.py
+        run: |
+          lean --version
+          lake --version
+          lake env lean --version
+      - name: Install IMIA test dependencies
+        run: python -m pip install -e '.[dev]'
+      - name: Run Lean integration and graph regression tests
+        run: python -m pytest tests/test_lean_graph_integration.py tests/test_lean_proof_graph.py -q
         env:
           IMIA_LEAN_INTEGRATION: '1'
