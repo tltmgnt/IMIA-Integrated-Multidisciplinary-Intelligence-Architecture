@@ -184,6 +184,7 @@ def register_falsification_campaign(
         conjecture_refinements=list(registry.conjecture_refinements),
         invariant_discoveries=list(registry.invariant_discoveries),
         conjecture_competitions=list(registry.conjecture_competitions),
+        theory_syntheses=list(registry.theory_syntheses),
     )
     final_errors = updated.validate()
     if final_errors:

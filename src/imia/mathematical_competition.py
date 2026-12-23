@@ -139,7 +139,8 @@ def register_conjecture_competition(registry:ProofRegistry,*,evidence_id:str,
         counterexample_minimizations=list(registry.counterexample_minimizations),
         conjecture_refinements=list(registry.conjecture_refinements),
         invariant_discoveries=list(registry.invariant_discoveries),
-        conjecture_competitions=list(registry.conjecture_competitions)+[item])
+        conjecture_competitions=list(registry.conjecture_competitions),
+        theory_syntheses=list(registry.theory_syntheses))
     errors=updated.validate()
     if errors: raise ValueError("competition evidence failed registry validation: "+"; ".join(errors))
     return updated
