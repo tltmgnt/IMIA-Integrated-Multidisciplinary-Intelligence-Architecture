@@ -8,11 +8,13 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import hashlib
+from functools import wraps
 import hmac
 import json
 import math
 import secrets
 import time
+from threading import RLock
 from typing import Any, Callable, Mapping
 
 SCHEMA = "imia.operational-approval.v1"
@@ -33,6 +35,14 @@ def approval_request_digest(envelope: Mapping[str, Any]) -> str:
     if not isinstance(envelope, Mapping):
         raise TypeError("approval envelope must be a mapping")
     return _digest(dict(envelope))
+
+
+def _synchronized(method):
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+    return wrapped
 
 
 @dataclass(frozen=True)
@@ -64,7 +74,7 @@ class ApprovalRegistry:
         self,
         *,
         signing_key: bytes,
-        authorize_approver: Callable[[str], bool],
+        authorize_approver: Callable[[str, str], bool],
         clock: Callable[[], float] = time.time,
     ) -> None:
         if not isinstance(signing_key, bytes) or len(signing_key) < 32:
@@ -73,6 +83,7 @@ class ApprovalRegistry:
             raise TypeError("authorize_approver must be callable")
         if not callable(clock):
             raise TypeError("clock must be callable")
+        self._lock = RLock()
         self._signing_key = signing_key
         self._authorize_approver = authorize_approver
         self._clock = clock
@@ -81,6 +92,7 @@ class ApprovalRegistry:
         self._consumed_at: dict[str, float] = {}
         self.events: list[dict[str, Any]] = []
 
+    @_synchronized
     def issue(
         self,
         *,
@@ -105,7 +117,7 @@ class ApprovalRegistry:
                 or not math.isfinite(expires_at) or expires_at <= issued):
             raise ValueError("expires_at must be finite and later than issued_at")
         try:
-            authorized = self._authorize_approver(approver_id)
+            authorized = self._authorize_approver(approver_id, request_digest)
         except Exception as exc:
             raise PermissionError("approver authorization check failed") from exc
         if authorized is not True:
@@ -132,6 +144,7 @@ class ApprovalRegistry:
         })
         return self.record_snapshot(approval_id)
 
+    @_synchronized
     def consume(
         self,
         approval_id: str,
@@ -184,6 +197,7 @@ class ApprovalRegistry:
         return {"allowed": True, "decision": "APPROVAL_CONSUMED",
                 "approval_id": approval_id, "approver_id": record.approver_id}
 
+    @_synchronized
     def revoke(
         self,
         approval_id: str,
@@ -200,7 +214,7 @@ class ApprovalRegistry:
         if not isinstance(reason, str) or not reason.strip():
             raise ValueError("reason must be non-empty")
         try:
-            authorized = self._authorize_approver(revoked_by)
+            authorized = self._authorize_approver(revoked_by, record.request_digest)
         except Exception as exc:
             raise PermissionError("revoker authorization check failed") from exc
         if authorized is not True:
@@ -218,6 +232,7 @@ class ApprovalRegistry:
         })
         return self.record_snapshot(approval_id)
 
+    @_synchronized
     def record_snapshot(self, approval_id: str) -> dict[str, Any]:
         record = self._records[approval_id]
         return {
@@ -226,6 +241,7 @@ class ApprovalRegistry:
             "consumed_at": self._consumed_at.get(approval_id),
         }
 
+    @_synchronized
     def snapshot(self) -> dict[str, Any]:
         return {
             "schema": SCHEMA,
@@ -234,6 +250,7 @@ class ApprovalRegistry:
             "audit_valid": self.audit_is_valid(),
         }
 
+    @_synchronized
     def audit_is_valid(self) -> bool:
         previous = "0" * 64
         for index, event in enumerate(self.events):
