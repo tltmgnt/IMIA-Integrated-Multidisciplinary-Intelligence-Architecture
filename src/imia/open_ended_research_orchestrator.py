@@ -200,8 +200,17 @@ class OpenEndedResearchOrchestrator:
                             )
                         cost_estimates[candidate.action] = candidate.estimated_cost
                     context["cost_estimates"] = cost_estimates
+                    mandatory_cost = sum(
+                        self._estimate_cost(action, context)
+                        for action in ("EXPLORE", "GENERATE_HYPOTHESIS")
+                    )
+                    if mandatory_cost > session.remaining:
+                        raise ValueError(
+                            "mandatory exploration and hypothesis stages exceed remaining budget"
+                        )
+                    optional_budget = session.remaining - mandatory_cost
                     plan = plan_research_actions(
-                        candidates, available_budget=session.remaining,
+                        candidates, available_budget=optional_budget,
                         max_actions=max_planned_actions,
                         max_risk=max_planned_risk,
                     )
