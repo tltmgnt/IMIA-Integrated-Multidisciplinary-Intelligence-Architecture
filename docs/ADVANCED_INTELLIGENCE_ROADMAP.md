@@ -331,6 +331,19 @@ Last updated: 2026-12-23
 ~~~text
 Output ID: W2.6
 Title: Known-truth coverage diagnostics for iid Rips persistence bootstrap
+Implementation: EVALUATOR AND EXTENDED SYNTHETIC DIAGNOSTIC IMPLEMENTED; CALIBRATION OBJECTIVE OPEN.
+Validation: PR #432 CI run 51424727186 passed all jobs. Extended diagnostic CI run 51425409384 passed all jobs: Ruff/main test job, independent GUDHI reference, annotation-governance and Lean formal build. The extended 50-trial × 100-replicate diagnostic and artifact upload completed successfully.
+Evidence: PR #432 merged; PR #434 merged; src/imia/tic_bootstrap_validation.py; benchmarks/evaluate_tic_bootstrap_coverage.py; tests/test_tic_bootstrap_validation.py; docs/W2_6_EXTENDED_COVERAGE_PROTOCOL.md; docs/W2_6_EXTENDED_COVERAGE_RESULTS.md; CI run 51425409384; artifact tic-bootstrap-extended-coverage (ID 17702165980, retained until 2027-03-23).
+Results: Predeclared seed 2026122302; three finite 12-point populations; sample sizes 6 and 9; 50 Monte Carlo trials per cell; 100 bootstrap replicates per trial; nominal empirical radius quantile 95%. Coverage: circle 48% (24/50; Wilson MC 95% interval 34.8%–61.5%) at n=6 and 54% (27/50; 40.4%–67.0%) at n=9; two compact clusters 92% (46/50; 81.2%–96.8%) at both n=6 and n=9; rectangular grid 88% (44/50; 76.2%–94.4%) at n=6 and 90% (45/50; 78.6%–95.7%) at n=9. Two circle n=6 trials had unavailable radii due to infinite bootstrap distances and counted as uncovered; no other cell had unavailable radii.
+Interpretation: Circle undercoverage persists and is substantial for this tested finite population. The other two geometries are closer to nominal but remain below 95% in point estimates. Wilson intervals quantify Monte Carlo uncertainty in coverage proportions only. This is evidence against treating the current resample-to-observed empirical radius as a generally calibrated 95% confidence radius in this setting; it is not a universal theorem or real-world calibration.
+Limitations: Finite synthetic populations only; no continuous-population or real-data guarantee. Bootstrap radii remain empirical diagnostics, not validated confidence intervals. The Wilson interval is not uncertainty for persistence diagrams. Coordinate measurement error, dependence, stratification, missingness and finite-population corrections are not modeled.
+Risks / blockers: Resample-to-observed distances may fail to bound observed-to-population discrepancy because resampling cannot recover omitted population locations and duplicate sampled rows can alter Rips topology. This is a plausible mechanism requiring further tests, not established causality. Held-out geometries and independent measurement-reference datasets remain required.
+Next action: Compare alternative uncertainty procedures on predeclared held-out geometries, retain all failures, and evaluate independent measurement-reference datasets before making any inferential or scientific calibration claim.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+Output ID: W2.6
+Title: Known-truth coverage diagnostics for iid Rips persistence bootstrap
 Implementation: IN PROGRESS (finite synthetic-population evaluator merged in PR #432; extended diagnostic protocol and CI run added in follow-up PR #434)
 Validation: PR #432 CI run 51424727186 completed successfully: Ruff, 938 tests (20 skipped; 24 subtests), CLI smoke, known-truth diagnostic, independent GUDHI reference, annotation-governance and Lean formal build all passed. PR #434 extended diagnostic CI run 51425409384 is IN PROGRESS.
 Evidence: PR #432 (merged); src/imia/tic_bootstrap_validation.py; benchmarks/evaluate_tic_bootstrap_coverage.py; tests/test_tic_bootstrap_validation.py; docs/W2_6_EXTENDED_COVERAGE_PROTOCOL.md; PR #434; PR #432 CI run 51424727186; original artifact 17701722722 (90-day retention); extended CI run 51425409384.
