@@ -66,7 +66,8 @@ class AssuranceExecutionService:
         try:
             metadata = self.controller.evaluate(job["node"], now=now, resolve=False)
             discovery = self._assess_discovery(job["node"], metadata, now=now)
-            combined = {"metadata_assurance": metadata,
+            combined = {"status": metadata.get("status", "INCONCLUSIVE"),
+                        "metadata_assurance": metadata,
                         "discovery_assurance": discovery,
                         "operational_job_completed": True}
             encoded = json.dumps(combined, sort_keys=True, allow_nan=False)
