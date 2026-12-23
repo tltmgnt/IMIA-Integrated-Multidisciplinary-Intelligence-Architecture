@@ -178,7 +178,7 @@ def test_m67_reproduction_requires_authenticated_m66_review_set():
     mapping, reviews = make_inputs()
     plain_review_assessment = assess_evidence_relevance(mapping, reviews)
     reproduction = reproduction_record(plain_review_assessment)
-    with pytest.raises(PermissionError, match="verified independent reviewer"):
+    with pytest.raises(PermissionError, match="valid signed independent reviewer"):
         registry.attest_reproduction(
             plain_review_assessment, reproduction,
             primary_operator_id="synthetic:primary-operator",
