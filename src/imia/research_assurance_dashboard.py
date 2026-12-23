@@ -1,5 +1,7 @@
 """Read-only, multi-layer research assurance dashboard data model and CLI."""
 
+# ruff: noqa: I001
+
 from __future__ import annotations
 
 import argparse
