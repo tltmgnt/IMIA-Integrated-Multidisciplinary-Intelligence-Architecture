@@ -17,8 +17,10 @@ candidate reassessment, and policy review-gate submission.
    remain caller-supplied.
 3. Rank candidates using W3.13 and enqueue one eligible candidate into the
    W3.10 research plan.
-4. Select an affordable queued task and execute it through W3.12's existing
-   bounded-integer experiment engine, including replay and failure retention.
+4. Select an affordable queued task. If higher-priority existing work wins,
+   return DEFERRED_BY_EXISTING_QUEUE_PRIORITY without changing campaign state.
+   Execute only the campaign candidate when it is the scheduler's selection,
+   through W3.12's bounded-integer engine, including replay and failure retention.
 5. Evaluate the retained outcome through W3.14. Missing forecasts remain
    NOT_EVALUABLE; explicit forecasts are scored.
 6. Supply revised candidate assessments explicitly to reprioritize future work.
@@ -36,6 +38,8 @@ candidate reassessment, and policy review-gate submission.
 The campaign state carries the adaptive research plan, registered objects,
 experiment results, evaluation records, policy-review outputs and ordered
 lifecycle events. Failed executions remain in the plan and campaign results.
+Candidate serialization includes the complete computational specification so
+persistent snapshots retain the encoded problem needed for explicit rehydration.
 
 ## Boundaries and limitations
 
@@ -62,8 +66,8 @@ lifecycle events. Failed executions remain in the plan and campaign results.
 
 ## Validation
 
-Ten regression tests are included for registration and lineage, invalid
+Eleven regression tests are included for registration and lineage, invalid
 references, selection/budget integration, successful execution, retained
 execution failure, missing and explicit forecasts, policy review, explicit
-reprioritization and ordered events. Tests and CI must be run against the
+reprioritization, ordered events and queue-priority deferral. Tests and CI must be run against the
 committed branch before any passing status is claimed.
