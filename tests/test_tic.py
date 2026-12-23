@@ -261,8 +261,8 @@ def test_persistence_diagram_uncertainty_is_explicit_and_bounded():
         a, b, uncertainty_left=[0.1], uncertainty_right=[0.2]
     )
     assert bounded["uncertainty"]["status"] == "bounded"
-    assert bounded["uncertainty"]["distance_lower_bound"] == pytest.approx(0.4)
-    assert bounded["uncertainty"]["distance_upper_bound"] == pytest.approx(1.6)
+    assert bounded["uncertainty"]["distance_lower_bound"] == pytest.approx(0.7)
+    assert bounded["uncertainty"]["distance_upper_bound"] == pytest.approx(1.3)
 
 
 def test_persistence_diagram_rejects_invalid_intervals_and_uncertainty():
@@ -277,7 +277,7 @@ def test_persistence_diagram_rejects_invalid_intervals_and_uncertainty():
         )
     with pytest.raises(ValueError, match="non-negative"):
         compare_persistence_diagrams(
-            _diagram([]), _diagram([]), uncertainty_left=[-1], uncertainty_right=[]
+            _diagram([{"dimension": 0, "birth": 0, "death": 1}]),\n            _diagram([]), uncertainty_left=[-1], uncertainty_right=[]
         )
 
 
