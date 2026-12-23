@@ -74,8 +74,8 @@ class ResearchLearningLedger:
     def __init__(self) -> None:
         self.forecasts: dict[str, ResearchForecast] = {}
         self.outcomes: dict[str, ResearchOutcome] = {}
-        self.priority_overrides: dict[str, dict[str, float]] = defaultdict(dict)
-        self.priority_review_history: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        self._priority_overrides: dict[str, dict[str, float]] = defaultdict(dict)
+        self._priority_review_history: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     def register_forecast(
         self,
@@ -300,9 +300,9 @@ class ResearchLearningLedger:
     def priority_overrides_for_session(self, session_id: str) -> dict[str, float]:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id must be non-empty")
-        return dict(self.priority_overrides.get(session_id, {}))
+        return dict(self._priority_overrides.get(session_id, {}))
 
-    def apply_priority_override(
+    def _apply_priority_override(
         self,
         session_id: str,
         action: str,
@@ -348,8 +348,8 @@ class ResearchLearningLedger:
             **payload, "adjustment_digest": canonical_digest(payload),
             "priority_changed_automatically": False,
         }
-        self.priority_overrides[session_id][action] = value
-        self.priority_review_history[session_id].append(record)
+        self._priority_overrides[session_id][action] = value
+        self._priority_review_history[session_id].append(record)
         return dict(record)
 
     def snapshot(self) -> dict[str, Any]:
@@ -359,11 +359,11 @@ class ResearchLearningLedger:
             "outcomes": [asdict(self.outcomes[key]) for key in sorted(self.outcomes)],
             "priority_overrides": {
                 session_id: dict(values)
-                for session_id, values in sorted(self.priority_overrides.items())
+                for session_id, values in sorted(self._priority_overrides.items())
             },
             "priority_review_history": {
                 session_id: list(values)
-                for session_id, values in sorted(self.priority_review_history.items())
+                for session_id, values in sorted(self._priority_review_history.items())
             },
         }
 
