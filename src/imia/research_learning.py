@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import asdict, dataclass
 import hashlib
+import hmac
 import json
 import math
 from typing import Any
@@ -154,7 +155,7 @@ class ResearchLearningLedger:
             raise KeyError(f"unknown forecast: {forecast_id}")
         if forecast_id in self.outcomes:
             raise ValueError(f"forecast already has a terminal outcome: {forecast_id}")
-        if status not in OUTCOME_STATUSES:
+        if not isinstance(status, str) or status not in OUTCOME_STATUSES:
             raise ValueError("status must be SUCCESS, FAILURE, ABANDONED, or INCONCLUSIVE")
         cost = _finite_number(actual_cost, "actual_cost")
         timestamp = _finite_number(observed_at, "observed_at")
@@ -172,8 +173,8 @@ class ResearchLearningLedger:
             actual_evidence_digest = canonical_digest(evidence_payload)
         except (TypeError, ValueError) as exc:
             raise ValueError("evidence_payload must be finite canonical JSON data") from exc
-        if (not isinstance(evidence_digest, str)
-                or not hmac_compare(actual_evidence_digest, evidence_digest)):
+        if (not isinstance(evidence_digest, str) or len(evidence_digest) != 64
+                or not hmac.compare_digest(actual_evidence_digest, evidence_digest)):
             raise ValueError("evidence_digest does not match retained evidence_payload")
         payload = {
             "outcome_id": outcome_id, "forecast_id": forecast_id,
@@ -299,7 +300,3 @@ def _mean(values: list[float]) -> float | None:
     return round(sum(values) / len(values), 12) if values else None
 
 
-def hmac_compare(left: str, right: str) -> bool:
-    # Constant-time comparison for externally supplied content digests.
-    import hmac
-    return hmac.compare_digest(left, right)
