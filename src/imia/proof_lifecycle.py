@@ -75,25 +75,25 @@ class ProofLifecycleLedger:
                 raise ValueError("event_id already exists with different content")
             return {"status": "DUPLICATE_EVENT_NOOP", "event_id": event_id,
                     "event_digest": payload_digest, "queue_ids": list(prior["queue_ids"]),
-                    "impact_analysis_digest": prior["impact_analysis_digest"]}
+                    "impact_analysis_sha256": prior["impact_analysis_sha256"]}
         report = dict(impact_analysis) if impact_analysis is not None else analyze_proof_dependency_impact(registry, changes=[change])
-        if not isinstance(report.get("analysis_digest"), str):
-            raise ValueError("impact analysis must include analysis_digest")
+        if not isinstance(report.get("analysis_sha256"), str):
+            raise ValueError("impact analysis must include analysis_sha256")
         if report.get("status") not in {"IMPACT_ANALYSIS_COMPLETE", "IMPACT_ANALYSIS_HAS_CYCLES"}:
             raise ValueError("impact analysis is not complete")
         targets = []
-        for field in ("impacted_claim_ids", "impacted_formal_check_ids", "impacted_axiom_audit_ids"):
+        for field in ("impacted_claim_ids", "impacted_formal_check_ids", "impacted_axiom_audit_ids", "impacted_reproduction_ids"):
             targets.extend((field, str(value)) for value in report.get(field, []))
         targets = sorted(set(targets))
         queue_ids = []
         for category, target in targets:
             qid = _hash({"event_id": event_id, "category": category, "target_id": target,
-                         "impact_digest": report["analysis_digest"]})
+                         "impact_digest": report["analysis_sha256"]})
             queue_ids.append(qid)
             if qid not in self._queue:
                 self._queue[qid] = {"queue_id": qid, "event_id": event_id,
                     "target_category": category, "target_id": target,
-                    "impact_analysis_digest": report["analysis_digest"],
+                    "impact_analysis_sha256": report["analysis_sha256"],
                     "affected_evidence_ids": [target] if category != "impacted_claim_ids" else [],
                     "state": "REVALIDATION_REQUIRED", "created_at": item["detected_at"],
                     "occurred_at": item["occurred_at"], "provenance": item["provenance"],
@@ -101,9 +101,9 @@ class ProofLifecycleLedger:
                 self._transition(qid, "REVALIDATION_REQUIRED", at=item["detected_at"],
                                  event_id=event_id, reason=self._queue[qid]["reason"])
         record = {"event": item, "event_digest": payload_digest,
-                  "impact_analysis_digest": report["analysis_digest"],
+                  "impact_analysis_sha256": report["analysis_sha256"],
                   "impact_summary": {f: sorted(report.get(f, [])) for f in
-                      ("impacted_claim_ids", "impacted_formal_check_ids", "impacted_axiom_audit_ids")},
+                      ("impacted_claim_ids", "impacted_formal_check_ids", "impacted_axiom_audit_ids", "impacted_reproduction_ids")},
                   "queue_ids": sorted(queue_ids)}
         self._events[event_id] = record
         self._event_order.append(event_id)
@@ -112,10 +112,10 @@ class ProofLifecycleLedger:
             self._snapshots.setdefault(category+":"+target, []).append({
                 "event_id": event_id, "event_digest": payload_digest,
                 "occurred_at": item["occurred_at"], "detected_at": item["detected_at"],
-                "impact_analysis_digest": report["analysis_digest"],
+                "impact_analysis_sha256": report["analysis_sha256"],
                 "historical_claim_state_preserved": True})
         return {"status": report["status"], "event_id": event_id, "event_digest": payload_digest,
-                "impact_analysis_digest": report["analysis_digest"], "queue_ids": sorted(queue_ids),
+                "impact_analysis_sha256": report["analysis_sha256"], "queue_ids": sorted(queue_ids),
                 "impacted_targets": [{"category": c, "target_id": t} for c, t in targets]}
 
     def start(self, queue_id: str, *, at: str, actor: str) -> dict[str, Any]:
