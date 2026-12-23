@@ -78,6 +78,8 @@ python -m imia.millennium_workspace dashboard
 - docs/END_TO_END_WORKFLOW.md
 - docs/COMPUTATIONAL_EXPERIMENTS.md
 - docs/ROADMAP.md
+- docs/ADVANCED_INTELLIGENCE_ROADMAP.md — capability status, sequenced workstreams, acceptance gates, and required progress reporting.
+- docs/TIC_BENCHMARKS.md
 - docs/MILLENNIUM_RESEARCH_PROGRAM.md
 - formal/README.md
 
