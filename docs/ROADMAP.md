@@ -106,3 +106,7 @@ A completed calculation means only that the declared mathematical model and assu
   bottlenecks before selecting an optimization.
 - [ ] Re-run independent GUDHI equivalence fixtures after any backend
   optimization; retain the pure-Python reference implementation as an oracle.
+
+
+- [x] Add a strict TIC benchmark JSON validator/comparator with workload and methodology matching, environment-drift reporting, and explicit candidate/baseline ratios.
+- [ ] Collect actual Linux/Windows benchmark artifacts and review paired results before optimization.
