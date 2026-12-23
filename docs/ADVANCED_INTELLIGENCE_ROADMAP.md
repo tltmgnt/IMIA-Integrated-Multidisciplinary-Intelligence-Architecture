@@ -533,3 +533,19 @@ Next action: Run CI, then connect task generation to hypothesis/experiment adapt
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
+
+
+## Latest output progress — W3.9 open-ended research independence and evidence-governed discovery boundary
+
+~~~text
+Output ID: W3.9
+Title: Open-ended research independence and evidence-governed discovery boundary
+Implementation: IMPLEMENTED IN BRANCH (typed research requests, separate operational and epistemic decisions, explicit resource/approval policy, fail-closed action registry, regression tests and schema documentation)
+Validation: NOT RUN — PR CI has not yet completed.
+Evidence: src/imia/open_research_policy.py; tests/test_open_research_policy.py; docs/OPEN_RESEARCH_POLICY_V1.md.
+Results: Internal exploration, hypothesis generation, competing theories, experiment design, internal experiments, contradiction investigation, cross-domain search and hypothesis revision are not blocked by UNKNOWN, UNVERIFIED, HYPOTHESIZED or CONTRADICTED_BY_EVIDENCE states. Knowledge promotion has a separate supported-evidence gate. Resource limits and approval requirements for external, sensitive, irreversible and physical-world actions remain independent controls. Unregistered action types fail closed.
+Limitations: This is a policy contract, not a runtime sandbox or enforcement broker. It relies on caller-declared action effects, costs and evidence states; it does not authenticate evidence or establish scientific truth.
+Next action: Run CI, then integrate this policy with campaign planning and execution adapters without making evidence acceptance a prerequisite for exploration.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
