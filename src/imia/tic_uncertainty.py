@@ -140,13 +140,13 @@ def vietoris_rips_persistence_stability_bound(
     points: Sequence[Sequence[float]],
     uncertainty: PointCloudUncertainty,
     *,
-    complete_filtration: bool = True,
+    complete_filtration: bool,
 ) -> dict:
     """Bound bottleneck movement of full Vietoris-Rips persistence diagrams.
 
     Assumes the same indexed vertices are paired between the observed and true
     clouds, the Euclidean metric and coefficient field are unchanged, and the
-    full (untruncated in edge length) Rips filtration is used. If each point's
+    caller explicitly asserts that a full (untruncated in edge length) Rips filtration is used. If each point's
     true coordinates lie within its declared coordinate-wise absolute bounds,
     its Euclidean displacement is at most its L2 error radius r_i. The identity
     correspondence gives d_GH <= max_i(r_i); Rips stability then gives a
