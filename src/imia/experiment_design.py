@@ -10,7 +10,11 @@ from dataclasses import dataclass
 import math
 from typing import Any, Iterable
 
-from imia.experiment_research_integration import ComputationalExperimentSpec
+from imia.adaptive_research import ResearchPlan
+from imia.experiment_research_integration import (
+    ComputationalExperimentSpec,
+    enqueue_computational_experiment,
+)
 
 SCHEMA = "imia.experiment-design-proposal.v1"
 WEIGHTS = {
@@ -75,6 +79,33 @@ def _score(candidate: ExperimentDesignCandidate, budget: float) -> float:
         + WEIGHTS["execution_feasibility"] * candidate.execution_feasibility
         + WEIGHTS["risk"] * candidate.risk
         + WEIGHTS["normalized_cost"] * normalized_cost
+    )
+
+
+def enqueue_selected_experiment(
+    plan: ResearchPlan,
+    ranking: dict[str, Any],
+    *,
+    priority: int = 0,
+    parent_task_id: str | None = None,
+) -> ResearchPlan:
+    """Enqueue only the candidate explicitly selected by the ranking result."""
+    if not isinstance(ranking, dict) or ranking.get("schema") != SCHEMA:
+        raise ValueError("unsupported experiment-design ranking")
+    selected_id = ranking.get("selected_candidate_id")
+    if not isinstance(selected_id, str) or not selected_id:
+        raise ValueError("ranking contains no eligible selected candidate")
+    matches = [
+        item for item in ranking.get("ranked_candidates", [])
+        if isinstance(item, dict) and item.get("candidate_id") == selected_id
+    ]
+    if len(matches) != 1 or matches[0].get("selection_status") != "ELIGIBLE":
+        raise ValueError("selected candidate is missing or not eligible")
+    spec = matches[0].get("spec")
+    if not isinstance(spec, ComputationalExperimentSpec):
+        raise ValueError("selected candidate has no valid computational experiment spec")
+    return enqueue_computational_experiment(
+        plan, spec, priority=priority, parent_task_id=parent_task_id
     )
 
 
