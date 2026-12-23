@@ -19,7 +19,7 @@ GENESIS = "0" * 64
 RELATIONSHIPS = {
     "RETRIEVED", "SOURCE_OF", "HAS_SUBJECT", "HAS_PREDICATE", "HAS_OBJECT",
     "NORMALIZES_TO", "ABOUT_PROPOSITION", "CANDIDATE_ALIGN", "SUPPORTS",
-    "CONTRADICTS", "MAPS_TO_DIRECTION", "CROSS_DISCIPLINARY_CANDIDATE",
+    "CONTRADICTS", "UNCERTAINTY_RECORDED", "DEPENDS_ON", "MAPS_TO_DIRECTION", "CROSS_DISCIPLINARY_CANDIDATE",
     "POSSIBLE_CHAIN", "GAP_IDENTIFIED", "PROPOSES_HYPOTHESIS",
 }
 EVIDENCE_MODES = {"DIRECT", "INFERRED"}
@@ -242,10 +242,26 @@ class ScientificKnowledgeGraphIntegrator:
                                scope_equivalence_verified=False,
                                quantity=claim.get("quantity"),
                                provenance_report_id=alignment_id))
+                evidence_mode = synthesis_claims[claim_id].get("evidence_mode", "DIRECT")
                 add_edge(_edge(claim_node, pid, "ABOUT_PROPOSITION",
-                               evidence_mode="DIRECT" if synthesis_claims[claim_id].get("evidence_mode") == "DIRECT" else "INFERRED",
+                               evidence_mode=evidence_mode,
                                provenance=[synthesis_id, alignment_id],
                                semantic_equivalence_verified=False))
+                polarity = synthesis_claims[claim_id].get("polarity", "UNSPECIFIED")
+                if polarity in {"SUPPORTS", "CONTRADICTS"}:
+                    add_edge(_edge(claim_node, pid, polarity,
+                                   evidence_mode=evidence_mode,
+                                   provenance=[synthesis_id],
+                                   annotation_polarity=polarity,
+                                   scientific_truth_adjudicated=False))
+                else:
+                    add_edge(_edge(claim_node, pid, "UNCERTAINTY_RECORDED",
+                                   evidence_mode="INFERRED",
+                                   provenance=[synthesis_id, alignment_id],
+                                   annotation_polarity=polarity,
+                                   alignment_status=claim.get("alignment_status"),
+                                   quantity_status=claim.get("quantity", {}).get("mapping_status"),
+                                   scope_equivalence_verified=False))
         for candidate in alignment_report.get("candidate_alignments", []):
             if not isinstance(candidate, dict):
                 continue
@@ -261,6 +277,20 @@ class ScientificKnowledgeGraphIntegrator:
                             semantic_equivalence_verified=False,
                             scope_equivalence_verified=candidate.get("scope_equivalence_verified", False),
                             quantity_comparison=candidate.get("quantity_comparison", {})))
+
+        # Import optional caller-declared dependency edges only. The adapter
+        # never fabricates dependency or causal links from graph proximity.
+        for dependency in synthesis_report.get("dependency_edges", []):
+            if not isinstance(dependency, dict):
+                raise KnowledgeGraphIntegrationError("dependency_edges must contain objects")
+            source, target = dependency.get("source"), dependency.get("target")
+            if source not in node_ids or target not in node_ids:
+                raise KnowledgeGraphIntegrationError("declared dependency references an unknown node")
+            add_edge(_edge(source, target, "DEPENDS_ON",
+                           evidence_mode=dependency.get("evidence_mode", "DIRECT"),
+                           review_status="UNREVIEWED",
+                           provenance=[synthesis_id],
+                           rationale=dependency.get("rationale", "")))
 
         for raw in synthesis_graph["edges"]:
             if not isinstance(raw, dict):
