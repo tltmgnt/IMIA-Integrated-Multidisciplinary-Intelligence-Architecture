@@ -128,7 +128,9 @@ def search_counterexamples(
             }
             break
 
-    complete = examined == total_states
+    # A configured budget smaller than the full finite domain is explicitly
+    # incomplete, even when an early witness is retained as provisional data.
+    complete = total_states <= max_states
     if not complete:
         status = "SEARCH_INCOMPLETE"
         interpretation = ("The state budget ended before the declared finite domain was exhausted; "
