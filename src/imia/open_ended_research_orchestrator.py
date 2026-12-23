@@ -161,19 +161,18 @@ class OpenEndedResearchOrchestrator:
                 **{key: deepcopy(value) for key, value in item.items()
                    if key not in {"question", "origin"}},
             }
+            has_research_candidates = "research_candidates" in context
+            raw_candidates = context.pop("research_candidates", None)
+            max_planned_actions = context.pop("max_planned_actions", 5)
+            max_planned_risk = context.pop("max_planned_risk", 0.8)
             self._record(session, "QUESTION_SELECTED", context)
 
             planned_actions = None
-            if "research_candidates" in context:
+            if has_research_candidates:
                 try:
-                    raw_candidates = context["research_candidates"]
                     if not isinstance(raw_candidates, list):
                         raise ValueError("research_candidates must be a list")
-                    candidates = [
-                        item if isinstance(item, ResearchCandidate)
-                        else ResearchCandidate(**item)
-                        for item in raw_candidates
-                    ]
+                    candidates = [ResearchCandidate(**item) for item in raw_candidates]
                     if any(item.question_id != question for item in candidates):
                         raise ValueError("every research candidate must target the current question")
                     candidate_actions = [item.action for item in candidates]
@@ -203,8 +202,8 @@ class OpenEndedResearchOrchestrator:
                     context["cost_estimates"] = cost_estimates
                     plan = plan_research_actions(
                         candidates, available_budget=session.remaining,
-                        max_actions=context.get("max_planned_actions", 5),
-                        max_risk=context.get("max_planned_risk", 0.8),
+                        max_actions=max_planned_actions,
+                        max_risk=max_planned_risk,
                     )
                     planned_actions = {entry["action"] for entry in plan["selected"]}
                     if ("RUN_INTERNAL_EXPERIMENT" in planned_actions
