@@ -5,8 +5,12 @@ frozen test inventory. It requires a short-lived token signed independently
 by the custodian and evaluator, verifies the exact inventory SHA-256, and
 confines the resolved inventory, frozen split manifest, and candidate artifact
 to a configured release root. Resolved paths are checked after symlink
-resolution and must identify regular files. The token is consumed in a SQLite
-transaction with a unique token ID; reuse is rejected.
+resolution and must identify regular files. Artifact bytes are read from
+validated open file descriptors (using no-follow semantics for the final path
+component where supported), avoiding a second pathname lookup after validation.
+The release tree must remain immutable to untrusted writers; directory-level
+ACLs are still necessary to address parent-component races. The token is
+consumed in a SQLite transaction with a unique token ID; reuse is rejected.
 
 ## API
 
