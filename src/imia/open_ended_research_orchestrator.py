@@ -16,6 +16,7 @@ from imia.open_research_policy import (
     EXPLORATORY_ACTIONS, OpenResearchPolicy, ResearchRequest,
     evaluate_research_request,
 )
+from imia.research_planner import ResearchCandidate, plan_research_actions
 
 SCHEMA = "imia.open-ended-research-orchestrator.v1"
 Adapter = Callable[[dict[str, Any]], Any]
@@ -402,6 +403,147 @@ class OpenEndedResearchOrchestrator:
             "evidence_ref": evidence_ref.strip(),
         })
         return {"queued": True, "decision": "REOPENED"}
+
+    def run_planned_actions(
+        self,
+        session_id: str,
+        question_id: str,
+        question: str,
+        candidates: list[ResearchCandidate],
+        *,
+        max_actions: int = 5,
+        max_risk: float = 0.8,
+        approvals: set[str] | None = None,
+        action_metadata: Mapping[str, Mapping[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Plan and execute one research question through the existing policy gate.
+
+        Candidate estimates are supplied by the caller. Selection is not execution:
+        selected actions still pass adapter availability, resource and exact-approval
+        checks. Results and plan rationale are retained in the session event chain.
+        """
+        session = self._get(session_id)
+        if session.state not in {"CREATED", "PAUSED", "EXHAUSTED", "LIMIT_REACHED"}:
+            raise ValueError("session must not already be running")
+        if not isinstance(question_id, str) or not question_id.strip():
+            raise ValueError("question_id is required")
+        if not isinstance(question, str) or not question.strip():
+            raise ValueError("question is required")
+        if not isinstance(candidates, list) or any(
+            not isinstance(candidate, ResearchCandidate) for candidate in candidates
+        ):
+            raise TypeError("candidates must be a list of ResearchCandidate values")
+        if any(candidate.question_id != question_id for candidate in candidates):
+            raise ValueError("all candidates must belong to the supplied question_id")
+        if approvals is not None and (
+            not isinstance(approvals, set)
+            or any(not isinstance(value, str) for value in approvals)
+        ):
+            raise ValueError("approvals must be a set of exact approval IDs")
+        if action_metadata is not None and not isinstance(action_metadata, Mapping):
+            raise TypeError("action_metadata must be a mapping")
+        approved = set(approvals or ())
+        plan = plan_research_actions(
+            candidates, available_budget=session.remaining,
+            max_actions=max_actions, max_risk=max_risk,
+        )
+        if len(session.processed_questions) >= session.question_limit:
+            session.state = "LIMIT_REACHED"
+            self._record(session, "SESSION_LIMIT_REACHED", {
+                "processed_questions": len(session.processed_questions),
+                "question_limit": session.question_limit,
+            })
+            return {"plan": plan, "executed": [], "blocked": [],
+                    "session": self.snapshot(session_id)}
+
+        session.state = "RUNNING"
+        session.processed_questions.append(question)
+        occurrence = sum(1 for value in session.processed_questions if value == question)
+        self._record(session, "PLANNED_QUESTION_SELECTED", {
+            "question_id": question_id, "question_digest": _canonical_digest(question),
+            "occurrence": occurrence,
+        })
+        self._record(session, "RESEARCH_PLAN_CREATED", {
+            "question_id": question_id, "question_digest": _canonical_digest(question),
+            "plan": plan,
+        })
+
+        executed = []
+        blocked = []
+        metadata_by_id = action_metadata or {}
+        for selected in plan["selected"]:
+            candidate = next(
+                item for item in candidates if item.candidate_id == selected["candidate_id"]
+            )
+            request_id = self.approval_id(
+                session_id, question, candidate.action, occurrence
+            )
+            if candidate.requires_approval and request_id not in approved:
+                decision = {
+                    "candidate_id": candidate.candidate_id,
+                    "action": candidate.action,
+                    "request_id": request_id,
+                    "decision": "PLANNER_APPROVAL_REQUIRED",
+                }
+                blocked.append(decision)
+                self._record(session, "ACTION_BLOCKED", decision)
+                continue
+
+            metadata = metadata_by_id.get(candidate.candidate_id, {})
+            if not isinstance(metadata, Mapping):
+                decision = {
+                    "candidate_id": candidate.candidate_id,
+                    "action": candidate.action,
+                    "decision": "INVALID_ACTION_METADATA",
+                }
+                blocked.append(decision)
+                self._record(session, "ACTION_BLOCKED", decision)
+                continue
+            context = {
+                "question": question,
+                "question_id": question_id,
+                "origin": "EVIDENCE_AWARE_PLANNER",
+                "session_id": session_id,
+                "cost_estimates": {candidate.action: candidate.estimated_cost},
+                **dict(metadata),
+            }
+            result = self._invoke(session, candidate.action, context, approved)
+            action_record = {
+                "candidate_id": candidate.candidate_id,
+                "action": candidate.action,
+                "request_id": request_id,
+                "status": result["status"],
+            }
+            if result["executed"]:
+                self._retain(session, "PLANNED_ACTION_RESULT", question, {
+                    "candidate_id": candidate.candidate_id,
+                    "action": candidate.action,
+                    "output": result["output"],
+                })
+                self._enqueue_followups(
+                    session, question, result["output"], candidate.action
+                )
+                executed.append(action_record)
+            else:
+                blocked.append(action_record)
+
+        if session.queue and len(session.processed_questions) >= session.question_limit:
+            session.state = "LIMIT_REACHED"
+        elif session.queue:
+            session.state = "PAUSED"
+        else:
+            session.state = "EXHAUSTED"
+        self._record(session, "RESEARCH_PLAN_EXECUTION_FINISHED", {
+            "question_id": question_id,
+            "executed_candidate_ids": [item["candidate_id"] for item in executed],
+            "blocked_candidate_ids": [item["candidate_id"] for item in blocked],
+            "spent": session.spent, "remaining": session.remaining,
+            "session_state": session.state,
+        })
+        return {
+            "plan": plan, "executed": executed, "blocked": blocked,
+            "session": self.snapshot(session_id),
+        }
 
     def snapshot(self, session_id: str) -> dict[str, Any]:
         session = self._get(session_id)
