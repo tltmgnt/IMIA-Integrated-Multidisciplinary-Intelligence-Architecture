@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/blob/main/schemas/tic_source_batch_register.schema.json",
+  "title": "Signed TIC Source Batch Register",
+  "description": "Detached Ed25519-signed register binding source batch roles to original manifest and annotation-file digests. Trust comes from the separately provisioned public key.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "register_id",
+    "created_utc",
+    "protocol_version",
+    "signer_id",
+    "batches",
+    "signature"
+  ],
+  "properties": {
+    "register_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "protocol_version": {
+      "const": "tic-source-batch-register-v1"
+    },
+    "signer_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "batches": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "batch_id",
+          "dataset_role",
+          "manifest_sha256",
+          "annotations_sha256"
+        ],
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dataset_role": {
+            "type": "string",
+            "enum": [
+              "pilot",
+              "train",
+              "validation",
+              "test"
+            ]
+          },
+          "manifest_sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "annotations_sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          }
+        }
+      }
+    },
+    "signature": {
+      "type": "string",
+      "minLength": 1,
+      "contentEncoding": "base64"
+    }
+  }
+}
