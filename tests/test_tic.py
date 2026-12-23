@@ -244,7 +244,8 @@ def test_persistence_diagram_essential_classes_require_essential_matches():
     ])
     assert compare_persistence_diagrams(a, b)["distance"] == 2.0
     mismatch = compare_persistence_diagrams(a, _diagram([]))
-    assert mismatch["distance"] == float("inf")
+    assert mismatch["distance"] is None
+    assert mismatch["distance_status"] == "infinite"
 
 
 def test_persistence_diagram_uncertainty_is_explicit_and_bounded():
