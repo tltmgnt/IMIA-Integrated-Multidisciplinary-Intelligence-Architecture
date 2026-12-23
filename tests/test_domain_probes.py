@@ -7,6 +7,7 @@ from imia.domain_probes import (
     p_vs_np_bounded_3sat_probe,
     riemann_finite_dirichlet_probe,
     run_domain_probe,
+    run_six_domain_probe_cycle,
     yang_mills_u1_lattice_probe,
 )
 
@@ -64,3 +65,18 @@ def test_unknown_campaign_and_bad_config_rejected():
         run_domain_probe("unknown")
     with pytest.raises(ValueError, match="config"):
         run_domain_probe("p-vs-np", [])
+
+
+def test_six_campaign_cycle_runs_all_domain_engines_without_claims():
+    result = run_six_domain_probe_cycle("test-domain-cycle")
+    assert result["campaigns_expected"] == 6
+    assert result["campaigns_executed"] == 6
+    assert len({item["campaign_id"] for item in result["dossiers"]}) == 6
+    assert result["cross_campaign_analysis"]["status"] == "NOT_PERFORMED"
+    assert result["solution_claim"] is False
+    assert result["theorem_verified"] is False
+
+
+def test_six_campaign_cycle_rejects_empty_id():
+    with pytest.raises(ValueError, match="cycle_id"):
+        run_six_domain_probe_cycle(" ")
