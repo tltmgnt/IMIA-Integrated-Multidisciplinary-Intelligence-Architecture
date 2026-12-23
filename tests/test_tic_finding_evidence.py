@@ -93,3 +93,12 @@ def test_invalid_calibration_reference_shape_fails_closed():
     finding = make_finding(provenance={"calibration_evidence_refs": "calibration-1"})
     report = validate_tic_finding_evidence(finding, make_registry())
     assert not report["valid"]
+
+def test_malformed_provenance_and_metadata_fail_closed_without_crashing():
+    registry = make_registry()
+    registry.evidence["dataset-1"].metadata = None
+    finding = make_finding(provenance="not-an-object")
+    report = validate_tic_finding_evidence(finding, registry)
+    assert not report["valid"]
+    assert any("provenance must be an object" in item for item in report["errors"])
+    assert "dataset evidence metadata must declare sha256 or content_sha256" in report["errors"]
