@@ -22,6 +22,7 @@ from imia.cross_domain_evidence_review import (
     validate_relevance_review,
 )
 from imia.cross_domain_evidence_reproduction import assess_review_reproduction
+from imia.cross_domain_correspondence import canonical_digest
 
 SCHEMA = "imia.review-execution-attestation.v1"
 
@@ -114,7 +115,7 @@ class ReviewAttestationRegistry:
             raise ValueError("primary_operator_id must be non-empty")
         if reviewer_id in {author_id, primary_operator_id}:
             raise PermissionError("reviewer must differ from author and primary operator")
-        subject_digest = _digest(review)
+        subject_digest = canonical_digest(review)
         context = {
             "author_id": author_id,
             "primary_operator_id": primary_operator_id,
@@ -141,7 +142,7 @@ class ReviewAttestationRegistry:
         author_id: str,
         primary_operator_id: str,
     ) -> dict[str, Any]:
-        record = self._get_verified(attestation_id, "M66_REVIEW", _digest(review))
+        record = self._get_verified(attestation_id, "M66_REVIEW", canonical_digest(review))
         if record is None:
             return {"verified": False, "decision": "REVIEW_ATTESTATION_INVALID"}
         expected_context = {
@@ -172,11 +173,8 @@ class ReviewAttestationRegistry:
         primary_implementation_id: str,
         primary_environment_id: str,
     ) -> dict[str, Any]:
-        if (
-            review_assessment.get("independent_review_attestations_verified") is not True
-            or review_assessment.get("reviewer_identity_authenticated") is not True
-        ):
-            raise PermissionError("M66 reviews must have verified independent reviewer attestations")
+        if not self._verify_review_assessment_attestations(review_assessment):
+            raise PermissionError("M66 reviews must have valid signed independent reviewer attestations")
         assessment = assess_review_reproduction(review_assessment, reproduction)
         if assessment.get("status") != "REPRODUCED_REVIEW_RECORD":
             raise ValueError("M67 reproduction record is not valid: " +
@@ -205,7 +203,7 @@ class ReviewAttestationRegistry:
         token = reproduction.get("execution_attestation_token")
         if not isinstance(token, str) or not token.strip():
             raise PermissionError("trusted execution-attestation token is required")
-        subject_digest = _digest(reproduction)
+        subject_digest = canonical_digest(reproduction)
         try:
             verified_execution = self._verify_execution_attestation(
                 token, subject_digest, operator_id, implementation_id, environment_id,
@@ -244,16 +242,13 @@ class ReviewAttestationRegistry:
         primary_implementation_id: str,
         primary_environment_id: str,
     ) -> dict[str, Any]:
-        if (
-            review_assessment.get("independent_review_attestations_verified") is not True
-            or review_assessment.get("reviewer_identity_authenticated") is not True
-        ):
+        if not self._verify_review_assessment_attestations(review_assessment):
             return {"verified": False, "decision": "REVIEW_ATTESTATIONS_NOT_VERIFIED"}
         base = assess_review_reproduction(review_assessment, reproduction)
         if base.get("status") != "REPRODUCED_REVIEW_RECORD":
             return {"verified": False, "decision": "M67_REPRODUCTION_INVALID"}
         record = self._get_verified(
-            attestation_id, "M67_REPRODUCTION", _digest(reproduction),
+            attestation_id, "M67_REPRODUCTION", canonical_digest(reproduction),
         )
         if record is None:
             return {"verified": False, "decision": "REPRODUCTION_ATTESTATION_INVALID"}
@@ -297,6 +292,66 @@ class ReviewAttestationRegistry:
             "environment_id": reproduction["environment_id"],
             "subject_digest": record.subject_digest,
         }
+
+    def _verify_review_assessment_attestations(
+        self, review_assessment: Any,
+    ) -> bool:
+        if not isinstance(review_assessment, dict):
+            return False
+        if (
+            review_assessment.get("status") != "UNDER_REVIEW"
+            or review_assessment.get("independent_review_attestations_verified") is not True
+            or review_assessment.get("reviewer_identity_authenticated") is not True
+        ):
+            return False
+        context = review_assessment.get("review_attestation_context")
+        reviews = review_assessment.get("reviewed_evidence")
+        attestations = review_assessment.get("review_attestations")
+        if not isinstance(context, dict) or not isinstance(reviews, list) or not isinstance(attestations, list):
+            return False
+        if len(reviews) == 0 or len(reviews) != len(attestations):
+            return False
+        author_id = context.get("author_id")
+        primary_operator_id = context.get("primary_operator_id")
+        if not isinstance(author_id, str) or not isinstance(primary_operator_id, str):
+            return False
+        review_by_evidence = {
+            item.get("evidence_id"): item for item in reviews if isinstance(item, dict)
+        }
+        seen = set()
+        for attestation in attestations:
+            if not isinstance(attestation, dict):
+                return False
+            evidence_id = attestation.get("evidence_id")
+            if not isinstance(evidence_id, str) or evidence_id in seen:
+                return False
+            seen.add(evidence_id)
+            review_item = review_by_evidence.get(evidence_id)
+            if not isinstance(review_item, dict):
+                return False
+            attestation_id = attestation.get("attestation_id")
+            subject_digest = attestation.get("subject_digest")
+            record = self._get_verified(attestation_id, "M66_REVIEW", subject_digest)
+            if record is None:
+                return False
+            expected_context = {
+                "author_id": author_id,
+                "primary_operator_id": primary_operator_id,
+                "mapping_id": review_assessment.get("mapping_id"),
+                "mapping_digest": review_assessment.get("mapping_digest"),
+                "evidence_snapshot_digest": review_assessment.get("evidence_snapshot_digest"),
+                "evidence_id": evidence_id,
+            }
+            if (
+                record.actor_id != attestation.get("reviewer_id")
+                or record.actor_id in {author_id, primary_operator_id}
+                or record.context != expected_context
+                or review_item.get("reviewer_id") != record.actor_id
+                or review_item.get("review_digest") != subject_digest
+                or attestation.get("reviewer_id") != record.actor_id
+            ):
+                return False
+        return seen == set(review_by_evidence)
 
     def _authorize(self, actor_id: str, role: str, subject_digest: str) -> None:
         try:
@@ -430,6 +485,10 @@ def assess_attested_evidence_relevance(
         assessment.get("status") == "UNDER_REVIEW"
     )
     assessment["review_attestations"] = verified
+    assessment["review_attestation_context"] = {
+        "author_id": author_id,
+        "primary_operator_id": primary_operator_id,
+    }
     assessment["evidence_support_established"] = False
     assessment["equivalence_established"] = False
     assessment["theorem_verified"] = False
