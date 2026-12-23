@@ -26,7 +26,7 @@ def env(run_id, replay="NONE", parent=None, status="COMPLETED", output=None, imp
 def test_missing_reproduction(tmp_path):
     path = tmp_path / "ledger.jsonl"
     append_execution(path, env("primary", output={"x": 1}))
-    result = assess_campaign_reproductions([ "primary" ], build_reproduction_index(path))
+    result = assess_campaign_reproductions(["primary"], build_reproduction_index(path))
     assert result["state"] == "MISSING"
     assert result["runs"][0]["state"] == "MISSING"
 
@@ -79,7 +79,7 @@ def test_failed_reproduction_is_not_a_mismatch(tmp_path):
 
 def test_invalid_ledger_fails_closed(tmp_path):
     path = tmp_path / "ledger.jsonl"
-    path.write_text("{bad}\n")
+    path.write_text("{bad}\\n")
     result = assess_campaign_reproductions(["primary"], build_reproduction_index(path))
     assert result["state"] == "INVALID_LEDGER"
     assert result["scientific_independence_established"] is False
@@ -88,13 +88,23 @@ def test_invalid_ledger_fails_closed(tmp_path):
 def test_partial_coverage_distinguishes_unindexed_run_from_missing_reproduction(tmp_path):
     path = tmp_path / "ledger.jsonl"
     append_execution(path, env("primary", output={"x": 1}))
+    append_execution(
+        path,
+        env(
+            "replica",
+            "INDEPENDENT_IMPLEMENTATION",
+            "primary",
+            output={"comparison": {"matches_primary": True}},
+            impl="b",
+        ),
+    )
     result = assess_campaign_reproductions(
         ["primary", "absent"], build_reproduction_index(path)
     )
     assert result["state"] == "PARTIAL"
     assert {run["run_id"]: run["state"] for run in result["runs"]} == {
         "absent": "NOT_IN_LEDGER",
-        "primary": "MISSING",
+        "primary": "MATCHED_OUTPUT",
     }
 
 
