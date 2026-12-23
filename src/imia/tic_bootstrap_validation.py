@@ -8,8 +8,8 @@ that discrepancy. Coverage is an empirical benchmark diagnostic only.
 from __future__ import annotations
 
 import random
-from math import cos, pi, sin, sqrt
 from collections.abc import Sequence
+from math import cos, pi, sin, sqrt
 
 from .point_cloud_uncertainty import SCHEMA, PointCloudUncertainty
 from .tic import (
