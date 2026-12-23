@@ -53,6 +53,7 @@ def runtime_mock(monkeypatch, *, stdout=None, return_code=0, timeout=False):
 def test_spec_requires_digest_pinned_image_and_allowlisted_permissions():
     assert spec().validate() == []
     assert spec(image="tool:latest").validate()
+    assert spec(action=["EXPLORE"]).validate()
     assert spec(permissions=frozenset({"root"})).validate()
     assert spec(environment={"PATH": "/tmp"}).validate()
     assert spec(environment={"TOOL_TOKEN": "value"}).validate() == []
