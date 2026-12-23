@@ -488,9 +488,14 @@ class OpenEndedResearchOrchestrator:
         if recommendation is None or recommendation["recommendation"] != "ELIGIBLE_FOR_HUMAN_PRIORITY_REVIEW":
             raise ValueError("action has not met the minimum scored-outcome threshold")
         report_digest = canonical_digest(report)
-        request_id = (
-            f"{session_id}:priority:{action}:{report_digest[:16]}"
-        )
+        reason_digest = canonical_digest(reason)
+        request_fingerprint = canonical_digest({
+            "session_id": session_id, "action": action,
+            "report_digest": report_digest,
+            "proposed_adjustment": float(proposed_adjustment),
+            "reason_digest": reason_digest,
+        })
+        request_id = f"{session_id}:priority:{action}:{request_fingerprint[:16]}"
         envelope = {
             "schema": "imia.human-priority-review.v1",
             "request_id": request_id,
@@ -500,7 +505,7 @@ class OpenEndedResearchOrchestrator:
                 session_id
             ).get(action, 0.0),
             "proposed_adjustment": float(proposed_adjustment),
-            "reason_digest": canonical_digest(reason),
+            "reason_digest": reason_digest,
             "learning_report_digest": report_digest,
             "scored_outcomes": recommendation["scored_outcomes"],
             "successes": recommendation["successes"],
