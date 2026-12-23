@@ -16,6 +16,7 @@ from pathlib import Path
 
 STAGES = ("filtration_build", "persistence_reduction", "combined_pipeline")
 WORKLOAD_FIELDS = (
+    "case_seed",
     "point_count",
     "coordinate_dimension",
     "homology_dimension_cap",
@@ -23,6 +24,29 @@ WORKLOAD_FIELDS = (
     "simplex_count",
     "pairwise_distance_count",
 )
+
+
+def _case_key(case: dict, methodology: dict) -> tuple:
+    """Return a workload key, deriving case seeds for legacy v1 reports."""
+    size = case.get("point_count")
+    dimension = case.get("coordinate_dimension")
+    base_seed = methodology.get("seed")
+    if (
+        not isinstance(base_seed, int)
+        or isinstance(base_seed, bool)
+        or not isinstance(size, int)
+        or isinstance(size, bool)
+        or not isinstance(dimension, int)
+        or isinstance(dimension, bool)
+    ):
+        raise ValueError("benchmark seed, point_count, and coordinate_dimension must be integers")
+    expected_seed = base_seed + size * 101 + dimension
+    case_seed = case.get("case_seed", expected_seed)
+    if not isinstance(case_seed, int) or isinstance(case_seed, bool):
+        raise ValueError("case_seed must be an integer")
+    if case_seed != expected_seed:
+        raise ValueError("case_seed does not match the documented deterministic seed derivation")
+    return tuple(case_seed if field == "case_seed" else case[field] for field in WORKLOAD_FIELDS)
 
 
 def _finite_number(value, label: str, *, positive: bool = False) -> float:
@@ -54,7 +78,7 @@ def load_report(path: Path) -> dict:
     for index, case in enumerate(cases):
         if not isinstance(case, dict) or any(key not in case for key in WORKLOAD_FIELDS):
             raise ValueError(f"{path} case {index} has incomplete workload metadata")
-        key = tuple(case[field] for field in WORKLOAD_FIELDS)
+        key = _case_key(case, methodology)
         if key in seen:
             raise ValueError(f"{path} contains duplicate workload case {key}")
         seen.add(key)
@@ -149,8 +173,8 @@ def compare_reports(baseline: dict, candidate: dict) -> dict:
     for field in ("seed", "warmup_runs_per_operation", "runtime_clock", "workload", "resource_budgets"):
         if baseline["methodology"].get(field) != candidate["methodology"].get(field):
             raise ValueError(f"methodology mismatch for {field}")
-    baseline_cases = {tuple(case[field] for field in WORKLOAD_FIELDS): case for case in baseline["cases"]}
-    candidate_cases = {tuple(case[field] for field in WORKLOAD_FIELDS): case for case in candidate["cases"]}
+    baseline_cases = {_case_key(case, baseline["methodology"]): case for case in baseline["cases"]}
+    candidate_cases = {_case_key(case, candidate["methodology"]): case for case in candidate["cases"]}
     if baseline_cases.keys() != candidate_cases.keys():
         missing = sorted(map(str, baseline_cases.keys() - candidate_cases.keys()))
         extra = sorted(map(str, candidate_cases.keys() - baseline_cases.keys()))
