@@ -19,9 +19,9 @@ def parse_axioms(line):
     """Parse the runner's single axiom report; reject unrecognized formats."""
     if not isinstance(line, str):
         raise ValueError("missing axiom report")
-    if re.search(r"does not depend on any axioms\\s*$", line):
+    if re.search(r"does not depend on any axioms\s*$", line):
         return set()
-    match = re.search(r"depends on axioms:\\s*\\[([^\\]]*)\\]\\s*$", line)
+    match = re.search(r"depends on axioms:\s*\[([^\]]*)\]\s*$", line)
     if not match:
         raise ValueError("unrecognized axiom report")
     names = [x.strip() for x in match.group(1).split(",") if x.strip()]
