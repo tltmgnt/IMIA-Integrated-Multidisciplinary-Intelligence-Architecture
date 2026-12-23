@@ -456,12 +456,19 @@ class OpenEndedResearchOrchestrator:
             return {"plan": plan, "executed": [], "blocked": [],
                     "session": self.snapshot(session_id)}
 
+        queued_item = next(
+            (item for item in session.queue if item.get("question") == question),
+            None,
+        )
+        if queued_item is not None:
+            session.queue.remove(queued_item)
         session.state = "RUNNING"
         session.processed_questions.append(question)
         occurrence = sum(1 for value in session.processed_questions if value == question)
         self._record(session, "PLANNED_QUESTION_SELECTED", {
             "question_id": question_id, "question_digest": _canonical_digest(question),
             "occurrence": occurrence,
+            "origin": queued_item.get("origin", "EXPLICIT_PLAN") if queued_item else "EXPLICIT_PLAN",
         })
         self._record(session, "RESEARCH_PLAN_CREATED", {
             "question_id": question_id, "question_digest": _canonical_digest(question),
