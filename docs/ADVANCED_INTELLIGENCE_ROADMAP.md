@@ -332,11 +332,11 @@ Last updated: 2026-12-23
 Output ID: W2.6
 Title: Known-truth coverage diagnostics for iid Rips persistence bootstrap
 Implementation: IN PROGRESS (finite synthetic-population evaluator, CLI, tests and documentation added)
-Validation: NOT RUN on this branch yet
+Validation: UNIT-TESTED on latest completed CI run 51424129945: Ruff passed; 938 passed, 20 skipped, 24 subtests passed; independent GUDHI and annotation-governance jobs passed. Lean formal check still running. A dedicated CLI smoke step has been added and awaits its CI rerun.
 Evidence: src/imia/tic_bootstrap_validation.py; benchmarks/evaluate_tic_bootstrap_coverage.py; tests/test_tic_bootstrap_validation.py; docs/EVIDENCE_AND_UNITS.md; CI lint scope updated. Branch roadmap/w2-6-known-truth-coverage.
 Results: Evaluator compares each iid with-replacement sample diagram to the exact finite-population diagram. It checks whether a bootstrap empirical distance radius at the requested nominal quantile contains the sample-to-population bottleneck distance. It reports trial-level outcomes, empirical coverage and a Wilson 95% Monte Carlo interval for the coverage proportion. Three deterministic 12-point finite populations are supplied: regular circle, two compact clusters and rectangular grid.
 Limitations: No empirical benchmark run is claimed yet. The evaluator tests only finite synthetic populations and the declared iid with-replacement design. Wilson intervals quantify Monte Carlo error in estimated coverage, not confidence in persistence diagrams. Infinite bootstrap distances yield no finite radius and count as uncovered. No real-world calibration, continuous-population guarantee, coordinate measurement-error propagation or dependent-design support.
-Risks / blockers: The small reference TIC backend may make broad simulation grids expensive. Coverage is conditional on scenarios, sample sizes, simplex cap and bootstrap settings; scenario diversity and independent review are still required.
+Risks / blockers: The small reference TIC backend may make broad simulation grids expensive. A broad predeclared coverage grid has not yet been executed. Coverage is conditional on scenarios, sample sizes, simplex cap and bootstrap settings; scenario diversity and independent review are still required.
 Next action: Run CI and a predeclared benchmark grid, report coverage by scenario and sample size, investigate undercoverage, and retain all failures before considering any inferential interval.
 Owner: IMIA maintainers
 Last updated: 2026-12-23
