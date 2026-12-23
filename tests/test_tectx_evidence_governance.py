@@ -86,3 +86,16 @@ def test_positive_transition_rejects_unknown_decision_and_bad_timestamp():
     with pytest.raises(ValueError,match="timezone"):
         authorize_claim_transition(r,a,decision="SUPPORTED",approval_id="P5",
           reviewer="reviewer",reviewed_at="2026-12-02T10:00:00",rationale="review")
+
+
+def test_recomputed_digest_cannot_forge_registry_evidence_gates():
+    import hashlib, json
+    r=registry(); a=assessment(r)
+    a["gates"]["formal_check_passed"]=False
+    a["blockers"]=["formal_check_passed"]
+    a["eligible_for_positive_transition"]=True
+    body={k:v for k,v in a.items() if k!="assessment_sha256"}
+    a["assessment_sha256"]=hashlib.sha256(json.dumps(body,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()).hexdigest()
+    with pytest.raises(ValueError,match="current registry evidence"):
+        authorize_claim_transition(r,a,decision="SUPPORTED",approval_id="P6",
+          reviewer="reviewer",reviewed_at="2026-12-02T10:00:00Z",rationale="review")
