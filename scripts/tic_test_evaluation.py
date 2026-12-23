@@ -153,6 +153,10 @@ def validate_test_evaluation_ledger(
         inventory_records = [json.loads(line) for line in inventory_raw.decode("utf-8").splitlines()]
     except (UnicodeError, json.JSONDecodeError) as exc:
         raise EvaluationLedgerError(f"split or inventory artifact is invalid: {exc}") from exc
+    if split_manifest.get("split_id") != ledger["split_id"]:
+        raise EvaluationLedgerError("ledger split ID does not match frozen split manifest")
+    if sha256_bytes(inventory_raw) != ledger["test_inventory_sha256"]:
+        raise EvaluationLedgerError("test inventory digest mismatch")
     test_ids = {
         item["item_id"] for item in split_manifest["assignments"]
         if item["split"] == "test"
@@ -162,9 +166,6 @@ def validate_test_evaluation_ledger(
         raise EvaluationLedgerError("test inventory must be nonempty with unique item IDs")
     if inventory_ids != test_ids:
         raise EvaluationLedgerError("test inventory item IDs do not match frozen test split")
-    if sha256_bytes(inventory_raw) != ledger["test_inventory_sha256"]:
-        raise EvaluationLedgerError("test inventory digest mismatch")
-
     return {
         "report_metric": "imia_tic_one_time_test_evaluation_v1",
         "validation_status": "valid",
