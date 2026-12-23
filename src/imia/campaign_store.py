@@ -13,6 +13,7 @@ import hashlib
 import hmac
 import json
 import sqlite3
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -44,7 +45,7 @@ class CampaignStore:
         requested = str(database)
         self._uri = requested == ":memory:"
         self.database = (
-            "file:imia_campaign_store?mode=memory&cache=shared"
+            f"file:imia_campaign_store_{uuid.uuid4().hex}?mode=memory&cache=shared"
             if self._uri else requested
         )
         if not self._uri:
