@@ -62,7 +62,7 @@ Claims are grouped only when subject, predicate, object, and normalized exact sc
 
 ## Validation
 
-12 unit tests cover alias alignment, preservation of original language, unit conversions, unknown units, incompatible dimensions, ambiguous and unmapped terms, scope caveats, duplicate identifiers, non-finite quantities, temperature conversion, and ledger immutability.
+13 unit tests cover alias alignment, preservation of original language, unit conversions, unknown units, incompatible dimensions, ambiguous and unmapped terms, scope caveats, duplicate identifiers, non-finite quantities, temperature conversion, and ledger immutability.
 
 ## Epistemic boundaries
 
