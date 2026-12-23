@@ -172,6 +172,11 @@ class ReviewAttestationRegistry:
         primary_implementation_id: str,
         primary_environment_id: str,
     ) -> dict[str, Any]:
+        if (
+            review_assessment.get("independent_review_attestations_verified") is not True
+            or review_assessment.get("reviewer_identity_authenticated") is not True
+        ):
+            raise PermissionError("M66 reviews must have verified independent reviewer attestations")
         assessment = assess_review_reproduction(review_assessment, reproduction)
         if assessment.get("status") != "REPRODUCED_REVIEW_RECORD":
             raise ValueError("M67 reproduction record is not valid: " +
@@ -239,6 +244,11 @@ class ReviewAttestationRegistry:
         primary_implementation_id: str,
         primary_environment_id: str,
     ) -> dict[str, Any]:
+        if (
+            review_assessment.get("independent_review_attestations_verified") is not True
+            or review_assessment.get("reviewer_identity_authenticated") is not True
+        ):
+            return {"verified": False, "decision": "REVIEW_ATTESTATIONS_NOT_VERIFIED"}
         base = assess_review_reproduction(review_assessment, reproduction)
         if base.get("status") != "REPRODUCED_REVIEW_RECORD":
             return {"verified": False, "decision": "M67_REPRODUCTION_INVALID"}
@@ -437,6 +447,11 @@ def assess_attested_review_reproduction(
     primary_environment_id: str,
 ) -> dict[str, Any]:
     """Upgrade M67's declared replay only when the host execution attestation verifies."""
+    if (
+        review_assessment.get("independent_review_attestations_verified") is not True
+        or review_assessment.get("reviewer_identity_authenticated") is not True
+    ):
+        return _review_blocked(["M66 independent reviewer attestations are not verified"])
     result = assess_review_reproduction(review_assessment, reproduction)
     if result.get("status") != "REPRODUCED_REVIEW_RECORD":
         return result
