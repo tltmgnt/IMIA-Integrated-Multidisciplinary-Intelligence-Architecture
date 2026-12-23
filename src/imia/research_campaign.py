@@ -95,7 +95,7 @@ class ResearchCampaign:
             "questions": [asdict(x) for x in self.questions],
             "hypotheses": [asdict(x) for x in self.hypotheses],
             "candidates": [{"candidate_id": c.candidate_id, "hypothesis_id": c.hypothesis_id,
-                "task_id": c.spec.task_id, "assumptions": list(c.assumptions),
+                "task_id": c.spec.task_id,\n                "spec": {"task_id": c.spec.task_id, "question": c.spec.question,\n                    "problem": c.spec.problem, "max_states": c.spec.max_states,\n                    "software_version": c.spec.software_version,\n                    "environment": c.spec.environment,\n                    "estimated_cost": c.spec.estimated_cost},\n                "assumptions": list(c.assumptions),
                 "variables": list(c.variables), "expected_outcomes": list(c.expected_outcomes),
                 "measured_outputs": list(c.measured_outputs),
                 "declared_assessments": {"expected_information_gain": c.expected_information_gain,
@@ -194,10 +194,23 @@ def execute_next(c: ResearchCampaign, *, actual_cost: float | None = None) -> tu
     if decision["decision"] != "SELECTED":
         return c, decision
     task_id = decision["selected"]["task_id"]
-    candidate = next((x for x in c.candidates if x.spec.task_id == task_id), None)
-    if candidate is None:
-        raise ValueError("selected task has no registered experiment candidate")
-    result = execute_computational_experiment(_plan_from_dict(decision["plan"]), candidate.spec, actual_cost=actual_cost)
+    target_candidate = next(
+        (x for x in c.candidates if x.candidate_id == c.enqueued_candidate_ids[-1]),
+        None,
+    ) if c.enqueued_candidate_ids else None
+    if target_candidate is None:
+        raise ValueError("no selected campaign candidate is awaiting execution")
+    if task_id != target_candidate.spec.task_id:
+        return c, {
+            "decision": "DEFERRED_BY_EXISTING_QUEUE_PRIORITY",
+            "selected_task_id": task_id,
+            "candidate_task_id": target_candidate.spec.task_id,
+            "plan_unchanged": True,
+        }
+    result = execute_computational_experiment(
+        _plan_from_dict(decision["plan"]), target_candidate.spec,
+        actual_cost=actual_cost,
+    )
     revised = replace(c, plan=_plan_from_dict(result["task_plan"]), results=c.results + (result,))
     revised = _event(revised, "EXPERIMENT_EXECUTED", task_id,
         {"outcome": result["outcome"], "result_digest": result.get("result_digest")})
