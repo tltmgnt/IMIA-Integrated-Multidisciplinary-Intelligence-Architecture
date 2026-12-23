@@ -45,6 +45,8 @@ def test_budget_exhaustion_remains_incomplete():
         {"case_id": "case-1", "specification": spec, "max_states": 2}
     ])
     assert result["status"] == "SEARCH_INCOMPLETE"
+    assert result["cases"][0]["witness_independently_rechecked"] is True
+    assert result["cases"][0]["result"]["counterexample"] is not None
 
 
 def test_invalid_spec_is_preserved_not_silently_dropped():
@@ -86,7 +88,9 @@ def test_duplicate_registration_rejected():
     campaign = run_falsification_campaign([
         {"case_id": "case-1", "specification": counterexample_spec()}
     ])
-    registry = register_falsification_campaign(ProofRegistry(), campaign=campaign)
+    registry = register_falsification_campaign(
+        ProofRegistry(claims=[Claim(id="C-1", statement="forall x, x >= 0")]),
+        campaign=campaign)
     with pytest.raises(ValueError):
         register_falsification_campaign(registry, campaign=campaign)
 

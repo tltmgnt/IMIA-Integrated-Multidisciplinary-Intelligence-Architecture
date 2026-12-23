@@ -1,64 +1,62 @@
-"""M49: reconcile declared and extracted selected proof-body graphs.
+"""M49: reconcile selected syntactic edges with declared edges.
 
-Inputs are evidence records, not proof of logical necessity. The caller must
-independently validate provenance and execute Lean before relying on results.
+Does not infer semantic necessity or promote claims. Input evidence is not
+authenticated by its hash; use trusted locally generated M48 evidence.
 """
-import hashlib
+from hashlib import sha256
 import json
+from imia.proof_dependency_analysis import analyze_dependencies
 
 
 def _hash(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True,
-                                    separators=(",", ":")).encode()).hexdigest()
-
-
-def _edges(graph):
-    if not isinstance(graph, dict) or not graph:
-        raise ValueError("nonempty graph required")
-    nodes = set(graph)
-    edges = set()
-    for node, deps in graph.items():
-        if not isinstance(node, str) or not node or not isinstance(deps, list):
-            raise ValueError("invalid graph")
-        if any(not isinstance(d, str) or d not in nodes for d in deps):
-            raise ValueError("unknown dependency")
-        if len(set(deps)) != len(deps):
-            raise ValueError("duplicate dependency")
-        edges.update((node, d) for d in deps)
-    return nodes, edges
+    return sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
+                             ensure_ascii=False, allow_nan=False).encode()).hexdigest()
 
 
 def reconcile(declared, extracted):
-    """Compare only the same selected nodes; absence is not non-necessity."""
+    """Compare direct edges only over exactly the same selected node set."""
     if not isinstance(extracted, dict):
-        raise ValueError("extraction record required")
+        raise ValueError("invalid extracted evidence")
     payload = dict(extracted)
     expected = payload.pop("evidence_sha256", None)
     if expected != _hash(payload):
-        raise ValueError("extraction evidence digest mismatch")
+        raise ValueError("extracted evidence digest mismatch")
     if payload.get("schema") != "imia.lean-selected-proof-graph/1.0":
         raise ValueError("unsupported extraction schema")
-    a, ae = _edges(declared)
-    b, be = _edges(payload["dependencies"])
-    if a != b or payload.get("root") not in a:
-        raise ValueError("selected node sets or root mismatch")
     if not payload.get("source_sha256") or not payload.get("audit_sha256"):
         raise ValueError("missing provenance")
-    result = {
-        "schema": "imia.proof-graph-reconciliation/1.0",
-        "root": payload["root"],
-        "source_sha256": payload["source_sha256"],
-        "audit_sha256": payload["audit_sha256"],
-        "extraction_evidence_sha256": expected,
-        "declared_graph_sha256": _hash(declared),
-        "matching": sorted(ae & be),
-        "declared_only": sorted(ae - be),
-        "extracted_only": sorted(be - ae),
-        "scope": "selected direct proof-body references only",
-        "logical_necessity_proven": False,
-        "claim_promoted": False,
-        "human_review_required": True,
-        "removal_experiments": "not_run",
-    }
-    result["evidence_sha256"] = _hash(result)
-    return result
+    if payload.get("claim_promoted") is not False or payload.get("logical_necessity_proven") is not False:
+        raise ValueError("unsupported assurance claim")
+    root = payload.get("root")
+    graph = payload.get("dependencies")
+    if not isinstance(graph, dict) or not isinstance(declared, dict) or set(graph) != set(declared):
+        raise ValueError("selected node sets must match")
+    # Validate every component, not only nodes reachable from the root.
+    for g in (declared, graph):
+        analyze_dependencies(root=root, dependencies=g)
+        for node in g:
+            analyze_dependencies(root=node, dependencies=g)
+    def edges(g):
+        return {(a, b) for a, deps in g.items() for b in deps}
+    d, e = edges(declared), edges(graph)
+    def rows(s):
+        return [{"source": a, "target": b} for a, b in sorted(s)]
+    report = {"schema": "imia.proof-graph-reconciliation/1.0",
+              "root": root, "source_sha256": payload.get("source_sha256"),
+              "audit_sha256": payload.get("audit_sha256"),
+              "extraction_evidence_sha256": expected,
+              "declared_graph_sha256": _hash(declared),
+              "matched": rows(d & e),
+              "declared_not_observed": rows(d - e),
+              "observed_not_declared": rows(e - d),
+              "matching": sorted(d & e),
+              "declared_only": sorted(d - e),
+              "extracted_only": sorted(e - d),
+              "scope": "selected direct syntactic references only",
+              "status": "MATCH" if d == e else "REVIEW_REQUIRED",
+              "semantic_necessity_proven": False,
+              "logical_necessity_proven": False,
+              "claim_promoted": False, "human_review_required": True,
+              "removal_experiments": "not_run"}
+    report["evidence_sha256"] = _hash(report)
+    return report

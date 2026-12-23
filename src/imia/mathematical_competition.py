@@ -53,6 +53,7 @@ def compete_conjectures(candidate_sets:Sequence[Mapping[str,Any]], *,
     for spec in expanded_specifications:
         run=search_counterexamples(spec,max_states=max_states)
         specs_results.append({"claim_id":spec.get("claim_id"),"status":run["status"],
+                              "search_status":run["status"],
                               "counterexample":run.get("counterexample"),"search":run.get("search")})
     reports=[]
     for candidate_id,candidate in candidates.items():
@@ -139,7 +140,7 @@ def register_conjecture_competition(registry:ProofRegistry,*,evidence_id:str,
         counterexample_minimizations=list(registry.counterexample_minimizations),
         conjecture_refinements=list(registry.conjecture_refinements),
         invariant_discoveries=list(registry.invariant_discoveries),
-        conjecture_competitions=list(registry.conjecture_competitions),
+        conjecture_competitions=list(registry.conjecture_competitions)+[item],
         theory_syntheses=list(registry.theory_syntheses))
     errors=updated.validate()
     if errors: raise ValueError("competition evidence failed registry validation: "+"; ".join(errors))

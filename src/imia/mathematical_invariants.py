@@ -172,7 +172,7 @@ def register_invariant_discovery(registry: ProofRegistry, *, evidence_id: str,
         counterexample_searches=list(registry.counterexample_searches),
         counterexample_minimizations=list(registry.counterexample_minimizations),
         conjecture_refinements=list(registry.conjecture_refinements),
-        invariant_discoveries=list(registry.invariant_discoveries),
+        invariant_discoveries=list(registry.invariant_discoveries)+[item],
         conjecture_competitions=list(registry.conjecture_competitions),
         theory_syntheses=list(registry.theory_syntheses))
     errors=updated.validate()

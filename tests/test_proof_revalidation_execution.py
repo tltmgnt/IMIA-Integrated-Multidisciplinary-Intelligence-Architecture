@@ -20,7 +20,7 @@ def spec(e):
       "review_attestation":"reviewed source and statement correspondence"}
 
 def fake_result(*args, **kwargs):
-    source=Path(args[0]).read_bytes()
+    source=Path(args[0] if args else kwargs["project_dir"] / "Main.lean").read_bytes()
     return {"status":"LEAN_ACCEPTED","return_code":0,"source_sha256":hashlib.sha256(source).hexdigest(),
             "theorem_name":"sample","axiom_report_line":"'sample' does not depend on any axioms",
             "stdout":"","stderr":""}
@@ -52,7 +52,7 @@ def test_failed_compilation_blocks_revalidation(tmp_path, monkeypatch):
     import imia.proof_revalidation_execution as m
     a=env(tmp_path,"a"); b=env(tmp_path,"b")
     def fail(*args,**kwargs):
-        return {**fake_result(),"status":"LEAN_REJECTED","return_code":1}
+        return {**fake_result(*args,**kwargs),"status":"LEAN_REJECTED","return_code":1}
     monkeypatch.setattr(m,"verify_sublemma",fail)
     result=execute_proof_revalidation(task(),spec(a),a,b)
     assert result["status"]=="REVALIDATION_BLOCKED"
@@ -65,7 +65,7 @@ def test_axiom_disagreement_blocks_revalidation(tmp_path, monkeypatch):
     def differing(*args,**kwargs):
         calls.append(1)
         line="'sample' does not depend on any axioms" if len(calls)==1 else "'sample' depends on axioms: [Classical.choice]"
-        return {**fake_result(),"axiom_report_line":line}
+        return {**fake_result(*args,**kwargs),"axiom_report_line":line}
     monkeypatch.setattr(m,"verify_sublemma",differing)
     result=execute_proof_revalidation(task(),spec(a),a,b)
     assert result["status"]=="REVALIDATION_BLOCKED"
