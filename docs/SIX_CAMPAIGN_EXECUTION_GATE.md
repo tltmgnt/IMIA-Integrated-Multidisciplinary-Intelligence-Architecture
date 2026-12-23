@@ -44,7 +44,7 @@ Focused tests cover complete and incomplete cycles, missing formal checks, faile
 The Python gate API and `cycle_assurance.py` CLI support a strict authenticated-review profile. The CLI accepts:
 - `--review-registry`: a signed `IndependentReviewRegistry.snapshot()` JSON file.
 - `--review-attestation-ids`: a JSON object mapping each campaign run ID to its attestation ID.
-- `--require-authenticated-reviews`: fail closed unless every dossier has a valid attestation.
+- Authenticated review is required by default. `--require-authenticated-reviews` makes the default explicit; `--allow-legacy-declared-reviews` is a compatibility-only opt-out and must not be used to satisfy the autonomous-research acceptance gate.
 - `IMIA_REVIEW_SIGNING_KEY_HEX`: the host-managed signing key, supplied through the process environment and never written into the registry file.
 
 The registry snapshot loader verifies each HMAC signature, the hash-chained event audit, and correspondence between attestation records and audit events before the cycle gate evaluates dossier bindings. Snapshot restoration disables new attestation issuance; only verification is permitted.
@@ -65,4 +65,4 @@ python -m imia.cycle_assurance \
   --output assurance.json
 ```
 
-Without the strict flag, the CLI retains the legacy declaration-based compatibility behavior. That mode must not be represented as authenticated independent review. The strict profile still relies on the host's identity authorization and signing-key custody; HMAC is not a public-key non-repudiation scheme.
+By default, the CLI rejects missing review registries or attestations. Only an explicit `--allow-legacy-declared-reviews` flag enables declaration-based compatibility; that mode must not be represented as authenticated independent review. The strict profile still relies on the host's identity authorization and signing-key custody; HMAC is not a public-key non-repudiation scheme.
