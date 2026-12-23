@@ -39,15 +39,19 @@ def test_proposal_links_finding_to_hypothesis_without_promoting_claim():
     assert proofs.to_dict() == before
 
 
-def test_review_changes_only_link_state_not_claim_status():
+def test_review_is_append_only_and_does_not_change_claim_status():
     proofs = registry()
     before = proofs.to_dict()
     links = TICClaimLinkRegistry()
-    links.propose(finding(), proofs, link_id="link-1", claim_id="claim-1",
-                  relation="QUALIFIES", rationale="Scope limitation")
+    original = links.propose(finding(), proofs, link_id="link-1", claim_id="claim-1",
+                             relation="QUALIFIES", rationale="Scope limitation")
     reviewed = links.review("link-1", decision="ACCEPTED", reviewer="reviewer-A",
                             review_record_id="review-001")
     assert reviewed.review_state == "ACCEPTED"
+    assert links.links == [original]
+    assert links.links[0].review_state == "PENDING_REVIEW"
+    assert links.current_link("link-1") == reviewed
+    assert len(links.review_events) == 1
     assert proofs.to_dict() == before
 
 
@@ -69,6 +73,9 @@ def test_unknown_claim_and_invalid_evidence_are_rejected():
     with pytest.raises(ValueError, match="must be unique references"):
         links.propose(finding(), registry(), link_id="y", claim_id="claim-1",
                       relation="SUPPORTS", rationale="test", evidence_ids=("other",))
+    with pytest.raises(ValueError, match="sequence"):
+        links.propose(finding(), registry(), link_id="z", claim_id="claim-1",
+                      relation="SUPPORTS", rationale="test", evidence_ids="obs-1")
 
 
 def test_stale_finding_digest_is_detected():
@@ -80,7 +87,7 @@ def test_stale_finding_digest_is_detected():
     assert any("finding digest changed" in error for error in links.validate({"finding-1": changed}, registry()))
 
 
-def test_link_round_trip_and_review_audit_fields():
+def test_link_round_trip_preserves_proposal_and_review_history():
     links = TICClaimLinkRegistry()
     links.propose(finding(), registry(), link_id="link-1", claim_id="claim-1",
                   relation="ADDRESSES", rationale="Addresses a structural gap")
@@ -88,15 +95,42 @@ def test_link_round_trip_and_review_audit_fields():
                  review_record_id="review-002")
     restored = TICClaimLinkRegistry.from_dict(links.to_dict())
     assert restored.to_dict() == links.to_dict()
+    assert restored.current_link("link-1").review_state == "NEEDS_MORE_EVIDENCE"
     assert restored.validate({"finding-1": finding()}, registry()) == []
+
+
+def test_legacy_reviewed_link_payload_migrates_to_event():
+    legacy = {
+        "schema": "imia.tic-claim-links.v1",
+        "links": [{
+            "link_id": "link-1", "finding_id": "finding-1", "finding_digest": "a" * 64,
+            "claim_id": "claim-1", "relation": "SUPPORTS", "rationale": "legacy",
+            "evidence_ids": ["obs-1"], "review_state": "ACCEPTED",
+            "reviewer": "reviewer-A", "review_record_id": "review-001",
+        }],
+    }
+    restored = TICClaimLinkRegistry.from_dict(legacy)
+    assert restored.links[0].review_state == "PENDING_REVIEW"
+    assert restored.current_link("link-1").review_state == "ACCEPTED"
+    assert len(restored.review_events) == 1
 
 
 def test_duplicate_and_repeat_review_are_rejected():
     links = TICClaimLinkRegistry()
     links.propose(finding(), registry(), link_id="link-1", claim_id="claim-1",
                   relation="SUPPORTS", rationale="test")
-    with pytest.raises(ValueError, match="already reviewed"):
+    with pytest.raises(ValueError, match="already been reviewed"):
         links.review("link-1", decision="REJECTED", reviewer="r", review_record_id="rr")
     with pytest.raises(ValueError, match="duplicate TIC claim link"):
         links.propose(finding(), registry(), link_id="link-1", claim_id="claim-1",
                       relation="SUPPORTS", rationale="again")
+
+
+def test_malformed_serialization_fails_closed():
+    with pytest.raises(ValueError, match="must be lists"):
+        TICClaimLinkRegistry.from_dict({"schema": "imia.tic-claim-links.v1", "links": {}})
+    with pytest.raises(ValueError, match="invalid TIC claim-link record"):
+        TICClaimLinkRegistry.from_dict({
+            "schema": "imia.tic-claim-links.v1",
+            "links": [{"link_id": "x", "unexpected": True}],
+        })
