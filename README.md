@@ -150,7 +150,8 @@ and uncertainty coverage, dependency-impact inputs, and a non-executing
 gap-resolution plan. It provides finite simplicial homology diagnostics (Betti numbers over GF(2))
 persistent homology, and deterministic Vietoris-Rips filtration construction
 with full-dimensional mode and configurable resource guards, using reference
-boundary-matrix algorithms.
+boundary-matrix algorithms. TIC also compares persistence diagrams with an
+exact bottleneck metric and explicit essential-class and uncertainty handling.
 
 The existing `imia analyze` workflow now includes `topological_intelligence`
 and `gap_resolution_plan` in its JSON report while preserving the original
