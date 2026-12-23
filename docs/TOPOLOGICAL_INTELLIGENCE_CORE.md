@@ -18,6 +18,10 @@ resolution plan, and finite simplicial homology diagnostics.
 - Finite abstract simplicial-complex validation and Betti numbers over GF(2).
 - Persistent homology for explicitly supplied finite filtered simplicial
   complexes, using deterministic boundary-matrix column reduction over GF(2).
+- Exact bottleneck distance between persistence diagrams, including diagonal
+  matching for finite classes and dimension-aware essential-class handling.
+- Optional conservative uncertainty bounds from supplied per-interval L-infinity
+  coordinate-error radii; absent uncertainty remains explicitly unknown.
 - Integration into `run_analysis`, preserving the existing gap report and
   hypothesis output while adding TIC report and plan fields.
 
@@ -103,3 +107,22 @@ IMIA's existing formal verification subsystem and review policy.
 Optimized large-scale persistence backends, calibrated domain-specific scoring, source authentication,
 cross-domain semantic mappings, causal inference, autonomous research execution,
 and physical laboratory integration remain future work.
+
+
+## Persistence diagram comparison
+
+`compare_persistence_diagrams(left_report, right_report)` accepts the interval
+reports produced by `persistent_homology` and computes the exact bottleneck
+distance in the L-infinity metric, separately by homological dimension and then
+taking the maximum across dimensions. Finite points may match the diagonal at
+half their persistence. Essential classes cannot match the diagonal; they must
+match essential classes in the same dimension, and unequal essential counts
+produce infinite distance.
+
+Optional `uncertainty_left` and `uncertainty_right` sequences align with each
+report's interval order. Each value is a conservative L-infinity coordinate
+error radius. When both are provided, the report gives a conservative lower
+and upper bound on the bottleneck distance using the sum of the largest radii
+from each diagram. These are deterministic error bounds, not statistical
+confidence intervals. If either sequence is absent, uncertainty is reported
+as unknown rather than assumed to be zero.
