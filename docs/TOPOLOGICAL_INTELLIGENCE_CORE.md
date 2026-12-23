@@ -126,3 +126,18 @@ and upper bound on the bottleneck distance using the sum of the largest radii
 from each diagram. These are deterministic error bounds, not statistical
 confidence intervals. If either sequence is absent, uncertainty is reported
 as unknown rather than assumed to be zero.
+
+
+## Persistence stability and observed-to-target discrepancy
+
+`analyze_persistence_stability(reference_report, perturbation_reports, *, target_report=None)`
+compares a baseline persistence diagram with caller-supplied diagrams recomputed
+under controlled perturbations. It reports finite-ensemble minimum, maximum,
+and mean bottleneck distance, preserving infinite distances caused by essential-
+class count mismatch. When `target_report` is supplied, it also summarizes
+perturbed observed-to-target distances and their absolute shift from the baseline.
+The helper does not create perturbations or choose their distribution; callers
+must document the perturbation model and magnitude. These are empirical
+sensitivity summaries, not probabilities, confidence intervals, or a stability
+theorem for arbitrary data perturbations. Small observed shifts indicate only
+insensitivity within the supplied ensemble and declared metric/filtration choices.
