@@ -203,7 +203,11 @@ def test_iid_bootstrap_is_seeded_and_retains_resample_indices():
     assert first["resamples"] == second["resamples"]
     assert len(first["resamples"]) == 20
     assert all(len(item["sample_indices"]) == len(points) for item in first["resamples"])
-    assert all(0 <= index < len(points) for item in first["resamples"] for index in item["sample_indices"])
+    assert all(
+        0 <= index < len(points)
+        for item in first["resamples"]
+        for index in item["sample_indices"]
+    )
     assert first["statistical_confidence_interval"] is None
     assert first["distance_summary"]["finite_count"] + first["distance_summary"]["infinite_count"] == 20
 
@@ -236,4 +240,6 @@ def test_iid_bootstrap_validates_replicates_seed_and_sample_size():
         bootstrap_vietoris_rips_persistence(points, contract, replicates=3, seed=-1)
     one_point = [(0.0,)]
     with pytest.raises(ValueError, match="at least two"):
-        bootstrap_vietoris_rips_persistence(one_point, _iid_sampling_contract(one_point), replicates=3, seed=1)
+        bootstrap_vietoris_rips_persistence(
+            one_point, _iid_sampling_contract(one_point), replicates=3, seed=1
+        )
