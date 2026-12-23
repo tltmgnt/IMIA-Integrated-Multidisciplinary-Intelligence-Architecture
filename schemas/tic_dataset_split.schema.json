@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/blob/main/schemas/tic_dataset_split.schema.json",
+  "title": "IMIA TIC Dataset Split and Custody Manifest",
+  "description": "Frozen item-level split assignments and source-batch roles. Validation detects declared leakage; it does not prove dataset representativeness or absence of undisclosed dependencies.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "split_id",
+    "created_utc",
+    "protocol_version",
+    "assignment_method",
+    "randomization_seed",
+    "source_batches",
+    "assignments",
+    "leakage_group_policy",
+    "frozen"
+  ],
+  "properties": {
+    "split_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "created_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "protocol_version": {
+      "const": "tic-dataset-split-v1"
+    },
+    "assignment_method": {
+      "type": "string",
+      "enum": [
+        "deterministic_grouped_random",
+        "pre_registered_manual"
+      ]
+    },
+    "randomization_seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "source_batches": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "train",
+          "validation",
+          "test"
+        ]
+      }
+    },
+    "assignments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_id",
+          "split",
+          "domain",
+          "source_batch_id",
+          "leakage_group_id"
+        ],
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "split": {
+            "type": "string",
+            "enum": [
+              "train",
+              "validation",
+              "test"
+            ]
+          },
+          "domain": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_batch_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "leakage_group_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "leakage_group_policy": {
+      "type": "string",
+      "const": "all_items_sharing_a_leakage_group_must_remain_in_one_split"
+    },
+    "frozen": {
+      "const": true
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}
