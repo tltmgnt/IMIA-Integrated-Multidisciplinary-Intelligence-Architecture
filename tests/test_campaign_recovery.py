@@ -20,7 +20,7 @@ def sample_campaign():
         candidate_id="c1", hypothesis_id="h1",
         spec=ComputationalExperimentSpec(
             task_id="t1", question="bounded feasibility",
-            problem={"variables": [{"name": "x", "min": 0, "max": 1}]},
+            problem={\n                "problem_id": "recovery-feasible",\n                "title": "Small bounded optimization",\n                "variables": {"x": {"min": 0, "max": 3}, "y": {"min": 0, "max": 3}},\n                "objective": {"sense": "max", "coefficients": {"x": 2, "y": 1}},\n                "constraints": [{"name": "capacity", "coefficients": {"x": 1, "y": 1}, "sense": "<=", "rhs": 3}],\n            },
             max_states=10, software_version="test", environment={}, estimated_cost=1,
         ),
         assumptions=("finite integer domain",), variables=("x",),
