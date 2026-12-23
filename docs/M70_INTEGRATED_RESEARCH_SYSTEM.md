@@ -50,4 +50,4 @@ The external execution and review runners remain injected. M70 does not sandbox 
 
 ## Validation
 
-Ten regression tests cover M68 invocation, full-cycle orchestration, provenance recording, TECT fail-closed behavior, claim-transition gating, budget accounting, and invalid assurance references. Tests must be run in the repository environment and CI results assessed independently.
+Ten regression tests cover M68/M64/M65/M67 component invocation, full-cycle orchestration, multi-cycle record isolation, provenance recording, TECT fail-closed behavior, claim-transition gating, budget accounting, and invalid assurance references. Tests must be run in the repository environment and CI results assessed independently.
