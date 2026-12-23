@@ -11,22 +11,17 @@ ROOT = Path(__file__).resolve().parents[1]
 def _run_report(script: str, output: Path, *extra_args: str) -> dict:
     env = os.environ.copy()
     env.pop("GITHUB_SHA", None)
+    command = [
+        sys.executable,
+        str(ROOT / "benchmarks" / script),
+        "--sizes", "4",
+        "--dimensions", "2",
+    ]
+    if script == "benchmark_tic.py":
+        command.extend(["--repeats", "1"])
+    command.extend(["--output", str(output), *extra_args])
     subprocess.run(
-        [
-            sys.executable,
-            str(ROOT / "benchmarks" / script),
-            "--sizes", "4",
-            "--dimensions", "2",
-            "--repeats", "1",
-            "--output", str(output),
-            *extra_args,
-        ] if script == "benchmark_tic.py" else [
-            sys.executable,
-            str(ROOT / "benchmarks" / script),
-            "--sizes", "4",
-            "--dimensions", "2",
-            "--output", str(output),
-        ],
+        command,
         cwd=ROOT,
         check=True,
         capture_output=True,
@@ -34,7 +29,6 @@ def _run_report(script: str, output: Path, *extra_args: str) -> dict:
         env=env,
     )
     return json.loads(output.read_text(encoding="utf-8"))
-
 
 def test_benchmark_cli_writes_combined_pipeline_report(tmp_path):
     report = _run_report("benchmark_tic.py", tmp_path / "benchmark.json")
