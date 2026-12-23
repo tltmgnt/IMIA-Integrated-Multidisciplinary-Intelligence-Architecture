@@ -385,3 +385,8 @@ and contention can vary between runs. Compare reports only with matching workloa
 and methodology, inspect environment signatures, and treat ratios as descriptive.
 The first successful scheduled run is still required before baseline artifacts
 can be considered collected.
+
+
+### Profiling report provenance
+
+The opt-in `benchmarks/profile_tic.py` report records a top-level `source_revision` and an explicit `case_seed` for each deterministic point cloud. The CLI accepts `--source-revision`; when omitted it uses `GITHUB_SHA` when available and otherwise records `unknown`. The effective case seed is derived from the base seed, point count, and coordinate dimension using the same rule as the runtime benchmark. This makes profile fixtures traceable to both their source snapshot and exact generated input. cProfile timings remain instrumented diagnostic data and are not comparable to unprofiled benchmark measurements.

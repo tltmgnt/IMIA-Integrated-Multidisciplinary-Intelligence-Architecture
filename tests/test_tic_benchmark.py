@@ -1,5 +1,6 @@
 """Regression coverage for opt-in TIC benchmark and profiling CLIs."""
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -8,29 +9,26 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _run_report(script: str, output: Path, *extra_args: str) -> dict:
+    env = os.environ.copy()
+    env.pop("GITHUB_SHA", None)
+    command = [
+        sys.executable,
+        str(ROOT / "benchmarks" / script),
+        "--sizes", "4",
+        "--dimensions", "2",
+    ]
+    if script == "benchmark_tic.py":
+        command.extend(["--repeats", "1"])
+    command.extend(["--output", str(output), *extra_args])
     subprocess.run(
-        [
-            sys.executable,
-            str(ROOT / "benchmarks" / script),
-            "--sizes", "4",
-            "--dimensions", "2",
-            "--repeats", "1",
-            "--output", str(output),
-            *extra_args,
-        ] if script == "benchmark_tic.py" else [
-            sys.executable,
-            str(ROOT / "benchmarks" / script),
-            "--sizes", "4",
-            "--dimensions", "2",
-            "--output", str(output),
-        ],
+        command,
         cwd=ROOT,
         check=True,
         capture_output=True,
         text=True,
+        env=env,
     )
     return json.loads(output.read_text(encoding="utf-8"))
-
 
 def test_benchmark_cli_writes_combined_pipeline_report(tmp_path):
     report = _run_report("benchmark_tic.py", tmp_path / "benchmark.json")
@@ -69,3 +67,13 @@ def test_scheduled_benchmark_workflow_preserves_baseline_contract():
     assert "os: [ubuntu-latest, windows-latest]" in workflow
     assert '--source-revision "${{ github.sha }}"' in workflow
     assert "retention-days: 90" in workflow
+
+
+def test_profile_cli_records_source_revision_and_case_seed(tmp_path):
+    report = _run_report(
+        "profile_tic.py", tmp_path / "profile-revision.json",
+        "--source-revision", "profileabc123",
+    )
+    assert report["source_revision"] == "profileabc123"
+    case = report["cases"][0]
+    assert case["case_seed"] == report["methodology"]["seed"] + case["point_count"] * 101 + case["coordinate_dimension"]

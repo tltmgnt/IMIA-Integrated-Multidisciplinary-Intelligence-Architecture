@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import cProfile
+import os
 import json
 import platform
 import pstats
@@ -86,6 +87,7 @@ def profile_case(size: int, dimension: int, seed: int) -> dict:
         persistent_homology(build()["filtered_simplices"])
 
     return {
+        "case_seed": seed,
         "point_count": size,
         "coordinate_dimension": dimension,
         "homology_dimension_cap": 2,
@@ -102,6 +104,11 @@ def main() -> None:
     parser.add_argument("--sizes", nargs="+", type=int, default=[8, 10])
     parser.add_argument("--dimensions", nargs="+", type=int, default=[2, 3])
     parser.add_argument("--seed", type=int, default=20261223)
+    parser.add_argument(
+        "--source-revision",
+        default=os.environ.get("GITHUB_SHA") or "unknown",
+        help="Source commit/revision represented by this profile report",
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if any(size < 2 or size > 32 for size in args.sizes):
@@ -111,6 +118,7 @@ def main() -> None:
 
     report = {
         "profile": "imia_tic_reference_backend_cprofile_v1",
+        "source_revision": args.source_revision,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "environment": {
             "python": sys.version,
