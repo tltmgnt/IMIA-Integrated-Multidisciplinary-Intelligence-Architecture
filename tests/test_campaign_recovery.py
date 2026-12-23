@@ -148,7 +148,7 @@ def test_store_load_validates_snapshot_before_campaign_rehydration(tmp_path):
     assert report.recoverable is True
 
 
-def test_store_campaign_id_mismatch_fails_closed(tmp_path):
+def test_store_load_returns_recovery_failure_for_unknown_campaign_schema(tmp_path):
     store = CampaignStore(tmp_path / "campaigns.sqlite3")
     store.save({"schema": "test.v1", "campaign_id": "stored"}, expected_version=0)
     snapshot, restored, report = load_and_restore_campaign(store, "stored")
@@ -156,3 +156,17 @@ def test_store_campaign_id_mismatch_fails_closed(tmp_path):
     assert restored is None
     assert report.recoverable is False
     assert "unsupported campaign schema" in report.errors[0]
+
+
+
+def test_modified_proposal_cannot_be_accepted():
+    campaign = sample_campaign()
+    campaign, _ = execute_next(campaign)
+    proposal = copy.deepcopy(propose_follow_ups(campaign)[0])
+    proposal["evidence_refs"] = ["result:unrelated"]
+    try:
+        accept_follow_up_proposal(campaign, proposal, accepted_by="operator")
+    except ValueError as exc:
+        assert "does not exactly match" in str(exc)
+    else:
+        raise AssertionError("modified proposal should be rejected")
