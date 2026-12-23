@@ -45,9 +45,12 @@ class ResearchStateStore:
                 or not isinstance(timeout_seconds, (int, float))
                 or not math.isfinite(timeout_seconds) or timeout_seconds <= 0):
             raise ValueError("timeout_seconds must be finite and positive")
-        self.database_path = str(database_path)
+        self.database_path = (
+            ":memory:" if str(database_path) == ":memory:"
+            else str(Path(database_path).expanduser())
+        )
         if self.database_path != ":memory:":
-            Path(self.database_path).expanduser().parent.mkdir(parents=True, exist_ok=True)
+            Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)
         self._lock = RLock()
         self._connection = sqlite3.connect(
             self.database_path, timeout=float(timeout_seconds),
@@ -264,7 +267,6 @@ class ResearchStateStore:
         verification = self.verify_session(session_id)
         return {
             **verification,
-            "database_path": self.database_path,
             "storage_engine": "SQLITE_WAL" if self.database_path != ":memory:" else "SQLITE_MEMORY",
         }
 
