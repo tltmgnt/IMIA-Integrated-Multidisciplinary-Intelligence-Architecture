@@ -394,3 +394,34 @@ def test_consumed_priority_approval_cannot_be_replayed():
     assert engine.learning_ledger.priority_overrides_for_session("session-1") == {
         "EXPLORE": 0.15,
     }
+
+
+
+def test_ledger_public_forecast_and_outcome_views_are_read_only():
+    ledger = ResearchLearningLedger()
+    register(ledger, "f-1")
+    with pytest.raises(TypeError):
+        ledger.forecasts["forged"] = ledger.forecasts["f-1"]
+    outcome(ledger, "f-1", "o-1", "FAILURE")
+    with pytest.raises(TypeError):
+        ledger.outcomes["forged"] = ledger.outcomes["f-1"]
+
+
+def test_concurrent_duplicate_outcome_submission_is_atomic():
+    from concurrent.futures import ThreadPoolExecutor
+
+    ledger = ResearchLearningLedger()
+    register(ledger, "f-1")
+
+    def submit(_):
+        try:
+            outcome(ledger, "f-1", "o-1", "FAILURE")
+            return "RECORDED"
+        except ValueError:
+            return "REJECTED"
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(submit, range(8)))
+    assert results.count("RECORDED") == 1
+    assert results.count("REJECTED") == 7
+    assert ledger.report("session-1")["metrics"]["outcome_count"] == 1
