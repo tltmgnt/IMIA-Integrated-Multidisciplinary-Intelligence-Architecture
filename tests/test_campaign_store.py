@@ -108,3 +108,14 @@ def test_close_releases_in_memory_database_anchor():
     store.save(snapshot(), expected_version=0)
     store.close()
     assert store._anchor is None
+
+
+
+def test_in_memory_stores_are_isolated_from_each_other():
+    first = CampaignStore(":memory:")
+    second = CampaignStore(":memory:")
+    first.save(snapshot(), expected_version=0)
+    with pytest.raises(KeyError, match="not found"):
+        second.load("c-1")
+    first.close()
+    second.close()
