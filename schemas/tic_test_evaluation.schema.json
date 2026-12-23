@@ -65,6 +65,8 @@
         "sequence",
         "previous_event_sha256",
         "custodian_id",
+        "ledger_id",
+        "split_id",
         "evaluator_id",
         "purpose",
         "authorized_at",
@@ -114,6 +116,14 @@
           "$ref": "#/$defs/signature"
         },
         "custodian_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ledger_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "split_id": {
           "type": "string",
           "minLength": 1
         }

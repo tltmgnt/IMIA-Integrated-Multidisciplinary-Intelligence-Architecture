@@ -59,19 +59,22 @@ def _raw_public(key):
     )
 
 
-def issue_release_token(*, token_id, split_id, inventory_sha256, candidate_sha256,
-                        custodian_id, evaluator_id, issued_at, expires_at,
+def issue_release_token(*, token_id, ledger_id, split_id, authorization_event_sha256,
+                        split_manifest_sha256, protocol_version, inventory_sha256,
+                        candidate_sha256, custodian_id, evaluator_id, issued_at, expires_at,
                         custodian_private_key_path, evaluator_private_key_path):
     """Create a token requiring distinct custodian and evaluator signatures."""
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from datetime import datetime
     if not all(isinstance(v, str) and v.strip() for v in (
-        token_id, split_id, custodian_id, evaluator_id
+        token_id, ledger_id, split_id, protocol_version, custodian_id, evaluator_id
     )):
         raise ReleaseGatewayError("token, split, custodian, and evaluator IDs are required")
     if custodian_id == evaluator_id:
         raise ReleaseGatewayError("custodian and evaluator identities must be distinct")
-    for name, digest in (("inventory", inventory_sha256), ("candidate", candidate_sha256)):
+    for name, digest in (("authorization event", authorization_event_sha256),
+                         ("split manifest", split_manifest_sha256),
+                         ("inventory", inventory_sha256), ("candidate", candidate_sha256)):
         if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
             raise ReleaseGatewayError(f"{name} SHA-256 must be 64 lowercase hexadecimal characters")
     try:
@@ -86,8 +89,11 @@ def issue_release_token(*, token_id, split_id, inventory_sha256, candidate_sha25
     if _raw_public(custodian) == _raw_public(evaluator):
         raise ReleaseGatewayError("custodian and evaluator signing keys must be distinct")
     payload = {
-        "token_version": "tic-test-release-v1", "token_id": token_id,
-        "split_id": split_id, "inventory_sha256": inventory_sha256,
+        "token_version": "tic-test-release-v2", "token_id": token_id,
+        "ledger_id": ledger_id, "split_id": split_id,
+        "authorization_event_sha256": authorization_event_sha256,
+        "split_manifest_sha256": split_manifest_sha256,
+        "protocol_version": protocol_version, "inventory_sha256": inventory_sha256,
         "candidate_sha256": candidate_sha256, "custodian_id": custodian_id,
         "evaluator_id": evaluator_id, "issued_at": issued_at, "expires_at": expires_at,
     }
@@ -107,12 +113,14 @@ def _verify_token(token, custodian_public_key_path, evaluator_public_key_path, n
         raise ReleaseGatewayError("release token has an invalid structure")
     payload = token["payload"]
     required = {
-        "token_version", "token_id", "split_id", "inventory_sha256",
-        "candidate_sha256", "custodian_id", "evaluator_id", "issued_at", "expires_at",
+        "token_version", "token_id", "ledger_id", "split_id",
+        "authorization_event_sha256", "split_manifest_sha256", "protocol_version",
+        "inventory_sha256", "candidate_sha256", "custodian_id", "evaluator_id",
+        "issued_at", "expires_at",
     }
     if not isinstance(payload, dict) or set(payload) != required:
         raise ReleaseGatewayError("release token payload has an invalid structure")
-    if payload["token_version"] != "tic-test-release-v1":
+    if payload["token_version"] != "tic-test-release-v2":
         raise ReleaseGatewayError("unsupported release token version")
     if payload["custodian_id"] == payload["evaluator_id"]:
         raise ReleaseGatewayError("custodian and evaluator identities must be distinct")
@@ -141,20 +149,78 @@ def _verify_token(token, custodian_public_key_path, evaluator_public_key_path, n
     return payload
 
 
-def release_inventory(*, token, custodian_public_key_path, evaluator_public_key_path,
-                      database_path, inventory_path, allowed_root, now=None):
+def release_inventory(*, token, authorization_event, ledger_id, custodian_public_key_path,
+                      evaluator_public_key_path, database_path, split_manifest_path,
+                      candidate_path, inventory_path, allowed_root, now=None):
     """Atomically consume a token once, then return verified inventory bytes.
 
     The resolved inventory must remain below allowed_root. Consumption is
     recorded before bytes are returned. A failed read after consumption is
     fail-closed and requires a new independently authorized token.
     """
+    from cryptography.exceptions import InvalidSignature
     now = now or datetime.now(timezone.utc)
     payload = _verify_token(token, custodian_public_key_path, evaluator_public_key_path, now)
+    if not isinstance(authorization_event, dict) or authorization_event.get("event_type") != "access_authorized":
+        raise ReleaseGatewayError("a signed access_authorized preregistration event is required")
+    auth_required = {
+        "event_type", "sequence", "previous_event_sha256", "custodian_id",
+        "evaluator_id", "purpose", "authorized_at", "candidate_sha256",
+        "protocol_version", "preregistered_metric_ids", "ledger_id", "split_id",
+        "signature",
+    }
+    if set(authorization_event) != auth_required:
+        raise ReleaseGatewayError("authorization event has an invalid structure")
+    if (authorization_event["sequence"] != 1
+        or authorization_event["previous_event_sha256"] is not None
+        or authorization_event["purpose"] != "single_final_test_evaluation"
+        or not isinstance(authorization_event["preregistered_metric_ids"], list)
+        or not authorization_event["preregistered_metric_ids"]
+        or any(not isinstance(metric, str) or not metric.strip()
+               for metric in authorization_event["preregistered_metric_ids"])
+        or len(set(authorization_event["preregistered_metric_ids"]))
+        != len(authorization_event["preregistered_metric_ids"])):
+        raise ReleaseGatewayError("authorization event does not satisfy preregistration requirements")
+    auth_payload = {k: v for k, v in authorization_event.items() if k != "signature"}
+    if _sha(_canonical(authorization_event)) != payload["authorization_event_sha256"]:
+        raise ReleaseGatewayError("signed authorization event digest does not match release token")
+    custodian_key = _load_public(custodian_public_key_path)
+    try:
+        custodian_key.verify(base64.b64decode(authorization_event["signature"], validate=True), _canonical(auth_payload))
+    except (KeyError, ValueError, TypeError, InvalidSignature) as exc:
+        raise ReleaseGatewayError("custodian authorization-event signature verification failed") from exc
+    if (ledger_id != payload["ledger_id"] or auth_payload.get("ledger_id") != ledger_id
+        or auth_payload.get("split_id") != payload["split_id"]
+        or auth_payload.get("custodian_id") != payload["custodian_id"]
+        or auth_payload.get("evaluator_id") != payload["evaluator_id"]
+        or auth_payload.get("candidate_sha256") != payload["candidate_sha256"]
+        or auth_payload.get("protocol_version") != payload["protocol_version"]):
+        raise ReleaseGatewayError("release token does not match signed evaluation preregistration")
+    try:
+        authorized = datetime.fromisoformat(auth_payload["authorized_at"].replace("Z", "+00:00"))
+        issued = datetime.fromisoformat(payload["issued_at"].replace("Z", "+00:00"))
+        if authorized.tzinfo is None or issued < authorized:
+            raise ValueError("token issue time must follow timezone-aware authorization")
+    except (KeyError, AttributeError, TypeError, ValueError) as exc:
+        raise ReleaseGatewayError(f"invalid preregistration authorization time: {exc}") from exc
     root = Path(allowed_root).resolve(strict=True)
     target = Path(inventory_path).resolve(strict=True)
     if not target.is_file() or not target.is_relative_to(root):
         raise ReleaseGatewayError("inventory must be a regular file beneath the configured release root")
+    split_raw = Path(split_manifest_path).read_bytes()
+    candidate_raw = Path(candidate_path).read_bytes()
+    if _sha(split_raw) != payload["split_manifest_sha256"]:
+        raise ReleaseGatewayError("frozen split manifest digest mismatch")
+    try:
+        split = json.loads(split_raw.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise ReleaseGatewayError(f"frozen split manifest is invalid: {exc}") from exc
+    if not isinstance(split, dict):
+        raise ReleaseGatewayError("frozen split manifest must be a JSON object")
+    if split.get("split_id") != payload["split_id"]:
+        raise ReleaseGatewayError("frozen split ID does not match release token")
+    if _sha(candidate_raw) != payload["candidate_sha256"]:
+        raise ReleaseGatewayError("locked candidate artifact digest mismatch")
     raw = target.read_bytes()
     if _sha(raw) != payload["inventory_sha256"]:
         raise ReleaseGatewayError("frozen test inventory digest mismatch")

@@ -9,7 +9,9 @@ may be used for selection; test data is not a tuning resource.
 The signed ledger records exactly two events for one frozen split:
 1. **Access authorization**: a trusted signer records the evaluator, purpose,
    UTC authorization time, candidate artifact SHA-256, protocol version, and
-   preregistered metric identifiers.
+   preregistered metric identifiers. The signed event must also include the
+   enclosing `ledger_id` and frozen `split_id`; both are checked against the
+   ledger envelope and the release token.
 2. **Evaluation completion**: the evaluator records the same candidate,
    protocol, and identity; the exact metric identifiers and values; evaluation
    time; and SHA-256 of the report artifact.
@@ -29,7 +31,9 @@ out-of-band. Never commit private keys.
 2. Before test access, preregister a protocol version and a unique, complete
    list of metric IDs. Compute candidate, split, and inventory SHA-256 digests.
 3. Create and sign the `access_authorized` event with sequence 1 and a null
-   previous-event digest. Record a timezone-aware UTC timestamp.
+   previous-event digest. Include `ledger_id` and `split_id` exactly as they
+   appear in the outer ledger and frozen split manifest. Record a timezone-aware
+   UTC timestamp. Sign canonical JSON with the custodian Ed25519 key.
 4. After the one permitted evaluation, create and sign the
    `evaluation_completed` event with sequence 2. Its previous-event and
    authorization-event digests must equal the SHA-256 of the complete signed
