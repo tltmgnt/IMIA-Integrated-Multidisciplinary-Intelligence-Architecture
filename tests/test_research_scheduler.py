@@ -74,9 +74,9 @@ def test_budget_and_resource_reservations_prevent_overcommit():
         max_parallel_tasks=3, cpu_units=2, memory_mb=512,
     )
     scheduler.submit_many([
-        task("a", estimated_cost=4, cpu_units=1, memory_mb=256),
-        task("b", estimated_cost=3, cpu_units=1, memory_mb=256),
-        task("c", estimated_cost=1, cpu_units=1, memory_mb=256),
+        task("a", priority=0.9, estimated_cost=4, cpu_units=1, memory_mb=256),
+        task("b", priority=0.8, estimated_cost=3, cpu_units=1, memory_mb=256),
+        task("c", priority=0.7, estimated_cost=1, cpu_units=1, memory_mb=512),
     ])
     result = scheduler.schedule(available_budget=5)
     assert [item["task_id"] for item in result["assigned"]] == ["a"]
@@ -171,12 +171,18 @@ def test_interrupted_task_can_be_recovered_and_retried():
 
 def test_scheduler_ages_waiting_tasks_and_retains_hash_chain():
     scheduler = AdaptiveResearchScheduler(max_parallel_tasks=1, aging_per_round=0.1)
-    scheduler.submit_many([task("waiting", priority=0.1)])
+    scheduler.submit_many([
+        task("blocker", priority=0.9), task("waiting", priority=0.1),
+    ])
     scheduler.schedule(available_budget=10)
+    scheduler.start("blocker")
     for _ in range(4):
         scheduler.schedule(available_budget=10)
+    scheduler.complete("blocker", actual_cost=0.1)
+    scheduler.schedule(available_budget=9.9)
     event = next(event for event in scheduler.events
-                 if event["event_type"] == "TASK_SCHEDULED")
+                 if event["event_type"] == "TASK_SCHEDULED"
+                 and event["payload"]["task_id"] == "waiting")
     assert event["payload"]["effective_priority"] >= 0.5
     assert scheduler.audit_is_valid()
 
@@ -191,6 +197,7 @@ def test_orchestrator_scheduler_shares_budget_with_legacy_execution():
     engine.submit_research_tasks(
         "shared-budget", [task("reserved", estimated_cost=4)],
     )
+    engine.sessions["shared-budget"].queue[0]["cost_estimates"] = {"EXPLORE": 2}
     result = engine.run("shared-budget", max_cycles=1)
     assert calls == []
     assert any(
