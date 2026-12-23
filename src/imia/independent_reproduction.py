@@ -116,7 +116,8 @@ def register_independent_reproduction(
     allowed = {
         "INDEPENDENT_REPRODUCTION_MATCH", "REPRODUCTION_MISMATCH",
         "DEPENDENCY_ENVIRONMENT_MISMATCH", "REPRODUCTION_INCOMPLETE",
-        "TOOLCHAIN_UNAVAILABLE",
+        "TOOLCHAIN_UNAVAILABLE", "ATTESTATION_INVALID",
+        "INDEPENDENCE_NOT_ESTABLISHED", "AXIOM_SET_DISAGREEMENT",
     }
     if status not in allowed:
         raise ValueError("comparison has an invalid reproduction status")
@@ -256,8 +257,10 @@ def verify_run_attestation(
     elif not _is_sha256(environment.get("environment_fingerprint_sha256")):
         errors.append("environment fingerprint missing or invalid")
     audit = report.get("axiom_audit")
-    if not isinstance(audit, Mapping) or audit.get("source_sha256") != report.get("source_sha256") or not _is_sha256(audit.get("audit_sha256")) or not isinstance(audit.get("axioms"), list):
-        errors.append("source-bound axiom audit missing or incomplete")
+    if not isinstance(audit, Mapping) or audit.get("source_sha256") != report.get("source_sha256") or not _is_sha256(audit.get("audit_sha256")) or not isinstance(audit.get("axioms"), list) or audit.get("status") != "AXIOM_AUDIT_COMPLETE" or audit.get("axiom_set_complete") is not True:
+        errors.append("source-bound complete axiom audit missing")
+    elif _digest({key: value for key, value in audit.items() if key != "audit_sha256"}) != audit.get("audit_sha256"):
+        errors.append("axiom audit digest mismatch")
     return {
         "valid": not errors, "errors": sorted(set(errors)),
         "runner_id": payload["runner_id"], "environment_id": payload["environment_id"],
