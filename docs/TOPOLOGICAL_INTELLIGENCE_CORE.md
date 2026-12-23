@@ -194,3 +194,21 @@ four H0 deaths at scale 1, one essential H0 class, and no positive-dimensional
 classes. This analytic fixture exercises the full-dimensional enumerator and
 persistence reducer beyond dimension 3. It is an exact small reference case,
 not an external-library cross-check or a scalability benchmark.
+
+
+### Independent GUDHI cross-check
+
+An optional test-only extra, `topology-test`, installs GUDHI without adding
+it to the runtime dependency set. A dedicated CI job compares every simplex
+and filtration value from small Euclidean Vietoris-Rips fixtures against
+GUDHI's independent Rips-complex implementation, then compares all positive
+persistence intervals over GF(2). The fixtures include a square (with a
+nontrivial H1 interval) and a full four-dimensional simplex. Diagram equality
+is restricted to dimensions below the complex's maximum dimension: classes in
+the top dimension have no higher-dimensional cofaces available to kill them,
+so a truncated complex can report artificial essential top-dimensional
+classes that GUDHI does not include in its persistence output. Zero-length
+intervals are also excluded because tied filtration values can yield
+implementation-dependent zero bars; the complete filtration itself is still
+compared. This cross-check validates these finite fixtures only,
+not large-scale performance or arbitrary scientific models.

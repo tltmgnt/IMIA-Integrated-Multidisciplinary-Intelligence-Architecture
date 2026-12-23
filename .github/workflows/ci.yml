@@ -48,3 +48,19 @@ jobs:
         run: lake update
       - name: Compile formal proof project
         run: lake build IMIA.Basic
+
+
+  independent-gudhi-reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install optional independent topology reference
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,topology-test]"
+      - name: Cross-check Vietoris-Rips filtration and persistence against GUDHI
+        run: pytest tests/test_tic_gudhi.py
