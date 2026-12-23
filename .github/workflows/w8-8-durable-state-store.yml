@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - "feature/w8-8-durable-research-state-store"
+      - "feature/w8-8-durable-research-state-store-rebased"
   pull_request:
     branches:
       - "feature/w8-7-research-assurance-dashboard"
+      - "feature/w8-7-research-assurance-dashboard-rebased"
     paths:
       - "src/imia/research_state_store.py"
       - "src/imia/open_ended_research_orchestrator.py"
