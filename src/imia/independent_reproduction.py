@@ -284,7 +284,10 @@ def compare_attested_independent_runs(
         status = "ATTESTATION_INVALID"
     elif (left["runner_id"] == right["runner_id"]
           or left["environment_id"] == right["environment_id"]
-          or left["key_id"] == right["key_id"]):
+          or left["key_id"] == right["key_id"]
+          or left["trust_key_fingerprint_sha256"] == right["trust_key_fingerprint_sha256"]
+          or left["report"]["environment_attestation"]["environment_fingerprint_sha256"]
+             == right["report"]["environment_attestation"]["environment_fingerprint_sha256"]):
         status = "INDEPENDENCE_NOT_ESTABLISHED"
     else:
         a, b = left["report"], right["report"]
