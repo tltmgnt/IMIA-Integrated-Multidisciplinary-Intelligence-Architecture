@@ -396,7 +396,7 @@ class ResearchLearningLedger:
                 for session_id, values in sorted(self._priority_overrides.items())
             },
             "priority_review_history": {
-                session_id: list(values)
+                session_id: [dict(item) for item in values]
                 for session_id, values in sorted(self._priority_review_history.items())
             },
         }
