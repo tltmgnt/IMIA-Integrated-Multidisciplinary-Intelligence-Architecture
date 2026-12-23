@@ -111,6 +111,9 @@ def build_research_assurance_dashboard(
          "errors": list(item.get("errors", []))}
         for item in dossiers if item.get("complete") is not True
     ]
+    authenticated_reviews = sum(
+        item.get("independent_review_authenticated") is True for item in dossiers
+    )
 
     event_summary = orchestrator.get("event_summary", {})
     if not isinstance(event_summary, dict):
@@ -207,6 +210,8 @@ def build_research_assurance_dashboard(
             "campaigns_valid": cycle.get("campaigns_valid"),
             "dossiers_complete": sum(item.get("complete") is True for item in dossiers),
             "dossiers_blocked": len(blocked_dossiers),
+            "authenticated_independent_reviews": authenticated_reviews,
+            "unauthenticated_independent_reviews": len(dossiers) - authenticated_reviews,
             "blocked_dossiers": blocked_dossiers,
             "cross_campaign_synthesis_ready": cycle.get(
                 "cross_campaign_synthesis_ready", False,
