@@ -117,7 +117,7 @@ distance in the L-infinity metric, separately by homological dimension and then
 taking the maximum across dimensions. Finite points may match the diagonal at
 half their persistence. Essential classes cannot match the diagonal; they must
 match essential classes in the same dimension, and unequal essential counts
-produce infinite distance.
+produce an infinite mathematical distance, encoded as `distance: null` with `distance_status: "infinite"` for JSON compatibility.
 
 Optional `uncertainty_left` and `uncertainty_right` sequences align with each
 report's interval order. Each value is a conservative L-infinity coordinate
