@@ -517,3 +517,19 @@ Next action: Run CI, inspect all checks, and add a defined production trust-root
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
+
+
+## Latest output progress — W3.10 adaptive open-ended research orchestration
+
+~~~text
+Output ID: W3.10
+Title: Adaptive open-ended research orchestration
+Implementation: IMPLEMENTED IN BRANCH (deterministic priority queue, cumulative budget with concurrent reservations, actual-cost reconciliation, task lifecycle, parent-child lineage, outcome-note retention, preservation of failed outcomes and follow-up task generation)
+Validation: NOT YET RUN — PR CI pending.
+Evidence: src/imia/adaptive_research.py; tests/test_adaptive_research.py; docs/ADAPTIVE_RESEARCH_ORCHESTRATION_V1.md.
+Results: Research tasks can be selected deterministically by priority and insertion order. Running tasks reserve estimated budget to prevent concurrent oversubscription; completion reconciles the reservation against actual cost. Failed or contradictory outcomes can generate new queued investigations while preserving their epistemic status and outcome notes. Failed tasks remain in the plan. Budget, duplicate-ID and parent-reference checks are explicit.
+Limitations: The module schedules tasks but does not execute experiments, generate suggestions autonomously, authenticate evidence or establish scientific truth. Follow-up suggestions are caller-supplied. W3.9 remains a separate unmerged draft and is not imported by this module.
+Next action: Run CI, then connect task generation to hypothesis/experiment adapters and integrate the W3.9 policy after its merge and API review.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
