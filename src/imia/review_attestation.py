@@ -302,7 +302,7 @@ class ReviewAttestationRegistry:
                 token, record.subject_digest, record.actor_id,
                 reproduction["implementation_id"], reproduction["environment_id"],
             )
-        except Exception:
+        except Exception:  # noqa: BLE001 - external attestation verifier failures must fail closed
             verified_execution = False
         if verified_execution is not True:
             return {"verified": False, "decision": "EXECUTION_ATTESTATION_INVALID"}
