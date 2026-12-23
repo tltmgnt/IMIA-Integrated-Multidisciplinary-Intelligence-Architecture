@@ -548,15 +548,24 @@ class OpenEndedResearchOrchestrator:
             raise PermissionError(
                 f"priority review approval rejected: {consumed.get('decision')}"
             )
-        record = self.learning_ledger._apply_priority_override(
-            session_id, action, proposed_adjustment,
-            approval_record_id=approval_record_id,
-            approval_request_digest=envelope["request_digest"],
-            approver_id=consumed["approver_id"],
-            reason_digest=envelope["envelope"]["reason_digest"],
-            report_digest=envelope["envelope"]["learning_report_digest"],
-            approved_at=consumed["consumed_at"],
-        )
+        try:
+            record = self.learning_ledger._apply_priority_override(
+                session_id, action, proposed_adjustment,
+                approval_record_id=approval_record_id,
+                approval_request_digest=envelope["request_digest"],
+                approver_id=consumed["approver_id"],
+                reason_digest=envelope["envelope"]["reason_digest"],
+                report_digest=envelope["envelope"]["learning_report_digest"],
+                approved_at=consumed["consumed_at"],
+            )
+        except ValueError as exc:
+            self._record(session, "RESEARCH_PRIORITY_REVIEW_REJECTED", {
+                "request_id": envelope["request_id"],
+                "approval_record_id": approval_record_id,
+                "decision": "REPORT_CHANGED_AFTER_APPROVAL",
+                "error_digest": _canonical_digest(str(exc)),
+            })
+            raise PermissionError("learning report changed after approval consumption") from exc
         self._record(session, "RESEARCH_PRIORITY_OVERRIDE_APPLIED", record)
         return {
             "priority_review": record,
