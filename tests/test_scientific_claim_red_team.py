@@ -77,7 +77,7 @@ def test_report_rejects_duplicate_or_tampered_results():
     r = result(c)
     with pytest.raises(ValueError, match="duplicate"):
         compile_red_team_report(c, [r, r])
-    altered = dict(r, outcome="CHALLENGE_PASSED")
+    altered = dict(r, outcome="INCONCLUSIVE")
     with pytest.raises(ValueError, match="digest"):
         compile_red_team_report(c, [altered])
 
