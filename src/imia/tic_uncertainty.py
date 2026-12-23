@@ -376,5 +376,24 @@ def bootstrap_vietoris_rips_persistence(
             "generator": "Python random.Random with randrange and recorded seed",
         },
         "statistical_confidence_interval": None,
+        "uncertainty_reporting": {
+            "schema": "imia.sampling-uncertainty-report.v1",
+            "descriptive_summary": {
+                "minimum_finite": min(finite_distances) if finite_distances else None,
+                "maximum_finite": max(finite_distances) if finite_distances else None,
+                "empirical_quantiles": quantiles,
+                "finite_replicate_count": len(finite_distances),
+                "infinite_replicate_count": infinite_count,
+            },
+            "inferential_status": "not_established",
+            "confidence_interval": None,
+            "coverage_evidence": None,
+            "reasons": [
+                "known-truth coverage and calibration have not been established",
+                "empirical bootstrap quantiles describe resamples, not confidence limits",
+                "infinite replicate distances are counted separately from finite summaries",
+            ],
+            "next_validation_gate": "W2.6 known-truth coverage and calibration evaluation",
+        },
         "scientific_truth_established": False,
     }
