@@ -176,11 +176,27 @@ class M46Tests(unittest.TestCase):
         self.assertEqual([x["clean_replication_agreements"] for x in r["studies"]],[1,1])
 
     def test_disputed_evidence_takes_priority(self):
-        # A disputed replication can be recorded by M45 and must propagate to synthesis.
-        bad_engine=AutonomousExperimentalResultVerification()
-        # The existing studies are verified; this check ensures source evidence labels are not rewritten.
-        self.assertEqual(self.synth()["verification_status_counts"]["DISPUTED"],0)
-        bad_engine.close()
+        self.m44.design_discriminating_experiment(prediction_ids=["p","p2"],experiment_id="x3",
+            question="Measure temperature",protocol="protocol",controls=["control"],
+            measurable_endpoint="temperature",safety_constraints=["lab approval"],
+            design_rationale="independent run",designer="designer",designed_at=NOW)
+        out=self.m44.record_observed_outcome(experiment_id="x3",outcome_id="o3",
+            observed_outcome="cold",evidence_refs=[{"evidence_id":"e3",
+            "evidence_digest":hashlib.sha256(b"e3").hexdigest(),"verification_status":"DISPUTED","source_ref":"lab"}],
+            deviations=[],observer="observer-3",observed_at=NOW,execution_record_ref="run-3",
+            verification_status="DISPUTED")
+        self.m45.register_replication(m44_engine=self.m44,experiment_id="x3",outcome_id="o3",
+            expected_outcome_digest=out["digest"],replication_id="r3",replicator_id="replicator-3",
+            organization="lab-3",protocol_digest=PROTO,method="calorimetry",conditions="fixed pressure",
+            observed_outcome="cold",evidence_refs=[{"evidence_id":"re3",
+            "evidence_digest":hashlib.sha256(b"re3").hexdigest(),"verification_status":"DISPUTED","source_ref":"replica"}],
+            deviations=[],performed_at=NOW,execution_record_ref="replica-3",
+            independence_attestation="independent",verification_status="DISPUTED")
+        extra={"m44_engine":self.m44,"experiment_id":"x3","outcome_id":"o3",
+               "m45_engine":self.m45,"replication_ids":["r3"]}
+        result=self.synth(self.studies+[extra])
+        self.assertEqual(result["consistency_assessment"],"DISPUTED_EVIDENCE_PRESENT")
+        self.assertEqual(result["verification_status_counts"]["DISPUTED"],2)
 
     def test_synthesis_is_immutable_and_retrievable(self):
         r=self.synth()
