@@ -86,7 +86,9 @@ def test_duplicate_registration_rejected():
     campaign = run_falsification_campaign([
         {"case_id": "case-1", "specification": counterexample_spec()}
     ])
-    registry = register_falsification_campaign(ProofRegistry(), campaign=campaign)
+    registry = register_falsification_campaign(
+        ProofRegistry(claims=[Claim(id="C-1", statement="forall x, x >= 0")]),
+        campaign=campaign)
     with pytest.raises(ValueError):
         register_falsification_campaign(registry, campaign=campaign)
 
