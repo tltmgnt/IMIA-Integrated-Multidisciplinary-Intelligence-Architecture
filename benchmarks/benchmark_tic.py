@@ -36,6 +36,7 @@ def measure(operation, repeats: int) -> dict:
     operation()
     elapsed = []
     peaks = []
+    samples = []
     for _ in range(repeats):
         tracemalloc.start()
         start = time.perf_counter()
@@ -44,8 +45,13 @@ def measure(operation, repeats: int) -> dict:
         _, peak = tracemalloc.get_traced_memory()
         tracemalloc.stop()
         peaks.append(peak)
+        samples.append({
+            "runtime_seconds": elapsed[-1],
+            "tracemalloc_peak_bytes": peak,
+        })
     return {
         "repeats": repeats,
+        "samples": samples,
         "runtime_seconds": {
             "min": min(elapsed),
             "median": statistics.median(elapsed),
