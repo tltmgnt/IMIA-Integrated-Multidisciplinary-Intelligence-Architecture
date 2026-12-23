@@ -19,7 +19,7 @@ pip install -e ".[annotation-test]"
 python scripts/tic_test_evaluation_store.py register \
   --database /secure/tic-evaluations.sqlite \
   --ledger path/to/ledger.json \
-  --ledger-custodian-public-key path/to/custodian-trusted-public.pem \\
+  --ledger-custodian-public-key path/to/custodian-trusted-public.pem \
   --ledger-evaluator-public-key path/to/evaluator-trusted-public.pem \
   --split-manifest path/to/frozen-split.json \
   --test-inventory path/to/test-inventory.jsonl \
