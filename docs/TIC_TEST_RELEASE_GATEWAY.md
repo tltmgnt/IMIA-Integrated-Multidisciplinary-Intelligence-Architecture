@@ -2,9 +2,11 @@
 
 The release gateway is a small, fail-closed application-layer gate for the
 frozen test inventory. It requires a short-lived token signed independently
-by the custodian and evaluator, verifies the exact inventory SHA-256, confines
-the resolved file to a configured release root, and consumes the token in a
-SQLite transaction with a unique token ID. Reuse is rejected.
+by the custodian and evaluator, verifies the exact inventory SHA-256, and
+confines the resolved inventory, frozen split manifest, and candidate artifact
+to a configured release root. Resolved paths are checked after symlink
+resolution and must identify regular files. The token is consumed in a SQLite
+transaction with a unique token ID; reuse is rejected.
 
 ## API
 
@@ -23,7 +25,8 @@ The Python API is in `scripts/tic_test_release_gateway.py`:
   returning the inventory bytes.
 
 Provision private keys out of band. Keep the gateway database and release
-root writable/readable only by the service identity. Use a single authoritative
+root (including the split and candidate artifacts) writable/readable only by
+the service identity. Use a single authoritative
 SQLite database on a supported local filesystem. For multi-host deployment,
 move the consume operation to one central transactional service with a unique
 constraint on token ID.
