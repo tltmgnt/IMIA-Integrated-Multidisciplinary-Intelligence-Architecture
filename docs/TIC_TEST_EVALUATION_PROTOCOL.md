@@ -14,8 +14,10 @@ The signed ledger records exactly two events for one frozen split:
    protocol, and identity; the exact metric identifiers and values; evaluation
    time; and SHA-256 of the report artifact.
 
-Both events are Ed25519-signed over canonical JSON. The second event links to
-the first by SHA-256. The ledger binds the split manifest and exact test
+The authorization event is signed by the custodian key; completion is signed
+by a distinct evaluator key. The validator requires two different externally
+trusted Ed25519 public keys and different custodian/evaluator identities. The
+events are linked by SHA-256. The ledger binds the split manifest and exact test
 inventory bytes. Verification requires a trusted public key provisioned
 out-of-band. Never commit private keys.
 
@@ -33,14 +35,15 @@ out-of-band. Never commit private keys.
    authorization-event digests must equal the SHA-256 of the complete signed
    authorization event. Use the same evaluator, candidate digest, and protocol.
    Report every preregistered metric exactly once; do not add metrics after
-   observing test results.
+   observing test results. Sign the completion event with the evaluator private key.
 5. Validate the complete ledger:
 
 ```sh
 pip install -e ".[annotation-test]"
 python scripts/tic_test_evaluation.py \
   --ledger path/to/test-evaluation-ledger.json \
-  --trusted-public-key path/to/trusted-ed25519-public.pem \
+  --trusted-custodian-public-key path/to/custodian-ed25519-public.pem \\
+  --trusted-evaluator-public-key path/to/evaluator-ed25519-public.pem \
   --split-manifest path/to/frozen-split.json \
   --test-inventory path/to/test-inventory.jsonl \
   --candidate path/to/locked-candidate.bin \
