@@ -107,6 +107,24 @@ discover semantic or near-duplicate relationships omitted from
 `leakage_group_id`; signature verification authenticates the register only
 relative to the externally trusted public key.
 
+## Held-out test access and one-time evaluation
+
+After train/validation selection, freeze the candidate artifact and test-only
+inventory. Use `docs/TIC_TEST_EVALUATION_PROTOCOL.md` and
+`scripts/tic_test_evaluation.py` to record a signed access-authorization
+event before the final test evaluation and a single signed completion event
+afterward. The ledger binds the frozen split, exact test inventory, candidate,
+protocol, preregistered metric IDs, evaluator, and report digest. Verify it
+with an externally trusted Ed25519 public key. Keep private keys outside the
+repository.
+
+The ledger is an audit control, not an access-control service. Preventing
+copying, unrecorded reads, or a second evaluation in a separately created
+ledger requires restricted storage/service permissions, role separation,
+immutable access logs, and a central append-only registry that enforces one
+ledger per split. The current validator cannot establish that no unrecorded
+access occurred.
+
 ## Release checklist
 
 - [ ] Batch manifest validates against the published schema.
