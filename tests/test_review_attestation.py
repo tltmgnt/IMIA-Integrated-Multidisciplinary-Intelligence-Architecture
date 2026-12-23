@@ -7,7 +7,6 @@ from imia.cross_domain_evidence import assess_mapping_evidence
 from imia.cross_domain_evidence_reproduction import expected_review_set_digest
 from imia.cross_domain_evidence_review import assess_evidence_relevance
 from imia.evidence import EvidenceRecord
-from imia.cross_domain_evidence_review import assess_evidence_relevance
 from imia.review_attestation import (
     ReviewAttestationRegistry,
     assess_attested_evidence_relevance,
