@@ -6,6 +6,7 @@ storage or a substitute for authenticated, externally protected backups.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
@@ -57,8 +58,30 @@ class CampaignStore:
         connection.execute("PRAGMA foreign_keys = ON")
         return connection
 
+    @contextmanager
+    def _connection(self):
+        """Commit/rollback a short-lived connection and always close it."""
+        connection = self._connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
+    def close(self) -> None:
+        """Close the anchor connection that keeps a shared in-memory DB alive."""
+        if self._anchor is not None:
+            self._anchor.close()
+            self._anchor = None
+
+    def __enter__(self) -> "CampaignStore":
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        self.close()
+
     def _initialize(self) -> None:
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS campaign_snapshots (
                     campaign_id TEXT NOT NULL,
@@ -107,10 +130,14 @@ class CampaignStore:
 
     def save(self, campaign: Any, *, expected_version: int | None = None) -> CampaignSnapshot:
         """Append a snapshot; expected_version=0 means create-only."""
+        if expected_version is not None and (
+            type(expected_version) is not int or expected_version < 0
+        ):
+            raise ValueError("expected_version must be a non-negative integer or None")
         campaign_id, payload, encoded = self._payload(campaign)
         digest = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
         created_at = datetime.now(timezone.utc).isoformat()
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 "SELECT MAX(version) AS version FROM campaign_snapshots WHERE campaign_id = ?",
