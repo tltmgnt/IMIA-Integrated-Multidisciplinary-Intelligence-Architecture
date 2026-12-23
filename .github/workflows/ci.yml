@@ -40,6 +40,16 @@ jobs:
           name: tic-bootstrap-known-truth-coverage
           path: /tmp/tic-bootstrap-known-truth-coverage.json
           retention-days: 90
+      - name: Extended predeclared known-truth coverage diagnostic
+        run: |
+          python benchmarks/evaluate_tic_bootstrap_coverage.py --trials 50 --replicates 100 --sample-sizes 6 9 --seed 2026122302 --output /tmp/tic-bootstrap-extended-coverage.json
+          test -s /tmp/tic-bootstrap-extended-coverage.json
+      - name: Retain extended known-truth coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: tic-bootstrap-extended-coverage
+          path: /tmp/tic-bootstrap-extended-coverage.json
+          retention-days: 90
 
   lean-formal-check:
     runs-on: ubuntu-latest
