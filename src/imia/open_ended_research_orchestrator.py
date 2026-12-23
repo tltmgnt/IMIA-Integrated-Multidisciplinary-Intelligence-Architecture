@@ -18,6 +18,7 @@ from imia.open_research_policy import (
 )
 from imia.research_planner import ResearchCandidate, plan_research_actions
 from imia.tool_adapters import ToolAdapterSpec, execute_tool_adapter
+from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
 
 SCHEMA = "imia.open-ended-research-orchestrator.v1"
 Adapter = Callable[[dict[str, Any]], Any] | ToolAdapterSpec
@@ -65,6 +66,7 @@ class ResearchSession:
     spent: float = 0.0
     remaining: float = 0.0
     question_limit: int = 25
+    scheduler: AdaptiveResearchScheduler | None = None
 
 
 class OpenEndedResearchOrchestrator:
@@ -76,6 +78,9 @@ class OpenEndedResearchOrchestrator:
         policy: OpenResearchPolicy | None = None,
         total_budget: float = 100.0,
         max_questions: int = 25,
+        max_parallel_tasks: int = 2,
+        resource_cpu_units: int = 2,
+        resource_memory_mb: int = 2048,
     ) -> None:
         if not isinstance(adapters, Mapping):
             raise TypeError("adapters must be a mapping")
@@ -98,6 +103,13 @@ class OpenEndedResearchOrchestrator:
             raise ValueError("policy is invalid")
         self.total_budget = float(total_budget)
         self.max_questions = max_questions
+        self._scheduler_limits = {
+            "max_parallel_tasks": max_parallel_tasks,
+            "cpu_units": resource_cpu_units,
+            "memory_mb": resource_memory_mb,
+        }
+        # Validate capacity configuration at orchestrator construction time.
+        AdaptiveResearchScheduler(**self._scheduler_limits)
         self.sessions: dict[str, ResearchSession] = {}
 
     @staticmethod
@@ -124,6 +136,7 @@ class OpenEndedResearchOrchestrator:
             session_id=session_id, seed_questions=normalized,
             queue=[{"question": q, "origin": "SEED"} for q in normalized],
             remaining=self.total_budget, question_limit=self.max_questions,
+            scheduler=AdaptiveResearchScheduler(**self._scheduler_limits),
         )
         self.sessions[session_id] = session
         self._record(session, "SESSION_CREATED", {"seed_questions": normalized})
@@ -295,10 +308,12 @@ class OpenEndedResearchOrchestrator:
             irreversible=context.get("irreversible", False) or "irreversible" in permissions,
             physical_world=context.get("physical_world", False) or "physical_world" in permissions,
         )
-        if estimated_cost > session.remaining:
+        reserved_cost = session.scheduler.reserved_cost if session.scheduler else 0.0
+        available_budget = session.remaining - reserved_cost
+        if estimated_cost > available_budget:
             decision = {
                 "allowed": False, "decision": "SESSION_BUDGET_EXCEEDED",
-                "errors": ["estimated cost exceeds remaining session budget"],
+                "errors": ["estimated cost exceeds unreserved remaining session budget"],
             }
         else:
             decision = evaluate_research_request(
@@ -471,7 +486,7 @@ class OpenEndedResearchOrchestrator:
             raise TypeError("action_metadata must be a mapping")
         approved = set(approvals or ())
         plan = plan_research_actions(
-            candidates, available_budget=session.remaining,
+            candidates, available_budget=max(0.0, session.remaining - (session.scheduler.reserved_cost if session.scheduler else 0.0)),
             max_actions=max_actions, max_risk=max_risk,
         )
         if len(session.processed_questions) >= session.question_limit:
@@ -586,6 +601,137 @@ class OpenEndedResearchOrchestrator:
             "session": self.snapshot(session_id),
         }
 
+    def submit_research_tasks(
+        self, session_id: str, tasks: list[ResearchTaskSpec],
+    ) -> dict[str, Any]:
+        """Register a dependency-checked task batch and schedule available work.
+
+        Task scheduling reserves session budget and declared CPU/memory capacity.
+        It does not execute tools; a worker must explicitly start and settle tasks.
+        """
+        session = self._get(session_id)
+        if session.scheduler is None:
+            raise RuntimeError("session scheduler is unavailable")
+        if not isinstance(tasks, list) or any(
+            not isinstance(task, ResearchTaskSpec) for task in tasks
+        ):
+            raise TypeError("tasks must be a list of ResearchTaskSpec values")
+        task_ids = session.scheduler.submit_many(tasks)
+        self._record(session, "RESEARCH_TASKS_SUBMITTED", {
+            "task_ids": task_ids,
+            "scheduler_audit_valid": session.scheduler.audit_is_valid(),
+        })
+        return self.schedule_research_tasks(session_id)
+
+    def schedule_research_tasks(self, session_id: str) -> dict[str, Any]:
+        session = self._get(session_id)
+        if session.scheduler is None:
+            raise RuntimeError("session scheduler is unavailable")
+        schedule = session.scheduler.schedule(
+            available_budget=max(0.0, session.remaining),
+        )
+        self._record(session, "RESEARCH_SCHEDULE_COMPUTED", {
+            "assigned_task_ids": [item["task_id"] for item in schedule["assigned"]],
+            "deferred": schedule["deferred"],
+            "reserved_cost": schedule["reserved_cost"],
+            "remaining_budget": session.remaining,
+        })
+        return {
+            "schedule": schedule,
+            "session": self.snapshot(session_id),
+        }
+
+    def start_research_task(self, session_id: str, task_id: str) -> dict[str, Any]:
+        session = self._get(session_id)
+        if session.scheduler is None:
+            raise RuntimeError("session scheduler is unavailable")
+        result = session.scheduler.start(task_id)
+        self._record(session, "RESEARCH_TASK_STARTED", {
+            "task_id": task_id, "attempt": result["attempts"],
+        })
+        return result
+
+    def complete_research_task(
+        self, session_id: str, task_id: str, *, actual_cost: float,
+    ) -> dict[str, Any]:
+        session = self._get(session_id)
+        if session.scheduler is None:
+            raise RuntimeError("session scheduler is unavailable")
+        result = session.scheduler.complete(task_id, actual_cost=actual_cost)
+        session.spent += float(actual_cost)
+        session.remaining -= float(actual_cost)
+        self._record(session, "RESEARCH_TASK_SETTLED", {
+            "task_id": task_id, "status": result["status"],
+            "actual_cost": float(actual_cost),
+            "budget_overrun": session.remaining < -1e-12,
+        })
+        return {"task": result, "session": self.snapshot(session_id)}
+
+    def fail_research_task(
+        self, session_id: str, task_id: str, *, actual_cost: float,
+        error: str, retryable: bool = True,
+    ) -> dict[str, Any]:
+        session = self._get(session_id)
+        if session.scheduler is None:
+            raise RuntimeError("session scheduler is unavailable")
+        result = session.scheduler.fail(
+            task_id, actual_cost=actual_cost, error=error, retryable=retryable,
+        )
+        session.spent += float(actual_cost)
+        session.remaining -= float(actual_cost)
+        self._record(session, "RESEARCH_TASK_FAILED", {
+            "task_id": task_id, "status": result["status"],
+            "actual_cost": float(actual_cost),
+            "budget_overrun": session.remaining < -1e-12,
+        })
+        return {"task": result, "session": self.snapshot(session_id)}
+
+    def cancel_research_task(
+        self, session_id: str, task_id: str, *, reason: str,
+    ) -> dict[str, Any]:
+        session = self._get(session_id)
+        if session.scheduler is None:
+            raise RuntimeError("session scheduler is unavailable")
+        result = session.scheduler.cancel(task_id, reason=reason)
+        self._record(session, "RESEARCH_TASK_CANCELLATION", {
+            "task_id": task_id, "status": result["status"],
+        })
+        return {"task": result, "session": self.snapshot(session_id)}
+
+    def confirm_research_task_cancelled(
+        self, session_id: str, task_id: str, *, actual_cost: float,
+    ) -> dict[str, Any]:
+        session = self._get(session_id)
+        if session.scheduler is None:
+            raise RuntimeError("session scheduler is unavailable")
+        result = session.scheduler.confirm_cancelled(task_id, actual_cost=actual_cost)
+        session.spent += float(actual_cost)
+        session.remaining -= float(actual_cost)
+        self._record(session, "RESEARCH_TASK_CANCELLED", {
+            "task_id": task_id, "actual_cost": float(actual_cost),
+            "budget_overrun": session.remaining < -1e-12,
+        })
+        return {"task": result, "session": self.snapshot(session_id)}
+
+    def recover_research_task(
+        self, session_id: str, task_id: str, *, actual_cost: float,
+        reason: str, retryable: bool = True,
+    ) -> dict[str, Any]:
+        session = self._get(session_id)
+        if session.scheduler is None:
+            raise RuntimeError("session scheduler is unavailable")
+        result = session.scheduler.recover_interrupted(
+            task_id, actual_cost=actual_cost, reason=reason, retryable=retryable,
+        )
+        session.spent += float(actual_cost)
+        session.remaining -= float(actual_cost)
+        self._record(session, "RESEARCH_TASK_RECOVERED", {
+            "task_id": task_id, "status": result["status"],
+            "actual_cost": float(actual_cost),
+            "budget_overrun": session.remaining < -1e-12,
+        })
+        return {"task": result, "session": self.snapshot(session_id)}
+
     def snapshot(self, session_id: str) -> dict[str, Any]:
         session = self._get(session_id)
         return {
@@ -594,6 +740,8 @@ class OpenEndedResearchOrchestrator:
             "queued_questions": _json_copy(session.queue),
             "results": _json_copy(session.results), "spent": session.spent,
             "remaining": session.remaining, "question_limit": session.question_limit,
+            "scheduler": session.scheduler.snapshot() if session.scheduler else None,
+            "reserved_cost": session.scheduler.reserved_cost if session.scheduler else 0.0,
             "event_count": len(session.events), "audit_valid": self.audit_is_valid(session_id),
             "research_discovery_claimed": False, "knowledge_promoted": False,
         }
