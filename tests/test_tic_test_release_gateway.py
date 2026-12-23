@@ -44,9 +44,9 @@ def _fixture(tmp):
     inventory = root / "test.jsonl"
     inventory.write_bytes(b'{"item_id":"test-1"}\n')
     now = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
-    candidate = tmp / "candidate.bin"
+    candidate = root / "candidate.bin"
     candidate.write_bytes(b"frozen candidate")
-    split = tmp / "split.json"
+    split = root / "split.json"
     split.write_text('{"split_id":"split-001","assignments":[]}', encoding="utf-8")
     authorization = {
         "event_type": "access_authorized", "sequence": 1,
@@ -106,6 +106,33 @@ def test_rejects_inventory_outside_release_root(tmp_path):
     with pytest.raises(MODULE.ReleaseGatewayError, match="beneath"):
         _release(args)
 
+
+
+@pytest.mark.parametrize("artifact_key,filename", [
+    ("split_manifest_path", "outside-split.json"),
+    ("candidate_path", "outside-candidate.bin"),
+])
+def test_rejects_split_or_candidate_outside_release_root(tmp_path, artifact_key, filename):
+    args, _, _ = _fixture(tmp_path)
+    outside = tmp_path / filename
+    outside.write_bytes(args[artifact_key].read_bytes())
+    args[artifact_key] = outside
+    with pytest.raises(MODULE.ReleaseGatewayError, match="beneath"):
+        _release(args)
+
+
+def test_rejects_symlinked_candidate_escaping_release_root(tmp_path):
+    args, _, _ = _fixture(tmp_path)
+    outside = tmp_path / "external-candidate.bin"
+    outside.write_bytes(args["candidate_path"].read_bytes())
+    link = args["allowed_root"] / "candidate-link.bin"
+    try:
+        link.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlink creation is unavailable on this platform")
+    args["candidate_path"] = link
+    with pytest.raises(MODULE.ReleaseGatewayError, match="beneath"):
+        _release(args)
 
 def test_rejects_expired_token(tmp_path):
     args, _, _ = _fixture(tmp_path)
