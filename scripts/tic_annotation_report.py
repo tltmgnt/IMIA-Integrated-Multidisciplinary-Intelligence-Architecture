@@ -9,7 +9,7 @@ import argparse
 import hashlib
 import json
 import sys
-from collections import Counter
+from collections import Counter\nfrom statistics import mean
 from pathlib import Path
 
 try:
@@ -199,7 +199,7 @@ def build_annotation_batch_report(
                 for item_id, ratings in sorted(ratings_by_item.items())
             },
             "per_domain": per_domain,
-            "annotation_counts_per_annotator": dict(sorted(annotator_items.items())),
+            "per_annotator_annotation_count_summary": {\n                "minimum": min(annotator_items.values()),\n                "maximum": max(annotator_items.values()),\n                "mean": mean(annotator_items.values()),\n            },
         },
         "agreement_status": agreement_status,
         "agreement": agreement,
