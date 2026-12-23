@@ -162,5 +162,5 @@ and [docs/TIC_BENCHMARKS.md](docs/TIC_BENCHMARKS.md).
 TIC's GSI weights are provisional and not calibrated across disciplines.
 Unknown evidence and uncertainty are reported explicitly. Plans do not execute
 experiments, promote claims, establish causality, authenticate sources, or
-validate experimental truth. Optimized large-scale persistence backends, optimized large-scale persistence backends, causal inference, autonomous research execution and general-purpose
+validate experimental truth. Optimized large-scale persistence backends, causal inference, autonomous research execution and general-purpose
 theorem proving remain future work.
