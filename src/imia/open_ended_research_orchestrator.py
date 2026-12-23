@@ -12,6 +12,7 @@ import json
 import math
 from typing import Any, Callable, Mapping
 
+from imia.research_planner import ResearchCandidate, plan_research_actions
 from imia.open_research_policy import (
     EXPLORATORY_ACTIONS, OpenResearchPolicy, ResearchRequest,
     evaluate_research_request,
@@ -162,6 +163,60 @@ class OpenEndedResearchOrchestrator:
             }
             self._record(session, "QUESTION_SELECTED", context)
 
+            planned_actions = None
+            if "research_candidates" in context:
+                try:
+                    raw_candidates = context["research_candidates"]
+                    if not isinstance(raw_candidates, list):
+                        raise ValueError("research_candidates must be a list")
+                    candidates = [
+                        item if isinstance(item, ResearchCandidate)
+                        else ResearchCandidate(**item)
+                        for item in raw_candidates
+                    ]
+                    optional_actions = {
+                        "FORM_COMPETING_THEORIES", "DESIGN_EXPERIMENT",
+                        "RUN_INTERNAL_EXPERIMENT", "INVESTIGATE_CONTRADICTION",
+                        "CROSS_DOMAIN_SEARCH", "REVISE_HYPOTHESIS",
+                    }
+                    if any(item.action not in optional_actions for item in candidates):
+                        raise ValueError(
+                            "research_candidates may select optional stages only; "
+                            "EXPLORE and GENERATE_HYPOTHESIS remain mandatory"
+                        )
+                    cost_estimates = context.get("cost_estimates", {})
+                    if not isinstance(cost_estimates, Mapping):
+                        raise ValueError("cost_estimates must be a mapping")
+                    cost_estimates = dict(cost_estimates)
+                    for candidate in candidates:
+                        declared = cost_estimates.get(candidate.action)
+                        if declared is not None and declared != candidate.estimated_cost:
+                            raise ValueError(
+                                f"planner and execution cost estimates differ for {candidate.action}"
+                            )
+                        cost_estimates[candidate.action] = candidate.estimated_cost
+                    context["cost_estimates"] = cost_estimates
+                    plan = plan_research_actions(
+                        candidates, available_budget=session.remaining,
+                        max_actions=context.get("max_planned_actions", 5),
+                        max_risk=context.get("max_planned_risk", 0.8),
+                    )
+                    planned_actions = {entry["action"] for entry in plan["selected"]}
+                    context["planned_approval_actions"] = [
+                        entry["action"] for entry in plan["selected"]
+                        if entry["requires_approval"]
+                    ]
+                    self._record(session, "RESEARCH_ACTION_PLAN_CREATED", {
+                        "question_digest": _canonical_digest(question),
+                        "plan": plan,
+                    })
+                except (TypeError, ValueError, KeyError) as exc:
+                    self._record(session, "RESEARCH_ACTION_PLAN_REJECTED", {
+                        "question_digest": _canonical_digest(question),
+                        "error": f"{type(exc).__name__}: {exc}",
+                    })
+                    continue
+
             exploration = self._invoke(session, "EXPLORE", context, approved)
             if not exploration["executed"]:
                 continue
@@ -178,11 +233,15 @@ class OpenEndedResearchOrchestrator:
                 ("FORM_COMPETING_THEORIES", "competing_theories", "COMPETING_THEORY"),
                 ("DESIGN_EXPERIMENT", "experiment_design", "EXPERIMENT_DESIGN"),
             ):
+                if planned_actions is not None and action not in planned_actions:
+                    continue
                 stage = self._invoke(session, action, context, approved)
                 if stage["executed"]:
                     context[context_key] = stage["output"]
                     self._enqueue_followups(session, question, stage["output"], followup_origin)
                     if action == "DESIGN_EXPERIMENT":
+                        if planned_actions is not None and "RUN_INTERNAL_EXPERIMENT" not in planned_actions:
+                            continue
                         experiment = self._invoke(
                             session, "RUN_INTERNAL_EXPERIMENT", context, approved
                         )
@@ -199,6 +258,8 @@ class OpenEndedResearchOrchestrator:
                 ("CROSS_DOMAIN_SEARCH", "cross_domain_results", None, "CROSS_DOMAIN"),
                 ("REVISE_HYPOTHESIS", "hypothesis_revision", "HYPOTHESIS_REVISION", "REVISION"),
             ):
+                if planned_actions is not None and action not in planned_actions:
+                    continue
                 stage = self._invoke(session, action, context, approved)
                 if stage["executed"]:
                     context[context_key] = stage["output"]
@@ -280,7 +341,10 @@ class OpenEndedResearchOrchestrator:
         request = ResearchRequest(
             request_id=request_id, action=action, estimated_cost=estimated_cost,
             evidence_state=str(context.get("evidence_state", "UNVERIFIED")),
-            requires_external_effect=context.get("requires_external_effect", False),
+            requires_external_effect=(
+                context.get("requires_external_effect", False)
+                or action in context.get("planned_approval_actions", [])
+            ),
             sensitive=context.get("sensitive", False),
             irreversible=context.get("irreversible", False),
             physical_world=context.get("physical_world", False),
