@@ -22,16 +22,17 @@ def fixture_registry():
             method="test-fixture", description="Synthetic only; not a research finding"))
     return registry
 
-def add_campaign(registry, i, observations, problem=None):
+def add_campaign(registry, i, observations, problem=None, run_id=None):
     problem = problem or CAMPAIGN_IDS[i]
+    run_id = run_id or f"run-{i}"
     output = {"observations": observations, "fixture": True}
     digest = canonical_digest(output)
     reproduction = ReproductionArtifact(
-        f"repro-{i}", f"independent-impl-{i}", f"independent-operator-{i}",
-        f"independent-env-{i}", "2026-12-22T12:00:00Z", output, digest,
+        f"repro-{run_id}", f"independent-impl-{run_id}", f"independent-operator-{run_id}",
+        f"independent-env-{run_id}", "2026-12-22T12:00:00Z", output, digest,
         "independent-fixture-replay")
     record = CampaignExecutionRecord(
-        f"run-{i}", problem, f"claim-{i}", "2026-12-22T11:00:00Z",
+        run_id, problem, f"claim-{i}", "2026-12-22T11:00:00Z",
         "2026-12-22T11:05:00Z", "synthetic-fixture", f"impl-{i}",
         f"operator-{i}", f"env-{i}", {"fixture": True}, output, digest,
         (f"ev-{i}",), reproduction)
@@ -77,10 +78,12 @@ def test_distinct_units_are_not_compared():
 
 def test_same_campaign_multiple_runs_do_not_meet_cross_campaign_threshold():
     registry = fixture_registry()
-    add_campaign(registry, 0, [obs(0)])
-    # A second run for same problem is intentionally excluded by unique fixture claim/evidence setup.
+    add_campaign(registry, 0, [obs(0)], run_id="run-0-first")
+    add_campaign(registry, 0, [obs(0)], run_id="run-0-second")
     result = CrossCampaignEvidenceSynthesizer(registry).synthesize()
+    assert len(result.eligible_campaigns) == 2
     assert not result.shared_patterns
+    assert not result.evidence_conflicts
 
 def test_unlinked_observation_evidence_excludes_campaign():
     registry = fixture_registry()
@@ -134,12 +137,16 @@ def test_registry_claim_states_are_not_mutated():
     CrossCampaignEvidenceSynthesizer(registry).synthesize()
     assert [c.status for c in registry.proof_registry.claims] == before
 
-def test_non_json_observation_value_is_rejected():
+def test_tampered_non_json_observation_value_fails_closed():
     registry = fixture_registry()
-    add_campaign(registry, 0, [obs(0, value={"bad": object()})])
+    add_campaign(registry, 0, [obs(0)])
+    # Simulate post-registration mutation of nested output data. The registry
+    # validator must reject the altered record before synthesis can use it.
+    registry.campaigns["run-0"].output["observations"][0]["value"] = {"bad": object()}
     result = CrossCampaignEvidenceSynthesizer(registry).synthesize()
     assert not result.eligible_campaigns
-    assert "canonical JSON" in result.excluded_campaigns[0][1]
+    assert "campaign assurance failed" in result.excluded_campaigns[0][1]
+    assert "not canonical JSON data" in result.excluded_campaigns[0][1]
 
 def test_empty_observations_are_valid_but_do_not_synthesize():
     registry = fixture_registry()
