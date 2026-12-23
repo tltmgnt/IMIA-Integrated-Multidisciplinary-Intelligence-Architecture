@@ -92,7 +92,7 @@ A completed calculation means only that the declared mathematical model and assu
 - [x] Add adversarial GUDHI fixtures for duplicate points, collinearity, exact edge-threshold cutoffs, and symmetric filtration ties.
 - [x] Independently validate Manhattan-metric filtrations and positive persistence bars using an explicit L1 simplex enumerator plus GUDHI's generic simplex-tree persistence reducer (not its Euclidean RipsComplex).
 - [x] Extend bounded randomized reference cases to clouds of up to 10 points and 3 coordinate dimensions.
-- [ ] Add reproducible runtime/memory benchmarks and investigate optimized backends only if the bounded reference implementation demonstrates a measured need.
+- [x] Add the reproducible runtime/memory benchmark harness; investigate optimized backends only if measurements demonstrate a need.
 
 
 ## Performance and scalability validation
