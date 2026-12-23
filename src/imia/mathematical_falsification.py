@@ -163,8 +163,10 @@ def register_falsification_campaign(
         claim_id = item.get("claim_id", "")
         if not isinstance(claim_id, str):
             claim_id = ""
-        if claim_id and claim_id not in {claim.id for claim in registry.claims}:
-            raise ValueError(f"unknown claim for counterexample-search evidence: {claim_id}")
+        # Keep unlinked campaign cases as evidence without creating a dangling
+        # registry foreign key. The original claim_id remains in item.record.
+        if claim_id not in {claim.id for claim in registry.claims}:
+            claim_id = ""
         evidence.append(CounterexampleSearchEvidence(
             id=evidence_id, claim_id=claim_id, status=status,
             specification_sha256=spec_hash, result_sha256=result_hash,
