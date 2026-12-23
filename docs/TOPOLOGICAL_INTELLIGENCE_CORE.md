@@ -35,8 +35,8 @@ and sum to one.
 
 - T measures symmetric target-relative structural discrepancy.
 - C measures target constraint-status mismatches.
-- E measures gaps without linked supporting evidence. Contradictions are
-  reported separately and do not count as support.
+- E measures gaps without non-contradicted linked supporting evidence.
+  Contradictory evidence is reported separately and does not count as support.
 - U averages supplied per-gap uncertainty. Unknown uncertainty is conservatively
   scored as 1.0 and separately counted.
 - D averages supplied normalized downstream impact. Unknown impact is scored
