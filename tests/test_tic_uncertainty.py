@@ -1,6 +1,6 @@
 import pytest
 
-from imia.point_cloud_uncertainty import PointCloudUncertainty, SCHEMA
+from imia.point_cloud_uncertainty import SCHEMA, PointCloudUncertainty
 from imia.tic_uncertainty import (
     bootstrap_vietoris_rips_persistence,
     classify_rips_edges,
