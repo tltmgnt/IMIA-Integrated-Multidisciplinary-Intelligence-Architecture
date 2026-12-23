@@ -48,3 +48,13 @@ A completed calculation means only that the declared mathematical model and assu
 5. Add blinded defect-injection and independent reproduction reports.
 6. Keep causal, autonomous and laboratory capabilities disabled until their
    assumptions, permissions, execution budgets and independent validation gates exist.
+
+
+## TIC point-cloud filtration increment
+
+- [x] Add deterministic Euclidean and Manhattan Vietoris-Rips filtration construction.
+- [x] Remove the hard-coded dimension ceiling; support requested dimensions through n-1 and full-dimensional mode.
+- [x] Add configurable point, pairwise-distance, candidate-simplex, and emitted-simplex budgets; fail closed rather than return partial filtrations.
+- [x] Report intentional dimension truncation and computation completeness.
+- [x] Connect the filtration output to the existing persistent-homology routine in tests.
+- [ ] Benchmark against independent point-cloud and persistence fixtures before considering broader defaults or optimized backends.
