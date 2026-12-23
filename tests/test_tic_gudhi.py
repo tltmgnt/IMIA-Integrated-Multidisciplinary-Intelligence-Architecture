@@ -1,4 +1,4 @@
-""""Optional independent cross-checks against GUDHI (test extra only)."""
+"""Optional independent cross-checks against GUDHI (test extra only)."""
 import math
 
 import pytest
