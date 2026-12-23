@@ -166,3 +166,49 @@ def test_vietoris_rips_rejects_invalid_inputs_and_resource_limits():
         vietoris_rips_filtration([(0,), (1, 2)], max_edge_length=1)
     with pytest.raises(ValueError, match="metric"):
         vietoris_rips_filtration([(0,)], max_edge_length=1, metric="cosine")
+
+
+def test_vietoris_rips_supports_dimensions_above_three_and_full_dimension():
+    points = [(0,), (1,), (2,), (3,), (4,)]
+    full = vietoris_rips_filtration(
+        points, max_edge_length=10, max_dimension=None,
+        max_points=None, max_simplices=None, max_pairwise_distances=None,
+        max_candidate_simplices=None,
+    )
+    assert full["max_dimension"] == 4
+    assert full["dimension_truncated"] is False
+    assert full["simplex_count"] == 31
+    assert max(len(simplex) - 1 for simplex, _ in full["filtered_simplices"]) == 4
+    assert persistent_homology(full["filtered_simplices"])["persistent_homology"] is True
+
+
+def test_vietoris_rips_reports_intentional_dimension_truncation():
+    result = vietoris_rips_filtration(
+        [(0,), (1,), (2,), (3,)], max_edge_length=10, max_dimension=2
+    )
+    assert result["max_dimension"] == 2
+    assert result["dimension_truncated"] is True
+    assert result["computation_complete"] is True
+
+
+def test_vietoris_rips_guards_pairwise_and_candidate_growth():
+    with pytest.raises(ValueError, match="max_pairwise_distances"):
+        vietoris_rips_filtration(
+            [(0,), (1,), (2,)], max_edge_length=2,
+            max_pairwise_distances=2,
+        )
+    with pytest.raises(ValueError, match="max_candidate_simplices"):
+        vietoris_rips_filtration(
+            [(0,), (1,), (2,), (3,)], max_edge_length=3,
+            max_dimension=None, max_candidate_simplices=10,
+        )
+
+
+def test_vietoris_rips_allows_disabling_individual_resource_limits():
+    result = vietoris_rips_filtration(
+        [(0,), (1,), (2,), (3,)], max_edge_length=3, max_dimension=None,
+        max_points=None, max_simplices=None, max_pairwise_distances=None,
+        max_candidate_simplices=None,
+    )
+    assert result["simplex_count"] == 15
+    assert all(value is None for value in result["resource_limits"].values())
