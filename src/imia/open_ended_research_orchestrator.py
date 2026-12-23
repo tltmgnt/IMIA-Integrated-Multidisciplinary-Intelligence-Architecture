@@ -329,7 +329,7 @@ class OpenEndedResearchOrchestrator:
                     self._enqueue_followups(session, question, stage["output"], followup_origin)
                     if action == "DESIGN_EXPERIMENT":
                         experiment = self._invoke(
-                            session, "RUN_INTERNAL_EXPERIMENT", context, approved
+                            session, "RUN_INTERNAL_EXPERIMENT", context, approved, record_ids
                         )
                         if experiment["executed"]:
                             context["experiment_result"] = experiment["output"]
