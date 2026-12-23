@@ -409,3 +409,12 @@ not identify statistically or scientifically correct weights. The caller
 chooses the scenarios; ranking shifts reveal sensitivity to those choices,
 not empirical calibration. The output explicitly marks
 `weights_calibrated: false` and `scientific_truth_established: false`.
+
+
+## Held-out evaluation of GSI priority weights
+
+evaluate_gap_priority_weights(cases, weight_scenarios, evaluation_split="test", top_k=3) compares caller-supplied candidate weights with human-labelled gap priorities. Each case contains a unique case ID, domain, train/validation/test split, a TIC gap report, and a numeric priority for every gap (larger means more urgent). Case IDs must be disjoint across splits, and all three splits must be represented. The default scores only the test split; validation can be requested explicitly, while training data cannot be scored by this evaluator.
+
+The report provides per-case Spearman rank correlation (average ranks for ties), deterministic top-k overlap, macro summaries, and domain-stratified summaries. Undefined Spearman values are retained as null when either ranking is constant. Macro metrics weight cases equally, not individual gaps. Top-k ties are resolved by gap ID, so the tie policy is explicit and reproducible.
+
+This function evaluates supplied scenarios; it does not fit weights, select a winning scenario, or calibrate the GSI. A defensible workflow uses training data for any external fitting, validation data for candidate selection, and a locked final candidate evaluated on the test split once. The code cannot enforce that a caller has not repeatedly inspected the test report, so governance and dataset custody remain external responsibilities. Labels are human-priority annotations, not ground truth about scientific importance. Domain-stratified scores reveal coverage differences but do not guarantee representative sampling or cross-domain validity. Output explicitly preserves weights_calibrated=false and scientific_truth_established=false.
