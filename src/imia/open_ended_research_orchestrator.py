@@ -19,6 +19,7 @@ from imia.open_research_policy import (
 from imia.research_planner import ResearchCandidate, plan_research_actions
 from imia.tool_adapters import ToolAdapterSpec, execute_tool_adapter
 from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
+from imia.approval_registry import ApprovalRegistry, approval_request_digest
 
 SCHEMA = "imia.open-ended-research-orchestrator.v1"
 Adapter = Callable[[dict[str, Any]], Any] | ToolAdapterSpec
@@ -81,6 +82,7 @@ class OpenEndedResearchOrchestrator:
         max_parallel_tasks: int = 2,
         resource_cpu_units: int = 2,
         resource_memory_mb: int = 2048,
+        approval_registry: ApprovalRegistry | None = None,
     ) -> None:
         if not isinstance(adapters, Mapping):
             raise TypeError("adapters must be a mapping")
@@ -101,6 +103,9 @@ class OpenEndedResearchOrchestrator:
         self.policy = policy or OpenResearchPolicy(max_estimated_cost=total_budget)
         if self.policy.validate():
             raise ValueError("policy is invalid")
+        if approval_registry is not None and not isinstance(approval_registry, ApprovalRegistry):
+            raise TypeError("approval_registry must be an ApprovalRegistry or None")
+        self.approval_registry = approval_registry
         self.total_budget = float(total_budget)
         self.max_questions = max_questions
         self._scheduler_limits = {
@@ -121,6 +126,82 @@ class OpenEndedResearchOrchestrator:
             raise ValueError("occurrence must be a positive integer")
         digest = _canonical_digest(question)
         return f"{session_id}:{digest[:16]}:{occurrence}:{action}"
+
+    def build_approval_envelope(
+        self,
+        session_id: str,
+        question: str,
+        action: str,
+        estimated_cost: float,
+        *,
+        metadata: Mapping[str, Any] | None = None,
+        requires_approval: bool = False,
+        evidence_state: str = "UNVERIFIED",
+        occurrence: int = 1,
+        question_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Build the exact request digest that an external approval record must bind."""
+        session = self._get(session_id)
+        if not isinstance(question, str) or not question.strip():
+            raise ValueError("question is required")
+        if not isinstance(action, str) or not action.strip():
+            raise ValueError("action is required")
+        if type(requires_approval) is not bool:
+            raise ValueError("requires_approval must be a boolean")
+        metadata = metadata or {}
+        allowed = {"requires_external_effect", "sensitive", "irreversible", "physical_world"}
+        if not isinstance(metadata, Mapping) or not set(metadata).issubset(allowed):
+            raise ValueError("metadata contains unsupported approval fields")
+        if any(type(value) is not bool for value in metadata.values()):
+            raise ValueError("approval metadata values must be booleans")
+        adapter = self.adapters.get(action)
+        permissions = adapter.permissions if isinstance(adapter, ToolAdapterSpec) else frozenset()
+        flags = {
+            "requires_external_effect": bool(metadata.get("requires_external_effect", False)
+                                             or "network" in permissions),
+            "sensitive": bool(metadata.get("sensitive", False) or "sensitive" in permissions),
+            "irreversible": bool(metadata.get("irreversible", False)
+                                 or "irreversible" in permissions),
+            "physical_world": bool(metadata.get("physical_world", False)
+                                   or "physical_world" in permissions),
+        }
+        request_id = self.approval_id(session_id, question, action, occurrence)
+        if isinstance(adapter, ToolAdapterSpec):
+            adapter_identity = {
+                "kind": "OCI_TYPED_ADAPTER",
+                "adapter_id": adapter.adapter_id,
+                "version": adapter.version,
+                "image": adapter.image,
+                "command": list(adapter.command),
+                "permissions": sorted(adapter.permissions),
+                "environment_digest": _canonical_digest(dict(adapter.environment)),
+            }
+        elif callable(adapter):
+            adapter_identity = {
+                "kind": "PYTHON_CALLABLE_UNPINNED",
+                "module": getattr(adapter, "__module__", None),
+                "qualname": getattr(adapter, "__qualname__", type(adapter).__qualname__),
+            }
+        else:
+            adapter_identity = {"kind": "ADAPTER_UNAVAILABLE"}
+        envelope = {
+            "schema": "imia.operational-approval-request.v1",
+            "request_id": request_id,
+            "session_id": session.session_id,
+            "question_id": question_id,
+            "question_digest": _canonical_digest(question),
+            "action": action,
+            "estimated_cost": float(estimated_cost),
+            "evidence_state": evidence_state,
+            **flags,
+            "requires_approval": requires_approval,
+            "adapter": adapter_identity,
+        }
+        return {
+            "request_id": request_id,
+            "request_digest": approval_request_digest(envelope),
+            "envelope": envelope,
+        }
 
     def create_session(self, session_id: str, seed_questions: list[str]) -> ResearchSession:
         if not isinstance(session_id, str) or not session_id.strip():
@@ -145,6 +226,7 @@ class OpenEndedResearchOrchestrator:
     def run(
         self, session_id: str, *, max_cycles: int = 10,
         approvals: set[str] | None = None,
+        approval_record_ids: Mapping[str, str] | None = None,
     ) -> dict[str, Any]:
         session = self._get(session_id)
         if session.state not in {"CREATED", "PAUSED", "EXHAUSTED", "LIMIT_REACHED"}:
@@ -157,6 +239,13 @@ class OpenEndedResearchOrchestrator:
         ):
             raise ValueError("approvals must be a set of exact approval IDs")
         approved = set(approvals or ())
+        if approval_record_ids is not None and (
+            not isinstance(approval_record_ids, Mapping)
+            or any(not isinstance(key, str) or not isinstance(value, str)
+                   for key, value in approval_record_ids.items())
+        ):
+            raise ValueError("approval_record_ids must map request IDs to approval record IDs")
+        record_ids = dict(approval_record_ids or {})
         if session.state == "LIMIT_REACHED" and len(session.processed_questions) >= session.question_limit:
             self._record(session, "SESSION_LIMIT_STILL_REACHED", {
                 "processed_questions": len(session.processed_questions),
@@ -182,13 +271,13 @@ class OpenEndedResearchOrchestrator:
             }
             self._record(session, "QUESTION_SELECTED", context)
 
-            exploration = self._invoke(session, "EXPLORE", context, approved)
+            exploration = self._invoke(session, "EXPLORE", context, approved, record_ids)
             if not exploration["executed"]:
                 continue
             context["exploration"] = exploration["output"]
             self._enqueue_followups(session, question, exploration["output"], "EXPLORE")
 
-            generated = self._invoke(session, "GENERATE_HYPOTHESIS", context, approved)
+            generated = self._invoke(session, "GENERATE_HYPOTHESIS", context, approved, record_ids)
             if not generated["executed"]:
                 continue
             context["hypotheses"] = generated["output"]
@@ -198,7 +287,7 @@ class OpenEndedResearchOrchestrator:
                 ("FORM_COMPETING_THEORIES", "competing_theories", "COMPETING_THEORY"),
                 ("DESIGN_EXPERIMENT", "experiment_design", "EXPERIMENT_DESIGN"),
             ):
-                stage = self._invoke(session, action, context, approved)
+                stage = self._invoke(session, action, context, approved, record_ids)
                 if stage["executed"]:
                     context[context_key] = stage["output"]
                     self._enqueue_followups(session, question, stage["output"], followup_origin)
@@ -265,7 +354,7 @@ class OpenEndedResearchOrchestrator:
 
     def _invoke(
         self, session: ResearchSession, action: str, context: dict[str, Any],
-        approvals: set[str],
+        approvals: set[str], approval_record_ids: Mapping[str, str] | None = None,
     ) -> dict[str, Any]:
         adapter = self.adapters.get(action)
         if adapter is None:
@@ -307,6 +396,7 @@ class OpenEndedResearchOrchestrator:
             sensitive=context.get("sensitive", False) or "sensitive" in permissions,
             irreversible=context.get("irreversible", False) or "irreversible" in permissions,
             physical_world=context.get("physical_world", False) or "physical_world" in permissions,
+            requires_approval=context.get("requires_approval", False),
         )
         reserved_cost = session.scheduler.reserved_cost if session.scheduler else 0.0
         available_budget = session.remaining - reserved_cost
@@ -316,8 +406,40 @@ class OpenEndedResearchOrchestrator:
                 "errors": ["estimated cost exceeds unreserved remaining session budget"],
             }
         else:
+            approval_granted = request_id in approvals
+            if self.approval_registry is not None:
+                approval_granted = False
+                record_id = (approval_record_ids or {}).get(request_id)
+                approval_required = (
+                    request.requires_approval
+                    or (request.requires_external_effect and self.policy.require_approval_for_external_effects)
+                    or (request.sensitive and self.policy.require_approval_for_sensitive_actions)
+                    or (request.irreversible and self.policy.require_approval_for_irreversible_actions)
+                    or (request.physical_world and self.policy.require_approval_for_physical_world_actions)
+                )
+                if approval_required and record_id:
+                    envelope = self.build_approval_envelope(
+                        session.session_id, context["question"], action, estimated_cost,
+                        metadata={name: context.get(name, False) for name in (
+                            "requires_external_effect", "sensitive", "irreversible", "physical_world"
+                        )},
+                        requires_approval=request.requires_approval,
+                        evidence_state=request.evidence_state,
+                        occurrence=occurrence,
+                        question_id=context.get("question_id"),
+                    )
+                    consumed = self.approval_registry.consume(
+                        record_id, request_digest=envelope["request_digest"],
+                        consumer_id="imia-orchestrator",
+                    )
+                    approval_granted = consumed["allowed"]
+                    if not approval_granted:
+                        self._record(session, "APPROVAL_RECORD_REJECTED", {
+                            "request_id": request_id, "approval_id": record_id,
+                            "decision": consumed["decision"],
+                        })
             decision = evaluate_research_request(
-                request, self.policy, approval_granted=request_id in approvals,
+                request, self.policy, approval_granted=approval_granted,
             )
         if not decision.get("allowed"):
             self._record(session, "ACTION_BLOCKED", {
@@ -457,6 +579,7 @@ class OpenEndedResearchOrchestrator:
         max_risk: float = 0.8,
         approvals: set[str] | None = None,
         action_metadata: Mapping[str, Mapping[str, Any]] | None = None,
+        approval_record_ids: Mapping[str, str] | None = None,
     ) -> dict[str, Any]:
         """Plan and execute one research question through the existing policy gate.
 
@@ -485,6 +608,13 @@ class OpenEndedResearchOrchestrator:
         if action_metadata is not None and not isinstance(action_metadata, Mapping):
             raise TypeError("action_metadata must be a mapping")
         approved = set(approvals or ())
+        if approval_record_ids is not None and (
+            not isinstance(approval_record_ids, Mapping)
+            or any(not isinstance(key, str) or not isinstance(value, str)
+                   for key, value in approval_record_ids.items())
+        ):
+            raise ValueError("approval_record_ids must map request IDs to approval record IDs")
+        record_ids = dict(approval_record_ids or {})
         plan = plan_research_actions(
             candidates, available_budget=max(0.0, session.remaining - (session.scheduler.reserved_cost if session.scheduler else 0.0)),
             max_actions=max_actions, max_risk=max_risk,
@@ -527,7 +657,11 @@ class OpenEndedResearchOrchestrator:
             request_id = self.approval_id(
                 session_id, question, candidate.action, occurrence
             )
-            if candidate.requires_approval and request_id not in approved:
+            approval_supplied = (
+                request_id in record_ids if self.approval_registry is not None
+                else request_id in approved
+            )
+            if candidate.requires_approval and not approval_supplied:
                 decision = {
                     "candidate_id": candidate.candidate_id,
                     "action": candidate.action,
@@ -560,10 +694,11 @@ class OpenEndedResearchOrchestrator:
                 "question_id": question_id,
                 "origin": "EVIDENCE_AWARE_PLANNER",
                 "session_id": session_id,
+                "requires_approval": candidate.requires_approval,
                 **dict(metadata),
                 "cost_estimates": {candidate.action: candidate.estimated_cost},
             }
-            result = self._invoke(session, candidate.action, context, approved)
+            result = self._invoke(session, candidate.action, context, approved, record_ids)
             action_record = {
                 "candidate_id": candidate.candidate_id,
                 "action": candidate.action,
