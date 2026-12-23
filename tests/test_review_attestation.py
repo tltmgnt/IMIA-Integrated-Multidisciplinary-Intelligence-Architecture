@@ -354,3 +354,16 @@ def test_tampered_review_verdict_cannot_be_promoted_into_replay_set():
             primary_implementation_id="synthetic:primary-implementation",
             primary_environment_id="synthetic:primary-environment",
         )
+
+
+
+def test_reproduction_primary_operator_must_match_authenticated_review_context():
+    registry, review_assessment, _, _ = attested_reviews()
+    reproduction = reproduction_record(review_assessment)
+    with pytest.raises(PermissionError, match="authenticated M66 review context"):
+        registry.attest_reproduction(
+            review_assessment, reproduction,
+            primary_operator_id="synthetic:substituted-primary",
+            primary_implementation_id="synthetic:primary-implementation",
+            primary_environment_id="synthetic:primary-environment",
+        )
