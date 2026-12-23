@@ -109,6 +109,15 @@ def test_invalid_claim_and_empty_rejection_reason_are_rejected(governance):
         system.reject("claim-a", "", "reviewer-ref")
 
 
+def test_later_rejection_supersedes_prior_scoped_acceptance(governance):
+    system, manifest, runs, review = governance
+    system.submit_reproduction("claim-a", manifest, runs, review)
+    system.authorize("claim-a", assurance())
+    assert system.status("claim-a") == "ACCEPTED_WITHIN_SCOPE"
+    system.reject("claim-a", "new counterexample received", "reviewer-ref-9")
+    assert system.status("claim-a") == "REJECTED"
+
+
 def test_manifest_mismatch_cannot_reach_reviewed_candidate(governance):
     system, manifest, runs, review = governance
     altered = dict(manifest, scope="different scope")
