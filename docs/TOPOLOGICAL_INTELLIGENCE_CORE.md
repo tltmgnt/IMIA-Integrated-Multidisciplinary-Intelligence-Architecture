@@ -390,3 +390,22 @@ can be considered collected.
 ### Profiling report provenance
 
 The opt-in `benchmarks/profile_tic.py` report records a top-level `source_revision` and an explicit `case_seed` for each deterministic point cloud. The CLI accepts `--source-revision`; when omitted it uses `GITHUB_SHA` when available and otherwise records `unknown`. The effective case seed is derived from the base seed, point count, and coordinate dimension using the same rule as the runtime benchmark. This makes profile fixtures traceable to both their source snapshot and exact generated input. cProfile timings remain instrumented diagnostic data and are not comparable to unprofiled benchmark measurements.
+
+
+## GSI weight-sensitivity diagnostics
+
+`analyze_gap_weight_sensitivity(gap_report, weight_scenarios)` evaluates the
+reported gaps under a caller-supplied sequence of `GapWeights`. It produces
+per-scenario per-gap rankings and each gap's score and rank range across the
+scenarios. The per-gap decomposition uses a binary topology indicator for
+missing/unexpected nodes and edges, a binary constraint-mismatch indicator,
+evidence deficiency (anything other than linked evidence), and the gap's
+uncertainty/dependency values. Unknown uncertainty is treated as 1.0 and
+unknown dependency impact as 0.0, matching the aggregate GSI's conservative
+unknown handling.
+
+This diagnostic does not recompute the aggregate system-level GSI and does
+not identify statistically or scientifically correct weights. The caller
+chooses the scenarios; ranking shifts reveal sensitivity to those choices,
+not empirical calibration. The output explicitly marks
+`weights_calibrated: false` and `scientific_truth_established: false`.
