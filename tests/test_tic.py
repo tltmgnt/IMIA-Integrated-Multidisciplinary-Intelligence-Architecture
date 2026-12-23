@@ -1,5 +1,6 @@
 import pytest
 from itertools import permutations
+import random
 
 from imia.contracts import Constraint, Edge, Node, ScientificSystem
 from imia.engine import run_analysis
@@ -391,3 +392,29 @@ def test_vietoris_rips_persistence_respects_coordinate_perturbation_bound():
     # Each point moves by at most epsilon, so every pairwise distance and
     # simplex entry time changes by at most 2*epsilon (reverse triangle inequality).
     assert distance <= 2.0 * epsilon + 1e-10
+
+
+
+def test_bottleneck_distance_matches_exhaustive_oracle_on_seeded_random_diagrams():
+    rng = random.Random(20261223)
+    for _ in range(120):
+        left = []
+        right = []
+        for diagram in (left, right):
+            count = rng.randint(0, 3)
+            for _ in range(count):
+                birth = float(rng.randint(0, 5))
+                death = birth + float(rng.randint(0, 5))
+                diagram.append((birth, death))
+
+        left_report = _diagram([
+            {"dimension": 1, "birth": birth, "death": death, "essential": False}
+            for birth, death in left
+        ])
+        right_report = _diagram([
+            {"dimension": 1, "birth": birth, "death": death, "essential": False}
+            for birth, death in right
+        ])
+        actual = compare_persistence_diagrams(left_report, right_report)["distance"]
+        expected = _brute_force_augmented_bottleneck(left, right)
+        assert actual == pytest.approx(expected), (left, right)
