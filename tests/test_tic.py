@@ -552,3 +552,20 @@ def test_gap_weight_sensitivity_rejects_duplicate_or_malformed_gap_records():
     }
     with pytest.raises(ValueError):
         analyze_gap_weight_sensitivity(duplicate, [GapWeights()])
+
+
+
+def test_contradictory_evidence_does_not_reduce_gsi_evidence_deficiency():
+    observed, target = systems()
+    initial = analyze_topological_gaps(observed, target)
+    gap_ids = [gap["id"] for gap in initial["gaps"]]
+    report = analyze_topological_gaps(
+        observed,
+        target,
+        evidence_refs={gap_id: ["source:support"] for gap_id in gap_ids},
+        contradictory_evidence_refs={
+            gap_id: ["source:contradiction"] for gap_id in gap_ids
+        },
+    )
+    assert report["coverage"]["contradictory"] == len(gap_ids)
+    assert report["components"]["evidence_deficiency"] == 1.0
