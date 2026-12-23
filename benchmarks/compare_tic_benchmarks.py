@@ -76,7 +76,7 @@ def load_report(path: Path) -> dict:
         raise ValueError(f"{path} has incomplete methodology metadata")
     seen = set()
     for index, case in enumerate(cases):
-        if not isinstance(case, dict) or any(key not in case for key in WORKLOAD_FIELDS):
+        if not isinstance(case, dict) or any(key not in case for key in WORKLOAD_FIELDS if key != "case_seed"):
             raise ValueError(f"{path} case {index} has incomplete workload metadata")
         key = _case_key(case, methodology)
         if key in seen:
