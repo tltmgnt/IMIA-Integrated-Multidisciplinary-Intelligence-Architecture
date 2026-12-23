@@ -204,12 +204,12 @@ def test_gudhi_cross_check_adversarial_euclidean_clouds(points, maximum_edge):
 
 
 
-def _assert_manhattan_cloud_matches_gudhi(points, *, maximum_edge):
+def _assert_manhattan_cloud_matches_gudhi(points, *, maximum_edge, max_dimension=None):
     """Build an independent L1 filtration, then compare persistence to GUDHI."""
     from itertools import combinations
 
     point_count = len(points)
-    max_dimension = min(2, point_count - 1)
+    max_dimension = min(2, point_count - 1) if max_dimension is None else min(max_dimension, point_count - 1)
     independent = []
     for size in range(1, max_dimension + 2):
         for simplex in combinations(range(point_count), size):
@@ -294,3 +294,46 @@ def test_gudhi_simplex_tree_independently_validates_manhattan_filtrations():
         _assert_manhattan_cloud_matches_gudhi(
             points, maximum_edge=threshold
         )
+
+
+@pytest.mark.parametrize("coordinate_dimension", [1, 2, 3, 4])
+@pytest.mark.parametrize("max_dimension", [1, 2, 3])
+def test_euclidean_reference_matrix_across_coordinate_and_filtration_dimensions(
+    coordinate_dimension, max_dimension
+):
+    """Cross-check truncated Rips complexes for several ambient and simplex dimensions."""
+    import random
+
+    rng = random.Random(20261225 + coordinate_dimension * 10 + max_dimension)
+    points = [
+        tuple(rng.randint(-3, 3) / 2.0 for _ in range(coordinate_dimension))
+        for _ in range(6)
+    ]
+    # Exercise a finite cutoff that may omit edges as well as the full cloud.
+    _assert_cloud_matches_gudhi(
+        points, max_dimension=max_dimension, maximum_edge=1.75
+    )
+    _assert_cloud_matches_gudhi(
+        points, max_dimension=max_dimension, maximum_edge=10.0
+    )
+
+
+@pytest.mark.parametrize("coordinate_dimension", [1, 2, 3, 4])
+@pytest.mark.parametrize("max_dimension", [1, 2, 3])
+def test_manhattan_reference_matrix_across_coordinate_and_filtration_dimensions(
+    coordinate_dimension, max_dimension
+):
+    """Compare independently enumerated L1 filtration values and persistence."""
+    import random
+
+    rng = random.Random(20261226 + coordinate_dimension * 10 + max_dimension)
+    points = [
+        tuple(float(rng.randint(-3, 3)) for _ in range(coordinate_dimension))
+        for _ in range(6)
+    ]
+    _assert_manhattan_cloud_matches_gudhi(
+        points, maximum_edge=3.0, max_dimension=max_dimension
+    )
+    _assert_manhattan_cloud_matches_gudhi(
+        points, maximum_edge=20.0, max_dimension=max_dimension
+    )
