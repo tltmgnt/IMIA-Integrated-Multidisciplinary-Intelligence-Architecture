@@ -6,15 +6,16 @@ independent compute infrastructure, or durable storage.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import hashlib
 import hmac
 import json
 import math
 import secrets
 import time
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
 from threading import RLock
-from typing import Any, Callable, Mapping
+from typing import Any
 
 SCHEMA = "imia.independent-review-attestation.v1"
 
