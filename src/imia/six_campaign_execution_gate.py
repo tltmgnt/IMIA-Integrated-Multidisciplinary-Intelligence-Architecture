@@ -21,7 +21,9 @@ def _artifact_errors(record: dict[str, Any], label: str) -> list[str]:
     digest = record.get("artifact_digest")
     digest_valid = (isinstance(digest, str) and len(digest) == 64
                     and all(character in "0123456789abcdef" for character in digest))
-    if not digest_valid:
+    if digest is None or (isinstance(digest, str) and not digest.strip()):
+        errors.append(f"{label} artifact_digest is required")
+    elif not digest_valid:
         errors.append(f"{label} artifact_digest must be a lowercase SHA-256 hex digest")
     elif payload_valid:
         try:
