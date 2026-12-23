@@ -136,8 +136,7 @@ def execute_container_backend(
     started = time.time()
     with tempfile.TemporaryDirectory(prefix="imia-container-") as workspace:
         os.chmod(workspace, 0o777)
-        command.extend(["--mount", f"type=bind,src={workspace},dst=/work,rw", image,
-                        "python", "-I", "-m", "imia.isolated_worker"])
+        command.extend(["--mount", f"type=bind,src={workspace},dst=/work,rw", image])
         try:
             completed = subprocess.run(
                 command, input=request, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
