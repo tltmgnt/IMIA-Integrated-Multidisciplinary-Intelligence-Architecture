@@ -17,6 +17,7 @@ from imia.research_campaign import (
     ResearchCampaign,
     ResearchHypothesis,
     ResearchQuestion,
+    _plan_from_dict,
     _event,
     _checked,
 )
