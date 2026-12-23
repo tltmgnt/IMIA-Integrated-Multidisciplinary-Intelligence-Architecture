@@ -127,3 +127,29 @@ def test_invalid_cycle_id_rejected():
     with pytest.raises(ValueError, match="cycle_id"):
         evaluate_cycle(registry, cycle_id=" ", formal_checks={},
                        adversarial_reviews={}, independent_reviews={})
+
+
+@pytest.mark.parametrize("payload", [None, [], {}, "review text", 7])
+def test_non_object_or_empty_artifact_payload_blocks_cycle(payload):
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    formal["run-0"]["artifact_payload"] = payload
+    formal["run-0"]["artifact_digest"] = canonical_digest(payload)
+    result = run_gate(registry, formal, adversarial, independent)
+    assert not result["cycle_complete"]
+    assert any(
+        "formal-check artifact_payload must be a non-empty JSON object" in error
+        for error in result["errors"]
+    )
+
+
+def test_malformed_artifact_digest_blocks_cycle():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    formal["run-0"]["artifact_digest"] = "not-a-sha256"
+    result = run_gate(registry, formal, adversarial, independent)
+    assert not result["cycle_complete"]
+    assert any(
+        "formal-check artifact_digest must be a lowercase SHA-256 hex digest" in error
+        for error in result["errors"]
+    )
