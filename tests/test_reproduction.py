@@ -132,3 +132,10 @@ def test_invalid_provenance_schema_is_insufficient_evidence():
     first["provenance_digest"] = "bad"
     second = provenance(record, execution_id="run-b")
     assert compare_independent_reproduction(first, second)["status"] == "INSUFFICIENT_EVIDENCE"
+
+
+def test_different_process_id_alone_does_not_establish_independence():
+    record = sample_record()
+    first = provenance(record)
+    second = provenance(record, execution_id="run-b", execution_instance_id="worker-b")
+    assert compare_independent_reproduction(first, second)["status"] == "NOT_INDEPENDENT"
