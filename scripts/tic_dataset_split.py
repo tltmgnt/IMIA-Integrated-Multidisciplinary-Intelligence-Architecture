@@ -74,6 +74,7 @@ def validate_signed_source_custody(split_manifest, register_path, trusted_public
     import hashlib
     from cryptography.exceptions import InvalidSignature
     from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
     split = split_manifest if isinstance(split_manifest, dict) else _read_json(split_manifest)
     register_raw, register = Path(register_path).read_bytes(), _read_json(register_path)
@@ -87,6 +88,8 @@ def validate_signed_source_custody(split_manifest, register_path, trusted_public
         )
     try:
         public_key = serialization.load_pem_public_key(Path(trusted_public_key_path).read_bytes())
+        if not isinstance(public_key, Ed25519PublicKey):
+            raise TypeError("trusted public key must be Ed25519")
         signature = base64.b64decode(register["signature"], validate=True)
         payload = {key: value for key, value in register.items() if key != "signature"}
         canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"),
