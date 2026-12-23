@@ -1,0 +1,209 @@
+# Advanced Intelligence Architecture Roadmap
+
+**Status date:** 2026-12-23  
+**Scope:** Evolve IMIA's scientific-analysis, Topological Intelligence Core (TIC), evidence, verification and research-campaign components into a reproducible, independently evaluated scientific discovery architecture.
+
+## Progress-reporting contract
+
+Every roadmap output, PR, milestone and release note must report:
+1. **Implementation:** NOT STARTED / IN PROGRESS / IMPLEMENTED.
+2. **Validation:** NOT RUN / UNIT-TESTED / INDEPENDENTLY CROSS-CHECKED / BLINDLY EVALUATED / INDEPENDENTLY REPRODUCED.
+3. **Evidence:** exact PR, commit, test command, benchmark artifact, dataset version or review record.
+4. **Results:** measured values, sample sizes, baselines and uncertainty, where applicable.
+5. **Limitations:** what the result does not establish.
+6. **Next action:** one concrete action to advance the output.
+7. **Owner and last-updated date.**
+
+A merged PR proves code was merged, not scientific validity. A unit test is not independent validation. Never infer missing evidence; report UNKNOWN. Do not mark a capability COMPLETE until its acceptance gate is met.
+
+## Executive capability status
+
+| Capability | Implementation | Validation | Existing evidence | Next gate |
+|---|---|---|---|---|
+| Scalable persistence algorithms | IN PROGRESS: bounded reference algorithms exist | Small-fixture independent cross-checks; no scale validation | PRs #391–401; GUDHI checks on small, randomized and adversarial Euclidean fixtures | Benchmark optimized backends on versioned larger workloads |
+| Point-cloud uncertainty modeling | IN PROGRESS: interval-coordinate bounds and perturbation summaries exist | Partial; end-to-end measurement uncertainty unproven | TIC comparison/stability work, including #394–395 | Propagate measurement and sampling uncertainty through filtration and persistence |
+| Higher-order evidence integration | IMPLEMENTED FOUNDATION | Governance and integration tests; source authenticity/independence not established | PRs #293, #314, #324, #388 | Bind TIC findings to observations, calibration, provenance, claims and proof dependencies |
+| Cross-disciplinary structural mapping | IMPLEMENTED FOUNDATION | Receiving-domain checks; mappings remain caller-supplied | PRs #373–375, #385 | Discover mappings and evaluate on held-out domains |
+| Causal investigation | IMPLEMENTED SCREENING FOUNDATION | Model/ledger checks; causal identification not validated | PR #295; explicit causal limitations | Add identification algorithms, confounding analysis and intervention evidence |
+| Hypothesis evaluation | IMPLEMENTED FOUNDATION | Prediction/evidence workflows; autonomous novelty unproven | PRs #319, #386, #388 | Add evidence acquisition, preregistered falsification and calibrated comparison |
+| Formal verification | IMPLEMENTED ASSURANCE FOUNDATION | Lean compilation/audit; theorem synthesis and semantic fidelity remain human-dependent | PRs #263, #278, #294, #300 | Generate proof candidates and verify candidate-to-statement correspondence |
+| Autonomous research coordination | IMPLEMENTED ORCHESTRATION FOUNDATION | Campaign API and fail-closed review gates; runners are injected | PRs #330, #386, #388 | Add planner, tool adapters, resource policy, safe execution and closed-loop evaluation |
+
+## Target architecture
+
+Scientific observations → uncertainty-aware representation → topology and structural discovery → evidence/provenance integration → cross-domain and causal reasoning → competing hypotheses → experiment selection → independent empirical/formal verification → governed knowledge update → next research cycle.
+
+Every transition must preserve source references, assumptions, model/configuration digests, uncertainty, counterexamples, execution budgets and the distinction between proposed, tested, supported-in-scope, contradicted-in-scope and verified claims.
+
+## Workstreams and deliverables
+
+### W1 — Scalable persistence algorithms
+
+**Current state:** TIC has finite simplicial homology, persistent homology over GF(2), deterministic Euclidean/Manhattan Vietoris–Rips filtration construction, configurable resource guards, full-dimensional mode, bottleneck comparison and perturbation summaries. This is a reference boundary-matrix/enumeration approach, not a demonstrated large-scale backend.
+
+**Evidence:** PRs #391–395 and #400–401. GUDHI comparisons cover small fixtures, 24 deterministic randomized Euclidean clouds and adversarial cases. These do not establish scale performance or arbitrary metric correctness.
+
+- [ ] W1.1 Publish a versioned workload suite: point count, dimension, metric, density, cutoff, simplex count, runtime and peak memory.
+- [ ] W1.2 Establish reference outputs for every supported metric and homology dimension.
+- [ ] W1.3 Implement an optimized backend behind a stable interface; retain the reference implementation as a small-input oracle.
+- [ ] W1.4 Add sparse reduction, memory-aware filtration construction and bounded parallel execution where benchmarks justify them.
+- [ ] W1.5 Compare optimized outputs against independent libraries and reference fixtures; report unsupported cases and discrepancies.
+- [ ] W1.6 Publish scaling curves, workload limits and safe failure behavior.
+
+**Acceptance gate:** reproducible larger-workload benchmarks, correctness agreement with independent/reference outputs, documented memory/runtime budgets.
+
+### W2 — End-to-end point-cloud uncertainty
+
+**Current state:** Persistence diagram coordinate-error radii and conservative bottleneck bounds are supported when supplied. Perturbation ensembles summarize observed sensitivity. Unknown uncertainty remains unknown.
+
+- [ ] W2.1 Define typed measurement uncertainty: instrument/calibration error, localization error, sampling design, missingness and dependence.
+- [ ] W2.2 Specify supported noise/distribution assumptions; reject ambiguous declarations.
+- [ ] W2.3 Propagate coordinate uncertainty through distances, filtration values and persistence.
+- [ ] W2.4 Add bootstrap or other justified sampling-uncertainty procedures with reproducible seeds and retained resamples.
+- [ ] W2.5 Report inferential intervals only when justified; distinguish them from empirical ranges.
+- [ ] W2.6 Validate coverage/calibration on known-truth synthetic cases and blinded datasets with independent measurement references.
+
+**Acceptance gate:** end-to-end uncertainty provenance, explicit assumptions, calibrated held-out coverage and no silent conversion of missing uncertainty to zero.
+
+### W3 — Higher-order evidence and topology integration
+
+**Current state:** Scientific knowledge graph, evidence registry, claim governance, provenance and campaign infrastructure exist. TIC is not yet fully bound into this chain.
+
+**Evidence:** PRs #293, #314, #324, #388.
+
+- [ ] W3.1 Define a versioned TIC finding schema linking observations, dataset, target, filtration parameters, metric, backend, output and uncertainty.
+- [ ] W3.2 Bind every topological gap to resolvable evidence IDs, measurement/calibration records and source provenance.
+- [ ] W3.3 Link findings to claims and hypotheses without automatic claim promotion.
+- [ ] W3.4 Represent contradiction, missing evidence, unknown uncertainty and counterexamples as first-class records.
+- [ ] W3.5 Add dependency-aware invalidation/revalidation when data, calibration, target, algorithm or assumptions change.
+- [ ] W3.6 Add replay that reconstructs findings from immutable inputs and configuration artifacts.
+
+**Acceptance gate:** auditors can trace findings back to measurements and forward to claims/tests/reviews; changed dependencies trigger revalidation.
+
+### W4 — Cross-disciplinary structural mapping
+
+**Current state:** Explicit source-to-target mappings, compatibility triage, receiving-domain hypotheses, predictions and target-observation assessment exist. Mappings and feature scales are caller supplied.
+
+**Evidence:** PRs #373–375 and #385.
+
+- [ ] W4.1 Define discipline-neutral structural descriptors with domain adapters and unit/scale contracts.
+- [ ] W4.2 Generate candidate correspondences without treating similarity as equivalence.
+- [ ] W4.3 Score mapping coverage, invariant preservation, incompatibility and uncertainty separately.
+- [ ] W4.4 Require receiving-domain predictions and independently sourced target observations.
+- [ ] W4.5 Add negative controls, counterexamples and held-out domain pairs to measure false transfer.
+- [ ] W4.6 Record expert review, mapping rationale, rejected mappings and scope limits.
+
+**Acceptance gate:** blinded held-out transfer evaluation beats simple baselines where claimed, with domain-stratified false-positive reporting.
+
+### W5 — Causal investigation
+
+**Current state:** Candidate causal-model validation, DAG checks, common-ancestor screening, pathway enumeration, falsifiable hypotheses and counterfactual plans exist. Candidate models and assumptions are supplied; the engine does not establish causal identification.
+
+**Evidence:** PR #295 and experimental design/diagnosis work #297 and #319.
+
+- [ ] W5.1 Add explicit variable, temporal-order, intervention, measurement and causal-assumption contracts.
+- [ ] W5.2 Implement documented causal discovery/identification methods only for declared data regimes and assumptions.
+- [ ] W5.3 Distinguish confounders, mediators, colliders, selection variables and measurement processes.
+- [ ] W5.4 Add sensitivity analysis for unmeasured confounding and model misspecification.
+- [ ] W5.5 Connect candidate mechanisms to intervention design and observed outcomes.
+- [ ] W5.6 Evaluate recovery on synthetic known causal graphs and independent benchmark datasets.
+
+**Acceptance gate:** method-specific assumptions, known-truth tests, sensitivity analysis, intervention evidence where available and explicit non-identifiability outcomes.
+
+### W6 — Hypothesis evaluation and falsification
+
+**Current state:** Competing supplied hypotheses, prediction comparison, experimental design, research-question generation and evidence-governed campaigns exist. Question generation ranks registered unresolved records; it does not independently discover every research gap.
+
+**Evidence:** PRs #319, #386 and #388.
+
+- [ ] W6.1 Connect structural anomalies, contradictions and uncertainty gaps to candidate explanations.
+- [ ] W6.2 Require each hypothesis to declare scope, assumptions, predictions, disconfirming outcomes and required evidence.
+- [ ] W6.3 Add calibrated model comparison only when likelihoods/priors and data assumptions are explicit.
+- [ ] W6.4 Generate discriminating experiments and estimate information gain with uncertainty and cost.
+- [ ] W6.5 Add preregistration, blinded evaluation, negative-result retention and independent replication.
+- [ ] W6.6 Measure novelty separately from plausibility and support; heuristic scores are not probabilities.
+
+**Acceptance gate:** prospective/held-out evaluation shows hypotheses produce discriminating predictions and reproducible tests; failures and negative findings are retained.
+
+### W7 — Formal verification and mathematical assurance
+
+**Current state:** Lean artifact compilation, proof registry, axiom audit, dependency fingerprints and human statement-fidelity review are integrated. PR #294 explicitly does not synthesize Lean proofs from candidate relations.
+
+**Evidence:** PRs #263, #278, #294 and #300.
+
+- [ ] W7.1 Define typed interfaces from theory candidates to formal propositions, assumptions and quantifiers.
+- [ ] W7.2 Generate candidate formal statements traceable to source claims and model assumptions.
+- [ ] W7.3 Generate proof candidates/proof-search tasks; generated code is never itself a proof.
+- [ ] W7.4 Compile in a sandboxed, pinned toolchain and audit transitive axioms/dependencies.
+- [ ] W7.5 Add machine-checkable translation obligations where feasible and human fidelity review otherwise.
+- [ ] W7.6 Reproduce accepted proof artifacts in independently provisioned environments.
+
+**Acceptance gate:** kernel-checked proof, reviewed axiom policy, source/statement correspondence, dependency provenance and independent reproduction. A proof establishes only the formal proposition under its assumptions.
+
+### W8 — Autonomous research coordination
+
+**Current state:** Campaign orchestration joins question generation, hypothesis comparison, experiment design, cross-domain transfer, injected execution/review runners, fail-closed TECT checks and persistent history. Caller-supplied review records do not cryptographically authenticate reviewer independence.
+
+**Evidence:** PRs #330, #386 and #388.
+
+- [ ] W8.1 Implement a planner selecting actions from unresolved questions, uncertainty, information gain, feasibility, risk and budget.
+- [ ] W8.2 Define typed tool/agent adapters with least-privilege permissions, provenance, timeouts and replay contracts.
+- [ ] W8.3 Add resource scheduling, budget enforcement, cancellation and safe recovery.
+- [ ] W8.4 Require approval for external, costly, irreversible, sensitive or physical-world actions.
+- [ ] W8.5 Make independent review genuinely independent through separated identities/environments and verifiable records.
+- [ ] W8.6 Add closed-loop evaluation: compare planned/actual outcomes, update priorities and retain failed/abandoned investigations.
+- [ ] W8.7 Add campaign safety, scientific-integrity and audit dashboards.
+
+**Acceptance gate:** bounded end-to-end campaigns reproduce with policy enforcement, independent review, complete provenance, safe stopping and measurable improvement over a non-autonomous baseline.
+
+## Sequenced delivery roadmap
+
+Dates are intentionally not invented. Each phase advances only when its exit gate is met.
+
+| Phase | Focus | Required outputs | Exit gate |
+|---|---|---|---|
+| P0 — Baseline and contracts | Reconcile implementations and status | Versioned schemas, capability matrix, baseline CI/benchmark report | Reproducible baseline and explicit gaps |
+| P1 — Trusted topology engine | W1 + W2 | Optimized backend, workload suite, uncertainty contracts | Correctness and scale gates pass |
+| P2 — Evidence-connected topology | W3 | Provenance-bound findings and replay | Traceability and invalidation tests pass |
+| P3 — Structural discovery | W4 + W5 | Candidate mapping and causal investigation | Held-out and known-truth evaluation |
+| P4 — Scientific explanation | W6 + W7 | Falsifiable hypotheses and formal assurance | Independent empirical/formal checks |
+| P5 — Governed autonomy | W8 | Closed-loop planner and execution controls | Bounded independent campaigns reproduce |
+| P6 — External scientific evaluation | All workstreams | Blinded multi-domain benchmark and independent report | Predeclared release criteria met |
+
+## Required progress block for every output
+
+Use this exact reporting structure in PR descriptions, milestone reports and release notes:
+
+~~~text
+Output ID:
+Title:
+Implementation: NOT STARTED | IN PROGRESS | IMPLEMENTED
+Validation: NOT RUN | UNIT-TESTED | INDEPENDENTLY CROSS-CHECKED |
+            BLINDLY EVALUATED | INDEPENDENTLY REPRODUCED
+Evidence: PR / commit / test command / benchmark artifact / dataset version
+Results: measured values, sample sizes, baselines and uncertainty
+Limitations: what this output does not establish
+Risks / blockers:
+Next action:
+Owner:
+Last updated:
+~~~
+
+## Release policy
+
+- No scientific claim is promoted solely because a computation completed.
+- Similarity is not equivalence; graph adjacency is not causality.
+- A proof of a formalization is not proof that it captures the intended scientific claim.
+- Hashes establish content integrity relative to retained bytes, not source authenticity.
+- Synthetic fixtures are software tests, not scientific validation.
+- Report failures, null results, unsupported cases and domain-specific weaknesses.
+- Keep laboratory execution disabled until permissions, safety review, budgets and independent validation are explicit.
+- Do not publish a single aggregate readiness score that hides critical unvalidated workstreams.
+
+## Immediate next actions
+
+1. Reconcile the roadmap against main and open PRs before each implementation batch.
+2. Start with W1.1/W1.2 and W2.1: benchmark and uncertainty contracts are prerequisites for trustworthy optimization.
+3. Define W3.1 in parallel so new TIC outputs are provenance-ready.
+4. Deliver each workstream in small PRs with tests, benchmark artifacts, limitations and the required progress block.
+5. Update this document whenever a PR merges or a validation gate changes; preserve historical status in PR/release artifacts.
