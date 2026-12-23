@@ -140,3 +140,25 @@ IMIA now provides a structured draft package for each of the six Millennium trac
 python -m imia.millennium_formalization list
 python -m imia.millennium_formalization show riemann-hypothesis
 ~~~
+
+
+## Topological Intelligence Core (TIC)
+
+The additive TIC layer extends the existing target-relative gap analysis with
+stable gap records, a configurable 0-100 Gap Severity Index, explicit evidence
+and uncertainty coverage, dependency-impact inputs, and a non-executing
+gap-resolution plan. It also provides finite simplicial homology diagnostics
+(Betti numbers over GF(2)); this is not persistent homology.
+
+The existing `imia analyze` workflow now includes `topological_intelligence`
+and `gap_resolution_plan` in its JSON report while preserving the original
+`gap_analysis` and hypothesis output.
+
+See [docs/TOPOLOGICAL_INTELLIGENCE_CORE.md](docs/TOPOLOGICAL_INTELLIGENCE_CORE.md)
+and [docs/TIC_BENCHMARKS.md](docs/TIC_BENCHMARKS.md).
+
+TIC's GSI weights are provisional and not calibrated across disciplines.
+Unknown evidence and uncertainty are reported explicitly. Plans do not execute
+experiments, promote claims, establish causality, authenticate sources, or
+validate experimental truth. Persistent homology, causal inference, autonomous
+research execution and general-purpose theorem proving remain future work.

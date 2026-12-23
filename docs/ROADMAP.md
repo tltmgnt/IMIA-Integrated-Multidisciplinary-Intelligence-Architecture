@@ -25,3 +25,25 @@
 ## Release discipline
 
 A completed calculation means only that the declared mathematical model and assumptions were applied. It does not establish that the model, data, calibration, or scientific interpretation is correct. Run the full test suite and independent review before changing release disposition from HOLD.
+
+
+## Topological Intelligence Core (implemented increment)
+
+- [x] Add `imia.tic` as an additive target-relative gap-intelligence module.
+- [x] Add configurable GSI with validated weights and separate components.
+- [x] Record stable missing/unexpected node and edge gaps plus constraint mismatches.
+- [x] Surface evidence, contradiction, uncertainty and dependency-impact coverage.
+- [x] Generate non-executing, human-review-gated gap-resolution plans.
+- [x] Add finite simplicial-complex validation and GF(2) Betti-number calculation.
+- [x] Add focused TIC unit tests and benchmark protocol documentation.
+- [x] Include TIC diagnostics and resolution plan in the end-to-end analysis report.
+
+## TIC next validation gates
+
+1. Run the complete repository test and lint suites on the integration branch.
+2. Add persistent homology only with pinned dependencies and reference fixtures.
+3. Calibrate GSI components and weights on held-out, domain-stratified benchmarks.
+4. Integrate registered evidence IDs and uncertainty budgets through explicit adapters.
+5. Add blinded defect-injection and independent reproduction reports.
+6. Keep causal, autonomous and laboratory capabilities disabled until their
+   assumptions, permissions, execution budgets and independent validation gates exist.
