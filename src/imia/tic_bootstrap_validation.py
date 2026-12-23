@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import random
 from math import cos, pi, sin, sqrt
-from typing import Sequence
+from collections.abc import Sequence
 
 from .point_cloud_uncertainty import SCHEMA, PointCloudUncertainty
 from .tic import (
@@ -140,7 +140,7 @@ def evaluate_iid_bootstrap_coverage(
     scenario_ids = set()
     for index, scenario in enumerate(scenarios):
         if not isinstance(scenario, dict):
-            raise ValueError(f"scenarios[{index}] must be an object")
+            raise TypeError(f"scenarios[{index}] must be an object")
         scenario_id = scenario.get("scenario_id")
         points = scenario.get("points")
         if not isinstance(scenario_id, str) or not scenario_id.strip() or scenario_id in scenario_ids:
