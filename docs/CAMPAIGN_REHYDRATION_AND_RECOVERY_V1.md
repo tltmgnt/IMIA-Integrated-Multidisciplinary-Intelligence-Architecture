@@ -8,7 +8,7 @@ follow-ups. It does not execute work during recovery.
 
 ## Recovery contract
 
-`restore_campaign(payload)` returns `(campaign, report)`. A valid complete
+`load_and_restore_campaign(store, campaign_id, version=None)` first loads through W3.17's digest-verifying store, then calls `restore_campaign(payload)`. The latter returns `(campaign, report)`. A valid complete
 snapshot returns a typed `ResearchCampaign`. Unsupported schemas, malformed
 records, broken question → hypothesis → candidate → task lineage, invalid
 event sequences, missing result references, or incomplete experiment
