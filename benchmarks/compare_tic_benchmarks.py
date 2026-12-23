@@ -19,6 +19,8 @@ WORKLOAD_FIELDS = (
     "case_seed",
     "point_count",
     "coordinate_dimension",
+    "metric",
+    "threshold_fraction_of_unit_cube_diameter",
     "homology_dimension_cap",
     "edge_threshold",
     "simplex_count",
@@ -46,7 +48,14 @@ def _case_key(case: dict, methodology: dict) -> tuple:
         raise ValueError("case_seed must be an integer")
     if case_seed != expected_seed:
         raise ValueError("case_seed does not match the documented deterministic seed derivation")
-    return tuple(case_seed if field == "case_seed" else case[field] for field in WORKLOAD_FIELDS)
+    values = []
+    for field in WORKLOAD_FIELDS:
+        if field == "case_seed": values.append(case_seed)
+        elif field == "metric": values.append(case.get(field, "euclidean"))
+        elif field == "threshold_fraction_of_unit_cube_diameter":
+            values.append(case.get(field, 1.0))
+        else: values.append(case[field])
+    return tuple(values)
 
 
 def _finite_number(value, label: str, *, positive: bool = False) -> float:
