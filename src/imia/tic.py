@@ -7,7 +7,7 @@ homology.
 from dataclasses import dataclass
 from itertools import combinations
 from math import isfinite
-from typing import Mapping, Sequence
+from typing import Sequence
 
 from .topology import compare_topology
 
