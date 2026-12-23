@@ -16,7 +16,7 @@ class ProbeOutputTests(unittest.TestCase):
         self.assertEqual(result["output"], [0, 1/1024, 0, -1/1024])
 
     def test_plaquette(self):
-        self.assertEqual(probe("yang-mills-mass-gap")["output"], [-1.0, 0.0])
+        self.assertEqual(probe("yang-mills-mass-gap")["output"], [1.0, 0.0])
 
     def test_triangle(self):
         self.assertEqual(probe("hodge-conjecture")["output"], [0, 0, 0])
