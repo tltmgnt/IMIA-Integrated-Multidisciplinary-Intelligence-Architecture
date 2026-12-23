@@ -13,13 +13,13 @@ def seal(p):
 
 def inputs():
     e = seal({"schema": "imia.proof-dependency-experiments/1.0",
-              "graph": {"root": "R", "order": ["A", "R"], "graph_sha256": "g"},
+              "graph": {"root": "R", "order": ["A", "R"], "graph_sha256": "a" * 64},
               "baseline": {"gate": "REVIEW_REQUIRED"},
               "experiments": [{"lemma": "A", "status": "VARIANT_BLOCKED",
                                "result": {"gate": "BLOCKED"}}],
               "logical_necessity_proven": False, "claim_promoted": False})
     r = seal({"schema": "imia.proof-graph-reconciliation/1.0",
-              "root": "R", "declared_graph_sha256": "g", "status": "MATCH",
+              "root": "R", "declared_graph_sha256": "a" * 64, "status": "MATCH",
               "logical_necessity_proven": False, "claim_promoted": False})
     return e, r
 
@@ -63,3 +63,23 @@ def test_accepted_variant():
                                result={"gate": "REVIEW_REQUIRED"})
     seal(e)
     assert classify(e, r)["outcomes"][0]["classification"] == "VARIANT_ACCEPTED_REVIEW_REQUIRED"
+
+def test_missing_graph_identity_rejected():
+    e, r = inputs()
+    e.pop("evidence_sha256")
+    r.pop("evidence_sha256")
+    e["graph"].pop("graph_sha256")
+    r.pop("declared_graph_sha256")
+    seal(e)
+    seal(r)
+    with pytest.raises(ValueError, match="graph mismatch"):
+        classify(e, r)
+
+
+def test_invalid_graph_order_rejected():
+    e, r = inputs()
+    e.pop("evidence_sha256")
+    e["graph"]["order"] = ["A", "A"]
+    seal(e)
+    with pytest.raises(ValueError, match="graph order"):
+        classify(e, r)
