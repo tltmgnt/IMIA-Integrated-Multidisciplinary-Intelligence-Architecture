@@ -549,3 +549,18 @@ Next action: Validate integration and connect reviewed follow-up tasks to reprod
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
+
+## Latest output progress — W3.12 adaptive computational experiment integration
+
+~~~text
+Output ID: W3.12
+Title: Adaptive computational experiment integration
+Implementation: IMPLEMENTED IN BRANCH (declared experiment specifications, adaptive-queue enqueue adapter, bounded integer workflow execution, deterministic experiment record/replay, explicit result classification, budget reconciliation and caller-proposed follow-up lineage)
+Validation: NOT YET RUN — PR CI pending.
+Evidence: src/imia/experiment_research_integration.py; tests/test_experiment_research_integration.py; docs/ADAPTIVE_EXPERIMENT_INTEGRATION_V1.md; existing src/imia/experiment.py and tests/test_experiment_replay.py.
+Results: A RUNNING COMPUTATIONAL_EXPERIMENT task can execute only through the existing bounded integer workflow, create a versioned experiment record and replay it. Feasible candidates and no-feasible-candidate outcomes are separately classified; replay-invalid/divergent and execution failures remain FAILED task outcomes. Caller-proposed follow-ups preserve parent lineage and epistemic status.
+Limitations: This is not arbitrary experiment execution, stochastic simulation, external retrieval, laboratory/physical experimentation or autonomous experiment design. A reproduced no-feasible-candidate result applies only to the encoded finite search space. Replay and arithmetic verification do not validate scientific assumptions, models or real-world truth. Environment metadata and resource-cost units remain caller declarations.
+Next action: Run CI and add adapters for additional explicitly supported computational experiment families only after their execution and replay contracts are specified.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
