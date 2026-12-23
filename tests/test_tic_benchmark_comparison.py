@@ -78,6 +78,12 @@ def test_comparison_rejects_methodology_and_workload_drift():
 
     changed_workload = _report()
     changed_workload["cases"][0]["point_count"] = 7
+    # Keep the report internally valid so this exercises workload-set
+    # mismatch handling rather than the separate case-seed integrity guard.
+    changed_workload["cases"][0]["case_seed"] = (
+        changed_workload["methodology"]["seed"] + 7 * 101
+        + changed_workload["cases"][0]["coordinate_dimension"]
+    )
     try:
         MODULE.compare_reports(baseline, changed_workload)
     except ValueError as exc:
