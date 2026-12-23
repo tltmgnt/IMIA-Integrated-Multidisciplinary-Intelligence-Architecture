@@ -285,3 +285,32 @@ def test_planner_cost_estimate_is_the_execution_cost_and_plan_is_fail_closed():
     assert any(event["event_type"] == "RESEARCH_ACTION_PLAN_REJECTED"
                for event in engine.sessions["cost-match"].events)
     assert result["audit_valid"]
+
+
+
+def test_planner_reserves_mandatory_stage_costs_before_optional_selection():
+    optional_calls = []
+    engine = OpenEndedResearchOrchestrator({
+        "EXPLORE": lambda context: {"searched": True},
+        "GENERATE_HYPOTHESIS": lambda context: ["H1"],
+        "FORM_COMPETING_THEORIES": lambda context: optional_calls.append(True) or ["T1"],
+    }, total_budget=5)
+    engine.create_session("reserve", ["Question"])
+    engine.sessions["reserve"].queue[0]["cost_estimates"] = {
+        "EXPLORE": 1.5, "GENERATE_HYPOTHESIS": 1.5,
+    }
+    engine.sessions["reserve"].queue[0]["research_candidates"] = [{
+        "candidate_id": "theories", "question_id": "Question",
+        "action": "FORM_COMPETING_THEORIES", "information_gain": 0.9,
+        "uncertainty_reduction": 0.9, "feasibility": 0.9,
+        "risk": 0.1, "estimated_cost": 2.5,
+    }]
+    result = engine.run("reserve")
+    plan_event = next(event for event in engine.sessions["reserve"].events
+                      if event["event_type"] == "RESEARCH_ACTION_PLAN_CREATED")
+    assert plan_event["payload"]["plan"]["available_budget"] == 2.0
+    assert plan_event["payload"]["plan"]["selected"] == []
+    assert optional_calls == []
+    assert result["spent"] == pytest.approx(3.0)
+    assert result["remaining"] == pytest.approx(2.0)
+    assert result["audit_valid"]
