@@ -75,11 +75,17 @@ def synthesize_candidate_theories(competition:Mapping[str,Any], *,
         variables=sorted({v for x in group for v in x["relation"]["coefficients"]})
         relations=[{"candidate_id":x["candidate_id"],"relation":dict(x["relation"])} for x in group]
         internal_conflicts=[]
-        for i,left in enumerate(relations):
-            for right in relations[i+1:]:
-                a,b=left["relation"],right["relation"]
-                if a["coefficients"]==b["coefficients"] and a["sense"]=="==" and b["sense"]=="==" and a["rhs"]!=b["rhs"]:
-                    internal_conflicts.append({"left":left["candidate_id"],"right":right["candidate_id"],"reason":"same affine expression assigned different equality constants"})
+        for left in relations:
+            for right in candidates:
+                if left["candidate_id"] == right["candidate_id"]:
+                    continue
+                a, b = left["relation"], right["relation"]
+                if (a["coefficients"] == b["coefficients"]
+                        and a.get("sense") == b.get("sense") == "=="
+                        and a.get("rhs") != b.get("rhs")):
+                    internal_conflicts.append({
+                        "left": left["candidate_id"], "right": right["candidate_id"],
+                        "reason": "same affine expression assigned different equality constants"})
         relevant_edges=[dict(e) for e in dependencies if e["source"] in ids or e["target"] in ids]
         predictions=[]
         for case_index,case in enumerate(prediction_cases):
