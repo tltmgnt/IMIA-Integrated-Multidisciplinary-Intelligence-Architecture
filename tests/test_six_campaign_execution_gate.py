@@ -63,13 +63,15 @@ def test_missing_formal_check_blocks_cycle():
     assert not result["cycle_complete"]
     assert any("formal-check outcome is missing" in e for e in result["errors"])
 
-def test_failed_formal_outcome_is_visible_not_rewritten():
+@pytest.mark.parametrize("outcome", ["FAILED", "INCONCLUSIVE"])
+def test_nonpassing_formal_outcome_blocks_cycle_and_remains_visible(outcome):
     registry = make_registry()
     formal, adversarial, independent = make_reviews(registry)
-    formal["run-0"]["status"] = "FAILED"
+    formal["run-0"]["status"] = outcome
     result = run_gate(registry, formal, adversarial, independent)
-    assert result["cycle_complete"]
-    assert result["dossiers"][0]["formal_check_status"] == "FAILED"
+    assert not result["cycle_complete"]
+    assert result["dossiers"][0]["formal_check_status"] == outcome
+    assert any("formal-check outcome must be PASSED" in error for error in result["errors"])
 
 def test_not_run_formal_check_blocks_cycle():
     registry = make_registry()
