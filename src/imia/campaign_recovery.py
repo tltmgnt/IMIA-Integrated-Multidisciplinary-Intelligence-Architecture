@@ -231,6 +231,13 @@ def accept_follow_up_proposal(
         raise ValueError("unsupported follow-up proposal schema")
     if item.get("campaign_id") != campaign.campaign_id:
         raise ValueError("proposal belongs to a different campaign")
+    canonical = next(
+        (candidate for candidate in propose_follow_ups(campaign)
+         if candidate.get("proposal_id") == item.get("proposal_id")),
+        None,
+    )
+    if canonical is None or item != canonical:
+        raise ValueError("proposal does not exactly match a current evidence-linked campaign proposal")
     if not isinstance(accepted_by, str) or not accepted_by.strip():
         raise ValueError("accepted_by must identify the accepting operator")
     parent_id = item.get("parent_task_id")
