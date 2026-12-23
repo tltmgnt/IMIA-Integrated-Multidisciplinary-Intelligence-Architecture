@@ -148,8 +148,9 @@ The additive TIC layer extends the existing target-relative gap analysis with
 stable gap records, a configurable 0-100 Gap Severity Index, explicit evidence
 and uncertainty coverage, dependency-impact inputs, and a non-executing
 gap-resolution plan. It provides finite simplicial homology diagnostics (Betti numbers over GF(2))
-persistent homology, and bounded Vietoris-Rips filtration construction from
-small point clouds, using reference boundary-matrix algorithms.
+persistent homology, and deterministic Vietoris-Rips filtration construction
+with full-dimensional mode and configurable resource guards, using reference
+boundary-matrix algorithms.
 
 The existing `imia analyze` workflow now includes `topological_intelligence`
 and `gap_resolution_plan` in its JSON report while preserving the original
