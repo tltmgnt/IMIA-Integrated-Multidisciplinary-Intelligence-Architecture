@@ -9,6 +9,7 @@ on:
       - "feature/w8-6-closed-loop-research-learning"
     paths:
       - "src/imia/research_assurance_dashboard.py"
+      - "src/imia/open_ended_research_orchestrator.py"
       - "tests/test_research_assurance_dashboard.py"
       - ".github/workflows/w8-7-assurance-dashboard.yml"
 
@@ -31,5 +32,6 @@ jobs:
       - name: Lint dashboard implementation and tests
         run: |
           ruff check src/imia/research_assurance_dashboard.py tests/test_research_assurance_dashboard.py
+          ruff check --select F,E,I src/imia/open_ended_research_orchestrator.py
       - name: Run complete Python test suite
         run: pytest -q
