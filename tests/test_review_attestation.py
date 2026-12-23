@@ -344,3 +344,16 @@ def test_tampered_review_attestation_metadata_blocks_reproduction():
             primary_implementation_id="synthetic:primary-implementation",
             primary_environment_id="synthetic:primary-environment",
         )
+
+
+
+def test_tampered_review_verdict_cannot_be_promoted_into_replay_set():
+    registry, review_assessment, _, primary_operator = attested_reviews()
+    review_assessment["reviewed_evidence"][0]["verdict"] = "NOT_RELEVANT"
+    with pytest.raises(PermissionError, match="valid signed independent reviewer"):
+        registry.attest_reproduction(
+            review_assessment, reproduction_record(review_assessment),
+            primary_operator_id=primary_operator,
+            primary_implementation_id="synthetic:primary-implementation",
+            primary_environment_id="synthetic:primary-environment",
+        )
