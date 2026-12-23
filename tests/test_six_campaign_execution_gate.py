@@ -336,5 +336,4 @@ def test_cycle_assurance_cli_adapter_rejects_missing_authenticated_inputs():
             formal_checks=formal,
             adversarial_reviews=adversarial,
             independent_reviews=independent,
-            require_authenticated_reviews=True,
         )
