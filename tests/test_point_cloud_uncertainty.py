@@ -37,6 +37,7 @@ def test_unknown_uncertainty_is_explicit_not_zero():
     contract = PointCloudUncertainty.from_dict(_record(
         coordinate_error_bounds=None,
         sampling_design="unknown",
+        sampling_scheme="unknown",
         missingness="unknown",
         dependence="unknown",
         noise_model="unknown",
