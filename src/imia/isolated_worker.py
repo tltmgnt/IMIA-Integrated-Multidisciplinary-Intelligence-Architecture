@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import json
-import sys
 import os
 import platform
+import sys
 
 from imia.independent_backend import RecursiveEnumerationBackend
 
@@ -26,10 +26,10 @@ def main() -> int:
             "platform": platform.platform(),
         }
         sys.stdout.write(json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False))
-        sys.stdout.write("\\n")
+        sys.stdout.write("\n")
         return 0
     except Exception as exc:
-        sys.stderr.write(f"{type(exc).__name__}: {exc}\\n")
+        sys.stderr.write(f"{type(exc).__name__}: {exc}\n")
         return 2
 
 
