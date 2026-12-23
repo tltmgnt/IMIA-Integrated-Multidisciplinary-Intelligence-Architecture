@@ -34,4 +34,4 @@ The M55 Run records and M56 Review records are caller-supplied. Reviewer/operato
 
 ## Validation
 
-Eight regression tests cover reproduction review, TECT gating, fail-closed behavior, rejection rationale, dependency revocation, restart persistence, invalid input, and manifest mismatch. Tests are added but must be run in repository CI before merge.
+Nine regression tests cover reproduction review, TECT gating, fail-closed behavior, rejection rationale, dependency revocation, restart persistence, invalid input, and manifest mismatch. Tests are added but must be run in repository CI before merge.
