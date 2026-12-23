@@ -200,6 +200,14 @@ def execute_next(c: ResearchCampaign, *, actual_cost: float | None = None) -> tu
     if decision["decision"] != "SELECTED":
         return c, decision
     task_id = decision["selected"]["task_id"]
+    if any(result.get("task_id") == task_id for result in c.results):
+        return c, {
+            "decision": "DUPLICATE_EXECUTION_PREVENTED",
+            "task_id": task_id,
+            "reason": "a retained campaign result already exists for this task",
+            "plan_unchanged": True,
+            "execution_started": False,
+        }
     target_candidate = next(
         (x for x in c.candidates if x.candidate_id == c.enqueued_candidate_ids[-1]),
         None,
