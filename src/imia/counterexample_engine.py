@@ -129,7 +129,11 @@ def search_counterexamples(
             break
 
     complete = examined == total_states
-    if witness is not None:
+    if not complete:
+        status = "SEARCH_INCOMPLETE"
+        interpretation = ("The state budget ended before the declared finite domain was exhausted; "
+                          "a provisional witness is retained if one was encountered.")
+    elif witness is not None:
         status = "COUNTEREXAMPLE_FOUND"
         interpretation = "The witness falsifies the encoded claim under the encoded assumptions."
     elif complete:
