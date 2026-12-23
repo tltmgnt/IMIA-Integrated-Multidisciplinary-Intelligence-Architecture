@@ -1,0 +1,118 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from m69_open_ended_research_loop import LoopPolicy
+from m70_integrated_research_system import IntegratedResearchSystem
+
+
+class IntegratedResearchSystemTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.path = str(Path(self.temp.name) / "m70.sqlite")
+        self.execution_calls = []
+        self.review_calls = []
+
+        def execute(context):
+            self.execution_calls.append(context)
+            return {"result": {"observed": "raw-output", "provenance_refs": ["dataset-1"]},
+                    "execution_units": 2}
+
+        def review(context):
+            self.review_calls.append(context)
+            return {
+                "evidence_status": "SUPPORTED_IN_TESTED_CONDITIONS",
+                "tect_assurance": {
+                    "decision": "AUTHORIZED", "review_id": "review-1",
+                    "evidence_refs": ["dataset-1"], "independent_review": True,
+                    "counterexamples_considered": True, "scope": "test conditions A",
+                },
+            }
+
+        self.system = IntegratedResearchSystem(
+            self.path, execution_runner=execute, review_runner=review,
+        )
+        self.system.create_campaign("campaign-1", {
+            "unresolved_items": [{
+                "id": "gap-1", "kind": "evidence_gap", "description": "candidate effect",
+                "domain": "materials", "novelty": 0.7, "uncertainty": 0.8,
+                "feasibility": 0.6, "information_gain": 0.9,
+                "evidence_needed": ["independent measurement"], "source_refs": ["src-1"],
+            }],
+        })
+
+    def tearDown(self):
+        self.system.close()
+        self.temp.cleanup()
+
+    def test_integrated_cycle_calls_external_boundaries_and_records_provenance(self):
+        result = self.system.run("campaign-1", LoopPolicy(max_cycles=1, max_execution_units=10,
+                                                           max_stage_calls=5))
+        self.assertEqual(result["stop_reason"], "EVIDENCE_RESOLVED")
+        self.assertEqual(len(self.execution_calls), 1)
+        self.assertEqual(len(self.review_calls), 1)
+        self.assertEqual(len(self.system.history("campaign-1")), 5)
+        graph = self.system.provenance.snapshot()
+        self.assertEqual(sum(n["kind"] == "SESSION" for n in graph["nodes"]), 1)
+        self.assertEqual(sum(e["kind"] == "IN_SESSION" for e in graph["edges"]), 5)
+
+    def test_unassured_supported_status_is_downgraded(self):
+        self.system.review_runner = lambda context: {
+            "evidence_status": "SUPPORTED_IN_TESTED_CONDITIONS",
+            "tect_assurance": {"decision": "AUTHORIZED"},
+        }
+        result = self.system.run("campaign-1", LoopPolicy(max_cycles=1, max_execution_units=10,
+                                                           max_stage_calls=5))
+        self.assertEqual(result["evidence_status"], "UNVERIFIED")
+        self.assertNotEqual(result["stop_reason"], "EVIDENCE_RESOLVED")
+
+    def test_claim_transition_blocked_without_tect_assurance(self):
+        calls = []
+        self.system.claim_transition = lambda payload: calls.append(payload) or {"status": "APPLIED"}
+        self.system.review_runner = lambda context: {
+            "evidence_status": "INCONCLUSIVE", "claim_transition": {"claim_id": "c1", "state": "SUPPORTED"},
+            "tect_assurance": {},
+        }
+        self.system.run("campaign-1", LoopPolicy(max_cycles=1, max_execution_units=10,
+                                                  max_stage_calls=5))
+        self.assertEqual(calls, [])
+        event = self.system.assurance_history("campaign-1")[0]
+        self.assertEqual(event["payload"]["claim_transition"]["status"], "BLOCKED")
+
+    def test_claim_transition_runs_only_after_tect_gate(self):
+        calls = []
+        self.system.claim_transition = lambda payload: calls.append(payload) or {"status": "RECORDED"}
+        self.system.review_runner = lambda context: {
+            "evidence_status": "INCONCLUSIVE",
+            "claim_transition": {"claim_id": "c1", "state": "UNDER_REVIEW"},
+            "tect_assurance": {
+                "decision": "AUTHORIZED", "review_id": "r-2", "evidence_refs": ["e-1"],
+                "independent_review": True, "counterexamples_considered": True, "scope": "bounded",
+            },
+        }
+        self.system.run("campaign-1", LoopPolicy(max_cycles=1, max_execution_units=10,
+                                                  max_stage_calls=5))
+        self.assertEqual(calls, [{"claim_id": "c1", "state": "UNDER_REVIEW"}])
+
+    def test_m68_question_generation_is_connected(self):
+        result = self.system.run("campaign-1", LoopPolicy(max_cycles=1, max_execution_units=10,
+                                                           max_stage_calls=5))
+        question_stage = self.system.history("campaign-1")[0]["output"]
+        self.assertEqual(question_stage["count"], 1)
+        self.assertEqual(question_stage["source"], "M68")
+
+    def test_execution_budget_is_charged_from_external_runner(self):
+        result = self.system.run("campaign-1", LoopPolicy(max_cycles=1, max_execution_units=2,
+                                                           max_stage_calls=5))
+        self.assertEqual(result["execution_units"], 2)
+        self.assertEqual(result["stop_reason"], "BUDGET_EXHAUSTED")
+
+    def test_invalid_tect_evidence_refs_fail_closed(self):
+        self.assertFalse(IntegratedResearchSystem._tect_authorized({
+            "decision": "AUTHORIZED", "review_id": "r", "evidence_refs": [],
+            "independent_review": True, "counterexamples_considered": True, "scope": "x",
+        }))
+
+
+if __name__ == "__main__":
+    unittest.main()
