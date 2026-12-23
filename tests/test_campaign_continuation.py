@@ -14,6 +14,7 @@ def running_snapshot(campaign, *, include_result=False):
     if include_result:
         executed, result = execute_next(campaign)
         payload["results"] = [result]
+        payload["plan"]["spent"] = 0.0
     from imia.campaign_recovery import restore_campaign
     restored, report = restore_campaign(payload)
     assert report.recoverable
