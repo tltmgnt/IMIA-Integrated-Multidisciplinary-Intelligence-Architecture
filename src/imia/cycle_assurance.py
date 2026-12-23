@@ -34,7 +34,7 @@ def assess_cycle(
     review_registry_data: dict[str, Any] | None = None,
     review_attestation_ids: dict[str, str] | None = None,
     review_signing_key: bytes | None = None,
-    require_authenticated_reviews: bool = False,
+    require_authenticated_reviews: bool = True,
 ) -> dict[str, Any]:
     """Deserialize the supplied registry and evaluate the exact requested cycle."""
     registry = CampaignEvidenceRegistry.from_dict(registry_data)
@@ -72,10 +72,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--independent-reviews", required=True, help="Run-ID keyed JSON object")
     parser.add_argument("--review-registry", help="Signed independent-review registry snapshot JSON")
     parser.add_argument("--review-attestation-ids", help="Run-ID keyed attestation ID JSON object")
-    parser.add_argument(
-        "--require-authenticated-reviews", action="store_true",
-        help="Fail closed unless every independent review has a valid signed attestation",
+    review_mode = parser.add_mutually_exclusive_group()
+    review_mode.add_argument(
+        "--require-authenticated-reviews", dest="require_authenticated_reviews",
+        action="store_true",
+        help="Require a valid signed attestation for every independent review (default)",
     )
+    review_mode.add_argument(
+        "--allow-legacy-declared-reviews", dest="require_authenticated_reviews",
+        action="store_false",
+        help="Compatibility-only: allow declared reviewer metadata without authentication",
+    )
+    parser.set_defaults(require_authenticated_reviews=True)
     parser.add_argument("--output", required=True, help="Output JSON path")
     args = parser.parse_args(argv)
 
