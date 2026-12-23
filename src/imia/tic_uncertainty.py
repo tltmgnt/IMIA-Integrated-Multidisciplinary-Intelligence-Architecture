@@ -254,16 +254,32 @@ def bootstrap_vietoris_rips_persistence(
         raise ValueError("bootstrap requires dependence='independent'")
     if uncertainty.missingness != "none":
         raise ValueError("bootstrap requires missingness='none'")
-    if isinstance(replicates, bool) or not isinstance(replicates, int) or not 2 <= replicates <= 2000:
+    if (
+        isinstance(replicates, bool)
+        or not isinstance(replicates, int)
+        or not 2 <= replicates <= 2000
+    ):
         raise ValueError("replicates must be an integer from 2 through 2000")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be a non-negative integer")
-    if isinstance(max_dimension, bool) or not isinstance(max_dimension, int) or max_dimension < 1:
+    if (
+        isinstance(max_dimension, bool)
+        or not isinstance(max_dimension, int)
+        or max_dimension < 1
+    ):
         raise ValueError("max_dimension must be a positive simplex dimension")
-    if isinstance(max_points, bool) or not isinstance(max_points, int) or max_points < len(rows):
+    if (
+        isinstance(max_points, bool)
+        or not isinstance(max_points, int)
+        or max_points < len(rows)
+    ):
         raise ValueError("max_points must be an integer at least as large as the sample size")
 
-    from .tic import compare_persistence_diagrams, persistent_homology, vietoris_rips_filtration
+    from .tic import (
+        compare_persistence_diagrams,
+        persistent_homology,
+        vietoris_rips_filtration,
+    )
 
     def diagram(sample):
         diameter = max(
