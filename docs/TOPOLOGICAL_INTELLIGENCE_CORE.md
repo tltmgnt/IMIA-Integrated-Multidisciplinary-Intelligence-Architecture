@@ -339,3 +339,12 @@ contain raw samples. MAD is a robust descriptive dispersion statistic; it is
 not a confidence interval or a test of statistical significance. Older reports
 without raw samples remain comparable for their medians, with dispersion marked
 unavailable rather than inferred.
+
+
+The report loader also checks internal sample integrity: when raw repetitions
+are present, runtime minimum/median/maximum and traced-memory median/maximum
+must agree with the individual samples (within a tight floating-point tolerance
+for runtime). If methodology-level repeat metadata is present, it must agree
+with each stage's declared repeat count. This prevents stale or manually edited
+summary fields from silently overriding the underlying measurements. Legacy
+reports without raw samples retain their prior summary-only validation path.
