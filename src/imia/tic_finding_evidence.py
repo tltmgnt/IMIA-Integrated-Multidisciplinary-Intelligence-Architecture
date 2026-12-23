@@ -24,14 +24,18 @@ def validate_tic_finding_evidence(
     if not isinstance(registry, CampaignEvidenceRegistry):
         raise TypeError("registry must be a CampaignEvidenceRegistry")
     errors = list(finding.validate())
-    calibration_refs = finding.provenance.get("calibration_evidence_refs", [])
+    provenance = finding.provenance if isinstance(finding.provenance, dict) else {}
+    calibration_refs = provenance.get("calibration_evidence_refs", [])
     if not isinstance(calibration_refs, list) or any(
         not isinstance(ref, str) or not ref.strip() for ref in calibration_refs
     ):
         errors.append("provenance.calibration_evidence_refs must be a list of non-empty evidence IDs")
         calibration_refs = []
-    required_refs = set(finding.evidence_refs) | {finding.dataset_ref} | set(finding.observation_refs) | set(calibration_refs)
-    missing_links = sorted(required_refs - set(finding.evidence_refs))
+    evidence_refs = [ref for ref in finding.evidence_refs if isinstance(ref, str) and ref.strip()] if isinstance(finding.evidence_refs, tuple) else []
+    observation_refs = [ref for ref in finding.observation_refs if isinstance(ref, str) and ref.strip()] if isinstance(finding.observation_refs, tuple) else []
+    dataset_ref = finding.dataset_ref if isinstance(finding.dataset_ref, str) and finding.dataset_ref.strip() else ""
+    required_refs = set(evidence_refs) | ({dataset_ref} if dataset_ref else set()) | set(observation_refs) | set(calibration_refs)
+    missing_links = sorted(required_refs - set(evidence_refs))
     if missing_links:
         errors.append("dataset, observation and calibration references must also appear in evidence_refs: " + ", ".join(missing_links))
     resolved: dict[str, str] = {}
@@ -45,10 +49,11 @@ def validate_tic_finding_evidence(
             errors.extend(f"evidence {evidence_id}: {issue}" for issue in record_errors)
             continue
         resolved[evidence_id] = record.digest()
-    dataset_record = registry.evidence.get(finding.dataset_ref)
+    dataset_record = registry.evidence.get(dataset_ref) if dataset_ref else None
     dataset_digest_verified = False
     if dataset_record is not None:
-        metadata_digest = dataset_record.metadata.get("sha256", dataset_record.metadata.get("content_sha256"))
+        metadata = dataset_record.metadata if isinstance(dataset_record.metadata, dict) else {}
+        metadata_digest = metadata.get("sha256", metadata.get("content_sha256"))
         if metadata_digest is None:
             errors.append("dataset evidence metadata must declare sha256 or content_sha256")
         elif metadata_digest != finding.dataset_sha256:
