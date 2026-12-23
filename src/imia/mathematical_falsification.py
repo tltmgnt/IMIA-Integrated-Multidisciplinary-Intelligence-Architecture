@@ -63,11 +63,8 @@ def run_falsification_campaign(
                 status = "SEARCH_INVALID"
             else:
                 status = result["status"]
-            witness_verified = (
-                status == "COUNTEREXAMPLE_FOUND"
-                and integrity["valid"] and integrity["witness_present"]
-            )
-            if status == "COUNTEREXAMPLE_FOUND" and not witness_verified:
+            witness_verified = integrity["valid"] and integrity["witness_present"]
+            if result.get("counterexample") is not None and not witness_verified:
                 status = "SEARCH_INVALID"
             results.append({
                 "case_id": case_id,
