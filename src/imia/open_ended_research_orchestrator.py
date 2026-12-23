@@ -12,6 +12,7 @@ import json
 import math
 from typing import Any, Callable, Mapping
 
+from imia.research_planner import ResearchCandidate, plan_research_actions
 from imia.open_research_policy import (
     EXPLORATORY_ACTIONS, OpenResearchPolicy, ResearchRequest,
     evaluate_research_request,
@@ -160,7 +161,94 @@ class OpenEndedResearchOrchestrator:
                 **{key: deepcopy(value) for key, value in item.items()
                    if key not in {"question", "origin"}},
             }
+            has_research_candidates = "research_candidates" in context
+            raw_candidates = context.pop("research_candidates", None)
+            max_planned_actions = context.pop("max_planned_actions", 5)
+            max_planned_risk = context.pop("max_planned_risk", 0.8)
             self._record(session, "QUESTION_SELECTED", context)
+
+            planned_actions = None
+            if has_research_candidates:
+                try:
+                    if not isinstance(raw_candidates, list):
+                        raise ValueError("research_candidates must be a list")
+                    candidates = [ResearchCandidate(**item) for item in raw_candidates]
+                    if any(item.question_id != question for item in candidates):
+                        raise ValueError("every research candidate must target the current question")
+                    candidate_actions = [item.action for item in candidates]
+                    if len(candidate_actions) != len(set(candidate_actions)):
+                        raise ValueError("only one candidate per optional action is supported per question")
+                    optional_actions = {
+                        "FORM_COMPETING_THEORIES", "DESIGN_EXPERIMENT",
+                        "RUN_INTERNAL_EXPERIMENT", "INVESTIGATE_CONTRADICTION",
+                        "CROSS_DOMAIN_SEARCH", "REVISE_HYPOTHESIS",
+                    }
+                    if any(item.action not in optional_actions for item in candidates):
+                        raise ValueError(
+                            "research_candidates may select optional stages only; "
+                            "EXPLORE and GENERATE_HYPOTHESIS remain mandatory"
+                        )
+                    cost_estimates = context.get("cost_estimates", {})
+                    if not isinstance(cost_estimates, Mapping):
+                        raise ValueError("cost_estimates must be a mapping")
+                    cost_estimates = dict(cost_estimates)
+                    for candidate in candidates:
+                        declared = cost_estimates.get(candidate.action)
+                        if declared is not None and declared != candidate.estimated_cost:
+                            raise ValueError(
+                                f"planner and execution cost estimates differ for {candidate.action}"
+                            )
+                        cost_estimates[candidate.action] = candidate.estimated_cost
+                    context["cost_estimates"] = cost_estimates
+                    mandatory_cost = sum(
+                        self._estimate_cost(action, context)
+                        for action in ("EXPLORE", "GENERATE_HYPOTHESIS")
+                    )
+                    if mandatory_cost > session.remaining:
+                        raise ValueError(
+                            "mandatory exploration and hypothesis stages exceed remaining budget"
+                        )
+                    optional_budget = session.remaining - mandatory_cost
+                    plan = plan_research_actions(
+                        candidates, available_budget=optional_budget,
+                        max_actions=max_planned_actions,
+                        max_risk=max_planned_risk,
+                    )
+                    planned_actions = {entry["action"] for entry in plan["selected"]}
+                    if ("RUN_INTERNAL_EXPERIMENT" in planned_actions
+                            and "DESIGN_EXPERIMENT" not in planned_actions):
+                        removed = [entry for entry in plan["selected"]
+                                   if entry["action"] == "RUN_INTERNAL_EXPERIMENT"]
+                        plan["selected"] = [entry for entry in plan["selected"]
+                                            if entry["action"] != "RUN_INTERNAL_EXPERIMENT"]
+                        for entry in removed:
+                            plan["rejected"].append({
+                                "candidate_id": entry["candidate_id"],
+                                "decision": "INELIGIBLE",
+                                "reasons": ["DESIGN_EXPERIMENT_DEPENDENCY_NOT_SELECTED"],
+                            })
+                        plan["selected_count"] = len(plan["selected"])
+                        plan["total_selected_cost"] = round(sum(
+                            entry["estimated_cost"] for entry in plan["selected"]
+                        ), 12)
+                        plan["remaining_budget"] = round(
+                            plan["available_budget"] - plan["total_selected_cost"], 12
+                        )
+                        planned_actions.discard("RUN_INTERNAL_EXPERIMENT")
+                    context["planned_approval_actions"] = [
+                        entry["action"] for entry in plan["selected"]
+                        if entry["requires_approval"]
+                    ]
+                    self._record(session, "RESEARCH_ACTION_PLAN_CREATED", {
+                        "question_digest": _canonical_digest(question),
+                        "plan": plan,
+                    })
+                except (TypeError, ValueError, KeyError) as exc:
+                    self._record(session, "RESEARCH_ACTION_PLAN_REJECTED", {
+                        "question_digest": _canonical_digest(question),
+                        "error": f"{type(exc).__name__}: {exc}",
+                    })
+                    continue
 
             exploration = self._invoke(session, "EXPLORE", context, approved)
             if not exploration["executed"]:
@@ -178,11 +266,15 @@ class OpenEndedResearchOrchestrator:
                 ("FORM_COMPETING_THEORIES", "competing_theories", "COMPETING_THEORY"),
                 ("DESIGN_EXPERIMENT", "experiment_design", "EXPERIMENT_DESIGN"),
             ):
+                if planned_actions is not None and action not in planned_actions:
+                    continue
                 stage = self._invoke(session, action, context, approved)
                 if stage["executed"]:
                     context[context_key] = stage["output"]
                     self._enqueue_followups(session, question, stage["output"], followup_origin)
                     if action == "DESIGN_EXPERIMENT":
+                        if planned_actions is not None and "RUN_INTERNAL_EXPERIMENT" not in planned_actions:
+                            continue
                         experiment = self._invoke(
                             session, "RUN_INTERNAL_EXPERIMENT", context, approved
                         )
@@ -199,6 +291,8 @@ class OpenEndedResearchOrchestrator:
                 ("CROSS_DOMAIN_SEARCH", "cross_domain_results", None, "CROSS_DOMAIN"),
                 ("REVISE_HYPOTHESIS", "hypothesis_revision", "HYPOTHESIS_REVISION", "REVISION"),
             ):
+                if planned_actions is not None and action not in planned_actions:
+                    continue
                 stage = self._invoke(session, action, context, approved)
                 if stage["executed"]:
                     context[context_key] = stage["output"]
@@ -280,7 +374,10 @@ class OpenEndedResearchOrchestrator:
         request = ResearchRequest(
             request_id=request_id, action=action, estimated_cost=estimated_cost,
             evidence_state=str(context.get("evidence_state", "UNVERIFIED")),
-            requires_external_effect=context.get("requires_external_effect", False),
+            requires_external_effect=(
+                context.get("requires_external_effect", False)
+                or action in context.get("planned_approval_actions", [])
+            ),
             sensitive=context.get("sensitive", False),
             irreversible=context.get("irreversible", False),
             physical_world=context.get("physical_world", False),
