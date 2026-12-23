@@ -69,8 +69,10 @@ def test_stable_tie_break_and_max_actions():
     {"max_actions": 0}, {"max_risk": 1.1},
 ])
 def test_invalid_configuration_fails_closed(kwargs):
+    config = {"available_budget": 10}
+    config.update(kwargs)
     with pytest.raises(ValueError):
-        plan_research_actions([], available_budget=10, **kwargs)
+        plan_research_actions([], **config)
 
 
 def test_invalid_candidate_fails_closed():
