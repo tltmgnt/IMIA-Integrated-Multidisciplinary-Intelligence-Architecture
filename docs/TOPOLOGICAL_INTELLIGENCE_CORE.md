@@ -48,7 +48,7 @@ relationship exists in nature.
 ```python
 from imia.tic import (
     GapWeights, analyze_topological_gaps, build_gap_resolution_plan,
-    simplicial_betti_numbers, persistent_homology,
+    simplicial_betti_numbers, persistent_homology, vietoris_rips_filtration,
 )
 report = analyze_topological_gaps(observed, target)
 plan = build_gap_resolution_plan(report)  # plans only; executes nothing
@@ -68,12 +68,21 @@ be in [0, 1].
 `simplicial_betti_numbers` requires a face-closed finite abstract simplicial
 complex. It computes ordinary homology over GF(2).
 
+`vietoris_rips_filtration` constructs a finite filtration from a point cloud. It
+uses Euclidean or Manhattan distance, input-order vertex IDs, and the maximum
+edge length as each simplex's birth value. The builder is bounded by
+`max_points`, `max_dimension` (0 through 3), and `max_simplices`; it rejects
+invalid coordinates and unsupported metrics. Its output can be passed directly
+to `persistent_homology`. This is a deterministic reference implementation,
+not an optimized point-cloud backend; the distance metric and scale threshold
+must be justified by the domain researcher.
+
 `persistent_homology` accepts a sequence of (simplex, filtration_value)
 pairs. Every non-empty face must be present, and its filtration value must
 not exceed the coface's. It returns persistence intervals using the
 [birth, death) convention; a null death denotes an essential class. It
 computes standard finite filtered-complex persistence over GF(2), not a
-point-cloud Vietoris-Rips construction or a scalable optimized backend.
+a scalable optimized backend.
 The current implementation is intended for small/medium reference fixtures.
 It does not infer an appropriate filtration from scientific data.
 
@@ -86,7 +95,6 @@ IMIA's existing formal verification subsystem and review policy.
 
 ## Not yet implemented
 
-Optimized large-scale persistence backends, automatic point-cloud filtration
-construction, calibrated domain-specific scoring, source authentication,
+Optimized large-scale persistence backends, calibrated domain-specific scoring, source authentication,
 cross-domain semantic mappings, causal inference, autonomous research execution,
 and physical laboratory integration remain future work.
