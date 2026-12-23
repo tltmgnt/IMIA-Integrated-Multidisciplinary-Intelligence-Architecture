@@ -9,6 +9,7 @@ from __future__ import annotations
 import cmath
 import math
 import random
+import inspect
 from fractions import Fraction
 from typing import Any
 
@@ -193,9 +194,18 @@ def run_domain_probe(problem_id: str, config: dict[str, Any] | None = None) -> d
         config = {}
     if not isinstance(config, dict):
         raise ValueError("config must be an object")
-    result = ENGINES[problem_id](**config)
+    engine = ENGINES[problem_id]
+    effective_config = {
+        name: parameter.default
+        for name, parameter in inspect.signature(engine).parameters.items()
+        if parameter.default is not inspect.Parameter.empty
+    }
+    effective_config.update(config)
+    result = engine(**config)
     return {"campaign_id": problem_id, "status": "EXECUTED",
             "scope": "bounded domain-specific computational probe",
+            "implementation_id": f"imia.domain_probes:{engine.__name__}",
+            "configuration": effective_config,
             "scientific_discovery_claim": False, "solution_claim": False,
             "theorem_verified": False, "result": result}
 
