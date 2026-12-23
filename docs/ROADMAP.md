@@ -118,3 +118,5 @@ A completed calculation means only that the declared mathematical model and assu
 
 
 - [x] Record and validate each TIC benchmark case's effective random seed; retain deterministic seed derivation for older reports.
+
+- [x] Record benchmark source revision and preserve baseline/candidate revision provenance in comparisons; keep legacy reports readable.
