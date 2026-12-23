@@ -103,9 +103,10 @@ class SemanticClaimAlignmentEngine:
             alt = item.get("aliases", [])
             if not isinstance(alt, list) or any(not isinstance(x, str) or not x.strip() for x in alt):
                 raise SemanticAlignmentError("aliases must be a list of non-empty strings")
-            labels = sorted(set([preferred] + [x.strip() for x in alt]))
+            alternate_labels = sorted(set(x.strip() for x in alt if _label_key(x) != _label_key(preferred)))
+            labels = [preferred] + alternate_labels
             concept = {"concept_id":cid,"preferred_label":preferred,
-                       "aliases":labels[1:] if preferred in labels else labels,
+                       "aliases":alternate_labels,
                        "domain":str(item.get("domain") or "unspecified").strip() or "unspecified"}
             clean.append(concept)
             for label in labels:
