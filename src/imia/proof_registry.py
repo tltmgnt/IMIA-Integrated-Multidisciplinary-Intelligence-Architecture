@@ -430,6 +430,7 @@ class ProofRegistry:
             conjecture_refinements=list(self.conjecture_refinements),
             invariant_discoveries=list(self.invariant_discoveries),
             conjecture_competitions=list(self.conjecture_competitions),
+            conjecture_competitions=list(self.conjecture_competitions),
         )
 
     def to_dict(self) -> dict[str, object]:
