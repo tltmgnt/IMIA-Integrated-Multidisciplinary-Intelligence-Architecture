@@ -12,14 +12,15 @@ import json
 import math
 from typing import Any, Callable, Mapping
 
+from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.open_research_policy import (
     EXPLORATORY_ACTIONS, OpenResearchPolicy, ResearchRequest,
     evaluate_research_request,
 )
+from imia.research_learning import ResearchLearningLedger, canonical_digest
 from imia.research_planner import ResearchCandidate, plan_research_actions
-from imia.tool_adapters import ToolAdapterSpec, execute_tool_adapter
 from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
-from imia.approval_registry import ApprovalRegistry, approval_request_digest
+from imia.tool_adapters import ToolAdapterSpec, execute_tool_adapter
 
 SCHEMA = "imia.open-ended-research-orchestrator.v1"
 Adapter = Callable[[dict[str, Any]], Any] | ToolAdapterSpec
@@ -83,6 +84,7 @@ class OpenEndedResearchOrchestrator:
         resource_cpu_units: int = 2,
         resource_memory_mb: int = 2048,
         approval_registry: ApprovalRegistry | None = None,
+        evidence_verifier: Callable[[dict[str, Any]], bool] | None = None,
     ) -> None:
         if not isinstance(adapters, Mapping):
             raise TypeError("adapters must be a mapping")
@@ -120,6 +122,9 @@ class OpenEndedResearchOrchestrator:
         # Validate capacity configuration at orchestrator construction time.
         AdaptiveResearchScheduler(**self._scheduler_limits)
         self.sessions: dict[str, ResearchSession] = {}
+        self.learning_ledger = ResearchLearningLedger(
+            evidence_verifier=evidence_verifier,
+        )
 
     @staticmethod
     def approval_id(
@@ -377,6 +382,209 @@ class OpenEndedResearchOrchestrator:
             "remaining": session.remaining, "question_limit": session.question_limit,
         })
         return self.snapshot(session_id)
+
+    def register_research_forecast(
+        self,
+        session_id: str,
+        *,
+        forecast_id: str,
+        candidate_id: str,
+        question_id: str,
+        action: str,
+        predicted_success_probability: float,
+        baseline_success_probability: float,
+        baseline_id: str,
+        predicted_cost: float,
+        predicted_information_gain: float,
+        predicted_uncertainty_reduction: float,
+        predicted_feasibility: float,
+        predicted_risk: float,
+        forecasted_at: float,
+    ) -> dict[str, Any]:
+        """Retain a pre-execution forecast for later outcome comparison."""
+        session = self._get(session_id)
+        forecast = self.learning_ledger.register_forecast(
+            forecast_id=forecast_id, session_id=session_id,
+            candidate_id=candidate_id, question_id=question_id, action=action,
+            predicted_success_probability=predicted_success_probability,
+            baseline_success_probability=baseline_success_probability,
+            baseline_id=baseline_id, predicted_cost=predicted_cost,
+            predicted_information_gain=predicted_information_gain,
+            predicted_uncertainty_reduction=predicted_uncertainty_reduction,
+            predicted_feasibility=predicted_feasibility, predicted_risk=predicted_risk,
+            forecasted_at=forecasted_at,
+        )
+        self._record(session, "RESEARCH_FORECAST_REGISTERED", {
+            "forecast_id": forecast_id, "candidate_id": candidate_id,
+            "forecast_digest": forecast["forecast_digest"],
+        })
+        return {"forecast": forecast, "session": self.snapshot(session_id)}
+
+    def record_research_outcome(
+        self,
+        session_id: str,
+        *,
+        outcome_id: str,
+        forecast_id: str,
+        status: str,
+        actual_cost: float,
+        evidence_ref: str,
+        evidence_source_id: str,
+        evidence_payload: Any,
+        evidence_digest: str,
+        observed_at: float,
+        actual_information_gain: float | None = None,
+        actual_uncertainty_reduction: float | None = None,
+    ) -> dict[str, Any]:
+        """Retain success, failure, abandonment or inconclusive outcome evidence."""
+        session = self._get(session_id)
+        forecast = self.learning_ledger.forecasts.get(forecast_id)
+        if forecast is None or forecast.session_id != session_id:
+            raise KeyError("forecast does not belong to this research session")
+        outcome = self.learning_ledger.record_outcome(
+            outcome_id=outcome_id, forecast_id=forecast_id, status=status,
+            actual_cost=actual_cost, evidence_ref=evidence_ref,
+            evidence_source_id=evidence_source_id, evidence_payload=evidence_payload,
+            evidence_digest=evidence_digest, observed_at=observed_at,
+            actual_information_gain=actual_information_gain,
+            actual_uncertainty_reduction=actual_uncertainty_reduction,
+        )
+        self._record(session, "RESEARCH_OUTCOME_RETAINED", {
+            "outcome_id": outcome_id, "forecast_id": forecast_id,
+            "status": status, "outcome_digest": outcome["outcome_digest"],
+            "evidence_ref": evidence_ref, "evidence_digest": evidence_digest,
+            "evidence_verified": outcome["evidence_verified"],
+            "evidence_verification_status": outcome["evidence_verification_status"],
+        })
+        return {"outcome": outcome, "learning": self.learning_ledger.report(session_id),
+                "session": self.snapshot(session_id)}
+
+    def research_learning_report(self, session_id: str) -> dict[str, Any]:
+        self._get(session_id)
+        return self.learning_ledger.report(session_id)
+
+    def build_priority_review_envelope(
+        self,
+        session_id: str,
+        action: str,
+        proposed_adjustment: float,
+        *,
+        reason: str,
+    ) -> dict[str, Any]:
+        """Build the exact digest a human approval record must authorize."""
+        self._get(session_id)
+        if not isinstance(action, str) or action not in EXPLORATORY_ACTIONS:
+            raise ValueError("action must be a registered exploratory action")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("reason must be non-empty")
+        if (
+            isinstance(proposed_adjustment, bool)
+            or not isinstance(proposed_adjustment, (int, float))
+            or not math.isfinite(proposed_adjustment)
+            or not -0.25 <= proposed_adjustment <= 0.25
+        ):
+            raise ValueError("proposed_adjustment must be between -0.25 and 0.25")
+        report = self.learning_ledger.report(session_id)
+        recommendation = next(
+            (item for item in report["priority_recommendations"]
+             if item["action"] == action),
+            None,
+        )
+        if (
+            recommendation is None
+            or recommendation["recommendation"] != "ELIGIBLE_FOR_HUMAN_PRIORITY_REVIEW"
+        ):
+            raise ValueError("action has not met the minimum scored-outcome threshold")
+        report_digest = canonical_digest(report)
+        reason_digest = canonical_digest(reason)
+        request_fingerprint = canonical_digest({
+            "session_id": session_id, "action": action,
+            "report_digest": report_digest,
+            "proposed_adjustment": float(proposed_adjustment),
+            "reason_digest": reason_digest,
+        })
+        request_id = f"{session_id}:priority:{action}:{request_fingerprint[:16]}"
+        envelope = {
+            "schema": "imia.human-priority-review.v1",
+            "request_id": request_id,
+            "session_id": session_id,
+            "action": action,
+            "current_adjustment": self.learning_ledger.priority_overrides_for_session(
+                session_id
+            ).get(action, 0.0),
+            "proposed_adjustment": float(proposed_adjustment),
+            "reason_digest": reason_digest,
+            "learning_report_digest": report_digest,
+            "scored_outcomes": recommendation["scored_outcomes"],
+            "successes": recommendation["successes"],
+            "failures": recommendation["failures"],
+            "brier_score_model": report["metrics"]["brier_score_model"],
+            "brier_score_baseline": report["metrics"]["brier_score_baseline"],
+            "approval_required": True,
+            "automatic_priority_change": False,
+        }
+        return {
+            "request_id": request_id,
+            "request_digest": approval_request_digest(envelope),
+            "envelope": envelope,
+        }
+
+    def apply_priority_review(
+        self,
+        session_id: str,
+        action: str,
+        proposed_adjustment: float,
+        *,
+        reason: str,
+        approval_record_id: str,
+    ) -> dict[str, Any]:
+        """Apply a bounded priority adjustment only after exact signed approval."""
+        session = self._get(session_id)
+        if self.approval_registry is None:
+            raise PermissionError("an authenticated ApprovalRegistry is required")
+        if not isinstance(approval_record_id, str) or not approval_record_id.strip():
+            raise ValueError("approval_record_id is required")
+        envelope = self.build_priority_review_envelope(
+            session_id, action, proposed_adjustment, reason=reason,
+        )
+        consumed = self.approval_registry.consume(
+            approval_record_id,
+            request_digest=envelope["request_digest"],
+            consumer_id="imia-research-priority-review",
+        )
+        if consumed.get("allowed") is not True:
+            self._record(session, "RESEARCH_PRIORITY_REVIEW_REJECTED", {
+                "request_id": envelope["request_id"],
+                "approval_record_id": approval_record_id,
+                "decision": consumed.get("decision"),
+            })
+            raise PermissionError(
+                f"priority review approval rejected: {consumed.get('decision')}"
+            )
+        try:
+            record = self.learning_ledger._apply_priority_override(
+                session_id, action, proposed_adjustment,
+                approval_record_id=approval_record_id,
+                approval_request_digest=envelope["request_digest"],
+                approver_id=consumed["approver_id"],
+                reason_digest=envelope["envelope"]["reason_digest"],
+                report_digest=envelope["envelope"]["learning_report_digest"],
+                approved_at=consumed["consumed_at"],
+            )
+        except ValueError as exc:
+            self._record(session, "RESEARCH_PRIORITY_REVIEW_REJECTED", {
+                "request_id": envelope["request_id"],
+                "approval_record_id": approval_record_id,
+                "decision": "REPORT_CHANGED_AFTER_APPROVAL",
+                "error_digest": _canonical_digest(str(exc)),
+            })
+            raise PermissionError("learning report changed after approval consumption") from exc
+        self._record(session, "RESEARCH_PRIORITY_OVERRIDE_APPLIED", record)
+        return {
+            "priority_review": record,
+            "learning": self.learning_ledger.report(session_id),
+            "session": self.snapshot(session_id),
+        }
 
     def extend_session_limit(self, session_id: str, new_limit: int) -> dict[str, Any]:
         session = self._get(session_id)
@@ -685,6 +893,9 @@ class OpenEndedResearchOrchestrator:
         plan = plan_research_actions(
             candidates, available_budget=available_for_plan,
             max_actions=max_actions, max_risk=max_risk,
+            approved_priority_overrides=self.learning_ledger.priority_overrides_for_session(
+                session_id
+            ),
         )
         if len(session.processed_questions) >= session.question_limit:
             session.state = "LIMIT_REACHED"
@@ -947,6 +1158,7 @@ class OpenEndedResearchOrchestrator:
             "remaining": session.remaining, "question_limit": session.question_limit,
             "scheduler": session.scheduler.snapshot() if session.scheduler else None,
             "reserved_cost": session.scheduler.reserved_cost if session.scheduler else 0.0,
+            "research_learning": self.learning_ledger.report(session_id),
             "event_count": len(session.events), "audit_valid": self.audit_is_valid(session_id),
             "research_discovery_claimed": False, "knowledge_promoted": False,
         }
