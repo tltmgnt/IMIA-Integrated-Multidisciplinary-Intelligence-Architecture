@@ -7,7 +7,10 @@ def candidate(relation):
 
 def spec():
     return {"claim_id":"C28","variables":{"x":{"min":-2,"max":2},"y":{"min":-2,"max":2}},
-      "assumptions":[],"claim":{"coefficients":{"x":1},"sense":">=","rhs":2}}
+      "assumptions":[
+        {"coefficients":{"x":1,"y":1},"sense":">=","rhs":3},
+        {"coefficients":{"x":1,"y":1},"sense":"<=","rhs":3}],
+      "claim":{"coefficients":{"x":1},"sense":">=","rhs":2}}
 
 def run():
     return compete_conjectures(
