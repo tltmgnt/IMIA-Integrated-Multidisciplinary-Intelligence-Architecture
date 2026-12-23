@@ -1,8 +1,8 @@
+import importlib.util
 import json
 import subprocess
 import sys
 from pathlib import Path
-import importlib.util
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -12,8 +12,6 @@ REPORT_MODULE = importlib.util.module_from_spec(REPORT_SPEC)
 REPORT_SPEC.loader.exec_module(REPORT_MODULE)
 build_annotation_batch_report = REPORT_MODULE.build_annotation_batch_report
 BatchValidationError = REPORT_MODULE.BatchValidationError
-
-
 
 def _manifest():
     return {
@@ -124,7 +122,6 @@ def test_batch_report_rejects_context_hash_mismatch(tmp_path):
     context.write_text("changed context", encoding="utf-8")
     manifest_path, annotations_path = _write_batch(tmp_path)
     import pytest
-    from scripts.tic_annotation_report import BatchValidationError
     with pytest.raises(BatchValidationError, match="SHA-256"):
         build_annotation_batch_report(
             manifest_path, annotations_path, context_bundle_path=context
@@ -154,6 +151,5 @@ def test_batch_report_rejects_duplicate_annotator_item_pairs(tmp_path):
     records.append(dict(records[0]))
     manifest_path, annotations_path = _write_batch(tmp_path, records=records)
     import pytest
-    from scripts.tic_annotation_report import BatchValidationError
     with pytest.raises(BatchValidationError, match="more than once"):
         build_annotation_batch_report(manifest_path, annotations_path)
