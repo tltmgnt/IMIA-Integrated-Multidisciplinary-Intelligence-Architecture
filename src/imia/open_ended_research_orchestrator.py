@@ -417,18 +417,18 @@ class OpenEndedResearchOrchestrator:
                 "errors": ["estimated cost exceeds unreserved remaining session budget"],
             }
         else:
-            approval_granted = request_id in approvals
-            if self.approval_registry is not None:
-                approval_granted = False
-                record_id = (approval_record_ids or {}).get(request_id)
-                approval_required = (
-                    request.requires_approval
-                    or (request.requires_external_effect and self.policy.require_approval_for_external_effects)
-                    or (request.sensitive and self.policy.require_approval_for_sensitive_actions)
-                    or (request.irreversible and self.policy.require_approval_for_irreversible_actions)
-                    or (request.physical_world and self.policy.require_approval_for_physical_world_actions)
+            if self.approval_registry is None:
+                decision = evaluate_research_request(
+                    request, self.policy, approval_granted=request_id in approvals,
                 )
-                if approval_required and record_id:
+            else:
+                # Evaluate all non-approval policy gates first. Never consume a valid
+                # approval record for a request that would still be denied.
+                decision = evaluate_research_request(
+                    request, self.policy, approval_granted=False,
+                )
+                record_id = (approval_record_ids or {}).get(request_id)
+                if decision["decision"] == "APPROVAL_REQUIRED" and record_id:
                     envelope = self.build_approval_envelope(
                         session.session_id, context["question"], action, estimated_cost,
                         metadata={name: context.get(name, False) for name in (
@@ -443,15 +443,14 @@ class OpenEndedResearchOrchestrator:
                         record_id, request_digest=envelope["request_digest"],
                         consumer_id="imia-orchestrator",
                     )
-                    approval_granted = consumed["allowed"]
-                    if not approval_granted:
+                    if not consumed["allowed"]:
                         self._record(session, "APPROVAL_RECORD_REJECTED", {
                             "request_id": request_id, "approval_id": record_id,
                             "decision": consumed["decision"],
                         })
-            decision = evaluate_research_request(
-                request, self.policy, approval_granted=approval_granted,
-            )
+                    decision = evaluate_research_request(
+                        request, self.policy, approval_granted=consumed["allowed"],
+                    )
         if not decision.get("allowed"):
             self._record(session, "ACTION_BLOCKED", {
                 "action": action, "decision": decision["decision"],
