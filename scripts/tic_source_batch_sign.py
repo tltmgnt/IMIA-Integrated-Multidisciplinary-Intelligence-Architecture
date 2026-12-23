@@ -10,6 +10,7 @@ from pathlib import Path
 
 try:
     from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 except ImportError as exc:  # pragma: no cover
     raise SystemExit("Signing requires: pip install -e '.[annotation-test]'") from exc
 
@@ -30,6 +31,8 @@ def main(argv=None):
         if "signature" in document:
             raise ValueError("input register must not already contain a signature")
         key = serialization.load_pem_private_key(args.private_key.read_bytes(), password=None)
+        if not isinstance(key, Ed25519PrivateKey):
+            raise TypeError("private key must be Ed25519")
         signature = key.sign(canonical_payload(document))
         document["signature"] = base64.b64encode(signature).decode("ascii")
         args.output.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
