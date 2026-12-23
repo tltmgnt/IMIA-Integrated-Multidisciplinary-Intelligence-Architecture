@@ -82,7 +82,11 @@ def plan_research_actions(
 
     Score = information_gain * uncertainty_reduction * feasibility
             - risk_penalty * risk
-            - cost_penalty * (estimated_cost / available_budget).
+            - cost_penalty * (estimated_cost / available_budget)
+            + approved_priority_adjustment.
+
+    Priority adjustments are bounded, human-approved ledger values supplied by
+    the orchestrator; they are not inferred automatically from the outcome report.
 
     The score is a prioritization heuristic, not a probability or scientific
     confidence measure. Approval-required actions may be proposed, but are
