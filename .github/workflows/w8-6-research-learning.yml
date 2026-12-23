@@ -39,6 +39,7 @@ jobs:
           ruff check src/imia/research_learning.py tests/test_research_learning.py
           ruff check src/imia/research_planner.py tests/test_research_planner.py
           ruff check src/imia/approval_registry.py tests/test_approval_registry.py
+          ruff check --select E,F,I,UP src/imia/research_learning.py tests/test_research_learning.py src/imia/research_planner.py tests/test_research_planner.py src/imia/approval_registry.py tests/test_approval_registry.py
           ruff check --select E,F src/imia/open_ended_research_orchestrator.py
       - name: Run complete Python test suite
         run: pytest -q
