@@ -1,7 +1,17 @@
 name: W8.5 Independent Review Attestation Tests
 
 on:
+  push:
+    branches:
+      - "feature/w8-5-independent-review-attestations"
+    paths:
+      - "src/imia/review_attestation.py"
+      - "tests/test_review_attestation.py"
+      - "docs/W8.5_INDEPENDENT_REVIEW_REPRODUCTION_ATTESTATIONS.md"
+      - ".github/workflows/w8-5-review-attestation.yml"
   pull_request:
+    branches:
+      - "feature/w8-4-approval-records-governance"
     paths:
       - "src/imia/review_attestation.py"
       - "tests/test_review_attestation.py"
@@ -30,3 +40,5 @@ jobs:
         run: |
           pytest -q tests/test_review_attestation.py
           pytest -q tests/test_cross_domain_evidence_review.py tests/test_cross_domain_evidence_reproduction.py
+      - name: Run complete Python regression suite
+        run: pytest -q
