@@ -35,6 +35,7 @@ def test_benchmark_cli_writes_combined_pipeline_report(tmp_path):
     report = _run_report("benchmark_tic.py", tmp_path / "benchmark.json")
     assert report["benchmark"] == "imia_tic_reference_backend_v1"
     case = report["cases"][0]
+    assert case["case_seed"] == report["methodology"]["seed"] + case["point_count"] * 101 + case["coordinate_dimension"]
     assert case["simplex_count"] > 0
     assert case["combined_pipeline"]["runtime_seconds"]["median"] >= 0
     samples = case["combined_pipeline"]["samples"]
