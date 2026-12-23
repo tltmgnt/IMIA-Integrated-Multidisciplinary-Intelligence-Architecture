@@ -25,3 +25,23 @@ mathematical discovery. The manifest detects changes only relative to a
 trusted copy; it is not an authenticity signature. No PDF generation,
 email delivery or autonomous proof search is implemented in this increment.
 Run CI and review the mathematical scope before relying on outputs.
+
+## Optional ResearchOS assurance
+
+Install the separate ResearchOS / TECT package from
+https://github.com/tltmgnt/ResearchOs in the same environment, then run:
+
+```bash
+python -m pip install 'git+https://github.com/tltmgnt/ResearchOs.git'
+python -m imia.six_campaign_cycle --researchos --out research/cycles
+python -m unittest discover -s tests -p 'test_researchos_assurance.py'
+```
+
+The optional adapter registers each bounded probe as a scoped claim and
+records its local check as evidence. A passing check can reach SUPPORTED
+only; it is not independent verification, formal proof or assurance.
+The report retains the controller audit and the probe fingerprint. The
+fingerprint detects a mismatch against the supplied digest, not authenticity.
+No ResearchOS installation is required for the default cycle. The integration
+tests are skipped if ResearchOS is absent; a skipped test is not validation.
+Pin and review the ResearchOS revision before reproducible deployment.
