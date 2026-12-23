@@ -84,6 +84,7 @@ class OpenEndedResearchOrchestrator:
         resource_cpu_units: int = 2,
         resource_memory_mb: int = 2048,
         approval_registry: ApprovalRegistry | None = None,
+        evidence_verifier: Callable[[dict[str, Any]], bool] | None = None,
     ) -> None:
         if not isinstance(adapters, Mapping):
             raise TypeError("adapters must be a mapping")
@@ -121,7 +122,9 @@ class OpenEndedResearchOrchestrator:
         # Validate capacity configuration at orchestrator construction time.
         AdaptiveResearchScheduler(**self._scheduler_limits)
         self.sessions: dict[str, ResearchSession] = {}
-        self.learning_ledger = ResearchLearningLedger()
+        self.learning_ledger = ResearchLearningLedger(
+            evidence_verifier=evidence_verifier,
+        )
 
     @staticmethod
     def approval_id(
