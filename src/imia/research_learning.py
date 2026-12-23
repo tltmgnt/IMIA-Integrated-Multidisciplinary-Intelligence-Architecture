@@ -6,11 +6,12 @@ import hmac
 import json
 import math
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from functools import wraps
 from threading import RLock
 from types import MappingProxyType
-from typing import Any, Callable
+from typing import Any
 
 SCHEMA = "imia.research-learning-ledger.v2"
 OUTCOME_STATUSES = frozenset({"SUCCESS", "FAILURE", "ABANDONED", "INCONCLUSIVE"})
