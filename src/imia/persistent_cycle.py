@@ -193,3 +193,23 @@ def run_persistent_cycle(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     return report
+
+
+def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", default="research/cycles")
+    parser.add_argument("--source-commit")
+    args = parser.parse_args()
+    report = run_persistent_cycle(args.out, source_commit=args.source_commit)
+    print(json.dumps({
+        "run_id": report["run_id"],
+        "execution_ledger": report["execution_ledger"],
+        "assurance": report["assurance"],
+        "solution_claim": report["solution_claim"],
+    }, indent=2))
+
+
+if __name__ == "__main__":
+    main()
