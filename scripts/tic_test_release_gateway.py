@@ -182,8 +182,8 @@ def release_inventory(*, token, authorization_event, ledger_id, custodian_public
         != len(authorization_event["preregistered_metric_ids"])):
         raise ReleaseGatewayError("authorization event does not satisfy preregistration requirements")
     auth_payload = {k: v for k, v in authorization_event.items() if k != "signature"}
-    if _sha(_canonical(auth_payload)) != payload["authorization_event_sha256"]:
-        raise ReleaseGatewayError("authorization event digest does not match release token")
+    if _sha(_canonical(authorization_event)) != payload["authorization_event_sha256"]:
+        raise ReleaseGatewayError("signed authorization event digest does not match release token")
     custodian_key = _load_public(custodian_public_key_path)
     try:
         custodian_key.verify(base64.b64decode(authorization_event["signature"], validate=True), _canonical(auth_payload))
