@@ -61,7 +61,7 @@ Every transition must preserve source references, assumptions, model/configurati
 - [x] W2.3 Propagate deterministic coordinate-error bounds through Euclidean distances, Rips edge filtration values and a full-filtration persistence bottleneck upper bound. The theorem-based bound is `2 * max_i(r_i)`; finite edge cutoffs are explicitly unsupported.
 - [x] W2.4 Add a reproducible iid nonparametric bootstrap for declared probability samples explicitly marked simple-random-with-replacement, independent and complete. Retain seed, resample indices, reference diagram and per-replicate bottleneck distances. Other designs fail closed.
 - [x] W2.5 Add a versioned fail-closed sampling-uncertainty reporting contract that separates descriptive bootstrap summaries from inferential claims. It emits no confidence interval until coverage/calibration evidence exists.
-- [ ] W2.6 Validate coverage/calibration on known-truth synthetic cases and blinded datasets with independent measurement references.
+- [ ] W2.6 Complete known-truth coverage/calibration evaluation on synthetic cases and blinded datasets with independent measurement references. The finite-population evaluator and repeatable CLI are implemented; empirical results and calibration assessment remain pending.
 
 **Acceptance gate:** end-to-end uncertainty provenance, explicit assumptions, calibrated held-out coverage and no silent conversion of missing uncertainty to zero.
 
@@ -321,6 +321,23 @@ Results: Reporting separates finite empirical summaries and finite/infinite repl
 Limitations: No confidence interval or coverage guarantee is implemented. Empirical quantiles remain descriptive only. This is a reporting guard, not a statistical calibration method.
 Risks / blockers: The guard does not independently verify the declared sampling design or validate the bootstrap's suitability for a population estimand.
 Next action: W2.6 known-truth simulation and calibration evaluation; only consider inferential intervals if predeclared coverage criteria are met.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+
+
+## Latest output progress — W2.6 known-truth bootstrap coverage evaluator
+
+~~~text
+Output ID: W2.6
+Title: Known-truth coverage diagnostics for iid Rips persistence bootstrap
+Implementation: IN PROGRESS (finite synthetic-population evaluator, CLI, tests and documentation added)
+Validation: UNIT-TESTED and SYNTHETICALLY EVALUATED on CI run 51424496056: Ruff passed; 938 passed, 20 skipped, 24 subtests passed; CLI smoke and 10-trial × 30-replicate diagnostic passed. Independent GUDHI and annotation-governance jobs passed. Lean formal check remains in progress.
+Evidence: src/imia/tic_bootstrap_validation.py; benchmarks/evaluate_tic_bootstrap_coverage.py; tests/test_tic_bootstrap_validation.py; docs/EVIDENCE_AND_UNITS.md; CI run 51424496056; artifact tic-bootstrap-known-truth-coverage (artifact ID 17700487841, retained 90 days); branch roadmap/w2-6-known-truth-coverage.
+Results: For each of three finite 12-point populations and sample sizes 6 and 9, 10 Monte Carlo samples were drawn with replacement; each sample used 30 bootstrap replicates. Empirical coverage at the nominal 95% radius was: circle 30% (n=6), 80% (n=9); two clusters 100% (n=6), 80% (n=9); grid 80% (n=6), 100% (n=9). Wilson 95% Monte Carlo intervals were wide: 30% [10.8%, 60.3%]; 80% [49.0%, 94.3%]; 100% [72.2%, 100%]. No unavailable radii occurred in these six cells.
+Limitations: Ten trials per cell are only a preliminary diagnostic and do not estimate long-run coverage precisely. Circle undercoverage (30% and 80%) is a warning; these results do not establish 95% calibration. The evaluator tests only finite synthetic populations and the declared iid with-replacement design. Wilson intervals quantify Monte Carlo error in estimated coverage, not confidence in persistence diagrams. Infinite bootstrap distances yield no finite radius and count as uncovered. No real-world calibration, continuous-population guarantee, coordinate measurement-error propagation or dependent-design support.
+Risks / blockers: The observed undercoverage means the current bootstrap radius must not be promoted as a confidence interval. Broader, preregistered scenario grids and independent measurement-reference datasets are still needed. Coverage is conditional on scenarios, sample sizes, simplex cap and bootstrap settings; scenario diversity and independent review are still required.
+Next action: Run CI and a predeclared benchmark grid, report coverage by scenario and sample size, investigate undercoverage, and retain all failures before considering any inferential interval.
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~

@@ -20,7 +20,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,annotation-test]"
       - name: Lint
-        run: ruff check src/imia/workflow.py src/imia/experiment.py src/imia/cli.py src/imia/official_ingestion.py src/imia/point_cloud_uncertainty.py src/imia/tic_uncertainty.py scripts/ingest_millennium_official_statements.py tests/test_workflow.py tests/test_experiment_replay.py tests/test_millennium_official_ingestion.py tests/test_point_cloud_uncertainty.py tests/test_tic_uncertainty.py
+        run: ruff check src/imia/workflow.py src/imia/experiment.py src/imia/cli.py src/imia/official_ingestion.py src/imia/point_cloud_uncertainty.py src/imia/tic_uncertainty.py src/imia/tic_bootstrap_validation.py scripts/ingest_millennium_official_statements.py tests/test_workflow.py tests/test_experiment_replay.py tests/test_millennium_official_ingestion.py tests/test_point_cloud_uncertainty.py tests/test_tic_uncertainty.py tests/test_tic_bootstrap_validation.py
       - name: Test
         run: pytest
       - name: CLI smoke test
@@ -28,6 +28,18 @@ jobs:
           imia demo
           imia solve examples/bounded_integer_optimization.json --out /tmp/imia-run.json
           test -s /tmp/imia-run.json
+          python benchmarks/evaluate_tic_bootstrap_coverage.py --trials 2 --replicates 5 --sample-sizes 4 --output /tmp/tic-bootstrap-coverage.json
+          test -s /tmp/tic-bootstrap-coverage.json
+      - name: Known-truth bootstrap coverage diagnostic
+        run: |
+          python benchmarks/evaluate_tic_bootstrap_coverage.py --trials 10 --replicates 30 --sample-sizes 6 9 --output /tmp/tic-bootstrap-known-truth-coverage.json
+          test -s /tmp/tic-bootstrap-known-truth-coverage.json
+      - name: Retain known-truth coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: tic-bootstrap-known-truth-coverage
+          path: /tmp/tic-bootstrap-known-truth-coverage.json
+          retention-days: 90
 
   lean-formal-check:
     runs-on: ubuntu-latest
