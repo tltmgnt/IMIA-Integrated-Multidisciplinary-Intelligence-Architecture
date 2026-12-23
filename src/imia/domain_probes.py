@@ -198,3 +198,33 @@ def run_domain_probe(problem_id: str, config: dict[str, Any] | None = None) -> d
             "scope": "bounded domain-specific computational probe",
             "scientific_discovery_claim": False, "solution_claim": False,
             "theorem_verified": False, "result": result}
+
+
+def run_six_domain_probe_cycle(cycle_id: str) -> dict[str, Any]:
+    """Execute all six bounded domain probes and return a digest-bound cycle record."""
+    import json
+    from datetime import datetime, timezone
+    from hashlib import sha256
+    from imia.campaign_evidence_registry import CAMPAIGN_IDS
+
+    if not isinstance(cycle_id, str) or not cycle_id.strip():
+        raise ValueError("cycle_id must be a non-empty string")
+    dossiers = [run_domain_probe(problem_id) for problem_id in CAMPAIGN_IDS]
+    payload = {
+        "schema": "imia.six-domain-probe-cycle.v1",
+        "cycle_id": cycle_id,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "campaigns_expected": 6,
+        "campaigns_executed": len(dossiers),
+        "dossiers": dossiers,
+        "cross_campaign_analysis": {
+            "status": "NOT_PERFORMED",
+            "reason": "The six outputs have different mathematical meanings and bounded scopes; no validated cross-domain scientific relation is established."
+        },
+        "scientific_discovery_claim": False,
+        "solution_claim": False,
+        "theorem_verified": False,
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    payload["cycle_digest"] = sha256(canonical.encode("utf-8")).hexdigest()
+    return payload
