@@ -142,3 +142,18 @@ def test_primary_identity_must_match_recorded_cycle_dossier():
             primary_implementation_id="unrelated-primary-code",
             primary_operator_id="operator-a", primary_environment_id="python-env-a",
         )
+def test_primary_operator_must_match_registered_evidence():
+    c = cycle()
+    registry, _ = register(c)
+    dossier = c["dossiers"][0]
+    with pytest.raises(ValueError, match="primary operator identity"):
+        register_independent_reproduction(
+            c, registry, problem_id=dossier["campaign_id"],
+            reproduction_payload=dossier["result"], reproduction_id="rep-1",
+            reproduction_implementation_id="independent-code",
+            reproduction_operator_id="operator-b", reproduction_environment_id="env-b",
+            reproduced_at="2026-12-22T12:00:00Z",
+            primary_implementation_id=dossier["implementation_id"],
+            primary_operator_id="wrong-primary-operator",
+            primary_environment_id="python-env-a",
+        )
