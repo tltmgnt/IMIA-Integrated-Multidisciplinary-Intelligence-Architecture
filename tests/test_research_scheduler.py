@@ -257,3 +257,19 @@ def test_recovery_rejects_non_boolean_retry_policy():
         scheduler.recover_interrupted(
             "recover-invalid", actual_cost=0, reason="test", retryable="yes",
         )
+
+def test_orchestrator_budget_overrun_is_visible_and_blocks_new_paid_work():
+    engine = OpenEndedResearchOrchestrator({}, total_budget=2)
+    engine.create_session("overrun", ["Q"])
+    engine.submit_research_tasks("overrun", [task("overrun-task", estimated_cost=1)])
+    engine.start_research_task("overrun", "overrun-task")
+    settled = engine.complete_research_task(
+        "overrun", "overrun-task", actual_cost=2.5,
+    )
+    assert settled["session"]["spent"] == pytest.approx(2.5)
+    assert settled["session"]["remaining"] == pytest.approx(-0.5)
+    next_plan = engine.submit_research_tasks(
+        "overrun", [task("paid-after-overrun", estimated_cost=0.1)],
+    )
+    assert next_plan["schedule"]["assigned"] == []
+    assert next_plan["session"]["scheduler"]["tasks"][-1]["status"] == "BLOCKED"
