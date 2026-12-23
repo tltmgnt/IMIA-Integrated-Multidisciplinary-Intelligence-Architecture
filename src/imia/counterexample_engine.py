@@ -133,8 +133,8 @@ def search_counterexamples(
     complete = total_states <= max_states
     if not complete:
         status = "SEARCH_INCOMPLETE"
-        interpretation = ("The state budget ended before the declared finite domain was exhausted; "
-                          "a provisional witness is retained if one was encountered.")
+        interpretation = ("The configured budget is smaller than the declared finite domain; "
+                          "any encountered witness is retained as provisional evidence.")
     elif witness is not None:
         status = "COUNTEREXAMPLE_FOUND"
         interpretation = "The witness falsifies the encoded claim under the encoded assumptions."
