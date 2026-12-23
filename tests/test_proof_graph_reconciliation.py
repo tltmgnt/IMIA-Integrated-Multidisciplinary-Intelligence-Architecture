@@ -53,3 +53,8 @@ def test_necessity_rejected():
         allow_nan=False).encode()).hexdigest()
     with pytest.raises(ValueError, match="assurance"):
         reconcile(declared={"Root": []}, extracted=e)
+
+def test_unreachable_cycle_rejected():
+    graph = {"Root": [], "A": ["B"], "B": ["A"]}
+    with pytest.raises(ValueError, match="cycle"):
+        reconcile(declared=graph, extracted=evidence(graph))
