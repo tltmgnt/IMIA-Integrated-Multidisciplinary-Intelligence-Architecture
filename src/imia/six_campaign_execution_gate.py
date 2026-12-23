@@ -1,6 +1,7 @@
 """Fail-closed completion gate for six-problem research cycles."""
 from __future__ import annotations
 from typing import Any
+
 from imia.campaign_evidence_registry import CAMPAIGN_IDS, CampaignEvidenceRegistry, canonical_digest
 from imia.independent_review_registry import IndependentReviewRegistry
 
