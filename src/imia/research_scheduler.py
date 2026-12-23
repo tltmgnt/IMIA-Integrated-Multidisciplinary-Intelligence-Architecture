@@ -5,7 +5,7 @@ orchestrator must explicitly start, complete, fail, or confirm cancellation.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass
 import hashlib
 import json
 import math
@@ -125,14 +125,15 @@ class AdaptiveResearchScheduler:
         values = list(specs)
         if any(not isinstance(spec, ResearchTaskSpec) for spec in values):
             raise TypeError("specs must contain ResearchTaskSpec values")
-        ids = [spec.task_id for spec in values if isinstance(spec.task_id, str)]
-        if len(ids) != len(set(ids)) or any(task_id in self.tasks for task_id in ids):
-            raise ValueError("task_id values must be unique across the scheduler")
-        proposed = {spec.task_id: spec for spec in values}
         for spec in values:
             errors = spec.validate()
             if errors:
                 raise ValueError(f"invalid task {spec.task_id!r}: {'; '.join(errors)}")
+        ids = [spec.task_id for spec in values]
+        if len(ids) != len(set(ids)) or any(task_id in self.tasks for task_id in ids):
+            raise ValueError("task_id values must be unique across the scheduler")
+        proposed = {spec.task_id: spec for spec in values}
+        for spec in values:
             if spec.task_id in spec.dependencies:
                 raise ValueError("a task cannot depend on itself")
             for dep in spec.dependencies:
@@ -212,6 +213,13 @@ class AdaptiveResearchScheduler:
                 self._record("TASK_BLOCKED_BUDGET", {
                     "task_id": spec.task_id, "estimated_cost": float(spec.estimated_cost),
                     "available_budget": float(available_budget),
+                })
+                continue
+            if spec.cpu_units > self.cpu_capacity or spec.memory_mb > self.memory_capacity_mb:
+                task.status = "BLOCKED"
+                self._record("TASK_BLOCKED_RESOURCE_CAPACITY", {
+                    "task_id": spec.task_id, "cpu_units": spec.cpu_units,
+                    "memory_mb": spec.memory_mb,
                 })
                 continue
             if available_slots <= 0:
@@ -354,6 +362,8 @@ class AdaptiveResearchScheduler:
             raise ValueError("only active tasks can be recovered after interruption")
         if not isinstance(reason, str) or not reason.strip():
             raise ValueError("reason must be a non-empty string")
+        if type(retryable) is not bool:
+            raise ValueError("retryable must be a boolean")
         cost = self._validate_actual_cost(actual_cost)
         self._release(task_id)
         task.actual_cost += cost
@@ -377,6 +387,10 @@ class AdaptiveResearchScheduler:
             "status": task.status,
             "attempts": task.attempts,
             "max_attempts": task.spec.max_attempts,
+            "priority": float(task.spec.priority),
+            "estimated_cost": float(task.spec.estimated_cost),
+            "cpu_units": task.spec.cpu_units,
+            "memory_mb": task.spec.memory_mb,
             "actual_cost": task.actual_cost,
             "last_error": task.last_error,
             "cancellation_reason": task.cancellation_reason,
