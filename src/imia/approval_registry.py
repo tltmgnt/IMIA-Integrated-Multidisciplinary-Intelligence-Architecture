@@ -1,9 +1,3 @@
-"""Signed, scoped, expiring and single-use operational approval records.
-
-The host supplies the signing key and an approver-authentication callback. This
-in-memory registry is an integration boundary, not an identity provider or durable
-approval service.
-"""
 from __future__ import annotations
 
 import hashlib
