@@ -5,9 +5,11 @@ on:
     branches:
       - "feature/w8-7-research-assurance-dashboard"
       - "feature/w8-7-research-assurance-dashboard-rebased"
+      - "feature/w8-7-research-assurance-dashboard-rebased-w86"
   pull_request:
     branches:
       - "feature/w8-6-closed-loop-research-learning"
+      - "feature/w8-6-closed-loop-research-learning-rebased-w85"
     paths:
       - "src/imia/research_assurance_dashboard.py"
       - "src/imia/open_ended_research_orchestrator.py"
