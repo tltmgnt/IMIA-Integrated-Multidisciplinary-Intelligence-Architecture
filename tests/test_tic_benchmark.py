@@ -1,0 +1,49 @@
+"""Regression coverage for opt-in TIC benchmark and profiling CLIs."""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _run_report(script: str, output: Path) -> dict:
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "benchmarks" / script),
+            "--sizes", "4",
+            "--dimensions", "2",
+            "--repeats", "1",
+            "--output", str(output),
+        ] if script == "benchmark_tic.py" else [
+            sys.executable,
+            str(ROOT / "benchmarks" / script),
+            "--sizes", "4",
+            "--dimensions", "2",
+            "--output", str(output),
+        ],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return json.loads(output.read_text(encoding="utf-8"))
+
+
+def test_benchmark_cli_writes_combined_pipeline_report(tmp_path):
+    report = _run_report("benchmark_tic.py", tmp_path / "benchmark.json")
+    assert report["benchmark"] == "imia_tic_reference_backend_v1"
+    case = report["cases"][0]
+    assert case["simplex_count"] > 0
+    assert case["combined_pipeline"]["runtime_seconds"]["median"] >= 0
+
+
+def test_profile_cli_writes_stage_profiles(tmp_path):
+    report = _run_report("profile_tic.py", tmp_path / "profile.json")
+    assert report["profile"] == "imia_tic_reference_backend_cprofile_v1"
+    case = report["cases"][0]
+    for stage in ("filtration_build", "persistence_reduction", "combined_pipeline"):
+        assert case[stage]["total_calls"] > 0
+        assert case[stage]["top_functions_by_cumulative_time"]
+    assert report["methodology"]["timings_are_benchmark_grade"] is False
