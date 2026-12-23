@@ -1,6 +1,6 @@
 import itertools
 import pytest
-from imia_equivalence_m51 import transform, encode, decode, finite_check, satisfies, assurance
+from imia.equivalence_m51 import transform, encode, decode, finite_check, satisfies, assurance
 
 @pytest.mark.parametrize("cnf", [[], [[]], [[1]], [[1],[-1]], [[1,-1]], [[1,2],[-1,2]], [[1,1],[-1]], [[],[1]]])
 def test_bridge(cnf):
