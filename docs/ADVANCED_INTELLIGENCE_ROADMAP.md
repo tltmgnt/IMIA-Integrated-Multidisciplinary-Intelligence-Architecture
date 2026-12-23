@@ -425,7 +425,7 @@ Last updated: 2026-12-23
 Output ID: W3.3
 Title: Explicit TIC finding links to claims and candidate hypotheses
 Implementation: IMPLEMENTED IN BRANCH (versioned link registry, relation types, review records, stale-finding digest detection, serialization and tests)
-Validation: NOT YET RUN — PR CI pending.
+Validation: CI PASSED after merge; PR #450 head 7e8f0b3de94959398456979399bd273f233d772f; all 10 reported checks completed successfully.
 Evidence: src/imia/tic_claim_links.py; tests/test_tic_claim_links.py; docs/TIC_CLAIM_LINKS_V1.md.
 Results: Findings can be linked to registered ProofRegistry claims (including PROPOSED candidate hypotheses) as SUPPORTS, CONTRADICTS, QUALIFIES or ADDRESSES. Links start PENDING_REVIEW and can be reviewed as ACCEPTED, REJECTED or NEEDS_MORE_EVIDENCE. Competing relations are retained. Claim status, claim evidence IDs and ProofRegistry are not mutated.
 Limitations: Link acceptance is not claim acceptance or proof. Review artifacts are referenced, not authenticated. The module does not assess evidence quality, logical entailment, causal relevance or scientific truth.
@@ -465,6 +465,22 @@ Results: The reconciler checks finding evidence bindings, finding-to-claim links
 Limitations: Reconciliation is read-only and does not resolve conflicts, mutate claims/findings, authenticate evidence or establish scientific truth. Content digests are not authentication. Prior snapshots are caller-supplied and require external retention/governance.
 Risks / blockers: The first implementation requires a prior snapshot to identify changes; without one it validates the current state but does not infer historical changes. CI and integration review remain pending.
 Next action: Run CI, fix any failures, then connect snapshot retention and revalidation events to the governed campaign lifecycle.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+
+## Latest output progress — W3.6 TIC finding replay
+
+~~~text
+Output ID: W3.6
+Title: Replay TIC findings from retained inputs and declared execution identity
+Implementation: IMPLEMENTED IN BRANCH (fail-closed replay contract, exact dataset-byte digest check, configuration digest check, backend name/version check, output comparison, regression tests and schema documentation)
+Validation: NOT YET RUN — PR CI pending.
+Evidence: src/imia/tic_replay.py; tests/test_tic_replay.py; docs/TIC_REPLAY_V1.md.
+Results: Replay accepts caller-supplied retained dataset bytes, configuration, backend identity and runner. It blocks mismatched dataset/config/backend inputs, reports runner failures, and distinguishes matching output (REPRODUCED) from divergent output (DIVERGED).
+Limitations: Artifact retrieval/retention and backend environment installation/authentication remain caller responsibilities. Matching output is computational replay under declared identity, not independent scientific replication, formal proof or scientific truth.
+Risks / blockers: Existing TIC findings need provenance.configuration_sha256 to be replayable. The runner must be supplied by a governed backend registry; this milestone does not itself provide that registry.
+Next action: Run CI, resolve failures, then integrate replay with immutable artifact storage and campaign lifecycle.
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
