@@ -68,14 +68,19 @@ be in [0, 1].
 `simplicial_betti_numbers` requires a face-closed finite abstract simplicial
 complex. It computes ordinary homology over GF(2).
 
-`vietoris_rips_filtration` constructs a finite filtration from a point cloud. It
-uses Euclidean or Manhattan distance, input-order vertex IDs, and the maximum
-edge length as each simplex's birth value. The builder is bounded by
-`max_points`, `max_dimension` (0 through 3), and `max_simplices`; it rejects
-invalid coordinates and unsupported metrics. Its output can be passed directly
-to `persistent_homology`. This is a deterministic reference implementation,
-not an optimized point-cloud backend; the distance metric and scale threshold
-must be justified by the domain researcher.
+`vietoris_rips_filtration` constructs a finite filtration from a point cloud.
+It uses Euclidean or Manhattan distance, input-order vertex IDs, and the maximum
+pairwise distance as each simplex's birth value. `max_dimension=None` permits
+all dimensions through n-1; an integer dimension is an explicit mathematical
+truncation and is reported as `dimension_truncated`. The edge threshold defines
+the filtration range, not a resource budget. Configurable resource guards cover
+points, pairwise distances, candidate simplices, and emitted simplices. Any
+exceeded guard raises `ValueError` before a partial result is returned; setting
+a guard to `None` disables that guard and transfers resource responsibility to
+the caller. Output includes effective dimension, candidate counts, guard
+settings, and `computation_complete`. Results pass directly to
+`persistent_homology`. This deterministic reference enumerator is not an
+optimized point-cloud backend; metric and scale selection remain domain decisions.
 
 `persistent_homology` accepts a sequence of (simplex, filtration_value)
 pairs. Every non-empty face must be present, and its filtration value must
