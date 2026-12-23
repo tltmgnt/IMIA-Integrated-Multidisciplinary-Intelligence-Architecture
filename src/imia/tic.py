@@ -218,3 +218,100 @@ def simplicial_betti_numbers(simplices: Sequence[Sequence[str]]):
             "simplex_counts": {str(k): len(v) for k, v in by_dim.items() if v},
             "method": "finite simplicial homology via boundary-matrix rank",
             "persistent_homology": False}
+
+
+
+def persistent_homology(filtered_simplices: Sequence[tuple[Sequence[str], float]]):
+    """Compute persistence intervals for a finite filtered simplicial complex over GF(2).
+
+    Each item is (simplex, filtration_value). Every non-empty face must be
+    present and its filtration value must be no greater than the coface's.
+    This implements standard column reduction of the boundary matrix. It is
+    suitable for small/medium reference fixtures, not optimized large-scale
+    scientific workloads.
+    """
+    filtration = {}
+    for simplex, value in filtered_simplices:
+        normalized = tuple(sorted(set(simplex)))
+        if not normalized:
+            raise ValueError("simplices must be non-empty")
+        value = float(value)
+        if not isfinite(value):
+            raise ValueError("filtration values must be finite")
+        if normalized in filtration:
+            raise ValueError(f"duplicate simplex: {normalized}")
+        filtration[normalized] = value
+
+    if not filtration:
+        return {"field": "GF(2)", "intervals": [], "method": "boundary-matrix reduction"}
+
+    for simplex, value in filtration.items():
+        for size in range(1, len(simplex)):
+            for face in combinations(simplex, size):
+                if face not in filtration:
+                    raise ValueError(f"filtered complex is not closed; missing face {face}")
+                if filtration[face] > value:
+                    raise ValueError(
+                        f"filtration is not monotone: face {face} enters after {simplex}"
+                    )
+
+    ordered = sorted(filtration, key=lambda s: (filtration[s], len(s), s))
+    index = {simplex: i for i, simplex in enumerate(ordered)}
+    reduced_columns = {}
+    pivot_to_column = {}
+    creator_indices = set()
+    paired_creators = set()
+    deaths = {}
+
+    for column_index, simplex in enumerate(ordered):
+        if len(simplex) == 1:
+            boundary = 0
+        else:
+            boundary = 0
+            for face in combinations(simplex, len(simplex) - 1):
+                boundary ^= 1 << index[face]
+
+        reduced = boundary
+        while reduced:
+            pivot = reduced.bit_length() - 1
+            previous = pivot_to_column.get(pivot)
+            if previous is None:
+                break
+            reduced ^= reduced_columns[previous]
+
+        reduced_columns[column_index] = reduced
+        if reduced:
+            pivot = reduced.bit_length() - 1
+            pivot_to_column[pivot] = column_index
+            paired_creators.add(pivot)
+            deaths[pivot] = filtration[simplex]
+        else:
+            creator_indices.add(column_index)
+
+    intervals = []
+    for creator in sorted(creator_indices):
+        simplex = ordered[creator]
+        birth = filtration[simplex]
+        death = deaths.get(creator)
+        intervals.append({
+            "dimension": len(simplex) - 1,
+            "birth": birth,
+            "death": death,
+            "persistence": None if death is None else death - birth,
+            "essential": death is None,
+            "birth_simplex": list(simplex),
+        })
+
+    intervals.sort(key=lambda item: (
+        item["dimension"], item["birth"],
+        float("inf") if item["death"] is None else item["death"],
+        item["birth_simplex"],
+    ))
+    return {
+        "field": "GF(2)",
+        "interval_convention": "[birth, death); null death means essential",
+        "intervals": intervals,
+        "method": "standard filtered boundary-matrix column reduction",
+        "simplex_count": len(ordered),
+        "persistent_homology": True,
+    }
