@@ -7,12 +7,12 @@ from imia.cross_domain_evidence import assess_mapping_evidence
 from imia.cross_domain_evidence_reproduction import expected_review_set_digest
 from imia.cross_domain_evidence_review import assess_evidence_relevance
 from imia.evidence import EvidenceRecord
+from imia.cross_domain_evidence_review import assess_evidence_relevance
 from imia.review_attestation import (
     ReviewAttestationRegistry,
     assess_attested_evidence_relevance,
     assess_attested_review_reproduction,
 )
-
 
 KEY = b"review-attestation-test-key-with-at-least-32-bytes"
 
@@ -305,8 +305,6 @@ def test_attestation_tampering_fails_signature_verification():
 
 
 def test_forged_m66_authentication_flags_cannot_replace_signed_review_records():
-    from imia.cross_domain_evidence_review import assess_evidence_relevance
-
     registry = make_registry()
     mapping, reviews = make_inputs()
     forged = assess_evidence_relevance(mapping, reviews)
