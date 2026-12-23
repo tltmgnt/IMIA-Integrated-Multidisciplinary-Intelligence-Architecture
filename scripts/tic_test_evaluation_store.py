@@ -44,6 +44,14 @@ def _connect(path):
         entry_json TEXT NOT NULL,
         entry_sha256 TEXT NOT NULL UNIQUE CHECK(length(entry_sha256)=64)
       );
+      CREATE TRIGGER IF NOT EXISTS registry_meta_no_update
+      BEFORE UPDATE ON registry_meta BEGIN
+        SELECT RAISE(ABORT,'registry identity is immutable');
+      END;
+      CREATE TRIGGER IF NOT EXISTS registry_meta_no_delete
+      BEFORE DELETE ON registry_meta BEGIN
+        SELECT RAISE(ABORT,'registry identity is immutable');
+      END;
       CREATE TRIGGER IF NOT EXISTS evaluation_entries_no_update
       BEFORE UPDATE ON evaluation_entries BEGIN
         SELECT RAISE(ABORT,'evaluation registry is append-only');
@@ -69,6 +77,10 @@ def register_verified_ledger(
     registry_private_key_path, signer_id, registry_id="tic-heldout-main",
 ):
     """Validate the evaluation ledger, then atomically register its split once."""
+    if not isinstance(registry_id, str) or not registry_id.strip():
+        raise StoreError("registry ID must be a nonempty string")
+    if not isinstance(signer_id, str) or not signer_id.strip():
+        raise StoreError("signer ID must be a nonempty string")
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     verification=LEDGER.validate_test_evaluation_ledger(
@@ -94,7 +106,7 @@ def register_verified_ledger(
         sequence=1 if row is None else row[0]+1
         previous=None if row is None else row[1]
         payload={
-            "sequence":sequence,"split_id":verification["split_id"],
+            "registry_id":registry_id,"sequence":sequence,"split_id":verification["split_id"],
             "ledger_id":ledger["ledger_id"],"ledger_sha256":_digest(ledger_raw),
             "previous_entry_sha256":previous,
             "registered_at":datetime.now(timezone.utc).isoformat().replace("+00:00","Z"),
@@ -148,12 +160,12 @@ def verify_store(database_path,trusted_public_key_path,registry_id="tic-heldout-
             digest=_digest(_canonical(entry))
             if digest!=stored_hash: raise StoreError("stored registry entry digest mismatch")
             if split_id in splits or ledger_id in ledgers: raise StoreError("duplicate split or ledger registration")
-            if (entry["sequence"]!=seq or entry["previous_entry_sha256"]!=prev
+            if (entry.get("registry_id")!=registry_id or entry["sequence"]!=seq or entry["previous_entry_sha256"]!=prev
                 or entry["split_id"]!=split_id or entry["ledger_id"]!=ledger_id
                 or entry["ledger_sha256"]!=ledger_hash):
-                raise StoreError("entry columns do not match signed payload")
+                raise StoreError("signed entry registry identity or columns do not match trusted registry")
             splits.add(split_id); ledgers.add(ledger_id); previous=digest
-        return {"validation_status":"valid","registry_id":registry_id,"entry_count":len(rows),
+        return {"validation_status":"valid","registry_id":registry_id,"registry_identity_cryptographically_bound":True,"entry_count":len(rows),
                 "unique_split_count":len(splits),"unique_ledger_count":len(ledgers),
                 "last_entry_sha256":previous,"atomic_unique_split_constraint":True,
                 "global_uniqueness_beyond_this_database":False}

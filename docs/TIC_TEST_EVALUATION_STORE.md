@@ -2,8 +2,10 @@
 
 This increment upgrades duplicate-split detection from an offline snapshot
 check to an atomic SQLite registry. The database has unique constraints on
-both `split_id` and `ledger_id`, append-only update/delete triggers, a
-monotonic sequence, a signed entry per registration, and a hash chain.
+both `split_id` and `ledger_id`, append-only update/delete triggers for both registry metadata and entries, a
+monotonic sequence, a signed entry per registration, and a hash chain. The
+registry ID is included in every signed entry, so editing the metadata cannot
+relabel a valid history as a different registry.
 Registration uses `BEGIN IMMEDIATE` so concurrent writers against the same
 database serialize before checking the tail and inserting.
 
@@ -30,7 +32,11 @@ python scripts/tic_test_evaluation_store.py register \
 The command first verifies the complete signed evaluation ledger and all
 bound artifacts, then atomically inserts the registration. A second
 registration for the same split or ledger fails at the database uniqueness
-constraint. The signed entry is then verifiable:
+constraint. The signed entry binds the registry ID, sequence, split, ledger digest, signer,
+timestamp, and previous-entry digest. Metadata update/delete triggers provide
+a guardrail against accidental edits; signature verification remains the
+security boundary if an administrator removes those triggers. The signed
+entry is then verifiable:
 
 ```sh
 python scripts/tic_test_evaluation_store.py verify \
