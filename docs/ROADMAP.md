@@ -84,6 +84,7 @@ A completed calculation means only that the declared mathematical model and assu
 - [x] Compare tiny finite persistence diagrams against an exhaustive augmented-assignment oracle.
 - [x] Check a same-index Euclidean point-cloud perturbation fixture against the \(2\epsilon\) filtration perturbation bound.
 - [x] Compare 120 seeded randomized tiny finite diagrams against the exhaustive assignment oracle (up to three intervals per diagram).
-- [ ] Add independent-library fixtures and higher-dimensional point clouds.
+- [x] Add a dependency-free analytic four-dimensional Vietoris-Rips/persistence fixture; external-library cross-check remains outstanding.
 - [x] Add a theorem-backed same-index Euclidean full Vietoris-Rips perturbation bound with explicit assumptions.
-- [ ] Add independent-library fixtures and higher-dimensional point-cloud validation.
+- [x] Validate full-dimensional (R^4) point-cloud enumeration and GF(2) persistence against an exact analytic simplex fixture.
+- [ ] Cross-check filtration and persistence outputs against an independent topology library.
