@@ -164,7 +164,7 @@ class ExperimentalExecutionMonitor:
         if kinds.count("EXECUTION_COMPLETED") > 1:
             raise ExecutionMonitoringError("at most one EXECUTION_COMPLETED event is permitted")
         start_index = kinds.index("EXECUTION_STARTED")
-        if any(k in {"OBSERVATION_RECORDED", "PROTOCOL_DEVIATION", "INSTRUMENT_CALIBRATED"}
+        if any(k in {"OBSERVATION_RECORDED", "PROTOCOL_DEVIATION"}
                for k in kinds[:start_index]):
             raise ExecutionMonitoringError("execution evidence cannot precede execution start")
         if "EXECUTION_COMPLETED" in kinds and kinds.index("EXECUTION_COMPLETED") != len(kinds) - 1:
