@@ -728,3 +728,82 @@ def analyze_persistence_stability(
             ),
         }
     return result
+
+
+
+def vietoris_rips_stability_bound(reference_points, perturbed_points):
+    """Return the deterministic 2*epsilon bottleneck bound for paired point clouds.
+
+    The two inputs must have the same non-zero number of points and coordinate
+    dimension. Point i in one cloud is paired with point i in the other. The
+    metric is Euclidean, and the theorem applies to full Vietoris-Rips
+    filtrations on the common labelled vertex set (no edge-threshold or
+    dimension truncation). The function computes the maximum paired
+    displacement epsilon and returns the resulting 2*epsilon upper bound;
+    it does not compute persistence diagrams.
+
+    The bound follows because each pairwise distance changes by at most
+    2*epsilon (reverse triangle inequality), and each simplex enters at the
+    maximum of its pairwise distances. Thus the two filtration functions on
+    the same finite simplex set differ in sup norm by at most 2*epsilon.
+    Algebraic stability for persistence then bounds the bottleneck distance
+    in every homological dimension by that amount, over the declared field.
+    """
+    def normalize(points, name):
+        if not isinstance(points, (list, tuple)) or not points:
+            raise ValueError(f"{name} must be a non-empty sequence of points")
+        normalized = []
+        dimension = None
+        for index, point in enumerate(points):
+            if not isinstance(point, (list, tuple)) or not point:
+                raise ValueError(f"{name}[{index}] must have non-empty coordinates")
+            try:
+                coordinates = tuple(float(value) for value in point)
+            except (TypeError, ValueError):
+                raise ValueError(f"{name}[{index}] must contain numeric coordinates")
+            if any(not isfinite(value) for value in coordinates):
+                raise ValueError(f"{name}[{index}] coordinates must be finite")
+            if dimension is None:
+                dimension = len(coordinates)
+            elif len(coordinates) != dimension:
+                raise ValueError(f"{name} points must share one coordinate dimension")
+            normalized.append(coordinates)
+        return normalized, dimension
+
+    left, left_dimension = normalize(reference_points, "reference_points")
+    right, right_dimension = normalize(perturbed_points, "perturbed_points")
+    if len(left) != len(right):
+        raise ValueError("point clouds must have the same number of paired points")
+    if left_dimension != right_dimension:
+        raise ValueError("point clouds must have the same coordinate dimension")
+
+    displacements = [
+        sum((a - b) ** 2 for a, b in zip(point_left, point_right)) ** 0.5
+        for point_left, point_right in zip(left, right)
+    ]
+    epsilon = max(displacements, default=0.0)
+    return {
+        "metric": "euclidean",
+        "filtration": "full_vietoris_rips",
+        "paired_point_count": len(left),
+        "coordinate_dimension": left_dimension,
+        "maximum_paired_displacement_epsilon": epsilon,
+        "bottleneck_distance_upper_bound": 2.0 * epsilon,
+        "bound_status": "theoretical",
+        "assumptions": [
+            "point indices define the correspondence between the two clouds",
+            "both filtrations use the same labelled finite vertex set",
+            "full Vietoris-Rips filtrations are used without edge-threshold truncation",
+            "no homological-dimension truncation is applied",
+            "Euclidean metric and identical coefficient field are used",
+        ],
+        "derivation": (
+            "Each paired point moves by at most epsilon; reverse triangle "
+            "inequality bounds every pairwise-distance change by 2*epsilon. "
+            "Simplex entry times are maxima of pairwise distances, so the "
+            "filtration functions differ in sup norm by at most 2*epsilon. "
+            "Persistence algebraic stability gives the bottleneck bound."
+        ),
+        "persistence_diagrams_computed": False,
+        "scientific_truth_established": False,
+    }

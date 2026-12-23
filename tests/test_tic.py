@@ -9,6 +9,7 @@ from imia.tic import (
     GapWeights, analyze_topological_gaps, build_gap_resolution_plan,
     simplicial_betti_numbers, persistent_homology, vietoris_rips_filtration,
     compare_persistence_diagrams, analyze_persistence_stability,
+    vietoris_rips_stability_bound,
 )
 
 
@@ -418,3 +419,27 @@ def test_bottleneck_distance_matches_exhaustive_oracle_on_seeded_random_diagrams
         actual = compare_persistence_diagrams(left_report, right_report)["distance"]
         expected = _brute_force_augmented_bottleneck(left, right)
         assert actual == pytest.approx(expected), (left, right)
+
+
+
+def test_vietoris_rips_stability_bound_reports_theorem_assumptions():
+    points = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0)]
+    moved = [(0.03, 0.0), (1.0, 0.04), (0.0, 0.91)]
+    report = vietoris_rips_stability_bound(points, moved)
+    assert report["maximum_paired_displacement_epsilon"] == pytest.approx(0.09)
+    assert report["bottleneck_distance_upper_bound"] == pytest.approx(0.18)
+    assert report["bound_status"] == "theoretical"
+    assert report["persistence_diagrams_computed"] is False
+    assert any("without edge-threshold" in item for item in report["assumptions"])
+
+
+@pytest.mark.parametrize("left,right", [
+    ([], []),
+    ([(0.0,)], [(0.0,), (1.0,)]),
+    ([(0.0, 1.0)], [(0.0,)]),
+    ([(0.0, 1.0)], [(0.0, float("nan"))]),
+    ([(0.0, 1.0), (1.0,)], [(0.0, 1.0), (1.0, 2.0)]),
+])
+def test_vietoris_rips_stability_bound_rejects_invalid_cloud_pairs(left, right):
+    with pytest.raises(ValueError):
+        vietoris_rips_stability_bound(left, right)
