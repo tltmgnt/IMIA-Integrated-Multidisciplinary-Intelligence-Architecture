@@ -37,6 +37,7 @@ class ResearchRequest:
     sensitive: bool = False
     irreversible: bool = False
     physical_world: bool = False
+    requires_approval: bool = False
 
     def validate(self) -> list[str]:
         errors: list[str] = []
@@ -51,6 +52,10 @@ class ResearchRequest:
             errors.append("estimated_cost must be a finite non-negative number")
         if not isinstance(self.evidence_state, str) or not self.evidence_state.strip():
             errors.append("evidence_state must be non-empty")
+        for name in ("requires_external_effect", "sensitive", "irreversible",
+                     "physical_world", "requires_approval"):
+            if type(getattr(self, name)) is not bool:
+                errors.append(f"{name} must be a boolean")
         return errors
 
 
@@ -127,7 +132,8 @@ def evaluate_research_request(
         evidence_gate_applied = False
 
     approval_required = (
-        (request.requires_external_effect and policy.require_approval_for_external_effects)
+        request.requires_approval
+        or (request.requires_external_effect and policy.require_approval_for_external_effects)
         or (request.sensitive and policy.require_approval_for_sensitive_actions)
         or (request.irreversible and policy.require_approval_for_irreversible_actions)
         or (request.physical_world and policy.require_approval_for_physical_world_actions)
