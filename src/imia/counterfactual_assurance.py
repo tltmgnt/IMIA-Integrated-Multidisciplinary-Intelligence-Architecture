@@ -4,7 +4,6 @@ Input must be trusted M47 output. Hashes check consistency, not authenticity.
 """
 from hashlib import sha256
 import json
-import re
 
 
 def _hash(value):
@@ -35,10 +34,22 @@ def classify(experiments, reconciliation):
     if reconciliation.get("logical_necessity_proven") is not False:
         raise ValueError("necessity claim not permitted")
     graph = experiments.get("graph", {})
+    if not isinstance(graph, dict):
+        raise ValueError("invalid graph")
+    if not isinstance(graph.get("root"), str) or not graph["root"]:
+        raise ValueError("invalid root")
+    order = graph.get("order")
+    if (not isinstance(order, list) or not order
+            or any(not isinstance(n, str) or not n for n in order)
+            or len(set(order)) != len(order) or graph["root"] not in order):
+        raise ValueError("invalid graph order")
     if graph.get("root") != reconciliation.get("root"):
         raise ValueError("root mismatch")
     # M47 hashes the declared graph; M49 records the same canonical digest.
-    if graph.get("graph_sha256") != reconciliation.get("declared_graph_sha256"):
+    digest = graph.get("graph_sha256")
+    if (not isinstance(digest, str) or len(digest) != 64
+            or any(c not in "0123456789abcdef" for c in digest)
+            or digest != reconciliation.get("declared_graph_sha256")):
         raise ValueError("declared graph mismatch")
     base = experiments.get("baseline", {})
     if not isinstance(base, dict):
