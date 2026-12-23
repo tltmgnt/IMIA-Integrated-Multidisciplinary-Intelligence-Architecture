@@ -65,3 +65,14 @@ It does not authenticate the person or service that supplied the record,
 prove that the declared review actually occurred, or validate the mathematical
 correctness of a formal-check result. Those require separately verifiable
 signatures, trusted identities, and checker execution/provenance.
+
+
+## M63 — Structured assurance artifact validation
+
+Each formal-check and review artifact must now be a non-empty JSON object,
+not merely any JSON scalar or collection. Its digest must be exactly 64
+lowercase hexadecimal characters and match the canonical SHA-256 digest of
+that object. This prevents null, empty, scalar, and malformed-digest values
+from satisfying the artifact-presence check. It remains an integrity/schema
+check, not reviewer authentication, proof of execution, or mathematical
+validation.
