@@ -88,4 +88,6 @@ A completed calculation means only that the declared mathematical model and assu
 - [x] Add a theorem-backed same-index Euclidean full Vietoris-Rips perturbation bound with explicit assumptions.
 - [x] Validate full-dimensional (R^4) point-cloud enumeration and GF(2) persistence against an exact analytic simplex fixture.
 - [x] Add an optional GUDHI CI job comparing complete small-fixture Rips filtrations and positive-persistence diagrams.
-- [ ] Expand independent-library cross-checks to randomized clouds, additional metrics, and larger complexes.
+- [x] Cross-check 24 deterministic randomized Euclidean point clouds against GUDHI for complete filtrations and positive persistence bars.
+- [x] Add adversarial GUDHI fixtures for duplicate points, collinearity, exact edge-threshold cutoffs, and symmetric filtration ties.
+- [ ] Extend independent validation to additional metrics and larger bounded complexes; Manhattan metric requires a separate reference because GUDHI's RipsComplex uses Euclidean distance.

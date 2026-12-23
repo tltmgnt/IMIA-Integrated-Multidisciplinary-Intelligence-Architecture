@@ -204,11 +204,30 @@ and filtration value from small Euclidean Vietoris-Rips fixtures against
 GUDHI's independent Rips-complex implementation, then compares all positive
 persistence intervals over GF(2). The fixtures include a square (with a
 nontrivial H1 interval) and a full four-dimensional simplex. Diagram equality
-is restricted to dimensions below the complex's maximum dimension: classes in
-the top dimension have no higher-dimensional cofaces available to kill them,
-so a truncated complex can report artificial essential top-dimensional
-classes that GUDHI does not include in its persistence output. Zero-length
+is restricted to dimensions below the highest simplex dimension actually
+present in the finite complex. Classes in that realized top dimension have no
+higher-dimensional cofaces available to kill them, so a complex can report
+artificial essential top-dimensional classes that GUDHI omits from its
+persistence output. The realized dimension can be lower than the requested
+truncation when an edge cutoff prevents higher-dimensional simplices from
+entering the filtration. Zero-length
 intervals are also excluded because tied filtration values can yield
 implementation-dependent zero bars; the complete filtration itself is still
 compared. This cross-check validates these finite fixtures only,
 not large-scale performance or arbitrary scientific models.
+
+
+### Randomized and adversarial GUDHI fixtures
+
+The optional GUDHI test job also cross-checks 24 deterministically seeded,
+small Euclidean point clouds in two and three coordinate dimensions. The
+fixtures use a bounded rational coordinate grid, intentionally including both
+tied and non-generic configurations. Four additional adversarial cases cover
+coincident points (zero-length edges), collinear points, an edge cutoff exactly
+equal to the square's side length, and symmetric tied distances. For each case,
+the complete simplex/filtration map is compared and positive persistence bars
+over GF(2) are checked in dimensions below the highest simplex dimension
+actually present (which may be lower than the requested dimension cap).
+These tests broaden finite reference coverage; they are not a scalability
+benchmark, do not validate Manhattan distance, and do not establish correctness
+for arbitrary point clouds or scientific interpretations.
