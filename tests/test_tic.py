@@ -5,7 +5,7 @@ from imia.engine import run_analysis
 from imia.examples import biology_pair
 from imia.tic import (
     GapWeights, analyze_topological_gaps, build_gap_resolution_plan,
-    simplicial_betti_numbers,
+    simplicial_betti_numbers, persistent_homology,
 )
 
 
@@ -92,3 +92,38 @@ def test_end_to_end_engine_exposes_tic_and_resolution_plan():
     assert report["topological_intelligence"]["metric"] == "imia_tic_gap_severity_v1"
     assert report["gap_resolution_plan"]["experiments_executed"] is False
     assert report["gap_resolution_plan"]["claims_promoted"] is False
+
+
+
+def test_persistent_homology_filled_triangle_has_no_h1_persistence():
+    result = persistent_homology([
+        (("a",), 0.0), (("b",), 0.0), (("c",), 0.0),
+        (("a", "b"), 1.0), (("b", "c"), 1.0), (("a", "c"), 1.0),
+        (("a", "b", "c"), 2.0),
+    ])
+    h1 = [item for item in result["intervals"] if item["dimension"] == 1]
+    assert len(h1) == 1
+    assert h1[0]["birth"] == 1.0
+    assert h1[0]["death"] == 2.0
+    assert h1[0]["essential"] is False
+
+
+def test_persistent_homology_unfilled_triangle_has_essential_h1():
+    result = persistent_homology([
+        (("a",), 0.0), (("b",), 0.0), (("c",), 0.0),
+        (("a", "b"), 1.0), (("b", "c"), 1.0), (("a", "c"), 1.0),
+    ])
+    h1 = [item for item in result["intervals"] if item["dimension"] == 1]
+    assert len(h1) == 1
+    assert h1[0]["birth"] == 1.0
+    assert h1[0]["death"] is None
+    assert h1[0]["essential"] is True
+
+
+def test_persistent_homology_rejects_missing_faces_and_nonmonotone_filtration():
+    with pytest.raises(ValueError, match="not closed"):
+        persistent_homology([(("a",), 0.0), (("b",), 0.0), (("a", "b", "c"), 1.0)])
+    with pytest.raises(ValueError, match="not monotone"):
+        persistent_homology([
+            (("a",), 2.0), (("b",), 0.0), (("a", "b"), 1.0),
+        ])
