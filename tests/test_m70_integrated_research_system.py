@@ -47,7 +47,7 @@ class IntegratedResearchSystemTests(unittest.TestCase):
 
     def test_integrated_cycle_calls_external_boundaries_and_records_provenance(self):
         result = self.system.run("campaign-1", LoopPolicy(max_cycles=1, max_execution_units=10,
-                                                           max_stage_calls=5))
+                                                           max_stage_calls=6))
         self.assertEqual(result["stop_reason"], "EVIDENCE_RESOLVED")
         self.assertEqual(len(self.execution_calls), 1)
         self.assertEqual(len(self.review_calls), 1)
@@ -62,7 +62,7 @@ class IntegratedResearchSystemTests(unittest.TestCase):
             "tect_assurance": {"decision": "AUTHORIZED"},
         }
         result = self.system.run("campaign-1", LoopPolicy(max_cycles=1, max_execution_units=10,
-                                                           max_stage_calls=5))
+                                                           max_stage_calls=6))
         self.assertEqual(result["evidence_status"], "UNVERIFIED")
         self.assertNotEqual(result["stop_reason"], "EVIDENCE_RESOLVED")
 
@@ -74,7 +74,7 @@ class IntegratedResearchSystemTests(unittest.TestCase):
             "tect_assurance": {},
         }
         self.system.run("campaign-1", LoopPolicy(max_cycles=1, max_execution_units=10,
-                                                  max_stage_calls=5))
+                                                  max_stage_calls=6))
         self.assertEqual(calls, [])
         event = self.system.assurance_history("campaign-1")[0]
         self.assertEqual(event["payload"]["claim_transition"]["status"], "BLOCKED")
@@ -91,19 +91,19 @@ class IntegratedResearchSystemTests(unittest.TestCase):
             },
         }
         self.system.run("campaign-1", LoopPolicy(max_cycles=1, max_execution_units=10,
-                                                  max_stage_calls=5))
+                                                  max_stage_calls=6))
         self.assertEqual(calls, [{"claim_id": "c1", "state": "UNDER_REVIEW"}])
 
     def test_m68_question_generation_is_connected(self):
         result = self.system.run("campaign-1", LoopPolicy(max_cycles=1, max_execution_units=10,
-                                                           max_stage_calls=5))
+                                                           max_stage_calls=6))
         question_stage = self.system.history("campaign-1")[0]["output"]
         self.assertEqual(question_stage["count"], 1)
         self.assertEqual(question_stage["source"], "M68")
 
     def test_execution_budget_is_charged_from_external_runner(self):
         result = self.system.run("campaign-1", LoopPolicy(max_cycles=1, max_execution_units=2,
-                                                           max_stage_calls=5))
+                                                           max_stage_calls=6))
         self.assertEqual(result["execution_units"], 2)
         self.assertEqual(result["stop_reason"], "BUDGET_EXHAUSTED")
 
@@ -141,7 +141,7 @@ class IntegratedResearchSystemTests(unittest.TestCase):
         }
         self.system.create_campaign("campaign-2", context)
         self.system.run("campaign-2", LoopPolicy(max_cycles=1, max_execution_units=10,
-                                                  max_stage_calls=5))
+                                                  max_stage_calls=6))
         history = self.system.history("campaign-2")
         self.assertEqual(history[1]["output"]["source"], "M64")
         self.assertEqual(history[1]["output"]["status"], "ASSESSED")
@@ -165,7 +165,7 @@ class IntegratedResearchSystemTests(unittest.TestCase):
         }
         self.system.create_campaign("campaign-3", context)
         self.system.run("campaign-3", LoopPolicy(max_cycles=1, max_execution_units=10,
-                                                  max_stage_calls=5))
+                                                  max_stage_calls=6))
         execution_stage = self.system.history("campaign-3")[3]["output"]
         self.assertEqual(execution_stage["transfers"][0]["type"], "FINDING_REGISTERED")
         self.assertEqual(execution_stage["transfers"][1]["result"]["candidate_id"], "transfer-1:cycle:1")
@@ -176,7 +176,7 @@ class IntegratedResearchSystemTests(unittest.TestCase):
             "tect_assurance": {},
         }
         result = self.system.run("campaign-1", LoopPolicy(max_cycles=2, max_execution_units=10,
-                                                           max_stage_calls=10))
+                                                           max_stage_calls=11))
         self.assertEqual(result["cycles"], 2)
         self.assertEqual(len(self.system.history("campaign-1")), 10)
 
