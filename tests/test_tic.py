@@ -277,7 +277,8 @@ def test_persistence_diagram_rejects_invalid_intervals_and_uncertainty():
         )
     with pytest.raises(ValueError, match="non-negative"):
         compare_persistence_diagrams(
-            _diagram([{"dimension": 0, "birth": 0, "death": 1}]),\n            _diagram([]), uncertainty_left=[-1], uncertainty_right=[]
+            _diagram([{"dimension": 0, "birth": 0, "death": 1}]),
+            _diagram([]), uncertainty_left=[-1], uncertainty_right=[]
         )
 
 
