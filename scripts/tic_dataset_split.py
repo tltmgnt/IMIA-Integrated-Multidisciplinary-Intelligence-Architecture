@@ -66,7 +66,85 @@ def _read_jsonl(path: Path):
     return raw, records
 
 
-def validate_dataset_split(split_manifest_path: Path, inventory_path: Path):
+
+def validate_signed_source_custody(split_manifest, register_path, trusted_public_key_path,
+                                    batch_manifests_dir, batch_annotations_dir):
+    """Verify a trusted Ed25519 signature and reconcile original batch files."""
+    import base64
+    import hashlib
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import serialization
+
+    split = split_manifest if isinstance(split_manifest, dict) else _read_json(split_manifest)
+    register_raw, register = Path(register_path).read_bytes(), _read_json(register_path)
+    schema = _read_json(ROOT / "schemas" / "tic_source_batch_register.schema.json")
+    errors = list(jsonschema.Draft202012Validator(
+        schema, format_checker=jsonschema.FormatChecker()
+    ).iter_errors(register))
+    if errors:
+        raise SplitValidationError(
+            "source register schema validation failed: " + "; ".join(e.message for e in errors)
+        )
+    try:
+        public_key = serialization.load_pem_public_key(Path(trusted_public_key_path).read_bytes())
+        signature = base64.b64decode(register["signature"], validate=True)
+        payload = {key: value for key, value in register.items() if key != "signature"}
+        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                               ensure_ascii=False).encode("utf-8")
+        public_key.verify(signature, canonical)
+    except (OSError, ValueError, TypeError, InvalidSignature) as exc:
+        raise SplitValidationError(f"source register signature verification failed: {exc}") from exc
+
+    register_by_id = {}
+    for batch in register["batches"]:
+        if batch["batch_id"] in register_by_id:
+            raise SplitValidationError(f"duplicate source register batch: {batch['batch_id']!r}")
+        register_by_id[batch["batch_id"]] = batch
+    split_roles = split["source_batches"]
+    if set(register_by_id) != set(split_roles):
+        raise SplitValidationError("source register batch IDs do not exactly match split manifest")
+    for batch_id, expected_role in split_roles.items():
+        record = register_by_id[batch_id]
+        if record["dataset_role"] != expected_role:
+            raise SplitValidationError(
+                f"source batch {batch_id!r} role mismatch: split={expected_role!r}, "
+                f"signed register={record['dataset_role']!r}"
+            )
+        if record["dataset_role"] == "pilot":
+            raise SplitValidationError(f"pilot batch {batch_id!r} cannot enter evaluation splits")
+        manifest_path = Path(batch_manifests_dir) / f"{batch_id}.json"
+        annotation_path = Path(batch_annotations_dir) / f"{batch_id}.jsonl"
+        try:
+            manifest_raw = manifest_path.read_bytes()
+            annotations_raw = annotation_path.read_bytes()
+        except OSError as exc:
+            raise SplitValidationError(f"missing source artifact for batch {batch_id!r}: {exc}") from exc
+        if hashlib.sha256(manifest_raw).hexdigest() != record["manifest_sha256"]:
+            raise SplitValidationError(f"source batch {batch_id!r} manifest digest mismatch")
+        if hashlib.sha256(annotations_raw).hexdigest() != record["annotations_sha256"]:
+            raise SplitValidationError(f"source batch {batch_id!r} annotation digest mismatch")
+        try:
+            original_manifest = json.loads(manifest_raw.decode("utf-8"))
+        except (UnicodeError, json.JSONDecodeError) as exc:
+            raise SplitValidationError(f"source batch {batch_id!r} manifest is invalid JSON: {exc}") from exc
+        if original_manifest.get("batch_id") != batch_id:
+            raise SplitValidationError(f"source batch {batch_id!r} original manifest ID mismatch")
+        if original_manifest.get("dataset_role") != expected_role:
+            raise SplitValidationError(f"source batch {batch_id!r} original manifest role mismatch")
+
+    return {
+        "status": "verified",
+        "register_id": register["register_id"],
+        "signer_id": register["signer_id"],
+        "batch_count": len(register_by_id),
+        "register_sha256": _sha256(register_raw),
+        "trusted_public_key_sha256": _sha256(Path(trusted_public_key_path).read_bytes()),
+        "signature_algorithm": "Ed25519",
+        "original_manifests_and_annotation_exports_reconciled": True,
+    }
+
+
+def validate_dataset_split(split_manifest_path: Path, inventory_path: Path,\n                           source_register_path=None, trusted_public_key_path=None,\n                           batch_manifests_dir=None, batch_annotations_dir=None):
     """Validate schema, item coverage, batch-role custody, and group isolation."""
     manifest_raw = Path(split_manifest_path).read_bytes()
     manifest = _read_json(split_manifest_path)
@@ -161,7 +239,7 @@ def validate_dataset_split(split_manifest_path: Path, inventory_path: Path):
             "cross_split_leakage_group_count": 0,
         },
         "custody": {
-            "source_batch_roles_match_splits": True,
+            "source_batch_roles_match_splits": True,\n            "signed_source_batch_custody": signed_custody or {"status": "not_supplied"},
             "declared_source_batch_roles_exclude_pilot": True,
             "every_inventory_item_assigned_once": True,
             "leakage_groups_confined_to_one_split": True,
@@ -183,10 +261,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split-manifest", required=True, type=Path)
     parser.add_argument("--inventory", required=True, type=Path)
-    parser.add_argument("--output", type=Path, help="Write JSON report; default stdout")
+    parser.add_argument("--source-register", type=Path, help="Signed source batch register JSON")\n    parser.add_argument("--trusted-public-key", type=Path, help="Externally trusted Ed25519 public key PEM")\n    parser.add_argument("--batch-manifests-dir", type=Path, help="Directory containing original <batch_id>.json manifests")\n    parser.add_argument("--batch-annotations-dir", type=Path, help="Directory containing original <batch_id>.jsonl exports")\n    parser.add_argument("--output", type=Path, help="Write JSON report; default stdout")
     args = parser.parse_args(argv)
     try:
-        report = validate_dataset_split(args.split_manifest, args.inventory)
+        report = validate_dataset_split(args.split_manifest, args.inventory, args.source_register,\n                                         args.trusted_public_key, args.batch_manifests_dir,\n                                         args.batch_annotations_dir)
     except (SplitValidationError, OSError, ValueError) as exc:
         print(f"tic dataset split: error: {exc}", file=sys.stderr)
         return 2
