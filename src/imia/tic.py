@@ -657,3 +657,74 @@ def vietoris_rips_filtration(
         "method": "deterministic bounded clique enumeration",
         "scientific_truth_established": False,
     }
+
+
+
+def analyze_persistence_stability(
+    reference_report, perturbation_reports, *, target_report=None,
+):
+    """Summarize empirical persistence-diagram sensitivity under perturbations.
+
+    Reports caller-generated perturbed diagrams; it does not generate perturbations
+    or assume a sampling distribution. Optional target comparison tracks how the
+    observed-to-target discrepancy changes across the supplied finite ensemble.
+    These summaries are empirical, not probabilities or confidence intervals.
+    """
+    if not isinstance(perturbation_reports, (list, tuple)) or not perturbation_reports:
+        raise ValueError("perturbation_reports must be a non-empty sequence of reports")
+    _normalize_persistence_diagram(reference_report, "reference_report")
+    if target_report is not None:
+        _normalize_persistence_diagram(target_report, "target_report")
+    comparisons = [compare_persistence_diagrams(reference_report, report)
+                   for report in perturbation_reports]
+    distances = [item["distance"] for item in comparisons]
+
+    def summarize(values):
+        finite = [value for value in values if value is not None]
+        return {
+            "count": len(values), "finite_count": len(finite),
+            "infinite_count": len(values) - len(finite),
+            "minimum": min(finite) if finite else None,
+            "maximum": max(finite) if finite else None,
+            "mean": sum(finite) / len(finite) if finite else None,
+            "status": "finite" if len(finite) == len(values) else "contains_infinite",
+        }
+
+    result = {
+        "metric": "imia_persistence_stability_v1",
+        "reference_to_perturbation": summarize(distances),
+        "perturbation_comparisons": comparisons,
+        "ensemble_interpretation": (
+            "Empirical sensitivity over the supplied perturbation reports only; "
+            "no perturbation distribution, probability, confidence interval, "
+            "or scientific truth is inferred."
+        ),
+        "scientific_truth_established": False,
+    }
+    if target_report is not None:
+        baseline = compare_persistence_diagrams(reference_report, target_report)
+        target_comparisons = [compare_persistence_diagrams(report, target_report)
+                              for report in perturbation_reports]
+        target_distances = [item["distance"] for item in target_comparisons]
+        if baseline["distance"] is not None and all(v is not None for v in target_distances):
+            shifts = [abs(v - baseline["distance"]) for v in target_distances]
+            shift_summary = {
+                "status": "finite", "maximum_absolute_shift": max(shifts, default=0.0),
+                "mean_absolute_shift": sum(shifts) / len(shifts),
+            }
+        else:
+            shift_summary = {
+                "status": "unbounded_or_infinite_distance",
+                "maximum_absolute_shift": None, "mean_absolute_shift": None,
+            }
+        result["observed_target_discrepancy"] = {
+            "baseline": baseline, "perturbed_summary": summarize(target_distances),
+            "perturbed_comparisons": target_comparisons,
+            "absolute_shift_from_baseline": shift_summary,
+            "interpretation": (
+                "Changes quantify sensitivity of the declared observed-to-target "
+                "diagram discrepancy under supplied perturbations; they do not "
+                "validate the target model."
+            ),
+        }
+    return result
