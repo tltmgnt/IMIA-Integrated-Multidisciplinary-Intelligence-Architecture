@@ -485,12 +485,20 @@ def compare_persistence_diagrams(
 
     left_radii = radii(uncertainty_left, left_report, "uncertainty_left")
     right_radii = radii(uncertainty_right, right_report, "uncertainty_right")
+    infinite = not isfinite(distance)
     if left_radii is None or right_radii is None:
         uncertainty = {
             "status": "unknown",
             "distance_lower_bound": None,
             "distance_upper_bound": None,
             "interpretation": "Provide both per-interval uncertainty sequences to calculate bounds.",
+        }
+    elif infinite:
+        uncertainty = {
+            "status": "unbounded",
+            "distance_lower_bound": None,
+            "distance_upper_bound": None,
+            "interpretation": "Unequal essential-class counts make the bottleneck distance infinite.",
         }
     else:
         perturbation_bound = max(left_radii, default=0.0) + max(right_radii, default=0.0)
@@ -507,8 +515,12 @@ def compare_persistence_diagrams(
         }
     return {
         "metric": "bottleneck_l_infinity_v1",
-        "distance": distance,
-        "per_dimension": per_dimension,
+        "distance": None if infinite else distance,
+        "distance_status": "infinite" if infinite else "finite",
+        "per_dimension": {
+            key: None if not isfinite(value) else value
+            for key, value in per_dimension.items()
+        },
         "essential_class_policy": (
             "essential classes match only within the same homological dimension; "
             "unequal essential counts yield infinite distance"
