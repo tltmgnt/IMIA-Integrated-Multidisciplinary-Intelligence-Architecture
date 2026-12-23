@@ -10,6 +10,7 @@ on:
     paths:
       - "src/imia/independent_review_registry.py"
       - "src/imia/six_campaign_execution_gate.py"
+      - "src/imia/cycle_assurance.py"
       - "tests/test_six_campaign_execution_gate.py"
       - ".github/workflows/w8-5-independent-review.yml"
 
@@ -31,6 +32,6 @@ jobs:
           pip install -e ".[dev,annotation-test]"
       - name: Lint W8.5 implementation and tests
         run: |
-          ruff check src/imia/independent_review_registry.py src/imia/six_campaign_execution_gate.py tests/test_six_campaign_execution_gate.py
+          ruff check src/imia/independent_review_registry.py src/imia/six_campaign_execution_gate.py src/imia/cycle_assurance.py tests/test_six_campaign_execution_gate.py
       - name: Run complete Python test suite
         run: pytest -q
