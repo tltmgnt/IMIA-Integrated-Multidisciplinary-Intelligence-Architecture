@@ -72,7 +72,9 @@ def test_resource_budget_is_independent_of_evidence_gate():
 
 
 def test_invalid_cost_fails_closed():
-    result = evaluate_research_request(ResearchRequest("r10", "EXPLORE", estimated_cost=float("nan")))
+    result = evaluate_research_request(
+        ResearchRequest("r10", "EXPLORE", estimated_cost=float("nan"))
+    )
     assert not result["allowed"]
     assert result["decision"] == "INVALID_REQUEST"
 
