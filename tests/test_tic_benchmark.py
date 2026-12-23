@@ -61,3 +61,11 @@ def test_profile_cli_writes_stage_profiles(tmp_path):
         assert case[stage]["total_calls"] > 0
         assert case[stage]["top_functions_by_cumulative_time"]
     assert report["methodology"]["timings_are_benchmark_grade"] is False
+
+def test_scheduled_benchmark_workflow_preserves_baseline_contract():
+    workflow = (ROOT / ".github" / "workflows" / "tic-benchmarks.yml").read_text(encoding="utf-8")
+    assert 'cron: "17 3 * * 1"' in workflow
+    assert "--repeats ${{ inputs.repeats || 7 }}" in workflow
+    assert "os: [ubuntu-latest, windows-latest]" in workflow
+    assert '--source-revision "${{ github.sha }}"' in workflow
+    assert "retention-days: 90" in workflow
