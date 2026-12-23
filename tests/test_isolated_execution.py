@@ -35,7 +35,7 @@ def test_child_process_reproduces_primary_result_and_retains_provenance():
     assert result["stdout_digest"]
     assert result["stderr_digest"]
     assert result["result"]["worker_provenance"]["pid"] != 0
-    assert result["isolation_boundary"] == "CHILD_PROCESS_SAME_HOST"
+    assert result["isolation_boundary"] == "CHILD_PROCESS_TEMP_CWD_POSIX_RLIMITS"
     assert result["hardware_attestation"] is False
     assert result["requires_human_review"] is True
 
