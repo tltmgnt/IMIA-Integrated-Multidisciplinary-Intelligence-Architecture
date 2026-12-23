@@ -180,6 +180,9 @@ class ReviewAttestationRegistry:
     ) -> dict[str, Any]:
         if not self._verify_review_assessment_attestations(review_assessment):
             raise PermissionError("M66 reviews require a valid signed independent reviewer record and verified independent reviewer attestations")
+        review_context = review_assessment["review_attestation_context"]
+        if primary_operator_id != review_context.get("primary_operator_id"):
+            raise PermissionError("primary operator must match the authenticated M66 review context")
         assessment = assess_review_reproduction(review_assessment, reproduction)
         if assessment.get("status") != "REPRODUCED_REVIEW_RECORD":
             raise ValueError("M67 reproduction record is not valid: " +
@@ -260,6 +263,9 @@ class ReviewAttestationRegistry:
         )
         if record is None:
             return {"verified": False, "decision": "REPRODUCTION_ATTESTATION_INVALID"}
+        review_context = review_assessment["review_attestation_context"]
+        if primary_operator_id != review_context.get("primary_operator_id"):
+            return {"verified": False, "decision": "PRIMARY_OPERATOR_CONTEXT_MISMATCH"}
         reviewer_ids = sorted({
             item["reviewer_id"] for item in review_assessment["reviewed_evidence"]
         })
