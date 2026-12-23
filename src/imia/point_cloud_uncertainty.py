@@ -3,9 +3,9 @@
 Coordinate bounds are deterministic absolute-error bounds, not standard
 errors, confidence intervals, or probability distributions.
 """
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from math import isfinite
-from collections.abc import Mapping, Sequence
 from typing import Any
 
 SCHEMA = "imia.point-cloud-uncertainty.v1"
