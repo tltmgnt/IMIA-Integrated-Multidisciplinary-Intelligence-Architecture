@@ -103,9 +103,13 @@ class OpenEndedResearchOrchestrator:
             raise ValueError("policy is invalid")
         self.total_budget = float(total_budget)
         self.max_questions = max_questions
-        self.max_parallel_tasks = max_parallel_tasks
-        self.resource_cpu_units = resource_cpu_units
-        self.resource_memory_mb = resource_memory_mb
+        self._scheduler_limits = {
+            "max_parallel_tasks": max_parallel_tasks,
+            "cpu_units": resource_cpu_units,
+            "memory_mb": resource_memory_mb,
+        }
+        # Validate capacity configuration at orchestrator construction time.
+        AdaptiveResearchScheduler(**self._scheduler_limits)
         self.sessions: dict[str, ResearchSession] = {}
 
     @staticmethod
@@ -132,11 +136,7 @@ class OpenEndedResearchOrchestrator:
             session_id=session_id, seed_questions=normalized,
             queue=[{"question": q, "origin": "SEED"} for q in normalized],
             remaining=self.total_budget, question_limit=self.max_questions,
-            scheduler=AdaptiveResearchScheduler(
-                max_parallel_tasks=self.max_parallel_tasks,
-                cpu_units=self.resource_cpu_units,
-                memory_mb=self.resource_memory_mb,
-            ),
+            scheduler=AdaptiveResearchScheduler(**self._scheduler_limits),
         )
         self.sessions[session_id] = session
         self._record(session, "SESSION_CREATED", {"seed_questions": normalized})
