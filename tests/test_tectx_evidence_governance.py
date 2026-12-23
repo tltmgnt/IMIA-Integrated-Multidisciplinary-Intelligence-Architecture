@@ -9,7 +9,7 @@ def registry():
     return ProofRegistry(
       claims=[Claim("C1","Theorem statement","UNDER_REVIEW")],
       formal_checks=[FormalCheckEvidence("F1","C1","T.sample","FORMAL_CHECK_PASSED",H,{})],
-      traceability_reviews=[TheoremClaimTraceability("T1","C1","F1","APPROVED",True,True,"reviewer","R1","statement correspondence")],
+      traceability_reviews=[TheoremClaimTraceability("T1","C1","F1","APPROVED",True,"reviewer","R1","statement correspondence",(),H)],
       axiom_audits=[AxiomAuditEvidence("A1","F1","AXIOM_AUDIT_COMPLETE",H,"b"*64,(),"AXIOMS_WITHIN_REVIEWED_ALLOWLIST",{})],
       independent_reproductions=[IndependentReproductionEvidence("R1","env-a","env-b","INDEPENDENT_REPRODUCTION_MATCH",H,"c"*64,{})],
       kernel_consensus=[KernelConsensusEvidence("K1","KERNEL_CONSENSUS_MATCH",("env-a","env-b","env-c"),H,"d"*64,{})])
