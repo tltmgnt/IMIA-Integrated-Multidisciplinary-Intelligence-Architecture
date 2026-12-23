@@ -206,6 +206,7 @@ def test_planner_mandated_approval_uses_structured_record():
     envelope = engine.build_approval_envelope(
         "planner-approval", "Question", "EXPLORE", 1,
         requires_approval=True, occurrence=1, question_id="q-1",
+        origin="EVIDENCE_AWARE_PLANNER",
     )
     record = issue(reg, envelope["request_digest"])
     result = engine.run_planned_actions(
@@ -223,3 +224,51 @@ def test_build_approval_envelope_rejects_malformed_metadata():
         engine.build_approval_envelope(
             "approval-session", "Question", "EXPLORE", 1, metadata=[],
         )
+
+def test_approval_is_not_consumed_when_resource_policy_denies_request():
+    from imia.open_research_policy import OpenResearchPolicy
+
+    reg = registry()
+    calls = []
+    engine = OpenEndedResearchOrchestrator(
+        {"EXPLORE": lambda _: calls.append("called") or {"ok": True}},
+        total_budget=10,
+        policy=OpenResearchPolicy(max_estimated_cost=0.5),
+        approval_registry=reg,
+    )
+    engine.create_session("resource-denied", ["Q"])
+    engine.sessions["resource-denied"].queue[0]["requires_external_effect"] = True
+    engine.sessions["resource-denied"].queue[0]["cost_estimates"] = {"EXPLORE": 1}
+    envelope = engine.build_approval_envelope(
+        "resource-denied", "Q", "EXPLORE", 1,
+        metadata={"requires_external_effect": True}, occurrence=1,
+    )
+    record = issue(reg, envelope["request_digest"])
+    engine.run(
+        "resource-denied", max_cycles=1,
+        approval_record_ids={envelope["request_id"]: record["approval_id"]},
+    )
+    assert calls == []
+    assert reg.record_snapshot(record["approval_id"])["status"] == "ISSUED"
+    assert any(event["event_type"] == "ACTION_BLOCKED"
+               and event["payload"]["decision"] == "RESOURCE_LIMIT"
+               for event in engine.sessions["resource-denied"].events)
+
+
+def test_approval_digest_binds_additional_action_payload():
+    engine, reg, calls = make_engine()
+    envelope = engine.build_approval_envelope(
+        "approval-session", "Question", "EXPLORE", 1,
+        metadata={"requires_external_effect": True}, occurrence=1,
+        action_payload={"source_scope": "public"},
+    )
+    record = issue(reg, envelope["request_digest"])
+    engine.sessions["approval-session"].queue[0]["source_scope"] = "private"
+    engine.run(
+        "approval-session", max_cycles=1,
+        approval_record_ids={envelope["request_id"]: record["approval_id"]},
+    )
+    assert calls == []
+    assert any(event["event_type"] == "APPROVAL_RECORD_REJECTED"
+               and event["payload"]["decision"] == "APPROVAL_REQUEST_MISMATCH"
+               for event in engine.sessions["approval-session"].events)
