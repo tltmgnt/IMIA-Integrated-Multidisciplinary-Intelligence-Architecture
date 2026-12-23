@@ -78,4 +78,4 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,annotation-test]"
       - name: Validate annotation and batch manifest schemas
-        run: pytest tests/test_tic_annotation_governance.py tests/test_tic_annotation_report.py tests/test_tic_dataset_split.py
+        run: pytest tests/test_tic_annotation_governance.py tests/test_tic_annotation_report.py tests/test_tic_dataset_split.py tests/test_tic_source_batch_custody.py
