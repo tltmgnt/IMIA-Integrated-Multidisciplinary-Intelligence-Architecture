@@ -54,7 +54,7 @@ class CrossCampaignEvidenceSynthesizer:
     def __init__(self, registry: CampaignEvidenceRegistry):
         self.registry = registry
 
-    def synthesize(self, min_campaigns: int = 2) -> SynthesisResult:
+    def synthesize(self, min_campaigns: int = 2, reproduction_index: dict[str, Any] | None = None) -> SynthesisResult:
         if not isinstance(min_campaigns, int) or isinstance(min_campaigns, bool) or min_campaigns < 2:
             raise ValueError("min_campaigns must be an integer of at least 2")
         grouped: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
@@ -111,6 +111,11 @@ class CrossCampaignEvidenceSynthesizer:
                 "run_ids": sorted({item["run_id"] for item in items}),
                 "observation_count": len(items),
             }
+            if reproduction_index is not None:
+                from imia.reproduction_synthesis import assess_campaign_reproductions
+                common["reproduction_assurance"] = assess_campaign_reproductions(common["run_ids"], reproduction_index)
+            else:
+                common["reproduction_assurance"] = {"state": "NOT_ASSESSED", "runs": [], "scientific_independence_established": False}
             if len(values) == 1:
                 shared.append({**common, "classification": "REPEATED_OBSERVATION",
                                "value": items[0]["value"]})
