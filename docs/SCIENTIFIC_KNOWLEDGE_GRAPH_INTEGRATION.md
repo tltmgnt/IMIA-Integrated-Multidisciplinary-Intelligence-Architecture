@@ -25,7 +25,7 @@ The three input reports must carry the expected schema identifiers. The synthesi
 
 Node categories include retrieval/synthesis/alignment reports, source publications, annotated claims, normalized scientific concepts, normalized proposition candidates, disciplines, knowledge gaps, and hypotheses.
 
-Every relationship contains:
+Relationships include support, contradiction, uncertainty, explicit dependency, normalization, mapping, gap, and candidate cross-disciplinary links. Support/contradiction labels are retained from upstream claim annotations and do not adjudicate truth. Dependency edges are imported only when explicitly declared by an upstream reviewer; the adapter does not infer dependencies from graph proximity.\n\nEvery relationship contains:
 - source and target node identifiers;
 - a controlled relationship label;
 - `evidence_mode` (`DIRECT` or `INFERRED`);
@@ -49,7 +49,7 @@ The integration report records IDs and SHA-256 digests of all three upstream rep
 
 ## Validation
 
-The accompanying test suite covers report-schema validation, cross-report linkage, source and concept integration, cross-disciplinary candidate creation, gap/hypothesis generation, inferred-evidence separation, graph endpoint validation, provenance digests, and ledger immutability/integrity.
+The accompanying 15-test suite covers report-schema validation, cross-report linkage, source and concept integration, support/contradiction/dependency representation, cross-disciplinary candidate creation, gap/hypothesis generation, inferred-evidence separation, graph endpoint validation, provenance digests, and ledger immutability/integrity.
 
 ## Epistemic and operational limits
 
