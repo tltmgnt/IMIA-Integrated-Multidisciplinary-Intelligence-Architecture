@@ -134,3 +134,67 @@ def classify_rips_edges(edge_bounds: dict, threshold: float) -> dict:
             "has edge length above the threshold."
         ),
     }
+
+
+def vietoris_rips_persistence_stability_bound(
+    points: Sequence[Sequence[float]],
+    uncertainty: PointCloudUncertainty,
+    *,
+    complete_filtration: bool = True,
+) -> dict:
+    """Bound bottleneck movement of full Vietoris-Rips persistence diagrams.
+
+    Assumes the same indexed vertices are paired between the observed and true
+    clouds, the Euclidean metric and coefficient field are unchanged, and the
+    full (untruncated in edge length) Rips filtration is used. If each point's
+    true coordinates lie within its declared coordinate-wise absolute bounds,
+    its Euclidean displacement is at most its L2 error radius r_i. The identity
+    correspondence gives d_GH <= max_i(r_i); Rips stability then gives a
+    bottleneck upper bound of 2 * max_i(r_i).
+
+    This is a deterministic theorem-based bound, not a confidence interval.
+    It does not apply to a finite edge cutoff, changed vertex correspondence,
+    changed metric, or unknown coordinate bounds.
+    """
+    rows = _validated_points(points, uncertainty)
+    if not isinstance(complete_filtration, bool):
+        raise ValueError("complete_filtration must be a boolean")
+    if not complete_filtration:
+        raise ValueError("persistence stability bound requires a full, untruncated Rips filtration")
+    if uncertainty.coordinate_error_bounds is None:
+        return {
+            "status": "unknown",
+            "metric": "euclidean",
+            "bottleneck_upper_bound": None,
+            "point_displacement_upper_bound": None,
+            "pairwise_distance_change_upper_bound": None,
+            "reason": "coordinate_error_bounds are unknown",
+        }
+
+    point_radii = [
+        sqrt(fsum(value * value for value in row))
+        for row in uncertainty.coordinate_error_bounds
+    ]
+    epsilon = max(point_radii, default=0.0)
+    return {
+        "status": "bounded",
+        "metric": "euclidean",
+        "point_count": len(rows),
+        "point_displacement_upper_bound": epsilon,
+        "pairwise_distance_change_upper_bound": 2.0 * epsilon,
+        "bottleneck_upper_bound": 2.0 * epsilon,
+        "bound_type": "deterministic_absolute_rips_stability",
+        "assumptions": [
+            "same indexed vertices define the correspondence between observed and true clouds",
+            "each true coordinate lies within its declared absolute-error bound",
+            "Euclidean metric and coefficient field are unchanged",
+            "full Vietoris-Rips filtration is used without a finite edge cutoff",
+        ],
+        "interpretation": (
+            "For each homological dimension, the bottleneck distance between the "
+            "observed and true full-filtration persistence diagrams is at most "
+            "2 times the largest per-point Euclidean error radius."
+        ),
+        "statistical_confidence": None,
+        "scientific_truth_established": False,
+    }
