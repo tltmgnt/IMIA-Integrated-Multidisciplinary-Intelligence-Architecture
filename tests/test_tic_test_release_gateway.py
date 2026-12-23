@@ -1,0 +1,110 @@
+import hashlib
+import importlib.util
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "tic_test_release_gateway", ROOT / "scripts" / "tic_test_release_gateway.py"
+)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def _keypair(tmp, name):
+    key = Ed25519PrivateKey.generate()
+    private = tmp / f"{name}-private.pem"
+    public = tmp / f"{name}-public.pem"
+    private.write_bytes(key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption(),
+    ))
+    public.write_bytes(key.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
+    ))
+    return private, public
+
+
+def _fixture(tmp):
+    custodian_private, custodian_public = _keypair(tmp, "custodian")
+    evaluator_private, evaluator_public = _keypair(tmp, "evaluator")
+    root = tmp / "restricted"
+    root.mkdir()
+    inventory = root / "test.jsonl"
+    inventory.write_bytes(b'{"item_id":"test-1"}\n')
+    now = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
+    token = MODULE.issue_release_token(
+        token_id="release-001", split_id="split-001",
+        inventory_sha256=hashlib.sha256(inventory.read_bytes()).hexdigest(),
+        candidate_sha256="a" * 64, custodian_id="custodian-1",
+        evaluator_id="evaluator-1", issued_at="2026-12-23T11:59:00Z",
+        expires_at="2026-12-23T12:05:00Z",
+        custodian_private_key_path=custodian_private,
+        evaluator_private_key_path=evaluator_private,
+    )
+    args = dict(
+        token=token, custodian_public_key_path=custodian_public,
+        evaluator_public_key_path=evaluator_public, database_path=tmp / "gateway.sqlite",
+        inventory_path=inventory, allowed_root=root, now=now,
+    )
+    return args, inventory, root
+
+
+def test_dual_signed_token_releases_inventory_once(tmp_path):
+    args, inventory, _ = _fixture(tmp_path)
+    assert MODULE.release_inventory(**args) == inventory.read_bytes()
+    with pytest.raises(MODULE.ReleaseGatewayError, match="already been consumed"):
+        MODULE.release_inventory(**args)
+
+
+def test_rejects_tampered_token(tmp_path):
+    args, _, _ = _fixture(tmp_path)
+    args["token"]["payload"]["split_id"] = "other"
+    with pytest.raises(MODULE.ReleaseGatewayError, match="signature verification"):
+        MODULE.release_inventory(**args)
+
+
+def test_rejects_inventory_outside_release_root(tmp_path):
+    args, inventory, root = _fixture(tmp_path)
+    outside = tmp_path / "outside.jsonl"
+    outside.write_bytes(inventory.read_bytes())
+    args["inventory_path"] = outside
+    with pytest.raises(MODULE.ReleaseGatewayError, match="beneath"):
+        MODULE.release_inventory(**args)
+
+
+def test_rejects_expired_token(tmp_path):
+    args, _, _ = _fixture(tmp_path)
+    args["now"] = datetime(2026, 12, 23, 12, 6, tzinfo=timezone.utc)
+    with pytest.raises(MODULE.ReleaseGatewayError, match="not currently valid"):
+        MODULE.release_inventory(**args)
+
+
+def test_rejects_duplicate_token_id_even_with_distinct_database_writers(tmp_path):
+    args, _, _ = _fixture(tmp_path)
+    MODULE.release_inventory(**args)
+    with pytest.raises(MODULE.ReleaseGatewayError, match="already been consumed"):
+        MODULE.release_inventory(**args)
+
+
+def test_rejects_inventory_digest_mismatch(tmp_path):
+    args, inventory, _ = _fixture(tmp_path)
+    inventory.write_text('{"item_id":"changed"}\n', encoding="utf-8")
+    with pytest.raises(MODULE.ReleaseGatewayError, match="digest mismatch"):
+        MODULE.release_inventory(**args)
+
+
+def test_rejects_same_signing_key_for_both_roles(tmp_path):
+    custodian_private, _ = _keypair(tmp_path, "same")
+    with pytest.raises(MODULE.ReleaseGatewayError, match="keys must be distinct"):
+        MODULE.issue_release_token(
+            token_id="x", split_id="s", inventory_sha256="b" * 64,
+            candidate_sha256="a" * 64, custodian_id="c", evaluator_id="e",
+            issued_at="2026-12-23T11:59:00Z", expires_at="2026-12-23T12:05:00Z",
+            custodian_private_key_path=custodian_private,
+            evaluator_private_key_path=custodian_private,
+        )
