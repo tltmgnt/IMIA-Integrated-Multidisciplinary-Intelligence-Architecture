@@ -116,6 +116,6 @@ def test_registry_identity_is_bound_into_signed_entries(tmp_path):
 
 def test_registration_rejects_empty_registry_or_signer_identity(tmp_path):
     with pytest.raises(MODULE.StoreError,match="registry ID"):
-        MODULE.register_verified_ledger(None,None,None,None,None,None,None,None,"custodian"," ")
+        MODULE.register_verified_ledger(None,None,None,None,None,None,None,None,None,"custodian"," ")
     with pytest.raises(MODULE.StoreError,match="signer ID"):
-        MODULE.register_verified_ledger(None,None,None,None,None,None,None,None," ")
+        MODULE.register_verified_ledger(None,None,None,None,None,None,None,None,None," ")
