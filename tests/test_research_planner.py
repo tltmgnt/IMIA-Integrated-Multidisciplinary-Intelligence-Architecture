@@ -69,8 +69,10 @@ def test_planner_respects_max_actions():
     {"max_risk": 1.1},
 ])
 def test_invalid_planner_configuration_fails_closed(kwargs):
+    config = {"available_budget": 10}
+    config.update(kwargs)
     with pytest.raises(ValueError):
-        plan_research_actions([], available_budget=10, **kwargs)
+        plan_research_actions([], **config)
 
 
 def test_invalid_candidate_is_reported_not_executed():
