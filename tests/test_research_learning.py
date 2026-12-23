@@ -544,4 +544,7 @@ def test_orchestrator_without_evidence_verifier_retains_but_does_not_learn_from_
     assert outcome["outcome"]["evidence_verified"] is False
     assert outcome["learning"]["metrics"]["verified_outcome_count"] == 0
     assert outcome["learning"]["metrics"]["unverified_outcome_count"] == 1
-    assert engine.sessions["session-1"].events[-1]["payload"]["evidence_verification_status"] == "NO_VERIFIER"
+    assert (
+        engine.sessions["session-1"].events[-1]["payload"]["evidence_verification_status"]
+        == "NO_VERIFIER"
+    )
