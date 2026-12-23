@@ -41,6 +41,7 @@ def _fixture(tmp_path):
     auth = MODULE.sign_event({
         "event_type": "access_authorized", "sequence": 1,
         "previous_event_sha256": None, "custodian_id": "custodian-01", "evaluator_id": "reviewer-01",
+        "ledger_id": "eval-ledger-001", "split_id": "heldout-v1",
         "purpose": "single_final_test_evaluation",
         "authorized_at": "2026-12-23T12:00:00Z",
         "candidate_sha256": MODULE.sha256_bytes(candidate_path.read_bytes()),
