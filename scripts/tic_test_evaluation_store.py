@@ -163,7 +163,7 @@ def verify_store(database_path,trusted_public_key_path,registry_id="tic-heldout-
             if (entry.get("registry_id")!=registry_id or entry["sequence"]!=seq or entry["previous_entry_sha256"]!=prev
                 or entry["split_id"]!=split_id or entry["ledger_id"]!=ledger_id
                 or entry["ledger_sha256"]!=ledger_hash):
-                raise StoreError("entry columns do not match signed payload")
+                raise StoreError("signed entry registry identity or columns do not match trusted registry")
             splits.add(split_id); ledgers.add(ledger_id); previous=digest
         return {"validation_status":"valid","registry_id":registry_id,"registry_identity_cryptographically_bound":True,"entry_count":len(rows),
                 "unique_split_count":len(splits),"unique_ledger_count":len(ledgers),
