@@ -74,6 +74,8 @@ class ResearchLearningLedger:
     def __init__(self) -> None:
         self.forecasts: dict[str, ResearchForecast] = {}
         self.outcomes: dict[str, ResearchOutcome] = {}
+        self.priority_overrides: dict[str, dict[str, float]] = defaultdict(dict)
+        self.priority_review_history: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     def register_forecast(
         self,
@@ -173,6 +175,8 @@ class ResearchLearningLedger:
             actual_evidence_digest = canonical_digest(evidence_payload)
         except (TypeError, ValueError) as exc:
             raise ValueError("evidence_payload must be finite canonical JSON data") from exc
+        if timestamp < forecast.forecasted_at:
+            raise ValueError("observed_at cannot precede the registered forecast")
         if (not isinstance(evidence_digest, str) or len(evidence_digest) != 64
                 or not hmac.compare_digest(actual_evidence_digest, evidence_digest)):
             raise ValueError("evidence_digest does not match retained evidence_payload")
@@ -232,6 +236,7 @@ class ResearchLearningLedger:
         for forecast, outcome in scored:
             action_groups[forecast.action].append((forecast, outcome))
         recommendations = []
+        current_overrides = self.priority_overrides_for_session(session_id)
         for action, records in sorted(action_groups.items()):
             successes = sum(item.status == "SUCCESS" for _, item in records)
             failures = sum(item.status == "FAILURE" for _, item in records)
@@ -250,6 +255,7 @@ class ResearchLearningLedger:
                     "ELIGIBLE_FOR_HUMAN_PRIORITY_REVIEW" if count >= 3
                     else "INSUFFICIENT_OUTCOMES_NO_PRIORITY_CHANGE"
                 ),
+                "current_priority_adjustment": current_overrides.get(action, 0.0),
                 "priority_changed_automatically": False,
             })
         metrics = {
@@ -273,6 +279,9 @@ class ResearchLearningLedger:
         return {
             "schema": SCHEMA, "session_id": session_id,
             "metrics": metrics, "priority_recommendations": recommendations,
+            "priority_overrides": current_overrides,
+            "priority_changed_by_human_approval": bool(current_overrides),
+            "priority_changed_automatically": False,
             "forecasts": [asdict(forecasts[key]) for key in sorted(forecasts)],
             "outcomes": [asdict(item) for item in sorted(outcomes, key=lambda x: x.outcome_id)],
             "learning_effective": False,
@@ -288,11 +297,74 @@ class ResearchLearningLedger:
             ],
         }
 
+    def priority_overrides_for_session(self, session_id: str) -> dict[str, float]:
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id must be non-empty")
+        return dict(self.priority_overrides.get(session_id, {}))
+
+    def apply_priority_override(
+        self,
+        session_id: str,
+        action: str,
+        adjustment: float,
+        *,
+        approval_record_id: str,
+        approver_id: str,
+        report_digest: str,
+        approved_at: float,
+    ) -> dict[str, Any]:
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id must be non-empty")
+        if not isinstance(action, str) or not action.strip():
+            raise ValueError("action must be non-empty")
+        value = _finite_number(adjustment, "adjustment", minimum=-0.25, maximum=0.25)
+        for name, item in (
+            ("approval_record_id", approval_record_id),
+            ("approver_id", approver_id),
+        ):
+            if not isinstance(item, str) or not item.strip():
+                raise ValueError(f"{name} must be non-empty")
+        timestamp = _finite_number(approved_at, "approved_at")
+        if not isinstance(report_digest, str) or len(report_digest) != 64:
+            raise ValueError("report_digest must be a SHA-256 hex digest")
+        report = self.report(session_id)
+        if not hmac.compare_digest(canonical_digest(report), report_digest):
+            raise ValueError("learning report changed after priority approval was requested")
+        recommendation = next(
+            (item for item in report["priority_recommendations"]
+             if item["action"] == action),
+            None,
+        )
+        if recommendation is None or recommendation["recommendation"] != "ELIGIBLE_FOR_HUMAN_PRIORITY_REVIEW":
+            raise ValueError("action has not met the minimum outcome threshold for priority review")
+        previous = self.priority_overrides_for_session(session_id).get(action, 0.0)
+        payload = {
+            "session_id": session_id, "action": action,
+            "previous_adjustment": previous, "new_adjustment": value,
+            "approval_record_id": approval_record_id, "approver_id": approver_id,
+            "report_digest": report_digest, "approved_at": timestamp,
+        }
+        record = {
+            **payload, "adjustment_digest": canonical_digest(payload),
+            "priority_changed_automatically": False,
+        }
+        self.priority_overrides[session_id][action] = value
+        self.priority_review_history[session_id].append(record)
+        return dict(record)
+
     def snapshot(self) -> dict[str, Any]:
         return {
             "schema": SCHEMA,
             "forecasts": [asdict(self.forecasts[key]) for key in sorted(self.forecasts)],
             "outcomes": [asdict(self.outcomes[key]) for key in sorted(self.outcomes)],
+            "priority_overrides": {
+                session_id: dict(values)
+                for session_id, values in sorted(self.priority_overrides.items())
+            },
+            "priority_review_history": {
+                session_id: list(values)
+                for session_id, values in sorted(self.priority_review_history.items())
+            },
         }
 
 
