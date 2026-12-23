@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+import math
 from typing import Any
 
 from imia.adaptive_research import (
@@ -42,6 +43,7 @@ class ComputationalExperimentSpec:
             errors.append("software_version must be non-empty")
         if (isinstance(self.estimated_cost, bool)
                 or not isinstance(self.estimated_cost, (int, float))
+                or not math.isfinite(self.estimated_cost)
                 or self.estimated_cost < 0):
             errors.append("estimated_cost must be non-negative")
         try:
