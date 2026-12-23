@@ -3,8 +3,8 @@ name: W8.7 Research Assurance Dashboard Tests
 on:
   push:
     branches:
-      - "feature/w8-7-research-assurance-dashboard"
-      - "feature/w8-7-research-assurance-dashboard-rebased"
+      - "feature/w8-7-research-assurance-dashboard-current"
+      - "feature/w8-7-research-assurance-dashboard-current-current"
   pull_request:
     branches:
       - "feature/w8-6-closed-loop-research-learning"
@@ -12,6 +12,7 @@ on:
       - "src/imia/research_assurance_dashboard.py"
       - "src/imia/open_ended_research_orchestrator.py"
       - "tests/test_research_assurance_dashboard.py"
+      - "docs/W8.7_RESEARCH_ASSURANCE_DASHBOARD.md"
       - ".github/workflows/w8-7-assurance-dashboard.yml"
 
 permissions:
