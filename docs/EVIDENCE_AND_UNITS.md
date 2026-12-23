@@ -52,3 +52,18 @@ The reported q2.5, median and q97.5 are descriptive empirical quantiles of finit
 ## Sampling uncertainty reporting gate
 
 Bootstrap output includes the versioned `imia.sampling-uncertainty-report.v1` reporting contract. It separates finite-replicate empirical summaries from inferential claims, reports finite and infinite replicate counts, and sets `inferential_status` to `not_established`, `confidence_interval` to `null`, and `coverage_evidence` to `null`. Empirical quantiles remain descriptive resampling summaries; they must not be relabelled as confidence intervals. This release deliberately has no path that emits a confidence interval. W2.6 must first evaluate known-truth coverage and calibration under declared sampling regimes before an inferential procedure can be considered.
+
+
+## Known-truth bootstrap coverage diagnostics
+
+`imia.tic_bootstrap_validation.evaluate_iid_bootstrap_coverage` evaluates the iid Rips bootstrap against explicit finite synthetic populations. For each scenario and sample size it repeatedly draws rows with replacement, computes the exact full-edge-range population diagram, obtains the sample's bootstrap bottleneck-distance distribution, and checks whether the empirical radius at the declared nominal quantile contains the sample-to-population diagram distance.
+
+The output reports empirical coverage, trial-level outcomes, non-finite bootstrap-radius counts, and a Wilson 95% interval for Monte Carlo uncertainty in the observed coverage proportion. That Wilson interval concerns the simulation's coverage rate only; it is not a persistence-diagram confidence interval. Trials with any infinite bootstrap replicate distance have no finite radius and count as uncovered. The report explicitly sets both `scientific_truth_established` and `real_world_calibration_established` to false.
+
+Run the reproducible benchmark from the repository root:
+
+```bash
+python benchmarks/evaluate_tic_bootstrap_coverage.py --trials 10 --replicates 50 --sample-sizes 6 9 --output artifacts/tic-bootstrap-coverage.json
+```
+
+The included finite populations are a regular 12-point circle, two compact six-point clusters, and a 4-by-3 grid. Results are conditional on these finite populations, the iid with-replacement design, sample sizes, filtration cap and bootstrap settings. They do not establish coverage for continuous distributions, dependent/spatial samples, measurement error, or real scientific data. No confidence interval is enabled by this evaluator. See `src/imia/tic_bootstrap_validation.py`, `benchmarks/evaluate_tic_bootstrap_coverage.py` and `tests/test_tic_bootstrap_validation.py`.
