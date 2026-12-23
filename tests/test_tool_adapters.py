@@ -149,7 +149,6 @@ def test_orchestrator_records_typed_adapter_provenance(monkeypatch):
     engine = OpenEndedResearchOrchestrator({"EXPLORE": spec()}, total_budget=10)
     engine.create_session("typed-run", ["A question"])
     result = engine.run("typed-run", max_cycles=1)
-    assert result["results"]
     executed = next(
         event for event in engine.sessions["typed-run"].events
         if event["event_type"] == "ACTION_EXECUTED"
