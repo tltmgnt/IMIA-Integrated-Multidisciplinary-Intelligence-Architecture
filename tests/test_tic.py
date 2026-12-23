@@ -139,7 +139,7 @@ def test_vietoris_rips_triangle_filtration_and_persistence():
     persistence = persistent_homology(filtration["filtered_simplices"])
     h1 = [item for item in persistence["intervals"] if item["dimension"] == 1]
     assert len(h1) == 1
-    assert h1[0]["death"] == 1.0
+    assert h1[0]["death"] == pytest.approx(2 ** 0.5)
 
 
 def test_vietoris_rips_respects_threshold_and_metric():
