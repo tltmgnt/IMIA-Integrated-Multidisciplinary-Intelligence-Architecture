@@ -69,7 +69,7 @@ def validate_execution(record: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     if not isinstance(record, dict):
         return ["execution must be an object"]
-    for field in ("run_id", "started_at", "completed_at", "method", "configuration", "output", "output_digest"):
+    for field in ("run_id", "started_at", "completed_at", "method", "configuration", "output", "output_digest", "implementation_id", "operator"):
         if record.get(field) in (None, "", {}, []):
             errors.append(f"missing execution field: {field}")
     if record.get("output") is not None and record.get("output_digest"):
