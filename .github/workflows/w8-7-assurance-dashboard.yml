@@ -11,6 +11,8 @@ on:
       - "src/imia/research_assurance_dashboard.py"
       - "src/imia/open_ended_research_orchestrator.py"
       - "tests/test_research_assurance_dashboard.py"
+      - "docs/W8.7_RESEARCH_ASSURANCE_DASHBOARD.md"
+      - "docs/ADVANCED_INTELLIGENCE_ROADMAP.md"
       - ".github/workflows/w8-7-assurance-dashboard.yml"
 
 permissions:
