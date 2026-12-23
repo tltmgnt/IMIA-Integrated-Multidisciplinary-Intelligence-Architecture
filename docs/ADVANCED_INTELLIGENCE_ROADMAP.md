@@ -564,3 +564,18 @@ Next action: Run CI and add adapters for additional explicitly supported computa
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
+
+## Latest output progress — W3.13 experiment design and selection
+
+~~~text
+Output ID: W3.13
+Title: Transparent experiment design proposal and selection
+Implementation: IMPLEMENTED IN BRANCH (explicit candidate specifications, hypothesis linkage, assumptions/variables/outcomes/measurement declarations, deterministic weighted ranking, budget and threshold filtering, deterministic tie-breaking, selected-candidate enqueue into adaptive research)
+Validation: NOT YET RUN — PR CI pending.
+Evidence: src/imia/experiment_design.py; tests/test_experiment_design.py; docs/EXPERIMENT_DESIGN_SELECTION_V1.md; W3.12 experiment_research_integration.py.
+Results: Caller-specified computational experiment candidates can be compared with a documented heuristic, and the eligible selected design can be enqueued into the W3.12 adaptive research queue. Candidate proposals preserve declared assumptions, variables, expected outcomes and measured outputs.
+Limitations: The system does not infer valid bounded mathematical models from natural-language hypotheses. Information-gain, relevance, feasibility and risk values are caller-declared heuristics, not calibrated probabilities or empirical measurements. Selection does not execute experiments. Execution remains limited to the W3.12 bounded-integer engine; no arbitrary, stochastic, laboratory or physical-world experiment execution is provided.
+Next action: Validate the selection heuristic against known benchmark outcomes, measure ranking quality and calibration, and add independent review gates before expanding experiment families.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
