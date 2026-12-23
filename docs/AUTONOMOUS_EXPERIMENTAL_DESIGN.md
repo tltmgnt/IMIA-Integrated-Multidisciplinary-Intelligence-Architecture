@@ -67,6 +67,6 @@ information, empirical evidence, or a guarantee of experimental utility.
 
 ## Validation
 
-The test suite contains 20 unit tests. They are authored for repository CI;
+The test suite contains 21 unit tests. They are authored for repository CI;
 their execution status must be read from the GitHub Actions result for the
 M37 pull-request head. No test pass is claimed by this document.
