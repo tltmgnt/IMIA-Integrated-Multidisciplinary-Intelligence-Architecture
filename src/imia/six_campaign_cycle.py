@@ -46,7 +46,7 @@ def probe(problem_id):
         for link in links:
             product *= link
         return {"scope": "finite U(1) plaquette",
-                "output": [product.real, product.imag], "check": product == 1}
+                "output": [product.real, product.imag], "check": product == -1}
     if problem_id == "hodge-conjecture":
         # Boundary of an oriented triangle; boundary of boundary is zero.
         edges = [(0, 1), (1, 2), (2, 0)]
