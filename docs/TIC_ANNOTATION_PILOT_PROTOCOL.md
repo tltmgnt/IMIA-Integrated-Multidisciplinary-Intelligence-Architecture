@@ -91,7 +91,13 @@ declared and the evaluation design is changed before any model evaluation.
 For a future calibration corpus, freeze disjoint item IDs across train,
 validation, and test; use training only for fitting, validation only for
 selection, and the locked test set once for final evaluation. Keep the split
-manifest and custody log with the dataset release.
+manifest and custody log with the dataset release. The split validator
+(`scripts/tic_dataset_split.py`) checks exact item coverage, item metadata
+consistency, declared source-batch roles, and that each declared leakage group
+is confined to one split. The source-batch role mapping is an assertion in the
+split manifest; independently reconcile it against original signed batch
+manifests before release. The validator cannot discover semantic or
+near-duplicate relationships omitted from `leakage_group_id`.
 
 ## Release checklist
 
