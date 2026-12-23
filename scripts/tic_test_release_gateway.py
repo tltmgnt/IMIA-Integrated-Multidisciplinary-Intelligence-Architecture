@@ -10,7 +10,9 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import sqlite3
+import stat
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -28,17 +30,39 @@ def _sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def _confined_regular_file(path, root, label):
-    """Resolve a file and reject missing, non-regular, or escaping paths."""
+def _read_confined_regular_file(path, root, label):
+    """Read bytes from an opened descriptor after confinement and type checks.
+
+    O_NOFOLLOW protects the final path component where the platform provides
+    it. The trusted release tree must still be immutable to untrusted writers;
+    this function is not a substitute for directory ACLs or object-store policy.
+    """
     try:
         resolved = Path(path).resolve(strict=True)
     except (OSError, RuntimeError) as exc:
         raise ReleaseGatewayError(f"{label} must resolve to an existing file: {exc}") from exc
-    if not resolved.is_file() or not resolved.is_relative_to(root):
+    if not resolved.is_relative_to(root):
         raise ReleaseGatewayError(
             f"{label} must be a regular file beneath the configured release root"
         )
-    return resolved
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor = os.open(str(resolved), flags)
+    except OSError as exc:
+        raise ReleaseGatewayError(f"{label} could not be opened safely: {exc}") from exc
+    try:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            raise ReleaseGatewayError(
+                f"{label} must be a regular file beneath the configured release root"
+            )
+        with os.fdopen(descriptor, "rb") as stream:
+            descriptor = -1
+            return stream.read()
+    except OSError as exc:
+        raise ReleaseGatewayError(f"{label} could not be read safely: {exc}") from exc
+    finally:
+        if descriptor >= 0:
+            os.close(descriptor)
 
 
 def _load_private(path):
@@ -222,11 +246,8 @@ def release_inventory(*, token, authorization_event, ledger_id, custodian_public
         raise ReleaseGatewayError(f"configured release root is unavailable: {exc}") from exc
     if not root.is_dir():
         raise ReleaseGatewayError("configured release root must be a directory")
-    target = _confined_regular_file(inventory_path, root, "inventory")
-    split_target = _confined_regular_file(split_manifest_path, root, "split manifest")
-    candidate_target = _confined_regular_file(candidate_path, root, "candidate artifact")
-    split_raw = split_target.read_bytes()
-    candidate_raw = candidate_target.read_bytes()
+    split_raw = _read_confined_regular_file(split_manifest_path, root, "split manifest")
+    candidate_raw = _read_confined_regular_file(candidate_path, root, "candidate artifact")
     if _sha(split_raw) != payload["split_manifest_sha256"]:
         raise ReleaseGatewayError("frozen split manifest digest mismatch")
     try:
@@ -239,7 +260,7 @@ def release_inventory(*, token, authorization_event, ledger_id, custodian_public
         raise ReleaseGatewayError("frozen split ID does not match release token")
     if _sha(candidate_raw) != payload["candidate_sha256"]:
         raise ReleaseGatewayError("locked candidate artifact digest mismatch")
-    raw = target.read_bytes()
+    raw = _read_confined_regular_file(inventory_path, root, "inventory")
     if _sha(raw) != payload["inventory_sha256"]:
         raise ReleaseGatewayError("frozen test inventory digest mismatch")
 
