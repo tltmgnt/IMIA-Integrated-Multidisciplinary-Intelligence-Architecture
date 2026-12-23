@@ -73,11 +73,55 @@ def load_report(path: Path) -> dict:
                     raise ValueError(f"{stage}.repeats must be a positive integer")
                 if not isinstance(samples, list) or len(samples) != repeats:
                     raise ValueError(f"{stage}.samples must contain exactly repeats entries")
+                runtime_samples = []
+                memory_samples = []
                 for sample_index, sample in enumerate(samples):
                     if not isinstance(sample, dict):
                         raise ValueError(f"{stage}.samples[{sample_index}] must be an object")
-                    _finite_number(sample.get("runtime_seconds"), f"{stage}.samples[{sample_index}].runtime_seconds", positive=True)
-                    _finite_number(sample.get("tracemalloc_peak_bytes"), f"{stage}.samples[{sample_index}].tracemalloc_peak_bytes")
+                    runtime_samples.append(_finite_number(
+                        sample.get("runtime_seconds"),
+                        f"{stage}.samples[{sample_index}].runtime_seconds",
+                        positive=True,
+                    ))
+                    memory_samples.append(_finite_number(
+                        sample.get("tracemalloc_peak_bytes"),
+                        f"{stage}.samples[{sample_index}].tracemalloc_peak_bytes",
+                    ))
+                runtime_summary = measurements.get("runtime_seconds", {})
+                memory_summary = measurements.get("tracemalloc_peak_bytes", {})
+                expected_runtime = {
+                    "min": min(runtime_samples),
+                    "median": statistics.median(runtime_samples),
+                    "max": max(runtime_samples),
+                }
+                for field, expected in expected_runtime.items():
+                    actual = _finite_number(
+                        runtime_summary.get(field),
+                        f"{stage}.runtime_seconds.{field}",
+                        positive=True,
+                    )
+                    if not math.isclose(actual, expected, rel_tol=1e-9, abs_tol=1e-12):
+                        raise ValueError(
+                            f"{stage}.runtime_seconds.{field} does not match raw samples"
+                        )
+                expected_memory = {
+                    "median": int(statistics.median(memory_samples)),
+                    "max": max(memory_samples),
+                }
+                for field, expected in expected_memory.items():
+                    actual = _finite_number(
+                        memory_summary.get(field),
+                        f"{stage}.tracemalloc_peak_bytes.{field}",
+                    )
+                    if actual != expected:
+                        raise ValueError(
+                            f"{stage}.tracemalloc_peak_bytes.{field} does not match raw samples"
+                        )
+                methodology_repeats = methodology.get("repeats")
+                if methodology_repeats is not None and methodology_repeats != repeats:
+                    raise ValueError(
+                        f"{stage}.repeats does not match methodology.repeats"
+                    )
     return report
 
 
