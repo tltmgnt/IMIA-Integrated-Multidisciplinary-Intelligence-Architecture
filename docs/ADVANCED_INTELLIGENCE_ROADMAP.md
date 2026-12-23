@@ -434,3 +434,20 @@ Next action: Run CI, then add first-class contradiction/counterexample records a
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
+
+
+## Latest output progress — W3.4 explicit research issue records
+
+~~~text
+Output ID: W3.4
+Title: First-class contradiction, counterexample, missing-evidence and uncertainty records
+Implementation: IMPLEMENTED IN BRANCH (typed records, schema validation, reference checks, lifecycle states, serialization, resolution-plan output and regression tests)
+Validation: NOT YET RUN — PR CI pending.
+Evidence: src/imia/tic_research_issues.py; tests/test_tic_research_issues.py; docs/TIC_RESEARCH_ISSUES_V1.md.
+Results: Issue records distinguish contradiction, candidate counterexample, missing evidence and uncertainty. The registry validates finding/claim/evidence references against caller-supplied identifier sets, preserves unresolved references, and emits non-mutating resolution plans listing requested evidence and criteria.
+Limitations: A counterexample record does not prove a claim false. Uncertainty labels are not calibrated probabilities. Review-record references are not authenticated. No claim or finding is automatically promoted or mutated.
+Risks / blockers: CI not yet observed. Caller-supplied identifier sets must be sourced from current registries; this module does not load or authenticate those registries itself.
+Next action: Run CI and integrate issue validation with a unified finding/claim/evidence snapshot and dependency-aware revalidation.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
