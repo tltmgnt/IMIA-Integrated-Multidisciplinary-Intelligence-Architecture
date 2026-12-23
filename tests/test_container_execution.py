@@ -35,8 +35,9 @@ def test_container_command_enforces_declared_security_policy(monkeypatch):
     primary = create_experiment_record(p)
     monkeypatch.setattr("imia.container_execution._resolve_runtime", lambda _: "/usr/bin/docker")
     monkeypatch.setattr("imia.container_execution._runtime_version", lambda *a: "27.0")
-    projection = {"answer": 3}
+    from imia.experiment import _replay_projection
     from imia.isolated_execution import _digest
+    projection = _replay_projection(primary["run_artifact"])
     output = {"schema": "imia.independent-backend-result.v1",
               "problem_digest": primary["problem_digest"],
               "result_projection": projection, "result_digest": _digest(projection)}
