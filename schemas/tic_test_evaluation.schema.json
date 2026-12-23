@@ -2,61 +2,180 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/blob/main/schemas/tic_test_evaluation.schema.json",
   "title": "IMIA TIC One-Time Held-Out Test Evaluation Ledger",
-  "description": "Signed authorization and final evaluation events for one frozen test split. This is an audit control, not an access-control system.",
+  "description": "Dual-control signed authorization and final evaluation events. Custodian and evaluator use distinct trusted Ed25519 keys. Audit control, not access control.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["ledger_version", "ledger_id", "split_id", "split_manifest_sha256", "test_inventory_sha256", "events"],
+  "required": [
+    "ledger_version",
+    "ledger_id",
+    "split_id",
+    "split_manifest_sha256",
+    "test_inventory_sha256",
+    "events"
+  ],
   "properties": {
-    "ledger_version": {"const": "tic-test-evaluation-ledger-v1"},
-    "ledger_id": {"type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
-    "split_id": {"type": "string", "minLength": 1},
-    "split_manifest_sha256": {"$ref": "#/$defs/digest"},
-    "test_inventory_sha256": {"$ref": "#/$defs/digest"},
+    "ledger_version": {
+      "const": "tic-test-evaluation-ledger-v2"
+    },
+    "ledger_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "split_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "split_manifest_sha256": {
+      "$ref": "#/$defs/digest"
+    },
+    "test_inventory_sha256": {
+      "$ref": "#/$defs/digest"
+    },
     "events": {
       "type": "array",
       "minItems": 2,
       "maxItems": 2,
       "prefixItems": [
-        {"$ref": "#/$defs/authorization"},
-        {"$ref": "#/$defs/evaluation"}
+        {
+          "$ref": "#/$defs/authorization"
+        },
+        {
+          "$ref": "#/$defs/evaluation"
+        }
       ],
       "items": false
     }
   },
   "$defs": {
-    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-    "signature": {"type": "string", "contentEncoding": "base64", "minLength": 1},
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "signature": {
+      "type": "string",
+      "contentEncoding": "base64",
+      "minLength": 1
+    },
     "authorization": {
-      "type": "object", "additionalProperties": false,
-      "required": ["event_type", "sequence", "previous_event_sha256", "evaluator_id", "purpose", "authorized_at", "candidate_sha256", "protocol_version", "preregistered_metric_ids", "signature"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_type",
+        "sequence",
+        "previous_event_sha256",
+        "custodian_id",
+        "evaluator_id",
+        "purpose",
+        "authorized_at",
+        "candidate_sha256",
+        "protocol_version",
+        "preregistered_metric_ids",
+        "signature"
+      ],
       "properties": {
-        "event_type": {"const": "access_authorized"},
-        "sequence": {"const": 1},
-        "previous_event_sha256": {"type": "null"},
-        "evaluator_id": {"type": "string", "minLength": 1},
-        "purpose": {"const": "single_final_test_evaluation"},
-        "authorized_at": {"type": "string", "format": "date-time"},
-        "candidate_sha256": {"$ref": "#/$defs/digest"},
-        "protocol_version": {"type": "string", "minLength": 1},
-        "preregistered_metric_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
-        "signature": {"$ref": "#/$defs/signature"}
+        "event_type": {
+          "const": "access_authorized"
+        },
+        "sequence": {
+          "const": 1
+        },
+        "previous_event_sha256": {
+          "type": "null"
+        },
+        "evaluator_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "purpose": {
+          "const": "single_final_test_evaluation"
+        },
+        "authorized_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "candidate_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "protocol_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preregistered_metric_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "signature": {
+          "$ref": "#/$defs/signature"
+        },
+        "custodian_id": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "evaluation": {
-      "type": "object", "additionalProperties": false,
-      "required": ["event_type", "sequence", "previous_event_sha256", "authorization_event_sha256", "evaluator_id", "evaluated_at", "candidate_sha256", "protocol_version", "metrics", "report_sha256", "signature"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_type",
+        "sequence",
+        "previous_event_sha256",
+        "authorization_event_sha256",
+        "evaluator_id",
+        "evaluated_at",
+        "candidate_sha256",
+        "protocol_version",
+        "metrics",
+        "report_sha256",
+        "signature"
+      ],
       "properties": {
-        "event_type": {"const": "evaluation_completed"},
-        "sequence": {"const": 2},
-        "previous_event_sha256": {"$ref": "#/$defs/digest"},
-        "authorization_event_sha256": {"$ref": "#/$defs/digest"},
-        "evaluator_id": {"type": "string", "minLength": 1},
-        "evaluated_at": {"type": "string", "format": "date-time"},
-        "candidate_sha256": {"$ref": "#/$defs/digest"},
-        "protocol_version": {"type": "string", "minLength": 1},
-        "metrics": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "number"}},
-        "report_sha256": {"$ref": "#/$defs/digest"},
-        "signature": {"$ref": "#/$defs/signature"}
+        "event_type": {
+          "const": "evaluation_completed"
+        },
+        "sequence": {
+          "const": 2
+        },
+        "previous_event_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "authorization_event_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "evaluator_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evaluated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "candidate_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "protocol_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metrics": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "report_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "signature": {
+          "$ref": "#/$defs/signature"
+        }
       }
     }
   }
