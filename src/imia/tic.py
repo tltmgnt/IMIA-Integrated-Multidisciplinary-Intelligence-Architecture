@@ -177,7 +177,8 @@ def _gf2_rank(columns):
             if pivot in pivots:
                 x ^= pivots[pivot]
             else:
-                pivots[pivot] = x                break
+                pivots[pivot] = x
+                break
     return len(pivots)
 
 
