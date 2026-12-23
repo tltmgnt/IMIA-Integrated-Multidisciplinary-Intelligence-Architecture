@@ -120,6 +120,10 @@ def evaluate_campaign(bundle: dict[str, Any]) -> dict[str, Any]:
         raise TypeError("campaign bundle must be an object")
     prereg = bundle.get("preregistration", {})
     execution = bundle.get("execution", {})
+    if not isinstance(prereg, dict):
+        prereg = {}
+    if not isinstance(execution, dict):
+        execution = {}
     reproduction = bundle.get("reproduction")
     fidelity = bundle.get("fidelity")
     errors = validate_preregistration(prereg)
@@ -129,22 +133,26 @@ def evaluate_campaign(bundle: dict[str, Any]) -> dict[str, Any]:
 
     if prereg.get("problem_id") not in CAMPAIGN_IDS:
         errors.append("campaign is not mapped to a registered Millennium problem")
-    if fidelity and fidelity.get("assessment_status") == "NO_FIDELITY_ARGUMENT":
+    if isinstance(fidelity, dict) and fidelity.get("assessment_status") == "NO_FIDELITY_ARGUMENT":
         errors.append("surrogate-to-target transfer blocked: no fidelity argument")
     review = bundle.get("human_review")
     if not isinstance(review, dict) or not review.get("reviewer") or review.get("decision") not in {"ACCEPT_RECORD", "REJECT_RECORD", "REQUEST_REVISION"}:
         errors.append("independent human review decision is required")
+    elif review.get("decision") != "ACCEPT_RECORD":
+        errors.append("human review did not accept the campaign record")
     proof = bundle.get("formal_proof")
     proof_status = "NOT_PROVIDED"
     if proof:
         proof_status = "UNVERIFIED"
-        if proof.get("compiler_result") != "SUCCESS" or not proof.get("artifact_digest") or not proof.get("statement_fidelity_review"):
+        if not isinstance(proof, dict):
+            errors.append("formal proof record must be an object")
+        elif proof.get("compiler_result") != "SUCCESS" or not proof.get("artifact_digest") or not proof.get("statement_fidelity_review"):
             errors.append("formal proof record is incomplete or not successfully compiled")
         else:
             proof_status = "COMPILED_REQUIRES_SEMANTIC_REVIEW"
 
     state = "REJECTED_OR_INCOMPLETE" if errors else "REPRODUCED_REVIEWED_RECORD"
-    if not errors and fidelity.get("assessment_status") == "ARGUED_SURROGATE":
+    if not errors and isinstance(fidelity, dict) and fidelity.get("assessment_status") == "ARGUED_SURROGATE":
         state = "REPRODUCED_SURROGATE_REVIEWED_NOT_TARGET_EVIDENCE"
     return {
         "schema": "imia.campaign.assurance.v1",
