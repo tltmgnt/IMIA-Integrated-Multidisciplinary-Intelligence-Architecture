@@ -102,6 +102,12 @@ def load_report(path: Path) -> dict:
         )
         if fraction > 1:
             raise ValueError(f"{path} case {index} threshold fraction must be at most 1")
+        dimension = case["coordinate_dimension"]
+        diameter = dimension ** 0.5 if metric == "euclidean" else float(dimension)
+        expected_threshold = diameter * fraction
+        actual_threshold = _finite_number(case.get("edge_threshold"), f"case {index}.edge_threshold")
+        if not math.isclose(actual_threshold, expected_threshold, rel_tol=1e-9, abs_tol=1e-12):
+            raise ValueError(f"{path} case {index} edge_threshold does not match metric and cutoff fraction")
         key = _case_key(case, methodology)
         if key in seen:
             raise ValueError(f"{path} contains duplicate workload case {key}")
@@ -194,7 +200,7 @@ def _median_absolute_deviation(values: list[float]) -> float | None:
 def compare_reports(baseline: dict, candidate: dict) -> dict:
     if baseline["benchmark"] != candidate["benchmark"]:
         raise ValueError("benchmark formats differ")
-    for field in ("seed", "warmup_runs_per_operation", "runtime_clock", "workload", "resource_budgets"):
+    for field in ("seed", "warmup_runs_per_operation", "runtime_clock", "resource_budgets"):
         if baseline["methodology"].get(field) != candidate["methodology"].get(field):
             raise ValueError(f"methodology mismatch for {field}")
     baseline_cases = {_case_key(case, baseline["methodology"]): case for case in baseline["cases"]}
