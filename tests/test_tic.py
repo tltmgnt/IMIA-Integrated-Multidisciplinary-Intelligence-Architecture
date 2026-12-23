@@ -5,7 +5,7 @@ from imia.engine import run_analysis
 from imia.examples import biology_pair
 from imia.tic import (
     GapWeights, analyze_topological_gaps, build_gap_resolution_plan,
-    simplicial_betti_numbers, persistent_homology,
+    simplicial_betti_numbers, persistent_homology, vietoris_rips_filtration,
 )
 
 
@@ -127,3 +127,42 @@ def test_persistent_homology_rejects_missing_faces_and_nonmonotone_filtration():
         persistent_homology([
             (("a",), 2.0), (("b",), 0.0), (("a", "b"), 1.0),
         ])
+
+
+
+def test_vietoris_rips_triangle_filtration_and_persistence():
+    filtration = vietoris_rips_filtration(
+        [(0, 0), (1, 0), (0, 1)], max_edge_length=1.5, max_dimension=2
+    )
+    assert filtration["simplex_count"] == 7
+    assert filtration["construction"] == "vietoris_rips"
+    persistence = persistent_homology(filtration["filtered_simplices"])
+    h1 = [item for item in persistence["intervals"] if item["dimension"] == 1]
+    assert len(h1) == 1
+    assert h1[0]["death"] == 1.0
+
+
+def test_vietoris_rips_respects_threshold_and_metric():
+    euclidean = vietoris_rips_filtration(
+        [(0, 0), (1, 1)], max_edge_length=1.4, max_dimension=1
+    )
+    manhattan = vietoris_rips_filtration(
+        [(0, 0), (1, 1)], max_edge_length=1.4, max_dimension=1,
+        metric="manhattan",
+    )
+    assert euclidean["simplex_count"] == 3
+    assert manhattan["simplex_count"] == 2
+
+
+def test_vietoris_rips_rejects_invalid_inputs_and_resource_limits():
+    with pytest.raises(ValueError, match="max_points"):
+        vietoris_rips_filtration([(0,), (1,)], max_edge_length=1, max_points=1)
+    with pytest.raises(ValueError, match="max_simplices"):
+        vietoris_rips_filtration(
+            [(0,), (1,), (2,)], max_edge_length=3, max_dimension=2,
+            max_simplices=3,
+        )
+    with pytest.raises(ValueError, match="same coordinate dimension"):
+        vietoris_rips_filtration([(0,), (1, 2)], max_edge_length=1)
+    with pytest.raises(ValueError, match="metric"):
+        vietoris_rips_filtration([(0,)], max_edge_length=1, metric="cosine")
