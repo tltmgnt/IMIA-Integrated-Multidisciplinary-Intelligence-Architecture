@@ -43,6 +43,8 @@ def test_dashboard_preserves_separate_operational_and_epistemic_gates():
     assert result["operational"]["queued_questions"] == 1
     assert result["campaign_assurance"]["status"] == "BLOCKED"
     assert result["campaign_assurance"]["dossiers_blocked"] == 1
+    assert result["campaign_assurance"]["authenticated_independent_reviews"] == 0
+    assert result["campaign_assurance"]["unauthenticated_independent_reviews"] == 1
     assert result["epistemic_assurance"]["scientific_truth_established"] is False
     assert "readiness_score" not in result
     assert result["research_learning"]["metrics"]["brier_score_model"] == 0.1
