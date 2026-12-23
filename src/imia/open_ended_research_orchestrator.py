@@ -308,7 +308,7 @@ class OpenEndedResearchOrchestrator:
                 ("CROSS_DOMAIN_SEARCH", "cross_domain_results", None, "CROSS_DOMAIN"),
                 ("REVISE_HYPOTHESIS", "hypothesis_revision", "HYPOTHESIS_REVISION", "REVISION"),
             ):
-                stage = self._invoke(session, action, context, approved)
+                stage = self._invoke(session, action, context, approved, record_ids)
                 if stage["executed"]:
                     context[context_key] = stage["output"]
                     if record_type:
