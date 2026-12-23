@@ -1,0 +1,98 @@
+"""Tests for TIC benchmark report validation and comparison."""
+import importlib.util
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "compare_tic_benchmarks", ROOT / "benchmarks" / "compare_tic_benchmarks.py"
+)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def _report(runtime=2.0, memory=100, *, platform="Linux", seed=7):
+    stages = {
+        stage: {
+            "runtime_seconds": {"median": runtime, "min": runtime, "max": runtime},
+            "tracemalloc_peak_bytes": {"median": memory, "max": memory},
+        }
+        for stage in MODULE.STAGES
+    }
+    return {
+        "benchmark": "imia_tic_reference_backend_v1",
+        "environment": {
+            "python": "3.11.8 (main)",
+            "implementation": "CPython",
+            "platform": platform,
+            "processor": "test-cpu",
+        },
+        "methodology": {
+            "seed": seed,
+            "warmup_runs_per_operation": 1,
+            "runtime_clock": "time.perf_counter",
+            "workload": "deterministic fixture",
+            "resource_budgets": {"max_points": 32},
+        },
+        "cases": [{
+            "point_count": 6,
+            "coordinate_dimension": 2,
+            "homology_dimension_cap": 2,
+            "edge_threshold": 2 ** 0.5,
+            "simplex_count": 41,
+            "pairwise_distance_count": 15,
+            **stages,
+        }],
+    }
+
+
+def test_comparison_reports_ratios_and_environment_differences():
+    result = MODULE.compare_reports(
+        _report(runtime=2.0, memory=100),
+        _report(runtime=1.0, memory=80, platform="Windows"),
+    )
+    assert result["environment_identical"] is False
+    row = result["comparisons"][0]["stages"]["combined_pipeline"]
+    assert row["runtime_ratio_candidate_over_baseline"] == 0.5
+    assert row["memory_ratio_candidate_over_baseline"] == 0.8
+    assert "do not establish causation" in result["interpretation"]
+
+
+def test_comparison_rejects_methodology_and_workload_drift():
+    baseline = _report()
+    changed_seed = _report(seed=8)
+    try:
+        MODULE.compare_reports(baseline, changed_seed)
+    except ValueError as exc:
+        assert "seed" in str(exc)
+    else:
+        raise AssertionError("methodology drift was accepted")
+
+    changed_workload = _report()
+    changed_workload["cases"][0]["point_count"] = 7
+    try:
+        MODULE.compare_reports(baseline, changed_workload)
+    except ValueError as exc:
+        assert "case sets differ" in str(exc)
+    else:
+        raise AssertionError("workload drift was accepted")
+
+
+def test_report_loader_rejects_non_finite_measurements(tmp_path):
+    report = _report()
+    report["cases"][0]["filtration_build"]["runtime_seconds"]["median"] = float("nan")
+    path = tmp_path / "bad.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    try:
+        MODULE.load_report(path)
+    except ValueError as exc:
+        assert "finite and positive" in str(exc)
+    else:
+        raise AssertionError("non-finite measurement was accepted")
+
+
+def test_zero_baseline_memory_is_explicitly_undefined():
+    result = MODULE.compare_reports(_report(memory=0), _report(memory=10))
+    stage = result["comparisons"][0]["stages"]["filtration_build"]
+    assert stage["memory_ratio_candidate_over_baseline"] is None
+    assert stage["memory_ratio_status"] == "undefined_baseline_zero"
