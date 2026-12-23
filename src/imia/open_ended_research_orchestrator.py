@@ -97,7 +97,11 @@ class OpenEndedResearchOrchestrator:
         if (isinstance(total_budget, bool) or not isinstance(total_budget, (int, float))
                 or not math.isfinite(total_budget) or total_budget < 0):
             raise ValueError("total_budget must be a finite non-negative number")
-        if isinstance(max_questions, bool) or not isinstance(max_questions, int) or max_questions < 1:
+        if (
+            isinstance(max_questions, bool)
+            or not isinstance(max_questions, int)
+            or max_questions < 1
+        ):
             raise ValueError("max_questions must be a positive integer")
         self.adapters = dict(adapters)
         self.policy = policy or OpenResearchPolicy(max_estimated_cost=total_budget)
@@ -275,7 +279,10 @@ class OpenEndedResearchOrchestrator:
         ):
             raise ValueError("approval_record_ids must map request IDs to approval record IDs")
         record_ids = dict(approval_record_ids or {})
-        if session.state == "LIMIT_REACHED" and len(session.processed_questions) >= session.question_limit:
+        if (
+            session.state == "LIMIT_REACHED"
+            and len(session.processed_questions) >= session.question_limit
+        ):
             self._record(session, "SESSION_LIMIT_STILL_REACHED", {
                 "processed_questions": len(session.processed_questions),
                 "question_limit": session.question_limit,
@@ -326,7 +333,9 @@ class OpenEndedResearchOrchestrator:
                         )
                         if experiment["executed"]:
                             context["experiment_result"] = experiment["output"]
-                            self._retain(session, "EXPERIMENT_RESULT", question, experiment["output"])
+                            self._retain(
+                                session, "EXPERIMENT_RESULT", question, experiment["output"]
+                            )
                             self._enqueue_followups(
                                 session, question, experiment["output"], "EXPERIMENT"
                             )
@@ -455,7 +464,8 @@ class OpenEndedResearchOrchestrator:
                     envelope = self.build_approval_envelope(
                         session.session_id, context["question"], action, estimated_cost,
                         metadata={name: context.get(name, False) for name in (
-                            "requires_external_effect", "sensitive", "irreversible", "physical_world"
+                            "requires_external_effect", "sensitive", "irreversible",
+                            "physical_world",
                         )},
                         requires_approval=request.requires_approval,
                         evidence_state=request.evidence_state,
@@ -670,8 +680,10 @@ class OpenEndedResearchOrchestrator:
         ):
             raise ValueError("approval_record_ids must map request IDs to approval record IDs")
         record_ids = dict(approval_record_ids or {})
+        reserved_cost = session.scheduler.reserved_cost if session.scheduler else 0.0
+        available_for_plan = max(0.0, session.remaining - reserved_cost)
         plan = plan_research_actions(
-            candidates, available_budget=max(0.0, session.remaining - (session.scheduler.reserved_cost if session.scheduler else 0.0)),
+            candidates, available_budget=available_for_plan,
             max_actions=max_actions, max_risk=max_risk,
         )
         if len(session.processed_questions) >= session.question_limit:
@@ -695,7 +707,10 @@ class OpenEndedResearchOrchestrator:
         self._record(session, "PLANNED_QUESTION_SELECTED", {
             "question_id": question_id, "question_digest": _canonical_digest(question),
             "occurrence": occurrence,
-            "origin": queued_item.get("origin", "EXPLICIT_PLAN") if queued_item else "EXPLICIT_PLAN",
+            "origin": (
+                queued_item.get("origin", "EXPLICIT_PLAN")
+                if queued_item else "EXPLICIT_PLAN"
+            ),
         })
         self._record(session, "RESEARCH_PLAN_CREATED", {
             "question_id": question_id, "question_digest": _canonical_digest(question),
