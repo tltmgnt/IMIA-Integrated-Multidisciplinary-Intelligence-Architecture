@@ -449,3 +449,34 @@ privacy, provenance, and rubric-version drift. The pilot must remain distinct
 from later calibration data; train/validation/test custody is defined before
 any future weight fitting. No human annotations or pilot measurements are
 included in this change.
+
+
+## Reproducible annotation batch validator and report
+
+Run the validator from the repository root after installing the optional
+annotation dependencies:
+
+```bash
+pip install -e ".[annotation-test]"
+python scripts/tic_annotation_report.py \
+  --manifest path/to/batch-manifest.json \
+  --annotations path/to/ratings.jsonl \
+  --context-bundle path/to/frozen-context.txt \
+  --output path/to/annotation-report.json
+```
+
+The context-bundle argument is optional; when supplied, its SHA-256 digest
+must match the manifest. The tool validates both JSON Schemas and cross-file
+invariants (declared domains, item count, minimum annotator coverage, and
+rubric consistency), then records manifest/data/context digests and coverage
+summaries. It computes the existing ordinal agreement metric only when every
+item meets the manifest's minimum annotator count. Otherwise it emits an
+explicit insufficient-coverage status and no alpha value; it never imputes
+ratings.
+
+The report contains no rationales or annotator identifiers. It includes
+pseudonym-free per-annotator coverage distribution summaries, item coverage,
+domain coverage, and provenance hashes. Reports are descriptive reliability
+artifacts, not proof of representativeness, label validity, scientific truth,
+or GSI calibration. Keep the source JSONL and manifest immutable and access
+controlled; the report does not replace the raw records or custody log.
