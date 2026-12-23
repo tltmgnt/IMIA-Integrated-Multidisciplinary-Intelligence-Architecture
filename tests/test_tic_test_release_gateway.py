@@ -130,3 +130,27 @@ def test_rejects_same_signing_key_for_both_roles(tmp_path):
             custodian_private_key_path=custodian_private,
             evaluator_private_key_path=custodian_private,
         )
+
+
+def test_rejects_authorization_event_with_missing_preregistration_fields(tmp_path):
+    args, _, _ = _fixture(tmp_path)
+    args["authorization_event"].pop("ledger_id")
+    with pytest.raises(MODULE.ReleaseGatewayError, match="invalid structure"):
+        MODULE.release_inventory(**args)
+
+
+def test_rejects_authorization_event_with_duplicate_metric_ids(tmp_path):
+    args, _, _ = _fixture(tmp_path)
+    args["authorization_event"]["preregistered_metric_ids"] = ["alpha", "alpha"]
+    with pytest.raises(MODULE.ReleaseGatewayError, match="preregistration requirements"):
+        MODULE.release_inventory(**args)
+
+
+def test_rejects_non_object_split_manifest(tmp_path):
+    args, _, _ = _fixture(tmp_path)
+    args["split_manifest_path"].write_text("[]", encoding="utf-8")
+    args["token"]["payload"]["split_manifest_sha256"] = hashlib.sha256(b"[]").hexdigest()
+    # Re-signing is deliberately not attempted: token signatures must bind the
+    # exact manifest digest and cannot be edited by a caller.
+    with pytest.raises(MODULE.ReleaseGatewayError, match="signature verification"):
+        MODULE.release_inventory(**args)
