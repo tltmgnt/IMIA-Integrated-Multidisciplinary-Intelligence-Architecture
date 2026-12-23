@@ -247,7 +247,7 @@ Last updated:
 Output ID: W2.1
 Title: Versioned typed measurement-uncertainty declaration for point clouds
 Implementation: IMPLEMENTED (contract module and regression tests added)
-Validation: NOT RUN on the current head
+Validation: IMPLEMENTED independent deterministic perturbation cross-checks in unit tests; CI NOT YET REPORTED
 Evidence: src/imia/point_cloud_uncertainty.py; tests/test_point_cloud_uncertainty.py; commits 07494be2ad14b108b59c5bdaa5b5291b8076beb3, 1e32e05d344a75f0cf27a19bdeb148a1cf5da151 and 00f4d070c53337ee624e737395ac7b30fab1cb17
 Results: Contract declares point/coordinate shape, units, per-coordinate deterministic absolute-error bounds, calibration state/reference, instrument/localization metadata, sampling design, missingness, dependence, noise model and provenance refs. It classifies uncertainty as unknown/partial/characterized and round-trips through a strict versioned mapping.
 Limitations: No uncertainty propagation through distances, filtrations or persistence yet. No distributional inference, bootstrap, confidence interval or calibration claim. A status of characterized means declared fields are present, not that measurements are scientifically trustworthy.
@@ -265,10 +265,10 @@ Output ID: W2.2
 Title: Conservative coordinate-error propagation to Euclidean distances and Rips edges
 Implementation: IMPLEMENTED (distance intervals, edge filtration intervals and threshold classification)
 Validation: NOT RUN on the current head
-Evidence: src/imia/tic_uncertainty.py; tests/test_tic_uncertainty.py; commits c0a26f2530f8af6f7fc3fbaff639782b8dddcf23 and d36e79994b33349d07889e298ba85535ac2a6fac
+Evidence: src/imia/tic_uncertainty.py; tests/test_tic_uncertainty.py; commits c0a26f2530f8af6f7fc3fbaff639782b8dddcf23, d36e79994b33349d07889e298ba85535ac2a6fac and 3c8232e0b0e8dbefb320f6e63a9926be1297e891
 Results: For each pair, the observed Euclidean distance d-hat is bounded by max(0, d-hat-r_i-r_j) and d-hat+r_i+r_j, where each r is the Euclidean norm of that point's coordinate-wise absolute-error bounds. Rips edge values inherit these distance bounds. A threshold classifier distinguishes definitely present, possibly present and absent edges.
 Limitations: Deterministic worst-case bounds only. No probabilistic model, covariance, bootstrap, confidence interval, persistence-diagram interval or homology stability claim. Unknown coordinate bounds return unknown edge results rather than zero-width intervals. The API is an analysis helper and does not yet alter the existing TIC persistence pipeline.
-Risks / blockers: CI pending. Assumptions require each true coordinate to lie within its declared bound; bounds are in the single declared coordinate unit. Non-Euclidean metrics and higher-simplex filtration summaries are not covered.
+Risks / blockers: CI pending. A seeded test samples 2,000 perturbed point pairs across dimensions 1–4 plus 100 perturbed three-point clouds; these are regression checks, not an exhaustive proof. Assumptions require each true coordinate to lie within its declared bound; bounds are in the single declared coordinate unit. Non-Euclidean metrics and higher-simplex filtration summaries are not covered.
 Next action: Cross-check distance and edge classifications against independently sampled perturbations; then design a justified route from filtration bounds to persistence stability summaries.
 Owner: IMIA maintainers
 Last updated: 2026-12-23
