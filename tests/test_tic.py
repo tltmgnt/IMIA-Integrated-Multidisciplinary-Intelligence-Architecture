@@ -6,6 +6,7 @@ from imia.examples import biology_pair
 from imia.tic import (
     GapWeights, analyze_topological_gaps, build_gap_resolution_plan,
     simplicial_betti_numbers, persistent_homology, vietoris_rips_filtration,
+    compare_persistence_diagrams,
 )
 
 
@@ -212,3 +213,68 @@ def test_vietoris_rips_allows_disabling_individual_resource_limits():
     )
     assert result["simplex_count"] == 15
     assert all(value is None for value in result["resource_limits"].values())
+
+
+def _diagram(intervals):
+    return {"field": "GF(2)", "intervals": intervals, "persistent_homology": True}
+
+
+def test_persistence_diagram_bottleneck_matches_finite_points_or_diagonal():
+    a = _diagram([
+        {"dimension": 1, "birth": 0.0, "death": 4.0, "essential": False},
+    ])
+    b = _diagram([
+        {"dimension": 1, "birth": 1.0, "death": 5.0, "essential": False},
+    ])
+    result = compare_persistence_diagrams(a, b)
+    assert result["distance"] == 1.0
+    assert result["per_dimension"] == {"1": 1.0}
+    diagonal = compare_persistence_diagrams(
+        a, _diagram([{"dimension": 1, "birth": 2.0, "death": 2.0, "essential": False}])
+    )
+    assert diagonal["distance"] == 0.0
+
+
+def test_persistence_diagram_essential_classes_require_essential_matches():
+    a = _diagram([
+        {"dimension": 0, "birth": 0.0, "death": None, "essential": True},
+    ])
+    b = _diagram([
+        {"dimension": 0, "birth": 2.0, "death": None, "essential": True},
+    ])
+    assert compare_persistence_diagrams(a, b)["distance"] == 2.0
+    mismatch = compare_persistence_diagrams(a, _diagram([]))
+    assert mismatch["distance"] == float("inf")
+
+
+def test_persistence_diagram_uncertainty_is_explicit_and_bounded():
+    a = _diagram([
+        {"dimension": 1, "birth": 0.0, "death": 4.0, "essential": False},
+    ])
+    b = _diagram([
+        {"dimension": 1, "birth": 1.0, "death": 5.0, "essential": False},
+    ])
+    unknown = compare_persistence_diagrams(a, b)
+    assert unknown["uncertainty"]["status"] == "unknown"
+    bounded = compare_persistence_diagrams(
+        a, b, uncertainty_left=[0.1], uncertainty_right=[0.2]
+    )
+    assert bounded["uncertainty"]["status"] == "bounded"
+    assert bounded["uncertainty"]["distance_lower_bound"] == pytest.approx(0.4)
+    assert bounded["uncertainty"]["distance_upper_bound"] == pytest.approx(1.6)
+
+
+def test_persistence_diagram_rejects_invalid_intervals_and_uncertainty():
+    with pytest.raises(ValueError, match="invalid birth/death"):
+        compare_persistence_diagrams(
+            _diagram([{"dimension": 0, "birth": 2, "death": 1}]), _diagram([])
+        )
+    with pytest.raises(ValueError, match="align"):
+        compare_persistence_diagrams(
+            _diagram([{"dimension": 0, "birth": 0, "death": None}]),
+            _diagram([]), uncertainty_left=[]
+        )
+    with pytest.raises(ValueError, match="non-negative"):
+        compare_persistence_diagrams(
+            _diagram([]), _diagram([]), uncertainty_left=[-1], uncertainty_right=[]
+        )
