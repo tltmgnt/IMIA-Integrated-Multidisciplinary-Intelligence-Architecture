@@ -163,6 +163,24 @@ def release_inventory(*, token, authorization_event, ledger_id, custodian_public
     payload = _verify_token(token, custodian_public_key_path, evaluator_public_key_path, now)
     if not isinstance(authorization_event, dict) or authorization_event.get("event_type") != "access_authorized":
         raise ReleaseGatewayError("a signed access_authorized preregistration event is required")
+    auth_required = {
+        "event_type", "sequence", "previous_event_sha256", "custodian_id",
+        "evaluator_id", "purpose", "authorized_at", "candidate_sha256",
+        "protocol_version", "preregistered_metric_ids", "ledger_id", "split_id",
+        "signature",
+    }
+    if set(authorization_event) != auth_required:
+        raise ReleaseGatewayError("authorization event has an invalid structure")
+    if (authorization_event["sequence"] != 1
+        or authorization_event["previous_event_sha256"] is not None
+        or authorization_event["purpose"] != "single_final_test_evaluation"
+        or not isinstance(authorization_event["preregistered_metric_ids"], list)
+        or not authorization_event["preregistered_metric_ids"]
+        or any(not isinstance(metric, str) or not metric.strip()
+               for metric in authorization_event["preregistered_metric_ids"])
+        or len(set(authorization_event["preregistered_metric_ids"]))
+        != len(authorization_event["preregistered_metric_ids"])):
+        raise ReleaseGatewayError("authorization event does not satisfy preregistration requirements")
     auth_payload = {k: v for k, v in authorization_event.items() if k != "signature"}
     if _sha(_canonical(auth_payload)) != payload["authorization_event_sha256"]:
         raise ReleaseGatewayError("authorization event digest does not match release token")
@@ -197,6 +215,8 @@ def release_inventory(*, token, authorization_event, ledger_id, custodian_public
         split = json.loads(split_raw.decode("utf-8"))
     except (UnicodeError, json.JSONDecodeError) as exc:
         raise ReleaseGatewayError(f"frozen split manifest is invalid: {exc}") from exc
+    if not isinstance(split, dict):
+        raise ReleaseGatewayError("frozen split manifest must be a JSON object")
     if split.get("split_id") != payload["split_id"]:
         raise ReleaseGatewayError("frozen split ID does not match release token")
     if _sha(candidate_raw) != payload["candidate_sha256"]:
