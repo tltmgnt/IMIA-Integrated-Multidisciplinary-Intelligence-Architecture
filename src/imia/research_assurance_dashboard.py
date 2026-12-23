@@ -5,6 +5,7 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import math
 from pathlib import Path
 import time
 from typing import Any
@@ -60,7 +61,7 @@ def build_research_assurance_dashboard(
     }
     timestamp = time.time() if generated_at is None else generated_at
     if (isinstance(timestamp, bool) or not isinstance(timestamp, (int, float))
-            or timestamp < 0):
+            or not math.isfinite(timestamp) or timestamp < 0):
         raise ValueError("generated_at must be a non-negative timestamp")
 
     orchestrator = sources["orchestrator"] or {}
@@ -80,10 +81,12 @@ def build_research_assurance_dashboard(
     spent = orchestrator.get("spent")
     if remaining is not None and (
         isinstance(remaining, bool) or not isinstance(remaining, (int, float))
+        or not math.isfinite(remaining)
     ):
         raise ValueError("orchestrator remaining budget must be numeric")
     if spent is not None and (
         isinstance(spent, bool) or not isinstance(spent, (int, float))
+        or not math.isfinite(spent)
     ):
         raise ValueError("orchestrator spent budget must be numeric")
 
@@ -133,7 +136,11 @@ def build_research_assurance_dashboard(
     if pending_cancellations:
         stop_signals.append("PENDING_TASK_CANCELLATION")
 
-    if any(signal in stop_signals for signal in (
+    if sources["orchestrator"] is None:
+        operational_status = "INSUFFICIENT_SNAPSHOT_DATA"
+    elif sources["approvals"] is None:
+        operational_status = "GOVERNANCE_SNAPSHOT_MISSING"
+    elif any(signal in stop_signals for signal in (
         "SESSION_LIMIT_REACHED", "SESSION_BUDGET_EXHAUSTED",
         "SESSION_AUDIT_INVALID", "SCHEDULER_AUDIT_INVALID",
         "APPROVAL_AUDIT_INVALID", "INDEPENDENT_REVIEW_AUDIT_INVALID",
