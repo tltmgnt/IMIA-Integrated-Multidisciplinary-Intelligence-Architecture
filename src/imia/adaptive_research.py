@@ -24,6 +24,7 @@ class ResearchTask:
     evidence_state: str = "UNVERIFIED"
     status: str = "QUEUED"
     sequence: int = 0
+    outcome_note: str = ""
 
     def validate(self) -> list[str]:
         errors = []
@@ -52,6 +53,7 @@ class ResearchPlan:
     tasks: tuple[ResearchTask, ...] = ()
     budget: float = 100.0
     spent: float = 0.0
+    reserved: float = 0.0
     next_sequence: int = 1
     schema: str = SCHEMA
 
@@ -59,7 +61,7 @@ class ResearchPlan:
         errors = []
         if self.schema != SCHEMA:
             errors.append("unsupported research-plan schema")
-        for name, value in (("budget", self.budget), ("spent", self.spent)):
+        for name, value in (("budget", self.budget), ("spent", self.spent), ("reserved", self.reserved)):
             if (isinstance(value, bool) or not isinstance(value, (int, float))
                     or not math.isfinite(value) or value < 0):
                 errors.append(f"{name} must be finite and non-negative")
@@ -73,8 +75,8 @@ class ResearchPlan:
             errors.extend(f"{task.task_id}: {error}" for error in task.validate())
             if task.parent_task_id is not None and task.parent_task_id not in known:
                 errors.append(f"{task.task_id}: unknown parent task")
-        if self.spent > self.budget:
-            errors.append("spent cost exceeds plan budget")
+        if self.spent + self.reserved > self.budget:
+            errors.append("spent plus reserved cost exceeds plan budget")
         return errors
 
     def to_dict(self) -> dict[str, Any]:
@@ -82,6 +84,7 @@ class ResearchPlan:
             "schema": self.schema,
             "budget": self.budget,
             "spent": self.spent,
+            "reserved": self.reserved,
             "next_sequence": self.next_sequence,
             "tasks": [asdict(task) for task in self.tasks],
         }
@@ -116,7 +119,7 @@ def select_next_task(plan: ResearchPlan) -> dict[str, Any]:
         key=lambda task: (-task.priority, task.sequence, task.task_id),
     )
     for task in candidates:
-        if plan.spent + task.estimated_cost <= plan.budget:
+        if plan.spent + plan.reserved + task.estimated_cost <= plan.budget:
             revised_tasks = tuple(
                 replace(item, status="RUNNING") if item.task_id == task.task_id else item
                 for item in plan.tasks
@@ -124,7 +127,10 @@ def select_next_task(plan: ResearchPlan) -> dict[str, Any]:
             return {
                 "selected": asdict(task),
                 "decision": "SELECTED",
-                "plan": replace(plan, tasks=revised_tasks).to_dict(),
+                "plan": replace(
+                    plan, tasks=revised_tasks,
+                    reserved=plan.reserved + task.estimated_cost,
+                ).to_dict(),
             }
     if candidates:
         return {
@@ -156,19 +162,27 @@ def record_task_outcome(
     if (isinstance(actual_cost, bool) or not isinstance(actual_cost, (int, float))
             or not math.isfinite(actual_cost) or actual_cost < 0):
         raise ValueError("actual_cost must be finite and non-negative")
-    if plan.spent + actual_cost > plan.budget:
-        raise ValueError("actual cost would exceed the research budget")
     matches = [task for task in plan.tasks if task.task_id == task_id]
     if len(matches) != 1:
         raise KeyError(f"unknown task: {task_id}")
     if matches[0].status != "RUNNING":
         raise ValueError("only a RUNNING task can receive an outcome")
 
+    running_task = matches[0]
+    revised_reserved = plan.reserved - running_task.estimated_cost
+    if revised_reserved < 0:
+        raise ValueError("running task reservation is inconsistent")
+    if plan.spent + actual_cost + revised_reserved > plan.budget:
+        raise ValueError("actual cost would exceed the research budget")
     revised_tasks = tuple(
-        replace(task, status=outcome) if task.task_id == task_id else task
+        replace(task, status=outcome, outcome_note=outcome_note)
+        if task.task_id == task_id else task
         for task in plan.tasks
     )
-    revised = replace(plan, tasks=revised_tasks, spent=plan.spent + actual_cost)
+    revised = replace(
+        plan, tasks=revised_tasks, spent=plan.spent + actual_cost,
+        reserved=revised_reserved,
+    )
     for follow_up in follow_up_tasks:
         if follow_up.parent_task_id not in (None, task_id):
             raise ValueError("follow-up parent must be the completed task")
