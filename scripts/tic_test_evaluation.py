@@ -85,7 +85,7 @@ def _verify_event(event, public_key):
 
 
 def validate_test_evaluation_ledger(
-    ledger_path, trusted_public_key_path, split_manifest_path,
+    ledger_path, trusted_custodian_public_key_path, trusted_evaluator_public_key_path, split_manifest_path,
     test_inventory_path, candidate_path, report_artifact_path,
 ):
     """Verify the two-event signed ledger and all bound artifact digests."""
@@ -104,17 +104,24 @@ def validate_test_evaluation_ledger(
         )
 
     try:
-        public_key = serialization.load_pem_public_key(
-            Path(trusted_public_key_path).read_bytes()
-        )
+        custodian_key = serialization.load_pem_public_key(Path(trusted_custodian_public_key_path).read_bytes())
+        evaluator_key = serialization.load_pem_public_key(Path(trusted_evaluator_public_key_path).read_bytes())
     except (OSError, ValueError, TypeError) as exc:
-        raise EvaluationLedgerError(f"cannot load trusted public key: {exc}") from exc
-    if not isinstance(public_key, Ed25519PublicKey):
-        raise EvaluationLedgerError("trusted public key must be Ed25519")
+        raise EvaluationLedgerError(f"cannot load trusted role public key: {exc}") from exc
+    if not isinstance(custodian_key, Ed25519PublicKey) or not isinstance(evaluator_key, Ed25519PublicKey):
+        raise EvaluationLedgerError("trusted custodian and evaluator keys must both be Ed25519")
+    if custodian_key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw) == evaluator_key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw):
+        raise EvaluationLedgerError("custodian and evaluator public keys must be distinct")
 
     authorization, evaluation = ledger["events"]
-    _verify_event(authorization, public_key)
-    _verify_event(evaluation, public_key)
+    _verify_event(authorization, custodian_key)
+    _verify_event(evaluation, evaluator_key)
+
+    # Check role separation before chain linkage so an identity violation is
+    # reported directly, even when the completion event still references the
+    # original authorization digest.
+    if authorization["custodian_id"] == authorization["evaluator_id"]:
+        raise EvaluationLedgerError("custodian and evaluator identities must be distinct")
 
     auth_digest = signed_event_digest(authorization)
     if evaluation["previous_event_sha256"] != auth_digest:
@@ -183,7 +190,8 @@ def validate_test_evaluation_ledger(
             "ledger_sha256": sha256_bytes(ledger_raw),
             "split_manifest_sha256": sha256_bytes(split_raw),
             "test_inventory_sha256": sha256_bytes(inventory_raw),
-            "trusted_public_key_sha256": sha256_bytes(Path(trusted_public_key_path).read_bytes()),
+            "trusted_custodian_public_key_sha256": sha256_bytes(Path(trusted_custodian_public_key_path).read_bytes()),
+            "trusted_evaluator_public_key_sha256": sha256_bytes(Path(trusted_evaluator_public_key_path).read_bytes()),
             "candidate_sha256": sha256_bytes(candidate_raw),
             "evaluation_report_sha256": sha256_bytes(report_raw),
         },
@@ -202,7 +210,8 @@ def validate_test_evaluation_ledger(
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ledger", required=True, type=Path)
-    parser.add_argument("--trusted-public-key", required=True, type=Path)
+    parser.add_argument("--trusted-custodian-public-key", required=True, type=Path)
+    parser.add_argument("--trusted-evaluator-public-key", required=True, type=Path)
     parser.add_argument("--split-manifest", required=True, type=Path)
     parser.add_argument("--test-inventory", required=True, type=Path)
     parser.add_argument("--candidate", required=True, type=Path)
@@ -211,7 +220,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         report = validate_test_evaluation_ledger(
-            args.ledger, args.trusted_public_key, args.split_manifest,
+            args.ledger, args.trusted_custodian_public_key, args.trusted_evaluator_public_key, args.split_manifest,
             args.test_inventory, args.candidate, args.report_artifact,
         )
     except (EvaluationLedgerError, OSError, ValueError) as exc:

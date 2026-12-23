@@ -72,7 +72,7 @@ def _sign_entry(payload, private_key):
     return signed
 
 def register_verified_ledger(
-    database_path, ledger_path, ledger_public_key_path, split_manifest_path,
+    database_path, ledger_path, ledger_custodian_public_key_path, ledger_evaluator_public_key_path, split_manifest_path,
     test_inventory_path, candidate_path, report_artifact_path,
     registry_private_key_path, signer_id, registry_id="tic-heldout-main",
 ):
@@ -84,7 +84,7 @@ def register_verified_ledger(
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     verification=LEDGER.validate_test_evaluation_ledger(
-        ledger_path,ledger_public_key_path,split_manifest_path,test_inventory_path,
+        ledger_path,ledger_custodian_public_key_path,ledger_evaluator_public_key_path,split_manifest_path,test_inventory_path,
         candidate_path,report_artifact_path)
     ledger_raw=Path(ledger_path).read_bytes()
     ledger=json.loads(ledger_raw.decode("utf-8"))
@@ -175,7 +175,7 @@ def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="command",required=True)
     reg=sub.add_parser("register")
-    for name in ("database","ledger","ledger-public-key","split-manifest","test-inventory","candidate","report-artifact","registry-private-key"):
+    for name in ("database","ledger","ledger-custodian-public-key","ledger-evaluator-public-key","split-manifest","test-inventory","candidate","report-artifact","registry-private-key"):
         reg.add_argument("--"+name,required=True,type=Path)
     reg.add_argument("--signer-id",required=True); reg.add_argument("--registry-id",default="tic-heldout-main")
     ver=sub.add_parser("verify")
@@ -184,7 +184,7 @@ def main(argv=None):
     a=p.parse_args(argv)
     try:
         if a.command=="register":
-            result=register_verified_ledger(a.database,a.ledger,a.ledger_public_key,a.split_manifest,
+            result=register_verified_ledger(a.database,a.ledger,a.ledger_custodian_public_key,a.ledger_evaluator_public_key,a.split_manifest,
               a.test_inventory,a.candidate,a.report_artifact,a.registry_private_key,a.signer_id,a.registry_id)
         else: result=verify_store(a.database,a.trusted_public_key,a.registry_id)
     except (StoreError,LEDGER.EvaluationLedgerError,OSError,ValueError) as exc:
