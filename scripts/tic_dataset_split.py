@@ -144,7 +144,14 @@ def validate_signed_source_custody(split_manifest, register_path, trusted_public
     }
 
 
-def validate_dataset_split(split_manifest_path: Path, inventory_path: Path,\n                           source_register_path=None, trusted_public_key_path=None,\n                           batch_manifests_dir=None, batch_annotations_dir=None):
+def validate_dataset_split(
+    split_manifest_path: Path,
+    inventory_path: Path,
+    source_register_path=None,
+    trusted_public_key_path=None,
+    batch_manifests_dir=None,
+    batch_annotations_dir=None,
+):
     """Validate schema, item coverage, batch-role custody, and group isolation."""
     manifest_raw = Path(split_manifest_path).read_bytes()
     manifest = _read_json(split_manifest_path)
@@ -155,6 +162,29 @@ def validate_dataset_split(split_manifest_path: Path, inventory_path: Path,\n   
     if errors:
         detail = "; ".join(error.message for error in errors)
         raise SplitValidationError(f"split manifest schema validation failed: {detail}")
+
+    custody_args = (
+        source_register_path,
+        trusted_public_key_path,
+        batch_manifests_dir,
+        batch_annotations_dir,
+    )
+    if any(value is not None for value in custody_args) and not all(
+        value is not None for value in custody_args
+    ):
+        raise SplitValidationError(
+            "signed source custody requires --source-register, --trusted-public-key, "
+            "--batch-manifests-dir, and --batch-annotations-dir together"
+        )
+    signed_custody = None
+    if all(value is not None for value in custody_args):
+        signed_custody = validate_signed_source_custody(
+            manifest,
+            source_register_path,
+            trusted_public_key_path,
+            batch_manifests_dir,
+            batch_annotations_dir,
+        )
 
     inventory_raw, inventory = _read_jsonl(inventory_path)
     inventory_by_id = {}
@@ -239,7 +269,8 @@ def validate_dataset_split(split_manifest_path: Path, inventory_path: Path,\n   
             "cross_split_leakage_group_count": 0,
         },
         "custody": {
-            "source_batch_roles_match_splits": True,\n            "signed_source_batch_custody": signed_custody or {"status": "not_supplied"},
+            "source_batch_roles_match_splits": True,
+            "signed_source_batch_custody": signed_custody or {"status": "not_supplied"},
             "declared_source_batch_roles_exclude_pilot": True,
             "every_inventory_item_assigned_once": True,
             "leakage_groups_confined_to_one_split": True,
@@ -248,7 +279,12 @@ def validate_dataset_split(split_manifest_path: Path, inventory_path: Path,\n   
         "limitations": [
             "Validation only detects leakage represented by the supplied leakage_group_id values.",
             "It does not discover semantic, temporal, source, or near-duplicate dependencies absent from the inventory.",
-            "Source-batch roles are asserted by the split manifest and must be reconciled against original batch manifests before release.",
+            (
+                "Source-batch roles are asserted by the split manifest; signed source custody "
+                "was not supplied."
+                if signed_custody is None
+                else "Source-batch roles and original source artifacts were reconciled against the externally trusted signed register."
+            ),
             "A valid split does not establish representativeness, statistical power, or scientific validity.",
             "The test split must remain access-controlled and be evaluated only after candidate selection is locked.",
         ],
@@ -261,10 +297,21 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split-manifest", required=True, type=Path)
     parser.add_argument("--inventory", required=True, type=Path)
-    parser.add_argument("--source-register", type=Path, help="Signed source batch register JSON")\n    parser.add_argument("--trusted-public-key", type=Path, help="Externally trusted Ed25519 public key PEM")\n    parser.add_argument("--batch-manifests-dir", type=Path, help="Directory containing original <batch_id>.json manifests")\n    parser.add_argument("--batch-annotations-dir", type=Path, help="Directory containing original <batch_id>.jsonl exports")\n    parser.add_argument("--output", type=Path, help="Write JSON report; default stdout")
+    parser.add_argument("--source-register", type=Path, help="Signed source batch register JSON")
+    parser.add_argument("--trusted-public-key", type=Path, help="Externally trusted Ed25519 public key PEM")
+    parser.add_argument("--batch-manifests-dir", type=Path, help="Directory containing original <batch_id>.json manifests")
+    parser.add_argument("--batch-annotations-dir", type=Path, help="Directory containing original <batch_id>.jsonl exports")
+    parser.add_argument("--output", type=Path, help="Write JSON report; default stdout")
     args = parser.parse_args(argv)
     try:
-        report = validate_dataset_split(args.split_manifest, args.inventory, args.source_register,\n                                         args.trusted_public_key, args.batch_manifests_dir,\n                                         args.batch_annotations_dir)
+        report = validate_dataset_split(
+            args.split_manifest,
+            args.inventory,
+            args.source_register,
+            args.trusted_public_key,
+            args.batch_manifests_dir,
+            args.batch_annotations_dir,
+        )
     except (SplitValidationError, OSError, ValueError) as exc:
         print(f"tic dataset split: error: {exc}", file=sys.stderr)
         return 2
