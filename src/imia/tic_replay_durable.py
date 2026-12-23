@@ -190,7 +190,7 @@ class SQLiteTICReplayAuditLedger:
         if errors:
             raise ValueError("invalid replay audit record: " + "; ".join(errors))
         record_json = _canonical_bytes(record.to_dict()).decode("utf-8")
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
                 row = connection.execute(
@@ -215,7 +215,7 @@ class SQLiteTICReplayAuditLedger:
         errors = []
         previous = None
         count = 0
-        with self._connect() as connection:
+        with self._connection() as connection:
             rows = connection.execute(
                 "SELECT sequence, previous_entry_sha256, record_json, entry_sha256 "
                 "FROM replay_audit ORDER BY sequence"
@@ -256,7 +256,7 @@ class SQLiteTICReplayAuditLedger:
                 "head_sha256": verified["head_sha256"]}
 
     def export_records(self) -> list[dict[str, Any]]:
-        with self._connect() as connection:
+        with self._connection() as connection:
             rows = connection.execute(
                 "SELECT sequence, previous_entry_sha256, record_json, entry_sha256 "
                 "FROM replay_audit ORDER BY sequence"
@@ -285,7 +285,8 @@ def run_attested_durable_tic_replay(
         finding, artifact, store_dir, configuration, backend_registry, backend_id,
         runner, audit_ledger, replay_id=replay_id, started_at=started_at,
         completed_at=completed_at)
-    durable_entry = durable_ledger.append(audit_ledger.to_dict()["entries"][-1]["record"])
+    durable_record = ReplayAuditRecord(**audit_ledger.to_dict()["entries"][-1]["record"])
+    durable_entry = durable_ledger.append(durable_record)
     return {**result, "backend_attestation": verification,
             "durable_audit_entry": durable_entry,
             "durable_ledger_verification": durable_ledger.verify()}
