@@ -53,6 +53,8 @@ A completed calculation means only that the declared mathematical model and assu
 ## TIC point-cloud filtration increment
 
 - [x] Add deterministic Euclidean and Manhattan Vietoris-Rips filtration construction.
-- [x] Bound point count, simplex count, and dimension; reject invalid coordinates and unsupported metrics.
+- [x] Remove the hard-coded dimension ceiling; support requested dimensions through n-1 and full-dimensional mode.
+- [x] Add configurable point, pairwise-distance, candidate-simplex, and emitted-simplex budgets; fail closed rather than return partial filtrations.
+- [x] Report intentional dimension truncation and computation completeness.
 - [x] Connect the filtration output to the existing persistent-homology routine in tests.
 - [ ] Benchmark against independent point-cloud and persistence fixtures before considering broader defaults or optimized backends.
