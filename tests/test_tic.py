@@ -279,3 +279,19 @@ def test_persistence_diagram_rejects_invalid_intervals_and_uncertainty():
         compare_persistence_diagrams(
             _diagram([]), _diagram([]), uncertainty_left=[-1], uncertainty_right=[]
         )
+
+
+def test_persistence_diagram_comparison_accepts_engine_outputs():
+    left = persistent_homology([
+        (("a",), 0.0), (("b",), 0.0), (("c",), 0.0),
+        (("a", "b"), 1.0), (("b", "c"), 1.0), (("a", "c"), 1.0),
+        (("a", "b", "c"), 2.0),
+    ])
+    right = persistent_homology([
+        (("x",), 0.0), (("y",), 0.0), (("z",), 0.0),
+        (("x", "y"), 1.0), (("y", "z"), 1.0), (("x", "z"), 1.0),
+        (("x", "y", "z"), 2.0),
+    ])
+    result = compare_persistence_diagrams(left, right)
+    assert result["distance"] == 0.0
+    assert result["distance_status"] == "finite"
