@@ -75,3 +75,9 @@ def test_invalid_cost_fails_closed():
     result = evaluate_research_request(ResearchRequest("r10", "EXPLORE", estimated_cost=float("nan")))
     assert not result["allowed"]
     assert result["decision"] == "INVALID_REQUEST"
+
+
+def test_unknown_action_fails_closed():
+    result = evaluate_research_request(ResearchRequest("r11", "UNDECLARED_ACTION"))
+    assert not result["allowed"]
+    assert result["decision"] == "UNKNOWN_ACTION"
