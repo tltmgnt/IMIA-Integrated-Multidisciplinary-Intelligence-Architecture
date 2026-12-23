@@ -125,6 +125,8 @@ class ReviewAttestationRegistry:
             "evidence_id": review["evidence_id"],
             "verdict": review["verdict"],
         }
+        self._authorize(author_id, "AUTHOR", subject_digest)
+        self._authorize(primary_operator_id, "PRIMARY_OPERATOR", subject_digest)
         self._authorize(reviewer_id, "REVIEWER", subject_digest)
         return self._issue(
             attestation_type="M66_REVIEW",
@@ -159,6 +161,12 @@ class ReviewAttestationRegistry:
             return {"verified": False, "decision": "REVIEW_ATTESTATION_CONTEXT_MISMATCH"}
         if record.actor_id in {author_id, primary_operator_id}:
             return {"verified": False, "decision": "REVIEWER_NOT_INDEPENDENT"}
+        try:
+            self._authorize(author_id, "AUTHOR", record.subject_digest)
+            self._authorize(primary_operator_id, "PRIMARY_OPERATOR", record.subject_digest)
+            self._authorize(record.actor_id, "REVIEWER", record.subject_digest)
+        except PermissionError:
+            return {"verified": False, "decision": "REVIEW_IDENTITY_AUTHORIZATION_FAILED"}
         return {
             "verified": True, "decision": "REVIEW_ATTESTATION_VERIFIED",
             "attestation_id": attestation_id, "reviewer_id": record.actor_id,
@@ -214,6 +222,9 @@ class ReviewAttestationRegistry:
             raise PermissionError("execution-attestation verification failed") from exc
         if verified_execution is not True:
             raise PermissionError("trusted execution attestation was not verified")
+        self._authorize(primary_operator_id, "PRIMARY_OPERATOR", subject_digest)
+        self._authorize(primary_implementation_id, "PRIMARY_IMPLEMENTATION", subject_digest)
+        self._authorize(primary_environment_id, "PRIMARY_ENVIRONMENT", subject_digest)
         self._authorize(operator_id, "REPRODUCER", subject_digest)
         context = {
             "primary_operator_id": primary_operator_id,
@@ -277,6 +288,13 @@ class ReviewAttestationRegistry:
             or record.actor_id in reviewer_ids
         ):
             return {"verified": False, "decision": "REPRODUCTION_ATTESTATION_CONTEXT_MISMATCH"}
+        try:
+            self._authorize(primary_operator_id, "PRIMARY_OPERATOR", record.subject_digest)
+            self._authorize(primary_implementation_id, "PRIMARY_IMPLEMENTATION", record.subject_digest)
+            self._authorize(primary_environment_id, "PRIMARY_ENVIRONMENT", record.subject_digest)
+            self._authorize(record.actor_id, "REPRODUCER", record.subject_digest)
+        except PermissionError:
+            return {"verified": False, "decision": "REPRODUCTION_IDENTITY_AUTHORIZATION_FAILED"}
         token = reproduction.get("execution_attestation_token")
         try:
             verified_execution = self._verify_execution_attestation(
@@ -355,6 +373,12 @@ class ReviewAttestationRegistry:
                 or review_item.get("review_digest") != subject_digest
                 or attestation.get("reviewer_id") != record.actor_id
             ):
+                return False
+            try:
+                self._authorize(author_id, "AUTHOR", subject_digest)
+                self._authorize(primary_operator_id, "PRIMARY_OPERATOR", subject_digest)
+                self._authorize(record.actor_id, "REVIEWER", subject_digest)
+            except PermissionError:
                 return False
         return seen == set(review_by_evidence)
 
