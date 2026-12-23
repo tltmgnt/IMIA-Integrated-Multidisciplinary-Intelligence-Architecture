@@ -16,6 +16,8 @@ resolution plan, and finite simplicial homology diagnostics.
 - Non-executing research plans with evidence, hypothesis, computation, formal
   verification and independent validation steps.
 - Finite abstract simplicial-complex validation and Betti numbers over GF(2).
+- Persistent homology for explicitly supplied finite filtered simplicial
+  complexes, using deterministic boundary-matrix column reduction over GF(2).
 - Integration into `run_analysis`, preserving the existing gap report and
   hypothesis output while adding TIC report and plan fields.
 
@@ -46,10 +48,17 @@ relationship exists in nature.
 ```python
 from imia.tic import (
     GapWeights, analyze_topological_gaps, build_gap_resolution_plan,
-    simplicial_betti_numbers,
+    simplicial_betti_numbers, persistent_homology,
 )
 report = analyze_topological_gaps(observed, target)
 plan = build_gap_resolution_plan(report)  # plans only; executes nothing
+
+# A filled triangle appears at filtration 2.0 and kills its H1 class.
+persistence = persistent_homology([
+    (("a",), 0.0), (("b",), 0.0), (("c",), 0.0),
+    (("a", "b"), 1.0), (("b", "c"), 1.0), (("a", "c"), 1.0),
+    (("a", "b", "c"), 2.0),
+])
 ```
 
 Optional evidence_refs, contradictory_evidence_refs, uncertainty and
@@ -57,9 +66,16 @@ dependency_impact mappings are keyed by stable gap ID. Numeric inputs must
 be in [0, 1].
 
 `simplicial_betti_numbers` requires a face-closed finite abstract simplicial
-complex. It computes ordinary homology over GF(2), not persistent homology.
-It does not implement manifold geometry, curvature, category theory, causal
-discovery, or general higher-dimensional geometric inference.
+complex. It computes ordinary homology over GF(2).
+
+`persistent_homology` accepts a sequence of (simplex, filtration_value)
+pairs. Every non-empty face must be present, and its filtration value must
+not exceed the coface's. It returns persistence intervals using the
+[birth, death) convention; a null death denotes an essential class. It
+computes standard finite filtered-complex persistence over GF(2), not a
+point-cloud Vietoris-Rips construction or a scalable optimized backend.
+The current implementation is intended for small/medium reference fixtures.
+It does not infer an appropriate filtration from scientific data.
 
 ## Boundaries
 
@@ -70,6 +86,7 @@ IMIA's existing formal verification subsystem and review policy.
 
 ## Not yet implemented
 
-Persistent homology, calibrated domain-specific scoring, source authentication,
+Optimized large-scale persistence backends, automatic point-cloud filtration
+construction, calibrated domain-specific scoring, source authentication,
 cross-domain semantic mappings, causal inference, autonomous research execution,
 and physical laboratory integration remain future work.
