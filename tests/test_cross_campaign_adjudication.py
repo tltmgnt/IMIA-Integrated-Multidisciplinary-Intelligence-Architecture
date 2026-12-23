@@ -101,3 +101,20 @@ def test_gate_does_not_mutate_inputs():
     before = deepcopy((item, audit))
     adjudicate_cross_campaign_hypothesis(item, audit)
     assert (item, audit) == before
+
+
+def test_malformed_campaign_and_review_lists_fail_closed():
+    item = hypothesis()
+    item["basis"]["campaigns"] = [{"not": "hashable"}]
+    audit = review()
+    audit["reviewed_campaigns"] = [{"not": "hashable"}]
+    result = adjudicate_cross_campaign_hypothesis(item, audit)
+    assert result["decision"] == "BLOCKED"
+
+
+def test_non_json_review_metadata_fails_closed():
+    audit = review()
+    audit["unexpected"] = object()
+    result = adjudicate_cross_campaign_hypothesis(hypothesis(), audit)
+    assert result["decision"] == "BLOCKED"
+    assert any("canonical JSON" in error for error in result["errors"])
