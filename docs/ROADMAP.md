@@ -35,13 +35,14 @@ A completed calculation means only that the declared mathematical model and assu
 - [x] Surface evidence, contradiction, uncertainty and dependency-impact coverage.
 - [x] Generate non-executing, human-review-gated gap-resolution plans.
 - [x] Add finite simplicial-complex validation and GF(2) Betti-number calculation.
+- [x] Add finite filtered-complex persistent homology over GF(2) with validation of face closure and filtration monotonicity.
 - [x] Add focused TIC unit tests and benchmark protocol documentation.
 - [x] Include TIC diagnostics and resolution plan in the end-to-end analysis report.
 
 ## TIC next validation gates
 
 1. Run the complete repository test and lint suites on the integration branch.
-2. Add persistent homology only with pinned dependencies and reference fixtures.
+2. Benchmark the new finite persistent-homology implementation against independent reference fixtures; add an optimized backend only when justified.
 3. Calibrate GSI components and weights on held-out, domain-stratified benchmarks.
 4. Integrate registered evidence IDs and uncertainty budgets through explicit adapters.
 5. Add blinded defect-injection and independent reproduction reports.
