@@ -8,7 +8,8 @@ from imia.examples import biology_pair
 from imia.tic import (
     GapWeights, analyze_topological_gaps, build_gap_resolution_plan,
     simplicial_betti_numbers, persistent_homology, vietoris_rips_filtration,
-    compare_persistence_diagrams, analyze_persistence_stability,\n    vietoris_rips_stability_bound,
+    compare_persistence_diagrams, analyze_persistence_stability,
+    vietoris_rips_stability_bound,
 )
 
 
