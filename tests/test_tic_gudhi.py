@@ -86,6 +86,17 @@ def test_rips_filtration_and_positive_persistence_match_gudhi(
         )
         for item in ours_diagram["intervals"]
     ])
+    # A dimension-truncated complex has no cofaces above its top dimension.
+    # Its top-dimensional classes therefore appear essential in our raw
+    # boundary reduction, while GUDHI omits that dimension from persistence.
+    # Compare only dimensions with a possible killing coface.
+    comparison_dimension = (
+        max_dimension if max_dimension is not None else len(points) - 1
+    )
+    ours_positive = [
+        interval for interval in ours_positive
+        if interval[0] < comparison_dimension
+    ]
     gudhi_positive = _positive_intervals(gudhi_diagram)
     assert len(ours_positive) == len(gudhi_positive)
     for actual, expected in zip(ours_positive, gudhi_positive):
