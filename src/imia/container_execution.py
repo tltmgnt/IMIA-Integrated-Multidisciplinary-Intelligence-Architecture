@@ -51,9 +51,16 @@ def verify_inspected_policy(inspected: Any, *, image: str, workspace: str,
         "not_privileged": host.get("Privileged") is False,
     }
     mounts = inspected.get("Mounts") or []
-    checks["only_workspace_mount"] = (len(mounts) == 1 and mounts[0].get("Type") == "bind"
-        and os.path.realpath(mounts[0].get("Source", "")) == os.path.realpath(workspace)
-        and mounts[0].get("Destination") == "/work" and mounts[0].get("RW") is True)
+    bind_mounts = [mount for mount in mounts if mount.get("Type") == "bind"]
+    other_mounts = [mount for mount in mounts if mount.get("Type") != "bind"]
+    checks["only_workspace_mount"] = (
+        len(bind_mounts) == 1
+        and os.path.realpath(bind_mounts[0].get("Source", "")) == os.path.realpath(workspace)
+        and bind_mounts[0].get("Destination") == "/work"
+        and bind_mounts[0].get("RW") is True
+        and all(mount.get("Type") == "tmpfs" and mount.get("Destination") == "/tmp"
+                for mount in other_mounts)
+    )
     failed = [k for k, v in checks.items() if not v]
     evidence = {"schema":"imia.runtime-policy-observation.v1","runtime":"docker",
         "checks":checks,"verified":not failed,"failed_checks":failed,
