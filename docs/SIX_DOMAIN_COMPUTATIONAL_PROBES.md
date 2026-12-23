@@ -50,3 +50,19 @@ registry. Each result explicitly sets `scientific_discovery_claim`,
 These engines are research scaffolds. They do not yet implement a complete
 campaign lifecycle with independently operated reproductions, formal proof
 artifacts, adversarial review, or expert validation.
+
+
+## Six-campaign orchestration
+
+Run all six domain probes with their bounded defaults:
+
+```python
+from imia.domain_probes import run_six_domain_probe_cycle
+
+cycle = run_six_domain_probe_cycle("domain-cycle-2026-12-23-a")
+print(cycle["campaigns_executed"], cycle["cycle_digest"])
+```
+
+The cycle record retains all six domain-specific result payloads. Cross-campaign
+scientific analysis remains `NOT_PERFORMED`; a common orchestration envelope
+does not establish a common scientific mechanism or theorem.
