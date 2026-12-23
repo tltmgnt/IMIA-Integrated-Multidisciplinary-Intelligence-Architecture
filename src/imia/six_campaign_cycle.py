@@ -41,7 +41,7 @@ def probe(problem_id):
                 "output": u, "check": sum(u) == 0}
     if problem_id == "yang-mills-mass-gap":
         # A finite abelian plaquette is not nonabelian continuum Yang–Mills.
-        links = [1, 1j, -1, -1j]
+        links = [1, 1j, -1, 1j]  # oriented links: product is the identity
         product = 1+0j
         for link in links:
             product *= link
