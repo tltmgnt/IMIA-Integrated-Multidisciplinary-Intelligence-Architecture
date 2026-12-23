@@ -118,7 +118,9 @@ def assess_campaign_reproductions(
         runs.append({"run_id": run_id, **item})
 
     states = {run["state"] for run in runs}
-    if not states or states == {"NOT_IN_LEDGER"}:
+    if not states or states <= {"MISSING", "NOT_IN_LEDGER"}:
+        # No campaign run has a reproduction attempt; unindexed runs do not
+        # make this partial coverage because there is no reproduced subset.
         state = "MISSING"
     elif states & {"OUTPUT_MISMATCH", "MIXED_OUTCOMES"}:
         state = "REVIEW_REQUIRED"
