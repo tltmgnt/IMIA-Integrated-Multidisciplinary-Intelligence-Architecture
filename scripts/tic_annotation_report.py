@@ -103,6 +103,7 @@ def build_annotation_batch_report(
     ratings_by_item = {}
     annotator_items = Counter()
     annotator_ids = set()
+    seen_annotator_item_pairs = set()
     for record in annotations:
         item_id = record["item_id"]
         domain = record["domain"]
@@ -110,6 +111,12 @@ def build_annotation_batch_report(
             raise BatchValidationError(
                 f"item {item_id!r} is assigned to multiple domains"
             )
+        pair = (item_id, record["annotator_id"])
+        if pair in seen_annotator_item_pairs:
+            raise BatchValidationError(
+                f"annotator {record['annotator_id']!r} rated item {item_id!r} more than once"
+            )
+        seen_annotator_item_pairs.add(pair)
         item_domains[item_id] = domain
         ratings_by_item.setdefault(item_id, []).append(record["rating"])
         annotator_items[record["annotator_id"]] += 1
