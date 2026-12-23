@@ -104,3 +104,39 @@ def test_non_exploratory_action_is_rejected():
     )
     assert result["selected"] == []
     assert result["rejected"][0]["decision"] == "INVALID_CANDIDATE"
+
+
+
+def test_planner_enforces_cumulative_budget_after_ranking():
+    result = plan_research_actions(
+        [candidate("a", estimated_cost=2), candidate("b", estimated_cost=2),
+         candidate("c", estimated_cost=2)],
+        available_budget=3,
+        max_actions=5,
+    )
+    assert [item["candidate_id"] for item in result["selected"]] == ["a"]
+    assert result["total_selected_cost"] == 2
+    assert result["total_selected_cost"] <= result["available_budget"]
+    assert any(
+        item["candidate_id"] == "b"
+        and "CUMULATIVE_BUDGET_LIMIT" in item["reasons"]
+        for item in result["rejected"]
+    )
+
+
+def test_malformed_unhashable_action_is_reported_as_invalid_candidate():
+    result = plan_research_actions(
+        [candidate("bad-action", action=["EXPLORE"])],
+        available_budget=10,
+    )
+    assert result["selected"] == []
+    assert result["rejected"][0]["decision"] == "INVALID_CANDIDATE"
+
+
+def test_malformed_unhashable_candidate_id_is_reported_not_raised():
+    result = plan_research_actions(
+        [candidate(["not", "hashable"])],
+        available_budget=10,
+    )
+    assert result["selected"] == []
+    assert result["rejected"][0]["decision"] == "INVALID_CANDIDATE"
