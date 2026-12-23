@@ -95,3 +95,26 @@ def test_operational_policy_still_blocks_unapproved_external_effect():
     assert result["blocked"][0]["status"] == "APPROVAL_REQUIRED"
     assert calls == []
     assert result["session"]["audit_valid"]
+
+
+
+def test_action_metadata_cannot_override_planner_cost_or_question_context():
+    calls = []
+    engine = OpenEndedResearchOrchestrator(
+        {"EXPLORE": lambda context: calls.append(context) or {"ok": True}},
+        total_budget=5,
+    )
+    engine.create_session("planned-metadata", ["Seed"])
+    result = engine.run_planned_actions(
+        "planned-metadata", "q1", "Question",
+        [candidate("candidate", "EXPLORE", estimated_cost=2)],
+        action_metadata={
+            "candidate": {
+                "cost_estimates": {"EXPLORE": 0},
+            },
+        },
+    )
+    assert result["executed"] == []
+    assert result["blocked"][0]["decision"] == "INVALID_ACTION_METADATA"
+    assert calls == []
+    assert result["session"]["spent"] == 0
