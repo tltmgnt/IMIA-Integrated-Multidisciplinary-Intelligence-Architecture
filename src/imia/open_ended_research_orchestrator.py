@@ -17,6 +17,7 @@ from imia.open_research_policy import (
     EXPLORATORY_ACTIONS, OpenResearchPolicy, ResearchRequest,
     evaluate_research_request,
 )
+from imia.research_assurance_dashboard import build_research_assurance_dashboard
 from imia.research_learning import ResearchLearningLedger, canonical_digest
 from imia.research_planner import ResearchCandidate, plan_research_actions
 from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
@@ -1135,6 +1136,33 @@ class OpenEndedResearchOrchestrator:
         })
         return {"task": result, "session": self.snapshot(session_id)}
 
+    def assurance_dashboard(
+        self,
+        session_id: str,
+        *,
+        cycle_assurance: Mapping[str, Any] | None = None,
+        approval_registry_snapshot: Mapping[str, Any] | None = None,
+        independent_review_snapshot: Mapping[str, Any] | None = None,
+        generated_at: float | None = None,
+    ) -> dict[str, Any]:
+        """Build a read-only assurance dashboard from this session and supplied attestations."""
+        self._get(session_id)
+        approval_snapshot = approval_registry_snapshot
+        if approval_snapshot is None and self.approval_registry is not None:
+            approval_snapshot = self.approval_registry.snapshot()
+        return build_research_assurance_dashboard(
+            orchestrator_snapshot=self.snapshot(session_id),
+            cycle_assurance=dict(cycle_assurance) if cycle_assurance is not None else None,
+            approval_registry_snapshot=(
+                dict(approval_snapshot) if approval_snapshot is not None else None
+            ),
+            independent_review_snapshot=(
+                dict(independent_review_snapshot)
+                if independent_review_snapshot is not None else None
+            ),
+            generated_at=generated_at,
+        )
+
     def snapshot(self, session_id: str) -> dict[str, Any]:
         session = self._get(session_id)
         return {
@@ -1146,6 +1174,8 @@ class OpenEndedResearchOrchestrator:
             "scheduler": session.scheduler.snapshot() if session.scheduler else None,
             "reserved_cost": session.scheduler.reserved_cost if session.scheduler else 0.0,
             "research_learning": self.learning_ledger.report(session_id),
+            "event_summary": self._event_summary(session),
+            "result_record_counts": self._result_record_counts(session),
             "event_count": len(session.events), "audit_valid": self.audit_is_valid(session_id),
             "research_discovery_claimed": False, "knowledge_promoted": False,
         }
@@ -1160,6 +1190,43 @@ class OpenEndedResearchOrchestrator:
                 return False
             previous = event["event_digest"]
         return True
+
+    @staticmethod
+    def _event_summary(session: ResearchSession) -> dict[str, Any]:
+        event_types: dict[str, int] = {}
+        executed: dict[str, int] = {}
+        blocked: dict[str, int] = {}
+        failed: dict[str, int] = {}
+        for event in session.events:
+            event_type = event.get("event_type", "UNKNOWN")
+            event_types[event_type] = event_types.get(event_type, 0) + 1
+            payload = event.get("payload", {})
+            if not isinstance(payload, dict):
+                continue
+            action = payload.get("action")
+            if event_type == "ACTION_EXECUTED" and isinstance(action, str):
+                executed[action] = executed.get(action, 0) + 1
+            elif event_type == "ACTION_BLOCKED":
+                decision = payload.get("decision", "UNKNOWN")
+                key = str(decision)
+                blocked[key] = blocked.get(key, 0) + 1
+            elif event_type in {"ADAPTER_FAILED", "TOOL_ADAPTER_FAILED", "INVALID_COST_ESTIMATE"}:
+                key = str(payload.get("status", event_type))
+                failed[key] = failed.get(key, 0) + 1
+        return {
+            "event_type_counts": dict(sorted(event_types.items())),
+            "executed_action_counts": dict(sorted(executed.items())),
+            "blocked_action_decision_counts": dict(sorted(blocked.items())),
+            "failed_action_counts": dict(sorted(failed.items())),
+        }
+
+    @staticmethod
+    def _result_record_counts(session: ResearchSession) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for record in session.results:
+            record_type = str(record.get("record_type", "UNKNOWN"))
+            counts[record_type] = counts.get(record_type, 0) + 1
+        return dict(sorted(counts.items()))
 
     def _record(
         self, session: ResearchSession, event_type: str, payload: dict[str, Any],
