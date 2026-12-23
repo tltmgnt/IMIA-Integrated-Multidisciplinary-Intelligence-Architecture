@@ -153,6 +153,8 @@ class ApprovalRegistry:
         consumer_id: str = "orchestrator",
         now: float | None = None,
     ) -> dict[str, Any]:
+        if not isinstance(approval_id, str) or not approval_id:
+            return {"allowed": False, "decision": "APPROVAL_NOT_FOUND"}
         record = self._records.get(approval_id)
         if record is None:
             return {"allowed": False, "decision": "APPROVAL_NOT_FOUND"}
@@ -206,6 +208,8 @@ class ApprovalRegistry:
         reason: str,
         now: float | None = None,
     ) -> dict[str, Any]:
+        if not isinstance(approval_id, str) or not approval_id:
+            raise KeyError("unknown approval record")
         record = self._records.get(approval_id)
         if record is None:
             raise KeyError("unknown approval record")
@@ -234,6 +238,8 @@ class ApprovalRegistry:
 
     @_synchronized
     def record_snapshot(self, approval_id: str) -> dict[str, Any]:
+        if not isinstance(approval_id, str) or not approval_id:
+            raise KeyError("unknown approval record")
         record = self._records[approval_id]
         return {
             **asdict(record),
