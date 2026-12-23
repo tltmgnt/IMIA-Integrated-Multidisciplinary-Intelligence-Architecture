@@ -1,6 +1,6 @@
 import pytest
 
-from imia.point_cloud_uncertainty import PointCloudUncertainty, SCHEMA
+from imia.point_cloud_uncertainty import SCHEMA, PointCloudUncertainty
 
 
 def _record(**updates):
