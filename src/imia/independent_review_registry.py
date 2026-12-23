@@ -194,6 +194,10 @@ class IndependentReviewRegistry:
             ).hexdigest()
             if not hmac.compare_digest(expected_signature, record.signature):
                 return {"valid": False, "decision": "ATTESTATION_SIGNATURE_INVALID"}
+            try:
+                supplied_artifact_digest = _digest(artifact)
+            except (TypeError, ValueError):
+                return {"valid": False, "decision": "ATTESTATION_ARTIFACT_INVALID"}
             comparisons = {
                 "run_id": (record.run_id, run_id),
                 "problem_id": (record.problem_id, problem_id),
@@ -202,7 +206,7 @@ class IndependentReviewRegistry:
                 "primary_implementation_id": (record.primary_implementation_id, primary_implementation_id),
                 "output_digest": (record.output_digest, output_digest),
                 "reproduction_digest": (record.reproduction_digest, reproduction_digest),
-                "artifact_digest": (record.artifact_digest, _digest(artifact)),
+                "artifact_digest": (record.artifact_digest, supplied_artifact_digest),
             }
             mismatches = [name for name, (actual, expected) in comparisons.items()
                           if not hmac.compare_digest(str(actual), str(expected))]
