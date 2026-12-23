@@ -1,0 +1,122 @@
+"""Fail-closed completion gate for six-problem research cycles."""
+from __future__ import annotations
+from typing import Any
+from imia.campaign_evidence_registry import CAMPAIGN_IDS, CampaignEvidenceRegistry
+
+SCHEMA = "imia.six-campaign-execution-gate.v1"
+FORMAL_OUTCOMES = {"PASSED", "FAILED", "INCONCLUSIVE"}
+
+def _nonempty(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
+                   formal_checks: dict[str, dict[str, Any]],
+                   adversarial_reviews: dict[str, dict[str, Any]],
+                   independent_reviews: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Evaluate dossier completeness; never certify a theorem or execute research."""
+    if not isinstance(registry, CampaignEvidenceRegistry):
+        raise TypeError("registry must be a CampaignEvidenceRegistry")
+    if not _nonempty(cycle_id):
+        raise ValueError("cycle_id must be a non-empty string")
+    for name, value in (("formal_checks", formal_checks),
+                        ("adversarial_reviews", adversarial_reviews),
+                        ("independent_reviews", independent_reviews)):
+        if not isinstance(value, dict):
+            raise TypeError(f"{name} must be a mapping keyed by campaign run_id")
+
+    selected = [r for r in registry.campaigns.values()
+                if isinstance(r.metadata, dict) and r.metadata.get("cycle_id") == cycle_id]
+    by_problem: dict[str, list[Any]] = {}
+    errors: list[str] = []
+    for record in selected:
+        by_problem.setdefault(record.problem_id, []).append(record)
+    for problem_id in CAMPAIGN_IDS:
+        count = len(by_problem.get(problem_id, []))
+        if count == 0:
+            errors.append(f"missing campaign dossier: {problem_id}")
+        elif count > 1:
+            errors.append(f"duplicate campaign dossiers for {problem_id}: {count}")
+    for problem_id in sorted(set(by_problem) - set(CAMPAIGN_IDS)):
+        errors.append(f"unexpected campaign problem_id: {problem_id}")
+
+    dossiers = []
+    for problem_id in CAMPAIGN_IDS:
+        records = by_problem.get(problem_id, [])
+        if len(records) != 1:
+            continue
+        record = records[0]
+        validation = registry.validate_campaign(record)
+        local = list(validation.errors)
+        if not record.output:
+            local.append("campaign output must not be empty")
+        if not record.evidence_ids:
+            local.append("at least one linked evidence record is required")
+
+        formal = formal_checks.get(record.run_id)
+        formal_status = formal.get("status") if isinstance(formal, dict) else "NOT_RECORDED"
+        if not isinstance(formal, dict):
+            local.append("formal-check outcome is missing")
+        else:
+            if formal_status not in FORMAL_OUTCOMES:
+                local.append("formal-check status must be PASSED, FAILED, or INCONCLUSIVE")
+            if not _nonempty(formal.get("artifact_id")):
+                local.append("formal-check artifact_id is required")
+            if not _nonempty(formal.get("checker_id")):
+                local.append("formal-check checker_id is required")
+
+        adversarial = adversarial_reviews.get(record.run_id)
+        adversarial_status = adversarial.get("status") if isinstance(adversarial, dict) else "NOT_RECORDED"
+        if not isinstance(adversarial, dict):
+            local.append("adversarial review record is missing")
+        else:
+            if adversarial_status != "COMPLETED":
+                local.append("adversarial review must be COMPLETED")
+            if not _nonempty(adversarial.get("reviewer_id")):
+                local.append("adversarial reviewer_id is required")
+            if not _nonempty(adversarial.get("disposition")):
+                local.append("adversarial review disposition is required")
+
+        independent = independent_reviews.get(record.run_id)
+        independent_status = independent.get("status") if isinstance(independent, dict) else "NOT_RECORDED"
+        if not isinstance(independent, dict):
+            local.append("independent review record is missing")
+        else:
+            if independent_status != "COMPLETED":
+                local.append("independent review must be COMPLETED")
+            if not _nonempty(independent.get("reviewer_id")):
+                local.append("independent reviewer_id is required")
+            if independent.get("reviewer_id") == record.operator_id:
+                local.append("independent reviewer must differ from campaign operator")
+            if not _nonempty(independent.get("disposition")):
+                local.append("independent review disposition is required")
+
+        dossiers.append({
+            "problem_id": problem_id, "run_id": record.run_id,
+            "campaign_record_valid": validation.valid,
+            "output_digest_verified": validation.output_digest_verified,
+            "reproduction_digest_verified": validation.reproduction_digest_verified,
+            "reproduction_output_matches": validation.reproduction_output_matches,
+            "formal_check_status": formal_status,
+            "adversarial_review_status": adversarial_status,
+            "independent_review_status": independent_status,
+            "complete": not local, "errors": local, "solution_claim": False,
+        })
+        errors.extend(f"{problem_id}: {item}" for item in local)
+
+    complete = len(dossiers) == len(CAMPAIGN_IDS) and not errors
+    return {
+        "schema": SCHEMA, "cycle_id": cycle_id,
+        "status": "COMPLETE" if complete else "BLOCKED",
+        "cycle_complete": complete, "campaigns_expected": len(CAMPAIGN_IDS),
+        "campaigns_found": len(selected),
+        "campaigns_valid": sum(d["campaign_record_valid"] for d in dossiers),
+        "dossiers": dossiers, "errors": errors,
+        "cross_campaign_synthesis_ready": complete,
+        "solution_claim": False, "theorem_verified": False,
+        "limitations": [
+            "Checks record structure, digest consistency, and declared assurance metadata only.",
+            "Does not execute or authenticate experiments, reviewers, formal checkers, or external evidence.",
+            "Formal-check failures and inconclusive outcomes remain visible and are never converted to passes.",
+            "Cycle completion is not a mathematical proof, discovery, or Millennium Prize solution.",
+        ],
+    }
