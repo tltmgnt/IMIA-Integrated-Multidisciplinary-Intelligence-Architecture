@@ -4,12 +4,10 @@ The ledger provides tamper evidence, not authentication or scientific truth.
 """
 from __future__ import annotations
 
-from copy import deepcopy
 from typing import Any
 
-from imia.campaign_adjudication_audit import (
-    AdjudicationLedger, LedgerValidation, EVIDENCE_CHANGED,
-)
+from imia.campaign_adjudication_audit import AdjudicationLedger
+from imia.campaign_evidence_registry import canonical_digest
 from imia.cross_campaign_adjudication import adjudicate_cross_campaign_hypothesis
 from imia.proof_registry import Claim, ProofRegistry
 
@@ -54,7 +52,7 @@ def record_adjudication(
     event = ledger.append_adjudication(
         claim_id=claim_id, reviewer=review["reviewer"],
         review_digest=gate["review_digest"], evidence_ids=evidence_ids,
-        gate_digest=gate["review_digest"],
+        gate_digest=canonical_digest(gate),
     )
     revised = ProofRegistry(
         claims=[Claim(c.id, c.statement,
@@ -86,7 +84,6 @@ def assess_evidence_currentness(
     latest = ledger.latest_adjudication(claim_id)
     if latest is None:
         return {"state": "NO_REVIEW", "re_adjudication_required": True}
-    from imia.campaign_evidence_registry import canonical_digest
     current = canonical_digest(sorted(set(evidence_ids)))
     changed = current != latest["evidence_digest"]
     return {
