@@ -70,6 +70,17 @@ def _truth_diagram(points, *, max_dimension, max_points, max_simplices):
     return report
 
 
+def _empirical_quantile(values: Sequence[float], probability: float):
+    ordered = sorted(values)
+    if not ordered:
+        return None
+    position = (len(ordered) - 1) * probability
+    lower = int(position)
+    upper = min(lower + 1, len(ordered) - 1)
+    fraction = position - lower
+    return ordered[lower] * (1.0 - fraction) + ordered[upper] * fraction
+
+
 def _wilson_interval(successes: int, trials: int, confidence_z: float = 1.959963984540054):
     if trials <= 0:
         return None
@@ -192,11 +203,15 @@ def evaluate_iid_bootstrap_coverage(
                     bootstrap["reference_persistence_diagram"], truth
                 )["distance"]
                 distance_summary = bootstrap["distance_summary"]
-                quantiles = distance_summary["empirical_quantiles"]
+                finite_bootstrap_distances = [
+                    item["bottleneck_distance"]
+                    for item in bootstrap["resamples"]
+                    if item["bottleneck_distance"] is not None
+                ]
                 has_infinite = distance_summary["infinite_count"] > 0
                 radius = (
-                    quantiles["q975"]
-                    if quantiles is not None and not has_infinite
+                    _empirical_quantile(finite_bootstrap_distances, nominal_coverage)
+                    if finite_bootstrap_distances and not has_infinite
                     else None
                 )
                 radius_status = (
