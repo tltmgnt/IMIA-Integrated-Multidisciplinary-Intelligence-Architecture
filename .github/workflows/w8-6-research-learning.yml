@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - "feature/w8-6-closed-loop-research-learning"
+      - "feature/w8-6-closed-loop-research-learning-rebased-w85"
   pull_request:
     branches:
       - "fix/w3-16-rebased-on-w3-15"
+      - "feature/w8-4-approval-records-governance"
     paths:
       - "src/imia/research_learning.py"
       - "src/imia/research_planner.py"
