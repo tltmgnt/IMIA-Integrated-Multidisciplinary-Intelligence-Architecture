@@ -20,7 +20,8 @@ def spec(e):
       "review_attestation":"reviewed source and statement correspondence"}
 
 def fake_result(*args, **kwargs):
-    return {"status":"LEAN_ACCEPTED","return_code":0,"source_sha256":"a"*64,
+    source=Path(args[0]).read_bytes()
+    return {"status":"LEAN_ACCEPTED","return_code":0,"source_sha256":hashlib.sha256(source).hexdigest(),
             "theorem_name":"sample","axiom_report_line":"'sample' does not depend on any axioms",
             "stdout":"","stderr":""}
 
