@@ -85,3 +85,19 @@ def test_source_mismatch_before_execution_rejected(tmp_path, monkeypatch):
     monkeypatch.setattr(m,"verify_sublemma",fake_result)
     with pytest.raises(ValueError,match="source artifacts differ"):
         execute_proof_revalidation(task(),spec(a),a,b)
+
+
+def test_axiom_policy_requires_explicit_allowlist(tmp_path, monkeypatch):
+    import imia.proof_revalidation_execution as m
+    a=env(tmp_path,"a"); b=env(tmp_path,"b")
+    def with_axiom(*args,**kwargs):
+        return {**fake_result(*args,**kwargs),
+                "axiom_report_line":"'sample' depends on axioms: [Classical.choice]"}
+    monkeypatch.setattr(m,"verify_sublemma",with_axiom)
+    blocked=execute_proof_revalidation(task(),spec(a),a,b)
+    assert blocked["status"]=="REVALIDATION_BLOCKED"
+    assert blocked["evidence"]["axiom_audit"]["policy_decision"]==[
+        "UNREVIEWED_AXIOMS_PRESENT","UNREVIEWED_AXIOMS_PRESENT"]
+    approved=execute_proof_revalidation(task(),spec(a),a,b,
+                                        reviewed_axioms=("Classical.choice",))
+    assert approved["status"]=="READY_FOR_REVIEW"
