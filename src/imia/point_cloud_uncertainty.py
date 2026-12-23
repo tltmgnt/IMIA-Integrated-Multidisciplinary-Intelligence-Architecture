@@ -5,7 +5,8 @@ errors, confidence intervals, or probability distributions.
 """
 from dataclasses import dataclass
 from math import isfinite
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 SCHEMA = "imia.point-cloud-uncertainty.v1"
 SAMPLING_DESIGNS = {"census", "probability", "convenience", "unknown"}
@@ -92,11 +93,11 @@ class PointCloudUncertainty:
                     raise ValueError("each coordinate_error_bounds row must match coordinate_dimension")
                 for bound in row:
                     if isinstance(bound, bool) or not isinstance(bound, (int, float)):
-                        raise ValueError("coordinate error bounds must be numeric")
+                        raise ValueError("coordinate error bounds must be numeric")  # noqa: TRY004
                     if not isfinite(bound) or bound < 0:
                         raise ValueError("coordinate error bounds must be finite and non-negative")
         if isinstance(self.provenance_refs, (str, bytes)):
-            raise ValueError("provenance_refs must be a sequence of non-empty strings")
+            raise ValueError("provenance_refs must be a sequence of non-empty strings")  # noqa: TRY004
         refs = tuple(_non_empty(ref, "provenance_ref") for ref in self.provenance_refs)
         if len(set(refs)) != len(refs):
             raise ValueError("provenance_refs must be unique")
@@ -105,7 +106,7 @@ class PointCloudUncertainty:
     @classmethod
     def from_dict(cls, record: Mapping[str, Any]) -> "PointCloudUncertainty":
         if not isinstance(record, Mapping):
-            raise ValueError("uncertainty record must be a mapping")
+            raise ValueError("uncertainty record must be a mapping")  # noqa: TRY004
         allowed = {
             "schema", "point_count", "coordinate_dimension", "coordinate_unit",
             "coordinate_error_bounds", "sampling_design", "sampling_scheme", "missingness", "dependence",
