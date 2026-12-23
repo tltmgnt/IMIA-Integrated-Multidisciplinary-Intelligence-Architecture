@@ -6,7 +6,7 @@ corresponding bound. This module makes no probabilistic or confidence claim.
 """
 from itertools import combinations
 from math import fsum, isfinite, sqrt
-from typing import Sequence
+from collections.abc import Sequence
 
 from .point_cloud_uncertainty import PointCloudUncertainty
 
@@ -158,7 +158,7 @@ def vietoris_rips_persistence_stability_bound(
     """
     rows = _validated_points(points, uncertainty)
     if not isinstance(complete_filtration, bool):
-        raise ValueError("complete_filtration must be a boolean")
+        raise ValueError("complete_filtration must be a boolean")  # noqa: TRY004
     if not complete_filtration:
         raise ValueError("persistence stability bound requires a full, untruncated Rips filtration")
     if uncertainty.coordinate_error_bounds is None:
