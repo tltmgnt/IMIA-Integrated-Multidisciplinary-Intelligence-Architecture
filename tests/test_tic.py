@@ -1,4 +1,5 @@
 import pytest
+from itertools import permutations
 
 from imia.contracts import Constraint, Edge, Node, ScientificSystem
 from imia.engine import run_analysis
@@ -323,3 +324,70 @@ def test_persistence_stability_preserves_infinite_distance_and_requires_ensemble
     assert result["reference_to_perturbation"]["status"] == "contains_infinite"
     with pytest.raises(ValueError, match="non-empty"):
         analyze_persistence_stability(baseline, [])
+
+
+
+def _brute_force_augmented_bottleneck(left, right):
+    """Independent exhaustive assignment oracle for tiny finite diagrams."""
+    n, m = len(left), len(right)
+    size = n + m
+    if size == 0:
+        return 0.0
+    infinity = float("inf")
+    costs = [[infinity] * size for _ in range(size)]
+    for i, (a_birth, a_death) in enumerate(left):
+        for j, (b_birth, b_death) in enumerate(right):
+            costs[i][j] = max(abs(a_birth - b_birth), abs(a_death - b_death))
+        costs[i][m + i] = (a_death - a_birth) / 2.0
+    for j, (b_birth, b_death) in enumerate(right):
+        costs[n + j][j] = (b_death - b_birth) / 2.0
+        for i in range(n):
+            costs[n + j][m + i] = 0.0
+    best = infinity
+    for assignment in permutations(range(size)):
+        worst = max(costs[row][column] for row, column in enumerate(assignment))
+        best = min(best, worst)
+    return best
+
+
+def test_bottleneck_distance_matches_exhaustive_reference_assignments():
+    cases = [
+        ([(0.0, 4.0)], [(1.0, 5.0)]),
+        ([(0.0, 5.0), (2.0, 3.0)], [(0.5, 4.5)]),
+        ([(0.0, 2.0), (3.0, 8.0)], [(1.0, 4.0), (4.0, 7.0)]),
+        ([], [(0.0, 6.0), (2.0, 4.0)]),
+        ([(0.0, 2.0)], []),
+        ([(0.0, 4.0), (1.0, 5.0)], [(0.0, 4.0), (1.0, 5.0)]),
+    ]
+    for left, right in cases:
+        left_report = _diagram([
+            {"dimension": 1, "birth": birth, "death": death, "essential": False}
+            for birth, death in left
+        ])
+        right_report = _diagram([
+            {"dimension": 1, "birth": birth, "death": death, "essential": False}
+            for birth, death in right
+        ])
+        actual = compare_persistence_diagrams(left_report, right_report)["distance"]
+        expected = _brute_force_augmented_bottleneck(left, right)
+        assert actual == pytest.approx(expected)
+
+
+def test_vietoris_rips_persistence_respects_coordinate_perturbation_bound():
+    points = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)]
+    epsilon = 0.04
+    perturbed = [(x + dx, y) for (x, y), dx in zip(
+        points, [epsilon, -epsilon, epsilon, -epsilon]
+    )]
+    base_filtration = vietoris_rips_filtration(
+        points, max_edge_length=10.0, max_dimension=None
+    )
+    perturbed_filtration = vietoris_rips_filtration(
+        perturbed, max_edge_length=10.0, max_dimension=None
+    )
+    base_diagram = persistent_homology(base_filtration["filtered_simplices"])
+    perturbed_diagram = persistent_homology(perturbed_filtration["filtered_simplices"])
+    distance = compare_persistence_diagrams(base_diagram, perturbed_diagram)["distance"]
+    # Each point moves by at most epsilon, so every pairwise distance and
+    # simplex entry time changes by at most 2*epsilon (reverse triangle inequality).
+    assert distance <= 2.0 * epsilon + 1e-10

@@ -141,3 +141,18 @@ must document the perturbation model and magnitude. These are empirical
 sensitivity summaries, not probabilities, confidence intervals, or a stability
 theorem for arbitrary data perturbations. Small observed shifts indicate only
 insensitivity within the supplied ensemble and declared metric/filtration choices.
+
+
+### Independent finite-reference validation
+
+The persistence-diagram bottleneck matcher is checked on small diagrams against
+an exhaustive assignment oracle that enumerates all augmented matchings, rather
+than reusing the production threshold-search implementation. A separate
+Vietoris-Rips fixture moves each point by at most \(\epsilon\) in Euclidean
+norm and checks the finite-filtration bound \(d_B(D(X),D(Y)) \leq 2\epsilon\).
+For the same indexed point cloud, the reverse triangle inequality bounds every
+pairwise-distance change by \(2\epsilon\); simplex entry times are maxima of
+those distances, so their changes obey the same bound. This is a finite fixture
+regression test, not a substitute for a general theorem proof or broad randomized
+validation. The filtration threshold is chosen above all pairwise distances so
+the compared complexes share the full simplex set.
