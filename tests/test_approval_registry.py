@@ -136,8 +136,10 @@ def test_orchestrator_consumes_exact_approval_record_for_consequential_action():
         approval_record_ids={envelope["request_id"]: record["approval_id"]},
     )
     assert calls == ["Question"]
-    assert any(event["event_type"] == "ACTION_EXECUTED"
-               for event in engine.sessions["approval-session"].events)
+    executed = next(event for event in engine.sessions["approval-session"].events
+                    if event["event_type"] == "ACTION_EXECUTED")
+    assert executed["payload"]["approval_receipt"]["mode"] == "SIGNED_SINGLE_USE_RECORD"
+    assert executed["payload"]["approval_receipt"]["approval_id"] == record["approval_id"]
     assert reg.record_snapshot(record["approval_id"])["status"] == "CONSUMED"
     assert result["audit_valid"]
 
