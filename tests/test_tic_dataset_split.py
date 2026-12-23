@@ -98,7 +98,8 @@ def test_rejects_unassigned_inventory_item(tmp_path):
 def test_rejects_duplicate_assignment(tmp_path):
     manifest = _manifest()
     manifest["assignments"].append(dict(manifest["assignments"][0]))
-    paths = _write(tmp_path, manifest)
+    # Keep the inventory valid so this test isolates duplicate manifest assignments.
+    paths = _write(tmp_path, manifest, _inventory(_manifest()))
     with pytest.raises(SplitValidationError, match="duplicate item assignment"):
         validate_dataset_split(*paths)
 
