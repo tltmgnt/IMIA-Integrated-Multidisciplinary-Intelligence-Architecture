@@ -48,6 +48,7 @@ def test_ledger_compares_model_forecasts_with_explicit_baseline():
     assert metrics["brier_skill_vs_baseline"] == pytest.approx(0.9)
     assert metrics["mean_absolute_cost_error"] == pytest.approx(0.5)
     assert report["learning_effective"] is False
+    assert report["priority_overrides"] == {}
     assert report["priority_changed_automatically"] is False
     assert report["knowledge_promoted"] is False
 
@@ -93,6 +94,7 @@ def test_priority_recommendation_waits_for_minimum_scored_outcomes():
     assert recommendation["recommendation"] == "ELIGIBLE_FOR_HUMAN_PRIORITY_REVIEW"
     assert recommendation["posterior_mean_success_rate"] == pytest.approx(0.6)
     assert recommendation["priority_changed_automatically"] is False
+    assert ledger.report("session-1")["priority_overrides"] == {}
 
 
 def test_small_sample_and_unresolved_outcomes_never_change_priority():
@@ -359,3 +361,36 @@ def test_outcome_observation_cannot_precede_preregistered_forecast():
             evidence_source_id="source", evidence_payload=evidence,
             evidence_digest=canonical_digest(evidence), observed_at=99,
         )
+
+
+
+def test_consumed_priority_approval_cannot_be_replayed():
+    registry = approval_registry()
+    engine = OpenEndedResearchOrchestrator(
+        {"EXPLORE": lambda _: {}}, total_budget=10, approval_registry=registry,
+    )
+    engine.create_session("session-1", ["Question"])
+    prepare_priority_review(engine)
+    envelope = engine.build_priority_review_envelope(
+        "session-1", "EXPLORE", 0.15, reason="One-time priority review",
+    )
+    record = registry.issue(
+        request_digest=envelope["request_digest"],
+        approver_id="human:research-chair",
+        reason="Approve one bounded priority update",
+        expires_at=400,
+    )
+    engine.apply_priority_review(
+        "session-1", "EXPLORE", 0.15,
+        reason="One-time priority review",
+        approval_record_id=record["approval_id"],
+    )
+    with pytest.raises(PermissionError, match="APPROVAL_REQUEST_MISMATCH|APPROVAL_ALREADY_CONSUMED"):
+        engine.apply_priority_review(
+            "session-1", "EXPLORE", 0.15,
+            reason="One-time priority review",
+            approval_record_id=record["approval_id"],
+        )
+    assert engine.learning_ledger.priority_overrides_for_session("session-1") == {
+        "EXPLORE": 0.15,
+    }
