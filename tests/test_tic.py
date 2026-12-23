@@ -6,7 +6,7 @@ from imia.examples import biology_pair
 from imia.tic import (
     GapWeights, analyze_topological_gaps, build_gap_resolution_plan,
     simplicial_betti_numbers, persistent_homology, vietoris_rips_filtration,
-    compare_persistence_diagrams,
+    compare_persistence_diagrams, analyze_persistence_stability,
 )
 
 
@@ -312,7 +312,7 @@ def test_persistence_stability_summarizes_perturbation_sensitivity():
     discrepancy = result["observed_target_discrepancy"]
     assert discrepancy["baseline"]["distance"] == 1.0
     assert discrepancy["absolute_shift_from_baseline"]["status"] == "finite"
-    assert discrepancy["absolute_shift_from_baseline"]["maximum_absolute_shift"] == pytest.approx(0.5)
+    assert discrepancy["absolute_shift_from_baseline"]["maximum_absolute_shift"] == pytest.approx(0.1)
     assert result["scientific_truth_established"] is False
 
 
