@@ -516,3 +516,32 @@ def test_evidence_verifier_receives_digest_bound_forecast_and_outcome():
     assert captured[0]["outcome"]["evidence_digest"] == canonical_digest(
         captured[0]["evidence_payload"]
     )
+
+
+
+def test_orchestrator_without_evidence_verifier_retains_but_does_not_learn_from_outcome():
+    engine = OpenEndedResearchOrchestrator(
+        {"EXPLORE": lambda _: {"observed": True}}, total_budget=10,
+    )
+    engine.create_session("session-1", ["Question"])
+    engine.register_research_forecast(
+        "session-1", forecast_id="f-1", candidate_id="c-1",
+        question_id="q-1", action="EXPLORE",
+        predicted_success_probability=0.9, baseline_success_probability=0.5,
+        baseline_id="baseline-v1", predicted_cost=1,
+        predicted_information_gain=0.5, predicted_uncertainty_reduction=0.4,
+        predicted_feasibility=0.8, predicted_risk=0.2, forecasted_at=100,
+    )
+    evidence = {"observed": True}
+    outcome = engine.record_research_outcome(
+        "session-1", outcome_id="o-1", forecast_id="f-1",
+        status="SUCCESS", actual_cost=1,
+        actual_information_gain=0.5, actual_uncertainty_reduction=0.4,
+        evidence_ref="artifact://unverified", evidence_source_id="caller",
+        evidence_payload=evidence, evidence_digest=canonical_digest(evidence),
+        observed_at=200,
+    )
+    assert outcome["outcome"]["evidence_verified"] is False
+    assert outcome["learning"]["metrics"]["verified_outcome_count"] == 0
+    assert outcome["learning"]["metrics"]["unverified_outcome_count"] == 1
+    assert engine.sessions["session-1"].events[-1]["payload"]["evidence_verification_status"] == "NO_VERIFIER"
