@@ -37,6 +37,7 @@ def test_benchmark_cli_writes_combined_pipeline_report(tmp_path):
     assert report["benchmark"] == "imia_tic_reference_backend_v1"
     case = report["cases"][0]
     assert case["case_seed"] == report["methodology"]["seed"] + case["point_count"] * 101 + case["coordinate_dimension"]
+    assert case["case_seed"] == report["methodology"]["seed"] + case["point_count"] * 101 + case["coordinate_dimension"]
     assert case["simplex_count"] > 0
     assert case["combined_pipeline"]["runtime_seconds"]["median"] >= 0
     samples = case["combined_pipeline"]["samples"]
@@ -69,3 +70,13 @@ def test_scheduled_benchmark_workflow_preserves_baseline_contract():
     assert "os: [ubuntu-latest, windows-latest]" in workflow
     assert '--source-revision "${{ github.sha }}"' in workflow
     assert "retention-days: 90" in workflow
+
+
+def test_profile_cli_records_source_revision_and_case_seed(tmp_path):
+    report = _run_report(
+        "profile_tic.py", tmp_path / "profile-revision.json",
+        "--source-revision", "profileabc123",
+    )
+    assert report["source_revision"] == "profileabc123"
+    case = report["cases"][0]
+    assert case["case_seed"] == report["methodology"]["seed"] + case["point_count"] * 101 + case["coordinate_dimension"]
