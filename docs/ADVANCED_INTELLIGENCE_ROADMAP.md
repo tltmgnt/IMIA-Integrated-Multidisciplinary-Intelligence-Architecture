@@ -612,3 +612,19 @@ Next action: Run full tests, validate the W3.14-to-W3.15 observation adapter aga
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
+
+
+## Latest output progress — W3.16 autonomous research campaign controller
+
+~~~text
+Output ID: W3.16
+Title: Compose registered research questions, experiment selection, bounded execution, evaluation and policy review into one campaign cycle
+Implementation: IMPLEMENTED IN BRANCH (caller-registered question and candidates; W3.13 ranking; adaptive queue and budget scheduling; W3.12 execution/replay; W3.14 outcome evaluation; optional W3.15 paired-evidence review gate)
+Validation: NOT RUN — regression tests authored; no local execution or CI evidence available.
+Evidence: src/imia/research_campaign_controller.py; tests/test_research_campaign_controller.py; docs/RESEARCH_CAMPAIGN_CONTROLLER_V1.md.
+Results: One controller call returns an explicit cycle status, ranking, scheduling decision, bounded experiment result/replay, evaluation record and optional policy review. Existing higher-priority work defers execution rather than being bypassed.
+Limitations: Research questions and candidates are caller-supplied; no autonomous hypothesis generation. Execution remains the existing bounded deterministic integer engine. Replay is not independent reproduction. Policy gate eligibility is not activation; no knowledge promotion or scientific truth is inferred.
+Next action: Run targeted and full CI, then add persistent campaign state/provenance and independently evaluated question/hypothesis generation.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
