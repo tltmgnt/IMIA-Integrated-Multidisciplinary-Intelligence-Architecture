@@ -39,6 +39,11 @@ class SemanticClaimAlignmentTests(unittest.TestCase):
         self.assertEqual(claim["original_proposition"]["subject"], "body weight")
         self.assertEqual(claim["normalized_terms"]["subject"]["preferred_label"], "body mass")
 
+    def test_registry_preserves_every_alias(self):
+        report = self.run_alignment()
+        concept = next(c for c in report["ontology_concepts"] if c["concept_id"] == "BIO:001")
+        self.assertEqual(concept["aliases"], ["body weight", "mass of body"])
+
     def test_mass_units_normalize_to_same_value(self):
         result = self.run_alignment()["candidate_alignments"][0]["quantity_comparison"]
         self.assertEqual(result["status"], "UNIT_NORMALIZED_VALUES_MATCH")
