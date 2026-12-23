@@ -18,6 +18,8 @@ def _run_report(script: str, output: Path, *extra_args: str) -> dict:
         "--dimensions", "2",
     ]
     if script == "benchmark_tic.py":
+        command.extend(["--metrics", "euclidean", "manhattan", "--threshold-fractions", "0.5", "1.0"])
+    if script == "benchmark_tic.py":
         command.extend(["--repeats", "1"])
     command.extend(["--output", str(output), *extra_args])
     subprocess.run(
@@ -36,6 +38,9 @@ def test_benchmark_cli_writes_combined_pipeline_report(tmp_path):
     case = report["cases"][0]
     assert case["case_seed"] == report["methodology"]["seed"] + case["point_count"] * 101 + case["coordinate_dimension"]
     assert case["simplex_count"] > 0
+    assert case["metric"] in {"euclidean", "manhattan"}
+    assert 0 < case["threshold_fraction_of_unit_cube_diameter"] <= 1
+    assert len(report["cases"]) == 4
     assert case["combined_pipeline"]["runtime_seconds"]["median"] >= 0
     samples = case["combined_pipeline"]["samples"]
     assert len(samples) == case["combined_pipeline"]["repeats"] == 1
