@@ -99,7 +99,7 @@ def test_rejects_inventory_digest_mismatch(tmp_path):
 
 
 def test_rejects_same_signing_key_for_both_roles(tmp_path):
-    custodian_private, custodian_public = _keypair(tmp_path, "same")
+    custodian_private, _ = _keypair(tmp_path, "same")
     with pytest.raises(MODULE.ReleaseGatewayError, match="keys must be distinct"):
         MODULE.issue_release_token(
             token_id="x", split_id="s", inventory_sha256="b" * 64,
