@@ -269,10 +269,9 @@ def test_external_execution_attestation_must_verify_again_at_replay():
         primary_implementation_id="synthetic:primary-implementation",
         primary_environment_id="synthetic:primary-environment",
     )
-    failing_registry = make_registry(execution_valid=False)
-    failing_registry._records[record["attestation_id"]] = registry._records[record["attestation_id"]]
+    registry._verify_execution_attestation = lambda *args: False
     result = assess_attested_review_reproduction(
-        review_assessment, reproduction, record["attestation_id"], failing_registry,
+        review_assessment, reproduction, record["attestation_id"], registry,
         primary_operator_id=primary_operator,
         primary_implementation_id="synthetic:primary-implementation",
         primary_environment_id="synthetic:primary-environment",
@@ -302,3 +301,46 @@ def test_attestation_tampering_fails_signature_verification():
     )
     assert result["verified"] is False
     assert registry.audit_is_valid()
+
+
+
+def test_forged_m66_authentication_flags_cannot_replace_signed_review_records():
+    from imia.cross_domain_evidence_review import assess_evidence_relevance
+
+    registry = make_registry()
+    mapping, reviews = make_inputs()
+    forged = assess_evidence_relevance(mapping, reviews)
+    forged["reviewer_identity_authenticated"] = True
+    forged["independent_review_attestations_verified"] = True
+    forged["review_attestation_context"] = {
+        "author_id": mapping["mapping"]["proposer_id"],
+        "primary_operator_id": "synthetic:primary-operator",
+    }
+    forged["review_attestations"] = [
+        {
+            "evidence_id": item["evidence_id"],
+            "reviewer_id": item["reviewer_id"],
+            "attestation_id": "forged",
+            "subject_digest": item["review_digest"],
+        }
+        for item in forged["reviewed_evidence"]
+    ]
+    with pytest.raises(PermissionError, match="valid signed independent reviewer"):
+        registry.attest_reproduction(
+            forged, reproduction_record(forged),
+            primary_operator_id="synthetic:primary-operator",
+            primary_implementation_id="synthetic:primary-implementation",
+            primary_environment_id="synthetic:primary-environment",
+        )
+
+
+def test_tampered_review_attestation_metadata_blocks_reproduction():
+    registry, review_assessment, _, primary_operator = attested_reviews()
+    review_assessment["review_attestations"][0]["subject_digest"] = "0" * 64
+    with pytest.raises(PermissionError, match="valid signed independent reviewer"):
+        registry.attest_reproduction(
+            review_assessment, reproduction_record(review_assessment),
+            primary_operator_id=primary_operator,
+            primary_implementation_id="synthetic:primary-implementation",
+            primary_environment_id="synthetic:primary-environment",
+        )
