@@ -52,6 +52,11 @@ def test_event_chain_rejects_gaps_conflicts_and_tampering(tmp_path):
             ('{"tampered":true}', "session-1"),
         )
         assert store.verify_session("session-1")["audit_valid"] is False
+        with pytest.raises(ValueError, match="audit is invalid"):
+            store.append_event(
+                "session-1",
+                event(1, "SHOULD_NOT_APPEND", {}, first["event_digest"]),
+            )
 
 
 def test_event_rejects_invalid_digest_and_noncanonical_payload(tmp_path):
@@ -84,6 +89,8 @@ def test_artifact_store_is_immutable_idempotent_and_verifiable(tmp_path):
         verification = store.verify_session("s-1")
         assert verification["audit_valid"] is False
         assert "artifact digest mismatch: artifact-1" in verification["errors"]
+        with pytest.raises(ValueError, match="audit is invalid"):
+            store.put_artifact("s-1", "artifact-2", "RESULT", {"new": True})
 
 
 def test_orchestrator_persists_events_results_and_learning_artifacts(tmp_path):
