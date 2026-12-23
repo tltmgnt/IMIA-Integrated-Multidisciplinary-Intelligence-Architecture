@@ -32,6 +32,7 @@ def test_registry_issues_signed_scoped_record_and_consumes_once():
     assert record["signature"]
     consumed = reg.consume(record["approval_id"], request_digest=digest)
     assert consumed["allowed"]
+    assert consumed["consumed_at"] == 100.0
     assert reg.record_snapshot(record["approval_id"])["status"] == "CONSUMED"
     replay = reg.consume(record["approval_id"], request_digest=digest)
     assert replay["decision"] == "APPROVAL_ALREADY_CONSUMED"
