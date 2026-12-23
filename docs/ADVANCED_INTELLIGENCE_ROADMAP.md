@@ -43,7 +43,7 @@ Every transition must preserve source references, assumptions, model/configurati
 
 **Evidence:** PRs #391–395 and #400–401. GUDHI comparisons cover small fixtures, 24 deterministic randomized Euclidean clouds and adversarial cases. These do not establish scale performance or arbitrary metric correctness.
 
-- [ ] W1.1 Publish a versioned workload suite: point count, dimension, metric, density, cutoff, simplex count, runtime and peak memory.
+- [x] W1.1 Publish a versioned bounded workload suite: point count, coordinate dimension, Euclidean/Manhattan metric, cutoff fraction, simplex count, raw runtime samples and traced peak Python memory. The scheduled matrix runs both metrics and sparse/full cutoffs on Linux and Windows. This is a reference-backend baseline, not scale validation.
 - [ ] W1.2 Establish reference outputs for every supported metric and homology dimension.
 - [ ] W1.3 Implement an optimized backend behind a stable interface; retain the reference implementation as a small-input oracle.
 - [ ] W1.4 Add sparse reduction, memory-aware filtration construction and bounded parallel execution where benchmarks justify them.
@@ -170,6 +170,22 @@ Dates are intentionally not invented. Each phase advances only when its exit gat
 | P5 — Governed autonomy | W8 | Closed-loop planner and execution controls | Bounded independent campaigns reproduce |
 | P6 — External scientific evaluation | All workstreams | Blinded multi-domain benchmark and independent report | Predeclared release criteria met |
 
+## Latest output progress — W1.1 benchmark workload matrix
+
+~~~text
+Output ID: W1.1
+Title: Metric- and cutoff-aware TIC reference benchmark suite
+Implementation: IMPLEMENTED
+Validation: NOT RUN (automated tests added; CI result pending)
+Evidence: commits 6c0c39d, 37ec545, 77ab01d, 0395901, 55bdf1c, 06fbaad, 7886d68, 5ef450c; benchmarks/benchmark_tic.py; benchmarks/compare_tic_benchmarks.py; .github/workflows/tic-benchmarks.yml; tests/test_tic_benchmark.py; tests/test_tic_benchmark_comparison.py
+Results: No performance result claimed. Workload matrix spans Euclidean/Manhattan and 0.5/1.0 unit-cube diameter cutoffs; raw timing samples and tracemalloc peaks are retained per stage.
+Limitations: Workloads remain capped at 32 points and Rips dimension 2; tracemalloc excludes native allocations; uniform synthetic point clouds do not establish scientific utility or large-scale performance.
+Risks / blockers: CI has not yet executed the updated test suite; no independently reproduced benchmark artifacts yet.
+Next action: Run tests and inspect scheduled Linux/Windows benchmark artifacts; then add independent reference-output fixtures (W1.2).
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+
 ## Required progress block for every output
 
 Use this exact reporting structure in PR descriptions, milestone reports and release notes:
@@ -203,7 +219,7 @@ Last updated:
 ## Immediate next actions
 
 1. Reconcile the roadmap against main and open PRs before each implementation batch.
-2. Start with W1.1/W1.2 and W2.1: benchmark and uncertainty contracts are prerequisites for trustworthy optimization.
+2. W1.1 workload matrix is implemented; next complete W1.2 independent reference outputs and W2.1 end-to-end uncertainty contracts.
 3. Define W3.1 in parallel so new TIC outputs are provenance-ready.
 4. Deliver each workstream in small PRs with tests, benchmark artifacts, limitations and the required progress block.
 5. Update this document whenever a PR merges or a validation gate changes; preserve historical status in PR/release artifacts.
