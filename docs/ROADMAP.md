@@ -100,8 +100,7 @@ A completed calculation means only that the declared mathematical model and assu
 - [x] Add an opt-in deterministic TIC benchmark for filtration construction,
   persistence reduction, and the combined pipeline, recording runtime,
   `tracemalloc` peak memory, workload size, and environment metadata.
-- [ ] Collect baseline reports across representative Python environments and
-  preserve the raw JSON artifacts for reproducibility.
+- [ ] Verify the first scheduled Linux/Windows baseline collection and review its raw JSON artifacts; preserve reports for reproducibility.
 - [ ] Profile larger bounded complexes and identify measured time/memory
   bottlenecks before selecting an optimization.
 - [ ] Re-run independent GUDHI equivalence fixtures after any backend
