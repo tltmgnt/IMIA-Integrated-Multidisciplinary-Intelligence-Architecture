@@ -179,10 +179,14 @@ class ReviewAttestationRegistry:
         primary_environment_id: str,
     ) -> dict[str, Any]:
         if not self._verify_review_assessment_attestations(review_assessment):
-            raise PermissionError("M66 reviews require a valid signed independent reviewer record and verified independent reviewer attestations")
+            raise PermissionError(
+                "M66 reviews require valid signed independent reviewer attestations"
+            )
         review_context = review_assessment["review_attestation_context"]
         if primary_operator_id != review_context.get("primary_operator_id"):
-            raise PermissionError("primary operator must match the authenticated M66 review context")
+            raise PermissionError(
+                "primary operator must match the authenticated M66 review context"
+            )
         assessment = assess_review_reproduction(review_assessment, reproduction)
         if assessment.get("status") != "REPRODUCED_REVIEW_RECORD":
             raise ValueError("M67 reproduction record is not valid: " +
@@ -200,7 +204,9 @@ class ReviewAttestationRegistry:
         if operator_id == primary_operator_id:
             raise PermissionError("reproduction operator must differ from primary operator")
         if implementation_id == primary_implementation_id:
-            raise PermissionError("reproduction implementation must differ from primary implementation")
+            raise PermissionError(
+                "reproduction implementation must differ from primary implementation"
+            )
         if environment_id == primary_environment_id:
             raise PermissionError("reproduction environment must differ from primary environment")
         reviewer_ids = sorted({
@@ -291,7 +297,9 @@ class ReviewAttestationRegistry:
             return {"verified": False, "decision": "REPRODUCTION_ATTESTATION_CONTEXT_MISMATCH"}
         try:
             self._authorize(primary_operator_id, "PRIMARY_OPERATOR", record.subject_digest)
-            self._authorize(primary_implementation_id, "PRIMARY_IMPLEMENTATION", record.subject_digest)
+            self._authorize(
+                primary_implementation_id, "PRIMARY_IMPLEMENTATION", record.subject_digest
+            )
             self._authorize(primary_environment_id, "PRIMARY_ENVIRONMENT", record.subject_digest)
             self._authorize(record.actor_id, "REPRODUCER", record.subject_digest)
         except PermissionError:
@@ -328,7 +336,11 @@ class ReviewAttestationRegistry:
         context = review_assessment.get("review_attestation_context")
         reviews = review_assessment.get("reviewed_evidence")
         attestations = review_assessment.get("review_attestations")
-        if not isinstance(context, dict) or not isinstance(reviews, list) or not isinstance(attestations, list):
+        if (
+            not isinstance(context, dict)
+            or not isinstance(reviews, list)
+            or not isinstance(attestations, list)
+        ):
             return False
         if len(reviews) == 0 or len(reviews) != len(attestations):
             return False
@@ -504,7 +516,9 @@ def assess_attested_evidence_relevance(
             primary_operator_id=primary_operator_id,
         )
         if result.get("verified") is not True:
-            return _review_blocked([f"review attestation rejected for {evidence_id}: {result.get('decision')}"])
+            return _review_blocked([
+                f"review attestation rejected for {evidence_id}: {result.get('decision')}"
+            ])
         verified.append({
             "evidence_id": evidence_id, "reviewer_id": result["reviewer_id"],
             "attestation_id": attestation_id, "subject_digest": result["subject_digest"],
