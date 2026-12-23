@@ -157,7 +157,6 @@ class AutonomousScientificTheoryRevision:
     def record_evaluation(self, *, theory_id, revision, evidence_ids, explanatory_coverage,
                           unresolved_conflict_ids, limitations, evaluator, evaluated_at,
                           assessment_basis):
-        theory, tdigest = self._get("theories", "theory_id", theory_id) if False else (None, None)
         row = self.db.execute("SELECT payload,digest FROM theories WHERE theory_id=? AND revision=?",
                               (theory_id,revision)).fetchone()
         if not row:
