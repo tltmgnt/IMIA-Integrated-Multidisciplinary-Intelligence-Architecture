@@ -68,7 +68,7 @@ class ToolAdapterSpec:
     def validate(self) -> list[str]:
         errors = []
         from imia.open_research_policy import EXPLORATORY_ACTIONS
-        if self.action not in EXPLORATORY_ACTIONS:
+        if not isinstance(self.action, str) or self.action not in EXPLORATORY_ACTIONS:
             errors.append("action must be a registered exploratory action")
         for name, value in (("adapter_id", self.adapter_id), ("version", self.version)):
             if not isinstance(value, str) or not value.strip():
