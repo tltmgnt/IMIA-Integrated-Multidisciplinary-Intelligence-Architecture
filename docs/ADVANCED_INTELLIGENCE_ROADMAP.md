@@ -366,3 +366,20 @@ Next action: Run CI and a predeclared benchmark grid, report coverage by scenari
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
+
+
+## Latest output progress — W2.7 held-out alternative comparison harness
+
+~~~text
+Output ID: W2.7
+Title: Held-out comparison of iid bootstrap, m-out-of-n subsampling and delete-one jackknife Rips persistence radii
+Implementation: IN PROGRESS (deterministic 16-point held-out geometries, candidate evaluators, trial-level reporting, CLI and CI smoke test added)
+Validation: NOT YET RUN on this branch; reproducibility and input-validation tests added
+Evidence: PR #437 merged protocol; src/imia/tic_bootstrap_alternatives.py; tests/test_tic_bootstrap_alternatives.py; benchmarks/evaluate_tic_bootstrap_alternatives.py; .github/workflows/tic-benchmarks.yml
+Results: Four predeclared 16-point geometries (ellipse, 4×4 grid, separated clusters, crescent arc); sample sizes default to 8 and 12; full protocol defaults to 200 trials per cell and 500 resamples per stochastic trial, seed 2026122307. All candidates share trial samples and exact finite-population persistence diagrams. The m-out-of-n comparator uses m=floor(0.8n) without scaling; jackknife reports empirical-quantile and maximum delete-one distances.
+Limitations: No held-out full-protocol results yet. Candidate radii are descriptive only; Wilson intervals quantify Monte Carlo uncertainty in coverage rates, not persistence-diagram uncertainty. Synthetic finite populations do not establish real-world calibration. Any non-finite/unavailable radius counts as uncovered.
+Risks / blockers: Full 4×2×200×500 protocol may be computationally expensive; the PR CI smoke test is deliberately small and is not a substitute for the predeclared evaluation. No candidate may be selected or described as a calibrated 95% confidence procedure from this suite alone.
+Next action: Run and inspect the full predeclared held-out evaluation, publish every scenario/sample-size/method cell and failures, then seek independent measurement-reference validation.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
