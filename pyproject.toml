@@ -14,6 +14,7 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
 topology-test = ["gudhi>=3.10,<4", "numpy>=1.20"]
+annotation-test = ["jsonschema>=4.20,<5"]
 
 [project.scripts]
 imia = "imia.cli:main"
