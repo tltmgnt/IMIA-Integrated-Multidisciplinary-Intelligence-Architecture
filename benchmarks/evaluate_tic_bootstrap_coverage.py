@@ -41,6 +41,21 @@ def main() -> int:
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(rendered + "\n", encoding="utf-8")
+        summary = {
+            "analysis": report["analysis"],
+            "coverage_summary": [
+                {
+                    "scenario_id": scenario["scenario_id"],
+                    "sample_size": result["sample_size"],
+                    "empirical_coverage": result["empirical_coverage"],
+                    "wilson_95_monte_carlo_interval": result["coverage_monte_carlo_wilson_95"],
+                    "unavailable_radius_trials": result["nonfinite_or_unavailable_radius_count"],
+                }
+                for scenario in report["scenarios"]
+                for result in scenario["sample_size_results"]
+            ],
+        }
+        print(json.dumps(summary, indent=2, sort_keys=True))
     else:
         print(rendered)
     return 0
