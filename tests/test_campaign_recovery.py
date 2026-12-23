@@ -1,7 +1,7 @@
 import copy
 
 from imia.campaign_recovery import (
-    PROPOSAL_SCHEMA, accept_follow_up_proposal, propose_follow_ups, restore_campaign,
+    PROPOSAL_SCHEMA, accept_follow_up_proposal, load_and_restore_campaign,\n    propose_follow_ups, restore_campaign,
 )
 from imia.research_campaign import (
     ResearchHypothesis, ResearchQuestion, create_campaign, register_question,
@@ -9,7 +9,7 @@ from imia.research_campaign import (
 )
 from imia.experiment_research_integration import ComputationalExperimentSpec
 from imia.experiment_design import ExperimentDesignCandidate
-from imia.research_campaign import register_candidate, rank_and_enqueue, execute_next
+from imia.research_campaign import register_candidate, rank_and_enqueue, execute_next\nfrom imia.campaign_store import CampaignStore
 
 
 def sample_campaign():
@@ -127,3 +127,24 @@ def test_recovery_rejects_evaluation_without_retained_result():
     restored, report = restore_campaign(payload)
     assert restored is None
     assert "no retained result" in report.errors[0]
+
+
+
+def test_store_load_validates_snapshot_before_campaign_rehydration(tmp_path):
+    campaign = sample_campaign()
+    store = CampaignStore(tmp_path / "campaigns.sqlite3")
+    store.save(campaign, expected_version=0)
+    snapshot, restored, report = load_and_restore_campaign(store, "recovery-1")
+    assert snapshot.version == 1
+    assert restored == campaign
+    assert report.recoverable is True
+
+
+def test_store_campaign_id_mismatch_fails_closed(tmp_path):
+    store = CampaignStore(tmp_path / "campaigns.sqlite3")
+    store.save({"schema": "test.v1", "campaign_id": "stored"}, expected_version=0)
+    snapshot, restored, report = load_and_restore_campaign(store, "stored")
+    assert snapshot.campaign_id == "stored"
+    assert restored is None
+    assert report.recoverable is False
+    assert "unsupported campaign schema" in report.errors[0]
