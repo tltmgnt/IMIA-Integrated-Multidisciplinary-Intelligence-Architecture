@@ -76,9 +76,9 @@ class ApprovalRegistry:
         self._signing_key = signing_key
         self._authorize_approver = authorize_approver
         self._clock = clock
-        self.records: dict[str, ApprovalRecord] = {}
-        self.status: dict[str, str] = {}
-        self.consumed_at: dict[str, float] = {}
+        self._records: dict[str, ApprovalRecord] = {}
+        self._status: dict[str, str] = {}
+        self._consumed_at: dict[str, float] = {}
         self.events: list[dict[str, Any]] = []
 
     def issue(
@@ -123,8 +123,8 @@ class ApprovalRegistry:
             approver_id=approver_id, reason=reason, issued_at=float(issued),
             expires_at=float(expires_at), signature=signature,
         )
-        self.records[approval_id] = record
-        self.status[approval_id] = "ISSUED"
+        self._records[approval_id] = record
+        self._status[approval_id] = "ISSUED"
         self._record("APPROVAL_ISSUED", {
             "approval_id": approval_id, "request_digest": request_digest,
             "approver_id": approver_id, "reason_digest": _digest(reason),
@@ -140,7 +140,7 @@ class ApprovalRegistry:
         consumer_id: str = "orchestrator",
         now: float | None = None,
     ) -> dict[str, Any]:
-        record = self.records.get(approval_id)
+        record = self._records.get(approval_id)
         if record is None:
             return {"allowed": False, "decision": "APPROVAL_NOT_FOUND"}
         if not isinstance(consumer_id, str) or not consumer_id.strip():
@@ -154,6 +154,15 @@ class ApprovalRegistry:
             record.request_digest, request_digest,
         ):
             return {"allowed": False, "decision": "APPROVAL_REQUEST_MISMATCH"}
+        state = self._status.get(approval_id)
+        if state != "ISSUED":
+            return {
+                "allowed": False,
+                "decision": "APPROVAL_ALREADY_CONSUMED" if state == "CONSUMED"
+                            else "APPROVAL_REVOKED" if state == "REVOKED"
+                            else "APPROVAL_EXPIRED" if state == "EXPIRED"
+                            else "APPROVAL_NOT_ACTIVE",
+            }
         current = self._clock() if now is None else now
         if (isinstance(current, bool) or not isinstance(current, (int, float))
                 or not math.isfinite(current)):
@@ -161,21 +170,13 @@ class ApprovalRegistry:
         if current < record.issued_at:
             return {"allowed": False, "decision": "APPROVAL_NOT_YET_VALID"}
         if current >= record.expires_at:
-            self.status[approval_id] = "EXPIRED"
+            self._status[approval_id] = "EXPIRED"
             self._record("APPROVAL_EXPIRED", {
                 "approval_id": approval_id, "observed_at": float(current),
             })
             return {"allowed": False, "decision": "APPROVAL_EXPIRED"}
-        state = self.status.get(approval_id)
-        if state != "ISSUED":
-            return {
-                "allowed": False,
-                "decision": "APPROVAL_ALREADY_CONSUMED" if state == "CONSUMED"
-                            else "APPROVAL_REVOKED" if state == "REVOKED"
-                            else "APPROVAL_NOT_ACTIVE",
-            }
-        self.status[approval_id] = "CONSUMED"
-        self.consumed_at[approval_id] = float(current)
+        self._status[approval_id] = "CONSUMED"
+        self._consumed_at[approval_id] = float(current)
         self._record("APPROVAL_CONSUMED", {
             "approval_id": approval_id, "consumer_id": consumer_id,
             "consumed_at": float(current), "request_digest": request_digest,
@@ -191,7 +192,7 @@ class ApprovalRegistry:
         reason: str,
         now: float | None = None,
     ) -> dict[str, Any]:
-        record = self.records.get(approval_id)
+        record = self._records.get(approval_id)
         if record is None:
             raise KeyError("unknown approval record")
         if not isinstance(revoked_by, str) or not revoked_by.strip():
@@ -204,13 +205,13 @@ class ApprovalRegistry:
             raise PermissionError("revoker authorization check failed") from exc
         if authorized is not True:
             raise PermissionError("revoker is not authorized")
-        if self.status.get(approval_id) != "ISSUED":
+        if self._status.get(approval_id) != "ISSUED":
             raise ValueError("only an active, unused approval can be revoked")
         current = self._clock() if now is None else now
         if (isinstance(current, bool) or not isinstance(current, (int, float))
                 or not math.isfinite(current)):
             raise ValueError("now must be finite")
-        self.status[approval_id] = "REVOKED"
+        self._status[approval_id] = "REVOKED"
         self._record("APPROVAL_REVOKED", {
             "approval_id": approval_id, "revoked_by": revoked_by,
             "reason_digest": _digest(reason), "revoked_at": float(current),
@@ -218,17 +219,17 @@ class ApprovalRegistry:
         return self.record_snapshot(approval_id)
 
     def record_snapshot(self, approval_id: str) -> dict[str, Any]:
-        record = self.records[approval_id]
+        record = self._records[approval_id]
         return {
             **asdict(record),
-            "status": self.status.get(approval_id, "UNKNOWN"),
-            "consumed_at": self.consumed_at.get(approval_id),
+            "status": self._status.get(approval_id, "UNKNOWN"),
+            "consumed_at": self._consumed_at.get(approval_id),
         }
 
     def snapshot(self) -> dict[str, Any]:
         return {
             "schema": SCHEMA,
-            "records": [self.record_snapshot(key) for key in self.records],
+            "records": [self.record_snapshot(key) for key in self._records],
             "event_count": len(self.events),
             "audit_valid": self.audit_is_valid(),
         }
