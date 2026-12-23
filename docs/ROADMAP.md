@@ -83,5 +83,5 @@ A completed calculation means only that the declared mathematical model and assu
 
 - [x] Compare tiny finite persistence diagrams against an exhaustive augmented-assignment oracle.
 - [x] Check a same-index Euclidean point-cloud perturbation fixture against the \(2\epsilon\) filtration perturbation bound.
-- [ ] Expand validation with randomized small diagrams, independent library fixtures, and higher-dimensional point clouds.
+- [x] Compare 120 seeded randomized tiny finite diagrams against the exhaustive assignment oracle (up to three intervals per diagram).\n- [ ] Add independent-library fixtures and higher-dimensional point clouds.
 - [ ] Add a documented theorem-backed stability API with explicit metric and filtration assumptions.
