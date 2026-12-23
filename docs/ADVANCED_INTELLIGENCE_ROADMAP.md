@@ -501,3 +501,19 @@ Next action: Run CI, inspect all checks and tests, then add durable audit-ledger
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
+
+
+## Latest output progress — W3.8 durable replay audit and trust-root-gated backend attestation
+
+~~~text
+Output ID: W3.8
+Title: Durable replay audit persistence, rollback checkpoint verification and backend attestation contract
+Implementation: IMPLEMENTED IN BRANCH (transactional SQLite ledger, canonical hash-chain verification, independently retained checkpoint comparison, trust-root-gated attestation callback and attested replay wrapper)
+Validation: NOT YET RUN — PR CI pending.
+Evidence: src/imia/tic_replay_durable.py; tests/test_tic_replay_durable.py; docs/TIC_REPLAY_DURABLE_V1.md.
+Results: Replay audit records persist across process restarts. Appends use SQLite BEGIN IMMEDIATE and unique replay IDs. Verification recomputes the chain and can compare record count/head against an independently retained checkpoint. Backend attestation binds a descriptor digest to a configured trust-root ID and requires a caller-supplied signature verifier.
+Limitations: SQLite is not tamper-proof. Rollback detection depends on independent retention of trusted checkpoints. Cryptographic verification depends on the injected verifier and trust-root provisioning. A verified descriptor does not prove the runner executed the attested binary. No key revocation, hardware attestation or trusted timestamping.
+Next action: Run CI, inspect all checks, and add a defined production trust-root/key-rotation policy before relying on backend attestations.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
