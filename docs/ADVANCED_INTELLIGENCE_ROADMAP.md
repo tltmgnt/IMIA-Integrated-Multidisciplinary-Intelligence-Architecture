@@ -176,11 +176,11 @@ Dates are intentionally not invented. Each phase advances only when its exit gat
 Output ID: W1.1
 Title: Metric- and cutoff-aware TIC reference benchmark suite
 Implementation: IMPLEMENTED
-Validation: UNIT-TESTED (PR CI test and lint jobs passed; independent GUDHI job pending)
+Validation: UNIT-TESTED on the benchmark-matrix commit (full pytest and lint passed); latest comparator-compatibility hardening awaits rerun
 Evidence: commits 6c0c39d, 37ec545, 77ab01d, 0395901, 55bdf1c, 06fbaad, 7886d68, 5ef450c; benchmarks/benchmark_tic.py; benchmarks/compare_tic_benchmarks.py; .github/workflows/tic-benchmarks.yml; tests/test_tic_benchmark.py; tests/test_tic_benchmark_comparison.py
 Results: No performance result claimed. Workload matrix spans Euclidean/Manhattan and 0.5/1.0 unit-cube diameter cutoffs; raw timing samples and tracemalloc peaks are retained per stage.
 Limitations: Workloads remain capped at 32 points and Rips dimension 2; tracemalloc excludes native allocations; uniform synthetic point clouds do not establish scientific utility or large-scale performance.
-Risks / blockers: Independent GUDHI job is still queued; no retained benchmark performance artifacts or independently reproduced scale results yet.
+Risks / blockers: Comparator backward-compatibility and cutoff-integrity follow-up commits are awaiting CI rerun; independent GUDHI job was still in progress at last inspection; no retained benchmark performance artifacts or independently reproduced scale results yet.
 Next action: Run tests and inspect scheduled Linux/Windows benchmark artifacts; then add independent reference-output fixtures (W1.2).
 Owner: IMIA maintainers
 Last updated: 2026-12-23
