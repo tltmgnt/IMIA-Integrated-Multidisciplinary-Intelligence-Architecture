@@ -84,3 +84,27 @@ def test_memory_database_is_supported():
     store = CampaignStore(":memory:")
     saved = store.save(snapshot())
     assert store.load("c-1").version == saved.version
+
+
+
+def test_expected_version_rejects_bool_negative_and_non_integer(tmp_path):
+    store = CampaignStore(tmp_path / "campaigns.sqlite3")
+    for invalid in (True, -1, 1.5, "1"):
+        with pytest.raises(ValueError, match="non-negative integer"):
+            store.save(snapshot(), expected_version=invalid)
+
+
+def test_context_manager_closes_store_and_persists_file_database(tmp_path):
+    path = tmp_path / "campaigns.sqlite3"
+    with CampaignStore(path) as store:
+        store.save(snapshot(), expected_version=0)
+    reopened = CampaignStore(path)
+    assert reopened.load("c-1").version == 1
+    reopened.close()
+
+
+def test_close_releases_in_memory_database_anchor():
+    store = CampaignStore(":memory:")
+    store.save(snapshot(), expected_version=0)
+    store.close()
+    assert store._anchor is None
