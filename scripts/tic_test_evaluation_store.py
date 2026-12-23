@@ -148,7 +148,9 @@ def verify_store(database_path,trusted_public_key_path,registry_id="tic-heldout-
             digest=_digest(_canonical(entry))
             if digest!=stored_hash: raise StoreError("stored registry entry digest mismatch")
             if split_id in splits or ledger_id in ledgers: raise StoreError("duplicate split or ledger registration")
-            if entry["split_id"]!=split_id or entry["ledger_id"]!=ledger_id or entry["ledger_sha256"]!=ledger_hash:
+            if (entry["sequence"]!=seq or entry["previous_entry_sha256"]!=prev
+                or entry["split_id"]!=split_id or entry["ledger_id"]!=ledger_id
+                or entry["ledger_sha256"]!=ledger_hash):
                 raise StoreError("entry columns do not match signed payload")
             splits.add(split_id); ledgers.add(ledger_id); previous=digest
         return {"validation_status":"valid","registry_id":registry_id,"entry_count":len(rows),
