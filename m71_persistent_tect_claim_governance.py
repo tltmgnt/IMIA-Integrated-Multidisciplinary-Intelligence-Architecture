@@ -205,17 +205,13 @@ class PersistentTECTClaimGovernance:
             return "REVOKED"
         if lifecycle == "BLOCKED":
             return "BLOCKED"
-        events = self.history(claim_id)
-        decisions = [e["payload"] for e in events if e["kind"] == "TECT_DECISION"]
-        if decisions:
-            latest = decisions[-1]["decision"]
-            if latest == "ACCEPTED_WITHIN_SCOPE":
-                return latest
-            if latest == "BLOCKED":
-                return "BLOCKED"
-        rejections = [e for e in events if e["kind"] == "REJECTION"]
-        if rejections:
-            return "REJECTED"
+        events = [e for e in self.history(claim_id)
+                   if e["kind"] in ("TECT_DECISION", "REJECTION")]
+        if events:
+            latest = events[-1]
+            if latest["kind"] == "REJECTION":
+                return "REJECTED"
+            return latest["payload"]["decision"]
         return lifecycle
 
     def history(self, claim_id: str) -> list[dict[str, Any]]:
