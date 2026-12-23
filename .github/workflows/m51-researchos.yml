@@ -17,6 +17,8 @@ jobs:
           python -m pip install -e '.[dev]'
           python -m pip install 'git+https://github.com/tltmgnt/ResearchOs.git@f0a0f42d09b532ae797e0497d8e089f21f7cb2cd'
       - name: Execute mandatory integration tests
+        env:
+          IMIA_REQUIRE_RESEARCHOS: '1'
         run: python -m unittest discover -s tests -p 'test_m51_researchos.py' -v
       - name: Execute six campaigns
         run: python -m imia.six_campaign_cycle --researchos --out research/cycles
