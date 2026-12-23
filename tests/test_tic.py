@@ -144,7 +144,7 @@ def test_vietoris_rips_triangle_filtration_and_persistence():
 
 def test_vietoris_rips_respects_threshold_and_metric():
     euclidean = vietoris_rips_filtration(
-        [(0, 0), (1, 1)], max_edge_length=1.4, max_dimension=1
+        [(0, 0), (1, 1)], max_edge_length=1.5, max_dimension=1
     )
     manhattan = vietoris_rips_filtration(
         [(0, 0), (1, 1)], max_edge_length=1.4, max_dimension=1,
