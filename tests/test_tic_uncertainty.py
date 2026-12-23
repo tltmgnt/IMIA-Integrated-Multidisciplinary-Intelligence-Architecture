@@ -5,6 +5,7 @@ from imia.tic_uncertainty import (
     classify_rips_edges,
     euclidean_distance_bounds,
     vietoris_rips_edge_bounds,
+    vietoris_rips_persistence_stability_bound,
 )
 
 
@@ -144,3 +145,32 @@ def test_randomized_rips_edge_classification_is_consistent_with_sampled_clouds()
                     assert distance > threshold
                 else:
                     assert edge in possible
+
+
+def test_full_rips_persistence_stability_bound_uses_max_point_radius():
+    result = vietoris_rips_persistence_stability_bound(
+        [(0, 0), (1, 0), (2, 0)],
+        _contract([[0.3, 0.4], [0.1, 0.2], [0.0, 0.0]]),
+    )
+    assert result["status"] == "bounded"
+    assert result["point_displacement_upper_bound"] == pytest.approx(0.5)
+    assert result["pairwise_distance_change_upper_bound"] == pytest.approx(1.0)
+    assert result["bottleneck_upper_bound"] == pytest.approx(1.0)
+    assert result["statistical_confidence"] is None
+
+
+def test_persistence_stability_bound_preserves_unknown_uncertainty():
+    result = vietoris_rips_persistence_stability_bound(
+        [(0, 0), (1, 0), (2, 0)], _contract(None)
+    )
+    assert result["status"] == "unknown"
+    assert result["bottleneck_upper_bound"] is None
+
+
+def test_persistence_stability_bound_rejects_finite_cutoff():
+    with pytest.raises(ValueError, match="full, untruncated"):
+        vietoris_rips_persistence_stability_bound(
+            [(0, 0), (1, 0), (2, 0)],
+            _contract([[0, 0], [0, 0], [0, 0]]),
+            complete_filtration=False,
+        )
