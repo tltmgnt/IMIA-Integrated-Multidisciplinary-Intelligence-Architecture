@@ -7,6 +7,9 @@ import json
 import math
 from collections import defaultdict
 from dataclasses import asdict, dataclass
+from functools import wraps
+from threading import RLock
+from types import MappingProxyType
 from typing import Any
 
 SCHEMA = "imia.research-learning-ledger.v1"
@@ -146,7 +149,7 @@ class ResearchLearningLedger:
         record = ResearchForecast(
             **payload, forecast_digest=canonical_digest(payload),
         )
-        self.forecasts[forecast_id] = record
+        self._forecasts[forecast_id] = record
         return asdict(record)
 
     @_synchronized
@@ -176,7 +179,7 @@ class ResearchLearningLedger:
         forecast = self.forecasts.get(forecast_id)
         if forecast is None:
             raise KeyError(f"unknown forecast: {forecast_id}")
-        if forecast_id in self.outcomes:
+        if forecast_id in self._outcomes:
             raise ValueError(f"forecast already has a terminal outcome: {forecast_id}")
         if not isinstance(status, str) or status not in OUTCOME_STATUSES:
             raise ValueError("status must be SUCCESS, FAILURE, ABANDONED, or INCONCLUSIVE")
