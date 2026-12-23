@@ -112,3 +112,6 @@ A completed calculation means only that the declared mathematical model and assu
 - [ ] Collect actual Linux/Windows benchmark artifacts and review paired results before optimization.
 
 - [x] Preserve individual TIC benchmark repetitions and report robust median absolute deviation when raw samples are available.
+
+
+- [x] Validate TIC benchmark raw-sample counts, methodology repeat counts, and summary-statistic consistency before comparison.
