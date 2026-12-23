@@ -5,7 +5,7 @@ It does not infer scientific truth or execute experiments.
 """
 from dataclasses import dataclass
 from itertools import combinations
-from math import isfinite
+from math import comb, isfinite
 from typing import Sequence
 
 from .topology import compare_topology
@@ -177,8 +177,7 @@ def _gf2_rank(columns):
             if pivot in pivots:
                 x ^= pivots[pivot]
             else:
-                pivots[pivot] = x
-                break
+                pivots[pivot] = x                break
     return len(pivots)
 
 
@@ -317,25 +316,38 @@ def persistent_homology(filtered_simplices: Sequence[tuple[Sequence[str], float]
 
 def vietoris_rips_filtration(
     points: Sequence[Sequence[float]], *, max_edge_length: float,
-    max_dimension: int = 2, metric: str = "euclidean",
-    max_points: int = 32, max_simplices: int = 10000,
+    max_dimension: int | None = 2, metric: str = "euclidean",
+    max_points: int | None = 32, max_simplices: int | None = 10000,
+    max_pairwise_distances: int | None = 10000,
+    max_candidate_simplices: int | None = 1000000,
 ):
-    """Construct a bounded Vietoris-Rips filtration from a finite point cloud.
+    """Construct a deterministic Vietoris-Rips filtration from a finite point cloud.
 
-    Vertices are indexed by input order. A simplex enters at the maximum
-    pairwise distance among its vertices. Only simplices up to max_dimension
-    and max_edge_length are emitted. This deterministic reference builder is
-    intended for small fixtures, not large-scale point clouds.
+    max_dimension=None requests all dimensions through n-1. An integer
+    dimension is a deliberate mathematical truncation, not a resource limit.
+    Resource budgets are independently configurable; exceeding one raises
+    ValueError before returning a partial filtration. Set a budget to None to
+    disable that particular guard (the caller then owns the resource risk).
+
+    Vertices use input-order IDs. Each simplex enters at the maximum pairwise
+    distance among its vertices. A finite edge threshold defines the requested
+    filtration range; it is not a computational resource budget.
     """
-    if isinstance(max_dimension, bool) or not isinstance(max_dimension, int):
-        raise ValueError("max_dimension must be an integer")
-    if not 0 <= max_dimension <= 3:
-        raise ValueError("max_dimension must be between 0 and 3")
-    for value, name, minimum in (
-        (max_points, "max_points", 0), (max_simplices, "max_simplices", 1)
+    if max_dimension is not None and (
+        isinstance(max_dimension, bool) or not isinstance(max_dimension, int)
+        or max_dimension < 0
     ):
-        if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
-            raise ValueError(f"{name} must be an integer >= {minimum}")
+        raise ValueError("max_dimension must be a non-negative integer or None")
+    for value, name, minimum in (
+        (max_points, "max_points", 0),
+        (max_simplices, "max_simplices", 1),
+        (max_pairwise_distances, "max_pairwise_distances", 0),
+        (max_candidate_simplices, "max_candidate_simplices", 0),
+    ):
+        if value is not None and (
+            isinstance(value, bool) or not isinstance(value, int) or value < minimum
+        ):
+            raise ValueError(f"{name} must be None or an integer >= {minimum}")
     threshold = float(max_edge_length)
     if not isfinite(threshold) or threshold < 0:
         raise ValueError("max_edge_length must be finite and non-negative")
@@ -358,9 +370,29 @@ def vietoris_rips_filtration(
         normalized_points.append(coordinates)
 
     count = len(normalized_points)
-    if count > max_points:
+    if max_points is not None and count > max_points:
         raise ValueError(f"point count {count} exceeds max_points={max_points}")
-    if count > max_simplices:
+    pairwise_count = count * (count - 1) // 2
+    if (max_pairwise_distances is not None
+            and pairwise_count > max_pairwise_distances):
+        raise ValueError(
+            f"pairwise distance count {pairwise_count} exceeds "
+            f"max_pairwise_distances={max_pairwise_distances}"
+        )
+
+    effective_dimension = min(
+        count - 1, count - 1 if max_dimension is None else max_dimension
+    ) if count else -1
+    candidate_count = sum(
+        comb(count, size) for size in range(1, effective_dimension + 2)
+    )
+    if (max_candidate_simplices is not None
+            and candidate_count > max_candidate_simplices):
+        raise ValueError(
+            f"candidate simplex count {candidate_count} exceeds "
+            f"max_candidate_simplices={max_candidate_simplices}"
+        )
+    if max_simplices is not None and count > max_simplices:
         raise ValueError(f"vertex count {count} exceeds max_simplices={max_simplices}")
 
     distances = {}
@@ -371,29 +403,37 @@ def vietoris_rips_filtration(
         distances[(i, j)] = distance
 
     filtered = [((str(i),), 0.0) for i in range(count)]
-    for size in range(2, min(max_dimension + 1, count) + 1):
+    for size in range(2, effective_dimension + 2):
         for indices in combinations(range(count), size):
-            edge_values = [
-                distances[(i, j)]
-                for i, j in combinations(indices, 2)
-            ]
-            birth = max(edge_values)
+            birth = max(distances[(i, j)] for i, j in combinations(indices, 2))
             if birth <= threshold:
-                if len(filtered) >= max_simplices:
+                if max_simplices is not None and len(filtered) >= max_simplices:
                     raise ValueError(
                         f"simplex count would exceed max_simplices={max_simplices}"
                     )
                 filtered.append((tuple(str(i) for i in indices), birth))
 
     filtered.sort(key=lambda item: (item[1], len(item[0]), item[0]))
+    dimension_truncated = max_dimension is not None and max_dimension < count - 1
     return {
         "construction": "vietoris_rips",
         "metric": metric,
         "max_edge_length": threshold,
-        "max_dimension": max_dimension,
+        "requested_max_dimension": max_dimension,
+        "max_dimension": effective_dimension,
+        "dimension_truncated": dimension_truncated,
         "point_count": count,
+        "pairwise_distance_count": pairwise_count,
+        "candidate_simplex_count": candidate_count,
         "simplex_count": len(filtered),
         "filtered_simplices": filtered,
+        "resource_limits": {
+            "max_points": max_points,
+            "max_simplices": max_simplices,
+            "max_pairwise_distances": max_pairwise_distances,
+            "max_candidate_simplices": max_candidate_simplices,
+        },
+        "computation_complete": True,
         "method": "deterministic bounded clique enumeration",
         "scientific_truth_established": False,
     }
