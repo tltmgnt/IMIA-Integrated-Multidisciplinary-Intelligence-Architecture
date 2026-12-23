@@ -5,6 +5,7 @@ import pytest
 from imia.campaign_evidence_registry import CampaignEvidenceRegistry
 from imia.cross_domain_evidence import assess_mapping_evidence
 from imia.cross_domain_evidence_reproduction import expected_review_set_digest
+from imia.cross_domain_evidence_review import assess_evidence_relevance
 from imia.evidence import EvidenceRecord
 from imia.review_attestation import (
     ReviewAttestationRegistry,
@@ -176,9 +177,7 @@ def test_unauthorized_reviewer_cannot_attest():
 def test_m67_reproduction_requires_authenticated_m66_review_set():
     registry = make_registry()
     mapping, reviews = make_inputs()
-    plain_review_assessment = __import__(
-        "imia.cross_domain_evidence_review", fromlist=["assess_evidence_relevance"]
-    ).assess_evidence_relevance(mapping, reviews)
+    plain_review_assessment = assess_evidence_relevance(mapping, reviews)
     reproduction = reproduction_record(plain_review_assessment)
     with pytest.raises(PermissionError, match="verified independent reviewer"):
         registry.attest_reproduction(
