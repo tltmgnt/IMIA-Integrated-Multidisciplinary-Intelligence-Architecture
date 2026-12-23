@@ -56,7 +56,7 @@ def test_split_custody_report_is_provenance_aware(tmp_path):
     report = validate_dataset_split(*paths)
     assert report["validation_status"] == "valid"
     assert report["coverage"]["split_counts"] == {"train": 1, "validation": 1, "test": 1}
-    assert report["custody"]["pilot_batches_excluded"] is True
+    assert report["custody"]["declared_source_batch_roles_exclude_pilot"] is True
     assert report["coverage"]["cross_split_leakage_group_count"] == 0
     assert len(report["provenance"]["inventory_jsonl_sha256"]) == 64
 
