@@ -119,6 +119,26 @@ class CounterexampleSearchEvidence:
     record: dict[str, object] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class CounterexampleMinimizationEvidence:
+    id: str
+    claim_id: str
+    status: str
+    specification_sha256: str
+    result_sha256: str
+    record: dict[str, object] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ConjectureRefinementEvidence:
+    id: str
+    parent_claim_id: str
+    status: str
+    source_sha256: str
+    refinement_sha256: str
+    record: dict[str, object] = field(default_factory=dict)
+
+
 @dataclass
 class ProofRegistry:
     claims: list[Claim] = field(default_factory=list)
@@ -131,6 +151,8 @@ class ProofRegistry:
     kernel_consensus: list[KernelConsensusEvidence] = field(default_factory=list)
     adversarial_challenges: list[AdversarialChallengeEvidence] = field(default_factory=list)
     counterexample_searches: list[CounterexampleSearchEvidence] = field(default_factory=list)
+    counterexample_minimizations: list[CounterexampleMinimizationEvidence] = field(default_factory=list)
+    conjecture_refinements: list[ConjectureRefinementEvidence] = field(default_factory=list)
 
     def validate(self) -> list[str]:
         """Return deterministic structural errors; cycles are not silently hidden."""
@@ -234,6 +256,28 @@ class ProofRegistry:
             for digest in (item.specification_sha256, item.result_sha256):
                 if len(digest) != 64 or any(ch not in '0123456789abcdef' for ch in digest.lower()):
                     errors.append(f'invalid counterexample-search digest: {item.id}')
+        minimization_ids = [item.id for item in self.counterexample_minimizations]
+        if len(minimization_ids) != len(set(minimization_ids)):
+            errors.append("counterexample-minimization evidence ids must be unique")
+        for item in self.counterexample_minimizations:
+            if not item.id.strip() or item.status not in {"MINIMIZED_COUNTEREXAMPLE_FOUND", "MINIMIZATION_NOT_IMPROVED", "MINIMIZATION_INCOMPLETE"}:
+                errors.append(f"invalid counterexample-minimization metadata: {item.id}")
+            if item.claim_id and item.claim_id not in claim_id_set:
+                errors.append(f"counterexample minimization references unknown claim: {item.id}")
+            for digest in (item.specification_sha256, item.result_sha256):
+                if len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest.lower()):
+                    errors.append(f"invalid counterexample-minimization digest: {item.id}")
+        refinement_ids = [item.id for item in self.conjecture_refinements]
+        if len(refinement_ids) != len(set(refinement_ids)):
+            errors.append("conjecture-refinement evidence ids must be unique")
+        for item in self.conjecture_refinements:
+            if not item.id.strip() or item.status not in {"REFINEMENT_CANDIDATE_GENERATED", "REFINEMENT_REJECTED_BY_BOUNDED_SEARCH", "REFINEMENT_SURVIVES_BOUNDED_SEARCH", "REFINEMENT_REQUIRES_REVIEW"}:
+                errors.append(f"invalid conjecture-refinement metadata: {item.id}")
+            if item.parent_claim_id and item.parent_claim_id not in claim_id_set:
+                errors.append(f"conjecture refinement references unknown parent claim: {item.id}")
+            for digest in (item.source_sha256, item.refinement_sha256):
+                if len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest.lower()):
+                    errors.append(f"invalid conjecture-refinement digest: {item.id}")
         traceability_ids = [item.id for item in self.traceability_reviews]
         if len(traceability_ids) != len(set(traceability_ids)):
             errors.append("traceability review ids must be unique")
@@ -336,6 +380,8 @@ class ProofRegistry:
             kernel_consensus=list(self.kernel_consensus),
             adversarial_challenges=list(self.adversarial_challenges),
             counterexample_searches=list(self.counterexample_searches),
+            counterexample_minimizations=list(self.counterexample_minimizations),
+            conjecture_refinements=list(self.conjecture_refinements),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -351,6 +397,8 @@ class ProofRegistry:
             "kernel_consensus": [{**asdict(item), "environment_ids": list(item.environment_ids)} for item in sorted(self.kernel_consensus, key=lambda x: x.id)],
             "adversarial_challenges": [asdict(item) for item in sorted(self.adversarial_challenges, key=lambda x: x.id)],
             "counterexample_searches": [asdict(item) for item in sorted(self.counterexample_searches, key=lambda x: x.id)],
+            "counterexample_minimizations": [asdict(item) for item in sorted(self.counterexample_minimizations, key=lambda x: x.id)],
+            "conjecture_refinements": [asdict(item) for item in sorted(self.conjecture_refinements, key=lambda x: x.id)],
         }
 
     @classmethod
@@ -391,4 +439,6 @@ class ProofRegistry:
             kernel_consensus=[KernelConsensusEvidence(**{**item, "environment_ids": tuple(item.get("environment_ids", ()))}) for item in data.get("kernel_consensus", [])],
             adversarial_challenges=[AdversarialChallengeEvidence(**item) for item in data.get("adversarial_challenges", [])],
             counterexample_searches=[CounterexampleSearchEvidence(**item) for item in data.get("counterexample_searches", [])],
+            counterexample_minimizations=[CounterexampleMinimizationEvidence(**item) for item in data.get("counterexample_minimizations", [])],
+            conjecture_refinements=[ConjectureRefinementEvidence(**item) for item in data.get("conjecture_refinements", [])],
         )

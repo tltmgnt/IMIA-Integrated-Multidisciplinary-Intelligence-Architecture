@@ -184,6 +184,8 @@ def register_adversarial_challenge(
         kernel_consensus=list(registry.kernel_consensus),
         adversarial_challenges=list(registry.adversarial_challenges) + [item],
         counterexample_searches=list(registry.counterexample_searches),
+        counterexample_minimizations=list(registry.counterexample_minimizations),
+        conjecture_refinements=list(registry.conjecture_refinements),
     )
     final_errors = updated.validate()
     if final_errors:

@@ -180,6 +180,8 @@ def register_falsification_campaign(
         kernel_consensus=list(registry.kernel_consensus),
         adversarial_challenges=list(registry.adversarial_challenges),
         counterexample_searches=list(registry.counterexample_searches) + evidence,
+        counterexample_minimizations=list(registry.counterexample_minimizations),
+        conjecture_refinements=list(registry.conjecture_refinements),
     )
     final_errors = updated.validate()
     if final_errors:
