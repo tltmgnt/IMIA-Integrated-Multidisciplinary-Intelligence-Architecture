@@ -250,3 +250,28 @@ excluded from diagram equality and classes in the highest realized simplex
 dimension are omitted to match GUDHI's default persistence convention.
 This is a bounded independent reference check, not a performance benchmark
 or validation of arbitrary scientific models.
+
+
+## Reproducible runtime and memory benchmarks
+
+The opt-in benchmark script `benchmarks/benchmark_tic.py` measures the bounded
+reference Vietoris–Rips builder, GF(2) persistence reduction, and their combined
+pipeline on deterministic point clouds. Run it from the repository root:
+
+```bash
+python benchmarks/benchmark_tic.py --repeats 5 --sizes 6 8 10 12
+```
+
+The JSON report records the Python/runtime and platform metadata, deterministic
+seed, workload dimensions, filtration size, wall-clock minimum/median/maximum,
+and `tracemalloc` peak Python allocation measurements. One warm-up is performed
+before timed repetitions. The benchmark uses an explicit full edge threshold,
+a dimension cap of two, and bounded resource budgets so that the reference
+implementation is not accidentally driven into unbounded combinatorial growth.
+
+These are descriptive, machine-specific measurements—not CI pass/fail thresholds,
+portable performance guarantees, or evidence that one backend is universally
+faster. `tracemalloc` does not capture all native allocations. Compare reports
+from the same environment and workload; collect repeated runs before choosing
+optimization targets. The benchmark does not alter runtime dependencies and is
+not run as part of the normal correctness suite.
