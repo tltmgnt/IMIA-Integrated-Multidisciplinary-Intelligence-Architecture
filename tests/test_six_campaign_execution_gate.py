@@ -1,7 +1,15 @@
-from datetime import datetime, timezone
 from dataclasses import replace
+from datetime import datetime, timezone
+
 import pytest
-from imia.campaign_evidence_registry import CAMPAIGN_IDS, CampaignEvidenceRegistry, CampaignExecutionRecord, ReproductionArtifact, canonical_digest
+
+from imia.campaign_evidence_registry import (
+    CAMPAIGN_IDS,
+    CampaignEvidenceRegistry,
+    CampaignExecutionRecord,
+    ReproductionArtifact,
+    canonical_digest,
+)
 from imia.evidence import EvidenceRecord
 from imia.proof_registry import Claim, ProofRegistry
 from imia.six_campaign_execution_gate import evaluate_cycle
