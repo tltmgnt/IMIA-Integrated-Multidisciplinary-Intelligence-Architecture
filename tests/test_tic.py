@@ -7,7 +7,7 @@ from imia.engine import run_analysis
 from imia.examples import biology_pair
 from imia.tic import (
     GapWeights, analyze_topological_gaps, analyze_gap_weight_sensitivity,
-    evaluate_gap_priority_weights,
+    evaluate_gap_priority_weights, analyze_ordinal_annotation_agreement,
     build_gap_resolution_plan,
     simplicial_betti_numbers, persistent_homology, vietoris_rips_filtration,
     compare_persistence_diagrams, analyze_persistence_stability,
@@ -668,3 +668,61 @@ def test_gap_priority_evaluation_does_not_allow_training_split_as_evaluation():
     ]
     with pytest.raises(ValueError, match="validation.*test"):
         evaluate_gap_priority_weights(cases, [GapWeights()], evaluation_split="train")
+
+
+
+def _annotation(item_id, domain, annotator_id, rating, rubric="gap-urgency-v1"):
+    return {
+        "item_id": item_id, "domain": domain, "annotator_id": annotator_id,
+        "rubric_version": rubric, "rating": rating,
+    }
+
+
+def test_ordinal_annotation_agreement_perfect_agreement_and_domain_breakdown():
+    annotations = [
+        _annotation("b1", "biology", "r1", 1),
+        _annotation("b1", "biology", "r2", 1),
+        _annotation("b2", "biology", "r1", 5),
+        _annotation("b2", "biology", "r2", 5),
+        _annotation("p1", "physics", "r1", 2),
+        _annotation("p1", "physics", "r2", 2),
+    ]
+    report = analyze_ordinal_annotation_agreement(annotations)
+    assert report["metric"] == "imia_quadratic_ordinal_krippendorff_alpha_v1"
+    assert report["overall"]["alpha"] == pytest.approx(1.0)
+    assert report["by_domain"]["biology"]["alpha"] == pytest.approx(1.0)
+    assert report["by_domain"]["physics"]["alpha"] is None
+    assert report["raw_annotations_preserved"] is True
+    assert report["adjudication_replaces_raw_ratings"] is False
+
+
+def test_ordinal_annotation_agreement_reports_negative_alpha_and_undefined_case():
+    annotations = [
+        _annotation("x1", "chemistry", "r1", 1),
+        _annotation("x1", "chemistry", "r2", 5),
+        _annotation("x2", "chemistry", "r1", 1),
+        _annotation("x2", "chemistry", "r2", 5),
+    ]
+    report = analyze_ordinal_annotation_agreement(annotations)
+    assert report["overall"]["alpha"] == pytest.approx(-0.5)
+
+    unanimous = [
+        _annotation("u1", "math", "r1", 3),
+        _annotation("u1", "math", "r2", 3),
+    ]
+    undefined = analyze_ordinal_annotation_agreement(unanimous)["overall"]
+    assert undefined["alpha"] is None
+    assert undefined["status"] == "undefined_zero_expected_disagreement"
+
+
+@pytest.mark.parametrize("annotations", [
+    [_annotation("x", "bio", "r1", 1), _annotation("x", "bio", "r1", 2)],
+    [_annotation("x", "bio", "r1", 1)],
+    [_annotation("x", "bio", "r1", True), _annotation("x", "bio", "r2", 2)],
+    [_annotation("x", "bio", "r1", 0), _annotation("x", "bio", "r2", 2)],
+    [_annotation("x", "bio", "r1", 1, "v1"), _annotation("x", "bio", "r2", 2, "v2")],
+    [_annotation("x", "bio", "r1", 1), _annotation("x", "physics", "r2", 2)],
+])
+def test_ordinal_annotation_agreement_rejects_invalid_panels(annotations):
+    with pytest.raises(ValueError):
+        analyze_ordinal_annotation_agreement(annotations)

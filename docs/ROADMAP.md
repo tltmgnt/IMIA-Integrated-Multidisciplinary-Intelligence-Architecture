@@ -137,3 +137,12 @@ A completed calculation means only that the declared mathematical model and assu
 - [x] Report per-case Spearman rank correlation, top-k overlap, macro summaries, and domain-stratified metrics with explicit tie handling.
 - [ ] Collect independently curated, blinded, domain-stratified human-priority datasets before attempting any empirical weight fitting or calibration.
 - [ ] Lock candidate weights using training/validation data and evaluate the final candidate on a previously untouched test set; publish annotation protocol and inter-rater agreement.
+
+
+## TIC human annotation reliability
+
+- [x] Publish a versioned 1–5 ordinal gap-urgency annotation schema and anchored rubric.
+- [x] Add overall and domain-stratified quadratic ordinal Krippendorff-style alpha with missing-rating and zero-expected-disagreement handling.
+- [x] Document blind independent annotation, rationale/evidence capture, and immutable adjudication practices.
+- [ ] Recruit qualified independent annotators and measure agreement on a blinded pilot across multiple scientific domains.
+- [ ] Revise ambiguous rubric anchors before building a held-out calibration corpus; preserve the original pilot ratings and rubric version.

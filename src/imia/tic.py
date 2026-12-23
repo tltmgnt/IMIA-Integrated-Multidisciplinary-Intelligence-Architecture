@@ -1110,3 +1110,118 @@ def vietoris_rips_stability_bound(reference_points, perturbed_points):
         "persistence_diagrams_computed": False,
         "scientific_truth_established": False,
     }
+
+
+def analyze_ordinal_annotation_agreement(annotations: Sequence[dict]):
+    """Compute quadratic ordinal Krippendorff-style alpha for blinded ratings.
+
+    Each record contains item_id, domain, annotator_id, rubric_version, and an
+    integer rating from 1 through 5. Missing ratings are represented by absent
+    records. Every item must have at least two distinct annotators. Agreement
+    is calculated from raw independent ratings; adjudicated labels must not
+    overwrite them.
+    """
+    if isinstance(annotations, (str, bytes)) or not isinstance(annotations, Sequence) or not annotations:
+        raise ValueError("annotations must be a non-empty sequence")
+
+    seen_pairs = set()
+    item_domains = {}
+    item_ratings = {}
+    rubric_versions = set()
+    annotators = set()
+    for index, record in enumerate(annotations):
+        if not isinstance(record, dict):
+            raise ValueError(f"annotations[{index}] must be an object")
+        item_id = record.get("item_id")
+        domain = record.get("domain")
+        annotator_id = record.get("annotator_id")
+        rubric_version = record.get("rubric_version")
+        rating = record.get("rating")
+        for value, name in (
+            (item_id, "item_id"), (domain, "domain"),
+            (annotator_id, "annotator_id"), (rubric_version, "rubric_version"),
+        ):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"annotations[{index}] {name} must be a non-empty string")
+        if isinstance(rating, bool) or not isinstance(rating, int) or not 1 <= rating <= 5:
+            raise ValueError(f"annotations[{index}] rating must be an integer from 1 through 5")
+        pair = (item_id, annotator_id)
+        if pair in seen_pairs:
+            raise ValueError(f"annotator {annotator_id} rated item {item_id} more than once")
+        seen_pairs.add(pair)
+        if item_id in item_domains and item_domains[item_id] != domain:
+            raise ValueError(f"item {item_id} has inconsistent domain metadata")
+        item_domains[item_id] = domain
+        item_ratings.setdefault(item_id, []).append(rating)
+        rubric_versions.add(rubric_version)
+        annotators.add(annotator_id)
+
+    if len(rubric_versions) != 1:
+        raise ValueError("all annotations must use one rubric_version")
+    if any(len(ratings) < 2 for ratings in item_ratings.values()):
+        raise ValueError("every item must have ratings from at least two annotators")
+
+    def summarize(records):
+        ratings_by_item = {}
+        annotator_ids = set()
+        for record in records:
+            ratings_by_item.setdefault(record["item_id"], []).append(record["rating"])
+            annotator_ids.add(record["annotator_id"])
+        counts = [0] * 5
+        for ratings in ratings_by_item.values():
+            for rating in ratings:
+                counts[rating - 1] += 1
+        total = sum(counts)
+        observed_disagreement = 0.0
+        for ratings in ratings_by_item.values():
+            n = len(ratings)
+            for left in ratings:
+                for right in ratings:
+                    if left != right:
+                        observed_disagreement += ((left - right) / 4.0) ** 2 / (n - 1)
+        observed_disagreement /= total
+        expected_disagreement = 0.0
+        if total > 1:
+            for left_index, left_count in enumerate(counts, start=1):
+                for right_index, right_count in enumerate(counts, start=1):
+                    expected_disagreement += (
+                        left_count * right_count * ((left_index - right_index) / 4.0) ** 2
+                    )
+            expected_disagreement /= total * (total - 1)
+        alpha = (
+            1.0 - observed_disagreement / expected_disagreement
+            if expected_disagreement > 0 else None
+        )
+        return {
+            "item_count": len(ratings_by_item),
+            "annotation_count": total,
+            "annotator_count": len(annotator_ids),
+            "category_counts": {str(index + 1): count for index, count in enumerate(counts)},
+            "observed_disagreement": observed_disagreement,
+            "expected_disagreement": expected_disagreement,
+            "alpha": alpha,
+            "status": "defined" if alpha is not None else "undefined_zero_expected_disagreement",
+        }
+
+    overall = summarize(list(annotations))
+    domains = {}
+    for domain in sorted(set(item_domains.values())):
+        domain_records = [
+            record for record in annotations if item_domains[record["item_id"]] == domain
+        ]
+        domains[domain] = summarize(domain_records)
+    return {
+        "metric": "imia_quadratic_ordinal_krippendorff_alpha_v1",
+        "rubric_version": next(iter(rubric_versions)),
+        "ordinal_scale": {"minimum": 1, "maximum": 5},
+        "distance": "squared_normalized_rank_difference",
+        "overall": overall,
+        "by_domain": domains,
+        "interpretation": (
+            "Alpha measures reproducibility of ratings under the declared ordinal "
+            "distance; it is not scientific truth, label validity, or proof that "
+            "the annotator panel represents all relevant expertise."
+        ),
+        "raw_annotations_preserved": True,
+        "adjudication_replaces_raw_ratings": False,
+    }
