@@ -31,3 +31,10 @@ Coordinate bounds are worst-case absolute bounds in the declared coordinate unit
 Vietoris–Rips edge filtration values inherit these intervals. At a supplied threshold, an edge is **definitely present** when its upper bound is at or below the threshold, **possibly present** when its lower bound is at or below the threshold but its upper bound is above it, and **absent** when its lower bound is above the threshold.
 
 These are deterministic worst-case statements conditional on the coordinate bounds being valid. They are not confidence intervals, probability statements, or persistence-diagram bounds. Unknown coordinate bounds produce unknown edge results; they are never replaced by zero. The helper does not yet change the existing TIC persistence computation. See `src/imia/tic_uncertainty.py` and `tests/test_tic_uncertainty.py`.
+
+
+## Deterministic persistence-diagram stability bound
+
+For a full, untruncated Euclidean Vietoris–Rips filtration on the same indexed vertices, let each point's coordinate-wise absolute-error vector have L2 norm `r_i`. If every true point lies within its declared coordinate bounds, the identity correspondence gives a Gromov–Hausdorff bound of `epsilon = max_i r_i`. Vietoris–Rips stability therefore bounds the bottleneck distance between observed and true persistence diagrams (in each homological dimension, with the same coefficient field) by `2 * epsilon`. Equivalently, every pairwise distance changes by at most `2 * epsilon`, and Rips simplex filtration values are maxima of pairwise distances.
+
+`vietoris_rips_persistence_stability_bound` returns this conservative deterministic bound. It requires known coordinate bounds and a full filtration; it rejects a finite edge cutoff because truncation can censor deaths and create artificial essential classes. The result assumes unchanged vertex correspondence, metric and coefficient field. It is not a statistical confidence interval, and it does not validate the measurement bounds. Unknown bounds remain unknown. See `tests/test_tic_uncertainty.py`.
