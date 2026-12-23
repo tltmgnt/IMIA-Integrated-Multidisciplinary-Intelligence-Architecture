@@ -68,3 +68,8 @@ Metric values are recorded, not recomputed. A valid signature proves integrity
 relative to the externally trusted key, not scientific correctness,
 representativeness, statistical power, or candidate quality. A single final
 test result does not replace replication or independent validation.
+
+
+## Cross-ledger uniqueness registry
+
+The per-split ledger alone cannot detect a second independently created ledger for the same split. Use the signed registry documented in `docs/TIC_TEST_EVALUATION_REGISTRY.md` to detect duplicate split registrations in a supplied registry history. The offline verifier is not an atomic global lock: production enforcement still requires a single-writer transactional service, a unique database constraint on split ID, immutable storage, and access-control permissions.
