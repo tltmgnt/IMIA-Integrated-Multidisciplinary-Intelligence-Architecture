@@ -115,3 +115,6 @@ A completed calculation means only that the declared mathematical model and assu
 
 
 - [x] Validate TIC benchmark raw-sample counts, methodology repeat counts, and summary-statistic consistency before comparison.
+
+
+- [x] Record and validate each TIC benchmark case's effective random seed; retain deterministic seed derivation for older reports.

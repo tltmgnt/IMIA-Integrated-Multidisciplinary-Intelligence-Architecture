@@ -42,6 +42,7 @@ def _report(runtime=2.0, memory=100, *, platform="Linux", seed=7):
             "resource_budgets": {"max_points": 32},
         },
         "cases": [{
+            "case_seed": seed + 6 * 101 + 2,
             "point_count": 6,
             "coordinate_dimension": 2,
             "homology_dimension_cap": 2,
@@ -77,6 +78,12 @@ def test_comparison_rejects_methodology_and_workload_drift():
 
     changed_workload = _report()
     changed_workload["cases"][0]["point_count"] = 7
+    # Keep the report internally valid so this exercises workload-set
+    # mismatch handling rather than the separate case-seed integrity guard.
+    changed_workload["cases"][0]["case_seed"] = (
+        changed_workload["methodology"]["seed"] + 7 * 101
+        + changed_workload["cases"][0]["coordinate_dimension"]
+    )
     try:
         MODULE.compare_reports(baseline, changed_workload)
     except ValueError as exc:
@@ -183,3 +190,27 @@ def test_report_loader_rejects_methodology_repeat_mismatch(tmp_path):
         assert "does not match methodology.repeats" in str(exc)
     else:
         raise AssertionError("methodology repeat mismatch was accepted")
+
+
+
+def test_comparator_rejects_case_seed_drift(tmp_path):
+    report = _report()
+    report["cases"][0]["case_seed"] += 1
+    path = tmp_path / "wrong-case-seed.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    try:
+        MODULE.load_report(path)
+    except ValueError as exc:
+        assert "case_seed does not match" in str(exc)
+    else:
+        raise AssertionError("case seed drift was accepted")
+
+
+def test_legacy_report_without_case_seed_remains_comparable():
+    baseline = _report()
+    candidate = _report(runtime=1.0)
+    for report in (baseline, candidate):
+        report["cases"][0].pop("case_seed")
+    result = MODULE.compare_reports(baseline, candidate)
+    assert len(result["comparisons"]) == 1
+    assert result["comparisons"][0]["workload"]["case_seed"] == 615
