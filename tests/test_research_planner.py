@@ -27,7 +27,7 @@ def test_planner_ranks_deterministically_and_does_not_execute():
 
 def test_cumulative_budget_is_never_exceeded():
     result = plan_research_actions(
-        [candidate("a", estimated_cost=6), candidate("b", estimated_cost=5)],
+        [candidate("a", estimated_cost=6, information_gain=1.0), candidate("b", estimated_cost=5, information_gain=0.8)],
         available_budget=10,
     )
     assert [item["candidate_id"] for item in result["selected"]] == ["a"]
