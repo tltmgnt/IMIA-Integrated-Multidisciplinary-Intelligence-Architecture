@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from imia.adaptive_research import ResearchPlan, ResearchTask, add_research_task
+from imia.adaptive_research import ResearchTask, add_research_task
 from imia.experiment_design import ExperimentDesignCandidate
 from imia.experiment_evaluation import SCHEMA as EVALUATION_SCHEMA
 from imia.experiment_research_integration import ComputationalExperimentSpec
@@ -17,7 +17,6 @@ from imia.research_campaign import (
     ResearchCampaign,
     ResearchHypothesis,
     ResearchQuestion,
-    _plan_from_dict,
     _event,
     _checked,
 )
@@ -166,7 +165,7 @@ def restore_campaign(payload: dict[str, Any]) -> tuple[ResearchCampaign | None, 
             queued, interrupted, completed, failed, interrupted,
         )
         return campaign, report
-    except (KeyError, TypeError, ValueError) as exc:
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
         errors.append(str(exc))
         report = CampaignRecoveryReport(
             RECOVERY_SCHEMA,
@@ -268,3 +267,28 @@ def accept_follow_up_proposal(
         "evidence_refs": refs,
     })
     return _checked(revised)
+
+
+def load_and_restore_campaign(
+    store: Any,
+    campaign_id: str,
+    *,
+    version: int | None = None,
+) -> tuple[Any, ResearchCampaign | None, CampaignRecoveryReport]:
+    """Load through W3.17 integrity checks, then perform W3.18 semantic recovery.
+
+    The store is expected to expose CampaignStore.load(). Its digest validation
+    occurs before this function receives the snapshot payload.
+    """
+    if not hasattr(store, "load") or not callable(store.load):
+        raise TypeError("store must expose a callable load(campaign_id, version=...)")
+    snapshot = store.load(campaign_id, version=version)
+    campaign, report = restore_campaign(snapshot.payload)
+    if report.campaign_id != campaign_id:
+        failed = CampaignRecoveryReport(
+            RECOVERY_SCHEMA, campaign_id, False,
+            ("loaded snapshot campaign ID does not match requested ID",),
+            report.warnings, (), (), (), (), (),
+        )
+        return snapshot, None, failed
+    return snapshot, campaign, report
