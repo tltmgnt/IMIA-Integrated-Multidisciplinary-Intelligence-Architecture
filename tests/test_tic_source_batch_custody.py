@@ -148,7 +148,7 @@ def test_dataset_split_validator_invokes_signed_source_custody(tmp_path):
         for row in split["assignments"]
     ]
     inventory_path.write_text(
-        "".join(json.dumps(row) + "\\n" for row in inventory), encoding="utf-8"
+        "".join(json.dumps(row) + "\n" for row in inventory), encoding="utf-8"
     )
     report = validate_dataset_split(
         split_path, inventory_path, register, public, manifests, annotations
@@ -162,6 +162,6 @@ def test_dataset_split_validator_rejects_partial_signed_custody_arguments(tmp_pa
     split_path = tmp_path / "split.json"
     inventory_path = tmp_path / "inventory.jsonl"
     split_path.write_text(json.dumps(split), encoding="utf-8")
-    inventory_path.write_text("{}\\n", encoding="utf-8")
+    inventory_path.write_text("{}\n", encoding="utf-8")
     with pytest.raises(SplitValidationError, match="requires"):
         validate_dataset_split(split_path, inventory_path, register)
