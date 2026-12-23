@@ -13,6 +13,7 @@ case IDs. Lower Brier score is better.
 
 A proposal is eligible for review only when:
 - baseline and candidate observations are paired on TRAIN and HOLDOUT case IDs;
+- TRAIN and HOLDOUT case-ID sets are disjoint (a case cannot leak across partitions);
 - the declared minimum TRAIN and HOLDOUT sample counts are met; and
 - candidate mean HOLDOUT Brier score improves over baseline by at least the
   declared minimum improvement.
@@ -40,3 +41,20 @@ action.
 - No confidence interval or statistical significance test is inferred.
 - TRAIN/HOLDOUT labels are caller-declared; independent split integrity remains
   an external governance responsibility.
+
+## Split-integrity correction
+
+The evaluator now blocks any case ID present in both TRAIN and HOLDOUT, even
+when baseline and candidate observations are paired in both partitions. It
+reports the overlap count and the explicit reason
+`TRAIN_HOLDOUT_CASE_OVERLAP`. Training and holdout mean Brier scores and
+improvements are reported separately; only the predeclared HOLDOUT improvement
+threshold determines the improvement criterion. Input elements that are not
+`PolicyBenchmarkObservation` instances are rejected with a clear
+`ValueError`.
+
+This check prevents a simple identifier-level split overlap. It does not prove
+that distinct IDs represent independent underlying observations or that
+upstream data, labels, model selection, preprocessing, or repeated subjects
+are free of leakage. Those properties still require provenance and benchmark
+governance.

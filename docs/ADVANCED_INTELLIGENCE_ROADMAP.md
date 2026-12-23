@@ -603,12 +603,12 @@ Last updated: 2026-12-23
 ~~~text
 Output ID: W3.15
 Title: Gate adaptive research policy changes on paired benchmark evidence
-Implementation: IMPLEMENTED IN BRANCH (paired baseline/candidate TRAIN and HOLDOUT Brier-score evaluation, sample thresholds, minimum improvement threshold, fail-closed handling of unpaired cases and invalid/duplicate observations, review-only gate result)
-Validation: NOT RUN — tests authored; no local execution or CI evidence available.
-Evidence: src/imia/adaptive_policy_gate.py; tests/test_adaptive_policy_gate.py; docs/ADAPTIVE_POLICY_GATE_V1.md; W3.14 experiment evaluation schema.
-Results: A candidate policy is eligible for independent review only when paired TRAIN and HOLDOUT cases meet caller-declared sample minima and candidate HOLDOUT mean Brier score improves by the declared threshold. Missing or unpaired evidence blocks the proposal.
-Limitations: Benchmark provenance, split integrity, probability validity and leakage are not independently authenticated. The gate does not calculate statistical significance or prove generalization, causality, calibration or scientific truth. A pass is not deployment approval.
-Next action: Run full tests, validate the W3.14-to-W3.15 observation adapter against actual persisted evaluation records, and require independent benchmark/provenance review before any policy activation.
+Implementation: IMPLEMENTED; corrective follow-up adds TRAIN/HOLDOUT case-ID disjointness, separate TRAIN and HOLDOUT metrics, explicit overlap counts and safe rejection of non-observation inputs.
+Validation: CORRECTIVE REGRESSION TESTS ADDED; latest-head CI pending. Original seven tests were authored in merged PR #465; they were not independently verified at that time.
+Evidence: PR #465 (merged); corrective PR pending; src/imia/adaptive_policy_gate.py; tests/test_adaptive_policy_gate.py; docs/ADAPTIVE_POLICY_GATE_V1.md.
+Results: Baseline and candidate observations must pair within each partition. Any case ID present in both TRAIN and HOLDOUT blocks review with TRAIN_HOLDOUT_CASE_OVERLAP. Training and holdout Brier means/improvements are reported separately; only the predeclared holdout improvement threshold gates eligibility.
+Limitations: Identifier disjointness does not prove independence or rule out leakage through related subjects, source records, preprocessing, labels or model selection. Benchmark provenance, split integrity beyond IDs, probability validity and leakage are not authenticated. No statistical significance, causality, generalization, calibration or scientific truth is established. Passing remains review eligibility, never policy activation.
+Next action: Run focused and full CI, then validate the W3.14-to-W3.15 adapter against persisted evaluation records and independently review benchmark provenance.
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~

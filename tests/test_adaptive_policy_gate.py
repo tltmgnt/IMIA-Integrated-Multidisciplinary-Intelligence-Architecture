@@ -93,3 +93,37 @@ def test_only_declared_policies_allowed():
         evaluate_policy_change(
             rows, baseline_policy_id="baseline", candidate_policy_id="candidate"
         )
+
+
+
+def test_train_holdout_case_overlap_blocks_review():
+    rows = benchmark()
+    rows.extend([
+        PolicyBenchmarkObservation("case-0", "baseline", "HOLDOUT", 0.30),
+        PolicyBenchmarkObservation("case-0", "candidate", "HOLDOUT", 0.26),
+    ])
+    result = evaluate_policy_change(
+        rows, baseline_policy_id="baseline", candidate_policy_id="candidate",
+        minimum_train_cases=5, minimum_holdout_cases=5,
+    )
+    assert result["gate_status"] == "BLOCKED"
+    assert "TRAIN_HOLDOUT_CASE_OVERLAP" in result["blocking_reasons"]
+    assert result["train_holdout_overlap_case_count"] == 1
+
+
+def test_non_observation_input_is_rejected_as_validation_error():
+    with pytest.raises(ValueError, match="PolicyBenchmarkObservation"):
+        evaluate_policy_change(
+            [{"case_id": "x"}],
+            baseline_policy_id="baseline",
+            candidate_policy_id="candidate",
+        )
+
+
+def test_train_and_holdout_metrics_are_reported_separately():
+    result = evaluate_policy_change(
+        benchmark(), baseline_policy_id="baseline", candidate_policy_id="candidate",
+        minimum_train_cases=10, minimum_holdout_cases=10,
+    )
+    assert result["train_brier_improvement"] == pytest.approx(0.04)
+    assert result["holdout_brier_improvement"] == pytest.approx(0.04)
