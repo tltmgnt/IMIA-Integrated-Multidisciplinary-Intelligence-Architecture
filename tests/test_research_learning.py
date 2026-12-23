@@ -1,7 +1,9 @@
 import pytest
 
+from imia.approval_registry import ApprovalRegistry
 from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
 from imia.research_learning import ResearchLearningLedger, canonical_digest
+from imia.research_planner import ResearchCandidate
 
 
 def register(ledger, forecast_id, *, action="EXPLORE", predicted=0.8, baseline=0.5):
@@ -169,4 +171,189 @@ def test_orchestrator_rejects_outcome_for_another_sessions_forecast():
             evidence_payload={"failure": True},
             evidence_digest=canonical_digest({"failure": True}), observed_at=200,
             actual_information_gain=0.1, actual_uncertainty_reduction=0.1,
+        )
+
+
+
+def approval_registry():
+    return ApprovalRegistry(
+        signing_key=b"w8-6-test-approval-key-at-least-32-bytes!!",
+        authorize_approver=lambda actor, digest: actor == "human:research-chair"
+        and len(digest) == 64,
+        clock=lambda: 300.0,
+    )
+
+
+def prepare_priority_review(engine, session_id="session-1", action="EXPLORE", count=3):
+    for index, status in enumerate(("SUCCESS", "FAILURE", "SUCCESS")[:count]):
+        forecast_id = f"priority-{index}"
+        engine.register_research_forecast(
+            session_id, forecast_id=forecast_id, candidate_id=f"candidate-{index}",
+            question_id=f"question-{index}", action=action,
+            predicted_success_probability=0.7, baseline_success_probability=0.5,
+            baseline_id="baseline-v1", predicted_cost=1,
+            predicted_information_gain=0.6, predicted_uncertainty_reduction=0.5,
+            predicted_feasibility=0.8, predicted_risk=0.2, forecasted_at=100,
+        )
+        evidence = {"forecast": forecast_id, "status": status}
+        engine.record_research_outcome(
+            session_id, outcome_id=f"outcome-{index}", forecast_id=forecast_id,
+            status=status, actual_cost=1,
+            actual_information_gain=0.5, actual_uncertainty_reduction=0.4,
+            evidence_ref=f"artifact://{forecast_id}", evidence_source_id="test-source",
+            evidence_payload=evidence, evidence_digest=canonical_digest(evidence),
+            observed_at=200,
+        )
+
+
+def test_human_approved_priority_review_updates_future_planner_order():
+    registry = approval_registry()
+    engine = OpenEndedResearchOrchestrator(
+        {"EXPLORE": lambda _: {"ok": True},
+         "DESIGN_EXPERIMENT": lambda _: {"ok": True}},
+        total_budget=10, approval_registry=registry,
+    )
+    engine.create_session("session-1", ["Question"])
+    prepare_priority_review(engine)
+    envelope = engine.build_priority_review_envelope(
+        "session-1", "EXPLORE", 0.25,
+        reason="Prospective forecast skill exceeded the fixed baseline.",
+    )
+    record = registry.issue(
+        request_digest=envelope["request_digest"],
+        approver_id="human:research-chair",
+        reason="Approve bounded action-priority adjustment",
+        expires_at=400,
+    )
+    applied = engine.apply_priority_review(
+        "session-1", "EXPLORE", 0.25,
+        reason="Prospective forecast skill exceeded the fixed baseline.",
+        approval_record_id=record["approval_id"],
+    )
+    assert applied["priority_review"]["previous_adjustment"] == 0.0
+    assert applied["priority_review"]["new_adjustment"] == 0.25
+    assert applied["priority_review"]["approver_id"] == "human:research-chair"
+    assert applied["learning"]["priority_overrides"]["EXPLORE"] == 0.25
+    assert applied["learning"]["priority_changed_by_human_approval"] is True
+    assert applied["learning"]["priority_changed_automatically"] is False
+    assert registry.record_snapshot(record["approval_id"])["status"] == "CONSUMED"
+
+    candidates = [
+        ResearchCandidate(
+            candidate_id="lower-base", question_id="q-next", action="EXPLORE",
+            information_gain=0.6, uncertainty_reduction=0.6, feasibility=0.6,
+            risk=0.1, estimated_cost=1,
+        ),
+        ResearchCandidate(
+            candidate_id="higher-base", question_id="q-next", action="DESIGN_EXPERIMENT",
+            information_gain=0.7, uncertainty_reduction=0.7, feasibility=0.7,
+            risk=0.1, estimated_cost=1,
+        ),
+    ]
+    result = engine.run_planned_actions(
+        "session-1", "q-next", "Next question", candidates, max_actions=2,
+    )
+    assert result["plan"]["selected"][0]["action"] == "EXPLORE"
+    assert result["plan"]["selected"][0]["score_components"]["approved_priority_adjustment"] == 0.25
+
+
+def test_priority_change_requires_authenticated_approval_registry():
+    engine = OpenEndedResearchOrchestrator({"EXPLORE": lambda _: {}}, total_budget=10)
+    engine.create_session("session-1", ["Question"])
+    prepare_priority_review(engine)
+    with pytest.raises(PermissionError, match="authenticated ApprovalRegistry"):
+        engine.apply_priority_review(
+            "session-1", "EXPLORE", 0.2, reason="Review", approval_record_id="none",
+        )
+
+
+def test_priority_review_requires_minimum_scored_outcomes():
+    engine = OpenEndedResearchOrchestrator(
+        {"EXPLORE": lambda _: {}}, total_budget=10, approval_registry=approval_registry(),
+    )
+    engine.create_session("session-1", ["Question"])
+    prepare_priority_review(engine, count=2)
+    with pytest.raises(ValueError, match="minimum scored-outcome threshold"):
+        engine.build_priority_review_envelope(
+            "session-1", "EXPLORE", 0.2, reason="Review",
+        )
+
+
+def test_priority_approval_is_bound_to_report_digest_and_reason():
+    registry = approval_registry()
+    engine = OpenEndedResearchOrchestrator(
+        {"EXPLORE": lambda _: {}}, total_budget=10, approval_registry=registry,
+    )
+    engine.create_session("session-1", ["Question"])
+    prepare_priority_review(engine)
+    envelope = engine.build_priority_review_envelope(
+        "session-1", "EXPLORE", 0.2, reason="Original reason",
+    )
+    record = registry.issue(
+        request_digest=envelope["request_digest"],
+        approver_id="human:research-chair",
+        reason="Approve",
+        expires_at=400,
+    )
+    with pytest.raises(PermissionError, match="APPROVAL_REQUEST_MISMATCH"):
+        engine.apply_priority_review(
+            "session-1", "EXPLORE", 0.2,
+            reason="Changed reason", approval_record_id=record["approval_id"],
+        )
+    assert registry.record_snapshot(record["approval_id"])["status"] == "ISSUED"
+    assert engine.learning_ledger.priority_overrides_for_session("session-1") == {}
+
+
+def test_learning_report_change_invalidates_previously_issued_priority_approval():
+    registry = approval_registry()
+    engine = OpenEndedResearchOrchestrator(
+        {"EXPLORE": lambda _: {}}, total_budget=10, approval_registry=registry,
+    )
+    engine.create_session("session-1", ["Question"])
+    prepare_priority_review(engine)
+    envelope = engine.build_priority_review_envelope(
+        "session-1", "EXPLORE", 0.2, reason="Review",
+    )
+    record = registry.issue(
+        request_digest=envelope["request_digest"],
+        approver_id="human:research-chair",
+        reason="Approve",
+        expires_at=400,
+    )
+    prepare_priority_review(engine, count=0)
+    extra = {"forecast": "new", "status": "INCONCLUSIVE"}
+    engine.register_research_forecast(
+        "session-1", forecast_id="new", candidate_id="new-candidate",
+        question_id="new-question", action="EXPLORE",
+        predicted_success_probability=0.5, baseline_success_probability=0.5,
+        baseline_id="baseline-v1", predicted_cost=1,
+        predicted_information_gain=0.5, predicted_uncertainty_reduction=0.5,
+        predicted_feasibility=0.5, predicted_risk=0.5, forecasted_at=100,
+    )
+    engine.record_research_outcome(
+        "session-1", outcome_id="new-outcome", forecast_id="new",
+        status="INCONCLUSIVE", actual_cost=1, evidence_ref="artifact://new",
+        evidence_source_id="source", evidence_payload=extra,
+        evidence_digest=canonical_digest(extra), observed_at=200,
+    )
+    with pytest.raises(PermissionError, match="APPROVAL_REQUEST_MISMATCH"):
+        engine.apply_priority_review(
+            "session-1", "EXPLORE", 0.2,
+            reason="Review", approval_record_id=record["approval_id"],
+        )
+    assert registry.record_snapshot(record["approval_id"])["status"] == "ISSUED"
+    assert engine.learning_ledger.priority_overrides_for_session("session-1") == {}
+
+
+def test_outcome_observation_cannot_precede_preregistered_forecast():
+    ledger = ResearchLearningLedger()
+    register(ledger, "f-1")
+    evidence = {"outcome": "SUCCESS"}
+    with pytest.raises(ValueError, match="cannot precede"):
+        ledger.record_outcome(
+            outcome_id="o-1", forecast_id="f-1", status="SUCCESS",
+            actual_cost=1, actual_information_gain=0.1,
+            actual_uncertainty_reduction=0.1, evidence_ref="artifact://x",
+            evidence_source_id="source", evidence_payload=evidence,
+            evidence_digest=canonical_digest(evidence), observed_at=99,
         )
