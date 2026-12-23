@@ -1,8 +1,9 @@
-"""Optional independent cross-checks against GUDHI (test extra only)."""
+""""Optional independent cross-checks against GUDHI (test extra only)."""
 import math
 
-import gudhi
 import pytest
+
+gudhi = pytest.importorskip("gudhi", reason="install the topology-test extra to run GUDHI checks")
 
 from imia.tic import persistent_homology, vietoris_rips_filtration
 
