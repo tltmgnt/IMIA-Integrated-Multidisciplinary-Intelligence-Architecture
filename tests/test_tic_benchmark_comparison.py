@@ -250,3 +250,28 @@ def test_legacy_comparison_defaults_missing_metric_and_cutoff_metadata():
     result = MODULE.compare_reports(baseline, candidate)
     assert result["comparisons"][0]["workload"]["metric"] == "euclidean"
     assert result["comparisons"][0]["workload"]["threshold_fraction_of_unit_cube_diameter"] == 1.0
+
+
+def test_legacy_v1_methodology_description_remains_comparable():
+    baseline = _report()
+    candidate = _report(runtime=1.0)
+    baseline["methodology"]["workload"] = (
+        "deterministic uniform point clouds; full edge threshold; Rips dimension capped at 2"
+    )
+    candidate["cases"][0].pop("metric")
+    candidate["cases"][0].pop("threshold_fraction_of_unit_cube_diameter")
+    result = MODULE.compare_reports(baseline, candidate)
+    assert len(result["comparisons"]) == 1
+
+
+def test_report_loader_rejects_cutoff_metadata_inconsistency(tmp_path):
+    report = _report()
+    report["cases"][0]["threshold_fraction_of_unit_cube_diameter"] = 0.5
+    path = tmp_path / "bad-cutoff.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    try:
+        MODULE.load_report(path)
+    except ValueError as exc:
+        assert "edge_threshold does not match" in str(exc)
+    else:
+        raise AssertionError("inconsistent metric/cutoff metadata was accepted")
