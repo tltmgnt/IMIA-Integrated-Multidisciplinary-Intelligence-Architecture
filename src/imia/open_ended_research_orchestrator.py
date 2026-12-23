@@ -139,6 +139,8 @@ class OpenEndedResearchOrchestrator:
         evidence_state: str = "UNVERIFIED",
         occurrence: int = 1,
         question_id: str | None = None,
+        origin: str = "SEED",
+        action_payload: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Build the exact request digest that an external approval record must bind."""
         session = self._get(session_id)
@@ -158,6 +160,13 @@ class OpenEndedResearchOrchestrator:
             not isinstance(question_id, str) or not question_id.strip()
         ):
             raise ValueError("question_id must be a non-empty string or None")
+        if not isinstance(origin, str) or not origin.strip():
+            raise ValueError("origin must be a non-empty string")
+        if action_payload is None:
+            action_payload = {}
+        if not isinstance(action_payload, Mapping):
+            raise ValueError("action_payload must be a mapping")
+        action_payload_digest = _canonical_digest(dict(action_payload))
         if metadata is None:
             metadata = {}
         allowed = {"requires_external_effect", "sensitive", "irreversible", "physical_world"}
@@ -186,6 +195,13 @@ class OpenEndedResearchOrchestrator:
                 "command": list(adapter.command),
                 "permissions": sorted(adapter.permissions),
                 "environment_digest": _canonical_digest(dict(adapter.environment)),
+                "timeout_seconds": float(adapter.timeout_seconds),
+                "memory_bytes": adapter.memory_bytes,
+                "cpu_count": float(adapter.cpu_count),
+                "pids_limit": adapter.pids_limit,
+                "tmpfs_bytes": adapter.tmpfs_bytes,
+                "max_output_bytes": adapter.max_output_bytes,
+                "runtime": adapter.runtime,
             }
         elif callable(adapter):
             adapter_identity = {
@@ -201,6 +217,8 @@ class OpenEndedResearchOrchestrator:
             "session_id": session.session_id,
             "question_id": question_id,
             "question_digest": _canonical_digest(question),
+            "origin": origin,
+            "action_payload_digest": action_payload_digest,
             "action": action,
             "estimated_cost": float(estimated_cost),
             "evidence_state": evidence_state,
@@ -438,6 +456,16 @@ class OpenEndedResearchOrchestrator:
                         evidence_state=request.evidence_state,
                         occurrence=occurrence,
                         question_id=context.get("question_id"),
+                        origin=context.get("origin", "UNKNOWN"),
+                        action_payload={
+                            key: value for key, value in context.items()
+                            if key not in {
+                                "question", "question_id", "session_id", "origin",
+                                "cost_estimates", "evidence_state", "requires_approval",
+                                "requires_external_effect", "sensitive", "irreversible",
+                                "physical_world",
+                            }
+                        },
                     )
                     consumed = self.approval_registry.consume(
                         record_id, request_digest=envelope["request_digest"],
