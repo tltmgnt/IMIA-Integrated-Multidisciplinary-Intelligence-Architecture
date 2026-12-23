@@ -14,6 +14,7 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 SplitValidationError = MODULE.SplitValidationError
 validate_signed_source_custody = MODULE.validate_signed_source_custody
+validate_dataset_split = MODULE.validate_dataset_split
 
 
 def _canonical(document):
@@ -29,7 +30,14 @@ def _fixture(tmp_path):
     ))
     split = {
         "split_id": "split-v1",
+        "created_utc": "2026-12-23T12:00:00Z",
+        "protocol_version": "tic-dataset-split-v1",
+        "assignment_method": "pre_registered_manual",
+        "randomization_seed": 7,
         "source_batches": {"batch-train": "train", "batch-val": "validation", "batch-test": "test"},
+        "assignments": [],
+        "leakage_group_policy": "all_items_sharing_a_leakage_group_must_remain_in_one_split",
+        "frozen": True,
     }
     manifests = tmp_path / "manifests"
     annotations = tmp_path / "annotations"
@@ -43,6 +51,11 @@ def _fixture(tmp_path):
         (manifests / f"{batch_id}.json").write_bytes(manifest_raw)
         (annotations / f"{batch_id}.jsonl").write_bytes(annotation_raw)
         import hashlib
+        item_id = f"item-{batch_id}"
+        split["assignments"].append({
+            "item_id": item_id, "split": role, "domain": "science",
+            "source_batch_id": batch_id, "leakage_group_id": item_id,
+        })
         records.append({
             "batch_id": batch_id, "dataset_role": role,
             "manifest_sha256": hashlib.sha256(manifest_raw).hexdigest(),
@@ -118,3 +131,37 @@ def test_rejects_pilot_batch_in_evaluation_split(tmp_path):
     ))
     with pytest.raises(SplitValidationError, match="role mismatch"):
         validate_signed_source_custody(split, register, public, manifests, annotations)
+
+
+def test_dataset_split_validator_invokes_signed_source_custody(tmp_path):
+    split, register, public, manifests, annotations = _fixture(tmp_path)
+    split_path = tmp_path / "split.json"
+    inventory_path = tmp_path / "inventory.jsonl"
+    split_path.write_text(json.dumps(split), encoding="utf-8")
+    inventory = [
+        {
+            "item_id": row["item_id"],
+            "domain": row["domain"],
+            "source_batch_id": row["source_batch_id"],
+            "leakage_group_id": row["leakage_group_id"],
+        }
+        for row in split["assignments"]
+    ]
+    inventory_path.write_text(
+        "".join(json.dumps(row) + "\\n" for row in inventory), encoding="utf-8"
+    )
+    report = validate_dataset_split(
+        split_path, inventory_path, register, public, manifests, annotations
+    )
+    assert report["custody"]["signed_source_batch_custody"]["status"] == "verified"
+    assert report["custody"]["signed_source_batch_custody"]["batch_count"] == 3
+
+
+def test_dataset_split_validator_rejects_partial_signed_custody_arguments(tmp_path):
+    split, register, public, manifests, annotations = _fixture(tmp_path)
+    split_path = tmp_path / "split.json"
+    inventory_path = tmp_path / "inventory.jsonl"
+    split_path.write_text(json.dumps(split), encoding="utf-8")
+    inventory_path.write_text("{}\\n", encoding="utf-8")
+    with pytest.raises(SplitValidationError, match="requires"):
+        validate_dataset_split(split_path, inventory_path, register)
