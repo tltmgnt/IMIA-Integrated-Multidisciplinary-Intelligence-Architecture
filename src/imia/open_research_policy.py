@@ -18,6 +18,9 @@ EXPLORATORY_ACTIONS = frozenset({
     "CROSS_DOMAIN_SEARCH", "REVISE_HYPOTHESIS",
 })
 PROMOTION_ACTIONS = frozenset({"PROMOTE_KNOWLEDGE"})
+KNOWN_ACTIONS = EXPLORATORY_ACTIONS | PROMOTION_ACTIONS | frozenset({
+    "ACCESS_EXTERNAL_RESOURCE", "EXTERNAL_ACTION",
+})
 SUPPORTED_EVIDENCE_STATES = frozenset({
     "COMPUTATIONALLY_SUPPORTED", "FORMALLY_VERIFIED",
     "EXPERIMENTALLY_SUPPORTED", "INDEPENDENTLY_REPLICATED",
@@ -94,6 +97,13 @@ def evaluate_research_request(
             "schema": SCHEMA, "allowed": False, "decision": "INVALID_REQUEST",
             "errors": errors, "evidence_gate_applied": False,
             "scientific_truth_established": False,
+        }
+
+    if request.action not in KNOWN_ACTIONS:
+        return {
+            "schema": SCHEMA, "allowed": False, "decision": "UNKNOWN_ACTION",
+            "errors": ["action is not registered in the research policy"],
+            "evidence_gate_applied": False, "scientific_truth_established": False,
         }
 
     if request.estimated_cost > policy.max_estimated_cost:
