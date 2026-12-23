@@ -74,10 +74,13 @@ def test_rejects_proof_escape_tokens():
         build_lean_source(theorem_name="t", proposition="True", proof_term="by sorry")
 
 
-def test_requires_reviewed_manifest_to_match_exact_statement():
+def test_requires_reviewed_manifest_to_match_exact_statement(tmp_path, monkeypatch):
+    project, relative, proposition, proof, spec = setup(tmp_path, monkeypatch)
+    spec["proposition"] = "True"
     with pytest.raises(ValueError, match="exact proposition"):
-        build_lean_source(theorem_name="t", proposition="True", proof_term="by trivial")
-    # Manifest mismatch is exercised in the orchestration tests below.
+        construct_and_verify_candidate(candidate=candidate(), theorem_name="IMIA.lemma001",
+            lean_proposition=proposition, proof_term=proof, reviewed_specification=spec,
+            project_dir=project, artifact_relative_path=relative)
 
 
 def test_constructs_artifact_and_records_lean_acceptance(tmp_path, monkeypatch):
