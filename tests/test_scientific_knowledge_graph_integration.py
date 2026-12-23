@@ -23,9 +23,9 @@ def reports():
         "knowledge_graph": {
             "nodes": [
                 {"node_id": "claim:C1", "node_type": "ANNOTATED_CLAIM",
-                 "excerpt": "A affects B", "evidence_mode": "DIRECT"},
+                 "excerpt": "A affects B", "evidence_mode": "DIRECT", "polarity": "SUPPORTS"},
                 {"node_id": "claim:C2", "node_type": "ANNOTATED_CLAIM",
-                 "excerpt": "B affects C", "evidence_mode": "INFERRED"},
+                 "excerpt": "B affects C", "evidence_mode": "INFERRED", "polarity": "CONTRADICTS"},
                 {"node_id": "direction:D1", "node_type": "RESEARCH_DIRECTION"},
             ],
             "edges": [
@@ -37,6 +37,10 @@ def reports():
                  "relation": "MAPS_TO_DIRECTION", "evidence_mode": "DIRECT"},
             ],
         },
+        "dependency_edges": [
+            {"source": "direction:D1", "target": "claim:C1",
+             "evidence_mode": "DIRECT", "rationale": "Explicitly declared by upstream reviewer"}
+        ],
     }
     concepts = [
         {"concept_id": "BIO:A", "preferred_label": "A", "aliases": [], "domain": "biology"},
@@ -98,6 +102,16 @@ class ScientificKnowledgeGraphIntegrationTests(unittest.TestCase):
         self.assertTrue(report["cross_disciplinary_candidates"])
         self.assertEqual(report["cross_disciplinary_candidates"][0]["status"],
                          "CANDIDATE_SHARED_CONCEPT_REQUIRES_EXPERT_REVIEW")
+
+    def test_support_contradiction_and_explicit_dependency_are_distinct(self):
+        report = self.run_build()
+        edges = report["graph"]["edges"]
+        relations = {edge["relation"] for edge in edges}
+        self.assertIn("SUPPORTS", relations)
+        self.assertIn("CONTRADICTS", relations)
+        self.assertIn("DEPENDS_ON", relations)
+        contradiction = next(edge for edge in edges if edge["relation"] == "CONTRADICTS")
+        self.assertEqual(contradiction["evidence_mode"], "INFERRED")
 
     def test_missing_intermediate_link_generates_unverified_hypothesis(self):
         report = self.run_build()
