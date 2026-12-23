@@ -1,0 +1,44 @@
+# M60 — Repository-native cycle assurance integration
+
+## Objective
+
+Connect the existing CampaignEvidenceRegistry and fail-closed
+six_campaign_execution_gate.evaluate_cycle to a repeatable command-line
+entry point. M60 is an integration adapter, not a new source of evidence.
+
+## Command
+
+After installing the project:
+
+    python -m imia.cycle_assurance \
+      --cycle-id CYCLE_ID \
+      --registry registry.json \
+      --formal-checks formal-checks.json \
+      --adversarial-reviews adversarial-reviews.json \
+      --independent-reviews independent-reviews.json \
+      --output assurance-report.json
+
+The registry input must be a serialized CampaignEvidenceRegistry.to_dict()
+object. Each review/check input is a JSON object keyed by campaign run_id.
+The adapter writes a deterministic JSON report through a temporary file and
+atomic replacement. Exit status is 0 only when the existing gate reports
+COMPLETE; it is 2 when blocked.
+
+## Fail-closed behavior
+
+- Missing, malformed, duplicate, or mismatched evidence remains blocked by
+  the existing registry/gate validation.
+- The adapter never synthesizes a reproduction, formal-check result,
+  adversarial review, independent review, operator identity, or checker identity.
+- A record supplied in JSON is a declaration. The adapter does not authenticate
+  operators, reviewers, environments, checkers, signatures, or external systems.
+- A completed cycle means only that declared dossier requirements passed the
+  structural gate. It is not a theorem proof, independent mathematical
+  validation, or a Millennium Problem solution.
+- solution_claim and theorem_verified remain false.
+
+## Validation
+
+Focused tests cover empty-cycle blocking, required mapping types, invalid
+registry schema, and rejection of non-object JSON. The repository CI result
+must be checked on the pull request before calling this milestone validated.
