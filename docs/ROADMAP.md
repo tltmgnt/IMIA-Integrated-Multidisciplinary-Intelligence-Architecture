@@ -122,3 +122,9 @@ A completed calculation means only that the declared mathematical model and assu
 
 
 - [x] Record deterministic per-case seeds and source revision in opt-in TIC profiling reports, with CLI regression coverage.
+
+
+## TIC GSI weight-sensitivity diagnostics
+
+- [x] Add per-gap ranking sensitivity under caller-supplied alternative weight scenarios.
+- [ ] Calibrate aggregate GSI weights on held-out, domain-stratified benchmark datasets; sensitivity diagnostics alone are not calibration.
