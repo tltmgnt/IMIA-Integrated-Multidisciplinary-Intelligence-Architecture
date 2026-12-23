@@ -234,3 +234,26 @@ def test_orchestrator_records_cancellation_and_recovery_costs():
     assert cancelled["task"]["status"] == "CANCELLED"
     assert cancelled["session"]["spent"] == pytest.approx(0.2)
     assert cancelled["session"]["reserved_cost"] == 0
+
+def test_task_exceeding_hard_resource_capacity_is_blocked():
+    scheduler = AdaptiveResearchScheduler(cpu_units=2, memory_mb=512)
+    scheduler.submit_many([task("impossible", cpu_units=3)])
+    scheduler.schedule(available_budget=10)
+    assert scheduler.task_snapshot("impossible")["status"] == "BLOCKED"
+
+
+def test_invalid_unhashable_task_id_fails_validation_cleanly():
+    scheduler = AdaptiveResearchScheduler()
+    with pytest.raises(ValueError, match="task_id"):
+        scheduler.submit_many([task(["not", "hashable"])])
+
+
+def test_recovery_rejects_non_boolean_retry_policy():
+    scheduler = AdaptiveResearchScheduler()
+    scheduler.submit_many([task("recover-invalid")])
+    scheduler.schedule(available_budget=10)
+    scheduler.start("recover-invalid")
+    with pytest.raises(ValueError, match="retryable"):
+        scheduler.recover_interrupted(
+            "recover-invalid", actual_cost=0, reason="test", retryable="yes",
+        )
