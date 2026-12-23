@@ -119,7 +119,7 @@ def build_research_assurance_dashboard(
 
     event_summary = orchestrator.get("event_summary", {})
     if not isinstance(event_summary, dict):
-        raise TypeError("orchestrator event_summary must be an object")
+        raise ValueError("orchestrator event_summary must be an object")
     result_record_counts = orchestrator.get("result_record_counts", {})
     if not isinstance(result_record_counts, dict) or any(
         isinstance(value, bool) or not isinstance(value, int) or value < 0
