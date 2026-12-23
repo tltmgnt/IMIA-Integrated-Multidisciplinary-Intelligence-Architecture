@@ -79,14 +79,14 @@ def benchmark_case(size: int, dimension: int, repeats: int, seed: int) -> dict:
     filtration = build()
 
     def reduce_persistence():
-        return persistent_homology(filtration["simplices"])
+        return persistent_homology(filtration["filtered_simplices"])
 
     return {
         "point_count": size,
         "coordinate_dimension": dimension,
         "homology_dimension_cap": 2,
         "edge_threshold": threshold,
-        "simplex_count": len(filtration["simplices"]),
+        "simplex_count": len(filtration["filtered_simplices"]),
         "pairwise_distance_count": filtration.get("pairwise_distance_count"),
         "filtration_build": measure(build, repeats),
         "persistence_reduction": measure(reduce_persistence, repeats),
