@@ -191,8 +191,11 @@ class ApprovalRegistry:
             "approval_id": approval_id, "consumer_id": consumer_id,
             "consumed_at": float(current), "request_digest": request_digest,
         })
-        return {"allowed": True, "decision": "APPROVAL_CONSUMED",
-                "approval_id": approval_id, "approver_id": record.approver_id}
+        return {
+            "allowed": True, "decision": "APPROVAL_CONSUMED",
+            "approval_id": approval_id, "approver_id": record.approver_id,
+            "consumed_at": float(current),
+        }
 
     @_synchronized
     def revoke(
