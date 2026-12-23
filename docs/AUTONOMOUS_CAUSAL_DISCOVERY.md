@@ -64,4 +64,4 @@ Each report binds to the M35 graph report ID and digest and to a digest of the s
 
 ## Validation
 
-The 16-test suite covers DAG validation, cycles, unknown nodes, duplicate variables, common-ancestor screening, mechanism path enumeration, model comparison safeguards, counterfactual planning, assumption validation, graph provenance, unverified hypotheses, and ledger integrity.
+The 17-test suite covers DAG validation, cycles, unknown nodes, duplicate variables, common-ancestor screening, mechanism path enumeration, model comparison safeguards, counterfactual planning, assumption validation, graph provenance, unverified hypotheses, and ledger integrity.
