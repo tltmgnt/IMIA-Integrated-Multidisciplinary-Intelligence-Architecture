@@ -94,10 +94,18 @@ selection, and the locked test set once for final evaluation. Keep the split
 manifest and custody log with the dataset release. The split validator
 (`scripts/tic_dataset_split.py`) checks exact item coverage, item metadata
 consistency, declared source-batch roles, and that each declared leakage group
-is confined to one split. The source-batch role mapping is an assertion in the
-split manifest; independently reconcile it against original signed batch
-manifests before release. The validator cannot discover semantic or
-near-duplicate relationships omitted from `leakage_group_id`.
+is confined to one split. The source-batch role mapping must be reconciled against the original batch
+manifests and annotation exports using the signed source register. Generate an
+Ed25519 key pair outside the repository; provision the public key through a
+trusted channel and protect the private key in controlled custody. Build a
+register containing each batch ID, dataset role, SHA-256 of the exact original
+batch-manifest bytes, and SHA-256 of the exact annotation JSONL bytes. Sign it
+with `scripts/tic_source_batch_sign.py`, then run the split validator with
+`--source-register`, `--trusted-public-key`, `--batch-manifests-dir`, and
+`--batch-annotations-dir`. Never commit private keys. The validator cannot
+discover semantic or near-duplicate relationships omitted from
+`leakage_group_id`; signature verification authenticates the register only
+relative to the externally trusted public key.
 
 ## Release checklist
 
