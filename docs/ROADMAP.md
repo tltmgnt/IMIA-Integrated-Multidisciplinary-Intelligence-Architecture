@@ -87,4 +87,5 @@ A completed calculation means only that the declared mathematical model and assu
 - [x] Add a dependency-free analytic four-dimensional Vietoris-Rips/persistence fixture; external-library cross-check remains outstanding.
 - [x] Add a theorem-backed same-index Euclidean full Vietoris-Rips perturbation bound with explicit assumptions.
 - [x] Validate full-dimensional (R^4) point-cloud enumeration and GF(2) persistence against an exact analytic simplex fixture.
-- [ ] Cross-check filtration and persistence outputs against an independent topology library.
+- [x] Add an optional GUDHI CI job comparing complete small-fixture Rips filtrations and positive-persistence diagrams.
+- [ ] Expand independent-library cross-checks to randomized clouds, additional metrics, and larger complexes.
