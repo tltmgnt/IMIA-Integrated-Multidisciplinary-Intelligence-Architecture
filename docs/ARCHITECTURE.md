@@ -30,5 +30,5 @@ domain-specific semantics and validation.
 Structural analogy alone does not establish a shared mechanism or causal
 relationship. A missing target relation is not evidence that the relation
 exists in nature. TIC never promotes claims or executes physical experiments.
-See [TOPLOGICAL_INTELLIGENCE_CORE.md](TOPLOGICAL_INTELLIGENCE_CORE.md) and
+See [TOPOLOGICAL_INTELLIGENCE_CORE.md](TOPOLOGICAL_INTELLIGENCE_CORE.md) and
 [TIC_BENCHMARKS.md](TIC_BENCHMARKS.md).
