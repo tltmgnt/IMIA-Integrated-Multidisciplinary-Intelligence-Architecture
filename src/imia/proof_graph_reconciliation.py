@@ -13,7 +13,7 @@ def _hash(value):
                              ensure_ascii=False, allow_nan=False).encode()).hexdigest()
 
 
-def reconcile(*, declared, extracted):
+def reconcile(declared, extracted):
     """Compare direct edges only over exactly the same selected node set."""
     if not isinstance(extracted, dict):
         raise ValueError("invalid extracted evidence")
@@ -23,6 +23,8 @@ def reconcile(*, declared, extracted):
         raise ValueError("extracted evidence digest mismatch")
     if payload.get("schema") != "imia.lean-selected-proof-graph/1.0":
         raise ValueError("unsupported extraction schema")
+    if not payload.get("source_sha256") or not payload.get("audit_sha256"):
+        raise ValueError("missing provenance")
     if payload.get("claim_promoted") is not False or payload.get("logical_necessity_proven") is not False:
         raise ValueError("unsupported assurance claim")
     root = payload.get("root")
@@ -47,10 +49,14 @@ def reconcile(*, declared, extracted):
               "matched": rows(d & e),
               "declared_not_observed": rows(d - e),
               "observed_not_declared": rows(e - d),
+              "matching": sorted(d & e),
+              "declared_only": sorted(d - e),
+              "extracted_only": sorted(e - d),
               "scope": "selected direct syntactic references only",
               "status": "MATCH" if d == e else "REVIEW_REQUIRED",
               "semantic_necessity_proven": False,
               "logical_necessity_proven": False,
-              "claim_promoted": False, "human_review_required": True}
+              "claim_promoted": False, "human_review_required": True,
+              "removal_experiments": "not_run"}
     report["evidence_sha256"] = _hash(report)
     return report

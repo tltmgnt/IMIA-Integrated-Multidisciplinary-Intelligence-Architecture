@@ -58,3 +58,47 @@ def test_unreachable_cycle_rejected():
     graph = {"Root": [], "A": ["B"], "B": ["A"]}
     with pytest.raises(ValueError, match="cycle"):
         reconcile(declared=graph, extracted=evidence(graph))
+def record():
+    return evidence({"Root": ["A"], "A": []})
+
+
+def test_reconciliation():
+    r = reconcile({"Root": [], "A": ["Root"]}, record())
+    assert r["declared_only"] == [("A", "Root")]
+    assert r["extracted_only"] == [("Root", "A")]
+    assert not r["logical_necessity_proven"]
+    assert r["removal_experiments"] == "not_run"
+
+
+def test_matching():
+    r = reconcile({"Root": ["A"], "A": []}, record())
+    assert r["matching"] == [("Root", "A")]
+
+
+def test_tampering():
+    p = record()
+    p["dependencies"]["Root"] = []
+    with pytest.raises(ValueError):
+        reconcile({"Root": [], "A": []}, p)
+
+
+def test_scope_mismatch():
+    with pytest.raises(ValueError):
+        reconcile({"Root": []}, record())
+
+
+def test_duplicate():
+    with pytest.raises(ValueError):
+        reconcile({"Root": ["A", "A"], "A": []}, record())
+
+
+@pytest.mark.parametrize("field", ["source_sha256", "audit_sha256"])
+def test_missing_provenance(field):
+    p = record()
+    p.pop("evidence_sha256")
+    p.pop(field)
+    p["evidence_sha256"] = hashlib.sha256(json.dumps(
+        p, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        allow_nan=False).encode()).hexdigest()
+    with pytest.raises(ValueError, match="provenance"):
+        reconcile({"Root": ["A"], "A": []}, p)
