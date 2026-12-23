@@ -17,7 +17,7 @@ from imia.open_research_policy import (
     EXPLORATORY_ACTIONS, OpenResearchPolicy, ResearchRequest,
     evaluate_research_request,
 )
-from imia.research_learning import ResearchLearningLedger
+from imia.research_learning import ResearchLearningLedger, canonical_digest
 from imia.research_planner import ResearchCandidate, plan_research_actions
 from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
 from imia.tool_adapters import ToolAdapterSpec, execute_tool_adapter
@@ -458,6 +458,110 @@ class OpenEndedResearchOrchestrator:
         self._get(session_id)
         return self.learning_ledger.report(session_id)
 
+    def build_priority_review_envelope(
+        self,
+        session_id: str,
+        action: str,
+        proposed_adjustment: float,
+        *,
+        reason: str,
+    ) -> dict[str, Any]:
+        """Build the exact digest a human approval record must authorize."""
+        self._get(session_id)
+        if not isinstance(action, str) or action not in EXPLORATORY_ACTIONS:
+            raise ValueError("action must be a registered exploratory action")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("reason must be non-empty")
+        if (
+            isinstance(proposed_adjustment, bool)
+            or not isinstance(proposed_adjustment, (int, float))
+            or not math.isfinite(proposed_adjustment)
+            or not -0.25 <= proposed_adjustment <= 0.25
+        ):
+            raise ValueError("proposed_adjustment must be between -0.25 and 0.25")
+        report = self.learning_ledger.report(session_id)
+        recommendation = next(
+            (item for item in report["priority_recommendations"]
+             if item["action"] == action),
+            None,
+        )
+        if recommendation is None or recommendation["recommendation"] != "ELIGIBLE_FOR_HUMAN_PRIORITY_REVIEW":
+            raise ValueError("action has not met the minimum scored-outcome threshold")
+        report_digest = canonical_digest(report)
+        request_id = (
+            f"{session_id}:priority:{action}:{report_digest[:16]}"
+        )
+        envelope = {
+            "schema": "imia.human-priority-review.v1",
+            "request_id": request_id,
+            "session_id": session_id,
+            "action": action,
+            "current_adjustment": self.learning_ledger.priority_overrides_for_session(
+                session_id
+            ).get(action, 0.0),
+            "proposed_adjustment": float(proposed_adjustment),
+            "reason_digest": canonical_digest(reason),
+            "learning_report_digest": report_digest,
+            "scored_outcomes": recommendation["scored_outcomes"],
+            "successes": recommendation["successes"],
+            "failures": recommendation["failures"],
+            "brier_score_model": report["metrics"]["brier_score_model"],
+            "brier_score_baseline": report["metrics"]["brier_score_baseline"],
+            "approval_required": True,
+            "automatic_priority_change": False,
+        }
+        return {
+            "request_id": request_id,
+            "request_digest": approval_request_digest(envelope),
+            "envelope": envelope,
+        }
+
+    def apply_priority_review(
+        self,
+        session_id: str,
+        action: str,
+        proposed_adjustment: float,
+        *,
+        reason: str,
+        approval_record_id: str,
+    ) -> dict[str, Any]:
+        """Apply a bounded priority adjustment only after exact signed approval."""
+        session = self._get(session_id)
+        if self.approval_registry is None:
+            raise PermissionError("an authenticated ApprovalRegistry is required")
+        if not isinstance(approval_record_id, str) or not approval_record_id.strip():
+            raise ValueError("approval_record_id is required")
+        envelope = self.build_priority_review_envelope(
+            session_id, action, proposed_adjustment, reason=reason,
+        )
+        consumed = self.approval_registry.consume(
+            approval_record_id,
+            request_digest=envelope["request_digest"],
+            consumer_id="imia-research-priority-review",
+        )
+        if consumed.get("allowed") is not True:
+            self._record(session, "RESEARCH_PRIORITY_REVIEW_REJECTED", {
+                "request_id": envelope["request_id"],
+                "approval_record_id": approval_record_id,
+                "decision": consumed.get("decision"),
+            })
+            raise PermissionError(
+                f"priority review approval rejected: {consumed.get('decision')}"
+            )
+        record = self.learning_ledger._apply_priority_override(
+            session_id, action, proposed_adjustment,
+            approval_record_id=approval_record_id,
+            approver_id=consumed["approver_id"],
+            report_digest=envelope["envelope"]["learning_report_digest"],
+            approved_at=consumed["consumed_at"],
+        )
+        self._record(session, "RESEARCH_PRIORITY_OVERRIDE_APPLIED", record)
+        return {
+            "priority_review": record,
+            "learning": self.learning_ledger.report(session_id),
+            "session": self.snapshot(session_id),
+        }
+
     def extend_session_limit(self, session_id: str, new_limit: int) -> dict[str, Any]:
         session = self._get(session_id)
         if isinstance(new_limit, bool) or not isinstance(new_limit, int):
@@ -765,6 +869,9 @@ class OpenEndedResearchOrchestrator:
         plan = plan_research_actions(
             candidates, available_budget=available_for_plan,
             max_actions=max_actions, max_risk=max_risk,
+            approved_priority_overrides=self.learning_ledger.priority_overrides_for_session(
+                session_id
+            ),
         )
         if len(session.processed_questions) >= session.question_limit:
             session.state = "LIMIT_REACHED"
