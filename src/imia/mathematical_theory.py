@@ -35,7 +35,14 @@ def _components(candidates:list[dict[str,Any]])->list[list[dict[str,Any]]]:
             changed=False
             for key,item in list(remaining.items()):
                 other=set(item["relation"]["coefficients"])
-                if variables.intersection(other):
+                candidate_relation = item["relation"]
+                conflicts = any(
+                    existing["relation"]["coefficients"] == candidate_relation["coefficients"]
+                    and existing["relation"].get("sense") == candidate_relation.get("sense") == "=="
+                    and existing["relation"].get("rhs") != candidate_relation.get("rhs")
+                    for existing in group
+                )
+                if variables.intersection(other) and not conflicts:
                     group.append(remaining.pop(key))
                     variables.update(other)
                     changed=True
