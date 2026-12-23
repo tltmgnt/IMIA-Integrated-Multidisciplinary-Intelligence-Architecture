@@ -496,7 +496,9 @@ def test_priority_review_request_identity_binds_proposal_and_reason():
 
 def test_evidence_verifier_receives_digest_bound_forecast_and_outcome():
     captured = []
-    ledger = ResearchLearningLedger(evidence_verifier=lambda request: captured.append(request) or True)
+    ledger = ResearchLearningLedger(
+        evidence_verifier=lambda request: captured.append(request) or True,
+    )
     register(ledger, "f-1")
     outcome(ledger, "f-1", "o-1", "SUCCESS")
     assert len(captured) == 1
