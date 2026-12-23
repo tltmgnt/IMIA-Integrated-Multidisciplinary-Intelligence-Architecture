@@ -170,7 +170,8 @@ class CausalDiscoveryEngine:
             raise CausalDiscoveryError("exposure and outcome must be declared variables")
         parents, children = defaultdict(set), defaultdict(set)
         for edge in model["edges"]:
-            if edge.get("kind") not in {"ASSOCIATION", "CAUSAL_CANDIDATE", "MECHANISTIC_CANDIDATE"}:
+            # Association-only observations do not define arrow direction.
+            if edge.get("kind") not in {"CAUSAL_CANDIDATE", "MECHANISTIC_CANDIDATE"}:
                 continue
             parents[edge["target"]].add(edge["source"])
             children[edge["source"]].add(edge["target"])
