@@ -77,3 +77,11 @@ A completed calculation means only that the declared mathematical model and assu
 - [x] Track observed-to-target diagram discrepancy across the same perturbation ensemble.
 - [x] Keep perturbation summaries empirical; no probability, confidence interval, or universal stability claim.
 - [ ] Validate perturbation behavior against independently generated point-cloud fixtures and mathematically specified perturbation bounds.
+
+
+## Independent persistence reference validation
+
+- [x] Compare tiny finite persistence diagrams against an exhaustive augmented-assignment oracle.
+- [x] Check a same-index Euclidean point-cloud perturbation fixture against the \(2\epsilon\) filtration perturbation bound.
+- [ ] Expand validation with randomized small diagrams, independent library fixtures, and higher-dimensional point clouds.
+- [ ] Add a documented theorem-backed stability API with explicit metric and filtration assumptions.
