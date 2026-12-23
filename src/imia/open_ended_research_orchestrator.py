@@ -20,6 +20,7 @@ from imia.research_planner import ResearchCandidate, plan_research_actions
 from imia.tool_adapters import ToolAdapterSpec, execute_tool_adapter
 from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
+from imia.research_learning import ResearchLearningLedger
 
 SCHEMA = "imia.open-ended-research-orchestrator.v1"
 Adapter = Callable[[dict[str, Any]], Any] | ToolAdapterSpec
@@ -120,6 +121,7 @@ class OpenEndedResearchOrchestrator:
         # Validate capacity configuration at orchestrator construction time.
         AdaptiveResearchScheduler(**self._scheduler_limits)
         self.sessions: dict[str, ResearchSession] = {}
+        self.learning_ledger = ResearchLearningLedger()
 
     @staticmethod
     def approval_id(
@@ -377,6 +379,84 @@ class OpenEndedResearchOrchestrator:
             "remaining": session.remaining, "question_limit": session.question_limit,
         })
         return self.snapshot(session_id)
+
+    def register_research_forecast(
+        self,
+        session_id: str,
+        *,
+        forecast_id: str,
+        candidate_id: str,
+        question_id: str,
+        action: str,
+        predicted_success_probability: float,
+        baseline_success_probability: float,
+        baseline_id: str,
+        predicted_cost: float,
+        predicted_information_gain: float,
+        predicted_uncertainty_reduction: float,
+        predicted_feasibility: float,
+        predicted_risk: float,
+        forecasted_at: float,
+    ) -> dict[str, Any]:
+        """Retain a pre-execution forecast for later outcome comparison."""
+        session = self._get(session_id)
+        forecast = self.learning_ledger.register_forecast(
+            forecast_id=forecast_id, session_id=session_id,
+            candidate_id=candidate_id, question_id=question_id, action=action,
+            predicted_success_probability=predicted_success_probability,
+            baseline_success_probability=baseline_success_probability,
+            baseline_id=baseline_id, predicted_cost=predicted_cost,
+            predicted_information_gain=predicted_information_gain,
+            predicted_uncertainty_reduction=predicted_uncertainty_reduction,
+            predicted_feasibility=predicted_feasibility, predicted_risk=predicted_risk,
+            forecasted_at=forecasted_at,
+        )
+        self._record(session, "RESEARCH_FORECAST_REGISTERED", {
+            "forecast_id": forecast_id, "candidate_id": candidate_id,
+            "forecast_digest": forecast["forecast_digest"],
+        })
+        return {"forecast": forecast, "session": self.snapshot(session_id)}
+
+    def record_research_outcome(
+        self,
+        session_id: str,
+        *,
+        outcome_id: str,
+        forecast_id: str,
+        status: str,
+        actual_cost: float,
+        evidence_ref: str,
+        evidence_source_id: str,
+        evidence_payload: Any,
+        evidence_digest: str,
+        observed_at: float,
+        actual_information_gain: float | None = None,
+        actual_uncertainty_reduction: float | None = None,
+    ) -> dict[str, Any]:
+        """Retain success, failure, abandonment or inconclusive outcome evidence."""
+        session = self._get(session_id)
+        forecast = self.learning_ledger.forecasts.get(forecast_id)
+        if forecast is None or forecast.session_id != session_id:
+            raise KeyError("forecast does not belong to this research session")
+        outcome = self.learning_ledger.record_outcome(
+            outcome_id=outcome_id, forecast_id=forecast_id, status=status,
+            actual_cost=actual_cost, evidence_ref=evidence_ref,
+            evidence_source_id=evidence_source_id, evidence_payload=evidence_payload,
+            evidence_digest=evidence_digest, observed_at=observed_at,
+            actual_information_gain=actual_information_gain,
+            actual_uncertainty_reduction=actual_uncertainty_reduction,
+        )
+        self._record(session, "RESEARCH_OUTCOME_RETAINED", {
+            "outcome_id": outcome_id, "forecast_id": forecast_id,
+            "status": status, "outcome_digest": outcome["outcome_digest"],
+            "evidence_ref": evidence_ref, "evidence_digest": evidence_digest,
+        })
+        return {"outcome": outcome, "learning": self.learning_ledger.report(session_id),
+                "session": self.snapshot(session_id)}
+
+    def research_learning_report(self, session_id: str) -> dict[str, Any]:
+        self._get(session_id)
+        return self.learning_ledger.report(session_id)
 
     def extend_session_limit(self, session_id: str, new_limit: int) -> dict[str, Any]:
         session = self._get(session_id)
@@ -947,6 +1027,7 @@ class OpenEndedResearchOrchestrator:
             "remaining": session.remaining, "question_limit": session.question_limit,
             "scheduler": session.scheduler.snapshot() if session.scheduler else None,
             "reserved_cost": session.scheduler.reserved_cost if session.scheduler else 0.0,
+            "research_learning": self.learning_ledger.report(session_id),
             "event_count": len(session.events), "audit_valid": self.audit_is_valid(session_id),
             "research_discovery_claimed": False, "knowledge_promoted": False,
         }
