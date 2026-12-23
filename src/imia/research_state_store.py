@@ -178,7 +178,10 @@ class ResearchStateStore:
                 raise ValueError(f"{name} must be non-empty")
         try:
             payload_json = canonical_bytes(payload).decode("utf-8")
-            payload_digest = canonical_digest(payload)
+            payload_digest = canonical_digest({
+                "artifact_id": artifact_id, "artifact_type": artifact_type,
+                "payload": payload,
+            })
         except (TypeError, ValueError) as exc:
             raise ValueError("artifact payload must be finite canonical JSON data") from exc
         with self._lock:
@@ -254,7 +257,12 @@ class ResearchStateStore:
             previous = event["event_digest"]
         artifact_records = self.artifacts(session_id)
         for item in artifact_records:
-            if canonical_digest(item["payload"]) != item["payload_digest"]:
+            expected_artifact_digest = canonical_digest({
+                "artifact_id": item["artifact_id"],
+                "artifact_type": item["artifact_type"],
+                "payload": item["payload"],
+            })
+            if expected_artifact_digest != item["payload_digest"]:
                 errors.append(f"artifact digest mismatch: {item['artifact_id']}")
         return {
             "schema": SCHEMA, "session_id": session_id,
