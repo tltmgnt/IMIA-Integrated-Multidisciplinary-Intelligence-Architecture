@@ -100,11 +100,11 @@ def test_rejects_inventory_digest_mismatch(tmp_path):
 
 def test_rejects_same_signing_key_for_both_roles(tmp_path):
     custodian_private, custodian_public = _keypair(tmp_path, "same")
-    token = MODULE.issue_release_token(
-        token_id="x", split_id="s", inventory_sha256="b" * 64,
-        candidate_sha256="a" * 64, custodian_id="c", evaluator_id="e",
-        issued_at="2026-12-23T11:59:00Z", expires_at="2026-12-23T12:05:00Z",
-        custodian_private_key_path=custodian_private,
-        evaluator_private_key_path=custodian_private,
-    )
-    assert token
+    with pytest.raises(MODULE.ReleaseGatewayError, match="keys must be distinct"):
+        MODULE.issue_release_token(
+            token_id="x", split_id="s", inventory_sha256="b" * 64,
+            candidate_sha256="a" * 64, custodian_id="c", evaluator_id="e",
+            issued_at="2026-12-23T11:59:00Z", expires_at="2026-12-23T12:05:00Z",
+            custodian_private_key_path=custodian_private,
+            evaluator_private_key_path=custodian_private,
+        )
