@@ -163,7 +163,7 @@ def validate_dataset_split(split_manifest_path: Path, inventory_path: Path):
         },
         "custody": {
             "source_batch_roles_match_splits": True,
-            "pilot_batches_excluded": True,
+            "declared_source_batch_roles_exclude_pilot": True,
             "every_inventory_item_assigned_once": True,
             "leakage_groups_confined_to_one_split": True,
             "manifest_frozen": manifest["frozen"],
@@ -171,6 +171,7 @@ def validate_dataset_split(split_manifest_path: Path, inventory_path: Path):
         "limitations": [
             "Validation only detects leakage represented by the supplied leakage_group_id values.",
             "It does not discover semantic, temporal, source, or near-duplicate dependencies absent from the inventory.",
+            "Source-batch roles are asserted by the split manifest and must be reconciled against original batch manifests before release.",
             "A valid split does not establish representativeness, statistical power, or scientific validity.",
             "The test split must remain access-controlled and be evaluated only after candidate selection is locked.",
         ],
