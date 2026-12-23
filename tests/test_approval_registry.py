@@ -272,3 +272,21 @@ def test_approval_digest_binds_additional_action_payload():
     assert any(event["event_type"] == "APPROVAL_RECORD_REJECTED"
                and event["payload"]["decision"] == "APPROVAL_REQUEST_MISMATCH"
                for event in engine.sessions["approval-session"].events)
+
+
+
+def test_concurrent_consumption_is_atomic_and_single_use():
+    from concurrent.futures import ThreadPoolExecutor
+
+    reg = registry()
+    digest = approval_request_digest({"action": "external"})
+    record = issue(reg, digest)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(
+            lambda _: reg.consume(record["approval_id"], request_digest=digest),
+            range(8),
+        ))
+    assert sum(result["allowed"] for result in results) == 1
+    assert sum(result["decision"] == "APPROVAL_ALREADY_CONSUMED"
+               for result in results) == 7
+    assert reg.audit_is_valid()
