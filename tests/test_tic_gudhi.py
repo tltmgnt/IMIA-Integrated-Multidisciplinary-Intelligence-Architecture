@@ -136,12 +136,18 @@ def _assert_cloud_matches_gudhi(points, *, max_dimension, maximum_edge):
         assert value == pytest.approx(gudhi_filtration[simplex], abs=1e-10)
 
     ours_report = persistent_homology(ours["filtered_simplices"])
+    # GUDHI omits the highest dimension actually present in the simplex tree,
+    # which can be lower than the requested truncation when the edge cutoff
+    # prevents any simplices of that dimension from entering the filtration.
+    realized_max_dimension = max(
+        len(simplex) - 1 for simplex, _ in ours["filtered_simplices"]
+    )
     ours_bars = _positive_intervals([
         (item["dimension"], (
             item["birth"], math.inf if item["death"] is None else item["death"]
         ))
         for item in ours_report["intervals"]
-        if item["dimension"] < max_dimension
+        if item["dimension"] < realized_max_dimension
     ])
     gudhi_bars = _positive_intervals(reference.persistence(
         homology_coeff_field=2, min_persistence=1e-9
