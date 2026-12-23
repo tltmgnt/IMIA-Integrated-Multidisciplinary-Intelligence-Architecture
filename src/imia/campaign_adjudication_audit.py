@@ -9,7 +9,6 @@ from imia.campaign_evidence_registry import canonical_digest
 
 LEDGER_SCHEMA = "imia.adjudication-ledger.v1"
 GENESIS = "0" * 64
-EVIDENCE_CHANGED = "EVIDENCE_CHANGED"
 
 
 @dataclass(frozen=True)
@@ -52,8 +51,9 @@ class AdjudicationLedger:
             raise ValueError("evidence_ids must contain non-empty strings")
         if len(set(evidence_ids)) != len(evidence_ids):
             raise ValueError("duplicate evidence identifiers")
-        if any(len(value) != 64 for value in (review_digest, gate_digest)):
-            raise ValueError("review and gate digests must be SHA-256 hex strings")
+        for name, value in (("review_digest", review_digest), ("gate_digest", gate_digest)):
+            if len(value) != 64 or any(char not in "0123456789abcdef" for char in value.lower()):
+                raise ValueError(f"{name} must be a SHA-256 hex digest")
         return self._append({
             "event_type": "ADJUDICATION_RECORDED", "claim_id": claim_id,
             "reviewer": reviewer, "reviewer_identity_authenticated": False,
@@ -66,7 +66,9 @@ class AdjudicationLedger:
 
     def latest_adjudication(self, claim_id: str) -> dict[str, Any] | None:
         for event in reversed(self._events):
-            if event.get("claim_id") == claim_id and event.get("event_type") == "ADJUDICATION_RECORDED":
+            if isinstance(event, dict) and event.get("claim_id") == claim_id and event.get(
+                "event_type"
+            ) == "ADJUDICATION_RECORDED":
                 return deepcopy(event)
         return None
 
@@ -74,6 +76,10 @@ class AdjudicationLedger:
         errors: list[str] = []
         previous = GENESIS
         for index, event in enumerate(self._events, start=1):
+            if not isinstance(event, dict):
+                errors.append(f"event {index}: event must be an object")
+                previous = ""
+                continue
             if event.get("sequence") != index:
                 errors.append(f"event {index}: sequence mismatch")
             if event.get("previous_digest") != previous:
@@ -88,7 +94,9 @@ class AdjudicationLedger:
             if supplied != actual:
                 errors.append(f"event {index}: event digest mismatch")
             previous = supplied if isinstance(supplied, str) else ""
-        head = self._events[-1].get("event_digest", GENESIS) if self._events else GENESIS
+        head = self._events[-1].get("event_digest", GENESIS) if (
+            self._events and isinstance(self._events[-1], dict)
+        ) else GENESIS
         return LedgerValidation(not errors, tuple(errors), len(self._events), head)
 
     def to_dict(self) -> dict[str, Any]:
