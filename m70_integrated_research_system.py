@@ -112,15 +112,22 @@ class IntegratedResearchSystem:
         if not callable(self.execution_runner) or not callable(self.review_runner):
             raise IntegrationError("execution_runner and review_runner must be callable")
 
+        cycle_number = 0
+
         def runner(stage: str, context: dict[str, Any]) -> dict[str, Any]:
+            nonlocal cycle_number
             if stage == "QUESTION":
-                output = self._questions(campaign_id, context)
+                cycle_number += 1
+            stage_context = dict(context)
+            stage_context["_m70_cycle"] = max(1, cycle_number)
+            if stage == "QUESTION":
+                output = self._questions(campaign_id, stage_context)
                 units = 0
             elif stage == "HYPOTHESIS":
-                output = self._hypotheses(context)
+                output = self._hypotheses(stage_context)
                 units = 0
             elif stage == "EXPERIMENT_DESIGN":
-                output = self._experiment_design(context)
+                output = self._experiment_design(stage_context)
                 units = 0
             elif stage == "EXECUTION":
                 external = self.execution_runner(dict(context))
@@ -131,10 +138,10 @@ class IntegratedResearchSystem:
                     raise IntegrationError("execution_runner must declare non-negative integer execution_units")
                 output = {
                     "execution": external.get("result", {}),
-                    "transfers": self._transfers(campaign_id, context),
+                    "transfers": self._transfers(campaign_id, stage_context),
                 }
             elif stage == "EVIDENCE_REVIEW":
-                output, units = self._review(campaign_id, context), 0
+                output, units = self._review(campaign_id, stage_context), 0
             else:
                 raise IntegrationError(f"unsupported M69 stage: {stage}")
 
@@ -152,8 +159,9 @@ class IntegratedResearchSystem:
         items = context.get("unresolved_items", [])
         if not isinstance(items, list):
             raise IntegrationError("unresolved_items must be a list")
+        cycle_id = "{}:cycle:{}".format(campaign_id, context.get("_m70_cycle", 1))
         generated = self.questions.generate(
-            campaign_id, items, weights=context.get("question_weights"),
+            cycle_id, items, weights=context.get("question_weights"),
         ) if items else []
         return {
             "generated": generated,
@@ -168,8 +176,9 @@ class IntegratedResearchSystem:
             return {"status": "NOT_CONFIGURED", "source": "M64"}
         hypotheses = [Hypothesis(**item) for item in spec["hypotheses"]]
         evidence = [Evidence(**item) for item in spec.get("evidence", [])]
+        cycle_id = "{}:cycle:{}".format(spec["evolution_id"], context.get("_m70_cycle", 1))
         result = self.hypotheses.compare(
-            spec["evolution_id"], hypotheses, evidence,
+            cycle_id, hypotheses, evidence,
             error_tolerance=float(spec["error_tolerance"]),
             minimum_evidence=int(spec.get("minimum_evidence", 1)),
         )
@@ -184,8 +193,9 @@ class IntegratedResearchSystem:
         if spec is None:
             return {"status": "NOT_CONFIGURED", "source": "M65/M66"}
         experiments = [Experiment(**item) for item in spec["experiments"]]
+        cycle_id = "{}:cycle:{}".format(spec["design_id"], context.get("_m70_cycle", 1))
         result = self.experiments.design(
-            spec["design_id"], spec["priors"], experiments,
+            cycle_id, spec["priors"], experiments,
             float(spec["budget"]),
             float(spec.get("cost_weight", 0.0)),
             float(spec.get("risk_weight", 0.0)),
@@ -195,9 +205,13 @@ class IntegratedResearchSystem:
 
     def _transfers(self, campaign_id: str, context: dict[str, Any]) -> list[dict[str, Any]]:
         results = []
+        cycle = context.get("_m70_cycle", 1)
+        finding_ids = {}
         for item in context.get("transfer_findings", []):
+            cycle_finding_id = "{}:cycle:{}".format(item["finding_id"], cycle)
+            finding_ids[item["finding_id"]] = cycle_finding_id
             finding = Finding(
-                finding_id=item["finding_id"], domain=item["domain"],
+                finding_id=cycle_finding_id, domain=item["domain"],
                 pattern_id=item["pattern_id"], features=item["features"],
                 mechanism=item["mechanism"],
                 boundary_conditions=tuple(item.get("boundary_conditions", [])),
@@ -210,8 +224,8 @@ class IntegratedResearchSystem:
             })
         for item in context.get("transfer_requests", []):
             candidate = TransferCandidate(
-                candidate_id=item["candidate_id"],
-                source_finding_id=item["source_finding_id"],
+                candidate_id="{}:cycle:{}".format(item["candidate_id"], cycle),
+                source_finding_id=finding_ids.get(item["source_finding_id"], item["source_finding_id"]),
                 target_domain=item["target_domain"],
                 feature_mapping=item["feature_mapping"],
                 hypothesis_statement=item["hypothesis_statement"],
