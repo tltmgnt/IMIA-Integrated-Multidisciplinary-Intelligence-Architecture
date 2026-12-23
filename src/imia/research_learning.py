@@ -309,7 +309,9 @@ class ResearchLearningLedger:
         adjustment: float,
         *,
         approval_record_id: str,
+        approval_request_digest: str,
         approver_id: str,
+        reason_digest: str,
         report_digest: str,
         approved_at: float,
     ) -> dict[str, Any]:
@@ -320,7 +322,9 @@ class ResearchLearningLedger:
         value = _finite_number(adjustment, "adjustment", minimum=-0.25, maximum=0.25)
         for name, item in (
             ("approval_record_id", approval_record_id),
+            ("approval_request_digest", approval_request_digest),
             ("approver_id", approver_id),
+            ("reason_digest", reason_digest),
         ):
             if not isinstance(item, str) or not item.strip():
                 raise ValueError(f"{name} must be non-empty")
@@ -341,7 +345,9 @@ class ResearchLearningLedger:
         payload = {
             "session_id": session_id, "action": action,
             "previous_adjustment": previous, "new_adjustment": value,
-            "approval_record_id": approval_record_id, "approver_id": approver_id,
+            "approval_record_id": approval_record_id,
+            "approval_request_digest": approval_request_digest,
+            "approver_id": approver_id, "reason_digest": reason_digest,
             "report_digest": report_digest, "approved_at": timestamp,
         }
         record = {
