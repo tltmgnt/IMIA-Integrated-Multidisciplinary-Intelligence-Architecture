@@ -71,7 +71,7 @@ Every transition must preserve source references, assumptions, model/configurati
 
 **Evidence:** PRs #293, #314, #324, #388.
 
-- [ ] W3.1 Define a versioned TIC finding schema linking observations, dataset, target, filtration parameters, metric, backend, output and uncertainty.
+- [x] W3.1 Define a versioned TIC finding schema linking observations, dataset, target, filtration parameters, metric, backend, output and uncertainty. Implemented as `imia.tic_finding` with deterministic validation, explicit uncertainty/interpretation states and canonical digests. Structural unit tests added; external reference resolution and scientific semantic validation remain W3.2/W3.3 work.
 - [ ] W3.2 Bind every topological gap to resolvable evidence IDs, measurement/calibration records and source provenance.
 - [ ] W3.3 Link findings to claims and hypotheses without automatic claim promotion.
 - [ ] W3.4 Represent contradiction, missing evidence, unknown uncertainty and counterexamples as first-class records.
