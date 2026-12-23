@@ -46,6 +46,8 @@ def _report(runtime=2.0, memory=100, *, platform="Linux", seed=7):
             "case_seed": seed + 6 * 101 + 2,
             "point_count": 6,
             "coordinate_dimension": 2,
+            "metric": "euclidean",
+            "threshold_fraction_of_unit_cube_diameter": 1.0,
             "homology_dimension_cap": 2,
             "edge_threshold": 2 ** 0.5,
             "simplex_count": 41,
