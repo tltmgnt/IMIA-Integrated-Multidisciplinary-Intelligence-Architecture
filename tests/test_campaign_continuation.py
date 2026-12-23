@@ -89,3 +89,18 @@ def test_duplicate_execution_result_is_flagged_and_not_resolvable_automatically(
             duplicate, "t1", decision="CONFIRM_RETAINED_RESULT",
             decided_by="operator", actual_cost=1.0,
         )
+
+
+def test_campaign_execution_refuses_task_with_existing_retained_result():
+    from dataclasses import replace
+    from imia.research_campaign import execute_next
+
+    campaign, _ = execute_next(sample_campaign())
+    task = replace(campaign.plan.tasks[0], status="QUEUED")
+    plan = replace(campaign.plan, tasks=(task,))
+    queued = replace(campaign, plan=plan)
+    before = queued
+    after, decision = execute_next(queued)
+    assert decision["decision"] == "DUPLICATE_EXECUTION_PREVENTED"
+    assert decision["execution_started"] is False
+    assert after == before
