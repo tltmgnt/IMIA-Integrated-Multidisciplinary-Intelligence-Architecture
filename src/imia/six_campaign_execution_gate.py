@@ -15,12 +15,15 @@ def _artifact_errors(record: dict[str, Any], label: str) -> list[str]:
     if not _nonempty(record.get("artifact_id")):
         errors.append(f"{label} artifact_id is required")
     payload = record.get("artifact_payload")
-    if "artifact_payload" not in record:
-        errors.append(f"{label} artifact_payload is required")
+    payload_valid = isinstance(payload, dict) and bool(payload)
+    if not payload_valid:
+        errors.append(f"{label} artifact_payload must be a non-empty JSON object")
     digest = record.get("artifact_digest")
-    if not _nonempty(digest):
-        errors.append(f"{label} artifact_digest is required")
-    else:
+    digest_valid = (isinstance(digest, str) and len(digest) == 64
+                    and all(character in "0123456789abcdef" for character in digest))
+    if not digest_valid:
+        errors.append(f"{label} artifact_digest must be a lowercase SHA-256 hex digest")
+    elif payload_valid:
         try:
             actual = canonical_digest(payload)
         except (TypeError, ValueError):
