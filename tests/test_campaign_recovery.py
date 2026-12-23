@@ -201,15 +201,13 @@ def test_duplicate_result_for_task_is_rejected():
 
 
 def test_duplicate_evaluation_for_task_is_rejected():
+    from dataclasses import replace
+    from imia.experiment_evaluation import evaluate_experiment_result
+
     campaign, result = execute_next(sample_campaign())
-    from imia.experiment_evaluation import ExperimentOutcomeForecast, evaluate_experiment_result
-    forecast = ExperimentOutcomeForecast(
-        task_id="t1", expected_status="COMPLETED",
-        expected_objective=None, confidence=0.5, rationale="test",
-    )
-    campaign, evaluation = evaluate_experiment_result(campaign, "t1", forecast)
+    evaluation = evaluate_experiment_result(result)
+    campaign = replace(campaign, evaluations=(evaluation, copy.deepcopy(evaluation)))
     payload = campaign.to_dict()
-    payload["evaluations"] = [evaluation, copy.deepcopy(evaluation)]
     restored, report = restore_campaign(payload)
     assert restored is None
     assert "duplicate evaluation" in report.errors[0]
