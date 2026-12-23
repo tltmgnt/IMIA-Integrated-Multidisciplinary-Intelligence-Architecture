@@ -65,7 +65,11 @@ def test_event_rejects_invalid_digest_and_noncanonical_payload(tmp_path):
         bad["event_digest"] = "0" * 64
         with pytest.raises(ValueError, match="does not match"):
             store.append_event("session-1", bad)
-        bad = event(0, "SESSION_CREATED", {"ok": float("nan")}, ZERO_DIGEST)
+        bad = {
+            "sequence": 0, "event_type": "SESSION_CREATED",
+            "payload": {"ok": float("nan")},
+            "previous_digest": ZERO_DIGEST, "event_digest": "0" * 64,
+        }
         with pytest.raises(ValueError, match="finite canonical JSON"):
             store.append_event("session-1", bad)
 
