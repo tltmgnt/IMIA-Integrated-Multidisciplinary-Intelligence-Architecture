@@ -34,7 +34,7 @@ def test_refinement_generates_and_tests_all_linear_branches():
     assert r["automatic_claim_promotion"] is False
 
 def test_invalid_witness_rejected():
-    with pytest.raises(ValueError): minimize_counterexample(spec(),{"assignment":{"x":0,"y":0}})
+    with pytest.raises(ValueError): minimize_counterexample(spec(),{"assignment":{"x":3,"y":0}})
 
 def test_registry_roundtrip_preserves_evidence_without_promotion():
     s=spec(); m=minimize_counterexample(s,witness()); a=reduce_counterexample_assumptions(s,witness())
