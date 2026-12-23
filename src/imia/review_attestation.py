@@ -331,6 +331,8 @@ class ReviewAttestationRegistry:
                 return False
             attestation_id = attestation.get("attestation_id")
             subject_digest = attestation.get("subject_digest")
+            if not isinstance(attestation_id, str) or not isinstance(subject_digest, str):
+                return False
             record = self._get_verified(attestation_id, "M66_REVIEW", subject_digest)
             if record is None:
                 return False
