@@ -429,3 +429,23 @@ Annotators should rate independently, in randomized item order, without seeing G
 `analyze_ordinal_annotation_agreement(annotations)` computes a Krippendorff-style alpha using squared normalized rank differences on the declared 1–5 ordinal scale. It reports overall and per-domain agreement, observed and expected disagreement, category counts, and annotation/item/annotator counts. Ratings absent from the input are treated as missing; each included item must still have at least two ratings. All records in one call must use the same rubric version. Alpha is undefined when expected disagreement is zero (for example, a panel that assigns the same category to every item); the result is null rather than an artificial perfect score. Negative alpha values are retained. There are no universal acceptance thresholds: interpret agreement alongside domain expertise, panel size, category prevalence, and the annotation design.
 
 This is a reliability diagnostic, not proof of label validity, scientific truth, or representativeness. The squared-rank distance is explicitly versioned as `imia_quadratic_ordinal_krippendorff_alpha_v1`; comparisons across different rubric versions or distance definitions are not interchangeable. Human priority ratings remain operational judgements and must not be presented as objective scientific ground truth.
+
+
+## Annotation batch governance and pilot preregistration
+
+The batch manifest contract is published at
+`schemas/tic_annotation_batch.schema.json`. It captures protocol/rubric
+versions, dataset role, domain coverage, item count, minimum annotator coverage,
+a deterministic randomization seed, explicit blinding conditions, a SHA-256
+digest for the frozen shared context, inclusion/exclusion criteria, missingness
+policy, immutable raw ratings, separate adjudication, and privacy safeguards.
+The manifest is process provenance, not evidence that a pilot was conducted
+or that its ratings are valid.
+
+The operational preregistration, handling, and release checklist is in
+`docs/TIC_ANNOTATION_PILOT_PROTOCOL.md`. CI validates both the batch manifest
+and per-rating annotation schemas, including negative tests for blinding,
+privacy, provenance, and rubric-version drift. The pilot must remain distinct
+from later calibration data; train/validation/test custody is defined before
+any future weight fitting. No human annotations or pilot measurements are
+included in this change.
