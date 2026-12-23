@@ -53,6 +53,7 @@ def compete_conjectures(candidate_sets:Sequence[Mapping[str,Any]], *,
     for spec in expanded_specifications:
         run=search_counterexamples(spec,max_states=max_states)
         specs_results.append({"claim_id":spec.get("claim_id"),"status":run["status"],
+                              "search_status":run["status"],
                               "counterexample":run.get("counterexample"),"search":run.get("search")})
     reports=[]
     for candidate_id,candidate in candidates.items():
