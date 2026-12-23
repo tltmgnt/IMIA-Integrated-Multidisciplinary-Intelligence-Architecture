@@ -106,11 +106,6 @@ class OpenEndedResearchOrchestrator:
         self.max_parallel_tasks = max_parallel_tasks
         self.resource_cpu_units = resource_cpu_units
         self.resource_memory_mb = resource_memory_mb
-        self._scheduler_config = AdaptiveResearchScheduler(
-            max_parallel_tasks=max_parallel_tasks,
-            cpu_units=resource_cpu_units,
-            memory_mb=resource_memory_mb,
-        )
         self.sessions: dict[str, ResearchSession] = {}
 
     @staticmethod
