@@ -14,8 +14,8 @@ SPEC.loader.exec_module(MODULE)
 def _report(runtime=2.0, memory=100, *, platform="Linux", seed=7):
     stages = {
         stage: {
-            "runtime_seconds": {"median": runtime, "min": runtime, "max": runtime},
-            "tracemalloc_peak_bytes": {"median": memory, "max": memory},
+            "runtime_seconds": {"median": runtime, "min": runtime * 0.9, "max": runtime * 1.1},
+            "tracemalloc_peak_bytes": {"median": memory, "max": memory + 10},
             "repeats": 3,
             "samples": [
                 {"runtime_seconds": runtime * 0.9, "tracemalloc_peak_bytes": max(0, memory - 10)},
@@ -36,6 +36,7 @@ def _report(runtime=2.0, memory=100, *, platform="Linux", seed=7):
         "methodology": {
             "seed": seed,
             "warmup_runs_per_operation": 1,
+            "repeats": 3,
             "runtime_clock": "time.perf_counter",
             "workload": "deterministic fixture",
             "resource_budgets": {"max_points": 32},
@@ -142,3 +143,43 @@ def test_report_loader_rejects_inconsistent_raw_sample_count(tmp_path):
         assert "exactly repeats entries" in str(exc)
     else:
         raise AssertionError("inconsistent sample count was accepted")
+
+
+
+def test_report_loader_rejects_runtime_summary_drift_from_raw_samples(tmp_path):
+    report = _report()
+    report["cases"][0]["filtration_build"]["runtime_seconds"]["median"] = 99.0
+    path = tmp_path / "drifted-runtime.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    try:
+        MODULE.load_report(path)
+    except ValueError as exc:
+        assert "runtime_seconds.median does not match raw samples" in str(exc)
+    else:
+        raise AssertionError("runtime summary drift was accepted")
+
+
+def test_report_loader_rejects_memory_summary_drift_from_raw_samples(tmp_path):
+    report = _report()
+    report["cases"][0]["filtration_build"]["tracemalloc_peak_bytes"]["max"] = 999
+    path = tmp_path / "drifted-memory.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    try:
+        MODULE.load_report(path)
+    except ValueError as exc:
+        assert "tracemalloc_peak_bytes.max does not match raw samples" in str(exc)
+    else:
+        raise AssertionError("memory summary drift was accepted")
+
+
+def test_report_loader_rejects_methodology_repeat_mismatch(tmp_path):
+    report = _report()
+    report["methodology"]["repeats"] = 4
+    path = tmp_path / "repeat-mismatch.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    try:
+        MODULE.load_report(path)
+    except ValueError as exc:
+        assert "does not match methodology.repeats" in str(exc)
+    else:
+        raise AssertionError("methodology repeat mismatch was accepted")
