@@ -74,8 +74,8 @@ Every transition must preserve source references, assumptions, model/configurati
 - [x] W3.1 Define a versioned TIC finding schema linking observations, dataset, target, filtration parameters, metric, backend, output and uncertainty. Implemented as `imia.tic_finding` with deterministic validation, explicit uncertainty/interpretation states and canonical digests. Structural unit tests added; external reference resolution and scientific semantic validation remain W3.2/W3.3 work.
 - [x] W3.2 Add fail-closed TIC finding evidence binding: resolve dataset, observation, source and calibration evidence IDs; verify declared dataset SHA-256; preserve contradiction states. Registry linkage is not source authentication, measurement validation or scientific truth.
 - [x] W3.3 Add explicit finding-to-claim/hypothesis links with SUPPORTS, CONTRADICTS, QUALIFIES and ADDRESSES relations; retain competing links and reviewer decisions without changing claim status or evidence.
-- [ ] W3.4 Represent contradiction, missing evidence, unknown uncertainty and counterexamples as first-class records.
-- [ ] W3.5 Add dependency-aware invalidation/revalidation when data, calibration, target, algorithm or assumptions change.
+- [x] W3.4 Represent contradiction, missing evidence, unknown uncertainty and counterexamples as first-class records. PR #449 merged; validation and caller-supplied reference limits are documented.
+- [x] W3.5 Add read-only dependency-aware reconciliation across findings, claims, issues and evidence; compare snapshots and flag linked/downstream claims for revalidation when dependency digests change. PR pending CI; no automatic claim/finding mutation.
 - [ ] W3.6 Add replay that reconstructs findings from immutable inputs and configuration artifacts.
 
 **Acceptance gate:** auditors can trace findings back to measurements and forward to claims/tests/reviews; changed dependencies trigger revalidation.
@@ -448,6 +448,23 @@ Results: Issue records distinguish contradiction, candidate counterexample, miss
 Limitations: A counterexample record does not prove a claim false. Uncertainty labels are not calibrated probabilities. Review-record references are not authenticated. No claim or finding is automatically promoted or mutated.
 Risks / blockers: CI not yet observed. Caller-supplied identifier sets must be sourced from current registries; this module does not load or authenticate those registries itself.
 Next action: Run CI and integrate issue validation with a unified finding/claim/evidence snapshot and dependency-aware revalidation.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+
+
+## Latest output progress — W3.5 TIC evidence-state reconciliation
+
+~~~text
+Output ID: W3.5
+Title: Unified read-only reconciliation of TIC findings, claims, issues and evidence
+Implementation: IMPLEMENTED IN BRANCH (deterministic reconciliation snapshot, registry/reference validation, conflict detection, dependency digest comparison, downstream revalidation impact, tests and schema documentation)
+Validation: NOT YET RUN — PR CI pending.
+Evidence: src/imia/tic_reconciliation.py; tests/test_tic_reconciliation.py; docs/TIC_RECONCILIATION_V1.md.
+Results: The reconciler checks finding evidence bindings, finding-to-claim links and research-issue references against current registries. It detects claims carrying both SUPPORTS and CONTRADICTS relations. With a prior snapshot, it identifies added, removed or changed evidence/finding/claim digests and flags linked claims plus downstream ProofRegistry dependents for revalidation.
+Limitations: Reconciliation is read-only and does not resolve conflicts, mutate claims/findings, authenticate evidence or establish scientific truth. Content digests are not authentication. Prior snapshots are caller-supplied and require external retention/governance.
+Risks / blockers: The first implementation requires a prior snapshot to identify changes; without one it validates the current state but does not infer historical changes. CI and integration review remain pending.
+Next action: Run CI, fix any failures, then connect snapshot retention and revalidation events to the governed campaign lifecycle.
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
