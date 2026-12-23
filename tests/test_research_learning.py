@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from imia.approval_registry import ApprovalRegistry
@@ -408,8 +410,6 @@ def test_ledger_public_forecast_and_outcome_views_are_read_only():
 
 
 def test_concurrent_duplicate_outcome_submission_is_atomic():
-    from concurrent.futures import ThreadPoolExecutor
-
     ledger = ResearchLearningLedger()
     register(ledger, "f-1")
 
