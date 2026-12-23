@@ -272,6 +272,185 @@ def analyze_gap_weight_sensitivity(gap_report, weight_scenarios: Sequence[GapWei
     }
 
 
+
+def _average_ranks(values):
+    """Return one-based average ranks, preserving ties without arbitrary order."""
+    ordered = sorted(range(len(values)), key=lambda index: values[index])
+    ranks = [0.0] * len(values)
+    start = 0
+    while start < len(ordered):
+        end = start + 1
+        while end < len(ordered) and values[ordered[end]] == values[ordered[start]]:
+            end += 1
+        average = ((start + 1) + end) / 2.0
+        for position in range(start, end):
+            ranks[ordered[position]] = average
+        start = end
+    return ranks
+
+
+def _spearman_rank_correlation(predicted, labelled):
+    """Spearman correlation with average ranks; undefined for constant ranks."""
+    left = _average_ranks(predicted)
+    right = _average_ranks(labelled)
+    left_mean = sum(left) / len(left)
+    right_mean = sum(right) / len(right)
+    covariance = sum((a - left_mean) * (b - right_mean) for a, b in zip(left, right))
+    left_ss = sum((a - left_mean) ** 2 for a in left)
+    right_ss = sum((b - right_mean) ** 2 for b in right)
+    if left_ss == 0 or right_ss == 0:
+        return None
+    return covariance / (left_ss * right_ss) ** 0.5
+
+
+def evaluate_gap_priority_weights(
+    cases: Sequence[dict],
+    weight_scenarios: Sequence[GapWeights],
+    *,
+    evaluation_split="test",
+    top_k=3,
+):
+    """Evaluate candidate GSI weights against human-labelled gap priorities.
+
+    Each case has case_id, domain, split (train/validation/test), a TIC gap
+    report, and a human_priorities mapping for every gap ID. Larger numeric
+    priorities mean more urgent. Case IDs must be disjoint across splits.
+    Scenarios are evaluated, never fitted or selected, by this function.
+    """
+    if isinstance(cases, (str, bytes)) or not isinstance(cases, Sequence) or not cases:
+        raise ValueError("cases must be a non-empty sequence")
+    if isinstance(weight_scenarios, (str, bytes)) or not isinstance(weight_scenarios, Sequence):
+        raise ValueError("weight_scenarios must be a non-empty sequence")
+    scenarios = list(weight_scenarios)
+    if not scenarios or any(not isinstance(item, GapWeights) for item in scenarios):
+        raise ValueError("weight_scenarios must contain at least one GapWeights value")
+    if evaluation_split not in {"validation", "test"}:
+        raise ValueError("evaluation_split must be 'validation' or 'test'")
+    if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
+        raise ValueError("top_k must be a positive integer")
+
+    normalized = []
+    seen_case_ids = set()
+    split_counts = {"train": 0, "validation": 0, "test": 0}
+    for index, case in enumerate(cases):
+        if not isinstance(case, dict):
+            raise ValueError(f"cases[{index}] must be an object")
+        case_id, domain, split = case.get("case_id"), case.get("domain"), case.get("split")
+        if not isinstance(case_id, str) or not case_id.strip() or case_id in seen_case_ids:
+            raise ValueError("case_id values must be unique non-empty strings across splits")
+        if not isinstance(domain, str) or not domain.strip():
+            raise ValueError(f"case {case_id} must have a non-empty domain")
+        if split not in split_counts:
+            raise ValueError(f"case {case_id} split must be train, validation, or test")
+        seen_case_ids.add(case_id)
+        split_counts[split] += 1
+
+        report = case.get("gap_report")
+        labels = case.get("human_priorities")
+        if not isinstance(report, dict) or report.get("metric") != "imia_tic_gap_severity_v1":
+            raise ValueError(f"case {case_id} has an invalid gap_report")
+        gaps = report.get("gaps")
+        if not isinstance(gaps, list) or len(gaps) < 2:
+            raise ValueError(f"case {case_id} must contain at least two labelled gaps")
+        if not isinstance(labels, dict):
+            raise ValueError(f"case {case_id} human_priorities must be a mapping")
+        gap_ids = [gap.get("id") if isinstance(gap, dict) else None for gap in gaps]
+        if any(not isinstance(gap_id, str) or not gap_id for gap_id in gap_ids):
+            raise ValueError(f"case {case_id} contains an invalid gap ID")
+        if len(set(gap_ids)) != len(gap_ids) or set(labels) != set(gap_ids):
+            raise ValueError(f"case {case_id} labels must cover every gap exactly once")
+        priorities = {}
+        for gap_id in gap_ids:
+            value = labels[gap_id]
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+                raise ValueError(f"case {case_id} priority for {gap_id} must be finite numeric")
+            priorities[gap_id] = float(value)
+        normalized.append({
+            "case_id": case_id, "domain": domain, "split": split,
+            "gap_report": report, "human_priorities": priorities,
+        })
+
+    if any(split_counts[split] == 0 for split in ("train", "validation", "test")):
+        raise ValueError("cases must include disjoint train, validation, and test splits")
+    selected = [case for case in normalized if case["split"] == evaluation_split]
+    if not selected:
+        raise ValueError(f"no cases available in {evaluation_split} split")
+
+    def summarize(rows):
+        correlations = [row["spearman_rho"] for row in rows if row["spearman_rho"] is not None]
+        overlaps = [row["top_k_overlap"] for row in rows]
+        return {
+            "case_count": len(rows),
+            "spearman_defined_case_count": len(correlations),
+            "spearman_undefined_case_count": len(rows) - len(correlations),
+            "macro_spearman_rho": sum(correlations) / len(correlations) if correlations else None,
+            "macro_top_k_overlap": sum(overlaps) / len(overlaps) if overlaps else None,
+        }
+
+    scenario_results = []
+    for scenario_index, weights in enumerate(scenarios, start=1):
+        rows = []
+        for case in selected:
+            diagnostic = analyze_gap_weight_sensitivity(case["gap_report"], [weights])
+            ranking = diagnostic["scenarios"][0]["ranking"]
+            predicted_scores = {item["gap_id"]: item["score"] for item in ranking}
+            gap_ids = sorted(case["human_priorities"])
+            predicted = [predicted_scores[gap_id] for gap_id in gap_ids]
+            labelled = [case["human_priorities"][gap_id] for gap_id in gap_ids]
+            k = min(top_k, len(gap_ids))
+            predicted_top = {
+                item["gap_id"] for item in sorted(
+                    ranking, key=lambda item: (-item["score"], item["gap_id"])
+                )[:k]
+            }
+            labelled_top = set(sorted(
+                gap_ids, key=lambda gap_id: (-case["human_priorities"][gap_id], gap_id)
+            )[:k])
+            rows.append({
+                "case_id": case["case_id"], "domain": case["domain"],
+                "gap_count": len(gap_ids),
+                "spearman_rho": _spearman_rank_correlation(predicted, labelled),
+                "top_k": k, "top_k_overlap": len(predicted_top & labelled_top) / k,
+                "predicted_top_gap_ids": sorted(predicted_top),
+                "labelled_top_gap_ids": sorted(labelled_top),
+            })
+        domains = {
+            domain: summarize([row for row in rows if row["domain"] == domain])
+            for domain in sorted({row["domain"] for row in rows})
+        }
+        scenario_results.append({
+            "scenario": f"scenario_{scenario_index}",
+            "weights": {
+                "topology": weights.topology, "constraints": weights.constraints,
+                "evidence_deficiency": weights.evidence_deficiency,
+                "uncertainty": weights.uncertainty,
+                "dependency_impact": weights.dependency_impact,
+            },
+            "summary": summarize(rows), "by_domain": domains, "cases": rows,
+        })
+
+    return {
+        "evaluation": "imia_tic_gsi_heldout_priority_evaluation_v1",
+        "evaluation_split": evaluation_split, "top_k_requested": top_k,
+        "split_case_counts": split_counts, "evaluated_case_count": len(selected),
+        "scenario_count": len(scenarios), "scenarios": scenario_results,
+        "metric_definitions": {
+            "spearman_rho": "Per-case Spearman rank correlation using average ranks for ties; null when either ranking is constant.",
+            "macro_spearman_rho": "Unweighted mean across cases with defined Spearman correlation; not pooled across gaps.",
+            "top_k_overlap": "Intersection size of predicted and human top-k gap sets divided by k; ties are broken by gap ID.",
+            "macro_top_k_overlap": "Unweighted mean of per-case top-k overlap.",
+        },
+        "protocol": {
+            "candidate_weights_fitted": False, "candidate_weights_selected": False,
+            "only_requested_split_scored": True, "case_ids_disjoint_across_splits": True,
+            "human_priority_direction": "larger numeric value means more urgent",
+            "domain_stratified_reporting": True,
+            "recommended_use": "Fit externally on training data, select on validation data, then evaluate the locked candidate on test once.",
+        },
+        "weights_calibrated": False, "scientific_truth_established": False,
+    }
+
+
 def build_gap_resolution_plan(gap_report):
     """Create a non-executing, review-gated task plan for reported gaps."""
     tasks = []

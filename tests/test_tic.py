@@ -7,6 +7,7 @@ from imia.engine import run_analysis
 from imia.examples import biology_pair
 from imia.tic import (
     GapWeights, analyze_topological_gaps, analyze_gap_weight_sensitivity,
+    evaluate_gap_priority_weights,
     build_gap_resolution_plan,
     simplicial_betti_numbers, persistent_homology, vietoris_rips_filtration,
     compare_persistence_diagrams, analyze_persistence_stability,
@@ -569,3 +570,101 @@ def test_contradictory_evidence_does_not_reduce_gsi_evidence_deficiency():
     )
     assert report["coverage"]["contradictory"] == len(gap_ids)
     assert report["components"]["evidence_deficiency"] == 1.0
+
+
+def _evaluation_case(case_id, domain, split, priorities):
+    gaps = []
+    for gap_id, kind in [
+        ("topology", "missing_node"),
+        ("constraint", "constraint_mismatch"),
+        ("evidence", "unexpected_edge"),
+    ]:
+        gaps.append({
+            "id": gap_id, "kind": kind,
+            "evidence": {"status": "unknown"},
+            "uncertainty": {"status": "provided", "value": 0.0},
+            "dependency_impact": {"status": "provided", "value": 0.0},
+        })
+    return {
+        "case_id": case_id, "domain": domain, "split": split,
+        "gap_report": {"metric": "imia_tic_gap_severity_v1", "gaps": gaps},
+        "human_priorities": priorities,
+    }
+
+
+def test_gap_priority_evaluation_scores_only_heldout_test_and_reports_domains():
+    cases = [
+        _evaluation_case("train-1", "biology", "train",
+                         {"topology": 3, "constraint": 2, "evidence": 1}),
+        _evaluation_case("validation-1", "physics", "validation",
+                         {"topology": 1, "constraint": 3, "evidence": 2}),
+        _evaluation_case("test-bio", "biology", "test",
+                         {"topology": 3, "constraint": 2, "evidence": 1}),
+        _evaluation_case("test-physics", "physics", "test",
+                         {"topology": 1, "constraint": 3, "evidence": 2}),
+    ]
+    topology = GapWeights(
+        topology=1.0, constraints=0.0, evidence_deficiency=0.0,
+        uncertainty=0.0, dependency_impact=0.0,
+    )
+    report = evaluate_gap_priority_weights(cases, [topology], top_k=1)
+    assert report["evaluation_split"] == "test"
+    assert report["split_case_counts"] == {"train": 1, "validation": 1, "test": 2}
+    result = report["scenarios"][0]
+    assert result["summary"]["case_count"] == 2
+    assert set(result["by_domain"]) == {"biology", "physics"}
+    assert result["cases"][0]["spearman_rho"] is not None
+    assert report["protocol"]["candidate_weights_fitted"] is False
+    assert report["weights_calibrated"] is False
+
+
+def test_gap_priority_evaluation_marks_constant_rank_correlation_undefined():
+    cases = [
+        _evaluation_case("train", "math", "train",
+                         {"topology": 1, "constraint": 2, "evidence": 3}),
+        _evaluation_case("validation", "math", "validation",
+                         {"topology": 1, "constraint": 2, "evidence": 3}),
+        _evaluation_case("test", "math", "test",
+                         {"topology": 3, "constraint": 3, "evidence": 3}),
+    ]
+    equal = GapWeights(
+        topology=0.2, constraints=0.2, evidence_deficiency=0.2,
+        uncertainty=0.2, dependency_impact=0.2,
+    )
+    result = evaluate_gap_priority_weights(cases, [equal])
+    row = result["scenarios"][0]["cases"][0]
+    assert row["spearman_rho"] is None
+    assert result["scenarios"][0]["summary"]["spearman_undefined_case_count"] == 1
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda cases: cases.append(cases[0].copy()),
+    lambda cases: cases[0].update({"split": "other"}),
+    lambda cases: cases[0].update({"human_priorities": {"topology": float("nan")}}),
+    lambda cases: cases[0].update({"human_priorities": {"topology": 1}}),
+])
+def test_gap_priority_evaluation_rejects_leakage_and_invalid_labels(mutate):
+    cases = [
+        _evaluation_case("train", "chemistry", "train",
+                         {"topology": 1, "constraint": 2, "evidence": 3}),
+        _evaluation_case("validation", "chemistry", "validation",
+                         {"topology": 1, "constraint": 2, "evidence": 3}),
+        _evaluation_case("test", "chemistry", "test",
+                         {"topology": 1, "constraint": 2, "evidence": 3}),
+    ]
+    mutate(cases)
+    with pytest.raises(ValueError):
+        evaluate_gap_priority_weights(cases, [GapWeights()])
+
+
+def test_gap_priority_evaluation_does_not_allow_training_split_as_evaluation():
+    cases = [
+        _evaluation_case("train", "engineering", "train",
+                         {"topology": 1, "constraint": 2, "evidence": 3}),
+        _evaluation_case("validation", "engineering", "validation",
+                         {"topology": 1, "constraint": 2, "evidence": 3}),
+        _evaluation_case("test", "engineering", "test",
+                         {"topology": 1, "constraint": 2, "evidence": 3}),
+    ]
+    with pytest.raises(ValueError, match="validation.*test"):
+        evaluate_gap_priority_weights(cases, [GapWeights()], evaluation_split="train")
