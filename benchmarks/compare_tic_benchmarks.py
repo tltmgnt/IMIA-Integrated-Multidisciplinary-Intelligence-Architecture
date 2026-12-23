@@ -90,8 +90,18 @@ def load_report(path: Path) -> dict:
         raise ValueError(f"{path} has incomplete methodology metadata")
     seen = set()
     for index, case in enumerate(cases):
-        if not isinstance(case, dict) or any(key not in case for key in WORKLOAD_FIELDS if key != "case_seed"):
+        if not isinstance(case, dict) or any(key not in case for key in WORKLOAD_FIELDS if key not in {"case_seed", "metric", "threshold_fraction_of_unit_cube_diameter"}):
             raise ValueError(f"{path} case {index} has incomplete workload metadata")
+        metric = case.get("metric", "euclidean")
+        if metric not in {"euclidean", "manhattan"}:
+            raise ValueError(f"{path} case {index} has unsupported metric")
+        fraction = _finite_number(
+            case.get("threshold_fraction_of_unit_cube_diameter", 1.0),
+            f"case {index}.threshold_fraction_of_unit_cube_diameter",
+            positive=True,
+        )
+        if fraction > 1:
+            raise ValueError(f"{path} case {index} threshold fraction must be at most 1")
         key = _case_key(case, methodology)
         if key in seen:
             raise ValueError(f"{path} contains duplicate workload case {key}")
