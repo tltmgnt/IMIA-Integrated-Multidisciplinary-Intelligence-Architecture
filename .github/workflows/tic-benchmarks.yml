@@ -36,6 +36,7 @@ jobs:
           --repeats ${{ inputs.repeats }}
           --sizes 6 8 10 12
           --dimensions 2 3
+          --source-revision "${{ github.sha }}"
           --output tic-benchmark-${{ runner.os }}.json
       - name: Upload raw benchmark report
         uses: actions/upload-artifact@v4

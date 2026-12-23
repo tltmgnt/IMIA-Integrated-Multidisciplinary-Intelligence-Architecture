@@ -358,3 +358,17 @@ workload matching. Older v1 reports without a per-case seed remain readable:
 the comparator derives and validates the same value from their recorded
 metadata. This makes each point-cloud fixture directly reproducible and
 prevents two different random inputs from being paired as the same workload.
+
+
+### Benchmark source-revision provenance
+
+Each new `benchmark_tic.py` report records a top-level `source_revision` string.
+The CLI accepts `--source-revision`; when omitted it uses `GITHUB_SHA` when
+available and otherwise records `unknown`. The manually dispatched Linux/Windows
+workflow passes the checked-out GitHub commit explicitly. The artifact comparator
+preserves baseline and candidate revisions side by side rather than requiring
+them to match, because comparing different source revisions is the purpose of a
+regression measurement. Older v1 reports without this optional field remain
+comparable and are labelled as lacking revision metadata. A revision identifies
+the source snapshot, not the full build environment or an attestation of artifact
+integrity.

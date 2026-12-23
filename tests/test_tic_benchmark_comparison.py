@@ -27,6 +27,7 @@ def _report(runtime=2.0, memory=100, *, platform="Linux", seed=7):
     }
     return {
         "benchmark": "imia_tic_reference_backend_v1",
+        "source_revision": "baseline-revision" if runtime == 2.0 else "candidate-revision",
         "environment": {
             "python": "3.11.8 (main)",
             "implementation": "CPython",
@@ -60,6 +61,9 @@ def test_comparison_reports_ratios_and_environment_differences():
         _report(runtime=1.0, memory=80, platform="Windows"),
     )
     assert result["environment_identical"] is False
+    assert result["baseline_source_revision"] == "baseline-revision"
+    assert result["candidate_source_revision"] == "candidate-revision"
+    assert result["source_revision_metadata_status"] == "available_both"
     row = result["comparisons"][0]["stages"]["combined_pipeline"]
     assert row["runtime_ratio_candidate_over_baseline"] == 0.5
     assert row["memory_ratio_candidate_over_baseline"] == 0.8
@@ -214,3 +218,27 @@ def test_legacy_report_without_case_seed_remains_comparable():
     result = MODULE.compare_reports(baseline, candidate)
     assert len(result["comparisons"]) == 1
     assert result["comparisons"][0]["workload"]["case_seed"] == 615
+
+
+def test_comparator_preserves_legacy_missing_source_revision():
+    baseline = _report()
+    candidate = _report(runtime=1.0)
+    baseline.pop("source_revision")
+    candidate.pop("source_revision")
+    result = MODULE.compare_reports(baseline, candidate)
+    assert result["baseline_source_revision"] is None
+    assert result["candidate_source_revision"] is None
+    assert result["source_revision_metadata_status"] == "unavailable_in_one_or_both_reports"
+
+
+def test_report_loader_rejects_blank_source_revision(tmp_path):
+    report = _report()
+    report["source_revision"] = "  "
+    path = tmp_path / "blank-revision.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    try:
+        MODULE.load_report(path)
+    except ValueError as exc:
+        assert "source_revision must be a non-empty string" in str(exc)
+    else:
+        raise AssertionError("blank source revision was accepted")

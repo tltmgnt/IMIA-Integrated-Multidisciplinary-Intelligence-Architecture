@@ -71,6 +71,11 @@ def load_report(path: Path) -> dict:
     cases = report.get("cases")
     if not isinstance(methodology, dict) or not isinstance(environment, dict) or not isinstance(cases, list) or not cases:
         raise ValueError(f"{path} is missing methodology, environment, or non-empty cases")
+    source_revision = report.get("source_revision")
+    if source_revision is not None and (
+        not isinstance(source_revision, str) or not source_revision.strip()
+    ):
+        raise ValueError(f"{path} source_revision must be a non-empty string when present")
     required_methodology = ("seed", "warmup_runs_per_operation", "runtime_clock", "workload", "resource_budgets")
     if any(key not in methodology for key in required_methodology):
         raise ValueError(f"{path} has incomplete methodology metadata")
@@ -237,6 +242,13 @@ def compare_reports(baseline: dict, candidate: dict) -> dict:
         "ratio_convention": "candidate divided by baseline; below 1.0 means lower measured value",
         "baseline_environment": base_env,
         "candidate_environment": candidate_env,
+        "baseline_source_revision": baseline.get("source_revision"),
+        "candidate_source_revision": candidate.get("source_revision"),
+        "source_revision_metadata_status": (
+            "available_both"
+            if baseline.get("source_revision") and candidate.get("source_revision")
+            else "unavailable_in_one_or_both_reports"
+        ),
         "environment_identical": base_env == candidate_env,
         "methodology_identical_for_required_fields": True,
         "interpretation": (
