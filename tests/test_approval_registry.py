@@ -291,3 +291,31 @@ def test_concurrent_consumption_is_atomic_and_single_use():
     assert sum(result["decision"] == "APPROVAL_ALREADY_CONSUMED"
                for result in results) == 7
     assert reg.audit_is_valid()
+
+
+def test_run_forwards_signed_approval_records_to_internal_experiment(monkeypatch):
+    actions = {
+        "EXPLORE", "GENERATE_HYPOTHESIS", "FORM_COMPETING_THEORIES",
+        "DESIGN_EXPERIMENT", "RUN_INTERNAL_EXPERIMENT",
+    }
+    engine = OpenEndedResearchOrchestrator(
+        {action: (lambda _context: {}) for action in actions},
+        total_budget=10,
+    )
+    engine.create_session("internal-experiment-forwarding", ["Question"])
+    observed = []
+
+    def fake_invoke(session, action, context, approvals, approval_record_ids=None):
+        observed.append((action, approval_record_ids))
+        return {"executed": True, "status": "EXECUTED", "action": action, "output": {}}
+
+    monkeypatch.setattr(engine, "_invoke", fake_invoke)
+    records = {"request-for-internal-experiment": "signed-record-123"}
+    engine.run(
+        "internal-experiment-forwarding",
+        max_cycles=1,
+        approval_record_ids=records,
+    )
+    internal = [entry for entry in observed if entry[0] == "RUN_INTERNAL_EXPERIMENT"]
+    assert len(internal) == 1
+    assert internal[0][1] == records
