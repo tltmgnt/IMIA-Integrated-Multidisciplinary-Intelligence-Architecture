@@ -1,0 +1,156 @@
+"""Validate and compare TIC benchmark JSON reports without hiding workload drift.
+
+Usage:
+    python benchmarks/compare_tic_benchmarks.py baseline.json candidate.json --output comparison.json
+
+Ratios are candidate / baseline. Environment differences are reported, not
+normalized away; measurements remain descriptive rather than causal claims.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import platform
+import sys
+from pathlib import Path
+
+STAGES = ("filtration_build", "persistence_reduction", "combined_pipeline")
+WORKLOAD_FIELDS = (
+    "point_count",
+    "coordinate_dimension",
+    "homology_dimension_cap",
+    "edge_threshold",
+    "simplex_count",
+    "pairwise_distance_count",
+)
+
+
+def _finite_number(value, label: str, *, positive: bool = False) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{label} must be numeric")
+    number = float(value)
+    if not math.isfinite(number) or (number <= 0 if positive else number < 0):
+        qualifier = "finite and positive" if positive else "finite and non-negative"
+        raise ValueError(f"{label} must be {qualifier}")
+    return number
+
+
+def load_report(path: Path) -> dict:
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"cannot read JSON report {path}: {exc}") from exc
+    if not isinstance(report, dict) or report.get("benchmark") != "imia_tic_reference_backend_v1":
+        raise ValueError(f"{path} is not a supported TIC benchmark report")
+    methodology = report.get("methodology")
+    environment = report.get("environment")
+    cases = report.get("cases")
+    if not isinstance(methodology, dict) or not isinstance(environment, dict) or not isinstance(cases, list) or not cases:
+        raise ValueError(f"{path} is missing methodology, environment, or non-empty cases")
+    required_methodology = ("seed", "warmup_runs_per_operation", "runtime_clock", "workload", "resource_budgets")
+    if any(key not in methodology for key in required_methodology):
+        raise ValueError(f"{path} has incomplete methodology metadata")
+    seen = set()
+    for index, case in enumerate(cases):
+        if not isinstance(case, dict) or any(key not in case for key in WORKLOAD_FIELDS):
+            raise ValueError(f"{path} case {index} has incomplete workload metadata")
+        key = tuple(case[field] for field in WORKLOAD_FIELDS)
+        if key in seen:
+            raise ValueError(f"{path} contains duplicate workload case {key}")
+        seen.add(key)
+        for stage in STAGES:
+            measurements = case.get(stage)
+            if not isinstance(measurements, dict):
+                raise ValueError(f"{path} case {index} is missing stage {stage}")
+            runtime = measurements.get("runtime_seconds", {})
+            memory = measurements.get("tracemalloc_peak_bytes", {})
+            _finite_number(runtime.get("median"), f"{stage}.runtime_seconds.median", positive=True)
+            _finite_number(memory.get("median"), f"{stage}.tracemalloc_peak_bytes.median")
+    return report
+
+
+def _environment_signature(environment: dict) -> dict:
+    version = str(environment.get("python", "")).split()[0]
+    return {
+        "python_version": version,
+        "implementation": environment.get("implementation"),
+        "platform": environment.get("platform"),
+        "processor": environment.get("processor"),
+    }
+
+
+def compare_reports(baseline: dict, candidate: dict) -> dict:
+    if baseline["benchmark"] != candidate["benchmark"]:
+        raise ValueError("benchmark formats differ")
+    for field in ("seed", "warmup_runs_per_operation", "runtime_clock", "workload", "resource_budgets"):
+        if baseline["methodology"].get(field) != candidate["methodology"].get(field):
+            raise ValueError(f"methodology mismatch for {field}")
+    baseline_cases = {tuple(case[field] for field in WORKLOAD_FIELDS): case for case in baseline["cases"]}
+    candidate_cases = {tuple(case[field] for field in WORKLOAD_FIELDS): case for case in candidate["cases"]}
+    if baseline_cases.keys() != candidate_cases.keys():
+        missing = sorted(map(str, baseline_cases.keys() - candidate_cases.keys()))
+        extra = sorted(map(str, candidate_cases.keys() - baseline_cases.keys()))
+        raise ValueError(f"workload case sets differ; missing from candidate={missing}, extra in candidate={extra}")
+
+    base_env = _environment_signature(baseline["environment"])
+    candidate_env = _environment_signature(candidate["environment"])
+    comparisons = []
+    for key in sorted(baseline_cases, key=str):
+        left, right = baseline_cases[key], candidate_cases[key]
+        stages = {}
+        for stage in STAGES:
+            base_runtime = float(left[stage]["runtime_seconds"]["median"])
+            candidate_runtime = float(right[stage]["runtime_seconds"]["median"])
+            base_memory = float(left[stage]["tracemalloc_peak_bytes"]["median"])
+            candidate_memory = float(right[stage]["tracemalloc_peak_bytes"]["median"])
+            stages[stage] = {
+                "baseline_runtime_median_seconds": base_runtime,
+                "candidate_runtime_median_seconds": candidate_runtime,
+                "runtime_ratio_candidate_over_baseline": candidate_runtime / base_runtime,
+                "baseline_tracemalloc_median_bytes": int(base_memory),
+                "candidate_tracemalloc_median_bytes": int(candidate_memory),
+                "memory_ratio_candidate_over_baseline": (
+                    candidate_memory / base_memory if base_memory else None
+                ),
+                "memory_ratio_status": "defined" if base_memory else "undefined_baseline_zero",
+            }
+        comparisons.append({
+            "workload": dict(zip(WORKLOAD_FIELDS, key)),
+            "stages": stages,
+        })
+    return {
+        "comparison": "imia_tic_benchmark_comparison_v1",
+        "ratio_convention": "candidate divided by baseline; below 1.0 means lower measured value",
+        "baseline_environment": base_env,
+        "candidate_environment": candidate_env,
+        "environment_identical": base_env == candidate_env,
+        "methodology_identical_for_required_fields": True,
+        "interpretation": (
+            "Descriptive paired measurements only. Environment differences are not normalized; "
+            "ratios do not establish causation, statistical significance, or a portable performance claim. "
+            "Memory covers tracemalloc Python allocations, not native allocations."
+        ),
+        "comparisons": comparisons,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("baseline", type=Path)
+    parser.add_argument("candidate", type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    try:
+        result = compare_reports(load_report(args.baseline), load_report(args.candidate))
+    except ValueError as exc:
+        parser.error(str(exc))
+    rendered = json.dumps(result, indent=2, sort_keys=True) + "\n"
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered, encoding="utf-8")
+    print(rendered, end="")
+
+
+if __name__ == "__main__":
+    main()
