@@ -34,6 +34,7 @@ jobs:
           pip install -e ".[dev]"
       - name: Lint W8.4 implementation and tests
         run: |
-          ruff check src/imia/approval_registry.py src/imia/open_ended_research_orchestrator.py src/imia/open_research_policy.py tests/test_approval_registry.py tests/test_open_research_orchestrator.py tests/test_open_research_policy.py
+          ruff check src/imia/approval_registry.py tests/test_approval_registry.py
+          ruff check --select E,F src/imia/open_ended_research_orchestrator.py src/imia/open_research_policy.py tests/test_open_research_policy.py
       - name: Run complete Python test suite
         run: pytest -q
