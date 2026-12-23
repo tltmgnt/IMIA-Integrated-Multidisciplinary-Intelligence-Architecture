@@ -259,7 +259,7 @@ reference Vietoris–Rips builder, GF(2) persistence reduction, and their combin
 pipeline on deterministic point clouds. Run it from the repository root:
 
 ```bash
-python benchmarks/benchmark_tic.py --repeats 5 --sizes 6 8 10 12
+python benchmarks/benchmark_tic.py --repeats 5 --sizes 6 8 10 12 --output benchmark-results.json
 ```
 
 The JSON report records the Python/runtime and platform metadata, deterministic
@@ -275,3 +275,11 @@ faster. `tracemalloc` does not capture all native allocations. Compare reports
 from the same environment and workload; collect repeated runs before choosing
 optimization targets. The benchmark does not alter runtime dependencies and is
 not run as part of the normal correctness suite.
+
+
+A manually dispatched GitHub Actions workflow, `.github/workflows/tic-benchmarks.yml`, runs
+this same benchmark on Linux and Windows with Python 3.11 and uploads each raw
+JSON report as a workflow artifact. It is intentionally separate from normal
+pull-request CI; dispatch it from the Actions tab when collecting a baseline.
+The script's `--output` option writes the exact JSON report to a file while
+continuing to print it to stdout.

@@ -90,7 +90,7 @@ def benchmark_case(size: int, dimension: int, repeats: int, seed: int) -> dict:
         "pairwise_distance_count": filtration.get("pairwise_distance_count"),
         "filtration_build": measure(build, repeats),
         "persistence_reduction": measure(reduce_persistence, repeats),
-        "combined_pipeline": measure(lambda: persistent_homology(build()["simplices"]), repeats),
+        "combined_pipeline": measure(lambda: persistent_homology(build()["filtered_simplices"]), repeats),
     }
 
 
@@ -100,6 +100,7 @@ def main() -> None:
     parser.add_argument("--dimensions", nargs="+", type=int, default=[2, 3])
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--seed", type=int, default=20261223)
+    parser.add_argument("--output", type=Path, help="Optional path for the JSON report (stdout remains unchanged when omitted)")
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be at least 1")
@@ -142,7 +143,11 @@ def main() -> None:
             "be based on a single machine or run."
         ),
     }
-    print(json.dumps(report, indent=2, sort_keys=True))
+    rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered, encoding="utf-8")
+    print(rendered, end="")
 
 
 if __name__ == "__main__":
