@@ -1,0 +1,73 @@
+name: W2.7 held-out persistence alternative evaluation
+
+on:
+  pull_request:
+    paths:
+      - "src/imia/tic_bootstrap_alternatives.py"
+      - "tests/test_tic_bootstrap_alternatives.py"
+      - "benchmarks/evaluate_tic_bootstrap_alternatives.py"
+      - ".github/workflows/w2-7-heldout-evaluation.yml"
+  workflow_dispatch:
+    inputs:
+      trials:
+        description: Monte Carlo trials per scenario and sample-size cell
+        required: true
+        default: "200"
+        type: string
+      replicates:
+        description: Stochastic resampling replicates per trial
+        required: true
+        default: "500"
+        type: string
+      seed:
+        description: Predeclared master seed
+        required: true
+        default: "2026122307"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  heldout-evaluation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+      - name: Run deterministic smoke evaluation on pull requests
+        if: github.event_name == 'pull_request'
+        run: >-
+          python benchmarks/evaluate_tic_bootstrap_alternatives.py
+          --sample-sizes 4
+          --trials 2
+          --replicates 3
+          --seed 2026122307
+          --output w2-7-heldout-smoke.json
+      - name: Run predeclared full evaluation on manual dispatch
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TRIALS: ${{ inputs.trials }}
+          REPLICATES: ${{ inputs.replicates }}
+          MASTER_SEED: ${{ inputs.seed }}
+        run: >-
+          python benchmarks/evaluate_tic_bootstrap_alternatives.py
+          --sample-sizes 8 12
+          --trials "$TRIALS"
+          --replicates "$REPLICATES"
+          --seed "$MASTER_SEED"
+          --output w2-7-heldout-full.json
+      - name: Retain held-out evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: w2-7-heldout-${{ github.event_name }}-${{ github.run_id }}
+          path: w2-7-heldout-*.json
+          if-no-files-found: error
+          retention-days: 90
