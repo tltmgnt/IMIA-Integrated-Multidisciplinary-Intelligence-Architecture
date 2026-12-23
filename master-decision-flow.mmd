@@ -1,0 +1,31 @@
+flowchart TD
+    A[Research objective] --> B[Acquire sources]
+    B --> C{Source identity verified?}
+    C -- No --> D[Quarantine / investigate]
+    C -- Yes --> E[Check publication integrity]
+    E --> F{Integrity issue?}
+    F -- Yes --> G[Flag and reassess]
+    F -- No --> H[Extract mathematical claims]
+    G --> H
+    H --> I{Claims sufficiently extracted?}
+    I -- No --> J[Retry / human review]
+    I -- Yes --> K[Normalize definitions and assumptions]
+    J --> H
+    K --> L[Evaluate evidence]
+    L --> M[Investigate contradictions]
+    M --> N[Analyze topology and dependencies]
+    N --> O{Candidate gap detected?}
+    O -- No --> P[Record current coverage]
+    O -- Yes --> Q[Classify and score gap]
+    Q --> R[Generate hypotheses]
+    R --> S[Computational investigation]
+    S --> T[Formal verification]
+    T --> U[Independent validation]
+    U --> V{Resolution established?}
+    V -- No --> W[Preserve uncertainty / escalate]
+    V -- Yes --> X[Update knowledge state]
+    P --> Y[Recompute topology]
+    W --> Y
+    X --> Y
+    Y --> Z[Next research cycle]
+    Z --> B

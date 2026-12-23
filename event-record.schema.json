@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.example/schemas/event-record.schema.json",
+  "title": "IMIA Event Record",
+  "description": "Universal audit record for a detected eventuality or exception.",
+  "type": "object",
+  "required": [
+    "event_id",
+    "event_type",
+    "entity_id",
+    "timestamp",
+    "detection_method",
+    "system_action",
+    "previous_state",
+    "new_state",
+    "review_required",
+    "resolution_status"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entity_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "detection_method": {
+      "type": "string"
+    },
+    "input_snapshot": {},
+    "system_action": {
+      "type": "string"
+    },
+    "previous_state": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "new_state": {
+      "type": "string"
+    },
+    "confidence": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "provenance": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "agent_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "review_required": {
+      "type": "boolean"
+    },
+    "resolution_status": {
+      "enum": [
+        "open",
+        "resolved",
+        "rejected",
+        "unresolved"
+      ]
+    }
+  },
+  "additionalProperties": true
+}
