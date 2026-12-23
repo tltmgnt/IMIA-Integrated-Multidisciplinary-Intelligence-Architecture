@@ -1,0 +1,37 @@
+name: W8.5 Review Attestation Tests
+
+on:
+  push:
+    branches:
+      - "feature/w8-6-closed-loop-research-learning"
+  pull_request:
+    branches:
+      - "fix/w3-16-rebased-on-w3-15"
+    paths:
+      - "src/imia/review_attestation.py"
+      - "src/imia/cross_domain_evidence_review.py"
+      - "src/imia/cross_domain_evidence_reproduction.py"
+      - "tests/test_review_attestation.py"
+      - ".github/workflows/w8-5-review-attestation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  independent-review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,annotation-test]"
+      - name: Lint review implementation and tests
+        run: |
+          ruff check src/imia/independent_review_registry.py src/imia/review_attestation.py src/imia/six_campaign_execution_gate.py src/imia/cycle_assurance.py src/imia/cross_domain_evidence_review.py src/imia/cross_domain_evidence_reproduction.py tests/test_six_campaign_execution_gate.py tests/test_review_attestation.py
+      - name: Run complete Python regression suite
+        run: pytest -q
