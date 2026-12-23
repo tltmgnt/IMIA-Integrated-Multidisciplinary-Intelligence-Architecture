@@ -14,6 +14,14 @@ OUTCOME_STATUSES = frozenset({"SUCCESS", "FAILURE", "ABANDONED", "INCONCLUSIVE"}
 SCORED_OUTCOMES = frozenset({"SUCCESS", "FAILURE"})
 
 
+def _synchronized(method):
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+    return wrapped
+
+
 def _canonical(value: Any) -> bytes:
     return json.dumps(
         value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
@@ -72,11 +80,23 @@ class ResearchLearningLedger:
     """Append-only in-memory forecast/outcome ledger; evidence authenticity is external."""
 
     def __init__(self) -> None:
-        self.forecasts: dict[str, ResearchForecast] = {}
-        self.outcomes: dict[str, ResearchOutcome] = {}
+        self._lock = RLock()
+        self._forecasts: dict[str, ResearchForecast] = {}
+        self._outcomes: dict[str, ResearchOutcome] = {}
         self._priority_overrides: dict[str, dict[str, float]] = defaultdict(dict)
         self._priority_review_history: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
+    @property
+    def forecasts(self):
+        with self._lock:
+            return MappingProxyType(dict(self._forecasts))
+
+    @property
+    def outcomes(self):
+        with self._lock:
+            return MappingProxyType(dict(self._outcomes))
+
+    @_synchronized
     def register_forecast(
         self,
         *,
@@ -102,7 +122,7 @@ class ResearchLearningLedger:
         ):
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{name} must be a non-empty string")
-        if forecast_id in self.forecasts:
+        if forecast_id in self._forecasts:
             raise ValueError(f"forecast already registered: {forecast_id}")
         probabilities = {
             name: _finite_number(value, name, maximum=1.0)
@@ -129,6 +149,7 @@ class ResearchLearningLedger:
         self.forecasts[forecast_id] = record
         return asdict(record)
 
+    @_synchronized
     def record_outcome(
         self,
         *,
@@ -150,7 +171,7 @@ class ResearchLearningLedger:
         ):
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{name} must be a non-empty string")
-        if outcome_id in {item.outcome_id for item in self.outcomes.values()}:
+        if outcome_id in {item.outcome_id for item in self._outcomes.values()}:
             raise ValueError(f"outcome already registered: {outcome_id}")
         forecast = self.forecasts.get(forecast_id)
         if forecast is None:
@@ -194,6 +215,7 @@ class ResearchLearningLedger:
         self.outcomes[forecast_id] = record
         return asdict(record)
 
+    @_synchronized
     def report(self, session_id: str) -> dict[str, Any]:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id must be non-empty")
@@ -297,11 +319,13 @@ class ResearchLearningLedger:
             ],
         }
 
+    @_synchronized
     def priority_overrides_for_session(self, session_id: str) -> dict[str, float]:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id must be non-empty")
         return dict(self._priority_overrides.get(session_id, {}))
 
+    @_synchronized
     def _apply_priority_override(
         self,
         session_id: str,
@@ -358,6 +382,7 @@ class ResearchLearningLedger:
         self._priority_review_history[session_id].append(record)
         return dict(record)
 
+    @_synchronized
     def snapshot(self) -> dict[str, Any]:
         return {
             "schema": SCHEMA,
