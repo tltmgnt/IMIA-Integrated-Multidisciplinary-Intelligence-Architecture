@@ -83,13 +83,8 @@ def test_comparison_rejects_methodology_and_workload_drift():
         raise AssertionError("methodology drift was accepted")
 
     changed_workload = _report()
-    changed_workload["cases"][0]["point_count"] = 7
-    # Keep the report internally valid so this exercises workload-set
-    # mismatch handling rather than the separate case-seed integrity guard.
-    changed_workload["cases"][0]["case_seed"] = (
-        changed_workload["methodology"]["seed"] + 7 * 101
-        + changed_workload["cases"][0]["coordinate_dimension"]
-    )
+    changed_workload["cases"][0]["metric"] = "manhattan"
+    # Keep the report internally valid; metric differences must not be compared as if paired.
     try:
         MODULE.compare_reports(baseline, changed_workload)
     except ValueError as exc:
@@ -244,3 +239,14 @@ def test_report_loader_rejects_blank_source_revision(tmp_path):
         assert "source_revision must be a non-empty string" in str(exc)
     else:
         raise AssertionError("blank source revision was accepted")
+
+
+def test_legacy_comparison_defaults_missing_metric_and_cutoff_metadata():
+    baseline = _report()
+    candidate = _report(runtime=1.0)
+    for report in (baseline, candidate):
+        report["cases"][0].pop("metric")
+        report["cases"][0].pop("threshold_fraction_of_unit_cube_diameter")
+    result = MODULE.compare_reports(baseline, candidate)
+    assert result["comparisons"][0]["workload"]["metric"] == "euclidean"
+    assert result["comparisons"][0]["workload"]["threshold_fraction_of_unit_cube_diameter"] == 1.0
