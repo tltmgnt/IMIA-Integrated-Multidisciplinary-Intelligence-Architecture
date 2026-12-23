@@ -125,7 +125,7 @@ def select_next_task(plan: ResearchPlan) -> dict[str, Any]:
                 for item in plan.tasks
             )
             return {
-                "selected": asdict(task),
+                "selected": asdict(replace(task, status="RUNNING")),
                 "decision": "SELECTED",
                 "plan": replace(
                     plan, tasks=revised_tasks,
