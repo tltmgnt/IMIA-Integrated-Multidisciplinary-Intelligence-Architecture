@@ -72,6 +72,8 @@ def _fixture(tmp):
         database_path=tmp / "gateway.sqlite", split_manifest_path=split, candidate_path=candidate,
         inventory_path=inventory, allowed_root=root, now=now,
     )
+    args["custodian_private_key_path"] = custodian_private
+    args["evaluator_private_key_path"] = evaluator_private
     return args, inventory, root
 
 
@@ -149,8 +151,22 @@ def test_rejects_authorization_event_with_duplicate_metric_ids(tmp_path):
 def test_rejects_non_object_split_manifest(tmp_path):
     args, _, _ = _fixture(tmp_path)
     args["split_manifest_path"].write_text("[]", encoding="utf-8")
-    args["token"]["payload"]["split_manifest_sha256"] = hashlib.sha256(b"[]").hexdigest()
-    # Re-signing is deliberately not attempted: token signatures must bind the
-    # exact manifest digest and cannot be edited by a caller.
-    with pytest.raises(MODULE.ReleaseGatewayError, match="signature verification"):
-        MODULE.release_inventory(**args)
+    payload = args["token"]["payload"]
+    args["token"] = MODULE.issue_release_token(
+        token_id=payload["token_id"], ledger_id=payload["ledger_id"],
+        split_id=payload["split_id"],
+        authorization_event_sha256=payload["authorization_event_sha256"],
+        split_manifest_sha256=hashlib.sha256(b"[]").hexdigest(),
+        protocol_version=payload["protocol_version"],
+        inventory_sha256=payload["inventory_sha256"],
+        candidate_sha256=payload["candidate_sha256"],
+        custodian_id=payload["custodian_id"], evaluator_id=payload["evaluator_id"],
+        issued_at=payload["issued_at"], expires_at=payload["expires_at"],
+        custodian_private_key_path=args["custodian_private_key_path"],
+        evaluator_private_key_path=args["evaluator_private_key_path"],
+    )
+    with pytest.raises(MODULE.ReleaseGatewayError, match="must be a JSON object"):
+        MODULE.release_inventory(**{
+            key: value for key, value in args.items()
+            if not key.endswith("_private_key_path")
+        })
