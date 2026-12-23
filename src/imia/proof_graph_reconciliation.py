@@ -29,9 +29,11 @@ def reconcile(*, declared, extracted):
     graph = payload.get("dependencies")
     if not isinstance(graph, dict) or not isinstance(declared, dict) or set(graph) != set(declared):
         raise ValueError("selected node sets must match")
-    # Validate both graphs, including unreachable nodes and edge endpoints.
+    # Validate every component, not only nodes reachable from the root.
     for g in (declared, graph):
         analyze_dependencies(root=root, dependencies=g)
+        for node in g:
+            analyze_dependencies(root=node, dependencies=g)
     def edges(g):
         return {(a, b) for a, deps in g.items() for b in deps}
     d, e = edges(declared), edges(graph)
