@@ -179,7 +179,7 @@ class ReviewAttestationRegistry:
         primary_environment_id: str,
     ) -> dict[str, Any]:
         if not self._verify_review_assessment_attestations(review_assessment):
-            raise PermissionError("M66 reviews must have valid signed independent reviewer attestations")
+            raise PermissionError("M66 reviews require a valid signed independent reviewer record and verified independent reviewer attestations")
         assessment = assess_review_reproduction(review_assessment, reproduction)
         if assessment.get("status") != "REPRODUCED_REVIEW_RECORD":
             raise ValueError("M67 reproduction record is not valid: " +
