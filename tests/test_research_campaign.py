@@ -14,8 +14,10 @@ def candidate(candidate_id="c1", task_id="t1", problem=None):
     return ExperimentDesignCandidate(
         candidate_id=candidate_id, hypothesis_id="h1",
         spec=ComputationalExperimentSpec(task_id=task_id, question="Find a bounded feasible assignment",
-            problem=problem or {"variables": [{"name": "x", "domain": [0, 1]}],
-                "constraints": [], "objective": {"type": "minimize", "expression": "x"}}),
+            problem=problem or {"problem_id": "campaign-test", "title": "Small bounded model",
+                "variables": {"x": {"min": 0, "max": 1}},
+                "objective": {"sense": "min", "coefficients": {"x": 1}},
+                "constraints": []}),
         assumptions=("finite domain",), variables=("x",),
         expected_outcomes=("candidate", "no candidate"), measured_outputs=("status",),
         expected_information_gain=0.8, hypothesis_relevance=0.8,
@@ -56,8 +58,9 @@ def test_execute_next_runs_supported_experiment_and_retains_result():
 
 
 def test_execution_failure_is_retained():
-    invalid = {"variables": [{"name": "x", "domain": [1, 1]}],
-        "constraints": [], "objective": {"type": "minimize", "expression": "x"}}
+    invalid = {"problem_id": "invalid", "title": "Invalid model",
+        "variables": {}, "objective": {"sense": "min", "coefficients": {}},
+        "constraints": []}
     c = ready_campaign()
     from dataclasses import replace
     c = replace(c, candidates=(candidate(problem=invalid),))
@@ -109,3 +112,19 @@ def test_duplicate_question_is_rejected():
     c = ready_campaign()
     with pytest.raises(ValueError, match="duplicate question"):
         register_question(c, ResearchQuestion("q1", "duplicate"))
+
+
+
+def test_existing_higher_priority_task_defers_campaign_candidate_without_mutation():
+    from dataclasses import replace
+    from imia.adaptive_research import ResearchTask
+    c = ready_campaign()
+    c = replace(c, plan=replace(c.plan, tasks=(
+        ResearchTask("urgent", "Investigate urgent issue", priority=10),
+    ), next_sequence=2))
+    c, _ = rank_and_enqueue(c)
+    before = c
+    c, result = execute_next(c)
+    assert result["decision"] == "DEFERRED_BY_EXISTING_QUEUE_PRIORITY"
+    assert result["selected_task_id"] == "urgent"
+    assert c == before
