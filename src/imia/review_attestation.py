@@ -123,6 +123,7 @@ class ReviewAttestationRegistry:
             "mapping_digest": review["mapping_digest"],
             "evidence_snapshot_digest": review["evidence_snapshot_digest"],
             "evidence_id": review["evidence_id"],
+            "verdict": review["verdict"],
         }
         self._authorize(reviewer_id, "REVIEWER", subject_digest)
         return self._issue(
@@ -152,6 +153,7 @@ class ReviewAttestationRegistry:
             "mapping_digest": review.get("mapping_digest"),
             "evidence_snapshot_digest": review.get("evidence_snapshot_digest"),
             "evidence_id": review.get("evidence_id"),
+            "verdict": review.get("verdict"),
         }
         if record.actor_id != review.get("reviewer_id") or record.context != expected_context:
             return {"verified": False, "decision": "REVIEW_ATTESTATION_CONTEXT_MISMATCH"}
@@ -343,6 +345,7 @@ class ReviewAttestationRegistry:
                 "mapping_digest": review_assessment.get("mapping_digest"),
                 "evidence_snapshot_digest": review_assessment.get("evidence_snapshot_digest"),
                 "evidence_id": evidence_id,
+                "verdict": review_item.get("verdict"),
             }
             if (
                 record.actor_id != attestation.get("reviewer_id")
