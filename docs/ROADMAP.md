@@ -68,3 +68,12 @@ A completed calculation means only that the declared mathematical model and assu
 - [x] Preserve uncertainty as unknown unless per-interval coordinate-error bounds are supplied.
 - [x] Report conservative distance bounds when both uncertainty sequences are provided.
 - [ ] Validate against independent persistence-diagram reference fixtures and broader adversarial matching cases.
+
+
+## TIC persistence stability increment
+
+- [x] Compare baseline persistence diagrams with caller-supplied perturbation reports.
+- [x] Summarize finite-ensemble bottleneck-distance sensitivity and preserve infinite distances.
+- [x] Track observed-to-target diagram discrepancy across the same perturbation ensemble.
+- [x] Keep perturbation summaries empirical; no probability, confidence interval, or universal stability claim.
+- [ ] Validate perturbation behavior against independently generated point-cloud fixtures and mathematically specified perturbation bounds.

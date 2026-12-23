@@ -6,7 +6,7 @@ from imia.examples import biology_pair
 from imia.tic import (
     GapWeights, analyze_topological_gaps, build_gap_resolution_plan,
     simplicial_betti_numbers, persistent_homology, vietoris_rips_filtration,
-    compare_persistence_diagrams,
+    compare_persistence_diagrams, analyze_persistence_stability,
 )
 
 
@@ -296,3 +296,30 @@ def test_persistence_diagram_comparison_accepts_engine_outputs():
     result = compare_persistence_diagrams(left, right)
     assert result["distance"] == 0.0
     assert result["distance_status"] == "finite"
+
+
+
+def test_persistence_stability_summarizes_perturbation_sensitivity():
+    baseline = _diagram([{"dimension": 1, "birth": 0.0, "death": 4.0, "essential": False}])
+    near = _diagram([{"dimension": 1, "birth": 0.2, "death": 4.1, "essential": False}])
+    farther = _diagram([{"dimension": 1, "birth": 0.5, "death": 4.0, "essential": False}])
+    target = _diagram([{"dimension": 1, "birth": 1.0, "death": 5.0, "essential": False}])
+    result = analyze_persistence_stability(baseline, [near, farther], target_report=target)
+    summary = result["reference_to_perturbation"]
+    assert summary["count"] == 2
+    assert summary["status"] == "finite"
+    assert summary["maximum"] == pytest.approx(0.5)
+    discrepancy = result["observed_target_discrepancy"]
+    assert discrepancy["baseline"]["distance"] == 1.0
+    assert discrepancy["absolute_shift_from_baseline"]["status"] == "finite"
+    assert discrepancy["absolute_shift_from_baseline"]["maximum_absolute_shift"] == pytest.approx(0.1)
+    assert result["scientific_truth_established"] is False
+
+
+def test_persistence_stability_preserves_infinite_distance_and_requires_ensemble():
+    baseline = _diagram([{"dimension": 0, "birth": 0.0, "death": None, "essential": True}])
+    result = analyze_persistence_stability(baseline, [_diagram([])])
+    assert result["reference_to_perturbation"]["infinite_count"] == 1
+    assert result["reference_to_perturbation"]["status"] == "contains_infinite"
+    with pytest.raises(ValueError, match="non-empty"):
+        analyze_persistence_stability(baseline, [])
