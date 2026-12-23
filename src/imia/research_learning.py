@@ -1,0 +1,305 @@
+"""Evidence-linked forecast evaluation and conservative research reprioritization."""
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import asdict, dataclass
+import hashlib
+import json
+import math
+from typing import Any
+
+SCHEMA = "imia.research-learning-ledger.v1"
+OUTCOME_STATUSES = frozenset({"SUCCESS", "FAILURE", "ABANDONED", "INCONCLUSIVE"})
+SCORED_OUTCOMES = frozenset({"SUCCESS", "FAILURE"})
+
+
+def _canonical(value: Any) -> bytes:
+    return json.dumps(
+        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
+
+
+def canonical_digest(value: Any) -> str:
+    return hashlib.sha256(_canonical(value)).hexdigest()
+
+
+def _finite_number(value: Any, name: str, *, minimum: float = 0.0,
+                   maximum: float | None = None) -> float:
+    if (isinstance(value, bool) or not isinstance(value, (int, float))
+            or not math.isfinite(value) or value < minimum
+            or (maximum is not None and value > maximum)):
+        raise ValueError(f"{name} must be a finite number in the allowed range")
+    return float(value)
+
+
+@dataclass(frozen=True)
+class ResearchForecast:
+    forecast_id: str
+    session_id: str
+    candidate_id: str
+    question_id: str
+    action: str
+    predicted_success_probability: float
+    baseline_success_probability: float
+    baseline_id: str
+    predicted_cost: float
+    predicted_information_gain: float
+    predicted_uncertainty_reduction: float
+    predicted_feasibility: float
+    predicted_risk: float
+    forecasted_at: float
+    forecast_digest: str
+
+
+@dataclass(frozen=True)
+class ResearchOutcome:
+    outcome_id: str
+    forecast_id: str
+    status: str
+    actual_cost: float
+    actual_information_gain: float | None
+    actual_uncertainty_reduction: float | None
+    evidence_ref: str
+    evidence_source_id: str
+    evidence_digest: str
+    observed_at: float
+    outcome_digest: str
+
+
+class ResearchLearningLedger:
+    """Append-only in-memory forecast/outcome ledger; evidence authenticity is external."""
+
+    def __init__(self) -> None:
+        self.forecasts: dict[str, ResearchForecast] = {}
+        self.outcomes: dict[str, ResearchOutcome] = {}
+
+    def register_forecast(
+        self,
+        *,
+        forecast_id: str,
+        session_id: str,
+        candidate_id: str,
+        question_id: str,
+        action: str,
+        predicted_success_probability: float,
+        baseline_success_probability: float,
+        baseline_id: str,
+        predicted_cost: float,
+        predicted_information_gain: float,
+        predicted_uncertainty_reduction: float,
+        predicted_feasibility: float,
+        predicted_risk: float,
+        forecasted_at: float,
+    ) -> dict[str, Any]:
+        for name, value in (
+            ("forecast_id", forecast_id), ("session_id", session_id),
+            ("candidate_id", candidate_id), ("question_id", question_id),
+            ("action", action), ("baseline_id", baseline_id),
+        ):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} must be a non-empty string")
+        if forecast_id in self.forecasts:
+            raise ValueError(f"forecast already registered: {forecast_id}")
+        probabilities = {
+            name: _finite_number(value, name, maximum=1.0)
+            for name, value in (
+                ("predicted_success_probability", predicted_success_probability),
+                ("baseline_success_probability", baseline_success_probability),
+                ("predicted_information_gain", predicted_information_gain),
+                ("predicted_uncertainty_reduction", predicted_uncertainty_reduction),
+                ("predicted_feasibility", predicted_feasibility),
+                ("predicted_risk", predicted_risk),
+            )
+        }
+        cost = _finite_number(predicted_cost, "predicted_cost")
+        timestamp = _finite_number(forecasted_at, "forecasted_at")
+        payload = {
+            "forecast_id": forecast_id, "session_id": session_id,
+            "candidate_id": candidate_id, "question_id": question_id,
+            "action": action, **probabilities, "baseline_id": baseline_id,
+            "predicted_cost": cost, "forecasted_at": timestamp,
+        }
+        record = ResearchForecast(
+            **payload, forecast_digest=canonical_digest(payload),
+        )
+        self.forecasts[forecast_id] = record
+        return asdict(record)
+
+    def record_outcome(
+        self,
+        *,
+        outcome_id: str,
+        forecast_id: str,
+        status: str,
+        actual_cost: float,
+        evidence_ref: str,
+        evidence_source_id: str,
+        evidence_payload: Any,
+        evidence_digest: str,
+        observed_at: float,
+        actual_information_gain: float | None = None,
+        actual_uncertainty_reduction: float | None = None,
+    ) -> dict[str, Any]:
+        for name, value in (
+            ("outcome_id", outcome_id), ("forecast_id", forecast_id),
+            ("evidence_ref", evidence_ref), ("evidence_source_id", evidence_source_id),
+        ):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} must be a non-empty string")
+        if outcome_id in {item.outcome_id for item in self.outcomes.values()}:
+            raise ValueError(f"outcome already registered: {outcome_id}")
+        forecast = self.forecasts.get(forecast_id)
+        if forecast is None:
+            raise KeyError(f"unknown forecast: {forecast_id}")
+        if forecast_id in self.outcomes:
+            raise ValueError(f"forecast already has a terminal outcome: {forecast_id}")
+        if status not in OUTCOME_STATUSES:
+            raise ValueError("status must be SUCCESS, FAILURE, ABANDONED, or INCONCLUSIVE")
+        cost = _finite_number(actual_cost, "actual_cost")
+        timestamp = _finite_number(observed_at, "observed_at")
+        info = (
+            None if actual_information_gain is None else
+            _finite_number(actual_information_gain, "actual_information_gain", maximum=1.0)
+        )
+        uncertainty = (
+            None if actual_uncertainty_reduction is None else
+            _finite_number(actual_uncertainty_reduction, "actual_uncertainty_reduction", maximum=1.0)
+        )
+        if status in SCORED_OUTCOMES and (info is None or uncertainty is None):
+            raise ValueError("SUCCESS and FAILURE outcomes require measured information and uncertainty changes")
+        try:
+            actual_evidence_digest = canonical_digest(evidence_payload)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("evidence_payload must be finite canonical JSON data") from exc
+        if (not isinstance(evidence_digest, str)
+                or not hmac_compare(actual_evidence_digest, evidence_digest)):
+            raise ValueError("evidence_digest does not match retained evidence_payload")
+        payload = {
+            "outcome_id": outcome_id, "forecast_id": forecast_id,
+            "status": status, "actual_cost": cost,
+            "actual_information_gain": info,
+            "actual_uncertainty_reduction": uncertainty,
+            "evidence_ref": evidence_ref, "evidence_source_id": evidence_source_id,
+            "evidence_digest": evidence_digest, "observed_at": timestamp,
+        }
+        record = ResearchOutcome(
+            **payload, outcome_digest=canonical_digest(payload),
+        )
+        self.outcomes[forecast_id] = record
+        return asdict(record)
+
+    def report(self, session_id: str) -> dict[str, Any]:
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id must be non-empty")
+        forecasts = {
+            key: value for key, value in self.forecasts.items()
+            if value.session_id == session_id
+        }
+        outcomes = [
+            self.outcomes[key] for key in forecasts if key in self.outcomes
+        ]
+        scored = [
+            (forecasts[item.forecast_id], item)
+            for item in outcomes if item.status in SCORED_OUTCOMES
+        ]
+        brier_model = [
+            (forecast.predicted_success_probability - (outcome.status == "SUCCESS")) ** 2
+            for forecast, outcome in scored
+        ]
+        brier_baseline = [
+            (forecast.baseline_success_probability - (outcome.status == "SUCCESS")) ** 2
+            for forecast, outcome in scored
+        ]
+        cost_errors = [
+            abs(forecast.predicted_cost - outcome.actual_cost)
+            for forecast, outcome in (
+                (forecasts[item.forecast_id], item) for item in outcomes
+            )
+        ]
+        information_errors = [
+            abs(forecasts[item.forecast_id].predicted_information_gain
+                - item.actual_information_gain)
+            for item in outcomes if item.actual_information_gain is not None
+        ]
+        uncertainty_errors = [
+            abs(forecasts[item.forecast_id].predicted_uncertainty_reduction
+                - item.actual_uncertainty_reduction)
+            for item in outcomes if item.actual_uncertainty_reduction is not None
+        ]
+        action_groups: dict[str, list[tuple[ResearchForecast, ResearchOutcome]]] = defaultdict(list)
+        for forecast, outcome in scored:
+            action_groups[forecast.action].append((forecast, outcome))
+        recommendations = []
+        for action, records in sorted(action_groups.items()):
+            successes = sum(item.status == "SUCCESS" for _, item in records)
+            failures = sum(item.status == "FAILURE" for _, item in records)
+            count = successes + failures
+            posterior_mean = (successes + 1) / (count + 2)
+            baseline_mean = sum(
+                forecast.baseline_success_probability for forecast, _ in records
+            ) / count
+            recommendations.append({
+                "action": action, "scored_outcomes": count,
+                "successes": successes, "failures": failures,
+                "beta_prior": {"alpha": 1, "beta": 1},
+                "posterior_mean_success_rate": round(posterior_mean, 12),
+                "mean_baseline_success_probability": round(baseline_mean, 12),
+                "recommendation": (
+                    "ELIGIBLE_FOR_HUMAN_PRIORITY_REVIEW" if count >= 3
+                    else "INSUFFICIENT_OUTCOMES_NO_PRIORITY_CHANGE"
+                ),
+                "priority_changed_automatically": False,
+            })
+        metrics = {
+            "forecast_count": len(forecasts),
+            "outcome_count": len(outcomes),
+            "scored_outcome_count": len(scored),
+            "success_count": sum(item.status == "SUCCESS" for item in outcomes),
+            "failure_count": sum(item.status == "FAILURE" for item in outcomes),
+            "abandoned_count": sum(item.status == "ABANDONED" for item in outcomes),
+            "inconclusive_count": sum(item.status == "INCONCLUSIVE" for item in outcomes),
+            "brier_score_model": _mean(brier_model),
+            "brier_score_baseline": _mean(brier_baseline),
+            "brier_skill_vs_baseline": (
+                round(1 - _mean(brier_model) / _mean(brier_baseline), 12)
+                if brier_model and _mean(brier_baseline) not in (None, 0.0) else None
+            ),
+            "mean_absolute_cost_error": _mean(cost_errors),
+            "mean_absolute_information_gain_error": _mean(information_errors),
+            "mean_absolute_uncertainty_reduction_error": _mean(uncertainty_errors),
+        }
+        return {
+            "schema": SCHEMA, "session_id": session_id,
+            "metrics": metrics, "priority_recommendations": recommendations,
+            "forecasts": [asdict(forecasts[key]) for key in sorted(forecasts)],
+            "outcomes": [asdict(item) for item in sorted(outcomes, key=lambda x: x.outcome_id)],
+            "learning_effective": False,
+            "priority_changed_automatically": False,
+            "knowledge_promoted": False,
+            "scientific_truth_established": False,
+            "limitations": [
+                "Forecast probabilities and baseline forecasts are caller-supplied estimates.",
+                "Outcome evidence digests establish consistency, not source authenticity or measurement validity.",
+                "ABANDONED and INCONCLUSIVE investigations are retained but excluded from binary success calibration.",
+                "Beta(1,1) posterior means are descriptive small-sample summaries, not calibrated probabilities or causal effects.",
+                "Priority recommendations require human review and never mutate planner weights or schedule work.",
+            ],
+        }
+
+    def snapshot(self) -> dict[str, Any]:
+        return {
+            "schema": SCHEMA,
+            "forecasts": [asdict(self.forecasts[key]) for key in sorted(self.forecasts)],
+            "outcomes": [asdict(self.outcomes[key]) for key in sorted(self.outcomes)],
+        }
+
+
+def _mean(values: list[float]) -> float | None:
+    return round(sum(values) / len(values), 12) if values else None
+
+
+def hmac_compare(left: str, right: str) -> bool:
+    # Constant-time comparison for externally supplied content digests.
+    import hmac
+    return hmac.compare_digest(left, right)
