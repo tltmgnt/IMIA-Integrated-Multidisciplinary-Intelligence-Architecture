@@ -174,6 +174,8 @@ class OpenEndedResearchOrchestrator:
                         else ResearchCandidate(**item)
                         for item in raw_candidates
                     ]
+                    if any(item.question_id != question for item in candidates):
+                        raise ValueError("every research candidate must target the current question")
                     optional_actions = {
                         "FORM_COMPETING_THEORIES", "DESIGN_EXPERIMENT",
                         "RUN_INTERNAL_EXPERIMENT", "INVESTIGATE_CONTRADICTION",
@@ -202,6 +204,26 @@ class OpenEndedResearchOrchestrator:
                         max_risk=context.get("max_planned_risk", 0.8),
                     )
                     planned_actions = {entry["action"] for entry in plan["selected"]}
+                    if ("RUN_INTERNAL_EXPERIMENT" in planned_actions
+                            and "DESIGN_EXPERIMENT" not in planned_actions):
+                        removed = [entry for entry in plan["selected"]
+                                   if entry["action"] == "RUN_INTERNAL_EXPERIMENT"]
+                        plan["selected"] = [entry for entry in plan["selected"]
+                                            if entry["action"] != "RUN_INTERNAL_EXPERIMENT"]
+                        for entry in removed:
+                            plan["rejected"].append({
+                                "candidate_id": entry["candidate_id"],
+                                "decision": "INELIGIBLE",
+                                "reasons": ["DESIGN_EXPERIMENT_DEPENDENCY_NOT_SELECTED"],
+                            })
+                        plan["selected_count"] = len(plan["selected"])
+                        plan["total_selected_cost"] = round(sum(
+                            entry["estimated_cost"] for entry in plan["selected"]
+                        ), 12)
+                        plan["remaining_budget"] = round(
+                            plan["available_budget"] - plan["total_selected_cost"], 12
+                        )
+                        planned_actions.discard("RUN_INTERNAL_EXPERIMENT")
                     context["planned_approval_actions"] = [
                         entry["action"] for entry in plan["selected"]
                         if entry["requires_approval"]
