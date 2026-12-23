@@ -24,7 +24,9 @@ corruption before returning data.
 
 Each revision is immutable through this API. A save creates a new revision;
 it never updates an earlier snapshot. SQLite transactions serialize competing
-writers, and expected-version checks reject stale updates.
+writers, and expected-version checks reject stale updates. Each operation closes
+its short-lived connection; shared in-memory stores retain one explicit anchor
+connection until close() or context-manager exit.
 
 ## Integrity and security boundary
 
@@ -46,7 +48,8 @@ or automatic knowledge promotion.
 
 ## Validation
 
-Nine regression tests cover save/load, revision history, stale-writer
+Twelve regression tests cover save/load, revision history, stale-writer
 rejection, automatic version increment, malformed payloads, missing records,
-digest mismatch, campaign listing, and in-memory SQLite behavior. Passing
+digest mismatch, campaign listing, in-memory SQLite behavior, invalid version
+preconditions and connection lifecycle. Passing
 status requires executing the tests and checking repository CI on this PR.
