@@ -7,13 +7,28 @@ ScientificSystem Contract → Validation + Content Fingerprint
         ↓
 Typed Graph Representation
         ↓
-Observed-versus-Target Gap Analysis
+Existing Observed-versus-Target Gap Analysis
+        ↓
+TIC: Stable Gap Records + GSI + Evidence/Uncertainty Coverage
+        ↓
+TIC: Non-executing Gap-resolution Plan
         ↓
 Bounded Hypothesis Templates
         ↓
 Evidence-linked Human/Domain Review
         ↓
-Machine-readable JSON Report
+Machine-readable JSON Report + Reproducible Artifacts
 ```
 
-The common contract captures entities, typed relations, attributes, constraints, observations, assumptions, and metadata. Domain adapters must define units, semantic mappings, uncertainty, admissible inference rules, and validation. Cross-domain links preserve original identifiers, units, provenance, and translation rules. Structural analogy alone does not establish a shared mechanism or causal relationship.
+TIC is an additive coordination and prioritization layer. It reuses the
+existing ScientificSystem contract and topology comparator. Its finite
+simplicial homology helper computes Betti numbers over GF(2); it is not a
+persistent-homology implementation. Evidence and uncertainty are only as
+reliable as the supplied registered records. Cross-domain mappings require
+domain-specific semantics and validation.
+
+Structural analogy alone does not establish a shared mechanism or causal
+relationship. A missing target relation is not evidence that the relation
+exists in nature. TIC never promotes claims or executes physical experiments.
+See [TOPLOGICAL_INTELLIGENCE_CORE.md](TOPLOGICAL_INTELLIGENCE_CORE.md) and
+[TIC_BENCHMARKS.md](TIC_BENCHMARKS.md).
