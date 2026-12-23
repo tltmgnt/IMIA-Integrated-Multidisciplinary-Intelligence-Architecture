@@ -56,7 +56,7 @@ Every transition must preserve source references, assumptions, model/configurati
 
 **Current state:** Persistence diagram coordinate-error radii and conservative bottleneck bounds are supported when supplied. Perturbation ensembles summarize observed sensitivity. Unknown uncertainty remains unknown.
 
-- [ ] W2.1 Define typed measurement uncertainty: instrument/calibration error, localization error, sampling design, missingness and dependence.
+- [x] W2.1 Define a versioned typed point-cloud uncertainty contract covering coordinate error bounds, calibration status/reference, instrument and localization metadata, sampling design, missingness, dependence, noise-model declaration and provenance references. Unknown dimensions remain explicit; coordinate bounds are deterministic absolute bounds, not statistical intervals.
 - [ ] W2.2 Specify supported noise/distribution assumptions; reject ambiguous declarations.
 - [ ] W2.3 Propagate coordinate uncertainty through distances, filtration values and persistence.
 - [ ] W2.4 Add bootstrap or other justified sampling-uncertainty procedures with reproducible seeds and retained resamples.
@@ -239,3 +239,20 @@ Last updated:
 3. Define W3.1 in parallel so new TIC outputs are provenance-ready.
 4. Deliver each workstream in small PRs with tests, benchmark artifacts, limitations and the required progress block.
 5. Update this document whenever a PR merges or a validation gate changes; preserve historical status in PR/release artifacts.
+
+
+## Latest output progress — W2.1 point-cloud uncertainty contract
+
+~~~text
+Output ID: W2.1
+Title: Versioned typed measurement-uncertainty declaration for point clouds
+Implementation: IMPLEMENTED (contract module and regression tests added)
+Validation: NOT RUN on the current head
+Evidence: src/imia/point_cloud_uncertainty.py; tests/test_point_cloud_uncertainty.py; commits 07494be2ad14b108b59c5bdaa5b5291b8076beb3, 1e32e05d344a75f0cf27a19bdeb148a1cf5da151 and 00f4d070c53337ee624e737395ac7b30fab1cb17
+Results: Contract declares point/coordinate shape, units, per-coordinate deterministic absolute-error bounds, calibration state/reference, instrument/localization metadata, sampling design, missingness, dependence, noise model and provenance refs. It classifies uncertainty as unknown/partial/characterized and round-trips through a strict versioned mapping.
+Limitations: No uncertainty propagation through distances, filtrations or persistence yet. No distributional inference, bootstrap, confidence interval or calibration claim. A status of characterized means declared fields are present, not that measurements are scientifically trustworthy.
+Risks / blockers: CI validation pending. Coordinate bounds currently require the caller to supply one bound per coordinate; unit conversion and covariance propagation are not implemented.
+Next action: Validate latest-head CI, then connect the contract to TIC filtration/persistence outputs without treating bounds as standard errors.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
