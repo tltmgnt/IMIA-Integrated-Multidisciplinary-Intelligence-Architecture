@@ -6,16 +6,17 @@ approval service.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import hashlib
-from functools import wraps
 import hmac
 import json
 import math
 import secrets
 import time
+from collections.abc import Callable, Mapping
+from dataclasses import asdict, dataclass
+from functools import wraps
 from threading import RLock
-from typing import Any, Callable, Mapping
+from typing import Any
 
 SCHEMA = "imia.operational-approval.v1"
 
