@@ -348,3 +348,13 @@ for runtime). If methodology-level repeat metadata is present, it must agree
 with each stage's declared repeat count. This prevents stale or manually edited
 summary fields from silently overriding the underlying measurements. Legacy
 reports without raw samples retain their prior summary-only validation path.
+
+
+Each benchmark case now records its effective deterministic random seed
+explicitly, in addition to the report-level base seed. The comparator verifies
+that the case seed matches the documented derivation
+`base_seed + point_count * 101 + coordinate_dimension` and includes it in
+workload matching. Older v1 reports without a per-case seed remain readable:
+the comparator derives and validates the same value from their recorded
+metadata. This makes each point-cloud fixture directly reproducible and
+prevents two different random inputs from being paired as the same workload.
