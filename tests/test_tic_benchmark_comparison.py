@@ -46,6 +46,8 @@ def _report(runtime=2.0, memory=100, *, platform="Linux", seed=7):
             "case_seed": seed + 6 * 101 + 2,
             "point_count": 6,
             "coordinate_dimension": 2,
+            "metric": "euclidean",
+            "threshold_fraction_of_unit_cube_diameter": 1.0,
             "homology_dimension_cap": 2,
             "edge_threshold": 2 ** 0.5,
             "simplex_count": 41,
@@ -81,13 +83,8 @@ def test_comparison_rejects_methodology_and_workload_drift():
         raise AssertionError("methodology drift was accepted")
 
     changed_workload = _report()
-    changed_workload["cases"][0]["point_count"] = 7
-    # Keep the report internally valid so this exercises workload-set
-    # mismatch handling rather than the separate case-seed integrity guard.
-    changed_workload["cases"][0]["case_seed"] = (
-        changed_workload["methodology"]["seed"] + 7 * 101
-        + changed_workload["cases"][0]["coordinate_dimension"]
-    )
+    changed_workload["cases"][0]["metric"] = "manhattan"
+    # Keep the report internally valid; metric differences must not be compared as if paired.
     try:
         MODULE.compare_reports(baseline, changed_workload)
     except ValueError as exc:
@@ -242,3 +239,39 @@ def test_report_loader_rejects_blank_source_revision(tmp_path):
         assert "source_revision must be a non-empty string" in str(exc)
     else:
         raise AssertionError("blank source revision was accepted")
+
+
+def test_legacy_comparison_defaults_missing_metric_and_cutoff_metadata():
+    baseline = _report()
+    candidate = _report(runtime=1.0)
+    for report in (baseline, candidate):
+        report["cases"][0].pop("metric")
+        report["cases"][0].pop("threshold_fraction_of_unit_cube_diameter")
+    result = MODULE.compare_reports(baseline, candidate)
+    assert result["comparisons"][0]["workload"]["metric"] == "euclidean"
+    assert result["comparisons"][0]["workload"]["threshold_fraction_of_unit_cube_diameter"] == 1.0
+
+
+def test_legacy_v1_methodology_description_remains_comparable():
+    baseline = _report()
+    candidate = _report(runtime=1.0)
+    baseline["methodology"]["workload"] = (
+        "deterministic uniform point clouds; full edge threshold; Rips dimension capped at 2"
+    )
+    candidate["cases"][0].pop("metric")
+    candidate["cases"][0].pop("threshold_fraction_of_unit_cube_diameter")
+    result = MODULE.compare_reports(baseline, candidate)
+    assert len(result["comparisons"]) == 1
+
+
+def test_report_loader_rejects_cutoff_metadata_inconsistency(tmp_path):
+    report = _report()
+    report["cases"][0]["threshold_fraction_of_unit_cube_diameter"] = 0.5
+    path = tmp_path / "bad-cutoff.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    try:
+        MODULE.load_report(path)
+    except ValueError as exc:
+        assert "edge_threshold does not match" in str(exc)
+    else:
+        raise AssertionError("inconsistent metric/cutoff metadata was accepted")

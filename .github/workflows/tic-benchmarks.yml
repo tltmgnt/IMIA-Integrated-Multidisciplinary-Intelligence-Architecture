@@ -38,6 +38,8 @@ jobs:
           --repeats ${{ inputs.repeats || 7 }}
           --sizes 6 8 10 12
           --dimensions 2 3
+          --metrics euclidean manhattan
+          --threshold-fractions 0.5 1.0
           --source-revision "${{ github.sha }}"
           --output tic-benchmark-${{ runner.os }}.json
       - name: Upload raw benchmark report

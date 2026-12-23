@@ -19,6 +19,8 @@ WORKLOAD_FIELDS = (
     "case_seed",
     "point_count",
     "coordinate_dimension",
+    "metric",
+    "threshold_fraction_of_unit_cube_diameter",
     "homology_dimension_cap",
     "edge_threshold",
     "simplex_count",
@@ -46,7 +48,14 @@ def _case_key(case: dict, methodology: dict) -> tuple:
         raise ValueError("case_seed must be an integer")
     if case_seed != expected_seed:
         raise ValueError("case_seed does not match the documented deterministic seed derivation")
-    return tuple(case_seed if field == "case_seed" else case[field] for field in WORKLOAD_FIELDS)
+    values = []
+    for field in WORKLOAD_FIELDS:
+        if field == "case_seed": values.append(case_seed)
+        elif field == "metric": values.append(case.get(field, "euclidean"))
+        elif field == "threshold_fraction_of_unit_cube_diameter":
+            values.append(case.get(field, 1.0))
+        else: values.append(case[field])
+    return tuple(values)
 
 
 def _finite_number(value, label: str, *, positive: bool = False) -> float:
@@ -81,8 +90,24 @@ def load_report(path: Path) -> dict:
         raise ValueError(f"{path} has incomplete methodology metadata")
     seen = set()
     for index, case in enumerate(cases):
-        if not isinstance(case, dict) or any(key not in case for key in WORKLOAD_FIELDS if key != "case_seed"):
+        if not isinstance(case, dict) or any(key not in case for key in WORKLOAD_FIELDS if key not in {"case_seed", "metric", "threshold_fraction_of_unit_cube_diameter"}):
             raise ValueError(f"{path} case {index} has incomplete workload metadata")
+        metric = case.get("metric", "euclidean")
+        if metric not in {"euclidean", "manhattan"}:
+            raise ValueError(f"{path} case {index} has unsupported metric")
+        fraction = _finite_number(
+            case.get("threshold_fraction_of_unit_cube_diameter", 1.0),
+            f"case {index}.threshold_fraction_of_unit_cube_diameter",
+            positive=True,
+        )
+        if fraction > 1:
+            raise ValueError(f"{path} case {index} threshold fraction must be at most 1")
+        dimension = case["coordinate_dimension"]
+        diameter = dimension ** 0.5 if metric == "euclidean" else float(dimension)
+        expected_threshold = diameter * fraction
+        actual_threshold = _finite_number(case.get("edge_threshold"), f"case {index}.edge_threshold")
+        if not math.isclose(actual_threshold, expected_threshold, rel_tol=1e-9, abs_tol=1e-12):
+            raise ValueError(f"{path} case {index} edge_threshold does not match metric and cutoff fraction")
         key = _case_key(case, methodology)
         if key in seen:
             raise ValueError(f"{path} contains duplicate workload case {key}")
@@ -175,7 +200,7 @@ def _median_absolute_deviation(values: list[float]) -> float | None:
 def compare_reports(baseline: dict, candidate: dict) -> dict:
     if baseline["benchmark"] != candidate["benchmark"]:
         raise ValueError("benchmark formats differ")
-    for field in ("seed", "warmup_runs_per_operation", "runtime_clock", "workload", "resource_budgets"):
+    for field in ("seed", "warmup_runs_per_operation", "runtime_clock", "resource_budgets"):
         if baseline["methodology"].get(field) != candidate["methodology"].get(field):
             raise ValueError(f"methodology mismatch for {field}")
     baseline_cases = {_case_key(case, baseline["methodology"]): case for case in baseline["cases"]}
