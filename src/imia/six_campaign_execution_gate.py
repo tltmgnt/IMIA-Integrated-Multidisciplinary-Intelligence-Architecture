@@ -59,6 +59,8 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
         else:
             if formal_status not in FORMAL_OUTCOMES:
                 local.append("formal-check status must be PASSED, FAILED, or INCONCLUSIVE")
+            elif formal_status != "PASSED":
+                local.append("formal-check outcome must be PASSED for cycle completion")
             if not _nonempty(formal.get("artifact_id")):
                 local.append("formal-check artifact_id is required")
             if not _nonempty(formal.get("checker_id")):
