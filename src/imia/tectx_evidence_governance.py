@@ -88,7 +88,7 @@ def assess_claim_evidence(
     gates["consensus_digest_consistent"] = bool(
         consensus and consensus.source_sha256 == source_hash)
     if trace and formal:
-        gates["traceability_artifact_consistent"] = trace.formal_check_id == formal.id
+        gates["traceability_artifact_consistent"] = (trace.formal_check_id == formal.id and trace.artifact_sha256 == formal.artifact_sha256)
     else:
         gates["traceability_artifact_consistent"] = False
     blockers = sorted(name for name, passed in gates.items() if not passed)
