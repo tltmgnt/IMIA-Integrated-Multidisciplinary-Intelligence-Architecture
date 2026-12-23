@@ -59,6 +59,13 @@ class CausalDiscoveryTests(unittest.TestCase):
         self.assertEqual(result["potential_common_causes"], ["U"])
         self.assertFalse(result["adjustment_set_identified"])
 
+    def test_association_only_edges_do_not_create_directed_confounder_paths(self):
+        model = {"variables": [{"variable_id": "U"}, {"variable_id": "X"}, {"variable_id": "Y"}],
+                 "edges": [{"source": "U", "target": "X", "kind": "ASSOCIATION"},
+                           {"source": "U", "target": "Y", "kind": "ASSOCIATION"}]}
+        result = CausalDiscoveryEngine.screen_confounders(model, "X", "Y")
+        self.assertEqual(result["potential_common_causes"], [])
+
     def test_does_not_call_common_ancestor_a_proven_confounder(self):
         result = CausalDiscoveryEngine.screen_confounders(sample_model(), "X", "Y")
         self.assertEqual(result["status"], "POTENTIAL_CONFOUNDERS_REQUIRE_DOMAIN_REVIEW")
