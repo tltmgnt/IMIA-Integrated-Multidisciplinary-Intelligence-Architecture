@@ -165,3 +165,10 @@ Unknown evidence and uncertainty are reported explicitly. Plans do not execute
 experiments, promote claims, establish causality, authenticate sources, or
 validate experimental truth. Optimized large-scale persistence backends, causal inference, autonomous research execution and general-purpose
 theorem proving remain future work.
+
+
+Persistence-diagram sensitivity can be summarized across caller-generated
+perturbation reports, optionally tracking observed-to-target discrepancy.
+These summaries are empirical for the supplied perturbation ensemble, not
+statistical confidence intervals or universal stability guarantees. See
+`analyze_persistence_stability` in the TIC documentation.
