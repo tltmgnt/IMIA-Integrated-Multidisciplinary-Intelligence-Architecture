@@ -265,6 +265,7 @@ def verify_run_attestation(
         "valid": not errors, "errors": sorted(set(errors)),
         "runner_id": payload["runner_id"], "environment_id": payload["environment_id"],
         "key_id": payload["key_id"], "challenge_id": payload["challenge_id"],
+        "trust_key_fingerprint_sha256": sha256(_secret_bytes(secret)).hexdigest() if secret is not None and not errors else None,
         "report": dict(report),
     }
 
