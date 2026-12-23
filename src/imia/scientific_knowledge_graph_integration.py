@@ -164,6 +164,17 @@ class ScientificKnowledgeGraphIntegrator:
         synthesis_nodes = {n.get("node_id"): n for n in synthesis_graph["nodes"]
                            if isinstance(n, dict) and isinstance(n.get("node_id"), str)}
         synthesis_claims = {}
+        # Preserve non-claim synthesis nodes (notably research directions and
+        # proposition scopes) so all valid upstream edges remain traceable.
+        for raw in synthesis_graph["nodes"]:
+            if not isinstance(raw, dict) or raw.get("node_type") == "ANNOTATED_CLAIM":
+                continue
+            raw_id = raw.get("node_id")
+            if not isinstance(raw_id, str) or not raw_id:
+                raise KnowledgeGraphIntegrationError("synthesis graph node has invalid node_id")
+            attrs = {k: v for k, v in raw.items() if k not in {"node_id", "node_type"}}
+            add_node(_node(raw_id, "SYNTHESIS_" + str(raw.get("node_type", "UNKNOWN")),
+                           raw_id, **attrs, provenance_report_id=synthesis_id))
         for raw in synthesis_graph["nodes"]:
             if raw.get("node_type") != "ANNOTATED_CLAIM":
                 continue
