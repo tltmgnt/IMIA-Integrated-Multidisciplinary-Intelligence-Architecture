@@ -28,6 +28,19 @@ def _sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def _confined_regular_file(path, root, label):
+    """Resolve a file and reject missing, non-regular, or escaping paths."""
+    try:
+        resolved = Path(path).resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise ReleaseGatewayError(f"{label} must resolve to an existing file: {exc}") from exc
+    if not resolved.is_file() or not resolved.is_relative_to(root):
+        raise ReleaseGatewayError(
+            f"{label} must be a regular file beneath the configured release root"
+        )
+    return resolved
+
+
 def _load_private(path):
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -154,9 +167,9 @@ def release_inventory(*, token, authorization_event, ledger_id, custodian_public
                       candidate_path, inventory_path, allowed_root, now=None):
     """Atomically consume a token once, then return verified inventory bytes.
 
-    The resolved inventory must remain below allowed_root. Consumption is
-    recorded before bytes are returned. A failed read after consumption is
-    fail-closed and requires a new independently authorized token.
+    The resolved inventory, split manifest, and candidate must remain below
+    allowed_root. Consumption is recorded before bytes are returned. A failed
+    read after consumption is fail-closed and requires a new token.
     """
     from cryptography.exceptions import InvalidSignature
     now = now or datetime.now(timezone.utc)
@@ -203,12 +216,17 @@ def release_inventory(*, token, authorization_event, ledger_id, custodian_public
             raise ValueError("token issue time must follow timezone-aware authorization")
     except (KeyError, AttributeError, TypeError, ValueError) as exc:
         raise ReleaseGatewayError(f"invalid preregistration authorization time: {exc}") from exc
-    root = Path(allowed_root).resolve(strict=True)
-    target = Path(inventory_path).resolve(strict=True)
-    if not target.is_file() or not target.is_relative_to(root):
-        raise ReleaseGatewayError("inventory must be a regular file beneath the configured release root")
-    split_raw = Path(split_manifest_path).read_bytes()
-    candidate_raw = Path(candidate_path).read_bytes()
+    try:
+        root = Path(allowed_root).resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise ReleaseGatewayError(f"configured release root is unavailable: {exc}") from exc
+    if not root.is_dir():
+        raise ReleaseGatewayError("configured release root must be a directory")
+    target = _confined_regular_file(inventory_path, root, "inventory")
+    split_target = _confined_regular_file(split_manifest_path, root, "split manifest")
+    candidate_target = _confined_regular_file(candidate_path, root, "candidate artifact")
+    split_raw = split_target.read_bytes()
+    candidate_raw = candidate_target.read_bytes()
     if _sha(split_raw) != payload["split_manifest_sha256"]:
         raise ReleaseGatewayError("frozen split manifest digest mismatch")
     try:
