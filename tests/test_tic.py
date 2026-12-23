@@ -696,7 +696,7 @@ def test_ordinal_annotation_agreement_perfect_agreement_and_domain_breakdown():
     assert report["adjudication_replaces_raw_ratings"] is False
 
 
-def test_ordinal_annotation_agreement_reports_zero_agreement_and_undefined_case():
+def test_ordinal_annotation_agreement_reports_negative_alpha_and_undefined_case():
     annotations = [
         _annotation("x1", "chemistry", "r1", 1),
         _annotation("x1", "chemistry", "r2", 5),
@@ -704,7 +704,7 @@ def test_ordinal_annotation_agreement_reports_zero_agreement_and_undefined_case(
         _annotation("x2", "chemistry", "r2", 5),
     ]
     report = analyze_ordinal_annotation_agreement(annotations)
-    assert report["overall"]["alpha"] == pytest.approx(0.0)
+    assert report["overall"]["alpha"] == pytest.approx(-0.5)
 
     unanimous = [
         _annotation("u1", "math", "r1", 3),
