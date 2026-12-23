@@ -3,7 +3,7 @@ import pytest
 from imia.proof_strategy_evolution import plan_recursive_proof_strategy
 
 def goal(goal_id, proposition, depends_on=None, strategies=None):
-    return {"goal_id": goal_id, "proposition": proposition, "depends_on": depends_on or [], "strategies": strategies or ["simp"]}
+    return {"goal_id": goal_id, "proposition": proposition, "depends_on": depends_on if depends_on is not None else [], "strategies": strategies if strategies is not None else ["simp"]}
 
 def accepted(goal_id, proposition, evidence_id="ev-1"):
     return {"goal_id": goal_id, "status": "LEAN_ACCEPTED",
