@@ -15,7 +15,7 @@ This registry is intentionally small. Domain adapters must declare supported uni
 
 ## Point-cloud uncertainty contract
 
-`imia.point-cloud-uncertainty.v1` records the ordered point-cloud shape and coordinate unit, optional per-point/per-coordinate deterministic absolute-error bounds, calibration state and reference, instrument/localization metadata, sampling design, missingness, dependence, noise-model declaration, and provenance references.
+`imia.point-cloud-uncertainty.v1` records the ordered point-cloud shape and coordinate unit, optional per-point/per-coordinate deterministic absolute-error bounds, calibration state and reference, instrument/localization metadata, sampling design and explicit sampling scheme, missingness, dependence, noise-model declaration, and provenance references.
 
 Unknown values are explicit. Missing coordinate bounds remain `null`; they are never replaced with zero. The contract distinguishes `unknown`, `partial`, and `characterized` declaration coverage. “Characterized” means the declared dimensions are populated, not that the measurement process is validated.
 
