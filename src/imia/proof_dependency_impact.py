@@ -48,8 +48,22 @@ def _topological_order(nodes: set[str], edges: set[tuple[str, str]]) -> tuple[li
             indegree[dependent] -= 1
             if indegree[dependent] == 0:
                 ready.append(dependent)
-    cyclic = sorted(nodes - set(ordered))
-    return ordered + cyclic, cyclic
+    remaining = nodes - set(ordered)
+    cyclic_set: set[str] = set()
+    for start in sorted(remaining):
+        stack = list(outgoing.get(start, ()))
+        seen: set[str] = set()
+        while stack:
+            node = stack.pop()
+            if node == start:
+                cyclic_set.add(start)
+                break
+            if node in seen or node not in remaining:
+                continue
+            seen.add(node)
+            stack.extend(outgoing.get(node, ()))
+    cyclic = sorted(cyclic_set)
+    return ordered + sorted(remaining), cyclic
 
 
 def analyze_proof_dependency_impact(
