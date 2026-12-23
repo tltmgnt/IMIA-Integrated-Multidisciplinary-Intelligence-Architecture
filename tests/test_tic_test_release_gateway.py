@@ -29,6 +29,13 @@ def _keypair(tmp, name):
     return private, public
 
 
+def _release(args):
+    return MODULE.release_inventory(**{
+        key: value for key, value in args.items()
+        if not key.endswith("_private_key_path")
+    })
+
+
 def _fixture(tmp):
     custodian_private, custodian_public = _keypair(tmp, "custodian")
     evaluator_private, evaluator_public = _keypair(tmp, "evaluator")
@@ -79,7 +86,7 @@ def _fixture(tmp):
 
 def test_dual_signed_token_releases_inventory_once(tmp_path):
     args, inventory, _ = _fixture(tmp_path)
-    assert MODULE.release_inventory(**args) == inventory.read_bytes()
+    assert _release(args) == inventory.read_bytes()
     with pytest.raises(MODULE.ReleaseGatewayError, match="already been consumed"):
         MODULE.release_inventory(**args)
 
