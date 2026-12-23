@@ -72,7 +72,7 @@ Every transition must preserve source references, assumptions, model/configurati
 **Evidence:** PRs #293, #314, #324, #388.
 
 - [x] W3.1 Define a versioned TIC finding schema linking observations, dataset, target, filtration parameters, metric, backend, output and uncertainty. Implemented as `imia.tic_finding` with deterministic validation, explicit uncertainty/interpretation states and canonical digests. Structural unit tests added; external reference resolution and scientific semantic validation remain W3.2/W3.3 work.
-- [ ] W3.2 Bind every topological gap to resolvable evidence IDs, measurement/calibration records and source provenance.
+- [x] W3.2 Add fail-closed TIC finding evidence binding: resolve dataset, observation, source and calibration evidence IDs; verify declared dataset SHA-256; preserve contradiction states. Registry linkage is not source authentication, measurement validation or scientific truth.
 - [ ] W3.3 Link findings to claims and hypotheses without automatic claim promotion.
 - [ ] W3.4 Represent contradiction, missing evidence, unknown uncertainty and counterexamples as first-class records.
 - [ ] W3.5 Add dependency-aware invalidation/revalidation when data, calibration, target, algorithm or assumptions change.
@@ -397,6 +397,23 @@ Results: PRs use a deliberately small smoke run; workflow_dispatch defaults to t
 Limitations: The smoke run is engineering validation only. Full held-out results and all per-cell outcomes remain outstanding. Candidate radii remain descriptive and are not calibrated confidence procedures.
 Risks / blockers: Full evaluation may take several hours; workflow timeout is six hours. No method may be selected from smoke-test outcomes.
 Next action: Trigger the dedicated workflow manually at its predeclared defaults, download the JSON artifact, audit all method/scenario/sample-size cells and failures, and publish a results report without tuning on held-out outcomes.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+
+
+## Latest output progress — W3.2 TIC finding evidence binding
+
+~~~text
+Output ID: W3.2
+Title: Resolve TIC findings against the campaign evidence registry
+Implementation: IMPLEMENTED IN BRANCH (evidence-linkage validator, dataset digest check, calibration-reference handling, regression tests and roadmap update)
+Validation: NOT YET RUN — PR CI evidence is pending.
+Evidence: src/imia/tic_finding_evidence.py; tests/test_tic_finding_evidence.py; integration with CampaignEvidenceRegistry and EvidenceRecord.
+Results: The validator resolves dataset, observation, source and optional calibration IDs against the registry; requires those references to be included in the finding evidence_refs; checks dataset metadata sha256/content_sha256 against the finding's dataset_sha256; returns resolved evidence-record digests and unresolved references. Contradiction status is retained without promotion.
+Limitations: Evidence-record digests are content identity, not authentication. Dataset digest checking only compares declared metadata; it does not independently read/hash dataset bytes. Measurement validity, calibration adequacy, source authenticity, claim support and scientific truth remain unestablished.
+Risks / blockers: CI has not yet run on this branch. Dataset metadata conventions must be populated by upstream ingestion; absent or mismatched digests fail closed.
+Next action: Run CI, review failures and integrate the validator into the finding ingestion/replay path after its interface is accepted.
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
