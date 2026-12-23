@@ -35,7 +35,7 @@ jobs:
       - name: Run bounded TIC benchmark
         run: >-
           python benchmarks/benchmark_tic.py
-          --repeats ${{ inputs.repeats }}
+          --repeats ${{ inputs.repeats || 7 }}
           --sizes 6 8 10 12
           --dimensions 2 3
           --source-revision "${{ github.sha }}"
