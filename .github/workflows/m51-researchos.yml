@@ -1,0 +1,31 @@
+name: M51 ResearchOS assurance
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  researchos-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned ResearchOS and IMIA
+        run: |
+          python -m pip install -e '.[dev]'
+          python -m pip install 'git+https://github.com/tltmgnt/ResearchOs.git@f0a0f42d09b532ae797e0497d8e089f21f7cb2cd'
+      - name: Execute mandatory integration tests
+        env:
+          IMIA_REQUIRE_RESEARCHOS: '1'
+        run: python -m unittest discover -s tests -p 'test_m51_researchos.py' -v
+      - name: Execute six campaigns
+        run: python -m imia.six_campaign_cycle --researchos --out research/cycles
+      - name: Verify generated artifacts
+        run: python tools/m51_verify_artifacts.py research/cycles
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m51-researchos-dossiers
+          path: research/cycles/
+          if-no-files-found: error
