@@ -303,3 +303,29 @@ profiled time, and the top 25 cumulative-time functions. Use rankings to guide
 further investigation, not as evidence by themselves that an optimization is
 needed. A CLI regression test exercises both the benchmark's combined stage and
 the profiling report.
+
+
+
+## Comparing TIC benchmark artifacts
+
+`benchmarks/compare_tic_benchmarks.py` validates and compares two raw
+benchmark JSON reports without silently pairing different workloads:
+
+```bash
+python benchmarks/compare_tic_benchmarks.py baseline.json candidate.json --output comparison.json
+```
+
+The comparator requires the same benchmark format, seed, warm-up policy, clock,
+workload definition, resource budgets, and exact set of workload cases. It
+reports candidate/baseline median runtime and `tracemalloc` memory
+ratios for each stage. It preserves both environment signatures and explicitly
+flags when Python, platform, or processor metadata differ; it does not attempt
+to normalize cross-machine timing. A zero baseline memory measurement produces
+an undefined ratio rather than division by zero. Invalid, missing, non-finite,
+or duplicate workload measurements fail closed.
+
+Ratios below 1.0 mean the candidate recorded a lower median measurement. They
+are descriptive comparisons, not causal attribution, statistical significance,
+or portable performance guarantees. `tracemalloc` still excludes native
+allocations. The comparator does not infer an optimization or change runtime
+behavior.
