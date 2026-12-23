@@ -279,7 +279,6 @@ def test_authenticated_review_is_required_in_strict_gate_mode():
     result = evaluate_cycle(
         registry, cycle_id=CYCLE, formal_checks=formal,
         adversarial_reviews=adversarial, independent_reviews=independent,
-        require_authenticated_reviews=True,
     )
     assert not result["cycle_complete"]
     assert all(
