@@ -145,7 +145,7 @@ def test_orchestrator_consumes_exact_approval_record_for_consequential_action():
 
 
 def test_registry_mode_rejects_legacy_bare_approval_id():
-    engine, reg, calls = make_engine()
+    engine, _reg, calls = make_engine()
     request_id = engine.approval_id("approval-session", "Question", "EXPLORE")
     result = engine.run(
         "approval-session", max_cycles=1, approvals={request_id},
