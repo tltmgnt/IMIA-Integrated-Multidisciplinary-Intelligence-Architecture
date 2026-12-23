@@ -1,6 +1,8 @@
 import pytest
 
 from imia.contracts import Constraint, Edge, Node, ScientificSystem
+from imia.engine import run_analysis
+from imia.examples import biology_pair
 from imia.tic import (
     GapWeights, analyze_topological_gaps, build_gap_resolution_plan,
     simplicial_betti_numbers,
@@ -82,3 +84,11 @@ def test_betti_numbers_for_cycle():
 def test_simplicial_complex_requires_face_closure():
     with pytest.raises(ValueError, match="not closed"):
         simplicial_betti_numbers([("a",), ("b",), ("a", "b", "c")])
+
+
+def test_end_to_end_engine_exposes_tic_and_resolution_plan():
+    observed, target = biology_pair()
+    report = run_analysis(observed, target)
+    assert report["topological_intelligence"]["metric"] == "imia_tic_gap_severity_v1"
+    assert report["gap_resolution_plan"]["experiments_executed"] is False
+    assert report["gap_resolution_plan"]["claims_promoted"] is False
