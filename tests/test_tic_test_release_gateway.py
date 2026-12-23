@@ -155,6 +155,19 @@ def test_rejects_authorization_event_with_duplicate_metric_ids(tmp_path):
         _release(args)
 
 
+def test_authorization_event_key_order_is_canonical_equivalent(tmp_path):
+    args, inventory, _ = _fixture(tmp_path)
+    args["authorization_event"] = dict(reversed(list(args["authorization_event"].items())))
+    assert _release(args) == inventory.read_bytes()
+
+
+def test_rejects_tampered_signed_authorization_event(tmp_path):
+    args, _, _ = _fixture(tmp_path)
+    args["authorization_event"]["authorized_at"] = "2026-12-23T11:57:00Z"
+    with pytest.raises(MODULE.ReleaseGatewayError, match="signed authorization event digest"):
+        _release(args)
+
+
 def test_rejects_non_object_split_manifest(tmp_path):
     args, _, _ = _fixture(tmp_path)
     args["split_manifest_path"].write_text("[]", encoding="utf-8")
