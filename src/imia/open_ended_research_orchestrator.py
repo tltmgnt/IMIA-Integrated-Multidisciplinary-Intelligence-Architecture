@@ -12,15 +12,15 @@ import json
 import math
 from typing import Any, Callable, Mapping
 
+from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.open_research_policy import (
     EXPLORATORY_ACTIONS, OpenResearchPolicy, ResearchRequest,
     evaluate_research_request,
 )
-from imia.research_planner import ResearchCandidate, plan_research_actions
-from imia.tool_adapters import ToolAdapterSpec, execute_tool_adapter
-from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
-from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.research_learning import ResearchLearningLedger
+from imia.research_planner import ResearchCandidate, plan_research_actions
+from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
+from imia.tool_adapters import ToolAdapterSpec, execute_tool_adapter
 
 SCHEMA = "imia.open-ended-research-orchestrator.v1"
 Adapter = Callable[[dict[str, Any]], Any] | ToolAdapterSpec
