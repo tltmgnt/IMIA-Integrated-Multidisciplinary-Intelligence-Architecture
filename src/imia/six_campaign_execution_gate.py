@@ -121,6 +121,7 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
             local.extend(_artifact_errors(adversarial, "adversarial review"))
 
         independent = independent_reviews.get(record.run_id)
+        independent_authenticated = False
         independent_status = independent.get("status") if isinstance(independent, dict) else "NOT_RECORDED"
         if not isinstance(independent, dict):
             local.append("independent review record is missing")
@@ -160,6 +161,10 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
                             local.append("attested reviewer does not match independent review record")
                         if verified.get("disposition") != independent.get("disposition"):
                             local.append("attested disposition does not match independent review record")
+                        independent_authenticated = (
+                            verified.get("reviewer_id") == independent.get("reviewer_id")
+                            and verified.get("disposition") == independent.get("disposition")
+                        )
 
         dossiers.append({
             "problem_id": problem_id, "run_id": record.run_id,
@@ -170,14 +175,7 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
             "formal_check_status": formal_status,
             "adversarial_review_status": adversarial_status,
             "independent_review_status": independent_status,
-            "independent_review_authenticated": (
-                review_registry is not None and not any(
-                    "independent-review attestation" in error
-                    or "attested reviewer" in error
-                    or "attested disposition" in error
-                    for error in local
-                )
-            ),
+            "independent_review_authenticated": independent_authenticated,
             "complete": not local, "errors": local, "solution_claim": False,
         })
         errors.extend(f"{problem_id}: {item}" for item in local)
