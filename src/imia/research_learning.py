@@ -1,12 +1,12 @@
 """Evidence-linked forecast evaluation and conservative research reprioritization."""
 from __future__ import annotations
 
-from collections import defaultdict
-from dataclasses import asdict, dataclass
 import hashlib
 import hmac
 import json
 import math
+from collections import defaultdict
+from dataclasses import asdict, dataclass
 from typing import Any
 
 SCHEMA = "imia.research-learning-ledger.v1"
