@@ -151,6 +151,7 @@ def test_full_rips_persistence_stability_bound_uses_max_point_radius():
     result = vietoris_rips_persistence_stability_bound(
         [(0, 0), (1, 0), (2, 0)],
         _contract([[0.3, 0.4], [0.1, 0.2], [0.0, 0.0]]),
+        complete_filtration=True,
     )
     assert result["status"] == "bounded"
     assert result["point_displacement_upper_bound"] == pytest.approx(0.5)
@@ -161,7 +162,7 @@ def test_full_rips_persistence_stability_bound_uses_max_point_radius():
 
 def test_persistence_stability_bound_preserves_unknown_uncertainty():
     result = vietoris_rips_persistence_stability_bound(
-        [(0, 0), (1, 0), (2, 0)], _contract(None)
+        [(0, 0), (1, 0), (2, 0)], _contract(None), complete_filtration=True
     )
     assert result["status"] == "unknown"
     assert result["bottleneck_upper_bound"] is None
