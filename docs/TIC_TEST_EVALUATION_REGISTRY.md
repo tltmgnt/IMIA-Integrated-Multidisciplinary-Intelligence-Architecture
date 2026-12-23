@@ -33,3 +33,6 @@ those controls are deployed and independently tested.
 
 A valid signature authenticates bytes relative to the externally trusted key;
 it does not validate metric correctness, scientific truth, or candidate quality.
+
+
+For atomic uniqueness among writers, use the transactional SQLite implementation in `docs/TIC_TEST_EVALUATION_STORE.md`. The offline signed snapshot validator remains useful for portability and audit review but is not a concurrency-control mechanism.
