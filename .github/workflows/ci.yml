@@ -28,6 +28,8 @@ jobs:
           imia demo
           imia solve examples/bounded_integer_optimization.json --out /tmp/imia-run.json
           test -s /tmp/imia-run.json
+          python benchmarks/evaluate_tic_bootstrap_coverage.py --trials 2 --replicates 5 --sample-sizes 4 --output /tmp/tic-bootstrap-coverage.json
+          test -s /tmp/tic-bootstrap-coverage.json
 
   lean-formal-check:
     runs-on: ubuntu-latest
