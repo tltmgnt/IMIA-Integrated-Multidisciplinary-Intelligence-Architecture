@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import os
+from pathlib import Path
 from typing import Any
 
 from imia.campaign_evidence_registry import CampaignEvidenceRegistry
