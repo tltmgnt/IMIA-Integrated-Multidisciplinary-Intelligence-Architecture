@@ -160,14 +160,15 @@ def run_campaign_cycle(
             "scientific_truth_established": False,
         }
 
+    forecast_map: dict[str, ExperimentOutcomeForecast] = {}
+    for forecast_item in forecasts:
+        if forecast_item.candidate_id in forecast_map:
+            raise ValueError(f"duplicate forecast for candidate: {forecast_item.candidate_id}")
+        forecast_map[forecast_item.candidate_id] = forecast_item
+    forecast = forecast_map.get(selected_id)
+
     running_plan = _plan_from_dict(scheduling["plan"])
     execution = execute_computational_experiment(running_plan, spec)
-    forecast_map: dict[str, ExperimentOutcomeForecast] = {}
-    for forecast in forecasts:
-        if forecast.candidate_id in forecast_map:
-            raise ValueError(f"duplicate forecast for candidate: {forecast.candidate_id}")
-        forecast_map[forecast.candidate_id] = forecast
-    forecast = forecast_map.get(selected_id)
     evaluation = evaluate_experiment_result(execution, forecast=forecast)
 
     observations = tuple(policy_observations)
