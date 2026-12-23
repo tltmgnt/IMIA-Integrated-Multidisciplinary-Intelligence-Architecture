@@ -178,6 +178,10 @@ def analyze_proof_dependency_impact(
             if node == assumption_id:
                 impacted_claims.update(claim_ids)
 
+    for claim_id in impacted_claims:
+        for check in registry.formal_checks:
+            if check.claim_id == claim_id:
+                impacted_checks.add(check.id)
     for audit in registry.axiom_audits:
         if audit.formal_check_id in impacted_checks or audit.id in impacted_nodes:
             impacted_audits.add(audit.id)
@@ -195,7 +199,10 @@ def analyze_proof_dependency_impact(
 
     # Add evidence nodes and claim -> formal-check -> audit/reproduction ordering.
     plan_nodes = set(impacted_claims) | set(impacted_checks) | set(impacted_audits) | set(impacted_reproductions)
-    plan_edges: set[tuple[str, str]] = set()
+    plan_edges: set[tuple[str, str]] = {
+        (left, right) for left, right in edges
+        if left in plan_nodes and right in plan_nodes
+    }
     for check in registry.formal_checks:
         if check.id in impacted_checks and check.claim_id in plan_nodes:
             plan_edges.add((check.claim_id, check.id))
