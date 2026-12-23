@@ -42,7 +42,7 @@ out-of-band. Never commit private keys.
 pip install -e ".[annotation-test]"
 python scripts/tic_test_evaluation.py \
   --ledger path/to/test-evaluation-ledger.json \
-  --trusted-custodian-public-key path/to/custodian-ed25519-public.pem \\
+  --trusted-custodian-public-key path/to/custodian-ed25519-public.pem \
   --trusted-evaluator-public-key path/to/evaluator-ed25519-public.pem \
   --split-manifest path/to/frozen-split.json \
   --test-inventory path/to/test-inventory.jsonl \
