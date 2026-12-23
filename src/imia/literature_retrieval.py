@@ -197,7 +197,7 @@ class CrossrefLiteratureRetriever:
                 "records_received":sum(1 for r in collected if r["retrieval_query"] == query),
                 "page_response_digests":page_digests,"errors":errors,
                 "status":"FAILED" if pages == 0 else "PARTIAL" if errors or
-                    (total_results is not None and pages == max_pages and
+                    (total_results is not None and
                      sum(1 for r in collected if r["retrieval_query"] == query) < total_results)
                     else "COMPLETED",
                 "pagination_cap_reached":pages == max_pages})
