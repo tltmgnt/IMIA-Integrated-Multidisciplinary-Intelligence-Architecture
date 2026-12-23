@@ -156,3 +156,26 @@ those distances, so their changes obey the same bound. This is a finite fixture
 regression test, not a substitute for a general theorem proof or broad randomized
 validation. The filtration threshold is chosen above all pairwise distances so
 the compared complexes share the full simplex set.
+
+
+
+## Theorem-backed Vietoris-Rips perturbation bound
+
+`vietoris_rips_stability_bound(reference_points, perturbed_points)` computes
+the maximum Euclidean displacement `epsilon` under the explicit same-index
+point correspondence and returns the deterministic upper bound
+`d_B <= 2*epsilon`. For each paired point movement bounded by epsilon, the
+reverse triangle inequality bounds every pairwise-distance change by
+`2*epsilon`. A Vietoris-Rips simplex enters at the maximum of its edge
+lengths, so the filtration functions on the common labelled simplex set
+differ in sup norm by at most `2*epsilon`. The algebraic stability theorem
+for persistence then gives the bottleneck bound in every homological
+dimension.
+
+The guarantee assumes Euclidean distance, equal point counts and coordinate
+dimensions, the same indexed correspondence, a full Vietoris-Rips filtration
+(no edge-threshold truncation), no homological-dimension truncation, and the
+same coefficient field. The function returns a bound only; it does not
+compute diagrams or establish scientific truth. It does not apply unchanged
+to Manhattan metrics, independently sampled clouds without a supplied
+correspondence, or truncated filtrations.
