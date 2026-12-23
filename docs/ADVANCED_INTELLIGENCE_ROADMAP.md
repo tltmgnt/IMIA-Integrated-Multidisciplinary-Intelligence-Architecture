@@ -596,3 +596,19 @@ Next action: Run the full test suite and collect a predeclared prospective bench
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
+
+
+## Latest output progress — W3.15 evidence-governed adaptive policy gate
+
+~~~text
+Output ID: W3.15
+Title: Gate adaptive research policy changes on paired benchmark evidence
+Implementation: IMPLEMENTED IN BRANCH (paired baseline/candidate TRAIN and HOLDOUT Brier-score evaluation, sample thresholds, minimum improvement threshold, fail-closed handling of unpaired cases and invalid/duplicate observations, review-only gate result)
+Validation: NOT RUN — tests authored; no local execution or CI evidence available.
+Evidence: src/imia/adaptive_policy_gate.py; tests/test_adaptive_policy_gate.py; docs/ADAPTIVE_POLICY_GATE_V1.md; W3.14 experiment evaluation schema.
+Results: A candidate policy is eligible for independent review only when paired TRAIN and HOLDOUT cases meet caller-declared sample minima and candidate HOLDOUT mean Brier score improves by the declared threshold. Missing or unpaired evidence blocks the proposal.
+Limitations: Benchmark provenance, split integrity, probability validity and leakage are not independently authenticated. The gate does not calculate statistical significance or prove generalization, causality, calibration or scientific truth. A pass is not deployment approval.
+Next action: Run full tests, validate the W3.14-to-W3.15 observation adapter against actual persisted evaluation records, and require independent benchmark/provenance review before any policy activation.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
