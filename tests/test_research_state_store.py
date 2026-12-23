@@ -76,6 +76,14 @@ def test_artifact_store_is_immutable_idempotent_and_verifiable(tmp_path):
         with pytest.raises(ValueError, match="immutable"):
             store.put_artifact("s-1", "artifact-1", "EXPERIMENT_RESULT", {"value": 4})
         assert store.verify_session("s-1")["artifact_count"] == 1
+        store._connection.execute(
+            "UPDATE research_artifacts SET artifact_type = ? "
+            "WHERE session_id = ? AND artifact_id = ?",
+            ("TAMPERED_TYPE", "s-1", "artifact-1"),
+        )
+        verification = store.verify_session("s-1")
+        assert verification["audit_valid"] is False
+        assert "artifact digest mismatch: artifact-1" in verification["errors"]
 
 
 def test_orchestrator_persists_events_results_and_learning_artifacts(tmp_path):
