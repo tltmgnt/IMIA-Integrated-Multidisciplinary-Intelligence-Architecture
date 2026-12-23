@@ -24,6 +24,7 @@ jobs:
       - name: Lint W8.5 implementation and tests
         run: |
           ruff check src/imia/review_attestation.py tests/test_review_attestation.py
+          ruff check --select E,F,I,UP src/imia/review_attestation.py tests/test_review_attestation.py
           ruff check --select E,F src/imia/cross_domain_evidence_review.py src/imia/cross_domain_evidence_reproduction.py
       - name: Run review and reproduction regression tests
         run: |
