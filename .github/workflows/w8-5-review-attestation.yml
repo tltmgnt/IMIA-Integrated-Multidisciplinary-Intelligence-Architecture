@@ -6,6 +6,8 @@ on:
       - "feature/w8-5-independent-review-attestations"
     paths:
       - "src/imia/review_attestation.py"
+      - "src/imia/cross_domain_evidence_review.py"
+      - "src/imia/cross_domain_evidence_reproduction.py"
       - "tests/test_review_attestation.py"
       - "docs/W8.5_INDEPENDENT_REVIEW_REPRODUCTION_ATTESTATIONS.md"
       - ".github/workflows/w8-5-review-attestation.yml"
