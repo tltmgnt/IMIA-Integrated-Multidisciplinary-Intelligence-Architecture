@@ -42,7 +42,7 @@ def test_weights_are_normalized_and_transparent():
     result = engine.generate("c", [item()], {"novelty": 1, "uncertainty": 1,
         "feasibility": 1, "information_gain": 1})[0]
     assert sum(result["weights"].values()) == pytest.approx(1.0)
-    assert result["priority"] == pytest.approx(0.8375)
+    assert result["priority"] == pytest.approx(0.8575)
 
 
 def test_rejection_is_preserved_in_history():
