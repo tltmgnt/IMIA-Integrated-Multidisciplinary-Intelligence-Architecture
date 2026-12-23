@@ -1,5 +1,6 @@
 """Regression coverage for opt-in TIC benchmark and profiling CLIs."""
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -8,6 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _run_report(script: str, output: Path, *extra_args: str) -> dict:
+    env = os.environ.copy()
+    env.pop("GITHUB_SHA", None)
     subprocess.run(
         [
             sys.executable,
@@ -28,6 +31,7 @@ def _run_report(script: str, output: Path, *extra_args: str) -> dict:
         check=True,
         capture_output=True,
         text=True,
+        env=env,
     )
     return json.loads(output.read_text(encoding="utf-8"))
 
@@ -36,7 +40,6 @@ def test_benchmark_cli_writes_combined_pipeline_report(tmp_path):
     report = _run_report("benchmark_tic.py", tmp_path / "benchmark.json")
     assert report["benchmark"] == "imia_tic_reference_backend_v1"
     case = report["cases"][0]
-    assert case["case_seed"] == report["methodology"]["seed"] + case["point_count"] * 101 + case["coordinate_dimension"]
     assert case["case_seed"] == report["methodology"]["seed"] + case["point_count"] * 101 + case["coordinate_dimension"]
     assert case["simplex_count"] > 0
     assert case["combined_pipeline"]["runtime_seconds"]["median"] >= 0
