@@ -1,56 +1,73 @@
-# Autonomous research campaign controller v1
+# W3.16 — Autonomous Research Campaign Controller v1
 
-Schema: `imia.research-campaign-cycle.v1`
+Schema: `imia.research-campaign.v1`
 
 ## Purpose
 
-W3.16 composes existing IMIA components into one deterministic, bounded
-campaign-cycle controller. A caller registers a research question and supplies
-explicit experiment-design candidates. The controller ranks eligible candidates,
-enqueues the selected experiment, asks the existing budget-aware scheduler for
-the next task, executes only when the selected task is the experiment it just
-enqueued, replays the existing experiment record, and evaluates the result.
+W3.16 composes the existing W3.10–W3.15 components into a bounded campaign
+lifecycle with explicit question/hypothesis/candidate registration, deterministic
+selection, supported experiment execution and replay, outcome evaluation,
+candidate reassessment, and policy review-gate submission.
 
-## Cycle
+## Integrated path
 
-1. Validate campaign identity, research question, plan and candidate records.
-2. Rank caller-supplied candidates with W3.13's declared heuristic.
-3. Enqueue the selected candidate into the W3.10/W3.12 adaptive research queue.
-4. Reserve budget and request deterministic scheduling.
-5. If existing higher-priority work wins, return
-   `DEFERRED_BY_EXISTING_QUEUE_PRIORITY`; do not execute another task.
-6. Execute and replay through the bounded W3.12 computational experiment engine.
-7. Evaluate the observed outcome using W3.14; a probability forecast is optional
-   and must be explicitly supplied.
-8. If paired policy benchmark observations are supplied, submit them to W3.15.
-   A pass remains `ELIGIBLE_FOR_INDEPENDENT_REVIEW`, never activation.
+1. Register a research question and one or more hypotheses explicitly.
+2. Register experiment candidates linked to those hypotheses. Candidate
+   assumptions, variables, outcomes, measurements and heuristic assessments
+   remain caller-supplied.
+3. Rank candidates using W3.13 and enqueue one eligible candidate into the
+   W3.10 research plan.
+4. Select an affordable queued task. If higher-priority existing work wins,
+   return DEFERRED_BY_EXISTING_QUEUE_PRIORITY without changing campaign state.
+   Execute only the campaign candidate when it is the scheduler's selection,
+   through W3.12's bounded-integer engine, including replay and failure retention.
+5. Evaluate the retained outcome through W3.14. Missing forecasts remain
+   NOT_EVALUABLE; explicit forecasts are scored.
+6. Supply revised candidate assessments explicitly to reprioritize future work.
+7. Submit paired policy benchmark observations to W3.15. A pass is review
+   eligibility only.
 
-## Research and governance boundaries
+## API
 
-- Research questions and experiment candidates are caller-registered; this
-  version does not autonomously invent or validate scientific hypotheses.
-- Execution is limited to the existing deterministic bounded-integer engine.
-  No arbitrary Python, external APIs, physical/laboratory experiments or
-  unbounded execution are enabled.
-- Heuristic design scores are not probabilities or measured information gain.
-- Missing forecasts remain non-evaluable; negative and failed outcomes remain
-  recorded in the task plan and execution record.
-- Policy comparison is optional and uses W3.15's paired TRAIN/HOLDOUT gate.
-- No policy activation, automatic model update, knowledge promotion, or claim
-  acceptance occurs.
-- Same-runtime replay is not independent reproduction; computational support
-  is scoped to the encoded finite problem and its assumptions.
+- `create_campaign`
+- `register_question`, `register_hypothesis`, `register_candidate`
+- `rank_and_enqueue`, `execute_next`, `evaluate_result`
+- `reprioritize_with_explicit_assessments`
+- `review_policy_change`
 
-## Output
+The campaign state carries the adaptive research plan, registered objects,
+experiment results, evaluation records, policy-review outputs and ordered
+lifecycle events. Failed executions remain in the plan and campaign results.
+Candidate serialization includes the complete computational specification so
+persistent snapshots retain the encoded problem needed for explicit rehydration.
 
-The cycle record includes ranking, scheduling decision, execution/replay result,
-evaluation record, optional policy-review result and final task-plan snapshot.
-Statuses explicitly distinguish no eligible experiment, queue deferral,
-budget exhaustion and completed execution/evaluation.
+## Boundaries and limitations
+
+- This controller does not generate research questions or hypotheses from
+  natural language. Registration and scientific framing are explicit inputs.
+- Only W3.12's existing deterministic bounded-integer computational experiment
+  family is executable. It does not execute arbitrary code, stochastic
+  simulations, external retrieval, laboratory or physical experiments.
+- Candidate rankings are caller-assessed heuristics, not calibrated
+  probabilities or measured information gain. Reprioritization requires
+  explicit new assessments; a single result does not automatically retrain
+  the ranking policy.
+- Forecast evaluation requires caller-supplied probability distributions.
+  W3.15 policy review requires caller-supplied paired benchmark observations.
+- Campaign events are ordered in-memory state, not durable, tamper-proof
+  storage. Persistence, concurrency, authentication and access control remain
+  external responsibilities.
+- A reproduced computational result is scoped to its encoded problem and
+  execution environment. It is not independent scientific replication,
+  formal proof, empirical validation or scientific truth.
+- A policy gate pass is ELIGIBLE_FOR_INDEPENDENT_REVIEW, never deployment
+  approval or policy activation. No knowledge or policy is automatically
+  promoted.
 
 ## Validation
 
-Five regression tests are authored for end-to-end execution/replay/evaluation,
-queue-priority deferral, no eligible experiment, incomplete policy-gate inputs,
-and duplicate forecast rejection. Test execution and CI evidence must be
-reported separately; authored tests are not proof of correctness.
+Eleven regression tests are included for registration and lineage, invalid
+references, selection/budget integration, successful execution, retained
+execution failure, missing and explicit forecasts, policy review, explicit
+reprioritization, ordered events and queue-priority deferral. Tests and CI must be run against the
+committed branch before any passing status is claimed.
