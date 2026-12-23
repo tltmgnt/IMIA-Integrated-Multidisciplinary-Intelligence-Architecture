@@ -146,13 +146,14 @@ Every transition must preserve source references, assumptions, model/configurati
 
 **Evidence:** PRs #330, #386 and #388.
 
-- [ ] W8.1 Implement a planner selecting actions from unresolved questions, uncertainty, information gain, feasibility, risk and budget.
-- [ ] W8.2 Define typed tool/agent adapters with least-privilege permissions, provenance, timeouts and replay contracts.
-- [ ] W8.3 Add resource scheduling, budget enforcement, cancellation and safe recovery.
-- [ ] W8.4 Require approval for external, costly, irreversible, sensitive or physical-world actions.
-- [ ] W8.5 Make independent review genuinely independent through separated identities/environments and verifiable records.
-- [ ] W8.6 Add closed-loop evaluation: compare planned/actual outcomes, update priorities and retain failed/abandoned investigations.
-- [ ] W8.7 Add campaign safety, scientific-integrity and audit dashboards.
+- [x] W8.1 Implement an evidence-aware planner selecting actions from unresolved questions, uncertainty, information gain, feasibility, risk and budget. PR #481 merged.
+- [x] W8.2 Define typed OCI tool/agent adapters with least-privilege permissions, provenance, timeouts and replay contracts. PR #483 merged; same-host replay is not independent reproduction.
+- [x] W8.3 Add adaptive resource scheduling, budget enforcement, cancellation and safe recovery. PR #484 merged; scheduler assignment is not action authorization.
+- [x] W8.4 Require scoped, signed approval for external, costly, irreversible, sensitive or physical-world actions. PR #485 merged; approval records are single-use and request-bound.
+- [x] W8.5 Authenticate independent review through separated reviewer, environment and implementation identifiers with signed attestations. PR #488 merged into its W8.4 parent branch on 2026-12-23; host identity and environment authenticity remain external trust requirements.
+- [ ] W8.6 Compare preregistered forecasts with outcomes and a named baseline; retain failed/abandoned/inconclusive investigations. Clean replacement candidate PR #497 is rebased on W8.5; current-head CI pending. Original PR #489 remains open with divergent history. Priority adjustments remain bounded and require consumed W8.4 approval.
+- [ ] W8.7 Add read-only campaign safety, scientific-integrity and audit dashboards. Rebased candidate branch feature/w8-7-research-assurance-dashboard-rebased-w86 is stacked on W8.6 PR #497; CI pending. Original PR #493 remains open pending replacement review. STOP_OR_HOLD is reported, not enforced.
+- [ ] W8.8 Persist research session events, results, forecasts and outcomes in a durable integrity-checked store. PR #494 remains a draft on the original W8.7 base and needs rebasing onto the clean W8.7 stack. Lint and dashboard integration failures are being corrected. Full session rehydration is tracked separately in issue #496.
 
 **Acceptance gate:** bounded end-to-end campaigns reproduce with policy enforcement, independent review, complete provenance, safe stopping and measurable improvement over a non-autonomous baseline.
 
