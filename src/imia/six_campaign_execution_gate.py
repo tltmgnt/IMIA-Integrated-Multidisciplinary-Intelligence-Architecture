@@ -1,13 +1,35 @@
 """Fail-closed completion gate for six-problem research cycles."""
 from __future__ import annotations
 from typing import Any
-from imia.campaign_evidence_registry import CAMPAIGN_IDS, CampaignEvidenceRegistry
+from imia.campaign_evidence_registry import CAMPAIGN_IDS, CampaignEvidenceRegistry, canonical_digest
 
 SCHEMA = "imia.six-campaign-execution-gate.v1"
 FORMAL_OUTCOMES = {"PASSED", "FAILED", "INCONCLUSIVE"}
 
 def _nonempty(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+def _artifact_errors(record: dict[str, Any], label: str) -> list[str]:
+    """Verify content-addressed artifact payload integrity, not author identity."""
+    errors: list[str] = []
+    if not _nonempty(record.get("artifact_id")):
+        errors.append(f"{label} artifact_id is required")
+    payload = record.get("artifact_payload")
+    if "artifact_payload" not in record:
+        errors.append(f"{label} artifact_payload is required")
+    digest = record.get("artifact_digest")
+    if not _nonempty(digest):
+        errors.append(f"{label} artifact_digest is required")
+    else:
+        try:
+            actual = canonical_digest(payload)
+        except (TypeError, ValueError):
+            errors.append(f"{label} artifact_payload is not canonical JSON data")
+        else:
+            if digest != actual:
+                errors.append(f"{label} artifact_digest mismatch")
+    return errors
+
 
 def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
                    formal_checks: dict[str, dict[str, Any]],
@@ -61,8 +83,7 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
                 local.append("formal-check status must be PASSED, FAILED, or INCONCLUSIVE")
             elif formal_status != "PASSED":
                 local.append("formal-check outcome must be PASSED for cycle completion")
-            if not _nonempty(formal.get("artifact_id")):
-                local.append("formal-check artifact_id is required")
+            local.extend(_artifact_errors(formal, "formal-check"))
             if not _nonempty(formal.get("checker_id")):
                 local.append("formal-check checker_id is required")
 
@@ -77,6 +98,7 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
                 local.append("adversarial reviewer_id is required")
             if not _nonempty(adversarial.get("disposition")):
                 local.append("adversarial review disposition is required")
+            local.extend(_artifact_errors(adversarial, "adversarial review"))
 
         independent = independent_reviews.get(record.run_id)
         independent_status = independent.get("status") if isinstance(independent, dict) else "NOT_RECORDED"
@@ -91,6 +113,7 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
                 local.append("independent reviewer must differ from campaign operator")
             if not _nonempty(independent.get("disposition")):
                 local.append("independent review disposition is required")
+            local.extend(_artifact_errors(independent, "independent review"))
 
         dossiers.append({
             "problem_id": problem_id, "run_id": record.run_id,
@@ -116,8 +139,8 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
         "cross_campaign_synthesis_ready": complete,
         "solution_claim": False, "theorem_verified": False,
         "limitations": [
-            "Checks record structure, digest consistency, and declared assurance metadata only.",
-            "Does not execute or authenticate experiments, reviewers, formal checkers, or external evidence.",
+            "Checks record structure, content-addressed artifact digest consistency, and declared assurance metadata only.",
+            "Artifact hashes detect payload changes but do not authenticate authors, checker identity, signatures, or external evidence.",
             "Formal-check failures and inconclusive outcomes remain visible and are never converted to passes.",
             "Cycle completion is not a mathematical proof, discovery, or Millennium Prize solution.",
         ],
