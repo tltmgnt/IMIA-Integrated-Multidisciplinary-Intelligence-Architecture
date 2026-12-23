@@ -372,3 +372,16 @@ regression measurement. Older v1 reports without this optional field remain
 comparable and are labelled as lacking revision metadata. A revision identifies
 the source snapshot, not the full build environment or an attestation of artifact
 integrity.
+
+
+### Scheduled benchmark baseline collection
+
+The TIC benchmark artifact workflow runs weekly on the default branch as well as
+on manual dispatch. Each scheduled run captures bounded deterministic workloads
+on GitHub-hosted Ubuntu and Windows runners, records the triggering commit
+revision, and uploads raw JSON reports with 90-day retention. These are recurring
+hosted-runner observations, not a controlled hardware benchmark: runner hardware
+and contention can vary between runs. Compare reports only with matching workload
+and methodology, inspect environment signatures, and treat ratios as descriptive.
+The first successful scheduled run is still required before baseline artifacts
+can be considered collected.
