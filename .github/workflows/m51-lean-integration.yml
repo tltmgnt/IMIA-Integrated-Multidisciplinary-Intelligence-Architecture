@@ -11,12 +11,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: leanprover/lean-action@v1
         with:
+          lake-package-directory: tests/fixtures/lean_graph
           build: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - run: python -m pip install -e '.[dev]'
       - run: lean --version
+        working-directory: tests/fixtures/lean_graph
       - run: python -m pytest tests/test_lean_graph_integration.py tests/test_lean_proof_graph.py
         env:
           IMIA_LEAN_INTEGRATION: '1'
