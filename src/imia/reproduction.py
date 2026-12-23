@@ -149,7 +149,6 @@ def compare_independent_reproduction(
             or first.platform != second.platform
             or first.runtime != second.runtime
             or first.environment_digest != second.environment_digest
-            or first.execution_instance_id != second.execution_instance_id
         )
         if not independent_environment:
             status, independence = "NOT_INDEPENDENT", "SAME_DECLARED_EXECUTION_ENVIRONMENT"
