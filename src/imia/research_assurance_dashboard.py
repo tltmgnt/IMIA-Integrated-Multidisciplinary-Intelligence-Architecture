@@ -69,6 +69,11 @@ def build_research_assurance_dashboard(
     approvals = sources["approvals"] or {}
     reviews = sources["independent_reviews"] or {}
 
+    durable_state = orchestrator.get("durable_state")
+    if durable_state is not None and not isinstance(durable_state, dict):
+        raise ValueError("orchestrator durable_state must be an object or None")
+    durable_state = durable_state or {}
+
     scheduler = orchestrator.get("scheduler") or {}
     tasks = scheduler.get("tasks", []) if isinstance(scheduler, dict) else []
     if not isinstance(tasks, list) or any(not isinstance(task, dict) for task in tasks):
@@ -140,6 +145,8 @@ def build_research_assurance_dashboard(
         stop_signals.append("SESSION_BUDGET_EXHAUSTED")
     if orchestrator.get("audit_valid") is False:
         stop_signals.append("SESSION_AUDIT_INVALID")
+    if durable_state.get("audit_valid") is False:
+        stop_signals.append("DURABLE_STATE_AUDIT_INVALID")
     if isinstance(scheduler, dict) and scheduler.get("audit_valid") is False:
         stop_signals.append("SCHEDULER_AUDIT_INVALID")
     if approvals.get("audit_valid") is False:
@@ -155,8 +162,9 @@ def build_research_assurance_dashboard(
         operational_status = "GOVERNANCE_SNAPSHOT_MISSING"
     elif any(signal in stop_signals for signal in (
         "SESSION_LIMIT_REACHED", "SESSION_BUDGET_EXHAUSTED",
-        "SESSION_AUDIT_INVALID", "SCHEDULER_AUDIT_INVALID",
-        "APPROVAL_AUDIT_INVALID", "INDEPENDENT_REVIEW_AUDIT_INVALID",
+        "SESSION_AUDIT_INVALID", "DURABLE_STATE_AUDIT_INVALID",
+        "SCHEDULER_AUDIT_INVALID", "APPROVAL_AUDIT_INVALID",
+        "INDEPENDENT_REVIEW_AUDIT_INVALID",
         "PENDING_TASK_CANCELLATION",
     )):
         operational_status = "STOP_OR_HOLD"
@@ -188,6 +196,13 @@ def build_research_assurance_dashboard(
             "session_id": orchestrator.get("session_id"),
             "session_state": orchestrator.get("state", "NOT_PROVIDED"),
             "budget": {"spent": spent, "remaining": remaining},
+            "durable_state": {
+                "configured": bool(durable_state),
+                "storage_engine": durable_state.get("storage_engine"),
+                "event_count": durable_state.get("event_count"),
+                "artifact_count": durable_state.get("artifact_count"),
+                "audit_valid": durable_state.get("audit_valid"),
+            },
             "processed_questions": len(orchestrator.get("processed_questions", [])),
             "queued_questions": len(orchestrator.get("queued_questions", [])),
             "scheduler_task_counts": task_counts,
