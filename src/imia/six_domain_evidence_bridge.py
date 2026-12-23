@@ -205,10 +205,18 @@ def register_independent_reproduction(
     if reproduction_digest != primary_digest or reproduction_payload != primary_output:
         raise ValueError("independent reproduction output does not match primary output")
     evidence_id = f"probe-output:{cycle['cycle_id']}:{problem_id}"
+    if not isinstance(registry, CampaignEvidenceRegistry):
+        raise TypeError("registry must be a CampaignEvidenceRegistry")
     evidence = registry.resolve_evidence(evidence_id)
     metadata = evidence.metadata
     if metadata.get("cycle_digest") != cycle["cycle_digest"]:
         raise ValueError("registered evidence belongs to a different cycle digest")
+    if metadata.get("implementation_id") != primary_implementation_id:
+        raise ValueError("primary implementation identity does not match registered evidence")
+    if metadata.get("operator_id") != primary_operator_id:
+        raise ValueError("primary operator identity does not match registered evidence")
+    if metadata.get("environment_id") != primary_environment_id:
+        raise ValueError("primary environment identity does not match registered evidence")
     claim_id = f"probe-claim:{cycle['cycle_id']}:{problem_id}"
     record = CampaignExecutionRecord(
         run_id=f"probe-run:{cycle['cycle_id']}:{problem_id}",
