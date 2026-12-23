@@ -579,3 +579,20 @@ Next action: Validate the selection heuristic against known benchmark outcomes, 
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
+
+
+## Latest output progress — W3.14 experiment evaluation and learning evidence
+
+~~~text
+Output ID: W3.14
+Title: Compare predicted and observed computational experiment outcomes
+Implementation: IMPLEMENTED IN BRANCH (explicit categorical forecast contract, multiclass Brier scoring, observed-outcome surprisal, optional comparable prior/posterior entropy measurement, aggregate evaluation summary, regression tests and schema documentation)
+Validation: NOT RUN — no CI or local test execution evidence is available yet.
+Evidence: src/imia/experiment_evaluation.py; tests/test_experiment_evaluation.py; docs/EXPERIMENT_EVALUATION_V1.md; W3.12 adaptive experiment outcome contract.
+Results: Forecasts are scored only when callers explicitly supply a complete normalized probability distribution over the five W3.12 result classes. Missing forecasts remain NOT_EVALUABLE. Uncertainty reduction is reported only when complete prior/posterior distributions over the same outcome space are supplied. W3.13 ranking heuristics are not treated as probabilities.
+Limitations: Caller-declared distributions are not independently calibrated. Small-sample Brier scores are descriptive. No ranking policy or model is automatically updated; no causal attribution, scientific validation or truth promotion occurs.
+Risks / blockers: Evaluation usefulness depends on prospective forecasts and retained outcomes. A held-out benchmark and independent calibration review are still required before any adaptive policy update.
+Next action: Run the full test suite and collect a predeclared prospective benchmark of forecasted versus observed outcomes before evaluating any ranking-policy changes.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
