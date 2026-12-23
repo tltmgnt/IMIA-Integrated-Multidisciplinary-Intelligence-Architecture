@@ -109,3 +109,43 @@ def test_dashboard_rejects_malformed_scheduler_snapshot():
         build_research_assurance_dashboard(
             orchestrator_snapshot={"scheduler": {"tasks": "not-a-list"}},
         )
+
+
+def test_orchestrator_exposes_integrated_read_only_assurance_dashboard():
+    from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
+
+    engine = OpenEndedResearchOrchestrator(
+        {"EXPLORE": lambda context: {"observed": True}},
+        total_budget=5,
+    )
+    engine.create_session("session-dashboard", ["bounded test question"])
+    engine.run("session-dashboard", max_cycles=1)
+    dashboard = engine.assurance_dashboard(
+        "session-dashboard",
+        cycle_assurance={
+            "status": "BLOCKED", "cycle_id": "cycle-dashboard",
+            "cycle_complete": False, "campaigns_expected": 6,
+            "campaigns_found": 0, "campaigns_valid": 0, "dossiers": [],
+        },
+        approval_registry_snapshot={"records": [], "audit_valid": True},
+        independent_review_snapshot={"records": [], "audit_valid": True},
+        generated_at=500,
+    )
+    assert dashboard["operational"]["action_execution_counts"]["EXPLORE"] == 1
+    assert dashboard["operational"]["event_type_counts"]["ACTION_EXECUTED"] == 1
+    assert dashboard["campaign_assurance"]["status"] == "BLOCKED"
+    assert dashboard["epistemic_assurance"]["scientific_truth_established"] is False
+    assert dashboard["data_completeness"]["sources_provided"] == 4
+
+
+def test_dashboard_rejects_invalid_event_and_result_summaries():
+    with pytest.raises(ValueError, match="event_summary"):
+        build_research_assurance_dashboard(
+            orchestrator_snapshot={"event_summary": []},
+            generated_at=10,
+        )
+    with pytest.raises(ValueError, match="result_record_counts"):
+        build_research_assurance_dashboard(
+            orchestrator_snapshot={"result_record_counts": {"FAILURE": -1}},
+            generated_at=10,
+        )
