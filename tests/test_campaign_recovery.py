@@ -170,3 +170,46 @@ def test_modified_proposal_cannot_be_accepted():
         assert "does not exactly match" in str(exc)
     else:
         raise AssertionError("modified proposal should be rejected")
+
+
+
+def test_hypothesis_assumptions_restore_as_immutable_tuple():
+    campaign = sample_campaign()
+    payload = campaign.to_dict()
+    payload["hypotheses"][0]["assumptions"] = ["finite search space"]
+    restored, report = restore_campaign(payload)
+    assert report.recoverable is True
+    assert restored.hypotheses[0].assumptions == ("finite search space",)
+
+
+def test_result_for_unenqueued_candidate_is_rejected():
+    payload = sample_campaign().to_dict()
+    payload["enqueued_candidate_ids"] = []
+    payload["results"] = [{"task_id": "t1", "outcome": "COMPLETED"}]
+    restored, report = restore_campaign(payload)
+    assert restored is None
+    assert "never enqueued" in report.errors[0]
+
+
+def test_duplicate_result_for_task_is_rejected():
+    campaign, result = execute_next(sample_campaign())
+    payload = campaign.to_dict()
+    payload["results"] = [result, copy.deepcopy(result)]
+    restored, report = restore_campaign(payload)
+    assert restored is None
+    assert "duplicate result" in report.errors[0]
+
+
+def test_duplicate_evaluation_for_task_is_rejected():
+    campaign, result = execute_next(sample_campaign())
+    from imia.experiment_evaluation import ExperimentOutcomeForecast, evaluate_experiment_result
+    forecast = ExperimentOutcomeForecast(
+        task_id="t1", expected_status="COMPLETED",
+        expected_objective=None, confidence=0.5, rationale="test",
+    )
+    campaign, evaluation = evaluate_experiment_result(campaign, "t1", forecast)
+    payload = campaign.to_dict()
+    payload["evaluations"] = [evaluation, copy.deepcopy(evaluation)]
+    restored, report = restore_campaign(payload)
+    assert restored is None
+    assert "duplicate evaluation" in report.errors[0]
