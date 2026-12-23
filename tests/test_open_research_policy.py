@@ -81,3 +81,25 @@ def test_unknown_action_fails_closed():
     result = evaluate_research_request(ResearchRequest("r11", "UNDECLARED_ACTION"))
     assert not result["allowed"]
     assert result["decision"] == "UNKNOWN_ACTION"
+
+
+
+def test_planner_mandated_approval_is_operational_and_independent_of_evidence():
+    pending = evaluate_research_request(
+        ResearchRequest(
+            "r12", "EXPLORE", evidence_state="HYPOTHESIZED",
+            requires_approval=True,
+        )
+    )
+    approved = evaluate_research_request(
+        ResearchRequest(
+            "r13", "EXPLORE", evidence_state="HYPOTHESIZED",
+            requires_approval=True,
+        ),
+        approval_granted=True,
+    )
+    assert not pending["allowed"]
+    assert pending["decision"] == "APPROVAL_REQUIRED"
+    assert not pending["evidence_gate_applied"]
+    assert approved["allowed"]
+    assert not approved["scientific_truth_established"]
