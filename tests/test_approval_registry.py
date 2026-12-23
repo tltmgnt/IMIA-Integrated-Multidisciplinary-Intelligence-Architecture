@@ -13,7 +13,7 @@ KEY = b"test-only-signing-key-with-32-bytes-minimum!!"
 def registry(now=100.0, authorized=("alice", "bob")):
     return ApprovalRegistry(
         signing_key=KEY,
-        authorize_approver=lambda actor: actor in authorized,
+        authorize_approver=lambda actor, digest: actor in authorized and len(digest) == 64,
         clock=lambda: now,
     )
 
@@ -100,7 +100,7 @@ def test_tampered_record_signature_fails_closed():
 
 def test_registry_rejects_weak_key_bad_digest_and_expiry():
     with pytest.raises(ValueError, match="32 bytes"):
-        ApprovalRegistry(signing_key=b"weak", authorize_approver=lambda _: True)
+        ApprovalRegistry(signing_key=b"weak", authorize_approver=lambda actor, digest: True)
     reg = registry()
     with pytest.raises(ValueError, match="SHA-256"):
         issue(reg, "not-a-digest")
