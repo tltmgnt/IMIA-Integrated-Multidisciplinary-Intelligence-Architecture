@@ -87,7 +87,7 @@ pairs. Every non-empty face must be present, and its filtration value must
 not exceed the coface's. It returns persistence intervals using the
 [birth, death) convention; a null death denotes an essential class. It
 computes standard finite filtered-complex persistence over GF(2), not a
-a scalable optimized backend.
+scalable optimized backend.
 The current implementation is intended for small/medium reference fixtures.
 It does not infer an appropriate filtration from scientific data.
 
