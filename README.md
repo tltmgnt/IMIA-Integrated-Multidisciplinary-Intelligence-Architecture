@@ -148,8 +148,8 @@ The additive TIC layer extends the existing target-relative gap analysis with
 stable gap records, a configurable 0-100 Gap Severity Index, explicit evidence
 and uncertainty coverage, dependency-impact inputs, and a non-executing
 gap-resolution plan. It provides finite simplicial homology diagnostics (Betti numbers over GF(2))
-and persistent homology for explicitly supplied finite filtered simplicial
-complexes, using a reference boundary-matrix reduction algorithm.
+persistent homology, and bounded Vietoris-Rips filtration construction from
+small point clouds, using reference boundary-matrix algorithms.
 
 The existing `imia analyze` workflow now includes `topological_intelligence`
 and `gap_resolution_plan` in its JSON report while preserving the original
@@ -161,6 +161,5 @@ and [docs/TIC_BENCHMARKS.md](docs/TIC_BENCHMARKS.md).
 TIC's GSI weights are provisional and not calibrated across disciplines.
 Unknown evidence and uncertainty are reported explicitly. Plans do not execute
 experiments, promote claims, establish causality, authenticate sources, or
-validate experimental truth. Optimized large-scale persistence backends, automatic point-cloud filtration
-construction, causal inference, autonomous research execution and general-purpose
+validate experimental truth. Optimized large-scale persistence backends, optimized large-scale persistence backends, causal inference, autonomous research execution and general-purpose
 theorem proving remain future work.
