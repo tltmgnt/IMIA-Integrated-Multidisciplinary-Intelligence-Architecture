@@ -551,7 +551,9 @@ class OpenEndedResearchOrchestrator:
         record = self.learning_ledger._apply_priority_override(
             session_id, action, proposed_adjustment,
             approval_record_id=approval_record_id,
+            approval_request_digest=envelope["request_digest"],
             approver_id=consumed["approver_id"],
+            reason_digest=envelope["envelope"]["reason_digest"],
             report_digest=envelope["envelope"]["learning_report_digest"],
             approved_at=consumed["consumed_at"],
         )
