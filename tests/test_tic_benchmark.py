@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _run_report(script: str, output: Path) -> dict:
+def _run_report(script: str, output: Path, *extra_args: str) -> dict:
     subprocess.run(
         [
             sys.executable,
@@ -16,6 +16,7 @@ def _run_report(script: str, output: Path) -> dict:
             "--dimensions", "2",
             "--repeats", "1",
             "--output", str(output),
+            *extra_args,
         ] if script == "benchmark_tic.py" else [
             sys.executable,
             str(ROOT / "benchmarks" / script),
@@ -42,6 +43,14 @@ def test_benchmark_cli_writes_combined_pipeline_report(tmp_path):
     assert len(samples) == case["combined_pipeline"]["repeats"] == 1
     assert samples[0]["runtime_seconds"] > 0
     assert samples[0]["tracemalloc_peak_bytes"] >= 0
+
+    
+def test_benchmark_cli_records_explicit_source_revision(tmp_path):
+    report = _run_report(
+        "benchmark_tic.py", tmp_path / "revision.json",
+        "--source-revision", "abc123def456",
+    )
+    assert report["source_revision"] == "abc123def456"
 
 
 def test_profile_cli_writes_stage_profiles(tmp_path):
