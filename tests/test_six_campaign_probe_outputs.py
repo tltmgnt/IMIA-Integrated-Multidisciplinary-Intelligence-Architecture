@@ -27,4 +27,4 @@ class ProbeOutputTests(unittest.TestCase):
 
     def test_sat(self):
         self.assertEqual(probe("p-vs-np")["output"],
-                         [[1, 0, 0], [1, 0, 1], [0, 1, 1], [1, 1, 1]])
+                         [[0, 1, 1], [1, 0, 0], [1, 0, 1], [1, 1, 1]])
