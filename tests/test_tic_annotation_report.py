@@ -142,3 +142,13 @@ def test_annotation_report_cli_writes_json(tmp_path):
     report = json.loads(output.read_text(encoding="utf-8"))
     assert report["report_metric"] == "imia_tic_annotation_batch_report_v1"
     assert report["agreement_status"] == "computed"
+
+
+def test_batch_report_rejects_duplicate_annotator_item_pairs(tmp_path):
+    records = _records()
+    records.append(dict(records[0]))
+    manifest_path, annotations_path = _write_batch(tmp_path, records=records)
+    import pytest
+    from scripts.tic_annotation_report import BatchValidationError
+    with pytest.raises(BatchValidationError, match="more than once"):
+        build_annotation_batch_report(manifest_path, annotations_path)
