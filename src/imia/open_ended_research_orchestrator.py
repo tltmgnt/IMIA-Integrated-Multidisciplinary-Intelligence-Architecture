@@ -17,9 +17,10 @@ from imia.open_research_policy import (
     evaluate_research_request,
 )
 from imia.research_planner import ResearchCandidate, plan_research_actions
+from imia.tool_adapters import ToolAdapterSpec, execute_tool_adapter
 
 SCHEMA = "imia.open-ended-research-orchestrator.v1"
-Adapter = Callable[[dict[str, Any]], Any]
+Adapter = Callable[[dict[str, Any]], Any] | ToolAdapterSpec
 
 
 def _json_copy(value: Any) -> Any:
@@ -78,9 +79,14 @@ class OpenEndedResearchOrchestrator:
     ) -> None:
         if not isinstance(adapters, Mapping):
             raise TypeError("adapters must be a mapping")
-        if any(action not in EXPLORATORY_ACTIONS or not callable(adapter)
-               for action, adapter in adapters.items()):
-            raise ValueError("adapters must map registered exploratory actions to callables")
+        for action, adapter in adapters.items():
+            if action not in EXPLORATORY_ACTIONS:
+                raise ValueError("adapters must use registered exploratory actions")
+            if isinstance(adapter, ToolAdapterSpec):
+                if adapter.action != action or adapter.validate():
+                    raise ValueError("typed tool adapter must match its action and validate")
+            elif not callable(adapter):
+                raise ValueError("adapters must be callables or validated ToolAdapterSpec values")
         if (isinstance(total_budget, bool) or not isinstance(total_budget, (int, float))
                 or not math.isfinite(total_budget) or total_budget < 0):
             raise ValueError("total_budget must be a finite non-negative number")
@@ -278,13 +284,16 @@ class OpenEndedResearchOrchestrator:
         request_id = self.approval_id(
             session.session_id, context["question"], action, occurrence
         )
+        permissions = adapter.permissions if isinstance(adapter, ToolAdapterSpec) else frozenset()
         request = ResearchRequest(
             request_id=request_id, action=action, estimated_cost=estimated_cost,
             evidence_state=str(context.get("evidence_state", "UNVERIFIED")),
-            requires_external_effect=context.get("requires_external_effect", False),
-            sensitive=context.get("sensitive", False),
-            irreversible=context.get("irreversible", False),
-            physical_world=context.get("physical_world", False),
+            requires_external_effect=(
+                context.get("requires_external_effect", False) or "network" in permissions
+            ),
+            sensitive=context.get("sensitive", False) or "sensitive" in permissions,
+            irreversible=context.get("irreversible", False) or "irreversible" in permissions,
+            physical_world=context.get("physical_world", False) or "physical_world" in permissions,
         )
         if estimated_cost > session.remaining:
             decision = {
@@ -303,8 +312,25 @@ class OpenEndedResearchOrchestrator:
             return {"executed": False, "status": decision["decision"],
                     "action": action, "policy": decision, "output": None}
 
+        provenance = None
         try:
-            output = adapter(deepcopy(context))
+            if isinstance(adapter, ToolAdapterSpec):
+                tool_result = execute_tool_adapter(adapter, deepcopy(context))
+                provenance = tool_result.provenance
+                if tool_result.status != "COMPLETED":
+                    self._record(session, "TOOL_ADAPTER_FAILED", {
+                        "action": action, "request_id": request_id,
+                        "status": tool_result.status, "provenance": provenance,
+                    })
+                    self._retain(session, "FAILED_EXPERIMENT_OR_ADAPTER", context["question"], {
+                        "action": action, "status": tool_result.status,
+                        "provenance": provenance,
+                    })
+                    return {"executed": False, "status": tool_result.status,
+                            "action": action, "provenance": provenance, "output": None}
+                output = tool_result.output
+            else:
+                output = adapter(deepcopy(context))
             output_snapshot = _json_copy(output)
             output_digest = _canonical_digest(output_snapshot)
         except Exception as exc:
@@ -323,6 +349,7 @@ class OpenEndedResearchOrchestrator:
         self._record(session, "ACTION_EXECUTED", {
             "action": action, "request_id": request_id,
             "estimated_cost": estimated_cost, "output_digest": output_digest,
+            "adapter_provenance": provenance,
         })
         return {"executed": True, "status": "EXECUTED",
                 "action": action, "output": output_snapshot}
