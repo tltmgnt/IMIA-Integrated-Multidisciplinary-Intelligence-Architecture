@@ -1,8 +1,7 @@
 """IMIA Topological Intelligence Core.
 
 Provides target-relative gap prioritization and finite simplicial homology.
-It does not infer scientific truth, execute experiments, or implement persistent
-homology.
+It does not infer scientific truth or execute experiments.
 """
 from dataclasses import dataclass
 from itertools import combinations
@@ -260,7 +259,6 @@ def persistent_homology(filtered_simplices: Sequence[tuple[Sequence[str], float]
     reduced_columns = {}
     pivot_to_column = {}
     creator_indices = set()
-    paired_creators = set()
     deaths = {}
 
     for column_index, simplex in enumerate(ordered):
@@ -283,7 +281,6 @@ def persistent_homology(filtered_simplices: Sequence[tuple[Sequence[str], float]
         if reduced:
             pivot = reduced.bit_length() - 1
             pivot_to_column[pivot] = column_index
-            paired_creators.add(pivot)
             deaths[pivot] = filtration[simplex]
         else:
             creator_indices.add(column_index)
@@ -314,4 +311,89 @@ def persistent_homology(filtered_simplices: Sequence[tuple[Sequence[str], float]
         "method": "standard filtered boundary-matrix column reduction",
         "simplex_count": len(ordered),
         "persistent_homology": True,
+    }
+
+
+
+def vietoris_rips_filtration(
+    points: Sequence[Sequence[float]], *, max_edge_length: float,
+    max_dimension: int = 2, metric: str = "euclidean",
+    max_points: int = 32, max_simplices: int = 10000,
+):
+    """Construct a bounded Vietoris-Rips filtration from a finite point cloud.
+
+    Vertices are indexed by input order. A simplex enters at the maximum
+    pairwise distance among its vertices. Only simplices up to max_dimension
+    and max_edge_length are emitted. This deterministic reference builder is
+    intended for small fixtures, not large-scale point clouds.
+    """
+    if isinstance(max_dimension, bool) or not isinstance(max_dimension, int):
+        raise ValueError("max_dimension must be an integer")
+    if not 0 <= max_dimension <= 3:
+        raise ValueError("max_dimension must be between 0 and 3")
+    for value, name, minimum in (
+        (max_points, "max_points", 0), (max_simplices, "max_simplices", 1)
+    ):
+        if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+            raise ValueError(f"{name} must be an integer >= {minimum}")
+    threshold = float(max_edge_length)
+    if not isfinite(threshold) or threshold < 0:
+        raise ValueError("max_edge_length must be finite and non-negative")
+    if metric not in {"euclidean", "manhattan"}:
+        raise ValueError("metric must be 'euclidean' or 'manhattan'")
+
+    normalized_points = []
+    coordinate_dimension = None
+    for point in points:
+        try:
+            coordinates = tuple(float(value) for value in point)
+        except (TypeError, ValueError):
+            raise ValueError("each point must contain finite numeric coordinates")
+        if not coordinates or any(not isfinite(value) for value in coordinates):
+            raise ValueError("points must have non-empty finite coordinates")
+        if coordinate_dimension is None:
+            coordinate_dimension = len(coordinates)
+        elif len(coordinates) != coordinate_dimension:
+            raise ValueError("all points must have the same coordinate dimension")
+        normalized_points.append(coordinates)
+
+    count = len(normalized_points)
+    if count > max_points:
+        raise ValueError(f"point count {count} exceeds max_points={max_points}")
+    if count > max_simplices:
+        raise ValueError(f"vertex count {count} exceeds max_simplices={max_simplices}")
+
+    distances = {}
+    for i, j in combinations(range(count), 2):
+        deltas = [abs(a - b) for a, b in zip(normalized_points[i], normalized_points[j])]
+        distance = (sum(deltas) if metric == "manhattan"
+                    else sum(delta * delta for delta in deltas) ** 0.5)
+        distances[(i, j)] = distance
+
+    filtered = [((str(i),), 0.0) for i in range(count)]
+    for size in range(2, min(max_dimension + 1, count) + 1):
+        for indices in combinations(range(count), size):
+            edge_values = [
+                distances[(i, j)]
+                for i, j in combinations(indices, 2)
+            ]
+            birth = max(edge_values)
+            if birth <= threshold:
+                if len(filtered) >= max_simplices:
+                    raise ValueError(
+                        f"simplex count would exceed max_simplices={max_simplices}"
+                    )
+                filtered.append((tuple(str(i) for i in indices), birth))
+
+    filtered.sort(key=lambda item: (item[1], len(item[0]), item[0]))
+    return {
+        "construction": "vietoris_rips",
+        "metric": metric,
+        "max_edge_length": threshold,
+        "max_dimension": max_dimension,
+        "point_count": count,
+        "simplex_count": len(filtered),
+        "filtered_simplices": filtered,
+        "method": "deterministic bounded clique enumeration",
+        "scientific_truth_established": False,
     }
