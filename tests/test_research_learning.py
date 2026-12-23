@@ -8,6 +8,10 @@ from imia.research_learning import ResearchLearningLedger, canonical_digest
 from imia.research_planner import ResearchCandidate
 
 
+def verified_ledger():
+    return ResearchLearningLedger(evidence_verifier=lambda _: True)
+
+
 def register(ledger, forecast_id, *, action="EXPLORE", predicted=0.8, baseline=0.5):
     return ledger.register_forecast(
         forecast_id=forecast_id, session_id="session-1",
@@ -34,7 +38,7 @@ def outcome(ledger, forecast_id, outcome_id, status, *, info=0.6, uncertainty=0.
 
 
 def test_ledger_compares_model_forecasts_with_explicit_baseline():
-    ledger = ResearchLearningLedger()
+    ledger = verified_ledger()
     register(ledger, "f-success", predicted=0.9, baseline=0.5)
     register(ledger, "f-failure", predicted=0.2, baseline=0.5)
     outcome(ledger, "f-success", "o-success", "SUCCESS")
@@ -56,7 +60,7 @@ def test_ledger_compares_model_forecasts_with_explicit_baseline():
 
 
 def test_failure_abandonment_and_inconclusive_investigations_are_retained():
-    ledger = ResearchLearningLedger()
+    ledger = verified_ledger()
     for forecast_id in ("failed", "abandoned", "inconclusive"):
         register(ledger, forecast_id)
     outcome(ledger, "failed", "o-failed", "FAILURE")
@@ -86,7 +90,7 @@ def test_failure_abandonment_and_inconclusive_investigations_are_retained():
 
 
 def test_priority_recommendation_waits_for_minimum_scored_outcomes():
-    ledger = ResearchLearningLedger()
+    ledger = verified_ledger()
     for index, status in enumerate(("SUCCESS", "SUCCESS", "FAILURE")):
         forecast_id = f"f-{index}"
         register(ledger, forecast_id, action="DESIGN_EXPERIMENT")
@@ -100,7 +104,7 @@ def test_priority_recommendation_waits_for_minimum_scored_outcomes():
 
 
 def test_small_sample_and_unresolved_outcomes_never_change_priority():
-    ledger = ResearchLearningLedger()
+    ledger = verified_ledger()
     register(ledger, "f-1", action="CROSS_DOMAIN_SEARCH")
     outcome(ledger, "f-1", "o-1", "SUCCESS")
     recommendation = ledger.report("session-1")["priority_recommendations"][0]
@@ -108,7 +112,7 @@ def test_small_sample_and_unresolved_outcomes_never_change_priority():
 
 
 def test_evidence_digest_mismatch_rejects_outcome():
-    ledger = ResearchLearningLedger()
+    ledger = verified_ledger()
     register(ledger, "f-1")
     with pytest.raises(ValueError, match="does not match"):
         ledger.record_outcome(
@@ -121,7 +125,7 @@ def test_evidence_digest_mismatch_rejects_outcome():
 
 
 def test_outcome_is_unique_and_cannot_be_rewritten():
-    ledger = ResearchLearningLedger()
+    ledger = verified_ledger()
     register(ledger, "f-1")
     outcome(ledger, "f-1", "o-1", "FAILURE")
     with pytest.raises(ValueError, match="terminal outcome"):
@@ -129,7 +133,10 @@ def test_outcome_is_unique_and_cannot_be_rewritten():
 
 
 def test_orchestrator_retains_forecasts_outcomes_and_learning_audit_events():
-    engine = OpenEndedResearchOrchestrator({"EXPLORE": lambda _: {"ok": True}}, total_budget=10)
+    engine = OpenEndedResearchOrchestrator(
+        {"EXPLORE": lambda _: {"ok": True}}, total_budget=10,
+        evidence_verifier=lambda _: True,
+    )
     engine.create_session("session-1", ["Question"])
     forecast, = [engine.register_research_forecast(
         "session-1", forecast_id="f-1", candidate_id="c-1",
@@ -216,6 +223,7 @@ def test_human_approved_priority_review_updates_future_planner_order():
         {"EXPLORE": lambda _: {"ok": True},
          "DESIGN_EXPERIMENT": lambda _: {"ok": True}},
         total_budget=10, approval_registry=registry,
+        evidence_verifier=lambda _: True,
     )
     engine.create_session("session-1", ["Question"])
     prepare_priority_review(engine)
@@ -264,7 +272,10 @@ def test_human_approved_priority_review_updates_future_planner_order():
 
 
 def test_priority_change_requires_authenticated_approval_registry():
-    engine = OpenEndedResearchOrchestrator({"EXPLORE": lambda _: {}}, total_budget=10)
+    engine = OpenEndedResearchOrchestrator(
+        {"EXPLORE": lambda _: {}}, total_budget=10,
+        evidence_verifier=lambda _: True,
+    )
     engine.create_session("session-1", ["Question"])
     prepare_priority_review(engine)
     with pytest.raises(PermissionError, match="authenticated ApprovalRegistry"):
@@ -352,7 +363,7 @@ def test_learning_report_change_invalidates_previously_issued_priority_approval(
 
 
 def test_outcome_observation_cannot_precede_preregistered_forecast():
-    ledger = ResearchLearningLedger()
+    ledger = verified_ledger()
     register(ledger, "f-1")
     evidence = {"outcome": "SUCCESS"}
     with pytest.raises(ValueError, match="cannot precede"):
@@ -400,7 +411,7 @@ def test_consumed_priority_approval_cannot_be_replayed():
 
 
 def test_ledger_public_forecast_and_outcome_views_are_read_only():
-    ledger = ResearchLearningLedger()
+    ledger = verified_ledger()
     register(ledger, "f-1")
     with pytest.raises(TypeError):
         ledger.forecasts["forged"] = ledger.forecasts["f-1"]
@@ -410,7 +421,7 @@ def test_ledger_public_forecast_and_outcome_views_are_read_only():
 
 
 def test_concurrent_duplicate_outcome_submission_is_atomic():
-    ledger = ResearchLearningLedger()
+    ledger = verified_ledger()
     register(ledger, "f-1")
 
     def submit(_):
@@ -425,3 +436,35 @@ def test_concurrent_duplicate_outcome_submission_is_atomic():
     assert results.count("RECORDED") == 1
     assert results.count("REJECTED") == 7
     assert ledger.report("session-1")["metrics"]["outcome_count"] == 1
+
+
+
+def test_unverified_outcomes_are_retained_but_excluded_from_learning_and_priority():
+    ledger = ResearchLearningLedger()
+    register(ledger, "f-unverified", predicted=0.99, baseline=0.5)
+    outcome(ledger, "f-unverified", "o-unverified", "SUCCESS")
+    report = ledger.report("session-1")
+    assert report["metrics"]["outcome_count"] == 1
+    assert report["metrics"]["verified_outcome_count"] == 0
+    assert report["metrics"]["unverified_outcome_count"] == 1
+    assert report["metrics"]["scored_outcome_count"] == 0
+    assert report["metrics"]["brier_score_model"] is None
+    assert report["priority_recommendations"] == []
+    assert report["outcomes"][0]["evidence_verification_status"] == "NO_VERIFIER"
+
+
+def test_rejected_or_failing_evidence_verifier_fails_closed():
+    rejected = ResearchLearningLedger(evidence_verifier=lambda _: False)
+    register(rejected, "f-rejected")
+    outcome(rejected, "f-rejected", "o-rejected", "SUCCESS")
+    assert rejected.report("session-1")["metrics"]["verified_outcome_count"] == 0
+    assert rejected.report("session-1")["outcomes"][0]["evidence_verification_status"] == "REJECTED"
+
+    def broken_verifier(_):
+        raise RuntimeError("synthetic verifier unavailable")
+
+    broken = ResearchLearningLedger(evidence_verifier=broken_verifier)
+    register(broken, "f-broken")
+    outcome(broken, "f-broken", "o-broken", "SUCCESS")
+    assert broken.report("session-1")["metrics"]["verified_outcome_count"] == 0
+    assert broken.report("session-1")["outcomes"][0]["evidence_verification_status"] == "VERIFIER_ERROR"
