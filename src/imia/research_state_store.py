@@ -123,6 +123,8 @@ class ResearchStateStore:
             connection = self._connection
             connection.execute("BEGIN IMMEDIATE")
             try:
+                if not self.verify_session(session_id)["audit_valid"]:
+                    raise ValueError("existing session audit is invalid; refusing to append")
                 previous = connection.execute(
                     "SELECT sequence, event_digest FROM research_events "
                     "WHERE session_id = ? ORDER BY sequence DESC LIMIT 1",
@@ -188,6 +190,8 @@ class ResearchStateStore:
             connection = self._connection
             connection.execute("BEGIN IMMEDIATE")
             try:
+                if not self.verify_session(session_id)["audit_valid"]:
+                    raise ValueError("existing session audit is invalid; refusing artifact write")
                 existing = connection.execute(
                     "SELECT artifact_type, payload_json, payload_digest "
                     "FROM research_artifacts WHERE session_id = ? AND artifact_id = ?",
