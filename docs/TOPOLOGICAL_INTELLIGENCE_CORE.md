@@ -179,3 +179,18 @@ same coefficient field. The function returns a bound only; it does not
 compute diagrams or establish scientific truth. It does not apply unchanged
 to Manhattan metrics, independently sampled clouds without a supplied
 correspondence, or truncated filtrations.
+
+
+
+### Four-dimensional analytic reference fixture
+
+A dependency-free regression fixture uses five points in \(\mathbb{R}^4\): the
+origin and the four standard basis vectors. Their pairwise distances are
+exactly 1 or \(\sqrt{2}\), so the full Rips complex at the maximum scale is a
+4-simplex with 31 non-empty faces (5 vertices, 10 edges, 10 triangles,
+5 tetrahedra and 1 4-simplex). At scale 1 the complex is a connected star.
+Over GF(2), the resulting persistence therefore has five H0 births at zero,
+four H0 deaths at scale 1, one essential H0 class, and no positive-dimensional
+classes. This analytic fixture exercises the full-dimensional enumerator and
+persistence reducer beyond dimension 3. It is an exact small reference case,
+not an external-library cross-check or a scalability benchmark.
