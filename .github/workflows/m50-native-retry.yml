@@ -24,6 +24,10 @@ jobs:
       - name: Run native six-campaign cycle with ResearchOS
         if: always()
         run: python -m imia.six_campaign_cycle --researchos --out research/cycles
+      - name: Evaluate cross-problem hypothesis and render PDF
+        run: |
+          python -m pip install reportlab
+          for d in research/cycles/*; do python scripts/evaluate_cycle_report.py "$d"; done
       - name: Upload cycle evidence
         if: always()
         uses: actions/upload-artifact@v4
