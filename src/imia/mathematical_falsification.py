@@ -182,6 +182,7 @@ def register_falsification_campaign(
         counterexample_searches=list(registry.counterexample_searches) + evidence,
         counterexample_minimizations=list(registry.counterexample_minimizations),
         conjecture_refinements=list(registry.conjecture_refinements),
+        invariant_discoveries=list(registry.invariant_discoveries),
     )
     final_errors = updated.validate()
     if final_errors:
