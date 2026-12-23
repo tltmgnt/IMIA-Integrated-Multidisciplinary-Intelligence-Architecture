@@ -58,3 +58,13 @@ A completed calculation means only that the declared mathematical model and assu
 - [x] Report intentional dimension truncation and computation completeness.
 - [x] Connect the filtration output to the existing persistent-homology routine in tests.
 - [ ] Benchmark against independent point-cloud and persistence fixtures before considering broader defaults or optimized backends.
+
+
+## TIC persistence-diagram comparison increment
+
+- [x] Add exact bottleneck distance in the L-infinity metric, dimension by dimension.
+- [x] Match finite classes to the diagonal at half persistence.
+- [x] Require essential classes to match essential classes in the same dimension; report infinite distance for count mismatch.
+- [x] Preserve uncertainty as unknown unless per-interval coordinate-error bounds are supplied.
+- [x] Report conservative distance bounds when both uncertainty sequences are provided.
+- [ ] Validate against independent persistence-diagram reference fixtures and broader adversarial matching cases.
