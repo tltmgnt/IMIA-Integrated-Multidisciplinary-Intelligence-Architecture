@@ -549,3 +549,19 @@ Next action: Run CI, then integrate this policy with campaign planning and execu
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
+
+
+## Latest output progress — W3.10 autonomous open-ended research orchestration
+
+~~~text
+Output ID: W3.10
+Title: Policy-governed adaptive research-question, hypothesis, experiment and follow-up orchestration
+Implementation: IMPLEMENTED IN BRANCH (W3.9-gated adapters, stage-level question expansion, request-specific approvals, strict JSON output snapshots, immutable hash-linked event snapshots, per-session question-limit extension, negative/failure retention)
+Validation: CODE-COMMIT CI PASSED on da1056662905817906b7a8969da45380dcb1791c: full Python suite 1,101 passed, 20 skipped, 24 subtests passed; M51 equivalence checks, ResearchOS assurance integration, Lean identity obligation, polynomial representation equivalence and canonical polynomial coefficient workflows all passed. The branch was then reconstructed directly on main as a0f26dd5b7873d9661caab93afd9d1bed6d09837 to remove stale W3.9 ancestry; latest-head ResearchOS assurance and real-Lean replay workflows were still running at the latest inspection.
+Evidence: src/imia/open_ended_research_orchestrator.py; tests/test_open_ended_research_orchestrator.py; docs/W3_10_AUTONOMOUS_OPEN_ENDED_RESEARCH_ORCHESTRATION.md; PR #460.
+Results: Exploration and hypothesis stages can queue explicit follow-up questions. Contradiction descriptions remain retained findings unless an adapter emits an explicit question field. Exact approval IDs bind authorization to a session, question occurrence and action; action-name-only approval is rejected. Audit events snapshot payloads before digesting. A reached question cap is explicit and can be extended without discarding queued work.
+Limitations: No LLM, literature crawler, external data connector, production experiment engine, runtime sandbox, durable database, authenticated approval service, or independent execution environment is supplied. Adapter outputs are not independently validated. New-evidence references are caller supplied. Hash-linked in-memory history is not durable tamper-proof storage. This is orchestration infrastructure, not proof, scientific truth, or demonstrated autonomous discovery.
+Next action: Inspect latest PR-head CI and resolve any remaining failures before integrating configured model/retrieval/experiment adapters and evaluating adaptive research performance on preregistered benchmarks.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
