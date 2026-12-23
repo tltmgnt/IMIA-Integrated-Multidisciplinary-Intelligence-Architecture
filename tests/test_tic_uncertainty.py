@@ -209,6 +209,12 @@ def test_iid_bootstrap_is_seeded_and_retains_resample_indices():
         for index in item["sample_indices"]
     )
     assert first["statistical_confidence_interval"] is None
+    report = first["uncertainty_reporting"]
+    assert report["schema"] == "imia.sampling-uncertainty-report.v1"
+    assert report["inferential_status"] == "not_established"
+    assert report["confidence_interval"] is None
+    assert report["coverage_evidence"] is None
+    assert report["descriptive_summary"]["finite_replicate_count"] + report["descriptive_summary"]["infinite_replicate_count"] == 20
     assert first["distance_summary"]["finite_count"] + first["distance_summary"]["infinite_count"] == 20
 
 
