@@ -14,7 +14,7 @@ metadata and is not a prerequisite for creating or scheduling exploratory follow
 - Represent research tasks with stable IDs, question, type, priority, estimated cost,
   parent task and epistemic state.
 - Select queued work by descending priority, then insertion sequence and task ID.
-- Apply an explicit cumulative resource budget.
+- Apply an explicit cumulative resource budget, reserve estimates for running tasks, and reconcile reservations against actual cost.
 - Record completed and failed task outcomes without deleting failed work.
 - Add explicitly proposed follow-up tasks and retain parent-child lineage.
 - Preserve the declared evidence state of follow-up tasks.
