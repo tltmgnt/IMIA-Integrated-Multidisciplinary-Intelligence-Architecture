@@ -44,12 +44,15 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
                    adversarial_reviews: dict[str, dict[str, Any]],
                    independent_reviews: dict[str, dict[str, Any]],
                    review_registry: IndependentReviewRegistry | None = None,
-                   review_attestation_ids: dict[str, str] | None = None) -> dict[str, Any]:
+                   review_attestation_ids: dict[str, str] | None = None,
+                   require_authenticated_reviews: bool = False) -> dict[str, Any]:
     """Evaluate dossier completeness; never certify a theorem or execute research."""
     if not isinstance(registry, CampaignEvidenceRegistry):
         raise TypeError("registry must be a CampaignEvidenceRegistry")
     if not _nonempty(cycle_id):
         raise ValueError("cycle_id must be a non-empty string")
+    if not isinstance(require_authenticated_reviews, bool):
+        raise TypeError("require_authenticated_reviews must be a bool")
     if review_registry is not None and not isinstance(review_registry, IndependentReviewRegistry):
         raise TypeError("review_registry must be an IndependentReviewRegistry or None")
     if review_attestation_ids is not None and (
@@ -135,6 +138,8 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
             if not _nonempty(independent.get("disposition")):
                 local.append("independent review disposition is required")
             local.extend(_artifact_errors(independent, "independent review"))
+            if require_authenticated_reviews and review_registry is None:
+                local.append("authenticated independent-review registry is required")
             if review_registry is not None:
                 attestation_id = review_attestation_ids.get(record.run_id)
                 if not _nonempty(attestation_id):

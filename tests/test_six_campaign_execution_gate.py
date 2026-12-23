@@ -263,3 +263,43 @@ def test_review_attestation_rejects_same_operator_and_environment():
             review_scope="scope", disposition="reviewed",
             findings={}, artifact={"review": "ok"},
         )
+
+
+def test_authenticated_review_is_required_in_strict_gate_mode():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    result = evaluate_cycle(
+        registry, cycle_id=CYCLE, formal_checks=formal,
+        adversarial_reviews=adversarial, independent_reviews=independent,
+        require_authenticated_reviews=True,
+    )
+    assert not result["cycle_complete"]
+    assert all(
+        any("authenticated independent-review registry is required" in error
+            for error in dossier["errors"])
+        for dossier in result["dossiers"]
+    )
+
+
+def test_authenticated_registry_snapshot_round_trip_and_tamper_rejection():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    attestations, ids = make_authenticated_reviews(registry, independent)
+    snapshot = attestations.snapshot()
+    restored = type(attestations).from_snapshot(
+        snapshot, signing_key=b"independent-review-test-key-at-least-32-bytes",
+    )
+    result = evaluate_cycle(
+        registry, cycle_id=CYCLE, formal_checks=formal,
+        adversarial_reviews=adversarial, independent_reviews=independent,
+        review_registry=restored, review_attestation_ids=ids,
+        require_authenticated_reviews=True,
+    )
+    assert result["cycle_complete"]
+    assert all(item["independent_review_authenticated"] for item in result["dossiers"])
+    tampered = dict(snapshot)
+    tampered["records"] = [dict(snapshot["records"][0], disposition="tampered")]
+    with pytest.raises(ValueError, match="invalid attestation signature"):
+        type(attestations).from_snapshot(
+            tampered, signing_key=b"independent-review-test-key-at-least-32-bytes",
+        )

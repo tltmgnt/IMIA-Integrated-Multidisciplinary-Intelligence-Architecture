@@ -230,6 +230,49 @@ class IndependentReviewRegistry:
                 "artifact_digest": record.artifact_digest,
             }
 
+
+    @classmethod
+    def from_snapshot(
+        cls, snapshot: Any, *, signing_key: bytes,
+    ) -> "IndependentReviewRegistry":
+        """Restore a verified registry snapshot without enabling new issuance."""
+        if not isinstance(snapshot, dict) or snapshot.get("schema") != SCHEMA:
+            raise ValueError("independent-review registry snapshot schema is invalid")
+        records = snapshot.get("records")
+        events = snapshot.get("events")
+        if not isinstance(records, list) or not isinstance(events, list):
+            raise ValueError("registry snapshot records and events must be lists")
+        registry = cls(
+            signing_key=signing_key,
+            authorize_reviewer=lambda _reviewer_id, _run_id: False,
+        )
+        for raw in records:
+            if not isinstance(raw, dict):
+                raise ValueError("registry snapshot record must be an object")
+            try:
+                record = IndependentReviewAttestation(**raw)
+            except TypeError as exc:
+                raise ValueError("registry snapshot record fields are invalid") from exc
+            if not record.attestation_id or record.attestation_id in registry._records:
+                raise ValueError("registry snapshot contains an empty or duplicate attestation ID")
+            expected = hmac.new(
+                registry._key, _canonical(record.signed_payload()), hashlib.sha256,
+            ).hexdigest()
+            if not hmac.compare_digest(expected, record.signature):
+                raise ValueError("registry snapshot contains an invalid attestation signature")
+            registry._records[record.attestation_id] = record
+        registry._events = events
+        if snapshot.get("audit_valid") is not True or not registry.audit_is_valid():
+            raise ValueError("registry snapshot event audit is invalid")
+        event_ids = {
+            event.get("payload", {}).get("attestation_id")
+            for event in registry._events
+            if isinstance(event, dict) and isinstance(event.get("payload"), dict)
+        }
+        if event_ids != set(registry._records):
+            raise ValueError("registry snapshot events do not match attestation records")
+        return registry
+
     def snapshot_record(self, attestation_id: str) -> dict[str, Any]:
         with self._lock:
             record = self._records[attestation_id]
