@@ -128,3 +128,17 @@ def test_evidence_registration_rejects_duplicate_cycle_registration():
             c, registry, implementation_id="primary-source-sha",
             operator_id="operator-a", environment_id="python-env-a",
         )
+def test_primary_identity_must_match_recorded_cycle_dossier():
+    c = cycle()
+    registry, _ = register(c)
+    dossier = c["dossiers"][0]
+    with pytest.raises(ValueError, match="does not match cycle dossier"):
+        register_independent_reproduction(
+            c, registry, problem_id=dossier["campaign_id"],
+            reproduction_payload=dossier["result"], reproduction_id="rep-1",
+            reproduction_implementation_id="independent-code",
+            reproduction_operator_id="operator-b", reproduction_environment_id="env-b",
+            reproduced_at="2026-12-22T12:00:00Z",
+            primary_implementation_id="unrelated-primary-code",
+            primary_operator_id="operator-a", primary_environment_id="python-env-a",
+        )
