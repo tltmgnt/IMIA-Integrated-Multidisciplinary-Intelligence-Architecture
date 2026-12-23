@@ -345,7 +345,6 @@ class ResearchLearningLedger:
             "forecasts": [asdict(forecasts[key]) for key in sorted(forecasts)],
             "outcomes": [asdict(item) for item in sorted(outcomes, key=lambda x: x.outcome_id)],
             "learning_effective": False,
-            "priority_changed_automatically": False,
             "knowledge_promoted": False,
             "scientific_truth_established": False,
             "limitations": [
@@ -355,7 +354,7 @@ class ResearchLearningLedger:
                 "Outcome evidence digests establish consistency, not source authenticity or measurement validity.",
                 "ABANDONED and INCONCLUSIVE investigations are retained but excluded from binary success calibration.",
                 "Beta(1,1) posterior means are descriptive small-sample summaries, not calibrated probabilities or causal effects.",
-                "Priority recommendations require human review and never mutate planner weights or schedule work.",
+                "Priority recommendations require human approval; approved bounded adjustments affect future candidate scores but never mutate planner weights or scheduler resource limits.",
             ],
         }
 
