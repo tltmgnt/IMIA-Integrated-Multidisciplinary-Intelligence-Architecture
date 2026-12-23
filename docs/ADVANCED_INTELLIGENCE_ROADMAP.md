@@ -484,3 +484,20 @@ Next action: Run CI, resolve failures, then integrate replay with immutable arti
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
+
+
+## Latest output progress — W3.7 governed TIC replay retention and backend registry
+
+~~~text
+Output ID: W3.7
+Title: Governed replay artifact retention, backend environment registry and audit ledger
+Implementation: IMPLEMENTED IN BRANCH (reuses the content-addressed Millennium artifact store; adds versioned backend descriptors, verified retained-dataset reads, governed replay orchestration and chained replay audit records)
+Validation: NOT YET RUN — PR CI pending.
+Evidence: src/imia/tic_replay_governance.py; tests/test_tic_replay_governance.py; docs/TIC_REPLAY_GOVERNANCE_V1.md.
+Results: Dataset retention delegates to the existing SHA-256 artifact store. Replay resolves a registered backend descriptor, checks its declared name/version against the finding, verifies and reads the retained dataset, invokes W3.6 replay, and records finding/artifact/configuration/backend/outcome digests in a unique-ID audit chain.
+Limitations: Backend descriptors are declarations, not authenticated runtime attestations. Runner selection remains caller-supplied. The audit ledger is in-memory and requires external durable export, access controls and concurrency governance. Hash chains are not tamper-proof. Replay does not establish scientific truth or independent replication.
+Risks / blockers: W3.6 merged commit CI had a test job still in progress at the latest check-run snapshot; W3.6 final CI status remains pending confirmation. W3.7 has not yet run CI.
+Next action: Run CI, inspect all checks and tests, then add durable audit-ledger persistence and independently authenticated backend attestations only with a defined trust root.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
