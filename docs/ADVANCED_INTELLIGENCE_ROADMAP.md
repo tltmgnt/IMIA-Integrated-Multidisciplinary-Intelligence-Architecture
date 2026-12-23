@@ -146,13 +146,13 @@ Every transition must preserve source references, assumptions, model/configurati
 
 **Evidence:** PRs #330, #386 and #388.
 
-- [ ] W8.1 Implement a planner selecting actions from unresolved questions, uncertainty, information gain, feasibility, risk and budget.
-- [ ] W8.2 Define typed tool/agent adapters with least-privilege permissions, provenance, timeouts and replay contracts.
-- [ ] W8.3 Add resource scheduling, budget enforcement, cancellation and safe recovery.
-- [ ] W8.4 Require approval for external, costly, irreversible, sensitive or physical-world actions.
-- [ ] W8.5 Make independent review genuinely independent through separated identities/environments and verifiable records.
-- [ ] W8.6 Add closed-loop evaluation: compare planned/actual outcomes, update priorities and retain failed/abandoned investigations.
-- [ ] W8.7 Add campaign safety, scientific-integrity and audit dashboards.
+- [x] W8.1 Implement an evidence-aware planner selecting actions from unresolved questions, uncertainty, information gain, feasibility, risk and budget. PR #481 merged; planning remains advisory until execution policy permits an action.
+- [x] W8.2 Define typed OCI tool/agent adapters with least-privilege permissions, provenance, timeouts and replay contracts. PR #483 merged; same-host replay is not independent reproduction.
+- [x] W8.3 Add adaptive resource scheduling, budget enforcement, cancellation and safe recovery. PR #484 merged; scheduler assignment is not action authorization.
+- [x] W8.4 Require scoped, signed approval for external, costly, irreversible, sensitive or physical-world actions. PR #485 merged; approval records are single-use and request-bound.
+- [ ] W8.5 Authenticate independent review through separated reviewer, environment and implementation identifiers with signed attestations. PR #486 draft; dedicated Python/lint passed on a prior head, full current-head CI/formal checks pending. Host identity and environment authenticity remain external trust requirements.
+- [ ] W8.6 Compare preregistered forecasts with outcomes and a named baseline; retain failed/abandoned/inconclusive investigations. PR #489 draft; current-head full-suite and CI validation pending. Priority recommendations are advisory and do not yet update planner weights automatically.
+- [ ] W8.7 Add read-only campaign safety, scientific-integrity and audit dashboards. PR #490 draft; current-head full-suite and CI validation pending. STOP_OR_HOLD is reported, not enforced.
 
 **Acceptance gate:** bounded end-to-end campaigns reproduce with policy enforcement, independent review, complete provenance, safe stopping and measurable improvement over a non-autonomous baseline.
 
