@@ -15,7 +15,7 @@ Execute the exact reviewed Lean artifact for a Milestone 34 queue item in two se
 - READY_FOR_REVIEW means both Lean executions passed and the source, dependency/toolchain comparison, and axiom reports agree.
 - REVALIDATION_BLOCKED captures failed, incomplete, mismatched, or divergent execution.
 - The recommended lifecycle outcome is a reviewer aid only. This module does not call ProofLifecycleLedger.complete and does not change claim status.
-- Axiom policy classification remains NOT_ASSESSED; agreement is not a policy approval.
+- Each run's extracted axiom set is classified against a caller-supplied reviewed allowlist using the existing theorem-assurance policy function. The default allowlist is empty; unreviewed axioms block READY_FOR_REVIEW. Allowlist compliance is a governance check, not a proof of soundness.
 
 ## Security and limitations
 - Lean execution uses the existing local `lake env lean` subprocess pathway and is not sandboxed. Only trusted reviewed artifacts may be executed.
