@@ -11,6 +11,7 @@ SCHEMA = "imia.point-cloud-uncertainty.v1"
 SAMPLING_DESIGNS = {"census", "probability", "convenience", "unknown"}
 MISSINGNESS_STATES = {"none", "known", "unknown"}
 DEPENDENCE_MODELS = {"independent", "clustered", "temporal", "spatial", "mixed", "unknown"}
+SAMPLING_SCHEMES = {"simple_random_with_replacement", "simple_random_without_replacement", "stratified", "cluster", "systematic", "unknown"}
 NOISE_MODELS = {"bounded", "gaussian", "empirical", "unknown"}
 CALIBRATION_STATES = {"traceable", "unavailable", "unknown"}
 
@@ -38,6 +39,7 @@ class PointCloudUncertainty:
     coordinate_unit: str
     coordinate_error_bounds: tuple[tuple[float, ...], ...] | None
     sampling_design: str = "unknown"
+    sampling_scheme: str = "unknown"
     missingness: str = "unknown"
     dependence: str = "unknown"
     noise_model: str = "unknown"
@@ -60,6 +62,7 @@ class PointCloudUncertainty:
         _non_empty(self.coordinate_unit, "coordinate_unit")
         for value, name, choices in (
             (self.sampling_design, "sampling_design", SAMPLING_DESIGNS),
+            (self.sampling_scheme, "sampling_scheme", SAMPLING_SCHEMES),
             (self.missingness, "missingness", MISSINGNESS_STATES),
             (self.dependence, "dependence", DEPENDENCE_MODELS),
             (self.noise_model, "noise_model", NOISE_MODELS),
@@ -105,7 +108,7 @@ class PointCloudUncertainty:
             raise ValueError("uncertainty record must be a mapping")
         allowed = {
             "schema", "point_count", "coordinate_dimension", "coordinate_unit",
-            "coordinate_error_bounds", "sampling_design", "missingness", "dependence",
+            "coordinate_error_bounds", "sampling_design", "sampling_scheme", "missingness", "dependence",
             "noise_model", "calibration_status", "instrument_id", "calibration_ref",
             "localization_method", "missingness_description", "dependence_description",
             "provenance_refs", "uncertainty_status",
@@ -150,6 +153,7 @@ class PointCloudUncertainty:
                 if self.coordinate_error_bounds is not None else None
             ),
             "sampling_design": self.sampling_design,
+            "sampling_scheme": self.sampling_scheme,
             "missingness": self.missingness,
             "dependence": self.dependence,
             "noise_model": self.noise_model,
@@ -168,6 +172,7 @@ class PointCloudUncertainty:
         dimensions = (
             self.coordinate_error_bounds is not None,
             self.sampling_design != "unknown",
+            self.sampling_scheme != "unknown",
             self.missingness != "unknown",
             self.dependence != "unknown",
             self.noise_model != "unknown",
