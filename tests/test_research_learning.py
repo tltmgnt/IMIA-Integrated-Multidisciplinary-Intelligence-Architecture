@@ -159,7 +159,10 @@ def test_orchestrator_retains_forecasts_outcomes_and_learning_audit_events():
     assert snapshot["research_learning"]["metrics"]["outcome_count"] == 1
     assert engine.audit_is_valid("session-1")
     assert engine.sessions["session-1"].events[-1]["payload"]["evidence_verified"] is True
-    assert engine.sessions["session-1"].events[-1]["payload"]["evidence_verification_status"] == "VERIFIED"
+    assert (
+        engine.sessions["session-1"].events[-1]["payload"]["evidence_verification_status"]
+        == "VERIFIED"
+    )
     assert [event["event_type"] for event in engine.sessions["session-1"].events][-2:] == [
         "RESEARCH_FORECAST_REGISTERED", "RESEARCH_OUTCOME_RETAINED",
     ]
@@ -404,7 +407,9 @@ def test_consumed_priority_approval_cannot_be_replayed():
         reason="One-time priority review",
         approval_record_id=record["approval_id"],
     )
-    with pytest.raises(PermissionError, match="APPROVAL_REQUEST_MISMATCH|APPROVAL_ALREADY_CONSUMED"):
+    with pytest.raises(
+        PermissionError, match="APPROVAL_REQUEST_MISMATCH|APPROVAL_ALREADY_CONSUMED"
+    ):
         engine.apply_priority_review(
             "session-1", "EXPLORE", 0.15,
             reason="One-time priority review",
@@ -473,7 +478,10 @@ def test_rejected_or_failing_evidence_verifier_fails_closed():
     register(broken, "f-broken")
     outcome(broken, "f-broken", "o-broken", "SUCCESS")
     assert broken.report("session-1")["metrics"]["verified_outcome_count"] == 0
-    assert broken.report("session-1")["outcomes"][0]["evidence_verification_status"] == "VERIFIER_ERROR"
+    assert (
+        broken.report("session-1")["outcomes"][0]["evidence_verification_status"]
+        == "VERIFIER_ERROR"
+    )
 
 
 
