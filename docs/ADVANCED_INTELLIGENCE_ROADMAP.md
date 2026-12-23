@@ -44,7 +44,7 @@ Every transition must preserve source references, assumptions, model/configurati
 **Evidence:** PRs #391–395 and #400–401. GUDHI comparisons cover small fixtures, 24 deterministic randomized Euclidean clouds and adversarial cases. These do not establish scale performance or arbitrary metric correctness.
 
 - [x] W1.1 Publish a versioned bounded workload suite: point count, coordinate dimension, Euclidean/Manhattan metric, cutoff fraction, simplex count, raw runtime samples and traced peak Python memory. The scheduled matrix runs both metrics and sparse/full cutoffs on Linux and Windows. This is a reference-backend baseline, not scale validation.
-- [ ] W1.2 Establish reference outputs for every supported metric and homology dimension.
+- [x] W1.2 Expand independent GUDHI reference coverage across Euclidean and Manhattan metrics, ambient coordinate dimensions 1–4, and Rips truncation dimensions 1–3, with finite and full cutoffs. The added parameterized matrix is implemented; its CI execution is pending.
 - [ ] W1.3 Implement an optimized backend behind a stable interface; retain the reference implementation as a small-input oracle.
 - [ ] W1.4 Add sparse reduction, memory-aware filtration construction and bounded parallel execution where benchmarks justify them.
 - [ ] W1.5 Compare optimized outputs against independent libraries and reference fixtures; report unsupported cases and discrepancies.
@@ -186,6 +186,22 @@ Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
 
+## Latest output progress — W1.2 independent reference matrix
+
+~~~text
+Output ID: W1.2
+Title: Independent TIC filtration and persistence reference coverage
+Implementation: IMPLEMENTED (parameterized regression matrix added)
+Validation: PENDING (CI has not yet completed on this commit)
+Evidence: tests/test_tic_gudhi.py; commit e2d17a88d8aef9d935702684cc0a7d5b9f0318d7; prior GUDHI check passed on commit 18070caf4cad3b4da6fb1b0e8fd2ae706f41c4d3
+Results: Adds 24 Euclidean parameter combinations and 24 Manhattan combinations, each checking a finite and full cutoff against independent filtration/persistence references.
+Limitations: Six-point deterministic fixtures; coefficients remain GF(2); not a proof for arbitrary inputs or large-scale performance.
+Risks / blockers: Latest-head CI pending; prior GUDHI success predates the new parameter matrix.
+Next action: Confirm latest GUDHI and full test jobs pass, then begin W1.3 backend design only with benchmark evidence.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+
 ## Required progress block for every output
 
 Use this exact reporting structure in PR descriptions, milestone reports and release notes:
@@ -219,7 +235,7 @@ Last updated:
 ## Immediate next actions
 
 1. Reconcile the roadmap against main and open PRs before each implementation batch.
-2. W1.1 workload matrix is implemented; next complete W1.2 independent reference outputs and W2.1 end-to-end uncertainty contracts.
+2. W1.1 workload matrix and W1.2 independent reference matrix are implemented; validate W1.2 in CI before beginning W1.3. W2.1 end-to-end uncertainty contracts remain the next major parallel workstream.
 3. Define W3.1 in parallel so new TIC outputs are provenance-ready.
 4. Deliver each workstream in small PRs with tests, benchmark artifacts, limitations and the required progress block.
 5. Update this document whenever a PR merges or a validation gate changes; preserve historical status in PR/release artifacts.
