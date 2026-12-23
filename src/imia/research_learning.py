@@ -201,10 +201,14 @@ class ResearchLearningLedger:
         )
         uncertainty = (
             None if actual_uncertainty_reduction is None else
-            _finite_number(actual_uncertainty_reduction, "actual_uncertainty_reduction", maximum=1.0)
+            _finite_number(
+                actual_uncertainty_reduction, "actual_uncertainty_reduction", maximum=1.0
+            )
         )
         if status in SCORED_OUTCOMES and (info is None or uncertainty is None):
-            raise ValueError("SUCCESS and FAILURE outcomes require measured information and uncertainty changes")
+            raise ValueError(
+                "SUCCESS and FAILURE outcomes require measured information and uncertainty changes"
+            )
         try:
             actual_evidence_digest = canonical_digest(evidence_payload)
         except (TypeError, ValueError) as exc:
@@ -350,12 +354,31 @@ class ResearchLearningLedger:
             "scientific_truth_established": False,
             "limitations": [
                 "Forecast probabilities and baseline forecasts are caller-supplied estimates.",
-                "Only outcomes accepted by the configured evidence_verifier contribute to Brier scores and priority recommendations.",
-                "Without an evidence_verifier, outcomes are retained as unverified and cannot drive priority review.",
-                "Outcome evidence digests establish consistency, not source authenticity or measurement validity.",
-                "ABANDONED and INCONCLUSIVE investigations are retained but excluded from binary success calibration.",
-                "Beta(1,1) posterior means are descriptive small-sample summaries, not calibrated probabilities or causal effects.",
-                "Priority recommendations require human approval; approved bounded adjustments affect future candidate scores but never mutate planner weights or scheduler resource limits.",
+                (
+                    "Only outcomes accepted by the configured evidence_verifier contribute to "
+                    "Brier scores and priority recommendations."
+                ),
+                (
+                    "Without an evidence_verifier, outcomes are retained as unverified and "
+                    "cannot drive priority review."
+                ),
+                (
+                    "Outcome evidence digests establish consistency, not source authenticity "
+                    "or measurement validity."
+                ),
+                (
+                    "ABANDONED and INCONCLUSIVE investigations are retained but excluded from "
+                    "binary success calibration."
+                ),
+                (
+                    "Beta(1,1) posterior means are descriptive small-sample summaries, not "
+                    "calibrated probabilities or causal effects."
+                ),
+                (
+                    "Priority recommendations require human approval; approved bounded "
+                    "adjustments affect future candidate scores but never mutate planner "
+                    "weights or scheduler resource limits."
+                ),
             ],
         }
 
@@ -403,7 +426,10 @@ class ResearchLearningLedger:
              if item["action"] == action),
             None,
         )
-        if recommendation is None or recommendation["recommendation"] != "ELIGIBLE_FOR_HUMAN_PRIORITY_REVIEW":
+        if (
+            recommendation is None
+            or recommendation["recommendation"] != "ELIGIBLE_FOR_HUMAN_PRIORITY_REVIEW"
+        ):
             raise ValueError("action has not met the minimum outcome threshold for priority review")
         previous = self.priority_overrides_for_session(session_id).get(action, 0.0)
         payload = {
