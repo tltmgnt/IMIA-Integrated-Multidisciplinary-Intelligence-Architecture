@@ -1,0 +1,53 @@
+name: M51 Lean assurance
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'lean-toolchain'
+      - 'src/imia/*assurance*.py'
+      - 'tests/test_integrated_assurance.py'
+      - '.github/workflows/m51-lean-assurance.yml'
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run Python gate tests
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m pip install -e '.[dev]'
+          python -m pytest tests/test_integrated_assurance.py -q
+      - name: Run fixed Lean fixture
+        env:
+          PYTHONPATH: src
+        run: |
+          mkdir -p "$RUNNER_TEMP/imia-m51"
+          printf 'name = "imia_m51"\n' > "$RUNNER_TEMP/imia-m51/lakefile.toml"
+          cp lean-toolchain "$RUNNER_TEMP/imia-m51/"
+          python - <<'PY'
+          import json, os
+          from imia.integrated_assurance import run_integrated
+          r = run_integrated(os.path.join(os.environ["RUNNER_TEMP"], "imia-m51"))
+          with open("m51-report.json", "w") as f:
+              json.dump(r, f, indent=2)
+          assert r["execution"]["results"]["baseline"]["status"] == "passed", r
+          assert r["execution"]["results"]["remove_helper"]["status"] == "failed", r
+          assert r["gate"] == "REVIEW_REQUIRED", r
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m51-assurance-report
+          path: m51-report.json
+          if-no-files-found: warn
