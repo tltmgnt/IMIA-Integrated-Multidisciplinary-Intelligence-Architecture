@@ -1,7 +1,8 @@
 import copy
 
 from imia.campaign_recovery import (
-    PROPOSAL_SCHEMA, accept_follow_up_proposal, load_and_restore_campaign,\n    propose_follow_ups, restore_campaign,
+    PROPOSAL_SCHEMA, accept_follow_up_proposal, load_and_restore_campaign,
+    propose_follow_ups, restore_campaign,
 )
 from imia.research_campaign import (
     ResearchHypothesis, ResearchQuestion, create_campaign, register_question,
@@ -9,7 +10,8 @@ from imia.research_campaign import (
 )
 from imia.experiment_research_integration import ComputationalExperimentSpec
 from imia.experiment_design import ExperimentDesignCandidate
-from imia.research_campaign import register_candidate, rank_and_enqueue, execute_next\nfrom imia.campaign_store import CampaignStore
+from imia.research_campaign import register_candidate, rank_and_enqueue, execute_next
+from imia.campaign_store import CampaignStore
 
 
 def sample_campaign():
@@ -20,7 +22,13 @@ def sample_campaign():
         candidate_id="c1", hypothesis_id="h1",
         spec=ComputationalExperimentSpec(
             task_id="t1", question="bounded feasibility",
-            problem={\n                "problem_id": "recovery-feasible",\n                "title": "Small bounded optimization",\n                "variables": {"x": {"min": 0, "max": 3}, "y": {"min": 0, "max": 3}},\n                "objective": {"sense": "max", "coefficients": {"x": 2, "y": 1}},\n                "constraints": [{"name": "capacity", "coefficients": {"x": 1, "y": 1}, "sense": "<=", "rhs": 3}],\n            },
+            problem={
+                "problem_id": "recovery-feasible",
+                "title": "Small bounded optimization",
+                "variables": {"x": {"min": 0, "max": 3}, "y": {"min": 0, "max": 3}},
+                "objective": {"sense": "max", "coefficients": {"x": 2, "y": 1}},
+                "constraints": [{"name": "capacity", "coefficients": {"x": 1, "y": 1}, "sense": "<=", "rhs": 3}],
+            },
             max_states=10, software_version="test", environment={}, estimated_cost=1,
         ),
         assumptions=("finite integer domain",), variables=("x",),
