@@ -167,3 +167,19 @@ def test_rejects_same_trusted_key_for_both_roles(tmp_path):
     f = _fixture(tmp_path)
     with pytest.raises(MODULE.EvaluationLedgerError, match="keys must be distinct"):
         MODULE.validate_test_evaluation_ledger(f["ledger"], f["public"], f["public"], f["split"], f["inventory"], f["candidate"], f["report"])
+
+
+def test_rejects_authorization_ledger_id_mismatch(tmp_path):
+    f = _fixture(tmp_path)
+    f["data"]["ledger_id"] = "other-ledger"
+    f["ledger"].write_text(json.dumps(f["data"]), encoding="utf-8")
+    with pytest.raises(MODULE.EvaluationLedgerError, match="authorization event ledger ID"):
+        _validate(f)
+
+
+def test_rejects_authorization_split_id_mismatch(tmp_path):
+    f = _fixture(tmp_path)
+    f["data"]["split_id"] = "other-split"
+    f["ledger"].write_text(json.dumps(f["data"]), encoding="utf-8")
+    with pytest.raises(MODULE.EvaluationLedgerError, match="authorization event split ID"):
+        _validate(f)
