@@ -52,7 +52,7 @@ def test_failed_compilation_blocks_revalidation(tmp_path, monkeypatch):
     import imia.proof_revalidation_execution as m
     a=env(tmp_path,"a"); b=env(tmp_path,"b")
     def fail(*args,**kwargs):
-        return {**fake_result(),"status":"LEAN_REJECTED","return_code":1}
+        return {**fake_result(*args,**kwargs),"status":"LEAN_REJECTED","return_code":1}
     monkeypatch.setattr(m,"verify_sublemma",fail)
     result=execute_proof_revalidation(task(),spec(a),a,b)
     assert result["status"]=="REVALIDATION_BLOCKED"
