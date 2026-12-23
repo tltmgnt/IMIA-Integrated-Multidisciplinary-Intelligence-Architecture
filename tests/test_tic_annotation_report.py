@@ -2,10 +2,9 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+import importlib.util
 
 ROOT = Path(__file__).resolve().parents[1]
-
-import importlib.util
 
 REPORT_SCRIPT = ROOT / "scripts" / "tic_annotation_report.py"
 REPORT_SPEC = importlib.util.spec_from_file_location("tic_annotation_report", REPORT_SCRIPT)
