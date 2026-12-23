@@ -435,10 +435,15 @@ class OpenEndedResearchOrchestrator:
                 "errors": ["estimated cost exceeds unreserved remaining session budget"],
             }
         else:
+            approval_receipt = None
             if self.approval_registry is None:
                 decision = evaluate_research_request(
                     request, self.policy, approval_granted=request_id in approvals,
                 )
+                if request_id in approvals and decision.get("allowed"):
+                    approval_receipt = {
+                        "mode": "LEGACY_ID_ONLY", "request_id": request_id,
+                    }
             else:
                 # Evaluate all non-approval policy gates first. Never consume a valid
                 # approval record for a request that would still be denied.
@@ -476,6 +481,13 @@ class OpenEndedResearchOrchestrator:
                             "request_id": request_id, "approval_id": record_id,
                             "decision": consumed["decision"],
                         })
+                    else:
+                        approval_receipt = {
+                            "mode": "SIGNED_SINGLE_USE_RECORD",
+                            "approval_id": record_id,
+                            "approver_id": consumed["approver_id"],
+                            "request_digest": envelope["request_digest"],
+                        }
                     decision = evaluate_research_request(
                         request, self.policy, approval_granted=consumed["allowed"],
                     )
@@ -525,6 +537,7 @@ class OpenEndedResearchOrchestrator:
             "action": action, "request_id": request_id,
             "estimated_cost": estimated_cost, "output_digest": output_digest,
             "adapter_provenance": provenance,
+            "approval_receipt": approval_receipt,
         })
         return {"executed": True, "status": "EXECUTED",
                 "action": action, "output": output_snapshot}
