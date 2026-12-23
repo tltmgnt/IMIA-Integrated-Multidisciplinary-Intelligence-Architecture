@@ -21,6 +21,7 @@ from imia.research_assurance_dashboard import build_research_assurance_dashboard
 from imia.research_learning import ResearchLearningLedger, canonical_digest
 from imia.research_planner import ResearchCandidate, plan_research_actions
 from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
+from imia.research_state_store import ResearchStateStore
 from imia.tool_adapters import ToolAdapterSpec, execute_tool_adapter
 
 SCHEMA = "imia.open-ended-research-orchestrator.v1"
@@ -85,6 +86,7 @@ class OpenEndedResearchOrchestrator:
         resource_cpu_units: int = 2,
         resource_memory_mb: int = 2048,
         approval_registry: ApprovalRegistry | None = None,
+        state_store: ResearchStateStore | None = None,
     ) -> None:
         if not isinstance(adapters, Mapping):
             raise TypeError("adapters must be a mapping")
@@ -112,6 +114,9 @@ class OpenEndedResearchOrchestrator:
         if approval_registry is not None and not isinstance(approval_registry, ApprovalRegistry):
             raise TypeError("approval_registry must be an ApprovalRegistry or None")
         self.approval_registry = approval_registry
+        if state_store is not None and not isinstance(state_store, ResearchStateStore):
+            raise TypeError("state_store must be a ResearchStateStore or None")
+        self.state_store = state_store
         self.total_budget = float(total_budget)
         self.max_questions = max_questions
         self._scheduler_limits = {
@@ -412,6 +417,10 @@ class OpenEndedResearchOrchestrator:
             predicted_feasibility=predicted_feasibility, predicted_risk=predicted_risk,
             forecasted_at=forecasted_at,
         )
+        if self.state_store is not None:
+            self.state_store.put_artifact(
+                session_id, f"forecast:{forecast_id}", "RESEARCH_FORECAST", forecast,
+            )
         self._record(session, "RESEARCH_FORECAST_REGISTERED", {
             "forecast_id": forecast_id, "candidate_id": candidate_id,
             "forecast_digest": forecast["forecast_digest"],
@@ -447,6 +456,10 @@ class OpenEndedResearchOrchestrator:
             actual_information_gain=actual_information_gain,
             actual_uncertainty_reduction=actual_uncertainty_reduction,
         )
+        if self.state_store is not None:
+            self.state_store.put_artifact(
+                session_id, f"outcome:{outcome_id}", "RESEARCH_OUTCOME", outcome,
+            )
         self._record(session, "RESEARCH_OUTCOME_RETAINED", {
             "outcome_id": outcome_id, "forecast_id": forecast_id,
             "status": status, "outcome_digest": outcome["outcome_digest"],
@@ -794,6 +807,13 @@ class OpenEndedResearchOrchestrator:
             "record_type": record_type, "question": question, "output": snapshot,
             "output_digest": _canonical_digest(snapshot),
         }
+        if self.state_store is not None:
+            self.state_store.put_artifact(
+                session.session_id,
+                f"result:{len(session.results)}:{record['output_digest']}",
+                record_type,
+                record,
+            )
         session.results.append(record)
         self._record(session, "RESULT_RETAINED", {
             "record_type": record_type, "question_digest": _canonical_digest(question),
@@ -1174,6 +1194,9 @@ class OpenEndedResearchOrchestrator:
             "scheduler": session.scheduler.snapshot() if session.scheduler else None,
             "reserved_cost": session.scheduler.reserved_cost if session.scheduler else 0.0,
             "research_learning": self.learning_ledger.report(session_id),
+            "durable_state": (
+                self.state_store.snapshot(session_id) if self.state_store is not None else None
+            ),
             "event_summary": self._event_summary(session),
             "result_record_counts": self._result_record_counts(session),
             "event_count": len(session.events), "audit_valid": self.audit_is_valid(session_id),
@@ -1238,6 +1261,8 @@ class OpenEndedResearchOrchestrator:
             "payload": stable_payload, "previous_digest": previous,
         }
         event["event_digest"] = _canonical_digest(event)
+        if self.state_store is not None:
+            self.state_store.append_event(session.session_id, event)
         session.events.append(event)
 
     def _get(self, session_id: str) -> ResearchSession:
