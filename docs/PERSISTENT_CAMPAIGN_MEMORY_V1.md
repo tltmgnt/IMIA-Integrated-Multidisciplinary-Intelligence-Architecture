@@ -48,8 +48,8 @@ or automatic knowledge promotion.
 
 ## Validation
 
-Twelve regression tests cover save/load, revision history, stale-writer
+Thirteen regression tests cover save/load, revision history, stale-writer
 rejection, automatic version increment, malformed payloads, missing records,
-digest mismatch, campaign listing, in-memory SQLite behavior, invalid version
+digest mismatch, campaign listing, in-memory SQLite behavior and per-instance isolation, invalid version
 preconditions and connection lifecycle. Passing
 status requires executing the tests and checking repository CI on this PR.
