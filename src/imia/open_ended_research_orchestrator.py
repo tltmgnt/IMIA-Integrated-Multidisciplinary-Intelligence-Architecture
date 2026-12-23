@@ -176,6 +176,9 @@ class OpenEndedResearchOrchestrator:
                     ]
                     if any(item.question_id != question for item in candidates):
                         raise ValueError("every research candidate must target the current question")
+                    candidate_actions = [item.action for item in candidates]
+                    if len(candidate_actions) != len(set(candidate_actions)):
+                        raise ValueError("only one candidate per optional action is supported per question")
                     optional_actions = {
                         "FORM_COMPETING_THEORIES", "DESIGN_EXPERIMENT",
                         "RUN_INTERNAL_EXPERIMENT", "INVESTIGATE_CONTRADICTION",
