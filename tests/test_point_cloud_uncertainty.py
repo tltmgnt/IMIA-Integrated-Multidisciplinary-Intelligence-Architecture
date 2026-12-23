@@ -11,6 +11,7 @@ def _record(**updates):
         "coordinate_unit": "mm",
         "coordinate_error_bounds": [[0.1, 0.2], [0.1, 0.2]],
         "sampling_design": "probability",
+        "sampling_scheme": "simple_random_with_replacement",
         "missingness": "none",
         "dependence": "independent",
         "noise_model": "bounded",
@@ -83,3 +84,20 @@ def test_contract_checks_cloud_shape_without_coercing_or_estimating_uncertainty(
     assert contract.validate_for_points([(0, 1, 2), (2, 3, 4)]) == [
         "coordinate_dimension does not match supplied point cloud"
     ]
+
+
+def test_sampling_scheme_is_round_tripped_and_required_for_characterized_contract():
+    contract = PointCloudUncertainty.from_dict(_record())
+    assert contract.sampling_scheme == "simple_random_with_replacement"
+    assert contract.to_dict()["sampling_scheme"] == "simple_random_with_replacement"
+    assert PointCloudUncertainty.from_dict(contract.to_dict()) == contract
+
+
+def test_unknown_sampling_scheme_keeps_contract_partial():
+    contract = PointCloudUncertainty.from_dict(_record(sampling_scheme="unknown"))
+    assert contract.uncertainty_status == "partial"
+
+
+def test_invalid_sampling_scheme_is_rejected():
+    with pytest.raises(ValueError, match="sampling_scheme"):
+        PointCloudUncertainty.from_dict(_record(sampling_scheme="convenience_iid"))
