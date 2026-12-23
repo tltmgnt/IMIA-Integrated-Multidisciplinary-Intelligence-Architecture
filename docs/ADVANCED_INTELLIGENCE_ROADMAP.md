@@ -61,7 +61,7 @@ Every transition must preserve source references, assumptions, model/configurati
 - [x] W2.3 Propagate deterministic coordinate-error bounds through Euclidean distances, Rips edge filtration values and a full-filtration persistence bottleneck upper bound. The theorem-based bound is `2 * max_i(r_i)`; finite edge cutoffs are explicitly unsupported.
 - [x] W2.4 Add a reproducible iid nonparametric bootstrap for declared probability samples explicitly marked simple-random-with-replacement, independent and complete. Retain seed, resample indices, reference diagram and per-replicate bottleneck distances. Other designs fail closed.
 - [x] W2.5 Add a versioned fail-closed sampling-uncertainty reporting contract that separates descriptive bootstrap summaries from inferential claims. It emits no confidence interval until coverage/calibration evidence exists.
-- [ ] W2.6 Validate coverage/calibration on known-truth synthetic cases and blinded datasets with independent measurement references.
+- [ ] W2.6 Complete known-truth coverage/calibration evaluation on synthetic cases and blinded datasets with independent measurement references. The finite-population evaluator and repeatable CLI are implemented; empirical results and calibration assessment remain pending.
 
 **Acceptance gate:** end-to-end uncertainty provenance, explicit assumptions, calibrated held-out coverage and no silent conversion of missing uncertainty to zero.
 
@@ -321,6 +321,23 @@ Results: Reporting separates finite empirical summaries and finite/infinite repl
 Limitations: No confidence interval or coverage guarantee is implemented. Empirical quantiles remain descriptive only. This is a reporting guard, not a statistical calibration method.
 Risks / blockers: The guard does not independently verify the declared sampling design or validate the bootstrap's suitability for a population estimand.
 Next action: W2.6 known-truth simulation and calibration evaluation; only consider inferential intervals if predeclared coverage criteria are met.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+
+
+## Latest output progress — W2.6 known-truth bootstrap coverage evaluator
+
+~~~text
+Output ID: W2.6
+Title: Known-truth coverage diagnostics for iid Rips persistence bootstrap
+Implementation: IN PROGRESS (finite synthetic-population evaluator, CLI, tests and documentation added)
+Validation: NOT RUN on this branch yet
+Evidence: src/imia/tic_bootstrap_validation.py; benchmarks/evaluate_tic_bootstrap_coverage.py; tests/test_tic_bootstrap_validation.py; docs/EVIDENCE_AND_UNITS.md; CI lint scope updated. Branch roadmap/w2-6-known-truth-coverage.
+Results: Evaluator compares each iid with-replacement sample diagram to the exact finite-population diagram. It checks whether a bootstrap empirical distance radius at the requested nominal quantile contains the sample-to-population bottleneck distance. It reports trial-level outcomes, empirical coverage and a Wilson 95% Monte Carlo interval for the coverage proportion. Three deterministic 12-point finite populations are supplied: regular circle, two compact clusters and rectangular grid.
+Limitations: No empirical benchmark run is claimed yet. The evaluator tests only finite synthetic populations and the declared iid with-replacement design. Wilson intervals quantify Monte Carlo error in estimated coverage, not confidence in persistence diagrams. Infinite bootstrap distances yield no finite radius and count as uncovered. No real-world calibration, continuous-population guarantee, coordinate measurement-error propagation or dependent-design support.
+Risks / blockers: The small reference TIC backend may make broad simulation grids expensive. Coverage is conditional on scenarios, sample sizes, simplex cap and bootstrap settings; scenario diversity and independent review are still required.
+Next action: Run CI and a predeclared benchmark grid, report coverage by scenario and sample size, investigate undercoverage, and retain all failures before considering any inferential interval.
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
