@@ -59,7 +59,7 @@ Every transition must preserve source references, assumptions, model/configurati
 - [x] W2.1 Define a versioned typed point-cloud uncertainty contract covering coordinate error bounds, calibration status/reference, instrument and localization metadata, sampling design, missingness, dependence, noise-model declaration and provenance references. Unknown dimensions remain explicit; coordinate bounds are deterministic absolute bounds, not statistical intervals.
 - [ ] W2.2 Specify supported noise/distribution assumptions; reject ambiguous declarations.
 - [x] W2.3 Propagate deterministic coordinate-error bounds through Euclidean distances, Rips edge filtration values and a full-filtration persistence bottleneck upper bound. The theorem-based bound is `2 * max_i(r_i)`; finite edge cutoffs are explicitly unsupported.
-- [ ] W2.4 Add bootstrap or other justified sampling-uncertainty procedures with reproducible seeds and retained resamples.
+- [x] W2.4 Add a reproducible iid nonparametric bootstrap for declared probability samples explicitly marked simple-random-with-replacement, independent and complete. Retain seed, resample indices, reference diagram and per-replicate bottleneck distances. Other designs fail closed.
 - [ ] W2.5 Report inferential intervals only when justified; distinguish them from empirical ranges.
 - [ ] W2.6 Validate coverage/calibration on known-truth synthetic cases and blinded datasets with independent measurement references.
 
@@ -235,7 +235,7 @@ Last updated:
 ## Immediate next actions
 
 1. Reconcile the roadmap against main and open PRs before each implementation batch.
-2. W1.1/W1.2 remain subject to latest-head CI; W2.1–W2.3 deterministic uncertainty work is implemented, with W2.3 CI pending. Next uncertainty milestone is W2.4 sampling-uncertainty procedures.
+2. W2.4 iid bootstrap is implemented and its Python test suite passes (928 passed, 20 skipped); independent GUDHI reference job passes. Lean formal CI is still running. Next uncertainty milestone is W2.5 inferential reporting only where a justified procedure supports it.
 3. Define W3.1 in parallel so new TIC outputs are provenance-ready.
 4. Deliver each workstream in small PRs with tests, benchmark artifacts, limitations and the required progress block.
 5. Update this document whenever a PR merges or a validation gate changes; preserve historical status in PR/release artifacts.
@@ -287,6 +287,23 @@ Results: For each point i, r_i is the L2 norm of its coordinate-wise absolute-er
 Limitations: Applies only to the same indexed vertices, valid deterministic coordinate bounds, unchanged Euclidean metric and coefficient field, and a full untruncated Rips filtration. Finite edge cutoffs are rejected because censored deaths can appear as artificial essential classes. No statistical confidence, sampling uncertainty, calibration, or measurement validity is established; the bound is not yet injected into the existing persistence execution pipeline.
 Risks / blockers: Latest-head tests/lint and independent GUDHI checks have not yet been reported. Mathematical guarantee is conditional on the stated correspondence and full-filtration assumptions.
 Next action: Run latest-head CI, then implement W2.4 only with a declared sampling design and reproducible resampling protocol.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+
+
+## Latest output progress — W2.4 reproducible iid sampling bootstrap
+
+~~~text
+Output ID: W2.4
+Title: Reproducible bootstrap sensitivity analysis for Vietoris–Rips persistence
+Implementation: IMPLEMENTED (restricted iid bootstrap helper, explicit sampling-scheme contract, regression tests and documentation added)
+Validation: UNIT-TESTED — CI run 51421475782 test job passed: 928 passed, 20 skipped, 24 subtests passed; independent GUDHI reference job passed. Lean formal job remains in progress.
+Evidence: src/imia/point_cloud_uncertainty.py; src/imia/tic_uncertainty.py::bootstrap_vietoris_rips_persistence; tests/test_point_cloud_uncertainty.py; tests/test_tic_uncertainty.py; docs/EVIDENCE_AND_UNITS.md; commits 871981048c3477cb15e1b2c381e598d5fff9b2e5, b9111c1701d27b0b99c27ec7b3c12f47df258728, 8cb85d5dd6fcdad1701c24a14494d8cab41b9a6d and 9d491753219eeaaf0bc7b8c57b927700d5a82358
+Results: Seeded row-wise bootstrap with replacement; retains original row indices for every replicate, reference persistence diagram, per-replicate bottleneck distances and finite/infinite counts. Reports descriptive q2.5/median/q97.5 over finite distances. The reference implementation caps replicates at 2,000 and defaults to 200; the Rips simplex dimension defaults to 2, with homology dimensions below that cap reported.
+Limitations: Supports only probability sampling explicitly declared simple_random_with_replacement, independent observations and no missingness. Empirical quantiles are not confidence intervals and no coverage is claimed. Does not include coordinate measurement error, finite-population correction, stratified/cluster/systematic designs, dependence, missingness mechanisms or population-level topology. Replaying row indices requires retaining the original ordered point cloud.
+Risks / blockers: Latest-head tests/lint and persistence/GUDHI cross-checks are pending. The procedure is conditional on the declared iid sampling model; metadata declaration alone does not prove that model is correct.
+Next action: Validate latest-head CI and add W2.5 only after a coverage-justified inferential procedure and simulation protocol are specified.
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~

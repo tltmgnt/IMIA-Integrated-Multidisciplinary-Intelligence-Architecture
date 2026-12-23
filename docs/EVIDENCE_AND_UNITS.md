@@ -15,7 +15,7 @@ This registry is intentionally small. Domain adapters must declare supported uni
 
 ## Point-cloud uncertainty contract
 
-`imia.point-cloud-uncertainty.v1` records the ordered point-cloud shape and coordinate unit, optional per-point/per-coordinate deterministic absolute-error bounds, calibration state and reference, instrument/localization metadata, sampling design, missingness, dependence, noise-model declaration, and provenance references.
+`imia.point-cloud-uncertainty.v1` records the ordered point-cloud shape and coordinate unit, optional per-point/per-coordinate deterministic absolute-error bounds, calibration state and reference, instrument/localization metadata, sampling design and explicit sampling scheme, missingness, dependence, noise-model declaration, and provenance references.
 
 Unknown values are explicit. Missing coordinate bounds remain `null`; they are never replaced with zero. The contract distinguishes `unknown`, `partial`, and `characterized` declaration coverage. “Characterized” means the declared dimensions are populated, not that the measurement process is validated.
 
@@ -38,3 +38,12 @@ These are deterministic worst-case statements conditional on the coordinate boun
 For a full, untruncated Euclidean Vietoris–Rips filtration on the same indexed vertices, let each point's coordinate-wise absolute-error vector have L2 norm `r_i`. If every true point lies within its declared coordinate bounds, the identity correspondence gives a Gromov–Hausdorff bound of `epsilon = max_i r_i`. Vietoris–Rips stability therefore bounds the bottleneck distance between observed and true persistence diagrams (in each homological dimension, with the same coefficient field) by `2 * epsilon`. Equivalently, every pairwise distance changes by at most `2 * epsilon`, and Rips simplex filtration values are maxima of pairwise distances.
 
 `vietoris_rips_persistence_stability_bound` returns this conservative deterministic bound. It requires known coordinate bounds and a full filtration; it rejects a finite edge cutoff because truncation can censor deaths and create artificial essential classes. The result assumes unchanged vertex correspondence, metric and coefficient field. It is not a statistical confidence interval, and it does not validate the measurement bounds. Unknown bounds remain unknown. See `tests/test_tic_uncertainty.py`.
+
+
+## Reproducible sampling bootstrap for Rips persistence
+
+The point-cloud uncertainty contract now has an explicit `sampling_scheme` field. The initial bootstrap implementation supports only a declared probability sample with `simple_random_with_replacement`, independent observations, and no missingness. It resamples whole point rows (not individual coordinates), preserving the within-point coordinate vector.
+
+`bootstrap_vietoris_rips_persistence` records the seed, replicate count, original-to-resample row indices, reference persistence diagram, and per-replicate bottleneck distances. Each diagram uses the full observed Euclidean edge range and a caller-selected Rips simplex-dimension cap. Homology dimensions below the cap are reported; the top computed dimension is excluded because its death information would require one more simplex dimension.
+
+The reported q2.5, median and q97.5 are descriptive empirical quantiles of finite bootstrap bottleneck distances only. They are not confidence intervals and have no claimed coverage. Infinite comparisons are counted separately. The method does not account for coordinate measurement-error bounds, finite-population corrections, stratification, clusters, temporal/spatial dependence, missing-data mechanisms or population-level topology. It requires the original ordered point cloud to replay retained row indices. See `src/imia/tic_uncertainty.py` and `tests/test_tic_uncertainty.py`.

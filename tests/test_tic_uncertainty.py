@@ -1,7 +1,8 @@
 import pytest
 
-from imia.point_cloud_uncertainty import PointCloudUncertainty, SCHEMA
+from imia.point_cloud_uncertainty import SCHEMA, PointCloudUncertainty
 from imia.tic_uncertainty import (
+    bootstrap_vietoris_rips_persistence,
     classify_rips_edges,
     euclidean_distance_bounds,
     vietoris_rips_edge_bounds,
@@ -174,4 +175,71 @@ def test_persistence_stability_bound_rejects_finite_cutoff():
             [(0, 0), (1, 0), (2, 0)],
             _contract([[0, 0], [0, 0], [0, 0]]),
             complete_filtration=False,
+        )
+
+
+def _iid_sampling_contract(points, **updates):
+    record = {
+        "schema": SCHEMA,
+        "point_count": len(points),
+        "coordinate_dimension": len(points[0]),
+        "coordinate_unit": "m",
+        "coordinate_error_bounds": None,
+        "sampling_design": "probability",
+        "sampling_scheme": "simple_random_with_replacement",
+        "missingness": "none",
+        "dependence": "independent",
+    }
+    record.update(updates)
+    return PointCloudUncertainty.from_dict(record)
+
+
+def test_iid_bootstrap_is_seeded_and_retains_resample_indices():
+    points = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
+    contract = _iid_sampling_contract(points)
+    first = bootstrap_vietoris_rips_persistence(points, contract, replicates=20, seed=77)
+    second = bootstrap_vietoris_rips_persistence(points, contract, replicates=20, seed=77)
+    assert first["analysis"] == "imia_rips_persistence_iid_bootstrap_v1"
+    assert first["resamples"] == second["resamples"]
+    assert len(first["resamples"]) == 20
+    assert all(len(item["sample_indices"]) == len(points) for item in first["resamples"])
+    assert all(
+        0 <= index < len(points)
+        for item in first["resamples"]
+        for index in item["sample_indices"]
+    )
+    assert first["statistical_confidence_interval"] is None
+    assert first["distance_summary"]["finite_count"] + first["distance_summary"]["infinite_count"] == 20
+
+
+def test_iid_bootstrap_rejects_unsupported_sampling_designs():
+    points = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)]
+    base = {
+        "schema": SCHEMA, "point_count": 3, "coordinate_dimension": 2,
+        "coordinate_unit": "m", "coordinate_error_bounds": None,
+        "sampling_design": "probability", "sampling_scheme": "simple_random_with_replacement",
+        "missingness": "none", "dependence": "independent",
+    }
+    for updates, message in [
+        ({"sampling_design": "convenience"}, "sampling_design"),
+        ({"sampling_scheme": "stratified"}, "sampling_scheme"),
+        ({"dependence": "clustered", "dependence_description": "site clusters"}, "dependence"),
+        ({"missingness": "known", "missingness_description": "one sensor dropout"}, "missingness"),
+    ]:
+        contract = PointCloudUncertainty.from_dict({**base, **updates})
+        with pytest.raises(ValueError, match=message):
+            bootstrap_vietoris_rips_persistence(points, contract, replicates=3, seed=1)
+
+
+def test_iid_bootstrap_validates_replicates_seed_and_sample_size():
+    points = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)]
+    contract = _iid_sampling_contract(points)
+    with pytest.raises(ValueError, match="replicates"):
+        bootstrap_vietoris_rips_persistence(points, contract, replicates=1, seed=1)
+    with pytest.raises(ValueError, match="seed"):
+        bootstrap_vietoris_rips_persistence(points, contract, replicates=3, seed=-1)
+    one_point = [(0.0,)]
+    with pytest.raises(ValueError, match="at least two"):
+        bootstrap_vietoris_rips_persistence(
+            one_point, _iid_sampling_contract(one_point), replicates=3, seed=1
         )
