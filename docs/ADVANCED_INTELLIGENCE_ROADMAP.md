@@ -73,7 +73,7 @@ Every transition must preserve source references, assumptions, model/configurati
 
 - [x] W3.1 Define a versioned TIC finding schema linking observations, dataset, target, filtration parameters, metric, backend, output and uncertainty. Implemented as `imia.tic_finding` with deterministic validation, explicit uncertainty/interpretation states and canonical digests. Structural unit tests added; external reference resolution and scientific semantic validation remain W3.2/W3.3 work.
 - [x] W3.2 Add fail-closed TIC finding evidence binding: resolve dataset, observation, source and calibration evidence IDs; verify declared dataset SHA-256; preserve contradiction states. Registry linkage is not source authentication, measurement validation or scientific truth.
-- [ ] W3.3 Link findings to claims and hypotheses without automatic claim promotion.
+- [x] W3.3 Add explicit finding-to-claim/hypothesis links with SUPPORTS, CONTRADICTS, QUALIFIES and ADDRESSES relations; retain competing links and reviewer decisions without changing claim status or evidence.
 - [ ] W3.4 Represent contradiction, missing evidence, unknown uncertainty and counterexamples as first-class records.
 - [ ] W3.5 Add dependency-aware invalidation/revalidation when data, calibration, target, algorithm or assumptions change.
 - [ ] W3.6 Add replay that reconstructs findings from immutable inputs and configuration artifacts.
@@ -414,6 +414,23 @@ Results: The validator resolves dataset, observation, source and optional calibr
 Limitations: Evidence-record digests are content identity, not authentication. Dataset digest checking only compares declared metadata; it does not independently read/hash dataset bytes. Measurement validity, calibration adequacy, source authenticity, claim support and scientific truth remain unestablished.
 Risks / blockers: CI has not yet run on this branch. Dataset metadata conventions must be populated by upstream ingestion; absent or mismatched digests fail closed.
 Next action: Run CI, review failures and integrate the validator into the finding ingestion/replay path after its interface is accepted.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+
+
+## Latest output progress — W3.3 non-promoting finding-to-claim linkage
+
+~~~text
+Output ID: W3.3
+Title: Explicit TIC finding links to claims and candidate hypotheses
+Implementation: IMPLEMENTED IN BRANCH (versioned link registry, relation types, review records, stale-finding digest detection, serialization and tests)
+Validation: NOT YET RUN — PR CI pending.
+Evidence: src/imia/tic_claim_links.py; tests/test_tic_claim_links.py; docs/TIC_CLAIM_LINKS_V1.md.
+Results: Findings can be linked to registered ProofRegistry claims (including PROPOSED candidate hypotheses) as SUPPORTS, CONTRADICTS, QUALIFIES or ADDRESSES. Links start PENDING_REVIEW and can be reviewed as ACCEPTED, REJECTED or NEEDS_MORE_EVIDENCE. Competing relations are retained. Claim status, claim evidence IDs and ProofRegistry are not mutated.
+Limitations: Link acceptance is not claim acceptance or proof. Review artifacts are referenced, not authenticated. The module does not assess evidence quality, logical entailment, causal relevance or scientific truth.
+Risks / blockers: Latest-head CI has not run. The registry is an in-memory data structure; durable append-only storage and concurrency controls are outside this milestone.
+Next action: Run CI, then add first-class contradiction/counterexample records and dependency-aware revalidation.
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
