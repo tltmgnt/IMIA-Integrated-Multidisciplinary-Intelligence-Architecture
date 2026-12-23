@@ -1028,7 +1028,7 @@ class OpenEndedResearchOrchestrator:
         generated_at: float | None = None,
     ) -> dict[str, Any]:
         """Build a read-only assurance dashboard from this session and supplied attestations."""
-        session = self._get(session_id)
+        self._get(session_id)
         approval_snapshot = approval_registry_snapshot
         if approval_snapshot is None and self.approval_registry is not None:
             approval_snapshot = self.approval_registry.snapshot()
