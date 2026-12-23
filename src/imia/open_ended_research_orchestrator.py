@@ -453,6 +453,8 @@ class OpenEndedResearchOrchestrator:
             "outcome_id": outcome_id, "forecast_id": forecast_id,
             "status": status, "outcome_digest": outcome["outcome_digest"],
             "evidence_ref": evidence_ref, "evidence_digest": evidence_digest,
+            "evidence_verified": outcome["evidence_verified"],
+            "evidence_verification_status": outcome["evidence_verification_status"],
         })
         return {"outcome": outcome, "learning": self.learning_ledger.report(session_id),
                 "session": self.snapshot(session_id)}
