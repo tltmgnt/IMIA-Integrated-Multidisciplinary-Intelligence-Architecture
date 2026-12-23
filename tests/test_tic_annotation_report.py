@@ -3,7 +3,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-from scripts.tic_annotation_report import build_annotation_batch_report
+import importlib.util
+
+REPORT_SCRIPT = ROOT / "scripts" / "tic_annotation_report.py"
+REPORT_SPEC = importlib.util.spec_from_file_location("tic_annotation_report", REPORT_SCRIPT)
+REPORT_MODULE = importlib.util.module_from_spec(REPORT_SPEC)
+REPORT_SPEC.loader.exec_module(REPORT_MODULE)
+build_annotation_batch_report = REPORT_MODULE.build_annotation_batch_report
+BatchValidationError = REPORT_MODULE.BatchValidationError
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -109,7 +116,6 @@ def test_batch_report_rejects_item_count_drift(tmp_path):
     manifest["item_count"] = 3
     manifest_path, annotations_path = _write_batch(tmp_path, manifest)
     import pytest
-    from scripts.tic_annotation_report import BatchValidationError
     with pytest.raises(BatchValidationError, match="item_count"):
         build_annotation_batch_report(manifest_path, annotations_path)
 
