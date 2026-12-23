@@ -108,19 +108,23 @@ class PointCloudUncertainty:
             "coordinate_error_bounds", "sampling_design", "missingness", "dependence",
             "noise_model", "calibration_status", "instrument_id", "calibration_ref",
             "localization_method", "missingness_description", "dependence_description",
-            "provenance_refs",
+            "provenance_refs", "uncertainty_status",
         }
         unknown = set(record) - allowed
         if unknown:
             raise ValueError(f"unknown uncertainty fields: {sorted(unknown)}")
         values = dict(record)
+        declared_status = values.pop("uncertainty_status", None)
         if values.get("coordinate_error_bounds") is not None:
             values["coordinate_error_bounds"] = tuple(
                 tuple(row) for row in values["coordinate_error_bounds"]
             )
         if "provenance_refs" in values:
             values["provenance_refs"] = tuple(values["provenance_refs"])
-        return cls(**values)
+        contract = cls(**values)
+        if declared_status is not None and declared_status != contract.uncertainty_status:
+            raise ValueError("uncertainty_status does not match declared uncertainty fields")
+        return contract
 
     def validate_for_points(self, points: Sequence[Sequence[float]]) -> list[str]:
         """Check only shape compatibility; TIC owns coordinate-value validation."""
