@@ -48,3 +48,11 @@ A completed calculation means only that the declared mathematical model and assu
 5. Add blinded defect-injection and independent reproduction reports.
 6. Keep causal, autonomous and laboratory capabilities disabled until their
    assumptions, permissions, execution budgets and independent validation gates exist.
+
+
+## TIC point-cloud filtration increment
+
+- [x] Add deterministic Euclidean and Manhattan Vietoris-Rips filtration construction.
+- [x] Bound point count, simplex count, and dimension; reject invalid coordinates and unsupported metrics.
+- [x] Connect the filtration output to the existing persistent-homology routine in tests.
+- [ ] Benchmark against independent point-cloud and persistence fixtures before considering broader defaults or optimized backends.
