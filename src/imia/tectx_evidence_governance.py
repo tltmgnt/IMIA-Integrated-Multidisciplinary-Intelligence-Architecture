@@ -136,11 +136,27 @@ def authorize_claim_transition(
     body = {k: v for k, v in assessment.items() if k != "assessment_sha256"}
     if not isinstance(supplied_digest, str) or _digest(body) != supplied_digest:
         raise ValueError("assessment digest mismatch")
-    if decision in POSITIVE_DECISIONS and assessment.get("eligible_for_positive_transition") is not True:
+    claim_id = assessment.get("claim_id")
+    evidence_ids = assessment.get("evidence_ids", {})
+    if not isinstance(evidence_ids, Mapping):
+        raise ValueError("assessment evidence IDs are malformed")
+    # Rebuild the assessment from the current registry; a caller cannot forge
+    # passing gate booleans and merely recompute the outer digest.
+    current = assess_claim_evidence(
+        registry, claim_id=claim_id,
+        formal_check_id=evidence_ids.get("formal_check"),
+        traceability_review_id=evidence_ids.get("traceability_review"),
+        axiom_audit_id=evidence_ids.get("axiom_audit"),
+        reproduction_ids=tuple(evidence_ids.get("reproductions", ())),
+        kernel_consensus_id=evidence_ids.get("kernel_consensus"),
+        freshness=assessment.get("freshness", {}),
+    )
+    if current.get("assessment_sha256") != supplied_digest:
+        raise ValueError("assessment does not match current registry evidence")
+    if decision in POSITIVE_DECISIONS and current.get("eligible_for_positive_transition") is not True:
         raise ValueError("positive TECT-X transition blocked by evidence gates")
     if decision in NEGATIVE_DECISIONS and not rationale.strip():
         raise ValueError("negative decisions require rationale")
-    claim_id = assessment.get("claim_id")
     claim = next((x for x in registry.claims if x.id == claim_id), None)
     if claim is None:
         raise ValueError("assessment claim does not exist in registry")
