@@ -86,3 +86,61 @@ def test_rejects_invalid_threshold():
     )
     with pytest.raises(ValueError):
         classify_rips_edges(result, float("nan"))
+
+
+def test_randomized_perturbations_stay_inside_analytic_distance_bounds():
+    import random
+
+    rng = random.Random(20261223)
+    for dimension in range(1, 5):
+        for _ in range(20):
+            a = [rng.uniform(-5, 5) for _ in range(dimension)]
+            b = [rng.uniform(-5, 5) for _ in range(dimension)]
+            ea = [rng.uniform(0, 0.5) for _ in range(dimension)]
+            eb = [rng.uniform(0, 0.5) for _ in range(dimension)]
+            interval = euclidean_distance_bounds(a, b, ea, eb)
+            for _ in range(25):
+                perturbed_a = [
+                    value + rng.uniform(-error, error)
+                    for value, error in zip(a, ea)
+                ]
+                perturbed_b = [
+                    value + rng.uniform(-error, error)
+                    for value, error in zip(b, eb)
+                ]
+                actual = sum(
+                    (x - y) ** 2 for x, y in zip(perturbed_a, perturbed_b)
+                ) ** 0.5
+                assert interval["lower"] - 1e-12 <= actual <= interval["upper"] + 1e-12
+
+
+def test_randomized_rips_edge_classification_is_consistent_with_sampled_clouds():
+    import random
+
+    rng = random.Random(421)
+    points = [(0.0, 0.0), (1.0, 0.0), (2.0, 0.0)]
+    bounds = [[0.1, 0.1], [0.1, 0.1], [0.1, 0.1]]
+    uncertainty = _contract(bounds)
+    result = vietoris_rips_edge_bounds(points, uncertainty)
+    threshold = 1.25
+    classification = classify_rips_edges(result, threshold)
+    definite = {tuple(edge) for edge in classification["definitely_present"]}
+    possible = {tuple(edge) for edge in classification["possibly_present"]}
+    absent = {tuple(edge) for edge in classification["absent"]}
+    for _ in range(100):
+        perturbed = [
+            tuple(x + rng.uniform(-e, e) for x, e in zip(point, error))
+            for point, error in zip(points, bounds)
+        ]
+        for i in range(len(points)):
+            for j in range(i + 1, len(points)):
+                distance = sum(
+                    (x - y) ** 2 for x, y in zip(perturbed[i], perturbed[j])
+                ) ** 0.5
+                edge = (i, j)
+                if edge in definite:
+                    assert distance <= threshold
+                elif edge in absent:
+                    assert distance > threshold
+                else:
+                    assert edge in possible
