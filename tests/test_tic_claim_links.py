@@ -119,8 +119,11 @@ def test_duplicate_and_repeat_review_are_rejected():
     links = TICClaimLinkRegistry()
     links.propose(finding(), registry(), link_id="link-1", claim_id="claim-1",
                   relation="SUPPORTS", rationale="test")
+    links.review("link-1", decision="ACCEPTED", reviewer="reviewer-A",
+                 review_record_id="review-001")
     with pytest.raises(ValueError, match="already been reviewed"):
-        links.review("link-1", decision="REJECTED", reviewer="r", review_record_id="rr")
+        links.review("link-1", decision="REJECTED", reviewer="reviewer-B",
+                     review_record_id="review-002")
     with pytest.raises(ValueError, match="duplicate TIC claim link"):
         links.propose(finding(), registry(), link_id="link-1", claim_id="claim-1",
                       relation="SUPPORTS", rationale="again")
