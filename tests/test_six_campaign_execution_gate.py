@@ -32,9 +32,12 @@ def make_registry():
 def make_reviews(registry):
     formal, adversarial, independent = {}, {}, {}
     for record in registry.campaigns.values():
-        formal[record.run_id] = {"status": "PASSED", "artifact_id": f"formal-{record.run_id}", "checker_id": "checker-test"}
-        adversarial[record.run_id] = {"status": "COMPLETED", "reviewer_id": f"red-team-{record.run_id}", "disposition": "No issue found in declared test scope"}
-        independent[record.run_id] = {"status": "COMPLETED", "reviewer_id": f"reviewer-{record.run_id}", "disposition": "Reproduction inspected"}
+        formal_payload = {"run_id": record.run_id, "check": "fixture-pass"}
+        adversarial_payload = {"run_id": record.run_id, "review": "fixture-red-team"}
+        independent_payload = {"run_id": record.run_id, "review": "fixture-independent"}
+        formal[record.run_id] = {"status": "PASSED", "artifact_id": f"formal-{record.run_id}", "checker_id": "checker-test", "artifact_payload": formal_payload, "artifact_digest": canonical_digest(formal_payload)}
+        adversarial[record.run_id] = {"status": "COMPLETED", "reviewer_id": f"red-team-{record.run_id}", "disposition": "No issue found in declared test scope", "artifact_id": f"red-team-artifact-{record.run_id}", "artifact_payload": adversarial_payload, "artifact_digest": canonical_digest(adversarial_payload)}
+        independent[record.run_id] = {"status": "COMPLETED", "reviewer_id": f"reviewer-{record.run_id}", "disposition": "Reproduction inspected", "artifact_id": f"independent-artifact-{record.run_id}", "artifact_payload": independent_payload, "artifact_digest": canonical_digest(independent_payload)}
     return formal, adversarial, independent
 
 def run_gate(registry, formal, adversarial, independent):
@@ -72,6 +75,24 @@ def test_nonpassing_formal_outcome_blocks_cycle_and_remains_visible(outcome):
     assert not result["cycle_complete"]
     assert result["dossiers"][0]["formal_check_status"] == outcome
     assert any("formal-check outcome must be PASSED" in error for error in result["errors"])
+
+
+def test_tampered_formal_artifact_payload_blocks_cycle():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    formal["run-0"]["artifact_payload"]["check"] = "tampered"
+    result = run_gate(registry, formal, adversarial, independent)
+    assert not result["cycle_complete"]
+    assert any("formal-check artifact_digest mismatch" in error for error in result["errors"])
+
+
+def test_missing_review_artifact_blocks_cycle():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    independent["run-0"].pop("artifact_digest")
+    result = run_gate(registry, formal, adversarial, independent)
+    assert not result["cycle_complete"]
+    assert any("independent review artifact_digest is required" in error for error in result["errors"])
 
 def test_not_run_formal_check_blocks_cycle():
     registry = make_registry()

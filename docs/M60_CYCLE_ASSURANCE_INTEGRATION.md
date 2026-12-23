@@ -53,3 +53,15 @@ the dossier and force the cycle to remain `BLOCKED`. This distinguishes
 recording a legitimate negative/inconclusive result from accepting it as
 successful assurance. A `PASSED` declaration is still metadata: the gate
 does not authenticate the checker or independently validate its artifact.
+
+ 
+## M62 — Content-addressed assurance artifacts
+
+The cycle gate now requires a canonical JSON artifact payload and matching
+SHA-256 digest for each formal-check record, adversarial review, and
+independent review. Missing or mismatched artifact content blocks completion.
+This provides tamper-evident payload integrity within the submitted record.
+It does not authenticate the person or service that supplied the record,
+prove that the declared review actually occurred, or validate the mathematical
+correctness of a formal-check result. Those require separately verifiable
+signatures, trusted identities, and checker execution/provenance.
