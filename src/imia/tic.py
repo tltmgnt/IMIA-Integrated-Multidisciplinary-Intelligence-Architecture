@@ -92,7 +92,7 @@ def analyze_topological_gaps(
             "status": "contradictory" if contradictions else ("linked" if refs else "unknown"),
             "supporting_refs": refs, "contradictory_refs": contradictions,
         }
-        evidence_deficit.append(0.0 if refs else 1.0)
+        evidence_deficit.append(0.0 if refs and not contradictions else 1.0)
         if gid in uncertainty:
             value = _unit(uncertainty[gid], f"uncertainty[{gid}]")
             gap["uncertainty"] = {"status": "provided", "value": value}
