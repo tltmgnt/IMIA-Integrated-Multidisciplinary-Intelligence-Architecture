@@ -383,3 +383,20 @@ Next action: Run and inspect the full predeclared held-out evaluation, publish e
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
+
+
+## Latest output progress — W2.7 validation and reproducible full-run entry point
+
+~~~text
+Output ID: W2.7-validation
+Title: Harden held-out alternative evaluator and add dedicated smoke/full evaluation workflow
+Implementation: COMPLETE IN BRANCH (finite-coordinate and filtration-limit validation, report schema version 1.0.0, per-method radius distribution summaries, regression tests, pull-request smoke and manually dispatched full protocol workflow)
+Validation: Awaiting PR CI; full 200-trial × 500-replicate evaluation has not yet been run
+Evidence: src/imia/tic_bootstrap_alternatives.py; tests/test_tic_bootstrap_alternatives.py; .github/workflows/w2-7-heldout-evaluation.yml
+Results: PRs use a deliberately small smoke run; workflow_dispatch defaults to the predeclared sample sizes 8 and 12, 200 trials per cell, 500 stochastic resamples per trial, and master seed 2026122307. JSON artifact retained for 90 days.
+Limitations: The smoke run is engineering validation only. Full held-out results and all per-cell outcomes remain outstanding. Candidate radii remain descriptive and are not calibrated confidence procedures.
+Risks / blockers: Full evaluation may take several hours; workflow timeout is six hours. No method may be selected from smoke-test outcomes.
+Next action: Trigger the dedicated workflow manually at its predeclared defaults, download the JSON artifact, audit all method/scenario/sample-size cells and failures, and publish a results report without tuning on held-out outcomes.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~

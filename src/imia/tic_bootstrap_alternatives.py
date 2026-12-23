@@ -6,7 +6,7 @@ that any candidate is a confidence procedure or is calibrated.
 from __future__ import annotations
 
 import random
-from math import cos, pi, sin
+from math import cos, isfinite, pi, sin
 from typing import Sequence
 
 from .point_cloud_uncertainty import SCHEMA, PointCloudUncertainty
@@ -107,8 +107,16 @@ def evaluate_heldout_alternatives(
         raise ValueError("replicates must be an integer from 2 through 2000")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be a non-negative integer")
-    if not 0 < nominal_coverage < 1:
+    if isinstance(nominal_coverage, bool) or not isinstance(nominal_coverage, (int, float)) or not 0 < nominal_coverage < 1:
         raise ValueError("nominal_coverage must be strictly between zero and one")
+    if isinstance(max_dimension, bool) or not isinstance(max_dimension, int) or max_dimension < 1:
+        raise ValueError("max_dimension must be a positive simplex dimension")
+    if isinstance(max_points, bool) or not isinstance(max_points, int) or max_points < 16:
+        raise ValueError("max_points must be an integer of at least 16")
+    if isinstance(max_simplices, bool) or not isinstance(max_simplices, int) or max_simplices < 1:
+        raise ValueError("max_simplices must be a positive integer")
+    if not isinstance(sample_sizes, (list, tuple)) or not sample_sizes:
+        raise ValueError("sample_sizes must be a non-empty sequence")
 
     normalized = []
     seen = set()
@@ -118,9 +126,14 @@ def evaluate_heldout_alternatives(
         sid, points = scenario.get("scenario_id"), scenario.get("points")
         if not isinstance(sid, str) or not sid or sid in seen:
             raise ValueError("scenario IDs must be non-empty and unique")
-        rows = [tuple(float(v) for v in row) for row in points]
-        if len(rows) != 16 or any(len(row) != 2 for row in rows):
+        if not isinstance(points, (list, tuple)) or len(points) != 16:
             raise ValueError("W2.7 held-out scenarios must contain 16 two-dimensional points")
+        try:
+            rows = [tuple(float(v) for v in row) for row in points]
+        except (TypeError, ValueError) as exc:
+            raise ValueError("scenario points must contain finite numeric coordinates") from exc
+        if any(len(row) != 2 or any(not isfinite(value) for value in row) for row in rows):
+            raise ValueError("W2.7 held-out scenarios must contain finite 2D coordinates")
         seen.add(sid)
         normalized.append((sid, rows))
     sizes = list(sample_sizes)
@@ -212,6 +225,14 @@ def evaluate_heldout_alternatives(
                     "empirical_coverage": successes / trials,
                     "coverage_monte_carlo_wilson_95": _wilson_interval(successes, trials),
                     "unavailable_radius_count": sum(item["unavailable_radius"] for item in outcomes),
+                    "radius_summary": {
+                        "finite_count": sum(item["radius"] is not None for item in outcomes),
+                        "minimum": min((item["radius"] for item in outcomes if item["radius"] is not None), default=None),
+                        "q25": _empirical_quantile([item["radius"] for item in outcomes if item["radius"] is not None], 0.25),
+                        "median": _empirical_quantile([item["radius"] for item in outcomes if item["radius"] is not None], 0.5),
+                        "q75": _empirical_quantile([item["radius"] for item in outcomes if item["radius"] is not None], 0.75),
+                        "maximum": max((item["radius"] for item in outcomes if item["radius"] is not None), default=None),
+                    },
                     "outcomes": outcomes,
                 })
             cells.append({"sample_size": n, "method_results": summaries})
@@ -220,6 +241,7 @@ def evaluate_heldout_alternatives(
 
     return {
         "analysis": "imia_rips_heldout_alternative_comparison_v1",
+        "report_schema_version": "1.0.0",
         "protocol": "docs/W2_7_HELDOUT_ALTERNATIVE_PROTOCOL.md",
         "seed": seed, "trials_per_cell": trials, "replicates_per_stochastic_trial": replicates,
         "nominal_radius_quantile": nominal_coverage, "sample_sizes": sizes,

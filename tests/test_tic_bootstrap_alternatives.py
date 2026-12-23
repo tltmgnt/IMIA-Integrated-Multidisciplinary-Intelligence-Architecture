@@ -30,6 +30,8 @@ def test_alternative_comparison_is_reproducible_and_reports_all_methods():
     }
     assert methods["m_out_of_n_subsampling"]["outcomes"][0]["m"] == 3
     assert all(x["trial_count"] == 2 for x in methods.values())
+    assert all("radius_summary" in x for x in methods.values())
+    assert first["report_schema_version"] == "1.0.0"
     assert first["scientific_truth_established"] is False
 
 
@@ -42,3 +44,27 @@ def test_heldout_comparison_rejects_invalid_settings(kwargs):
     settings.update(kwargs)
     with pytest.raises(ValueError):
         evaluate_heldout_alternatives([heldout_population_scenarios()[0]], **settings)
+
+
+@pytest.mark.parametrize("bad_points", [
+    None,
+    [(0.0, 0.0)] * 15,
+    [(0.0, 0.0)] * 15 + [(float("nan"), 1.0)],
+    [(0.0, 0.0)] * 15 + [(0.0,)],
+])
+def test_heldout_comparison_rejects_malformed_population_coordinates(bad_points):
+    scenario = {"scenario_id": "bad", "points": bad_points}
+    with pytest.raises(ValueError):
+        evaluate_heldout_alternatives(
+            [scenario], sample_sizes=(4,), trials=1, replicates=2,
+            seed=1, max_dimension=1, max_points=16,
+        )
+
+
+def test_heldout_comparison_rejects_invalid_filtration_limits():
+    scenario = heldout_population_scenarios()[0]
+    with pytest.raises(ValueError, match="max_dimension"):
+        evaluate_heldout_alternatives(
+            [scenario], sample_sizes=(4,), trials=1, replicates=2,
+            max_dimension=0,
+        )
