@@ -158,6 +158,8 @@ def test_orchestrator_retains_forecasts_outcomes_and_learning_audit_events():
     snapshot = engine.snapshot("session-1")
     assert snapshot["research_learning"]["metrics"]["outcome_count"] == 1
     assert engine.audit_is_valid("session-1")
+    assert engine.sessions["session-1"].events[-1]["payload"]["evidence_verified"] is True
+    assert engine.sessions["session-1"].events[-1]["payload"]["evidence_verification_status"] == "VERIFIED"
     assert [event["event_type"] for event in engine.sessions["session-1"].events][-2:] == [
         "RESEARCH_FORECAST_REGISTERED", "RESEARCH_OUTCOME_RETAINED",
     ]
