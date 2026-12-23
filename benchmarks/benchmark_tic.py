@@ -88,6 +88,7 @@ def benchmark_case(size: int, dimension: int, repeats: int, seed: int) -> dict:
         return persistent_homology(filtration["filtered_simplices"])
 
     return {
+        "case_seed": seed,
         "point_count": size,
         "coordinate_dimension": dimension,
         "homology_dimension_cap": 2,
