@@ -1,0 +1,172 @@
+import pytest
+
+from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
+from imia.research_learning import ResearchLearningLedger, canonical_digest
+
+
+def register(ledger, forecast_id, *, action="EXPLORE", predicted=0.8, baseline=0.5):
+    return ledger.register_forecast(
+        forecast_id=forecast_id, session_id="session-1",
+        candidate_id=f"candidate-{forecast_id}", question_id="q-1",
+        action=action, predicted_success_probability=predicted,
+        baseline_success_probability=baseline, baseline_id="fixed-baseline-v1",
+        predicted_cost=2, predicted_information_gain=0.7,
+        predicted_uncertainty_reduction=0.6, predicted_feasibility=0.8,
+        predicted_risk=0.2, forecasted_at=100,
+    )
+
+
+def outcome(ledger, forecast_id, outcome_id, status, *, info=0.6, uncertainty=0.5):
+    evidence = {"run": forecast_id, "status": status, "fixture": True}
+    return ledger.record_outcome(
+        outcome_id=outcome_id, forecast_id=forecast_id, status=status,
+        actual_cost=2.5, actual_information_gain=info,
+        actual_uncertainty_reduction=uncertainty,
+        evidence_ref=f"artifact://{forecast_id}",
+        evidence_source_id="synthetic-test-source",
+        evidence_payload=evidence, evidence_digest=canonical_digest(evidence),
+        observed_at=200,
+    )
+
+
+def test_ledger_compares_model_forecasts_with_explicit_baseline():
+    ledger = ResearchLearningLedger()
+    register(ledger, "f-success", predicted=0.9, baseline=0.5)
+    register(ledger, "f-failure", predicted=0.2, baseline=0.5)
+    outcome(ledger, "f-success", "o-success", "SUCCESS")
+    outcome(ledger, "f-failure", "o-failure", "FAILURE")
+
+    report = ledger.report("session-1")
+    metrics = report["metrics"]
+    assert metrics["forecast_count"] == 2
+    assert metrics["outcome_count"] == 2
+    assert metrics["scored_outcome_count"] == 2
+    assert metrics["brier_score_model"] == pytest.approx(0.025)
+    assert metrics["brier_score_baseline"] == pytest.approx(0.25)
+    assert metrics["brier_skill_vs_baseline"] == pytest.approx(0.9)
+    assert metrics["mean_absolute_cost_error"] == pytest.approx(0.5)
+    assert report["learning_effective"] is False
+    assert report["priority_changed_automatically"] is False
+    assert report["knowledge_promoted"] is False
+
+
+def test_failure_abandonment_and_inconclusive_investigations_are_retained():
+    ledger = ResearchLearningLedger()
+    for forecast_id in ("failed", "abandoned", "inconclusive"):
+        register(ledger, forecast_id)
+    outcome(ledger, "failed", "o-failed", "FAILURE")
+    evidence = {"run": "abandoned", "status": "ABANDONED"}
+    ledger.record_outcome(
+        outcome_id="o-abandoned", forecast_id="abandoned", status="ABANDONED",
+        actual_cost=1, evidence_ref="artifact://abandoned",
+        evidence_source_id="source", evidence_payload=evidence,
+        evidence_digest=canonical_digest(evidence), observed_at=200,
+    )
+    evidence = {"run": "inconclusive", "status": "INCONCLUSIVE"}
+    ledger.record_outcome(
+        outcome_id="o-inconclusive", forecast_id="inconclusive", status="INCONCLUSIVE",
+        actual_cost=1, evidence_ref="artifact://inconclusive",
+        evidence_source_id="source", evidence_payload=evidence,
+        evidence_digest=canonical_digest(evidence), observed_at=201,
+    )
+    report = ledger.report("session-1")
+    assert report["metrics"]["failure_count"] == 1
+    assert report["metrics"]["abandoned_count"] == 1
+    assert report["metrics"]["inconclusive_count"] == 1
+    assert report["metrics"]["outcome_count"] == 3
+    assert report["metrics"]["scored_outcome_count"] == 1
+    assert {item["status"] for item in report["outcomes"]} == {
+        "FAILURE", "ABANDONED", "INCONCLUSIVE",
+    }
+
+
+def test_priority_recommendation_waits_for_minimum_scored_outcomes():
+    ledger = ResearchLearningLedger()
+    for index, status in enumerate(("SUCCESS", "SUCCESS", "FAILURE")):
+        forecast_id = f"f-{index}"
+        register(ledger, forecast_id, action="DESIGN_EXPERIMENT")
+        outcome(ledger, forecast_id, f"o-{index}", status)
+    recommendation = ledger.report("session-1")["priority_recommendations"][0]
+    assert recommendation["scored_outcomes"] == 3
+    assert recommendation["recommendation"] == "ELIGIBLE_FOR_HUMAN_PRIORITY_REVIEW"
+    assert recommendation["posterior_mean_success_rate"] == pytest.approx(0.6)
+    assert recommendation["priority_changed_automatically"] is False
+
+
+def test_small_sample_and_unresolved_outcomes_never_change_priority():
+    ledger = ResearchLearningLedger()
+    register(ledger, "f-1", action="CROSS_DOMAIN_SEARCH")
+    outcome(ledger, "f-1", "o-1", "SUCCESS")
+    recommendation = ledger.report("session-1")["priority_recommendations"][0]
+    assert recommendation["recommendation"] == "INSUFFICIENT_OUTCOMES_NO_PRIORITY_CHANGE"
+
+
+def test_evidence_digest_mismatch_rejects_outcome():
+    ledger = ResearchLearningLedger()
+    register(ledger, "f-1")
+    with pytest.raises(ValueError, match="does not match"):
+        ledger.record_outcome(
+            outcome_id="o-1", forecast_id="f-1", status="FAILURE",
+            actual_cost=1, actual_information_gain=0.1,
+            actual_uncertainty_reduction=0.1, evidence_ref="artifact://x",
+            evidence_source_id="source", evidence_payload={"status": "failure"},
+            evidence_digest="0" * 64, observed_at=200,
+        )
+
+
+def test_outcome_is_unique_and_cannot_be_rewritten():
+    ledger = ResearchLearningLedger()
+    register(ledger, "f-1")
+    outcome(ledger, "f-1", "o-1", "FAILURE")
+    with pytest.raises(ValueError, match="terminal outcome"):
+        outcome(ledger, "f-1", "o-2", "SUCCESS")
+
+
+def test_orchestrator_retains_forecasts_outcomes_and_learning_audit_events():
+    engine = OpenEndedResearchOrchestrator({"EXPLORE": lambda _: {"ok": True}}, total_budget=10)
+    engine.create_session("session-1", ["Question"])
+    forecast, = [engine.register_research_forecast(
+        "session-1", forecast_id="f-1", candidate_id="c-1",
+        question_id="q-1", action="EXPLORE",
+        predicted_success_probability=0.7, baseline_success_probability=0.5,
+        baseline_id="baseline-v1", predicted_cost=2,
+        predicted_information_gain=0.6, predicted_uncertainty_reduction=0.5,
+        predicted_feasibility=0.8, predicted_risk=0.2, forecasted_at=100,
+    )["forecast"]]
+    evidence = {"output": "bounded observation"}
+    result = engine.record_research_outcome(
+        "session-1", outcome_id="o-1", forecast_id=forecast["forecast_id"],
+        status="FAILURE", actual_cost=1, actual_information_gain=0.1,
+        actual_uncertainty_reduction=0.2, evidence_ref="artifact://failure",
+        evidence_source_id="test-source", evidence_payload=evidence,
+        evidence_digest=canonical_digest(evidence), observed_at=200,
+    )
+    assert result["learning"]["metrics"]["failure_count"] == 1
+    snapshot = engine.snapshot("session-1")
+    assert snapshot["research_learning"]["metrics"]["outcome_count"] == 1
+    assert engine.audit_is_valid("session-1")
+    assert [event["event_type"] for event in engine.sessions["session-1"].events][-2:] == [
+        "RESEARCH_FORECAST_REGISTERED", "RESEARCH_OUTCOME_RETAINED",
+    ]
+
+
+def test_orchestrator_rejects_outcome_for_another_sessions_forecast():
+    engine = OpenEndedResearchOrchestrator({"EXPLORE": lambda _: {}}, total_budget=10)
+    engine.create_session("session-1", ["Q1"])
+    engine.create_session("session-2", ["Q2"])
+    engine.register_research_forecast(
+        "session-1", forecast_id="f-1", candidate_id="c-1",
+        question_id="q-1", action="EXPLORE",
+        predicted_success_probability=0.5, baseline_success_probability=0.5,
+        baseline_id="baseline-v1", predicted_cost=1,
+        predicted_information_gain=0.5, predicted_uncertainty_reduction=0.5,
+        predicted_feasibility=0.5, predicted_risk=0.5, forecasted_at=100,
+    )
+    with pytest.raises(KeyError, match="does not belong"):
+        engine.record_research_outcome(
+            "session-2", outcome_id="o-1", forecast_id="f-1", status="FAILURE",
+            actual_cost=1, evidence_ref="artifact://x", evidence_source_id="source",
+            evidence_payload={"failure": True},
+            evidence_digest=canonical_digest({"failure": True}), observed_at=200,
+            actual_information_gain=0.1, actual_uncertainty_reduction=0.1,
+        )
