@@ -315,6 +315,213 @@ def persistent_homology(filtered_simplices: Sequence[tuple[Sequence[str], float]
 
 
 
+def _normalize_persistence_diagram(report, name):
+    if not isinstance(report, dict) or not isinstance(report.get("intervals"), list):
+        raise ValueError(f"{name} must be a persistent_homology report with intervals")
+    grouped = {}
+    for index, interval in enumerate(report["intervals"]):
+        if not isinstance(interval, dict):
+            raise ValueError(f"{name}.intervals[{index}] must be a mapping")
+        dimension = interval.get("dimension")
+        birth = interval.get("birth")
+        death = interval.get("death")
+        if isinstance(dimension, bool) or not isinstance(dimension, int) or dimension < 0:
+            raise ValueError(f"{name}.intervals[{index}].dimension must be a non-negative integer")
+        try:
+            birth = float(birth)
+            death = None if death is None else float(death)
+        except (TypeError, ValueError):
+            raise ValueError(f"{name}.intervals[{index}] must have numeric birth/death")
+        if not isfinite(birth) or (death is not None and (
+            not isfinite(death) or death < birth
+        )):
+            raise ValueError(f"{name}.intervals[{index}] has invalid birth/death values")
+        if "essential" in interval and bool(interval["essential"]) != (death is None):
+            raise ValueError(f"{name}.intervals[{index}].essential conflicts with death")
+        grouped.setdefault(dimension, []).append((birth, death))
+    return grouped
+
+
+def _has_perfect_matching(adjacency, right_count):
+    """Deterministic augmenting-path bipartite matching."""
+    matched = [-1] * right_count
+
+    def augment(left, seen):
+        for right in adjacency[left]:
+            if seen[right]:
+                continue
+            seen[right] = True
+            if matched[right] == -1 or augment(matched[right], seen):
+                matched[right] = left
+                return True
+        return False
+
+    for left in range(len(adjacency)):
+        if not augment(left, [False] * right_count):
+            return False
+    return True
+
+
+def _bottleneck_finite_distance(left, right):
+    """Exact bottleneck matching with diagonal matches in the L-infinity norm."""
+    left_count, right_count = len(left), len(right)
+    if not left_count and not right_count:
+        return 0.0
+
+    candidates = {0.0}
+    for birth, death in left + right:
+        candidates.add((death - birth) / 2.0)
+    for a in left:
+        for b in right:
+            candidates.add(max(abs(a[0] - b[0]), abs(a[1] - b[1])))
+    ordered = sorted(candidates)
+
+    def feasible(threshold):
+        # Left side: real points from A, then one diagonal dummy per B point.
+        # Right side: real points from B, then one diagonal dummy per A point.
+        adjacency = []
+        for i, a in enumerate(left):
+            edges = [
+                j for j, b in enumerate(right)
+                if max(abs(a[0] - b[0]), abs(a[1] - b[1])) <= threshold
+            ]
+            if (a[1] - a[0]) / 2.0 <= threshold:
+                edges.append(right_count + i)
+            adjacency.append(edges)
+        for j, b in enumerate(right):
+            edges = []
+            if (b[1] - b[0]) / 2.0 <= threshold:
+                edges.append(j)
+            edges.extend(right_count + i for i in range(left_count))
+            adjacency.append(edges)
+        return _has_perfect_matching(adjacency, left_count + right_count)
+
+    low, high = 0, len(ordered) - 1
+    while low < high:
+        middle = (low + high) // 2
+        if feasible(ordered[middle]):
+            high = middle
+        else:
+            low = middle + 1
+    return ordered[low]
+
+
+def _diagram_bottleneck_distance(left, right):
+    dimensions = sorted(set(left) | set(right))
+    per_dimension = {}
+    for dimension in dimensions:
+        a = left.get(dimension, [])
+        b = right.get(dimension, [])
+        essential_a = [birth for birth, death in a if death is None]
+        essential_b = [birth for birth, death in b if death is None]
+        if len(essential_a) != len(essential_b):
+            per_dimension[str(dimension)] = float("inf")
+            continue
+        essential_distance = 0.0
+        if essential_a:
+            # Essential classes cannot be matched to the diagonal. Their
+            # one-dimensional birth coordinates are matched bottleneck-wise.
+            costs = sorted(abs(x - y) for x in essential_a for y in essential_b)
+            low, high = 0, len(costs) - 1
+
+            def essential_feasible(threshold):
+                adjacency = [
+                    [j for j, y in enumerate(essential_b) if abs(x - y) <= threshold]
+                    for x in essential_a
+                ]
+                return _has_perfect_matching(adjacency, len(essential_b))
+
+            while low < high:
+                middle = (low + high) // 2
+                if essential_feasible(costs[middle]):
+                    high = middle
+                else:
+                    low = middle + 1
+            essential_distance = costs[low]
+        finite_a = [(birth, death) for birth, death in a if death is not None]
+        finite_b = [(birth, death) for birth, death in b if death is not None]
+        finite_distance = _bottleneck_finite_distance(finite_a, finite_b)
+        per_dimension[str(dimension)] = max(essential_distance, finite_distance)
+    distance = max(per_dimension.values(), default=0.0)
+    return distance, per_dimension
+
+
+def compare_persistence_diagrams(
+    left_report, right_report, *, uncertainty_left=None, uncertainty_right=None,
+):
+    """Compare persistence diagrams using the exact bottleneck distance.
+
+    Input reports are outputs of persistent_homology. Finite points use the
+    L-infinity cost; matching a finite point to the diagonal costs half its
+    persistence. Essential classes may only match essential classes of the
+    same homological dimension, at the absolute difference of birth values.
+    Unequal essential-class counts therefore produce infinite distance.
+
+    Optional uncertainty sequences align with each report's interval order.
+    Each non-negative radius is a conservative L-infinity bound on that
+    interval's birth/death coordinates (birth only for essential classes).
+    When both are supplied, the result includes conservative distance bounds;
+    when absent, uncertainty is explicitly unknown and no value is fabricated.
+    """
+    left = _normalize_persistence_diagram(left_report, "left_report")
+    right = _normalize_persistence_diagram(right_report, "right_report")
+    distance, per_dimension = _diagram_bottleneck_distance(left, right)
+
+    def radii(values, report, name):
+        if values is None:
+            return None
+        if len(values) != len(report["intervals"]):
+            raise ValueError(f"{name} must align with the report interval order")
+        result = []
+        for index, value in enumerate(values):
+            try:
+                radius = float(value)
+            except (TypeError, ValueError):
+                raise ValueError(f"{name}[{index}] must be numeric")
+            if not isfinite(radius) or radius < 0:
+                raise ValueError(f"{name}[{index}] must be finite and non-negative")
+            result.append(radius)
+        return result
+
+    left_radii = radii(uncertainty_left, left_report, "uncertainty_left")
+    right_radii = radii(uncertainty_right, right_report, "uncertainty_right")
+    if left_radii is None or right_radii is None:
+        uncertainty = {
+            "status": "unknown",
+            "distance_lower_bound": None,
+            "distance_upper_bound": None,
+            "interpretation": "Provide both per-interval uncertainty sequences to calculate bounds.",
+        }
+    else:
+        perturbation_bound = max(left_radii, default=0.0) + max(right_radii, default=0.0)
+        uncertainty = {
+            "status": "bounded",
+            "left_max_radius": max(left_radii, default=0.0),
+            "right_max_radius": max(right_radii, default=0.0),
+            "distance_lower_bound": max(0.0, distance - perturbation_bound),
+            "distance_upper_bound": distance + perturbation_bound,
+            "interpretation": (
+                "Conservative bottleneck-distance bounds from supplied L-infinity "
+                "coordinate-error radii; these are not statistical confidence intervals."
+            ),
+        }
+    return {
+        "metric": "bottleneck_l_infinity_v1",
+        "distance": distance,
+        "per_dimension": per_dimension,
+        "essential_class_policy": (
+            "essential classes match only within the same homological dimension; "
+            "unequal essential counts yield infinite distance"
+        ),
+        "finite_class_policy": (
+            "finite points use L-infinity matching cost; diagonal cost is half persistence"
+        ),
+        "uncertainty": uncertainty,
+        "field": "GF(2) input diagrams",
+        "scientific_truth_established": False,
+    }
+
+
 def vietoris_rips_filtration(
     points: Sequence[Sequence[float]], *, max_edge_length: float,
     max_dimension: int | None = 2, metric: str = "euclidean",
