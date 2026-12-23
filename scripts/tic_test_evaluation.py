@@ -117,13 +117,17 @@ def validate_test_evaluation_ledger(
     _verify_event(authorization, custodian_key)
     _verify_event(evaluation, evaluator_key)
 
+    # Check role separation before chain linkage so an identity violation is
+    # reported directly, even when the completion event still references the
+    # original authorization digest.
+    if authorization["custodian_id"] == authorization["evaluator_id"]:
+        raise EvaluationLedgerError("custodian and evaluator identities must be distinct")
+
     auth_digest = signed_event_digest(authorization)
     if evaluation["previous_event_sha256"] != auth_digest:
         raise EvaluationLedgerError("event hash chain is broken")
     if evaluation["authorization_event_sha256"] != auth_digest:
         raise EvaluationLedgerError("evaluation does not reference its authorization event")
-    if authorization["custodian_id"] == authorization["evaluator_id"]:
-        raise EvaluationLedgerError("custodian and evaluator identities must be distinct")
     if authorization["evaluator_id"] != evaluation["evaluator_id"]:
         raise EvaluationLedgerError("evaluator identity differs between authorization and evaluation")
     if authorization["candidate_sha256"] != evaluation["candidate_sha256"]:
