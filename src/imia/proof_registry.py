@@ -249,7 +249,7 @@ class ProofRegistry:
                 errors.append(f"independent-reproduction metadata must not be empty: {item.id}")
             if item.primary_environment_id == item.independent_environment_id:
                 errors.append(f"independent reproduction requires distinct environments: {item.id}")
-            if item.status not in {"INDEPENDENT_REPRODUCTION_MATCH", "REPRODUCTION_MISMATCH", "DEPENDENCY_ENVIRONMENT_MISMATCH", "REPRODUCTION_INCOMPLETE", "TOOLCHAIN_UNAVAILABLE"}:
+            if item.status not in {"INDEPENDENT_REPRODUCTION_MATCH", "REPRODUCTION_MISMATCH", "DEPENDENCY_ENVIRONMENT_MISMATCH", "REPRODUCTION_INCOMPLETE", "TOOLCHAIN_UNAVAILABLE", "ATTESTATION_INVALID", "INDEPENDENCE_NOT_ESTABLISHED", "AXIOM_SET_DISAGREEMENT"}:
                 errors.append(f"invalid independent-reproduction status: {item.id}")
             for digest in (item.source_sha256, item.comparison_sha256):
                 if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest.lower()):
