@@ -212,3 +212,18 @@ intervals are also excluded because tied filtration values can yield
 implementation-dependent zero bars; the complete filtration itself is still
 compared. This cross-check validates these finite fixtures only,
 not large-scale performance or arbitrary scientific models.
+
+
+### Randomized and adversarial GUDHI fixtures
+
+The optional GUDHI test job also cross-checks 24 deterministically seeded,
+small Euclidean point clouds in two and three coordinate dimensions. The
+fixtures use a bounded rational coordinate grid, intentionally including both
+tied and non-generic configurations. Four additional adversarial cases cover
+coincident points (zero-length edges), collinear points, an edge cutoff exactly
+equal to the square's side length, and symmetric tied distances. For each case,
+the complete simplex/filtration map is compared and positive persistence bars
+over GF(2) are checked in dimensions below the explicit dimension truncation.
+These tests broaden finite reference coverage; they are not a scalability
+benchmark, do not validate Manhattan distance, and do not establish correctness
+for arbitrary point clouds or scientific interpretations.
