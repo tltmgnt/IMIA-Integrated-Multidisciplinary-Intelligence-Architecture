@@ -45,6 +45,11 @@ def assess_claim_evidence(
     if not isinstance(registry, ProofRegistry):
         raise TypeError("registry must be a ProofRegistry")
     errors = registry.validate()
+    # A selected axiom-audit/source mismatch is an assessment blocker, not a
+    # reason to hide the failed gate behind an exception. Other registry
+    # integrity failures remain fatal.
+    selected_mismatch = f"axiom audit source/formal-check hash mismatch: {axiom_audit_id}"
+    errors = [error for error in errors if error != selected_mismatch]
     if errors:
         raise ValueError("proof registry must validate: " + "; ".join(errors))
     claims = {x.id: x for x in registry.claims}
