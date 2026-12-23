@@ -490,7 +490,14 @@ class OpenEndedResearchOrchestrator:
                 continue
 
             metadata = metadata_by_id.get(candidate.candidate_id, {})
-            if not isinstance(metadata, Mapping):
+            allowed_metadata_fields = {
+                "requires_external_effect", "sensitive", "irreversible", "physical_world",
+            }
+            if (
+                not isinstance(metadata, Mapping)
+                or not set(metadata).issubset(allowed_metadata_fields)
+                or any(type(value) is not bool for value in metadata.values())
+            ):
                 decision = {
                     "candidate_id": candidate.candidate_id,
                     "action": candidate.action,
@@ -504,8 +511,8 @@ class OpenEndedResearchOrchestrator:
                 "question_id": question_id,
                 "origin": "EVIDENCE_AWARE_PLANNER",
                 "session_id": session_id,
-                "cost_estimates": {candidate.action: candidate.estimated_cost},
                 **dict(metadata),
+                "cost_estimates": {candidate.action: candidate.estimated_cost},
             }
             result = self._invoke(session, candidate.action, context, approved)
             action_record = {
