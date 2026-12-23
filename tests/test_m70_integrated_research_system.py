@@ -168,7 +168,17 @@ class IntegratedResearchSystemTests(unittest.TestCase):
                                                   max_stage_calls=5))
         execution_stage = self.system.history("campaign-3")[3]["output"]
         self.assertEqual(execution_stage["transfers"][0]["type"], "FINDING_REGISTERED")
-        self.assertEqual(execution_stage["transfers"][1]["result"]["candidate_id"], "transfer-1")
+        self.assertEqual(execution_stage["transfers"][1]["result"]["candidate_id"], "transfer-1:cycle:1")
+
+    def test_multi_cycle_research_uses_distinct_component_record_ids(self):
+        self.system.review_runner = lambda context: {
+            "evidence_status": "INCONCLUSIVE",
+            "tect_assurance": {},
+        }
+        result = self.system.run("campaign-1", LoopPolicy(max_cycles=2, max_execution_units=10,
+                                                           max_stage_calls=10))
+        self.assertEqual(result["cycles"], 2)
+        self.assertEqual(len(self.system.history("campaign-1")), 10)
 
 
 if __name__ == "__main__":
