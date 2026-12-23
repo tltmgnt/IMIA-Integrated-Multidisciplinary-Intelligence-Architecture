@@ -30,7 +30,7 @@ def test_planner_execution_selects_and_invokes_registered_adapter():
         },
         total_budget=5,
     )
-    engine.create_session("planned-1", ["Seed"])
+    engine.create_session("planned-1", ["Question under investigation"])
     result = engine.run_planned_actions(
         "planned-1",
         "q1",
@@ -46,6 +46,8 @@ def test_planner_execution_selects_and_invokes_registered_adapter():
     assert result["executed"][0]["action"] == "EXPLORE"
     assert calls == ["Question under investigation"]
     assert result["session"]["spent"] == pytest.approx(2)
+    assert all(item["question"] != "Question under investigation"
+               for item in result["session"]["queued_questions"])
     assert result["session"]["audit_valid"]
     assert any(event["event_type"] == "RESEARCH_PLAN_CREATED"
                for event in engine.sessions["planned-1"].events)
@@ -58,7 +60,7 @@ def test_planner_approval_is_exact_request_scoped():
         {"EXPLORE": lambda _: calls.append("executed") or {"ok": True}},
         total_budget=5,
     )
-    engine.create_session("planned-approval", ["Seed"])
+    engine.create_session("planned-approval", ["Sensitive research action"])
     candidate_value = candidate("external-candidate", "EXPLORE", requires_approval=True)
     blocked = engine.run_planned_actions(
         "planned-approval", "q1", "Sensitive research action", [candidate_value],
@@ -85,7 +87,7 @@ def test_operational_policy_still_blocks_unapproved_external_effect():
         {"EXPLORE": lambda _: calls.append("executed") or {"ok": True}},
         total_budget=5,
     )
-    engine.create_session("planned-policy", ["Seed"])
+    engine.create_session("planned-policy", ["External research action"])
     result = engine.run_planned_actions(
         "planned-policy", "q1", "External research action",
         [candidate("external", "EXPLORE")],
@@ -104,7 +106,7 @@ def test_action_metadata_cannot_override_planner_cost_or_question_context():
         {"EXPLORE": lambda context: calls.append(context) or {"ok": True}},
         total_budget=5,
     )
-    engine.create_session("planned-metadata", ["Seed"])
+    engine.create_session("planned-metadata", ["Question"])
     result = engine.run_planned_actions(
         "planned-metadata", "q1", "Question",
         [candidate("candidate", "EXPLORE", estimated_cost=2)],
