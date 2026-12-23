@@ -1,7 +1,12 @@
 import pytest
 
+from imia.adaptive_research import ResearchPlan
 from imia.experiment_research_integration import ComputationalExperimentSpec
-from imia.experiment_design import ExperimentDesignCandidate, rank_experiment_designs
+from imia.experiment_design import (
+    ExperimentDesignCandidate,
+    enqueue_selected_experiment,
+    rank_experiment_designs,
+)
 
 
 def candidate(candidate_id, *, cost=2, information=0.8, relevance=0.9,
@@ -82,3 +87,21 @@ def test_score_is_heuristic_not_calibrated_information_gain():
     assert result["ranking_method"] == "declared_weighted_heuristic_v1"
     assert result["score_is_calibrated_probability"] is False
     assert result["scientific_truth_established"] is False
+
+
+def test_selected_design_is_enqueued_into_adaptive_research_plan():
+    result = rank_experiment_designs(
+        (candidate("A"), candidate("B", information=0.95)), budget=5
+    )
+    plan = enqueue_selected_experiment(ResearchPlan(budget=5), result, priority=4)
+    assert len(plan.tasks) == 1
+    assert plan.tasks[0].task_id == "task-B"
+    assert plan.tasks[0].task_type == "COMPUTATIONAL_EXPERIMENT"
+    assert plan.tasks[0].status == "QUEUED"
+    assert plan.tasks[0].priority == 4
+
+
+def test_no_eligible_candidate_cannot_be_enqueued():
+    result = rank_experiment_designs((candidate("A", cost=20),), budget=2)
+    with pytest.raises(ValueError, match="no eligible"):
+        enqueue_selected_experiment(ResearchPlan(), result)
