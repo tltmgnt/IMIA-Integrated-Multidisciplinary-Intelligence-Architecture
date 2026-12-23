@@ -1,7 +1,15 @@
-from datetime import datetime, timezone
 from dataclasses import replace
+from datetime import datetime, timezone
+
 import pytest
-from imia.campaign_evidence_registry import CAMPAIGN_IDS, CampaignEvidenceRegistry, CampaignExecutionRecord, ReproductionArtifact, canonical_digest
+
+from imia.campaign_evidence_registry import (
+    CAMPAIGN_IDS,
+    CampaignEvidenceRegistry,
+    CampaignExecutionRecord,
+    ReproductionArtifact,
+    canonical_digest,
+)
 from imia.evidence import EvidenceRecord
 from imia.proof_registry import Claim, ProofRegistry
 from imia.six_campaign_execution_gate import evaluate_cycle
@@ -153,3 +161,105 @@ def test_malformed_artifact_digest_blocks_cycle():
         "formal-check artifact_digest must be a lowercase SHA-256 hex digest" in error
         for error in result["errors"]
     )
+
+
+def make_authenticated_reviews(registry, independent):
+    from imia.independent_review_registry import IndependentReviewRegistry
+
+    attestations = IndependentReviewRegistry(
+        signing_key=b"independent-review-test-key-at-least-32-bytes",
+        authorize_reviewer=lambda reviewer, run_id: reviewer.startswith("reviewer-"),
+    )
+    ids = {}
+    for record in registry.campaigns.values():
+        review = independent[record.run_id]
+        ids[record.run_id] = attestations.issue(
+            run_id=record.run_id,
+            problem_id=record.problem_id,
+            reviewer_id=review["reviewer_id"],
+            operator_id=record.operator_id,
+            review_environment_id=f"review-environment-{record.run_id}",
+            primary_environment_id=record.environment_id,
+            review_implementation_id=f"review-implementation-{record.run_id}",
+            primary_implementation_id=record.implementation_id,
+            output_digest=record.output_digest,
+            reproduction_digest=record.reproduction.payload_digest,
+            review_scope="Independent reproduction and evidence integrity review",
+            disposition=review["disposition"],
+            findings={"assessment": "bounded review fixture"},
+            artifact=review["artifact_payload"],
+        )["attestation_id"]
+    return attestations, ids
+
+
+def test_authenticated_independent_review_attestations_enable_cycle_gate():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    attestations, ids = make_authenticated_reviews(registry, independent)
+    result = evaluate_cycle(
+        registry, cycle_id=CYCLE, formal_checks=formal,
+        adversarial_reviews=adversarial, independent_reviews=independent,
+        review_registry=attestations, review_attestation_ids=ids,
+    )
+    assert result["cycle_complete"]
+    assert all(item["independent_review_authenticated"] for item in result["dossiers"])
+    assert attestations.audit_is_valid()
+
+
+def test_missing_authenticated_review_attestation_blocks_cycle():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    attestations, ids = make_authenticated_reviews(registry, independent)
+    ids.pop("run-0")
+    result = evaluate_cycle(
+        registry, cycle_id=CYCLE, formal_checks=formal,
+        adversarial_reviews=adversarial, independent_reviews=independent,
+        review_registry=attestations, review_attestation_ids=ids,
+    )
+    assert not result["cycle_complete"]
+    assert any("authenticated independent-review attestation is missing" in error
+               for error in result["errors"])
+
+
+def test_review_attestation_cannot_be_replayed_for_changed_artifact():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    attestations, ids = make_authenticated_reviews(registry, independent)
+    independent["run-0"]["artifact_payload"]["review"] = "changed after attestation"
+    result = evaluate_cycle(
+        registry, cycle_id=CYCLE, formal_checks=formal,
+        adversarial_reviews=adversarial, independent_reviews=independent,
+        review_registry=attestations, review_attestation_ids=ids,
+    )
+    assert not result["cycle_complete"]
+    assert any("ATTESTATION_BINDING_MISMATCH" in error for error in result["errors"])
+
+
+def test_review_attestation_rejects_same_operator_and_environment():
+    from imia.independent_review_registry import IndependentReviewRegistry
+
+    registry = IndependentReviewRegistry(
+        signing_key=b"independent-review-test-key-at-least-32-bytes",
+        authorize_reviewer=lambda reviewer, run_id: True,
+    )
+    digest = "a" * 64
+    with pytest.raises(ValueError, match="reviewer"):
+        registry.issue(
+            run_id="run-1", problem_id=CAMPAIGN_IDS[0],
+            reviewer_id="operator-1", operator_id="operator-1",
+            review_environment_id="review-env", primary_environment_id="primary-env",
+            review_implementation_id="review-impl", primary_implementation_id="primary-impl",
+            output_digest=digest, reproduction_digest=digest,
+            review_scope="scope", disposition="reviewed",
+            findings={}, artifact={"review": "ok"},
+        )
+    with pytest.raises(ValueError, match="environment"):
+        registry.issue(
+            run_id="run-1", problem_id=CAMPAIGN_IDS[0],
+            reviewer_id="reviewer-1", operator_id="operator-1",
+            review_environment_id="same-env", primary_environment_id="same-env",
+            review_implementation_id="review-impl", primary_implementation_id="primary-impl",
+            output_digest=digest, reproduction_digest=digest,
+            review_scope="scope", disposition="reviewed",
+            findings={}, artifact={"review": "ok"},
+        )

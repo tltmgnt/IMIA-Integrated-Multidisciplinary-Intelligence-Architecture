@@ -1,7 +1,10 @@
 """Fail-closed completion gate for six-problem research cycles."""
 from __future__ import annotations
+
 from typing import Any
+
 from imia.campaign_evidence_registry import CAMPAIGN_IDS, CampaignEvidenceRegistry, canonical_digest
+from imia.independent_review_registry import IndependentReviewRegistry
 
 SCHEMA = "imia.six-campaign-execution-gate.v1"
 FORMAL_OUTCOMES = {"PASSED", "FAILED", "INCONCLUSIVE"}
@@ -39,12 +42,24 @@ def _artifact_errors(record: dict[str, Any], label: str) -> list[str]:
 def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
                    formal_checks: dict[str, dict[str, Any]],
                    adversarial_reviews: dict[str, dict[str, Any]],
-                   independent_reviews: dict[str, dict[str, Any]]) -> dict[str, Any]:
+                   independent_reviews: dict[str, dict[str, Any]],
+                   review_registry: IndependentReviewRegistry | None = None,
+                   review_attestation_ids: dict[str, str] | None = None) -> dict[str, Any]:
     """Evaluate dossier completeness; never certify a theorem or execute research."""
     if not isinstance(registry, CampaignEvidenceRegistry):
         raise TypeError("registry must be a CampaignEvidenceRegistry")
     if not _nonempty(cycle_id):
         raise ValueError("cycle_id must be a non-empty string")
+    if review_registry is not None and not isinstance(review_registry, IndependentReviewRegistry):
+        raise TypeError("review_registry must be an IndependentReviewRegistry or None")
+    if review_attestation_ids is not None and (
+        not isinstance(review_attestation_ids, dict)
+        or any(not isinstance(key, str) or not isinstance(value, str)
+               for key, value in review_attestation_ids.items())
+    ):
+        raise TypeError("review_attestation_ids must map run IDs to attestation IDs")
+    if review_registry is not None and review_attestation_ids is None:
+        review_attestation_ids = {}
     for name, value in (("formal_checks", formal_checks),
                         ("adversarial_reviews", adversarial_reviews),
                         ("independent_reviews", independent_reviews)):
@@ -106,6 +121,7 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
             local.extend(_artifact_errors(adversarial, "adversarial review"))
 
         independent = independent_reviews.get(record.run_id)
+        independent_authenticated = False
         independent_status = independent.get("status") if isinstance(independent, dict) else "NOT_RECORDED"
         if not isinstance(independent, dict):
             local.append("independent review record is missing")
@@ -119,6 +135,36 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
             if not _nonempty(independent.get("disposition")):
                 local.append("independent review disposition is required")
             local.extend(_artifact_errors(independent, "independent review"))
+            if review_registry is not None:
+                attestation_id = review_attestation_ids.get(record.run_id)
+                if not _nonempty(attestation_id):
+                    local.append("authenticated independent-review attestation is missing")
+                else:
+                    verified = review_registry.verify(
+                        attestation_id,
+                        run_id=record.run_id,
+                        problem_id=record.problem_id,
+                        operator_id=record.operator_id,
+                        primary_environment_id=record.environment_id,
+                        primary_implementation_id=record.implementation_id,
+                        output_digest=record.output_digest,
+                        reproduction_digest=record.reproduction.payload_digest,
+                        artifact=independent.get("artifact_payload"),
+                    )
+                    if not verified.get("valid"):
+                        local.append(
+                            "independent-review attestation rejected: "
+                            + str(verified.get("decision"))
+                        )
+                    else:
+                        if verified.get("reviewer_id") != independent.get("reviewer_id"):
+                            local.append("attested reviewer does not match independent review record")
+                        if verified.get("disposition") != independent.get("disposition"):
+                            local.append("attested disposition does not match independent review record")
+                        independent_authenticated = (
+                            verified.get("reviewer_id") == independent.get("reviewer_id")
+                            and verified.get("disposition") == independent.get("disposition")
+                        )
 
         dossiers.append({
             "problem_id": problem_id, "run_id": record.run_id,
@@ -129,6 +175,7 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
             "formal_check_status": formal_status,
             "adversarial_review_status": adversarial_status,
             "independent_review_status": independent_status,
+            "independent_review_authenticated": independent_authenticated,
             "complete": not local, "errors": local, "solution_claim": False,
         })
         errors.extend(f"{problem_id}: {item}" for item in local)

@@ -1,0 +1,36 @@
+name: W8.5 Independent Review Attestation Tests
+
+on:
+  push:
+    branches:
+      - "feature/w8-5-independent-review-attestations"
+  pull_request:
+    branches:
+      - "feature/w8-4-approval-records-governance"
+    paths:
+      - "src/imia/independent_review_registry.py"
+      - "src/imia/six_campaign_execution_gate.py"
+      - "tests/test_six_campaign_execution_gate.py"
+      - ".github/workflows/w8-5-independent-review.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  independent-review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,annotation-test]"
+      - name: Lint W8.5 implementation and tests
+        run: |
+          ruff check src/imia/independent_review_registry.py src/imia/six_campaign_execution_gate.py tests/test_six_campaign_execution_gate.py
+      - name: Run complete Python test suite
+        run: pytest -q
