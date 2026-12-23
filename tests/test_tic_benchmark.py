@@ -70,6 +70,8 @@ def test_scheduled_benchmark_workflow_preserves_baseline_contract():
     assert 'cron: "17 3 * * 1"' in workflow
     assert "--repeats ${{ inputs.repeats || 7 }}" in workflow
     assert "os: [ubuntu-latest, windows-latest]" in workflow
+    assert "--metrics euclidean manhattan" in workflow
+    assert "--threshold-fractions 0.5 1.0" in workflow
     assert '--source-revision "${{ github.sha }}"' in workflow
     assert "retention-days: 90" in workflow
 
