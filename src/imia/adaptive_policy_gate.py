@@ -74,6 +74,8 @@ def evaluate_policy_change(
         raise ValueError("minimum_improvement must be finite and between 0 and 2")
 
     items = tuple(observations)
+    if any(not isinstance(item, PolicyBenchmarkObservation) for item in items):
+        raise ValueError("every observation must be a PolicyBenchmarkObservation")
     errors = [error for item in items for error in item.validate()]
     if errors:
         raise ValueError("; ".join(errors))
@@ -89,12 +91,21 @@ def evaluate_policy_change(
     hold_candidate = _paired_scores(items, candidate_policy_id, "HOLDOUT")
     train_paired = set(train_base) == set(train_candidate)
     hold_paired = set(hold_base) == set(hold_candidate)
+    train_case_ids = set(train_base) | set(train_candidate)
+    hold_case_ids = set(hold_base) | set(hold_candidate)
+    split_overlap = train_case_ids & hold_case_ids
     train_count = len(train_base) if train_paired else 0
     hold_count = len(hold_base) if hold_paired else 0
 
     def mean(values: dict[str, float]) -> float | None:
         return sum(values.values()) / len(values) if values else None
 
+    train_base_mean = mean(train_base) if train_paired else None
+    train_candidate_mean = mean(train_candidate) if train_paired else None
+    train_improvement = (
+        train_base_mean - train_candidate_mean
+        if train_base_mean is not None and train_candidate_mean is not None else None
+    )
     base_mean = mean(hold_base) if hold_paired else None
     candidate_mean = mean(hold_candidate) if hold_paired else None
     improvement = (base_mean - candidate_mean
@@ -104,6 +115,8 @@ def evaluate_policy_change(
         reasons.append("TRAIN_CASES_NOT_PAIRED")
     if not hold_paired:
         reasons.append("HOLDOUT_CASES_NOT_PAIRED")
+    if split_overlap:
+        reasons.append("TRAIN_HOLDOUT_CASE_OVERLAP")
     if train_count < minimum_train_cases:
         reasons.append("INSUFFICIENT_TRAIN_CASES")
     if hold_count < minimum_holdout_cases:
@@ -120,6 +133,10 @@ def evaluate_policy_change(
         "holdout_paired_cases": hold_count,
         "minimum_train_cases": minimum_train_cases,
         "minimum_holdout_cases": minimum_holdout_cases,
+        "train_holdout_overlap_case_count": len(split_overlap),
+        "baseline_train_mean_brier": train_base_mean,
+        "candidate_train_mean_brier": train_candidate_mean,
+        "train_brier_improvement": train_improvement,
         "baseline_holdout_mean_brier": base_mean,
         "candidate_holdout_mean_brier": candidate_mean,
         "holdout_brier_improvement": improvement,
