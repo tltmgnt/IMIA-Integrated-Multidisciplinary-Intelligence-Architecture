@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import random
 import statistics
@@ -107,6 +108,11 @@ def main() -> None:
     parser.add_argument("--dimensions", nargs="+", type=int, default=[2, 3])
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--seed", type=int, default=20261223)
+    parser.add_argument(
+        "--source-revision",
+        default=os.environ.get("GITHUB_SHA") or "unknown",
+        help="Source commit/revision represented by this benchmark report",
+    )
     parser.add_argument("--output", type=Path, help="Optional path for the JSON report (stdout remains unchanged when omitted)")
     args = parser.parse_args()
     if args.repeats < 1:
@@ -118,6 +124,7 @@ def main() -> None:
 
     report = {
         "benchmark": "imia_tic_reference_backend_v1",
+        "source_revision": args.source_revision,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "environment": {
             "python": sys.version,
