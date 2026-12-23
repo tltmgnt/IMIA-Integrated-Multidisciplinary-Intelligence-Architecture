@@ -233,6 +233,8 @@ def test_human_approved_priority_review_updates_future_planner_order():
     assert applied["priority_review"]["previous_adjustment"] == 0.0
     assert applied["priority_review"]["new_adjustment"] == 0.25
     assert applied["priority_review"]["approver_id"] == "human:research-chair"
+    assert applied["priority_review"]["approval_request_digest"] == envelope["request_digest"]
+    assert applied["priority_review"]["reason_digest"] == envelope["envelope"]["reason_digest"]
     assert applied["learning"]["priority_overrides"]["EXPLORE"] == 0.25
     assert applied["learning"]["priority_changed_by_human_approval"] is True
     assert applied["learning"]["priority_changed_automatically"] is False
