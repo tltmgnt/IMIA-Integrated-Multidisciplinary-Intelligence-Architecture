@@ -141,6 +141,8 @@ def resolve_interrupted_task(
         revised_reserved = campaign.plan.reserved - task.estimated_cost
         revised_spent = campaign.plan.spent
     elif decision == "CONFIRM_RETAINED_RESULT":
+        if task.status != "RUNNING":
+            raise ValueError("CONFIRM_RETAINED_RESULT applies only to interrupted RUNNING tasks")
         if len(retained) != 1:
             raise ValueError("one retained result is required to confirm its completion")
         outcome = retained[0].get("outcome")
