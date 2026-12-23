@@ -112,6 +112,16 @@ def build_research_assurance_dashboard(
         for item in dossiers if item.get("complete") is not True
     ]
 
+    event_summary = orchestrator.get("event_summary", {})
+    if not isinstance(event_summary, dict):
+        raise ValueError("orchestrator event_summary must be an object")
+    result_record_counts = orchestrator.get("result_record_counts", {})
+    if not isinstance(result_record_counts, dict) or any(
+        isinstance(value, bool) or not isinstance(value, int) or value < 0
+        for value in result_record_counts.values()
+    ):
+        raise ValueError("orchestrator result_record_counts must map names to non-negative counts")
+
     learning = orchestrator.get("research_learning")
     if learning is not None and not isinstance(learning, dict):
         raise ValueError("research_learning must be an object")
@@ -180,6 +190,13 @@ def build_research_assurance_dashboard(
             "scheduler_task_counts": task_counts,
             "active_scheduler_tasks": active_tasks,
             "pending_cancellations": pending_cancellations,
+            "action_execution_counts": event_summary.get("executed_action_counts", {}),
+            "blocked_action_decision_counts": event_summary.get(
+                "blocked_action_decision_counts", {},
+            ),
+            "failed_action_counts": event_summary.get("failed_action_counts", {}),
+            "event_type_counts": event_summary.get("event_type_counts", {}),
+            "result_record_counts": result_record_counts,
             "stop_signals": stop_signals,
         },
         "campaign_assurance": {
