@@ -283,3 +283,23 @@ JSON report as a workflow artifact. It is intentionally separate from normal
 pull-request CI; dispatch it from the Actions tab when collecting a baseline.
 The script's `--output` option writes the exact JSON report to a file while
 continuing to print it to stdout.
+
+
+## TIC profiling harness
+
+The separate opt-in `benchmarks/profile_tic.py` script uses Python's
+`cProfile` to report the top functions by cumulative time for filtration
+construction, persistence reduction, and the combined pipeline:
+
+```bash
+python benchmarks/profile_tic.py --sizes 8 10 --dimensions 2 3 --output tic-profile.json
+```
+
+Profiling is deliberately separate from `benchmark_tic.py`: profiler
+instrumentation changes execution cost, so cProfile timings must not be
+compared with unprofiled benchmark timings or treated as performance baselines.
+The JSON report includes environment/workload metadata, per-stage call counts,
+profiled time, and the top 25 cumulative-time functions. Use rankings to guide
+further investigation, not as evidence by themselves that an optimization is
+needed. A CLI regression test exercises both the benchmark's combined stage and
+the profiling report.
