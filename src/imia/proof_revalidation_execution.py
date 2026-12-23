@@ -13,6 +13,7 @@ from typing import Any, Mapping
 from imia.lean_sublemma_runner import verify_sublemma
 from imia.independent_reproduction import compare_independent_runs, register_independent_reproduction
 from imia.proof_registry import ProofRegistry
+from imia.theorem_assurance import classify_axiom_policy
 
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_'.]*")
 _SHA = re.compile(r"[0-9a-f]{64}")
@@ -70,6 +71,7 @@ def execute_proof_revalidation(
     timeout_seconds: int = 120,
     registry: ProofRegistry | None = None,
     reproduction_evidence_id: str | None = None,
+    reviewed_axioms: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     """Run reviewed source twice; return evidence and never complete/promote the task."""
     if not isinstance(task, Mapping) or task.get("state") != "REVALIDATION_IN_PROGRESS":
@@ -112,6 +114,16 @@ def execute_proof_revalidation(
             axiom_sets.append(())
     if axiom_sets[0] != axiom_sets[1]:
         errors.append("transitive axiom sets disagree")
+    policies = []
+    for result, axioms in zip(executions, axiom_sets):
+        audit = {"status": "AXIOM_AUDIT_COMPLETE" if result.get("status") == "LEAN_ACCEPTED" and result.get("return_code") == 0 and result.get("axiom_report_line") else "AXIOM_AUDIT_UNPARSED",
+                 "axiom_set_complete": bool(result.get("axiom_report_line")),
+                 "axioms": list(axioms),
+                 "audit_sha256": _digest({"source_sha256": result.get("source_sha256"), "axioms": list(axioms), "report": result.get("axiom_report_line")})}
+        policy = classify_axiom_policy(audit, reviewed_allowlist=reviewed_axioms)
+        policies.append(policy)
+        if policy["status"] != "AXIOMS_WITHIN_REVIEWED_ALLOWLIST":
+            errors.append("axiom policy is not within reviewed allowlist")
 
     summaries = []
     for env, result in zip((primary, independent), executions):
@@ -150,7 +162,7 @@ def execute_proof_revalidation(
         "independent_comparison": comparison,
         "axiom_audit": {"primary": list(axiom_sets[0]), "independent": list(axiom_sets[1]),
                         "match": axiom_sets[0] == axiom_sets[1],
-                        "policy_decision": "NOT_ASSESSED"},
+                        "policy_decision": [p["status"] for p in policies], "policy_evidence": policies},
         "review": {"required": True, "claim_promoted": False,
                    "proof_validity": "NOT_ASSESSED"},
     }
