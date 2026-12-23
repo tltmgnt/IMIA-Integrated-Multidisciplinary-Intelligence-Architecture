@@ -118,7 +118,14 @@ def restore_campaign(payload: dict[str, Any]) -> tuple[ResearchCampaign | None, 
         plan = _plan_from_dict(plan_data)
         questions = tuple(ResearchQuestion(**_require_object(x, "question")) for x in data["questions"])
         hypotheses = tuple(
-            ResearchHypothesis(**_require_object(x, "hypothesis"))
+            ResearchHypothesis(
+                **{
+                    **_require_object(x, "hypothesis"),
+                    "assumptions": tuple(
+                        _require_object(x, "hypothesis").get("assumptions", ())
+                    ),
+                }
+            )
             for x in data["hypotheses"]
         )
         candidates = tuple(_restore_candidate(x) for x in data["candidates"])
@@ -138,19 +145,40 @@ def restore_campaign(payload: dict[str, Any]) -> tuple[ResearchCampaign | None, 
         )
         _checked(campaign)
         task_ids = {task.task_id for task in campaign.plan.tasks}
-        candidate_by_task = {candidate.spec.task_id: candidate for candidate in campaign.candidates}
+        candidate_by_task = {
+            candidate.spec.task_id: candidate for candidate in campaign.candidates
+        }
+        enqueued_candidate_ids = set(campaign.enqueued_candidate_ids)
+        enqueued_task_ids = {
+            candidate.spec.task_id
+            for candidate in campaign.candidates
+            if candidate.candidate_id in enqueued_candidate_ids
+        }
+        seen_result_task_ids: set[str] = set()
         for result in campaign.results:
-            if result.get("task_id") not in task_ids:
+            result_task_id = result.get("task_id")
+            if result_task_id not in task_ids:
                 raise ValueError("result references an unknown task")
-            if result.get("task_id") not in candidate_by_task:
-                raise ValueError(f"result {result.get('task_id')} has no candidate lineage")
+            if result_task_id not in candidate_by_task:
+                raise ValueError(f"result {result_task_id} has no candidate lineage")
+            if result_task_id not in enqueued_task_ids:
+                raise ValueError(
+                    f"result {result_task_id} references a candidate that was never enqueued"
+                )
+            if result_task_id in seen_result_task_ids:
+                raise ValueError(f"duplicate result for task {result_task_id}")
+            seen_result_task_ids.add(result_task_id)
         result_task_ids = {result.get("task_id") for result in campaign.results}
+        seen_evaluation_task_ids: set[str] = set()
         for evaluation in campaign.evaluations:
             if evaluation.get("schema") != EVALUATION_SCHEMA:
                 raise ValueError("unsupported evaluation schema")
             task_id = evaluation.get("task_id")
             if task_id not in result_task_ids:
                 raise ValueError(f"evaluation {task_id} has no retained result")
+            if task_id in seen_evaluation_task_ids:
+                raise ValueError(f"duplicate evaluation for task {task_id}")
+            seen_evaluation_task_ids.add(task_id)
         task_states = {task.status for task in campaign.plan.tasks}
         if "RUNNING" in task_states:
             warnings.append(
