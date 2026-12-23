@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import statistics
 from pathlib import Path
 
 STAGES = ("filtration_build", "persistence_reduction", "combined_pipeline")
@@ -65,6 +66,18 @@ def load_report(path: Path) -> dict:
             memory = measurements.get("tracemalloc_peak_bytes", {})
             _finite_number(runtime.get("median"), f"{stage}.runtime_seconds.median", positive=True)
             _finite_number(memory.get("median"), f"{stage}.tracemalloc_peak_bytes.median")
+            samples = measurements.get("samples")
+            if samples is not None:
+                repeats = measurements.get("repeats")
+                if not isinstance(repeats, int) or isinstance(repeats, bool) or repeats < 1:
+                    raise ValueError(f"{stage}.repeats must be a positive integer")
+                if not isinstance(samples, list) or len(samples) != repeats:
+                    raise ValueError(f"{stage}.samples must contain exactly repeats entries")
+                for sample_index, sample in enumerate(samples):
+                    if not isinstance(sample, dict):
+                        raise ValueError(f"{stage}.samples[{sample_index}] must be an object")
+                    _finite_number(sample.get("runtime_seconds"), f"{stage}.samples[{sample_index}].runtime_seconds", positive=True)
+                    _finite_number(sample.get("tracemalloc_peak_bytes"), f"{stage}.samples[{sample_index}].tracemalloc_peak_bytes")
     return report
 
 
@@ -76,6 +89,14 @@ def _environment_signature(environment: dict) -> dict:
         "platform": environment.get("platform"),
         "processor": environment.get("processor"),
     }
+
+
+def _median_absolute_deviation(values: list[float]) -> float | None:
+    """Return the median absolute deviation, or None when raw samples are absent."""
+    if not values:
+        return None
+    center = statistics.median(values)
+    return float(statistics.median([abs(value - center) for value in values]))
 
 
 def compare_reports(baseline: dict, candidate: dict) -> dict:
@@ -102,6 +123,13 @@ def compare_reports(baseline: dict, candidate: dict) -> dict:
             candidate_runtime = float(right[stage]["runtime_seconds"]["median"])
             base_memory = float(left[stage]["tracemalloc_peak_bytes"]["median"])
             candidate_memory = float(right[stage]["tracemalloc_peak_bytes"]["median"])
+            base_samples = left[stage].get("samples")
+            candidate_samples = right[stage].get("samples")
+            sample_status = (
+                "available_both"
+                if base_samples is not None and candidate_samples is not None
+                else "unavailable_in_one_or_both_reports"
+            )
             stages[stage] = {
                 "baseline_runtime_median_seconds": base_runtime,
                 "candidate_runtime_median_seconds": candidate_runtime,
@@ -112,6 +140,25 @@ def compare_reports(baseline: dict, candidate: dict) -> dict:
                     candidate_memory / base_memory if base_memory else None
                 ),
                 "memory_ratio_status": "defined" if base_memory else "undefined_baseline_zero",
+                "sample_dispersion_status": sample_status,
+                "baseline_sample_count": len(base_samples) if base_samples is not None else None,
+                "candidate_sample_count": len(candidate_samples) if candidate_samples is not None else None,
+                "baseline_runtime_mad_seconds": (
+                    _median_absolute_deviation([float(item["runtime_seconds"]) for item in base_samples])
+                    if base_samples is not None else None
+                ),
+                "candidate_runtime_mad_seconds": (
+                    _median_absolute_deviation([float(item["runtime_seconds"]) for item in candidate_samples])
+                    if candidate_samples is not None else None
+                ),
+                "baseline_memory_mad_bytes": (
+                    _median_absolute_deviation([float(item["tracemalloc_peak_bytes"]) for item in base_samples])
+                    if base_samples is not None else None
+                ),
+                "candidate_memory_mad_bytes": (
+                    _median_absolute_deviation([float(item["tracemalloc_peak_bytes"]) for item in candidate_samples])
+                    if candidate_samples is not None else None
+                ),
             }
         comparisons.append({
             "workload": dict(zip(WORKLOAD_FIELDS, key)),
@@ -127,7 +174,7 @@ def compare_reports(baseline: dict, candidate: dict) -> dict:
         "interpretation": (
             "Descriptive paired measurements only. Environment differences are not normalized; "
             "ratios do not establish causation, statistical significance, or a portable performance claim. "
-            "Memory covers tracemalloc Python allocations, not native allocations."
+            "MAD is descriptive run-to-run dispersion, not a confidence interval. Memory covers tracemalloc Python allocations, not native allocations."
         ),
         "comparisons": comparisons,
     }
