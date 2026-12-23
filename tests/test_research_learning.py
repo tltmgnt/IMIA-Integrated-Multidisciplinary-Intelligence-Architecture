@@ -327,6 +327,7 @@ def test_learning_report_change_invalidates_previously_issued_priority_approval(
     registry = approval_registry()
     engine = OpenEndedResearchOrchestrator(
         {"EXPLORE": lambda _: {}}, total_budget=10, approval_registry=registry,
+        evidence_verifier=lambda _: True,
     )
     engine.create_session("session-1", ["Question"])
     prepare_priority_review(engine)
@@ -383,6 +384,7 @@ def test_consumed_priority_approval_cannot_be_replayed():
     registry = approval_registry()
     engine = OpenEndedResearchOrchestrator(
         {"EXPLORE": lambda _: {}}, total_budget=10, approval_registry=registry,
+        evidence_verifier=lambda _: True,
     )
     engine.create_session("session-1", ["Question"])
     prepare_priority_review(engine)
