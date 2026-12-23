@@ -3,6 +3,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+
 import importlib.util
 
 REPORT_SCRIPT = ROOT / "scripts" / "tic_annotation_report.py"
@@ -12,8 +14,6 @@ REPORT_SPEC.loader.exec_module(REPORT_MODULE)
 build_annotation_batch_report = REPORT_MODULE.build_annotation_batch_report
 BatchValidationError = REPORT_MODULE.BatchValidationError
 
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def _manifest():
