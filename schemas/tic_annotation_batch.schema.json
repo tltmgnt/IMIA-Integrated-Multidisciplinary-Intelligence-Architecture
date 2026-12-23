@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/blob/main/schemas/tic_annotation_batch.schema.json",
+  "title": "IMIA TIC Annotation Batch Manifest",
+  "description": "Pre-registration and provenance manifest for a blinded human annotation batch. A manifest documents process; it does not establish annotation validity or scientific truth.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "batch_id",
+    "protocol_version",
+    "rubric_version",
+    "created_utc",
+    "dataset_role",
+    "domains",
+    "item_count",
+    "minimum_annotators_per_item",
+    "randomization_seed",
+    "blinding",
+    "shared_context_sha256",
+    "inclusion_criteria",
+    "exclusion_criteria",
+    "missingness_policy",
+    "raw_annotations_immutable",
+    "adjudication_separate",
+    "privacy"
+  ],
+  "properties": {
+    "batch_id": {"type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
+    "protocol_version": {"type": "string", "const": "tic-annotation-pilot-v1"},
+    "rubric_version": {"type": "string", "const": "gap-urgency-v1"},
+    "created_utc": {"type": "string", "format": "date-time"},
+    "dataset_role": {"type": "string", "enum": ["pilot", "train", "validation", "test"]},
+    "domains": {"type": "array", "minItems": 2, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "item_count": {"type": "integer", "minimum": 1},
+    "minimum_annotators_per_item": {"type": "integer", "minimum": 2},
+    "randomization_seed": {"type": "integer", "minimum": 0},
+    "blinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["independent_rating", "model_scores_hidden", "other_ratings_hidden", "randomized_item_order", "same_context_for_all_annotators"],
+      "properties": {
+        "independent_rating": {"const": true},
+        "model_scores_hidden": {"const": true},
+        "other_ratings_hidden": {"const": true},
+        "randomized_item_order": {"const": true},
+        "same_context_for_all_annotators": {"const": true}
+      }
+    },
+    "shared_context_sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+    "inclusion_criteria": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "exclusion_criteria": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "missingness_policy": {"type": "string", "const": "absent_record_is_missing; never impute; report item and annotator coverage"},
+    "raw_annotations_immutable": {"const": true},
+    "adjudication_separate": {"const": true},
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["annotator_ids_pseudonymous", "identity_key_stored_separately", "direct_identifiers_excluded"],
+      "properties": {
+        "annotator_ids_pseudonymous": {"const": true},
+        "identity_key_stored_separately": {"const": true},
+        "direct_identifiers_excluded": {"const": true}
+      }
+    },
+    "notes": {"type": "string"}
+  }
+}
