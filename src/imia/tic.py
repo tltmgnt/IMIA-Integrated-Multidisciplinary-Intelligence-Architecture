@@ -92,7 +92,7 @@ def analyze_topological_gaps(
             "status": "contradictory" if contradictions else ("linked" if refs else "unknown"),
             "supporting_refs": refs, "contradictory_refs": contradictions,
         }
-        evidence_deficit.append(0.0 if refs else 1.0)
+        evidence_deficit.append(0.0 if refs and not contradictions else 1.0)
         if gid in uncertainty:
             value = _unit(uncertainty[gid], f"uncertainty[{gid}]")
             gap["uncertainty"] = {"status": "provided", "value": value}
@@ -144,6 +144,130 @@ def analyze_topological_gaps(
             "or universal scientific distance. A missing target relation does not "
             "establish that the relation exists in nature."
         ),
+        "scientific_truth_established": False,
+    }
+
+
+
+def analyze_gap_weight_sensitivity(gap_report, weight_scenarios: Sequence[GapWeights]):
+    """Rank reported gaps under alternative GSI weights.
+
+    This is a per-gap diagnostic decomposition, not a recalculation of the
+    aggregate system-level GSI. Each gap receives binary topology/constraint
+    indicators plus its evidence, uncertainty and dependency values. Unknown
+    uncertainty is conservatively 1; unknown dependency impact is 0.
+    """
+    if not isinstance(gap_report, dict) or gap_report.get("metric") != "imia_tic_gap_severity_v1":
+        raise ValueError("gap_report must be an imia_tic_gap_severity_v1 report")
+    if isinstance(weight_scenarios, (str, bytes)) or not isinstance(weight_scenarios, Sequence):
+        raise ValueError("weight_scenarios must be a non-empty sequence of GapWeights")
+    scenarios = list(weight_scenarios)
+    if not scenarios or any(not isinstance(item, GapWeights) for item in scenarios):
+        raise ValueError("weight_scenarios must contain at least one GapWeights value")
+
+    gaps = gap_report.get("gaps")
+    if not isinstance(gaps, list):
+        raise ValueError("gap_report.gaps must be a list")
+    seen = set()
+    features = {}
+    for index, gap in enumerate(gaps):
+        if not isinstance(gap, dict):
+            raise ValueError(f"gap_report.gaps[{index}] must be an object")
+        gap_id = gap.get("id")
+        kind = gap.get("kind")
+        if not isinstance(gap_id, str) or not gap_id or gap_id in seen:
+            raise ValueError("gap IDs must be unique non-empty strings")
+        seen.add(gap_id)
+        if kind not in {
+            "missing_node", "missing_edge", "unexpected_node", "unexpected_edge",
+            "constraint_mismatch",
+        }:
+            raise ValueError(f"gap {gap_id} has an unsupported kind")
+        evidence = gap.get("evidence")
+        uncertainty = gap.get("uncertainty")
+        dependency = gap.get("dependency_impact")
+        if not isinstance(evidence, dict) or evidence.get("status") not in {
+            "linked", "unknown", "contradictory",
+        }:
+            raise ValueError(f"gap {gap_id} has invalid evidence status")
+        if not isinstance(uncertainty, dict) or uncertainty.get("status") not in {
+            "provided", "unknown",
+        }:
+            raise ValueError(f"gap {gap_id} has invalid uncertainty status")
+        if not isinstance(dependency, dict) or dependency.get("status") not in {
+            "provided", "unknown",
+        }:
+            raise ValueError(f"gap {gap_id} has invalid dependency-impact status")
+        uncertainty_value = (
+            _unit(uncertainty.get("value"), f"gap {gap_id} uncertainty")
+            if uncertainty["status"] == "provided" else 1.0
+        )
+        dependency_value = (
+            _unit(dependency.get("value"), f"gap {gap_id} dependency impact")
+            if dependency["status"] == "provided" else 0.0
+        )
+        features[gap_id] = {
+            "topology": float(kind in {
+                "missing_node", "missing_edge", "unexpected_node", "unexpected_edge",
+            }),
+            "constraints": float(kind == "constraint_mismatch"),
+            "evidence_deficiency": float(evidence["status"] != "linked"),
+            "uncertainty": uncertainty_value,
+            "dependency_impact": dependency_value,
+        }
+
+    scenario_reports = []
+    scores_by_gap = {gap_id: [] for gap_id in features}
+    ranks_by_gap = {gap_id: [] for gap_id in features}
+    for index, weights in enumerate(scenarios, start=1):
+        weight_map = {
+            "topology": weights.topology,
+            "constraints": weights.constraints,
+            "evidence_deficiency": weights.evidence_deficiency,
+            "uncertainty": weights.uncertainty,
+            "dependency_impact": weights.dependency_impact,
+        }
+        ranked = []
+        for gap_id, values in features.items():
+            score = 100.0 * sum(weight_map[key] * values[key] for key in weight_map)
+            score = round(score, 6)
+            scores_by_gap[gap_id].append(score)
+            ranked.append({"gap_id": gap_id, "score": score})
+        ranked.sort(key=lambda item: (-item["score"], item["gap_id"]))
+        for rank, item in enumerate(ranked, start=1):
+            ranks_by_gap[item["gap_id"]].append(rank)
+        scenario_reports.append({
+            "scenario": f"scenario_{index}",
+            "weights": weight_map,
+            "ranking": [
+                {"rank": rank, **item}
+                for rank, item in enumerate(ranked, start=1)
+            ],
+        })
+
+    sensitivity = {}
+    for gap_id in features:
+        scores = scores_by_gap[gap_id]
+        ranks = ranks_by_gap[gap_id]
+        sensitivity[gap_id] = {
+            "score_min": min(scores),
+            "score_max": max(scores),
+            "rank_min": min(ranks),
+            "rank_max": max(ranks),
+            "rank_range": max(ranks) - min(ranks),
+        }
+    return {
+        "analysis": "imia_tic_gsi_weight_sensitivity_v1",
+        "scenario_count": len(scenarios),
+        "gap_count": len(features),
+        "scenarios": scenario_reports,
+        "per_gap_sensitivity": sensitivity,
+        "interpretation": (
+            "Per-gap diagnostic rankings under caller-supplied weight scenarios. "
+            "This is not aggregate GSI recalibration, empirical weight calibration, "
+            "probability, or scientific validation. Scenario choice is user-defined."
+        ),
+        "weights_calibrated": False,
         "scientific_truth_established": False,
     }
 

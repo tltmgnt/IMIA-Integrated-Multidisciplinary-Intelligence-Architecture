@@ -6,7 +6,8 @@ from imia.contracts import Constraint, Edge, Node, ScientificSystem
 from imia.engine import run_analysis
 from imia.examples import biology_pair
 from imia.tic import (
-    GapWeights, analyze_topological_gaps, build_gap_resolution_plan,
+    GapWeights, analyze_topological_gaps, analyze_gap_weight_sensitivity,
+    build_gap_resolution_plan,
     simplicial_betti_numbers, persistent_homology, vietoris_rips_filtration,
     compare_persistence_diagrams, analyze_persistence_stability,
     vietoris_rips_stability_bound,
@@ -493,3 +494,78 @@ def test_vietoris_rips_four_dimensional_simplex_matches_analytic_reference():
         for item in higher
     )
     assert persistence["simplex_count"] == 31
+
+
+
+def test_gap_weight_sensitivity_reports_rank_changes_across_scenarios():
+    gap_report = {
+        "metric": "imia_tic_gap_severity_v1",
+        "gaps": [
+            {
+                "id": "gap:topology", "kind": "missing_node",
+                "evidence": {"status": "linked"},
+                "uncertainty": {"status": "provided", "value": 0.0},
+                "dependency_impact": {"status": "provided", "value": 0.0},
+            },
+            {
+                "id": "gap:constraint", "kind": "constraint_mismatch",
+                "evidence": {"status": "unknown"},
+                "uncertainty": {"status": "unknown", "value": None},
+                "dependency_impact": {"status": "unknown", "value": None},
+            },
+        ],
+    }
+    topology_first = GapWeights(
+        topology=1.0, constraints=0.0, evidence_deficiency=0.0,
+        uncertainty=0.0, dependency_impact=0.0,
+    )
+    constraint_first = GapWeights(
+        topology=0.0, constraints=1.0, evidence_deficiency=0.0,
+        uncertainty=0.0, dependency_impact=0.0,
+    )
+    report = analyze_gap_weight_sensitivity(
+        gap_report, [topology_first, constraint_first]
+    )
+    assert report["analysis"] == "imia_tic_gsi_weight_sensitivity_v1"
+    assert report["weights_calibrated"] is False
+    assert report["scenarios"][0]["ranking"][0]["gap_id"] == "gap:topology"
+    assert report["scenarios"][1]["ranking"][0]["gap_id"] == "gap:constraint"
+    assert report["per_gap_sensitivity"]["gap:topology"]["rank_range"] == 1
+    assert report["per_gap_sensitivity"]["gap:constraint"]["rank_range"] == 1
+
+
+@pytest.mark.parametrize("scenarios", [[], [object()], "not-a-sequence"])
+def test_gap_weight_sensitivity_rejects_invalid_scenarios(scenarios):
+    with pytest.raises(ValueError):
+        analyze_gap_weight_sensitivity(
+            {"metric": "imia_tic_gap_severity_v1", "gaps": []}, scenarios
+        )
+
+
+def test_gap_weight_sensitivity_rejects_duplicate_or_malformed_gap_records():
+    duplicate = {
+        "metric": "imia_tic_gap_severity_v1",
+        "gaps": [
+            {"id": "same", "kind": "missing_node"},
+            {"id": "same", "kind": "missing_edge"},
+        ],
+    }
+    with pytest.raises(ValueError):
+        analyze_gap_weight_sensitivity(duplicate, [GapWeights()])
+
+
+
+def test_contradictory_evidence_does_not_reduce_gsi_evidence_deficiency():
+    observed, target = systems()
+    initial = analyze_topological_gaps(observed, target)
+    gap_ids = [gap["id"] for gap in initial["gaps"]]
+    report = analyze_topological_gaps(
+        observed,
+        target,
+        evidence_refs={gap_id: ["source:support"] for gap_id in gap_ids},
+        contradictory_evidence_refs={
+            gap_id: ["source:contradiction"] for gap_id in gap_ids
+        },
+    )
+    assert report["coverage"]["contradictory"] == len(gap_ids)
+    assert report["components"]["evidence_deficiency"] == 1.0
