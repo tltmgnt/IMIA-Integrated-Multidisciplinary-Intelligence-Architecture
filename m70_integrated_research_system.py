@@ -25,7 +25,7 @@ from m67_cross_disciplinary_transfer import (
 )
 from m68_research_question_generation import ResearchQuestionGenerator
 from m69_open_ended_research_loop import (
-    LoopPolicy, OpenEndedResearchLoop, ResearchLoopError,
+    LoopPolicy, OpenEndedResearchLoop,
 )
 from m59_evidence_provenance_graph import EvidenceProvenanceGraph
 
@@ -130,7 +130,7 @@ class IntegratedResearchSystem:
                 if isinstance(units, bool) or not isinstance(units, int) or units < 0:
                     raise IntegrationError("execution_runner must declare non-negative integer execution_units")
                 output = {
-                    "execution": dict(external.get("result", {})),
+                    "execution": external.get("result", {}),
                     "transfers": self._transfers(campaign_id, context),
                 }
             elif stage == "EVIDENCE_REVIEW":
