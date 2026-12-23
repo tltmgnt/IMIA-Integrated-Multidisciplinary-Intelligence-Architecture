@@ -201,3 +201,96 @@ def test_gudhi_cross_check_adversarial_euclidean_clouds(points, maximum_edge):
     _assert_cloud_matches_gudhi(
         points, max_dimension=2, maximum_edge=maximum_edge
     )
+
+
+
+def _assert_manhattan_cloud_matches_gudhi(points, *, maximum_edge):
+    """Build an independent L1 filtration, then compare persistence to GUDHI."""
+    from itertools import combinations
+
+    point_count = len(points)
+    max_dimension = min(2, point_count - 1)
+    independent = []
+    for size in range(1, max_dimension + 2):
+        for simplex in combinations(range(point_count), size):
+            if size == 1:
+                birth = 0.0
+            else:
+                birth = max(
+                    sum(abs(a - b) for a, b in zip(points[i], points[j]))
+                    for i, j in combinations(simplex, 2)
+                )
+            if birth <= maximum_edge:
+                independent.append((simplex, float(birth)))
+
+    # Insert the independently enumerated L1 filtration into GUDHI's generic
+    # simplex tree. This deliberately avoids GUDHI's Euclidean RipsComplex.
+    reference = gudhi.SimplexTree()
+    for simplex, birth in sorted(
+        independent, key=lambda item: (item[1], len(item[0]), item[0])
+    ):
+        assert reference.insert(simplex, filtration=birth)
+
+    ours = vietoris_rips_filtration(
+        points, max_edge_length=maximum_edge, max_dimension=max_dimension,
+        metric="manhattan",
+    )
+    ours_filtration = {
+        tuple(int(vertex) for vertex in simplex): value
+        for simplex, value in ours["filtered_simplices"]
+    }
+    reference_filtration = {
+        tuple(simplex): value for simplex, value in reference.get_filtration()
+    }
+    assert ours_filtration.keys() == reference_filtration.keys()
+    for simplex, value in ours_filtration.items():
+        assert value == pytest.approx(reference_filtration[simplex], abs=1e-10)
+
+    ours_report = persistent_homology(ours["filtered_simplices"])
+    realized_dimension = max(
+        len(simplex) - 1 for simplex, _ in ours["filtered_simplices"]
+    )
+    ours_bars = _positive_intervals([
+        (item["dimension"], (
+            item["birth"], math.inf if item["death"] is None else item["death"]
+        ))
+        for item in ours_report["intervals"]
+        if item["dimension"] < realized_dimension
+    ])
+    gudhi_bars = _positive_intervals(reference.persistence(
+        homology_coeff_field=2, min_persistence=1e-9
+    ))
+    assert len(ours_bars) == len(gudhi_bars)
+    for actual, expected in zip(ours_bars, gudhi_bars):
+        assert actual[0] == expected[0]
+        assert actual[1] == pytest.approx(expected[1], abs=1e-10)
+        if actual[2] is None or expected[2] is None:
+            assert actual[2] is expected[2]
+        else:
+            assert actual[2] == pytest.approx(expected[2], abs=1e-10)
+
+
+def test_gudhi_simplex_tree_independently_validates_manhattan_filtrations():
+    """Check L1 filtration values and persistence without a Euclidean Rips API."""
+    import random
+
+    rng = random.Random(20261224)
+    clouds = [
+        [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)],
+        [(-2.0, 0.0), (-1.0, 1.0), (0.0, 0.0), (1.0, 1.0), (2.0, 0.0)],
+    ]
+    for case in range(12):
+        count = 4 + (case % 7)
+        dimension = 2 + (case % 2)
+        clouds.append([
+            tuple(float(rng.randint(-5, 5)) for _ in range(dimension))
+            for _ in range(count)
+        ])
+
+    for points in clouds:
+        # The threshold is intentionally finite for some fixtures and complete
+        # for others, covering both truncated and full edge sets.
+        threshold = 5.0 if len(points) % 2 else 20.0
+        _assert_manhattan_cloud_matches_gudhi(
+            points, maximum_edge=threshold
+        )

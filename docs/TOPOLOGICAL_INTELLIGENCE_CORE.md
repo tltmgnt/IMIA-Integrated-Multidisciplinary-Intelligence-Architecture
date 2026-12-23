@@ -231,3 +231,22 @@ actually present (which may be lower than the requested dimension cap).
 These tests broaden finite reference coverage; they are not a scalability
 benchmark, do not validate Manhattan distance, and do not establish correctness
 for arbitrary point clouds or scientific interpretations.
+
+
+
+### Independent Manhattan-metric reference validation
+
+GUDHI's `RipsComplex` constructs Euclidean Rips filtrations, so it is not
+used as a false independent Manhattan implementation. Instead, the optional
+GUDHI test suite builds a separate L1 reference filtration by directly
+enumerating bounded simplices and assigning each the maximum pairwise
+Manhattan distance. It inserts that filtration into GUDHI's generic
+`SimplexTree` and independently compares both the complete filtration map
+and positive GF(2) persistence intervals with TIC. The fixtures include
+hand-constructed symmetric configurations and seeded randomized clouds of up
+to 10 points in two or three coordinate dimensions, with both finite and
+complete edge ranges. As with the Euclidean comparisons, zero-length bars are
+excluded from diagram equality and classes in the highest realized simplex
+dimension are omitted to match GUDHI's default persistence convention.
+This is a bounded independent reference check, not a performance benchmark
+or validation of arbitrary scientific models.

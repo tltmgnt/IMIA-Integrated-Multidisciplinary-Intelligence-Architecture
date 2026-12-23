@@ -90,4 +90,6 @@ A completed calculation means only that the declared mathematical model and assu
 - [x] Add an optional GUDHI CI job comparing complete small-fixture Rips filtrations and positive-persistence diagrams.
 - [x] Cross-check 24 deterministic randomized Euclidean point clouds against GUDHI for complete filtrations and positive persistence bars.
 - [x] Add adversarial GUDHI fixtures for duplicate points, collinearity, exact edge-threshold cutoffs, and symmetric filtration ties.
-- [ ] Extend independent validation to additional metrics and larger bounded complexes; Manhattan metric requires a separate reference because GUDHI's RipsComplex uses Euclidean distance.
+- [x] Independently validate Manhattan-metric filtrations and positive persistence bars using an explicit L1 simplex enumerator plus GUDHI's generic simplex-tree persistence reducer (not its Euclidean RipsComplex).
+- [x] Extend bounded randomized reference cases to clouds of up to 10 points and 3 coordinate dimensions.
+- [ ] Add reproducible runtime/memory benchmarks and investigate optimized backends only if the bounded reference implementation demonstrates a measured need.
