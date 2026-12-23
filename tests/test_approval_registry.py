@@ -6,7 +6,6 @@ from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
 from imia.research_planner import ResearchCandidate
 
-
 KEY = b"test-only-signing-key-with-32-bytes-minimum!!"
 
 
