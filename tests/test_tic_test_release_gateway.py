@@ -37,18 +37,39 @@ def _fixture(tmp):
     inventory = root / "test.jsonl"
     inventory.write_bytes(b'{"item_id":"test-1"}\n')
     now = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
+    candidate = tmp / "candidate.bin"
+    candidate.write_bytes(b"frozen candidate")
+    split = tmp / "split.json"
+    split.write_text('{"split_id":"split-001","assignments":[]}', encoding="utf-8")
+    authorization = {
+        "event_type": "access_authorized", "sequence": 1,
+        "previous_event_sha256": None, "custodian_id": "custodian-1",
+        "evaluator_id": "evaluator-1", "purpose": "single_final_test_evaluation",
+        "authorized_at": "2026-12-23T11:58:00Z",
+        "candidate_sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
+        "protocol_version": "protocol-v1", "preregistered_metric_ids": ["alpha"],
+        "ledger_id": "ledger-001", "split_id": "split-001",
+    }
+    private_key = serialization.load_pem_private_key(custodian_private.read_bytes(), password=None)
+    authorization["signature"] = __import__("base64").b64encode(
+        private_key.sign(MODULE._canonical(authorization))
+    ).decode("ascii")
     token = MODULE.issue_release_token(
-        token_id="release-001", split_id="split-001",
+        token_id="release-001", ledger_id="ledger-001", split_id="split-001",
+        authorization_event_sha256=hashlib.sha256(MODULE._canonical(authorization)).hexdigest(),
+        split_manifest_sha256=hashlib.sha256(split.read_bytes()).hexdigest(),
+        protocol_version="protocol-v1",
         inventory_sha256=hashlib.sha256(inventory.read_bytes()).hexdigest(),
-        candidate_sha256="a" * 64, custodian_id="custodian-1",
+        candidate_sha256=hashlib.sha256(candidate.read_bytes()).hexdigest(), custodian_id="custodian-1",
         evaluator_id="evaluator-1", issued_at="2026-12-23T11:59:00Z",
         expires_at="2026-12-23T12:05:00Z",
         custodian_private_key_path=custodian_private,
         evaluator_private_key_path=evaluator_private,
     )
     args = dict(
-        token=token, custodian_public_key_path=custodian_public,
-        evaluator_public_key_path=evaluator_public, database_path=tmp / "gateway.sqlite",
+        token=token, authorization_event=authorization, ledger_id="ledger-001",
+        custodian_public_key_path=custodian_public, evaluator_public_key_path=evaluator_public,
+        database_path=tmp / "gateway.sqlite", split_manifest_path=split, candidate_path=candidate,
         inventory_path=inventory, allowed_root=root, now=now,
     )
     return args, inventory, root
@@ -102,7 +123,8 @@ def test_rejects_same_signing_key_for_both_roles(tmp_path):
     custodian_private, _ = _keypair(tmp_path, "same")
     with pytest.raises(MODULE.ReleaseGatewayError, match="keys must be distinct"):
         MODULE.issue_release_token(
-            token_id="x", split_id="s", inventory_sha256="b" * 64,
+            token_id="x", ledger_id="l", split_id="s", authorization_event_sha256="c" * 64,
+            split_manifest_sha256="d" * 64, protocol_version="p", inventory_sha256="b" * 64,
             candidate_sha256="a" * 64, custodian_id="c", evaluator_id="e",
             issued_at="2026-12-23T11:59:00Z", expires_at="2026-12-23T12:05:00Z",
             custodian_private_key_path=custodian_private,
