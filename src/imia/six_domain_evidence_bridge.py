@@ -197,6 +197,8 @@ def register_independent_reproduction(
         raise ValueError("independent reproduction must use a different environment identity")
 
     dossier = next(item for item in cycle["dossiers"] if item["campaign_id"] == problem_id)
+    if primary_implementation_id != dossier["implementation_id"]:
+        raise ValueError("primary implementation identity does not match cycle dossier")
     primary_output = dossier["result"]
     primary_digest = canonical_digest(primary_output)
     reproduction_digest = canonical_digest(reproduction_payload)
