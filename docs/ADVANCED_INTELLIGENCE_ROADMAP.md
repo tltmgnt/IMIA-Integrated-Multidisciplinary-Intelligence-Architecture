@@ -21,7 +21,7 @@ A merged PR proves code was merged, not scientific validity. A unit test is not 
 | Capability | Implementation | Validation | Existing evidence | Next gate |
 |---|---|---|---|---|
 | Scalable persistence algorithms | IN PROGRESS: bounded reference algorithms exist | Small-fixture independent cross-checks; no scale validation | PRs #391–401; GUDHI checks on small, randomized and adversarial Euclidean fixtures | Benchmark optimized backends on versioned larger workloads |
-| Point-cloud uncertainty modeling | IN PROGRESS: interval-coordinate bounds and perturbation summaries exist | Partial; end-to-end measurement uncertainty unproven | TIC comparison/stability work, including #394–395 | Propagate measurement and sampling uncertainty through filtration and persistence |
+| Point-cloud uncertainty modeling | IN PROGRESS: deterministic coordinate-to-distance, edge and full-Rips bottleneck bounds | Deterministic theorem-based bound under explicit full-filtration assumptions; sampling uncertainty unvalidated | W2.1–W2.3; TIC comparison/stability work #394–395 | Add justified sampling-uncertainty procedures and calibration evaluation |
 | Higher-order evidence integration | IMPLEMENTED FOUNDATION | Governance and integration tests; source authenticity/independence not established | PRs #293, #314, #324, #388 | Bind TIC findings to observations, calibration, provenance, claims and proof dependencies |
 | Cross-disciplinary structural mapping | IMPLEMENTED FOUNDATION | Receiving-domain checks; mappings remain caller-supplied | PRs #373–375, #385 | Discover mappings and evaluate on held-out domains |
 | Causal investigation | IMPLEMENTED SCREENING FOUNDATION | Model/ledger checks; causal identification not validated | PR #295; explicit causal limitations | Add identification algorithms, confounding analysis and intervention evidence |
@@ -58,7 +58,7 @@ Every transition must preserve source references, assumptions, model/configurati
 
 - [x] W2.1 Define a versioned typed point-cloud uncertainty contract covering coordinate error bounds, calibration status/reference, instrument and localization metadata, sampling design, missingness, dependence, noise-model declaration and provenance references. Unknown dimensions remain explicit; coordinate bounds are deterministic absolute bounds, not statistical intervals.
 - [ ] W2.2 Specify supported noise/distribution assumptions; reject ambiguous declarations.
-- [ ] W2.3 Propagate coordinate uncertainty through distances, filtration values and persistence.
+- [x] W2.3 Propagate deterministic coordinate-error bounds through Euclidean distances, Rips edge filtration values and a full-filtration persistence bottleneck upper bound. The theorem-based bound is `2 * max_i(r_i)`; finite edge cutoffs are explicitly unsupported.
 - [ ] W2.4 Add bootstrap or other justified sampling-uncertainty procedures with reproducible seeds and retained resamples.
 - [ ] W2.5 Report inferential intervals only when justified; distinguish them from empirical ranges.
 - [ ] W2.6 Validate coverage/calibration on known-truth synthetic cases and blinded datasets with independent measurement references.
@@ -235,7 +235,7 @@ Last updated:
 ## Immediate next actions
 
 1. Reconcile the roadmap against main and open PRs before each implementation batch.
-2. W1.1 workload matrix and W1.2 independent reference matrix are implemented; validate W1.2 in CI before beginning W1.3. W2.1 end-to-end uncertainty contracts remain the next major parallel workstream.
+2. W1.1/W1.2 remain subject to latest-head CI; W2.1–W2.3 deterministic uncertainty work is implemented, with W2.3 CI pending. Next uncertainty milestone is W2.4 sampling-uncertainty procedures.
 3. Define W3.1 in parallel so new TIC outputs are provenance-ready.
 4. Deliver each workstream in small PRs with tests, benchmark artifacts, limitations and the required progress block.
 5. Update this document whenever a PR merges or a validation gate changes; preserve historical status in PR/release artifacts.
@@ -270,6 +270,23 @@ Results: For each pair, the observed Euclidean distance d-hat is bounded by max(
 Limitations: Deterministic worst-case bounds only. No probabilistic model, covariance, bootstrap, confidence interval, persistence-diagram interval or homology stability claim. Unknown coordinate bounds return unknown edge results rather than zero-width intervals. The API is an analysis helper and does not yet alter the existing TIC persistence pipeline.
 Risks / blockers: CI pending. A seeded test samples 2,000 perturbed point pairs across dimensions 1–4 plus 100 perturbed three-point clouds; these are regression checks, not an exhaustive proof. Assumptions require each true coordinate to lie within its declared bound; bounds are in the single declared coordinate unit. Non-Euclidean metrics and higher-simplex filtration summaries are not covered.
 Next action: Cross-check distance and edge classifications against independently sampled perturbations; then design a justified route from filtration bounds to persistence stability summaries.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+
+
+## Latest output progress — W2.3 persistence-level deterministic stability bound
+
+~~~text
+Output ID: W2.3
+Title: Deterministic coordinate-error to Vietoris–Rips persistence bottleneck bound
+Implementation: IMPLEMENTED (theorem-based bound helper and regression tests added)
+Validation: NOT RUN on the latest head; CI result not yet available
+Evidence: src/imia/tic_uncertainty.py::vietoris_rips_persistence_stability_bound; tests/test_tic_uncertainty.py; docs/EVIDENCE_AND_UNITS.md; commits d10da232789abb4a348fc02700b90f814aca2a0b, 31ea030e0217533f257634e6f325c48b6aef5d58, 649408f84402c2878d62a51997e13cbaaf3cdc0a, 6a51028fe4803188419f2e7495ce60935c2274fd and 11c52c2138ec1104141baba2b1976ce3d43c47f4
+Results: For each point i, r_i is the L2 norm of its coordinate-wise absolute-error vector. With epsilon=max_i(r_i), the identity correspondence bounds d_GH by epsilon; Vietoris–Rips stability gives bottleneck distance <=2*epsilon in each homological dimension. The helper also reports the induced pairwise-distance change bound 2*epsilon. Unknown bounds remain unknown.
+Limitations: Applies only to the same indexed vertices, valid deterministic coordinate bounds, unchanged Euclidean metric and coefficient field, and a full untruncated Rips filtration. Finite edge cutoffs are rejected because censored deaths can appear as artificial essential classes. No statistical confidence, sampling uncertainty, calibration, or measurement validity is established; the bound is not yet injected into the existing persistence execution pipeline.
+Risks / blockers: Latest-head tests/lint and independent GUDHI checks have not yet been reported. Mathematical guarantee is conditional on the stated correspondence and full-filtration assumptions.
+Next action: Run latest-head CI, then implement W2.4 only with a declared sampling design and reproducible resampling protocol.
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
