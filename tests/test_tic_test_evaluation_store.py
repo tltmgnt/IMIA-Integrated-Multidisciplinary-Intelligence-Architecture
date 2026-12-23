@@ -28,8 +28,16 @@ def _insert(db,split,ledger,private):
         conn.execute("BEGIN IMMEDIATE")
         if conn.execute("SELECT 1 FROM registry_meta").fetchone() is None:
             conn.execute("INSERT INTO registry_meta VALUES(1,'test')")
-        conn.execute("INSERT INTO evaluation_entries VALUES(1,?,?,?,?,?,?)",
-          (split,ledger,"a"*64,None,encoded,digest))
+        latest=conn.execute("SELECT MAX(sequence) FROM evaluation_entries").fetchone()[0]
+        sequence=1 if latest is None else latest+1
+        payload["sequence"]=sequence
+        payload["previous_entry_sha256"]=None if latest is None else conn.execute(
+          "SELECT entry_sha256 FROM evaluation_entries WHERE sequence=?",(latest,)).fetchone()[0]
+        entry=MODULE._sign_entry(payload,private)
+        encoded=MODULE._canonical(entry).decode()
+        digest=MODULE._digest(MODULE._canonical(entry))
+        conn.execute("INSERT INTO evaluation_entries VALUES(?,?,?,?,?,?,?)",
+          (sequence,split,ledger,"a"*64,payload["previous_entry_sha256"],encoded,digest))
         conn.execute("COMMIT")
     except Exception:
         if conn.in_transaction: conn.execute("ROLLBACK")
@@ -69,3 +77,26 @@ def test_rejects_tampered_database_entry(tmp_path):
     conn.execute("UPDATE evaluation_entries SET entry_json=replace(entry_json,'custodian','forged')")
     conn.commit(); conn.close()
     with pytest.raises(MODULE.StoreError,match="signature invalid|digest mismatch"): MODULE.verify_store(db,pub,"test")
+
+
+def test_concurrent_registration_allows_only_one_split_writer(tmp_path):
+    db,priv,pub,key=_store(tmp_path)
+    def attempt(ledger):
+        try:
+            _insert(db,"same-split",ledger,key)
+            return "registered"
+        except sqlite3.IntegrityError:
+            return "rejected"
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes=list(pool.map(attempt,["ledger-a","ledger-b"]))
+    assert sorted(outcomes)==["registered","rejected"]
+    assert MODULE.verify_store(db,pub,"test")["entry_count"]==1
+
+def test_signed_entry_sequence_must_match_database_columns(tmp_path):
+    db,priv,pub,key=_store(tmp_path); _insert(db,"split-A","ledger-1",key)
+    conn=sqlite3.connect(db)
+    conn.execute("DROP TRIGGER evaluation_entries_no_update")
+    conn.execute("UPDATE evaluation_entries SET previous_entry_sha256=?",("f"*64,))
+    conn.commit(); conn.close()
+    with pytest.raises(MODULE.StoreError,match="hash chain|columns"):
+        MODULE.verify_store(db,pub,"test")
