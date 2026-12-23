@@ -1,11 +1,5 @@
-"""Authenticated review and independent-execution attestation for M66/M67.
-
-The host supplies reviewer/operator authorization and a trusted execution-attestation
-verifier. This module verifies those declarations; it does not itself run experiments.
-"""
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import hashlib
 import hmac
 import json
@@ -13,16 +7,17 @@ import math
 import secrets
 import time
 from collections.abc import Callable, Mapping
+from dataclasses import asdict, dataclass
 from functools import wraps
 from threading import RLock
 from typing import Any
 
+from imia.cross_domain_correspondence import canonical_digest
+from imia.cross_domain_evidence_reproduction import assess_review_reproduction
 from imia.cross_domain_evidence_review import (
     assess_evidence_relevance,
     validate_relevance_review,
 )
-from imia.cross_domain_evidence_reproduction import assess_review_reproduction
-from imia.cross_domain_correspondence import canonical_digest
 
 SCHEMA = "imia.review-execution-attestation.v1"
 
@@ -535,7 +530,7 @@ def assess_attested_review_reproduction(
     primary_environment_id: str,
 ) -> dict[str, Any]:
     """Upgrade M67's declared replay only when the host execution attestation verifies."""
-    if (
+    if not isinstance(review_assessment, dict) or (
         review_assessment.get("independent_review_attestations_verified") is not True
         or review_assessment.get("reviewer_identity_authenticated") is not True
     ):
