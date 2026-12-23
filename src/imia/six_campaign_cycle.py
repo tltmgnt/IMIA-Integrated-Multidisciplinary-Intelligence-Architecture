@@ -138,8 +138,15 @@ def write_cycle(report, directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="research/cycles")
+    parser.add_argument("--researchos", action="store_true",
+                        help="assess bounded observations with installed ResearchOS")
     args = parser.parse_args()
     report = run_cycle()
+    if args.researchos:
+        from .researchos_assurance import assess_campaign
+        report["researchos_assessments"] = [assess_campaign(c) for c in report["campaigns"]]
+        report.pop("digest")
+        report["digest"] = digest(report)
     root = write_cycle(report, args.out)
     print(json.dumps({"run_id": report["run_id"], "directory": str(root),
                       "assurance": report["assurance"],
