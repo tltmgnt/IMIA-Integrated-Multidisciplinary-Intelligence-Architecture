@@ -88,7 +88,11 @@ class ResearchCampaign:
         if not set(self.enqueued_candidate_ids).issubset(set(candidate_ids)):
             errors.append("enqueued candidate IDs must refer to registered candidates")
         task_ids = {task.task_id for task in self.plan.tasks}
-        if not set(self.enqueued_candidate_ids).issubset(task_ids):
+        candidate_task_ids = {
+            item.spec.task_id for item in self.candidates
+            if item.candidate_id in set(self.enqueued_candidate_ids)
+        }
+        if not candidate_task_ids.issubset(task_ids):
             errors.append("every enqueued candidate must have a research task")
         if any(item.get("task_id") not in task_ids for item in self.results):
             errors.append("result references an unknown task")
