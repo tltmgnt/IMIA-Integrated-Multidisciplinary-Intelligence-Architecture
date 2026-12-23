@@ -533,3 +533,19 @@ Next action: Run CI, then connect task generation to hypothesis/experiment adapt
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
+
+
+## Latest output progress — W3.11 research engine integration
+
+~~~text
+Output ID: W3.11
+Title: Research engine integration
+Implementation: IMPLEMENTED IN BRANCH (TGA hypothesis adapter, adaptive queue integration, existing five-role agent runtime adapter, proposal-to-review task conversion)
+Validation: NOT YET RUN — PR CI pending.
+Evidence: src/imia/research_engine_integration.py; tests/test_research_engine_integration.py; docs/RESEARCH_ENGINE_INTEGRATION_V1.md.
+Results: Existing missing-node and missing-edge hypothesis proposals can be queued as investigations. A selected RUNNING task can be passed to the existing multi-role agent runtime. Agent proposals, partial failures and supplied evidence IDs are retained. Proposals can be converted into unverified review tasks with parent lineage; no automatic knowledge promotion occurs.
+Limitations: The existing agent runtime is a fixed five-role proposal sequence. This adapter does not dynamically create agents, autonomously retrieve external data, execute arbitrary experiments, authenticate evidence or establish scientific truth. Follow-up conversion is explicit and caller-triggered.
+Next action: Validate integration and connect reviewed follow-up tasks to reproducible experiment adapters and campaign execution.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
