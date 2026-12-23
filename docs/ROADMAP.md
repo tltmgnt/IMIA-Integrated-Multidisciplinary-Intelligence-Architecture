@@ -128,3 +128,12 @@ A completed calculation means only that the declared mathematical model and assu
 
 - [x] Add per-gap ranking sensitivity under caller-supplied alternative weight scenarios.
 - [ ] Calibrate aggregate GSI weights on held-out, domain-stratified benchmark datasets; sensitivity diagnostics alone are not calibration.
+
+
+## TIC held-out priority evaluation
+
+- [x] Add a deterministic evaluator for caller-supplied GSI weight scenarios against human-labelled gap priorities.
+- [x] Require disjoint train/validation/test case IDs and report only the explicitly requested validation or test split (test by default).
+- [x] Report per-case Spearman rank correlation, top-k overlap, macro summaries, and domain-stratified metrics with explicit tie handling.
+- [ ] Collect independently curated, blinded, domain-stratified human-priority datasets before attempting any empirical weight fitting or calibration.
+- [ ] Lock candidate weights using training/validation data and evaluate the final candidate on a previously untouched test set; publish annotation protocol and inter-rater agreement.
