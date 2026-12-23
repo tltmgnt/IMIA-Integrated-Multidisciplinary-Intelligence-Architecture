@@ -42,3 +42,14 @@ COMPLETE; it is 2 when blocked.
 Focused tests cover empty-cycle blocking, required mapping types, invalid
 registry schema, and rejection of non-object JSON. The repository CI result
 must be checked on the pull request before calling this milestone validated.
+
+ 
+## M61 — Passing formal outcome required
+
+The six-campaign completion gate accepts `PASSED`, `FAILED`, and
+`INCONCLUSIVE` as valid recorded formal-check outcomes, but only `PASSED`
+can satisfy cycle completion. `FAILED` and `INCONCLUSIVE` remain visible in
+the dossier and force the cycle to remain `BLOCKED`. This distinguishes
+recording a legitimate negative/inconclusive result from accepting it as
+successful assurance. A `PASSED` declaration is still metadata: the gate
+does not authenticate the checker or independently validate its artifact.
