@@ -114,5 +114,62 @@ class IntegratedResearchSystemTests(unittest.TestCase):
         }))
 
 
+    def test_m64_hypothesis_engine_and_m65_design_engine_are_connected(self):
+        context = {
+            "hypothesis_inputs": {
+                "evolution_id": "evo-1", "error_tolerance": 0.2,
+                "hypotheses": [
+                    {"hypothesis_id": "h1", "statement": "model one", "predictions": {"e1": 1.0}},
+                    {"hypothesis_id": "h2", "statement": "model two", "predictions": {"e1": 2.0}},
+                ],
+                "evidence": [{"experiment_id": "e1", "observed_value": 1.1,
+                              "provenance_id": "obs-1"}],
+            },
+            "experiment_design_inputs": {
+                "design_id": "design-1", "priors": {"h1": 0.5, "h2": 0.5},
+                "budget": 1.0,
+                "experiments": [{
+                    "experiment_id": "test-1",
+                    "likelihoods": {
+                        "yes": {"h1": 0.9, "h2": 0.2},
+                        "no": {"h1": 0.1, "h2": 0.8},
+                    },
+                    "cost": 0.5, "risk": 0.1, "feasible": True,
+                    "rationale": "discriminate hypotheses",
+                }],
+            },
+        }
+        self.system.create_campaign("campaign-2", context)
+        self.system.run("campaign-2", LoopPolicy(max_cycles=1, max_execution_units=10,
+                                                  max_stage_calls=5))
+        history = self.system.history("campaign-2")
+        self.assertEqual(history[1]["output"]["source"], "M64")
+        self.assertEqual(history[1]["output"]["status"], "ASSESSED")
+        self.assertEqual(history[2]["output"]["source"], "M65")
+        self.assertEqual(history[2]["output"]["result"]["status"], "DESIGNED")
+
+    def test_m67_transfer_proposal_is_connected(self):
+        context = {
+            "transfer_findings": [{
+                "finding_id": "finding-1", "domain": "physics", "pattern_id": "pattern-1",
+                "features": {"x": 1.0}, "mechanism": "test mechanism",
+                "evidence_status": "SUPPORTED", "provenance_ids": ["source-1"],
+            }],
+            "transfer_requests": [{
+                "candidate_id": "transfer-1", "source_finding_id": "finding-1",
+                "target_domain": "biology", "feature_mapping": {"x": "y"},
+                "hypothesis_statement": "pattern may transfer",
+                "predictions": {"condition-1": 1.0}, "target_conditions": ["condition-1"],
+                "receiving_features": {"y": 1.0},
+            }],
+        }
+        self.system.create_campaign("campaign-3", context)
+        self.system.run("campaign-3", LoopPolicy(max_cycles=1, max_execution_units=10,
+                                                  max_stage_calls=5))
+        execution_stage = self.system.history("campaign-3")[3]["output"]
+        self.assertEqual(execution_stage["transfers"][0]["type"], "FINDING_REGISTERED")
+        self.assertEqual(execution_stage["transfers"][1]["result"]["candidate_id"], "transfer-1")
+
+
 if __name__ == "__main__":
     unittest.main()
