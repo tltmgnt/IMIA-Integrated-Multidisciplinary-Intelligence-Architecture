@@ -474,3 +474,35 @@ def test_rejected_or_failing_evidence_verifier_fails_closed():
     outcome(broken, "f-broken", "o-broken", "SUCCESS")
     assert broken.report("session-1")["metrics"]["verified_outcome_count"] == 0
     assert broken.report("session-1")["outcomes"][0]["evidence_verification_status"] == "VERIFIER_ERROR"
+
+
+
+def test_priority_review_request_identity_binds_proposal_and_reason():
+    engine = OpenEndedResearchOrchestrator(
+        {"EXPLORE": lambda _: {}}, total_budget=10,
+        evidence_verifier=lambda _: True,
+    )
+    engine.create_session("session-1", ["Question"])
+    prepare_priority_review(engine)
+    first = engine.build_priority_review_envelope(
+        "session-1", "EXPLORE", 0.1, reason="Reason A",
+    )
+    second = engine.build_priority_review_envelope(
+        "session-1", "EXPLORE", 0.2, reason="Reason B",
+    )
+    assert first["request_id"] != second["request_id"]
+    assert first["request_digest"] != second["request_digest"]
+
+
+def test_evidence_verifier_receives_digest_bound_forecast_and_outcome():
+    captured = []
+    ledger = ResearchLearningLedger(evidence_verifier=lambda request: captured.append(request) or True)
+    register(ledger, "f-1")
+    outcome(ledger, "f-1", "o-1", "SUCCESS")
+    assert len(captured) == 1
+    assert captured[0]["schema"] == "imia.research-outcome-evidence-verification.v1"
+    assert captured[0]["forecast"]["forecast_id"] == "f-1"
+    assert captured[0]["outcome"]["outcome_id"] == "o-1"
+    assert captured[0]["outcome"]["evidence_digest"] == canonical_digest(
+        captured[0]["evidence_payload"]
+    )
