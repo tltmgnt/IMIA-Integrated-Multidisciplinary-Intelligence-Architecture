@@ -60,7 +60,7 @@ Every transition must preserve source references, assumptions, model/configurati
 - [ ] W2.2 Specify supported noise/distribution assumptions; reject ambiguous declarations.
 - [x] W2.3 Propagate deterministic coordinate-error bounds through Euclidean distances, Rips edge filtration values and a full-filtration persistence bottleneck upper bound. The theorem-based bound is `2 * max_i(r_i)`; finite edge cutoffs are explicitly unsupported.
 - [x] W2.4 Add a reproducible iid nonparametric bootstrap for declared probability samples explicitly marked simple-random-with-replacement, independent and complete. Retain seed, resample indices, reference diagram and per-replicate bottleneck distances. Other designs fail closed.
-- [ ] W2.5 Report inferential intervals only when justified; distinguish them from empirical ranges.
+- [x] W2.5 Add a versioned fail-closed sampling-uncertainty reporting contract that separates descriptive bootstrap summaries from inferential claims. It emits no confidence interval until coverage/calibration evidence exists.
 - [ ] W2.6 Validate coverage/calibration on known-truth synthetic cases and blinded datasets with independent measurement references.
 
 **Acceptance gate:** end-to-end uncertainty provenance, explicit assumptions, calibrated held-out coverage and no silent conversion of missing uncertainty to zero.
@@ -235,7 +235,7 @@ Last updated:
 ## Immediate next actions
 
 1. Reconcile the roadmap against main and open PRs before each implementation batch.
-2. W2.4 iid bootstrap is implemented and its Python test suite passes (928 passed, 20 skipped); independent GUDHI reference job passes. Lean formal CI is still running. Next uncertainty milestone is W2.5 inferential reporting only where a justified procedure supports it.
+2. W2.4 iid bootstrap is implemented; latest-head CI run 51422422471 has the test/lint/CLI job passed, while annotation governance, independent GUDHI and Lean jobs are still running. W2.5 now adds a fail-closed reporting contract; no inferential interval is emitted. Next is W2.6 known-truth coverage/calibration evaluation.
 3. Define W3.1 in parallel so new TIC outputs are provenance-ready.
 4. Deliver each workstream in small PRs with tests, benchmark artifacts, limitations and the required progress block.
 5. Update this document whenever a PR merges or a validation gate changes; preserve historical status in PR/release artifacts.
@@ -304,6 +304,23 @@ Results: Seeded row-wise bootstrap with replacement; retains original row indice
 Limitations: Supports only probability sampling explicitly declared simple_random_with_replacement, independent observations and no missingness. Empirical quantiles are not confidence intervals and no coverage is claimed. Does not include coordinate measurement error, finite-population correction, stratified/cluster/systematic designs, dependence, missingness mechanisms or population-level topology. Replaying row indices requires retaining the original ordered point cloud.
 Risks / blockers: Latest-head tests/lint and persistence/GUDHI cross-checks are pending. The procedure is conditional on the declared iid sampling model; metadata declaration alone does not prove that model is correct.
 Next action: Validate latest-head CI and add W2.5 only after a coverage-justified inferential procedure and simulation protocol are specified.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+
+
+## Latest output progress — W2.5 inferential reporting guard
+
+~~~text
+Output ID: W2.5
+Title: Versioned fail-closed reporting for sampling uncertainty
+Implementation: IMPLEMENTED (bootstrap results now include imia.sampling-uncertainty-report.v1)
+Validation: NOT YET RUN on the W2.5 branch
+Evidence: src/imia/tic_uncertainty.py::bootstrap_vietoris_rips_persistence; tests/test_tic_uncertainty.py; docs/EVIDENCE_AND_UNITS.md; commits fad63b1cf99081d5fcee533de99f8f19582c0ece, 6814c8201eb804c7ac58d1c14be3a1cd62aa5cc8 and 99b827ac89f717364d7c806999f1ab2e3ce4c183
+Results: Reporting separates finite empirical summaries and finite/infinite replicate counts from inferential status. It explicitly returns inferential_status=not_established, confidence_interval=null and coverage_evidence=null.
+Limitations: No confidence interval or coverage guarantee is implemented. Empirical quantiles remain descriptive only. This is a reporting guard, not a statistical calibration method.
+Risks / blockers: The guard does not independently verify the declared sampling design or validate the bootstrap's suitability for a population estimand.
+Next action: W2.6 known-truth simulation and calibration evaluation; only consider inferential intervals if predeclared coverage criteria are met.
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
