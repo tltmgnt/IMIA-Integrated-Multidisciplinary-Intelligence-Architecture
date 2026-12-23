@@ -176,7 +176,7 @@ class ResearchLearningLedger:
                 raise ValueError(f"{name} must be a non-empty string")
         if outcome_id in {item.outcome_id for item in self._outcomes.values()}:
             raise ValueError(f"outcome already registered: {outcome_id}")
-        forecast = self.forecasts.get(forecast_id)
+        forecast = self._forecasts.get(forecast_id)
         if forecast is None:
             raise KeyError(f"unknown forecast: {forecast_id}")
         if forecast_id in self._outcomes:
@@ -215,7 +215,7 @@ class ResearchLearningLedger:
         record = ResearchOutcome(
             **payload, outcome_digest=canonical_digest(payload),
         )
-        self.outcomes[forecast_id] = record
+        self._outcomes[forecast_id] = record
         return asdict(record)
 
     @_synchronized
@@ -223,11 +223,11 @@ class ResearchLearningLedger:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id must be non-empty")
         forecasts = {
-            key: value for key, value in self.forecasts.items()
+            key: value for key, value in self._forecasts.items()
             if value.session_id == session_id
         }
         outcomes = [
-            self.outcomes[key] for key in forecasts if key in self.outcomes
+            self._outcomes[key] for key in forecasts if key in self._outcomes
         ]
         scored = [
             (forecasts[item.forecast_id], item)
@@ -389,8 +389,8 @@ class ResearchLearningLedger:
     def snapshot(self) -> dict[str, Any]:
         return {
             "schema": SCHEMA,
-            "forecasts": [asdict(self.forecasts[key]) for key in sorted(self.forecasts)],
-            "outcomes": [asdict(self.outcomes[key]) for key in sorted(self.outcomes)],
+            "forecasts": [asdict(self._forecasts[key]) for key in sorted(self._forecasts)],
+            "outcomes": [asdict(self._outcomes[key]) for key in sorted(self._outcomes)],
             "priority_overrides": {
                 session_id: dict(values)
                 for session_id, values in sorted(self._priority_overrides.items())
