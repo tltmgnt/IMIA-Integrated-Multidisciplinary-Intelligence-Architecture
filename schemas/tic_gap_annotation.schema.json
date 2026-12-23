@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.example/schemas/tic_gap_annotation.schema.json",
+  "title": "IMIA TIC Gap Urgency Annotation",
+  "description": "One independent annotator's ordinal urgency judgement for one TIC gap. This is an operational priority label, not a scientific truth label.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "item_id",
+    "domain",
+    "annotator_id",
+    "rubric_version",
+    "rating",
+    "rationale"
+  ],
+  "properties": {
+    "item_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable anonymized identifier for the gap being rated."
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 1
+    },
+    "annotator_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Pseudonymous annotator identifier; keep the identity key outside the dataset."
+    },
+    "rubric_version": {
+      "type": "string",
+      "const": "gap-urgency-v1"
+    },
+    "rating": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Brief explanation of urgency judgement."
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    }
+  },
+  "$comment": "Ratings: 1 negligible, 2 low, 3 moderate, 4 high, 5 critical urgency to investigate or resolve the specified gap. Annotate independently and do not expose model scores."
+}
