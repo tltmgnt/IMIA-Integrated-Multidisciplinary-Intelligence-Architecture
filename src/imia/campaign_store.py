@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
+import hmac
 import json
 import sqlite3
 from pathlib import Path
@@ -39,13 +40,19 @@ class CampaignStore:
     """Append-only campaign snapshot history backed by a local SQLite database."""
 
     def __init__(self, database: str | Path):
-        self.database = str(database)
-        if self.database != ":memory:":
+        requested = str(database)
+        self._uri = requested == ":memory:"
+        self.database = (
+            "file:imia_campaign_store?mode=memory&cache=shared"
+            if self._uri else requested
+        )
+        if not self._uri:
             Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        self._anchor = self._connect() if self._uri else None
         self._initialize()
 
     def _connect(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(self.database, timeout=10.0)
+        connection = sqlite3.connect(self.database, timeout=10.0, uri=self._uri)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         return connection
@@ -144,7 +151,7 @@ class CampaignStore:
             raise KeyError(f"campaign snapshot not found: {campaign_id}")
         encoded = row["payload_json"]
         actual_digest = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
-        if not hashlib.compare_digest(actual_digest, row["digest"]):
+        if not hmac.compare_digest(actual_digest, row["digest"]):
             raise CampaignIntegrityError(
                 f"snapshot digest mismatch for {campaign_id} version {row['version']}"
             )
