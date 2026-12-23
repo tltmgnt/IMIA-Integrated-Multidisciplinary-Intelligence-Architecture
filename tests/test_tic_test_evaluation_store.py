@@ -18,7 +18,7 @@ def _store(tmp):
     return tmp/"registry.sqlite",priv,pub,key
 
 def _insert(db,split,ledger,private):
-    payload={"sequence":1,"split_id":split,"ledger_id":ledger,"ledger_sha256":"a"*64,
+    payload={"registry_id":"test","sequence":1,"split_id":split,"ledger_id":ledger,"ledger_sha256":"a"*64,
       "previous_entry_sha256":None,"registered_at":"2026-12-23T12:00:00Z","signer_id":"custodian"}
     entry=MODULE._sign_entry(payload,private)
     encoded=MODULE._canonical(entry).decode()
@@ -61,6 +61,8 @@ def test_append_only_triggers_reject_update_delete(tmp_path):
     conn=sqlite3.connect(db)
     with pytest.raises(sqlite3.IntegrityError): conn.execute("UPDATE evaluation_entries SET split_id='other'")
     with pytest.raises(sqlite3.IntegrityError): conn.execute("DELETE FROM evaluation_entries")
+    with pytest.raises(sqlite3.IntegrityError): conn.execute("UPDATE registry_meta SET registry_id='other'")
+    with pytest.raises(sqlite3.IntegrityError): conn.execute("DELETE FROM registry_meta")
     conn.close()
 
 def test_verify_signed_store(tmp_path):
@@ -100,3 +102,20 @@ def test_signed_entry_sequence_must_match_database_columns(tmp_path):
     conn.commit(); conn.close()
     with pytest.raises(MODULE.StoreError,match="hash chain|columns"):
         MODULE.verify_store(db,pub,"test")
+
+
+def test_registry_identity_is_bound_into_signed_entries(tmp_path):
+    db,priv,pub,key=_store(tmp_path); _insert(db,"split-A","ledger-1",key)
+    conn=sqlite3.connect(db)
+    conn.execute("DROP TRIGGER registry_meta_no_update")
+    conn.execute("UPDATE registry_meta SET registry_id='other'")
+    conn.commit(); conn.close()
+    with pytest.raises(MODULE.StoreError,match="registry identity|signature"):
+        MODULE.verify_store(db,pub,"other")
+
+
+def test_registration_rejects_empty_registry_or_signer_identity(tmp_path):
+    with pytest.raises(MODULE.StoreError,match="registry ID"):
+        MODULE.register_verified_ledger(None,None,None,None,None,None,None,None,"custodian"," ")
+    with pytest.raises(MODULE.StoreError,match="signer ID"):
+        MODULE.register_verified_ledger(None,None,None,None,None,None,None,None," ")
