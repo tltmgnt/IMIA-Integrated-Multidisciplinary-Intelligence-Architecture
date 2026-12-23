@@ -134,6 +134,15 @@ def test_rejects_symlinked_candidate_escaping_release_root(tmp_path):
     with pytest.raises(MODULE.ReleaseGatewayError, match="beneath"):
         _release(args)
 
+
+def test_rejects_directory_as_release_artifact(tmp_path):
+    args, _, _ = _fixture(tmp_path)
+    directory = args["allowed_root"] / "candidate-directory"
+    directory.mkdir()
+    args["candidate_path"] = directory
+    with pytest.raises(MODULE.ReleaseGatewayError, match="regular file"):
+        _release(args)
+
 def test_rejects_expired_token(tmp_path):
     args, _, _ = _fixture(tmp_path)
     args["now"] = datetime(2026, 12, 23, 12, 6, tzinfo=timezone.utc)
