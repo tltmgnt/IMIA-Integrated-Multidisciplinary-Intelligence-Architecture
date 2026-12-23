@@ -232,7 +232,7 @@ def test_persistence_diagram_bottleneck_matches_finite_points_or_diagonal():
     diagonal = compare_persistence_diagrams(
         a, _diagram([{"dimension": 1, "birth": 2.0, "death": 2.0, "essential": False}])
     )
-    assert diagonal["distance"] == 0.0
+    assert diagonal["distance"] == 2.0  # the longer class must still match the diagonal
 
 
 def test_persistence_diagram_essential_classes_require_essential_matches():
