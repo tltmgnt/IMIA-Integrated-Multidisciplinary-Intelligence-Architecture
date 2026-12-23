@@ -256,6 +256,7 @@ def register_statement_traceability_review(
         counterexample_minimizations=list(registry.counterexample_minimizations),
         conjecture_refinements=list(registry.conjecture_refinements),
         invariant_discoveries=list(registry.invariant_discoveries),
+        conjecture_competitions=list(registry.conjecture_competitions),
     )
     final_errors = updated.validate()
     if final_errors:
@@ -355,6 +356,7 @@ def register_axiom_audit(
         counterexample_minimizations=list(registry.counterexample_minimizations),
         conjecture_refinements=list(registry.conjecture_refinements),
         invariant_discoveries=list(registry.invariant_discoveries),
+        conjecture_competitions=list(registry.conjecture_competitions),
     )
     final_errors = updated.validate()
     if final_errors:

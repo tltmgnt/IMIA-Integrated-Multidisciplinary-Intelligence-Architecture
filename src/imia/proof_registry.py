@@ -149,6 +149,16 @@ class InvariantDiscoveryEvidence:
     record: dict[str, object] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class ConjectureCompetitionEvidence:
+    id: str
+    claim_id: str
+    status: str
+    source_sha256: str
+    competition_sha256: str
+    record: dict[str, object] = field(default_factory=dict)
+
+
 @dataclass
 class ProofRegistry:
     claims: list[Claim] = field(default_factory=list)
@@ -164,6 +174,7 @@ class ProofRegistry:
     counterexample_minimizations: list[CounterexampleMinimizationEvidence] = field(default_factory=list)
     conjecture_refinements: list[ConjectureRefinementEvidence] = field(default_factory=list)
     invariant_discoveries: list[InvariantDiscoveryEvidence] = field(default_factory=list)
+    conjecture_competitions: list[ConjectureCompetitionEvidence] = field(default_factory=list)
 
     def validate(self) -> list[str]:
         """Return deterministic structural errors; cycles are not silently hidden."""
@@ -301,6 +312,18 @@ class ProofRegistry:
             for digest in (item.source_sha256, item.result_sha256):
                 if len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest.lower()):
                     errors.append(f"invalid invariant-discovery digest: {item.id}")
+        competition_ids = [item.id for item in self.conjecture_competitions]
+        if len(competition_ids) != len(set(competition_ids)):
+            errors.append("conjecture-competition evidence ids must be unique")
+        competition_statuses = {"COMPETITION_COMPLETE", "NO_CANDIDATES", "COMPETITION_INCOMPLETE", "REQUIRES_HUMAN_REVIEW"}
+        for item in self.conjecture_competitions:
+            if not item.id.strip() or item.status not in competition_statuses:
+                errors.append(f"invalid conjecture-competition metadata: {item.id}")
+            if item.claim_id not in claim_id_set:
+                errors.append(f"conjecture competition references unknown claim: {item.id}")
+            for digest in (item.source_sha256, item.competition_sha256):
+                if len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest.lower()):
+                    errors.append(f"invalid conjecture-competition digest: {item.id}")
         traceability_ids = [item.id for item in self.traceability_reviews]
         if len(traceability_ids) != len(set(traceability_ids)):
             errors.append("traceability review ids must be unique")
@@ -406,6 +429,7 @@ class ProofRegistry:
             counterexample_minimizations=list(self.counterexample_minimizations),
             conjecture_refinements=list(self.conjecture_refinements),
             invariant_discoveries=list(self.invariant_discoveries),
+            conjecture_competitions=list(self.conjecture_competitions),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -424,6 +448,7 @@ class ProofRegistry:
             "counterexample_minimizations": [asdict(item) for item in sorted(self.counterexample_minimizations, key=lambda x: x.id)],
             "conjecture_refinements": [asdict(item) for item in sorted(self.conjecture_refinements, key=lambda x: x.id)],
             "invariant_discoveries": [asdict(item) for item in sorted(self.invariant_discoveries, key=lambda x: x.id)],
+            "conjecture_competitions": [asdict(item) for item in sorted(self.conjecture_competitions, key=lambda x: x.id)],
         }
 
     @classmethod
@@ -467,4 +492,5 @@ class ProofRegistry:
             counterexample_minimizations=[CounterexampleMinimizationEvidence(**item) for item in data.get("counterexample_minimizations", [])],
             conjecture_refinements=[ConjectureRefinementEvidence(**item) for item in data.get("conjecture_refinements", [])],
             invariant_discoveries=[InvariantDiscoveryEvidence(**item) for item in data.get("invariant_discoveries", [])],
+            conjecture_competitions=[ConjectureCompetitionEvidence(**item) for item in data.get("conjecture_competitions", [])],
         )

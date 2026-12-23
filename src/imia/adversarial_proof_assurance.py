@@ -187,6 +187,7 @@ def register_adversarial_challenge(
         counterexample_minimizations=list(registry.counterexample_minimizations),
         conjecture_refinements=list(registry.conjecture_refinements),
         invariant_discoveries=list(registry.invariant_discoveries),
+        conjecture_competitions=list(registry.conjecture_competitions),
     )
     final_errors = updated.validate()
     if final_errors:

@@ -172,7 +172,8 @@ def register_invariant_discovery(registry: ProofRegistry, *, evidence_id: str,
         counterexample_searches=list(registry.counterexample_searches),
         counterexample_minimizations=list(registry.counterexample_minimizations),
         conjecture_refinements=list(registry.conjecture_refinements),
-        invariant_discoveries=list(registry.invariant_discoveries)+[item])
+        invariant_discoveries=list(registry.invariant_discoveries),
+        conjecture_competitions=list(registry.conjecture_competitions))
     errors=updated.validate()
     if errors: raise ValueError("invariant evidence failed registry validation: "+"; ".join(errors))
     return updated

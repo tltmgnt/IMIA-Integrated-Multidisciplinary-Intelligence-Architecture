@@ -171,4 +171,5 @@ def register_formal_check(
         counterexample_minimizations=list(registry.counterexample_minimizations),
         conjecture_refinements=list(registry.conjecture_refinements),
         invariant_discoveries=list(registry.invariant_discoveries),
+        conjecture_competitions=list(registry.conjecture_competitions),
     )
