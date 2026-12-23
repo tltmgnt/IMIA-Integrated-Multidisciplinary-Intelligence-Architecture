@@ -88,14 +88,14 @@ def test_dual_signed_token_releases_inventory_once(tmp_path):
     args, inventory, _ = _fixture(tmp_path)
     assert _release(args) == inventory.read_bytes()
     with pytest.raises(MODULE.ReleaseGatewayError, match="already been consumed"):
-        MODULE.release_inventory(**args)
+        _release(args)
 
 
 def test_rejects_tampered_token(tmp_path):
     args, _, _ = _fixture(tmp_path)
     args["token"]["payload"]["split_id"] = "other"
     with pytest.raises(MODULE.ReleaseGatewayError, match="signature verification"):
-        MODULE.release_inventory(**args)
+        _release(args)
 
 
 def test_rejects_inventory_outside_release_root(tmp_path):
@@ -104,28 +104,28 @@ def test_rejects_inventory_outside_release_root(tmp_path):
     outside.write_bytes(inventory.read_bytes())
     args["inventory_path"] = outside
     with pytest.raises(MODULE.ReleaseGatewayError, match="beneath"):
-        MODULE.release_inventory(**args)
+        _release(args)
 
 
 def test_rejects_expired_token(tmp_path):
     args, _, _ = _fixture(tmp_path)
     args["now"] = datetime(2026, 12, 23, 12, 6, tzinfo=timezone.utc)
     with pytest.raises(MODULE.ReleaseGatewayError, match="not currently valid"):
-        MODULE.release_inventory(**args)
+        _release(args)
 
 
 def test_rejects_duplicate_token_id_even_with_distinct_database_writers(tmp_path):
     args, _, _ = _fixture(tmp_path)
-    MODULE.release_inventory(**args)
+    _release(args)
     with pytest.raises(MODULE.ReleaseGatewayError, match="already been consumed"):
-        MODULE.release_inventory(**args)
+        _release(args)
 
 
 def test_rejects_inventory_digest_mismatch(tmp_path):
     args, inventory, _ = _fixture(tmp_path)
     inventory.write_text('{"item_id":"changed"}\n', encoding="utf-8")
     with pytest.raises(MODULE.ReleaseGatewayError, match="digest mismatch"):
-        MODULE.release_inventory(**args)
+        _release(args)
 
 
 def test_rejects_same_signing_key_for_both_roles(tmp_path):
@@ -145,14 +145,14 @@ def test_rejects_authorization_event_with_missing_preregistration_fields(tmp_pat
     args, _, _ = _fixture(tmp_path)
     args["authorization_event"].pop("ledger_id")
     with pytest.raises(MODULE.ReleaseGatewayError, match="invalid structure"):
-        MODULE.release_inventory(**args)
+        _release(args)
 
 
 def test_rejects_authorization_event_with_duplicate_metric_ids(tmp_path):
     args, _, _ = _fixture(tmp_path)
     args["authorization_event"]["preregistered_metric_ids"] = ["alpha", "alpha"]
     with pytest.raises(MODULE.ReleaseGatewayError, match="preregistration requirements"):
-        MODULE.release_inventory(**args)
+        _release(args)
 
 
 def test_rejects_non_object_split_manifest(tmp_path):
