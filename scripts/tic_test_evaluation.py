@@ -115,6 +115,10 @@ def validate_test_evaluation_ledger(
 
     authorization, evaluation = ledger["events"]
     _verify_event(authorization, custodian_key)
+    if authorization["ledger_id"] != ledger["ledger_id"]:
+        raise EvaluationLedgerError("authorization event ledger ID does not match ledger envelope")
+    if authorization["split_id"] != ledger["split_id"]:
+        raise EvaluationLedgerError("authorization event split ID does not match ledger envelope")
     _verify_event(evaluation, evaluator_key)
 
     # Check role separation before chain linkage so an identity violation is
