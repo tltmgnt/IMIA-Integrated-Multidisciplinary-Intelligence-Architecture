@@ -92,4 +92,17 @@ A completed calculation means only that the declared mathematical model and assu
 - [x] Add adversarial GUDHI fixtures for duplicate points, collinearity, exact edge-threshold cutoffs, and symmetric filtration ties.
 - [x] Independently validate Manhattan-metric filtrations and positive persistence bars using an explicit L1 simplex enumerator plus GUDHI's generic simplex-tree persistence reducer (not its Euclidean RipsComplex).
 - [x] Extend bounded randomized reference cases to clouds of up to 10 points and 3 coordinate dimensions.
-- [ ] Add reproducible runtime/memory benchmarks and investigate optimized backends only if the bounded reference implementation demonstrates a measured need.
+- [x] Add the reproducible runtime/memory benchmark harness; investigate optimized backends only if measurements demonstrate a need.
+
+
+## Performance and scalability validation
+
+- [x] Add an opt-in deterministic TIC benchmark for filtration construction,
+  persistence reduction, and the combined pipeline, recording runtime,
+  `tracemalloc` peak memory, workload size, and environment metadata.
+- [ ] Collect baseline reports across representative Python environments and
+  preserve the raw JSON artifacts for reproducibility.
+- [ ] Profile larger bounded complexes and identify measured time/memory
+  bottlenecks before selecting an optimization.
+- [ ] Re-run independent GUDHI equivalence fixtures after any backend
+  optimization; retain the pure-Python reference implementation as an oracle.
