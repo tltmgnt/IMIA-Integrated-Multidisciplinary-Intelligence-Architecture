@@ -331,6 +331,18 @@ Last updated: 2026-12-23
 ~~~text
 Output ID: W2.6
 Title: Known-truth coverage diagnostics for iid Rips persistence bootstrap
+Implementation: IN PROGRESS (finite synthetic-population evaluator merged in PR #432; extended diagnostic protocol and CI run added in follow-up PR #434)
+Validation: PR #432 CI run 51424727186 completed successfully: Ruff, 938 tests (20 skipped; 24 subtests), CLI smoke, known-truth diagnostic, independent GUDHI reference, annotation-governance and Lean formal build all passed. PR #434 extended diagnostic CI run 51425409384 is IN PROGRESS.
+Evidence: PR #432 (merged); src/imia/tic_bootstrap_validation.py; benchmarks/evaluate_tic_bootstrap_coverage.py; tests/test_tic_bootstrap_validation.py; docs/W2_6_EXTENDED_COVERAGE_PROTOCOL.md; PR #434; PR #432 CI run 51424727186; original artifact 17701722722 (90-day retention); extended CI run 51425409384.
+Results: Initial 10-trial × 30-replicate diagnostic (three finite 12-point populations, sample sizes 6 and 9) reported nominal-95% empirical coverage: circle 30% (n=6), 80% (n=9); two clusters 100% (n=6), 80% (n=9); grid 80% (n=6), 100% (n=9). Wilson 95% Monte Carlo intervals were wide. Extended protocol fixes 50 trials × 100 bootstrap replicates per cell, seed 2026122302, same six scenario/sample-size cells and same coverage definition; results are pending CI.
+Limitations: Initial rates are preliminary and do not establish 95% calibration. Wilson intervals quantify Monte Carlo error in the empirical coverage proportion, not uncertainty in persistence diagrams. Infinite bootstrap distances yield no finite radius and count as uncovered. Synthetic finite-population results do not establish continuous-population or real-world scientific coverage. No coordinate measurement-error propagation or dependent-design support.
+Risks / blockers: The current bootstrap radius must not be promoted as a confidence interval. Resample-to-observed distance may not upper-bound observed-to-population discrepancy, particularly with small samples, duplicate resampled points and omitted geometric regions; this is a hypothesis to test, not a proven explanation. Held-out geometries and independent measurement-reference datasets remain required.
+Next action: Complete the extended run, publish every cell and failure, then compare any alternative procedure only on predeclared held-out scenarios.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+Output ID: W2.6
+Title: Known-truth coverage diagnostics for iid Rips persistence bootstrap
 Implementation: IN PROGRESS (finite synthetic-population evaluator, CLI, tests and documentation added)
 Validation: UNIT-TESTED and SYNTHETICALLY EVALUATED on CI run 51424496056: Ruff passed; 938 passed, 20 skipped, 24 subtests passed; CLI smoke and 10-trial × 30-replicate diagnostic passed. Independent GUDHI and annotation-governance jobs passed. Lean formal check remains in progress.
 Evidence: src/imia/tic_bootstrap_validation.py; benchmarks/evaluate_tic_bootstrap_coverage.py; tests/test_tic_bootstrap_validation.py; docs/EVIDENCE_AND_UNITS.md; CI run 51424496056; artifact tic-bootstrap-known-truth-coverage (artifact ID 17700487841, retained 90 days); branch roadmap/w2-6-known-truth-coverage.
