@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass
 from functools import wraps
 from threading import RLock
 from types import MappingProxyType
-from typing import Any
+from typing import Any, Callable
 
 SCHEMA = "imia.research-learning-ledger.v1"
 OUTCOME_STATUSES = frozenset({"SUCCESS", "FAILURE", "ABANDONED", "INCONCLUSIVE"})
@@ -75,6 +75,8 @@ class ResearchOutcome:
     evidence_ref: str
     evidence_source_id: str
     evidence_digest: str
+    evidence_verified: bool
+    evidence_verification_status: str
     observed_at: float
     outcome_digest: str
 
@@ -82,7 +84,14 @@ class ResearchOutcome:
 class ResearchLearningLedger:
     """Append-only in-memory forecast/outcome ledger; evidence authenticity is external."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        *,
+        evidence_verifier: Callable[[dict[str, Any]], bool] | None = None,
+    ) -> None:
+        if evidence_verifier is not None and not callable(evidence_verifier):
+            raise TypeError("evidence_verifier must be callable or None")
+        self._evidence_verifier = evidence_verifier
         self._lock = RLock()
         self._forecasts: dict[str, ResearchForecast] = {}
         self._outcomes: dict[str, ResearchOutcome] = {}
@@ -204,13 +213,32 @@ class ResearchLearningLedger:
         if (not isinstance(evidence_digest, str) or len(evidence_digest) != 64
                 or not hmac.compare_digest(actual_evidence_digest, evidence_digest)):
             raise ValueError("evidence_digest does not match retained evidence_payload")
-        payload = {
+        outcome_payload = {
             "outcome_id": outcome_id, "forecast_id": forecast_id,
             "status": status, "actual_cost": cost,
             "actual_information_gain": info,
             "actual_uncertainty_reduction": uncertainty,
             "evidence_ref": evidence_ref, "evidence_source_id": evidence_source_id,
             "evidence_digest": evidence_digest, "observed_at": timestamp,
+        }
+        verification_status = "NO_VERIFIER"
+        if self._evidence_verifier is not None:
+            verification_request = {
+                "schema": "imia.research-outcome-evidence-verification.v1",
+                "forecast": asdict(forecast),
+                "outcome": outcome_payload,
+                "evidence_payload": json.loads(_canonical(evidence_payload)),
+            }
+            try:
+                verified = self._evidence_verifier(verification_request)
+            except Exception:  # noqa: BLE001 - external evidence verifier failures fail closed
+                verification_status = "VERIFIER_ERROR"
+            else:
+                verification_status = "VERIFIED" if verified is True else "REJECTED"
+        payload = {
+            **outcome_payload,
+            "evidence_verified": verification_status == "VERIFIED",
+            "evidence_verification_status": verification_status,
         }
         record = ResearchOutcome(
             **payload, outcome_digest=canonical_digest(payload),
@@ -229,9 +257,10 @@ class ResearchLearningLedger:
         outcomes = [
             self._outcomes[key] for key in forecasts if key in self._outcomes
         ]
+        verified_outcomes = [item for item in outcomes if item.evidence_verified]
         scored = [
             (forecasts[item.forecast_id], item)
-            for item in outcomes if item.status in SCORED_OUTCOMES
+            for item in verified_outcomes if item.status in SCORED_OUTCOMES
         ]
         brier_model = [
             (forecast.predicted_success_probability - (outcome.status == "SUCCESS")) ** 2
@@ -242,20 +271,18 @@ class ResearchLearningLedger:
             for forecast, outcome in scored
         ]
         cost_errors = [
-            abs(forecast.predicted_cost - outcome.actual_cost)
-            for forecast, outcome in (
-                (forecasts[item.forecast_id], item) for item in outcomes
-            )
+            abs(forecasts[item.forecast_id].predicted_cost - item.actual_cost)
+            for item in verified_outcomes
         ]
         information_errors = [
             abs(forecasts[item.forecast_id].predicted_information_gain
                 - item.actual_information_gain)
-            for item in outcomes if item.actual_information_gain is not None
+            for item in verified_outcomes if item.actual_information_gain is not None
         ]
         uncertainty_errors = [
             abs(forecasts[item.forecast_id].predicted_uncertainty_reduction
                 - item.actual_uncertainty_reduction)
-            for item in outcomes if item.actual_uncertainty_reduction is not None
+            for item in verified_outcomes if item.actual_uncertainty_reduction is not None
         ]
         action_groups: dict[str, list[tuple[ResearchForecast, ResearchOutcome]]] = defaultdict(list)
         for forecast, outcome in scored:
@@ -286,9 +313,17 @@ class ResearchLearningLedger:
         metrics = {
             "forecast_count": len(forecasts),
             "outcome_count": len(outcomes),
+            "verified_outcome_count": len(verified_outcomes),
+            "unverified_outcome_count": len(outcomes) - len(verified_outcomes),
             "scored_outcome_count": len(scored),
-            "success_count": sum(item.status == "SUCCESS" for item in outcomes),
-            "failure_count": sum(item.status == "FAILURE" for item in outcomes),
+            "success_count": sum(item.status == "SUCCESS" for item in verified_outcomes),
+            "failure_count": sum(item.status == "FAILURE" for item in verified_outcomes),
+            "unverified_success_count": sum(
+                item.status == "SUCCESS" and not item.evidence_verified for item in outcomes
+            ),
+            "unverified_failure_count": sum(
+                item.status == "FAILURE" and not item.evidence_verified for item in outcomes
+            ),
             "abandoned_count": sum(item.status == "ABANDONED" for item in outcomes),
             "inconclusive_count": sum(item.status == "INCONCLUSIVE" for item in outcomes),
             "brier_score_model": _mean(brier_model),
@@ -315,6 +350,8 @@ class ResearchLearningLedger:
             "scientific_truth_established": False,
             "limitations": [
                 "Forecast probabilities and baseline forecasts are caller-supplied estimates.",
+                "Only outcomes accepted by the configured evidence_verifier contribute to Brier scores and priority recommendations.",
+                "Without an evidence_verifier, outcomes are retained as unverified and cannot drive priority review.",
                 "Outcome evidence digests establish consistency, not source authenticity or measurement validity.",
                 "ABANDONED and INCONCLUSIVE investigations are retained but excluded from binary success calibration.",
                 "Beta(1,1) posterior means are descriptive small-sample summaries, not calibrated probabilities or causal effects.",
