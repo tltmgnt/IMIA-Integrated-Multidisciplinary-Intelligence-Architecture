@@ -443,3 +443,47 @@ def test_vietoris_rips_stability_bound_reports_theorem_assumptions():
 def test_vietoris_rips_stability_bound_rejects_invalid_cloud_pairs(left, right):
     with pytest.raises(ValueError):
         vietoris_rips_stability_bound(left, right)
+
+
+
+def test_vietoris_rips_four_dimensional_simplex_matches_analytic_reference():
+    # Five vertices in R^4: the origin and the four standard basis vectors.
+    # Origin-to-basis distances are 1; basis-to-basis distances are sqrt(2).
+    points = [
+        (0.0, 0.0, 0.0, 0.0),
+        (1.0, 0.0, 0.0, 0.0),
+        (0.0, 1.0, 0.0, 0.0),
+        (0.0, 0.0, 1.0, 0.0),
+        (0.0, 0.0, 0.0, 1.0),
+    ]
+    report = vietoris_rips_filtration(
+        points, max_edge_length=2.0, max_dimension=None
+    )
+
+    # The largest pairwise distance is sqrt(2), so the full Rips complex
+    # contains every non-empty subset: a 4-simplex with 31 faces.
+    assert report["max_dimension"] == 4
+    assert report["dimension_truncated"] is False
+    assert report["candidate_simplex_count"] == 31
+    assert report["simplex_count"] == 31
+    assert report["computation_complete"] is True
+    counts = {}
+    for simplex, _ in report["filtered_simplices"]:
+        counts[len(simplex) - 1] = counts.get(len(simplex) - 1, 0) + 1
+    assert counts == {0: 5, 1: 10, 2: 10, 3: 5, 4: 1}
+
+    # At scale 1 the complex is a four-edge star, hence connected and acyclic.
+    scale_one = [
+        simplex for simplex, value in report["filtered_simplices"]
+        if value <= 1.0
+    ]
+    assert simplicial_betti_numbers(scale_one)["betti_numbers"] == {"0": 1}
+
+    persistence = persistent_homology(report["filtered_simplices"])
+    h0 = [item for item in persistence["intervals"] if item["dimension"] == 0]
+    higher = [item for item in persistence["intervals"] if item["dimension"] > 0]
+    assert len(h0) == 5
+    assert sum(item["death"] == pytest.approx(1.0) for item in h0) == 4
+    assert sum(item["essential"] for item in h0) == 1
+    assert higher == []
+    assert persistence["simplex_count"] == 31
