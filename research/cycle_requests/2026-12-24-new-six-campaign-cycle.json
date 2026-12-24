@@ -1,0 +1,19 @@
+{
+  "schema": "imia.cycle-request/1",
+  "cycle_label": "new-six-campaign-cycle-2026-12-24",
+  "requested_at": "2026-12-24",
+  "source_commit": "faf5e2f6d345cd854b4fbfa14b079888adc6659e",
+  "campaigns": [
+    "riemann-hypothesis",
+    "navier-stokes",
+    "yang-mills-mass-gap",
+    "hodge-conjecture",
+    "birch-swinnerton-dyer",
+    "p-vs-np"
+  ],
+  "execution": [
+    "python -m pytest",
+    "python -m imia.six_campaign_cycle --researchos --out research/cycles"
+  ],
+  "assurance_boundary": "Bounded experiments only; no theorem proof or solution claim."
+}

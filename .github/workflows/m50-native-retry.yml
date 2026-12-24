@@ -15,7 +15,7 @@ jobs:
           python-version: '3.11'
       - name: Install IMIA and ResearchOS
         run: |
-          python -m pip install -e '.[dev]'
+          python -m pip install -e '.[dev,annotation-test]'
           python -m pip install 'git+https://github.com/tltmgnt/ResearchOs.git'
           python -c "import researchos; print(researchos.__file__)"
           python -m pip freeze > environment.txt
