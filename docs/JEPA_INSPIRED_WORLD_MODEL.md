@@ -1,57 +1,70 @@
-# JEPA-inspired latent world-model baseline
+# JEPA-inspired world-model baseline
 
-## Implementation status
+## Scope
 
-IMIA now includes a small trainable, dependency-free linear latent predictor. It is intentionally called JEPA-inspired, not JEPA: it is not Yann LeCun's implementation and has no perceptual backbone, hierarchical nonlinear representations, masking objective, large-scale pretraining, or physical grounding.
+IMIA now contains an optional trainable latent-prediction baseline. It is inspired by
+the Joint Embedding Predictive Architecture (JEPA) family of ideas, but is not a
+faithful reproduction of Yann LeCun's complete architecture or research program.
 
-## Model
+The baseline contains:
+- an online observation encoder;
+- a stop-gradient target encoder updated by exponential moving average;
+- an action-conditioned latent predictor;
+- cosine latent-alignment training;
+- held-out latent evaluation;
+- checkpoint serialization and SHA-256 digest output.
 
-For observation x_t, action a_t and next observation x_(t+1):
+It predicts a future representation, not pixels. It does not establish that the
+representation is physically grounded, causally identified, useful for control,
+or sufficient for planning.
 
-- z_t = f_theta(x_t), an online linear encoder.
-- z_target_(t+1) = f_xi(x_(t+1)), a target encoder.
-- z_hat_(t+1) = g_phi([z_t, a_t]), an action-conditioned predictor.
-- L = mean((z_hat_(t+1) - z_target_(t+1))^2).
-
-The target encoder is updated only by exponential moving average (EMA) of the online encoder. It receives no gradient update. The implementation uses explicit SGD for a transparent, small reference baseline.
-
-## Usage
-
-```python
-from imia.jepa_world_model import LinearJEPAWorldModel
-
-train = [
-    {"observation": [0.2, 0.1], "action": [1.0], "next_observation": [0.3, 0.2]},
-    {"observation": [0.3, 0.2], "action": [0.0], "next_observation": [0.3, 0.2]},
-]
-held_out = [
-    {"observation": [0.4, 0.1], "action": [1.0], "next_observation": [0.5, 0.2]}
-]
-
-model = LinearJEPAWorldModel(observation_dim=2, action_dim=1, latent_dim=4, seed=7)
-training_report = model.train(train, epochs=200, learning_rate=0.001, ema_decay=0.99)
-held_out_report = model.evaluate(held_out)
-ablation_report = model.action_ablation(held_out)
-artifact_digest = model.model_sha256()
-```
-
-The held-out samples must be frozen and excluded from training. The API cannot independently verify dataset provenance or prevent caller-side leakage; production workflows must bind split manifests and dataset digests.
-
-## Metrics and limits
-
-- Training latent MSE is a diagnostic, not generalization evidence.
-- Held-out latent MSE and cosine similarity compare predicted and target latent representations, not raw physical-state accuracy.
-- Action ablation measures predictive contribution, not causal effect.
-- The model digest fingerprints its serialized parameter state; it does not authenticate provenance or authorship.
-- No planner, perception stack, nonlinear function approximator, uncertainty estimator, safety controller, or causal identification engine is included.
-
-## Reproduction
-
-Run:
+## Install
 
 ```bash
-pytest tests/test_jepa_world_model.py
-pytest tests/test_world_model_challenge.py
+pip install -e ".[world-model]"
 ```
 
-Run the complete repository suite and lint before merge. Report model/dataset/protocol digests, frozen split manifests, all failures, baselines and ablations. Do not call the system scientifically validated from unit tests alone.
+## Minimal experiment
+
+```python
+import torch
+from imia.jepa_world_model import JEPAInspiredWorldModel, WorldModelConfig
+
+model = JEPAInspiredWorldModel(
+    WorldModelConfig(observation_dim=8, action_dim=3, latent_dim=16)
+)
+for _ in range(100):
+    model.train_step(train_observations, train_actions, train_next_observations)
+
+held_out = model.evaluate(test_observations, test_actions, test_next_observations)
+artifact = model.save_checkpoint("artifacts/world-model.pt")
+print(held_out, artifact["sha256"])
+```
+
+The caller is responsible for frozen train/validation/test partitions and for
+ensuring the held-out tensors were not used for gradient updates. The engine does
+not load or authenticate datasets. Save the checkpoint digest and protocol/dataset
+digests in a ResearchOS dossier.
+
+## WMC mapping
+
+- WMC-01: latent prediction and held-out representation alignment.
+- WMC-02: action-conditioned predictor, with action ablation still required.
+- WMC-03: not solved; requires interventions and a justified causal design.
+- WMC-04: not solved; requires a separately evaluated planner and long-horizon tasks.
+- WMC-05: not solved; requires sequential-task retention/adaptation experiments.
+- WMC-06: not solved; requires reproducible discovery workflows and independent replication.
+
+## Scientific safeguards
+
+A lower latent loss is an optimization result, not evidence of physical understanding.
+Report baselines, action ablations, uncertainty, multiple seeds, OOD performance,
+failure cases, and domain-specific outcomes. ResearchOS/TECT must independently
+assess evidence before any claim-state transition. No test pass authorizes real-world
+action or establishes a scientific breakthrough.
+
+## Action ablation and ResearchOS handoff
+
+The model exposes `action_ablation(observations, actions, next_observations)`, which compares the action-conditioned held-out latent MSE with a zero-action baseline. This is predictive ablation, not a causal effect estimate.
+
+After training and evaluating on a frozen held-out split, call `assurance_record(held_out_metrics)` to package the engine schema, training steps, dimensions, and held-out metrics in the optional ResearchOS `model_run` contract. Put the checkpoint SHA-256 from `save_checkpoint()` in the dossier's top-level `model_sha256` field. These are reported metrics; ResearchOS validates shape and numeric ranges but does not recompute model outputs or authenticate dataset partitions.
