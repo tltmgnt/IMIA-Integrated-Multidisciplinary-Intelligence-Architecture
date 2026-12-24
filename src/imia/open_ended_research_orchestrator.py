@@ -17,9 +17,9 @@ from imia.open_research_policy import (
     EXPLORATORY_ACTIONS, OpenResearchPolicy, ResearchRequest,
     evaluate_research_request,
 )
+from imia.research_assurance_dashboard import build_research_assurance_dashboard
 from imia.research_learning import ResearchLearningLedger, canonical_digest
 from imia.research_planner import ResearchCandidate, plan_research_actions
-from imia.research_assurance_dashboard import build_research_assurance_dashboard
 from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
 from imia.tool_adapters import ToolAdapterSpec, execute_tool_adapter
 
