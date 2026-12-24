@@ -45,7 +45,7 @@ def test_checkpoint_round_trip_restores_and_continues_from_fresh_store(tmp_path)
         assert restored["state"] == "PAUSED"
         assert restored["seed_questions"] == ["question-1", "question-2"]
         assert restored["processed_questions"] == ["question-1"]
-        assert [item["question"] for item in restored["queue"]] == ["question-2"]
+        assert [item["question"] for item in restored["queued_questions"]] == ["question-2"]
         completed = second.run("session-1", max_cycles=1)
         assert completed["state"] == "EXHAUSTED"
         assert completed["processed_questions"] == ["question-1", "question-2"]
