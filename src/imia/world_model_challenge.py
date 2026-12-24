@@ -112,3 +112,34 @@ def aggregate_trials(trials: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             "A passing tolerance threshold is not scientific or operational authorization.",
         ],
     }
+
+
+def evaluate_action_conditioning(action_conditioned_prediction, action_ablated_prediction,
+                                observed_state, *, tolerances=None):
+    """Compare action-conditioned predictions with an action-ablated baseline.
+
+    Positive improvement means the action-conditioned prediction has lower MAE.
+    This is a predictive ablation, not causal identification.
+    """
+    conditioned = evaluate_state_prediction(
+        action_conditioned_prediction, observed_state, tolerances=tolerances
+    )
+    ablated = evaluate_state_prediction(
+        action_ablated_prediction, observed_state, tolerances=tolerances
+    )
+    improvement = (
+        ablated["mean_absolute_error"] - conditioned["mean_absolute_error"]
+    )
+    return {
+        "schema": "imia.action-conditioning-ablation/1.0",
+        "action_conditioned_mae": conditioned["mean_absolute_error"],
+        "action_ablated_mae": ablated["mean_absolute_error"],
+        "mae_improvement": improvement,
+        "action_conditioning_improves_prediction": improvement > 0,
+        "action_conditioned_evaluation": conditioned,
+        "action_ablated_evaluation": ablated,
+        "interpretation": (
+            "Predictive ablation only. Improvement does not establish causal "
+            "identification, intervention validity, or physical understanding."
+        ),
+    }
