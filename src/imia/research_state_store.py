@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import sqlite3
+import types
 from collections.abc import Mapping
 from pathlib import Path
 from threading import RLock
@@ -294,6 +295,6 @@ class ResearchStateStore:
         self,
         exc_type: type[BaseException] | None,
         exc: BaseException | None,
-        traceback: object | None,
+        traceback: types.TracebackType | None,
     ) -> None:
         self.close()
