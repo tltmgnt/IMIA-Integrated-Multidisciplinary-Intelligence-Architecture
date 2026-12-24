@@ -570,6 +570,64 @@ class ResearchLearningLedger:
         return ledger
 
     @_synchronized
+    def snapshot_for_session(self, session_id: str) -> dict[str, Any]:
+        """Return only the learning records and review history owned by one session."""
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id must be non-empty")
+        forecasts = {
+            key: value for key, value in self._forecasts.items()
+            if value.session_id == session_id
+        }
+        forecast_ids = set(forecasts)
+        return {
+            "schema": SCHEMA,
+            "forecasts": [asdict(forecasts[key]) for key in sorted(forecasts)],
+            "outcomes": [
+                asdict(self._outcomes[key])
+                for key in sorted(self._outcomes) if key in forecast_ids
+            ],
+            "priority_overrides": (
+                {session_id: dict(self._priority_overrides[session_id])}
+                if session_id in self._priority_overrides else {}
+            ),
+            "priority_review_history": (
+                {session_id: [dict(item) for item in self._priority_review_history[session_id]]}
+                if session_id in self._priority_review_history else {}
+            ),
+        }
+
+    @_synchronized
+    def merge_session_snapshot(self, snapshot: Mapping[str, Any], session_id: str) -> None:
+        """Merge a validated session ledger without discarding other live sessions."""
+        incoming = type(self).from_snapshot(
+            snapshot, evidence_verifier=self._evidence_verifier,
+        )
+        if any(item.session_id != session_id for item in incoming._forecasts.values()):
+            raise ValueError("learning checkpoint contains forecasts for another session")
+        for forecast_id, forecast in incoming._forecasts.items():
+            existing = self._forecasts.get(forecast_id)
+            if existing is not None and existing != forecast:
+                raise ValueError("restored forecast conflicts with an existing ledger record")
+        for forecast_id, outcome in incoming._outcomes.items():
+            existing = self._outcomes.get(forecast_id)
+            if existing is not None and existing != outcome:
+                raise ValueError("restored outcome conflicts with an existing ledger record")
+        incoming_overrides = incoming._priority_overrides.get(session_id, {})
+        current_overrides = self._priority_overrides.get(session_id, {})
+        if current_overrides and dict(current_overrides) != dict(incoming_overrides):
+            raise ValueError("restored priority overrides conflict with existing session state")
+        incoming_history = incoming._priority_review_history.get(session_id, [])
+        current_history = self._priority_review_history.get(session_id, [])
+        if current_history and list(current_history) != list(incoming_history):
+            raise ValueError("restored priority review history conflicts with existing session state")
+        self._forecasts.update(incoming._forecasts)
+        self._outcomes.update(incoming._outcomes)
+        if incoming_overrides:
+            self._priority_overrides[session_id] = dict(incoming_overrides)
+        if incoming_history:
+            self._priority_review_history[session_id] = [dict(item) for item in incoming_history]
+
+    @_synchronized
     def snapshot(self) -> dict[str, Any]:
         return {
             "schema": SCHEMA,
