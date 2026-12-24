@@ -80,8 +80,7 @@ is undecidable; no universal solver can decide all such inputs.
 
 ## Next solver-family gates
 
-1. Add a separately versioned symbolic normalization and exact rational
-   polynomial backend, with independent CAS comparison fixtures.
+1. Add independent CAS comparison fixtures and randomized differential tests for the exact rational symbolic polynomial backend. The initial normalization, arithmetic, differentiation, and evaluation kernel is implemented in docs/UMRE_RATIONAL_SYMBOLIC.md.
 2. Add SMT/SAT adapters for supported theories, preserving solver versions,
    options, proof/certificate availability, and independent checking.
 3. Add interval arithmetic and validated numerical methods for continuous
@@ -103,3 +102,14 @@ is undecidable; no universal solver can decide all such inputs.
 - Counterexamples must include a concrete assignment.
 - Absence of counterexamples must remain explicitly non-proving.
 - Full repository lint, tests, and CI must pass before merge.
+
+
+## Exact rational symbolic polynomial layer
+
+The additive `imia.symbolic_polynomial` module provides canonical normalization
+of multivariate polynomials over Q, exact addition and multiplication,
+symbolic differentiation, exact rational evaluation, and polynomial equality
+by canonical form. Integer and rational coefficients are accepted; floating
+point values and malformed exponents fail closed. This is not general-purpose
+symbolic algebra and does not include rational functions, equation solving,
+Gröbner bases, or independent CAS/Lean verification.
