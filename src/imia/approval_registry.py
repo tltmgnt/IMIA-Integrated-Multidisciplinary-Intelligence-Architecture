@@ -253,14 +253,16 @@ class ApprovalRegistry:
         signing_key: bytes,
         authorize_approver: Callable[[str, str], bool],
         clock: Callable[[], float] = time.time,
-    ) -> "ApprovalRegistry":
+    ) -> ApprovalRegistry:
         """Restore signed approvals and their consumed/revoked/expired lifecycle without reissuing."""
-        if not isinstance(snapshot, dict) or snapshot.get("schema") != SCHEMA:
+        if not isinstance(snapshot, dict):
+            raise TypeError("approval registry snapshot must be an object")
+        if snapshot.get("schema") != SCHEMA:
             raise ValueError("approval registry snapshot schema is invalid")
         records = snapshot.get("records")
         events = snapshot.get("events")
         if not isinstance(records, list) or not isinstance(events, list):
-            raise ValueError("approval registry snapshot records and events must be lists")
+            raise TypeError("approval registry snapshot records and events must be lists")
         registry = cls(
             signing_key=signing_key,
             authorize_approver=authorize_approver,
@@ -268,7 +270,7 @@ class ApprovalRegistry:
         )
         for raw in records:
             if not isinstance(raw, dict):
-                raise ValueError("approval registry snapshot record must be an object")
+                raise TypeError("approval registry snapshot record must be an object")
             try:
                 record = ApprovalRecord(
                     approval_id=raw["approval_id"],
@@ -316,7 +318,7 @@ class ApprovalRegistry:
             registry._records[record.approval_id] = record
             registry._status[record.approval_id] = status
         if any(not isinstance(event, dict) for event in events):
-            raise ValueError("approval registry snapshot event must be an object")
+            raise TypeError("approval registry snapshot event must be an object")
         registry.events = [dict(event) for event in events]
         if (
             len(registry.events) != snapshot.get("event_count")
