@@ -162,8 +162,9 @@ def build_research_assurance_dashboard(
         operational_status = "GOVERNANCE_SNAPSHOT_MISSING"
     elif any(signal in stop_signals for signal in (
         "SESSION_LIMIT_REACHED", "SESSION_BUDGET_EXHAUSTED",
-        "SESSION_AUDIT_INVALID", "SCHEDULER_AUDIT_INVALID",
-        "APPROVAL_AUDIT_INVALID", "INDEPENDENT_REVIEW_AUDIT_INVALID",
+        "SESSION_AUDIT_INVALID", "DURABLE_STATE_AUDIT_INVALID",
+        "SCHEDULER_AUDIT_INVALID", "APPROVAL_AUDIT_INVALID",
+        "INDEPENDENT_REVIEW_AUDIT_INVALID",
         "PENDING_TASK_CANCELLATION",
     )):
         operational_status = "STOP_OR_HOLD"
