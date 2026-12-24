@@ -593,24 +593,66 @@ class ResearchLearningLedger:
                     raise ValueError("priority override is not supported by its approval history")
         return ledger
 
-    def snapshot(self) -> dict[str, Any]:
-        return {
-            "schema": SCHEMA,
-            "forecasts": [asdict(self._forecasts[key]) for key in sorted(self._forecasts)],
-            "outcomes": [asdict(self._outcomes[key]) for key in sorted(self._outcomes)],
-            "evidence_payloads": {
-                key: json.loads(_canonical(value))
-                for key, value in sorted(self._evidence_payloads.items())
-            },
-            "priority_overrides": {
-                session_id: dict(values)
-                for session_id, values in sorted(self._priority_overrides.items())
-            },
-            "priority_review_history": {
-                session_id: [dict(item) for item in values]
-                for session_id, values in sorted(self._priority_review_history.items())
-            },
-        }
+    def merge_snapshot(
+        self,
+        snapshot: Mapping[str, Any],
+        *,
+        evidence_verifier: Callable[[dict[str, Any]], bool] | None = None,
+    ) -> None:
+        restored = type(self).from_snapshot(
+            snapshot,
+            evidence_verifier=(
+                self._evidence_verifier if evidence_verifier is None else evidence_verifier
+            ),
+        )
+        with self._lock:
+            if set(self._forecasts).intersection(restored._forecasts):
+                raise ValueError("restored learning snapshot duplicates existing forecast IDs")
+            if set(self._outcomes).intersection(restored._outcomes):
+                raise ValueError("restored learning snapshot duplicates existing outcomes")
+            for session_id in restored._priority_overrides:
+                if session_id in self._priority_overrides:
+                    raise ValueError("restored learning snapshot duplicates existing session priority state")
+            self._forecasts.update(restored._forecasts)
+            self._outcomes.update(restored._outcomes)
+            self._evidence_payloads.update(restored._evidence_payloads)
+            self._priority_overrides.update(restored._priority_overrides)
+            self._priority_review_history.update(restored._priority_review_history)
+
+    def snapshot(self, session_id: str | None = None) -> dict[str, Any]:
+        if session_id is not None and (
+            not isinstance(session_id, str) or not session_id.strip()
+        ):
+            raise ValueError("session_id must be a non-empty string or None")
+        with self._lock:
+            forecasts = {
+                key: value for key, value in self._forecasts.items()
+                if session_id is None or value.session_id == session_id
+            }
+            outcomes = {
+                key: value for key, value in self._outcomes.items()
+                if key in forecasts
+            }
+            return {
+                "schema": SCHEMA,
+                "forecasts": [asdict(forecasts[key]) for key in sorted(forecasts)],
+                "outcomes": [asdict(outcomes[key]) for key in sorted(outcomes)],
+                "evidence_payloads": {
+                    key: json.loads(_canonical(value))
+                    for key, value in sorted(self._evidence_payloads.items())
+                    if key in outcomes
+                },
+                "priority_overrides": {
+                    sid: dict(values)
+                    for sid, values in sorted(self._priority_overrides.items())
+                    if session_id is None or sid == session_id
+                },
+                "priority_review_history": {
+                    sid: [dict(item) for item in values]
+                    for sid, values in sorted(self._priority_review_history.items())
+                    if session_id is None or sid == session_id
+                },
+            }
 
 
 def _mean(values: list[float]) -> float | None:
