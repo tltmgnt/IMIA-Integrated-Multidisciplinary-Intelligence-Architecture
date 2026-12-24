@@ -3,12 +3,9 @@ name: W8.6 Closed-Loop Research Learning Tests
 on:
   push:
     branches:
-      - "feature/w8-6-closed-loop-research-learning-rebased"
-      - "feature/w8-6-closed-loop-research-learning"
-      - "feature/w8-6-closed-loop-research-learning-rebased-w85"
+      - "port/w8-6-closed-loop-learning-on-current-w8-4"
   pull_request:
     branches:
-      - "fix/w3-16-rebased-on-w3-15"
       - "feature/w8-4-approval-records-governance"
     paths:
       - "src/imia/research_learning.py"
