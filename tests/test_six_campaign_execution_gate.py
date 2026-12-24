@@ -136,6 +136,7 @@ def test_independent_reviewer_must_differ_from_operator():
         registry, cycle_id=CYCLE, formal_checks=formal,
         adversarial_reviews=adversarial, independent_reviews=independent,
         require_authenticated_reviews=False,
+        require_authenticated_execution=False,
     )
     assert not result["cycle_complete"]
     assert any("must differ from campaign operator" in e for e in result["errors"])
@@ -280,10 +281,16 @@ def test_authenticated_independent_review_attestations_enable_cycle_gate():
     registry = make_registry()
     formal, adversarial, independent = make_reviews(registry)
     attestations, ids = make_authenticated_reviews(registry, independent)
+    execution_registry, execution_ids, execution_artifacts = (
+        make_authenticated_execution(registry)
+    )
     result = evaluate_cycle(
         registry, cycle_id=CYCLE, formal_checks=formal,
         adversarial_reviews=adversarial, independent_reviews=independent,
         review_registry=attestations, review_attestation_ids=ids,
+        execution_registry=execution_registry,
+        execution_attestation_ids=execution_ids,
+        execution_artifacts=execution_artifacts,
     )
     assert result["cycle_complete"]
     assert all(item["independent_review_authenticated"] for item in result["dossiers"])
@@ -294,11 +301,17 @@ def test_missing_authenticated_review_attestation_blocks_cycle():
     registry = make_registry()
     formal, adversarial, independent = make_reviews(registry)
     attestations, ids = make_authenticated_reviews(registry, independent)
+    execution_registry, execution_ids, execution_artifacts = (
+        make_authenticated_execution(registry)
+    )
     ids.pop("run-0")
     result = evaluate_cycle(
         registry, cycle_id=CYCLE, formal_checks=formal,
         adversarial_reviews=adversarial, independent_reviews=independent,
         review_registry=attestations, review_attestation_ids=ids,
+        execution_registry=execution_registry,
+        execution_attestation_ids=execution_ids,
+        execution_artifacts=execution_artifacts,
     )
     assert not result["cycle_complete"]
     assert any("authenticated independent-review attestation is missing" in error
@@ -309,11 +322,17 @@ def test_review_attestation_cannot_be_replayed_for_changed_artifact():
     registry = make_registry()
     formal, adversarial, independent = make_reviews(registry)
     attestations, ids = make_authenticated_reviews(registry, independent)
+    execution_registry, execution_ids, execution_artifacts = (
+        make_authenticated_execution(registry)
+    )
     independent["run-0"]["artifact_payload"]["review"] = "changed after attestation"
     result = evaluate_cycle(
         registry, cycle_id=CYCLE, formal_checks=formal,
         adversarial_reviews=adversarial, independent_reviews=independent,
         review_registry=attestations, review_attestation_ids=ids,
+        execution_registry=execution_registry,
+        execution_attestation_ids=execution_ids,
+        execution_artifacts=execution_artifacts,
     )
     assert not result["cycle_complete"]
     assert any("ATTESTATION_BINDING_MISMATCH" in error for error in result["errors"])
@@ -352,9 +371,15 @@ def test_review_attestation_rejects_same_operator_and_environment():
 def test_authenticated_review_is_required_in_strict_gate_mode():
     registry = make_registry()
     formal, adversarial, independent = make_reviews(registry)
+    execution_registry, execution_ids, execution_artifacts = (
+        make_authenticated_execution(registry)
+    )
     result = evaluate_cycle(
         registry, cycle_id=CYCLE, formal_checks=formal,
         adversarial_reviews=adversarial, independent_reviews=independent,
+        execution_registry=execution_registry,
+        execution_attestation_ids=execution_ids,
+        execution_artifacts=execution_artifacts,
     )
     assert not result["cycle_complete"]
     assert all(
