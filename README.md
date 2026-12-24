@@ -62,6 +62,18 @@ cycle = assess_frontier(plan)
 
 Selection creates a finite cycle plan only; it does not execute research or promote claims. See [docs/BURA_OMEGA.md](docs/BURA_OMEGA.md). BURA composes with the open-research policy, adaptive research queue and injected open-ended orchestrator rather than bypassing them.
 
+The runtime integration is available in `imia.bura_runtime`:
+
+~~~python
+from imia.bura_runtime import BURAResearchRuntime
+
+runtime = BURAResearchRuntime(plan, existing_open_ended_orchestrator)
+cycle_result = runtime.run_cycle("cycle-001")
+updated_plan = runtime.plan
+~~~
+
+One call executes at most one finite frontier cycle through the existing policy-governed orchestrator. Adapter-returned follow-up questions are retained as proposed frontier items with parent lineage. Processed questions remain INCONCLUSIVE pending independent review; no knowledge promotion occurs. See [docs/BURA_OMEGA_RUNTIME.md](docs/BURA_OMEGA_RUNTIME.md).
+
 ## Reproducible computational experiments
 
 Create a versioned experiment record and replay it:
@@ -110,7 +122,7 @@ python -m imia.millennium_workspace dashboard
 - docs/DOMAIN_ADAPTERS.md
 - docs/END_TO_END_WORKFLOW.md
 - docs/COMPUTATIONAL_EXPERIMENTS.md
-- docs/BURA_OMEGA.md
+- docs/BURA_OMEGA.md\n- docs/BURA_OMEGA_RUNTIME.md
 - docs/ROADMAP.md
 - docs/ADVANCED_INTELLIGENCE_ROADMAP.md — capability status, sequenced workstreams, acceptance gates, and required progress reporting.
 - docs/TIC_BENCHMARKS.md
