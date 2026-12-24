@@ -49,7 +49,7 @@ def _torch():
 def _tensor_digest(tensor) -> str:
     torch = _torch()
     data = tensor.detach().to("cpu").contiguous()
-    raw = data.view(torch.uint8).numpy().tobytes()
+    raw = bytes(data.view(torch.uint8).reshape(-1).tolist())
     header = f"{data.dtype}|{tuple(data.shape)}|".encode()
     return hashlib.sha256(header + raw).hexdigest()
 
