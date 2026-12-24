@@ -3,6 +3,7 @@
 This module consumes explicit evidence records; it never invents reproduction,
 formal-check, adversarial-review, or independent-review records.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -20,7 +21,7 @@ def _read_object(path: str | Path) -> dict[str, Any]:
     with Path(path).open("r", encoding="utf-8") as stream:
         value = json.load(stream)
     if not isinstance(value, dict):
-        raise TypeError(f"{path}: expected a JSON object")
+        raise ValueError(f"{path}: expected a JSON object")
     return value
 
 
