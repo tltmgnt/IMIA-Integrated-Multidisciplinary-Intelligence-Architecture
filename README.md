@@ -210,3 +210,17 @@ depth and node budgets. It does not infer child gaps, causality, semantic
 equivalence, scientific validity, or proof. ResearchOS/TECT claim promotion is
 explicitly not authorized by structural analysis alone. See
 [docs/TGA_OMEGA_INFINITY.md](docs/TGA_OMEGA_INFINITY.md).
+
+
+## UMRE-Ω — Mathematical Reasoning Expansion
+
+The additive `imia.polynomial` backend extends the original linear bounded-integer workflow to exact integer-coefficient multivariate polynomial objectives and equality/inequality constraints over explicitly finite integer boxes. It supports arbitrary finite polynomial degree, exact integer evaluation, exhaustive search under a state budget, and a separate full-domain re-enumeration pass. It also provides finite-box counterexample search for universal polynomial claims; no-counterexample results remain explicitly non-proving and cannot promote claims.
+
+~~~python
+from imia.polynomial import solve_polynomial_problem, search_polynomial_conjecture
+
+result = solve_polynomial_problem(problem, max_states=100_000)
+search = search_polynomial_conjecture(conjecture, max_states=100_000)
+~~~
+
+See [docs/UMRE_OMEGA.md](docs/UMRE_OMEGA.md). This is not an unrestricted nonlinear solver: continuous variables, unbounded domains, transcendental expressions, arbitrary nonlinear programming, and general theorem proving remain unsupported. General Diophantine solvability is undecidable. Exactness applies only to the encoded finite integer domain.
