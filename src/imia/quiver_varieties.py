@@ -132,3 +132,136 @@ def run_jordan_quiver_b0(problem: JordanQuiverB0) -> dict[str, object]:
     ).encode("utf-8")
     result["artifact_sha256"] = sha256(canonical).hexdigest()
     return result
+
+
+
+@dataclass(frozen=True)
+class JordanQuiverB1:
+    """Exact rational fixture for the Jordan quiver with dim(V)=1, dim(W)=2."""
+
+    x: ExactRational
+    y: ExactRational
+    i: tuple[ExactRational, ExactRational]
+    j: tuple[ExactRational, ExactRational]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "x", _fraction(self.x, "x"))
+        object.__setattr__(self, "y", _fraction(self.y, "y"))
+        if len(self.i) != 2 or len(self.j) != 2:
+            raise ValueError("B1 framing maps i and j must each have length 2")
+        object.__setattr__(
+            self, "i", tuple(_fraction(value, f"i[{index}]") for index, value in enumerate(self.i))
+        )
+        object.__setattr__(
+            self, "j", tuple(_fraction(value, f"j[{index}]") for index, value in enumerate(self.j))
+        )
+
+    @property
+    def moment_map(self) -> Fraction:
+        """Scalar [X,Y] + I*J, with I a row and J a column."""
+        return self.i[0] * self.j[0] + self.i[1] * self.j[1]
+
+    @property
+    def stable(self) -> bool:
+        """Generated-by-framing stability: the image of I spans V."""
+        return self.i != (Fraction(0), Fraction(0))
+
+    def gauge_transform(self, g: ExactRational) -> JordanQuiverB1:
+        scalar = _fraction(g, "g")
+        if scalar == 0:
+            raise ValueError("gauge scalar g must be non-zero")
+        return JordanQuiverB1(
+            x=self.x,
+            y=self.y,
+            i=(scalar * self.i[0], scalar * self.i[1]),
+            j=(self.j[0] / scalar, self.j[1] / scalar),
+        )
+
+    def canonical_chart(self) -> dict[str, object]:
+        """Normalize the first nonzero framing coordinate to one.
+
+        The returned chart coordinates describe T*P^1:
+        chart U0: I=(1,z), J=(-z*p,p);
+        chart U1: I=(z,1), J=(p,-z*p).
+        """
+        if not self.stable:
+            raise ValueError("B1 quotient chart requires stability (I != 0)")
+        if self.moment_map != 0:
+            raise ValueError("B1 quotient chart requires the moment-map equation")
+        if self.i[0] != 0:
+            gauge = 1 / self.i[0]
+            z = self.i[1] / self.i[0]
+            p = self.i[0] * self.j[1]
+            chart = "U0"
+            normalized_i = (Fraction(1), z)
+            normalized_j = (-z * p, p)
+        else:
+            gauge = 1 / self.i[1]
+            z = self.i[0] / self.i[1]
+            p = self.i[1] * self.j[0]
+            chart = "U1"
+            normalized_i = (z, Fraction(1))
+            normalized_j = (p, -z * p)
+        return {
+            "chart": chart,
+            "base_coordinate_z": _fraction_record(z),
+            "cotangent_coordinate_p": _fraction_record(p),
+            "normalized_i": [_fraction_record(value) for value in normalized_i],
+            "normalized_j": [_fraction_record(value) for value in normalized_j],
+            "normalizing_gauge_scalar": _fraction_record(gauge),
+            "free_affine_coordinates": {
+                "x": _fraction_record(self.x),
+                "y": _fraction_record(self.y),
+            },
+        }
+
+
+def run_jordan_quiver_b1(problem: JordanQuiverB1) -> dict[str, object]:
+    """Run exact B1 fixture checks; do not infer a general theorem from them."""
+    moment_map_ok = problem.moment_map == 0
+    stability_ok = problem.stable
+    accepted = moment_map_ok and stability_ok
+    result: dict[str, object] = {
+        "schema": "imia.quiver-variety.jordan-b1.v1",
+        "benchmark_id": "QV-JORDAN-B1",
+        "input": {
+            "x": _fraction_record(problem.x),
+            "y": _fraction_record(problem.y),
+            "i": [_fraction_record(value) for value in problem.i],
+            "j": [_fraction_record(value) for value in problem.j],
+        },
+        "convention": {
+            "quiver": "one vertex, one loop (Jordan quiver)",
+            "dimension_vectors": {"v": [1], "w": [2]},
+            "moment_map": "[X,Y] + I*J = 0; I is a row, J is a column",
+            "stability": "the image of I generates V",
+            "base_field_for_executable_fixtures": "Q embedded in C",
+        },
+        "checks": {
+            "exact_rational_inputs": True,
+            "moment_map_zero": moment_map_ok,
+            "moment_map_value": _fraction_record(problem.moment_map),
+            "generated_by_framing_stability": stability_ok,
+            "gauge_action_defined": True,
+        },
+        "claim_state": "COMPUTATIONALLY_SUPPORTED" if accepted else "REJECTED",
+        "proof_status": "NOT_A_GENERAL_MATHEMATICAL_PROOF",
+        "scope_limit": (
+            "Exact rational fixtures only for dim(V)=1, dim(W)=2; no general "
+            "quiver-variety construction or theorem is established."
+        ),
+    }
+    if accepted:
+        result["quotient_chart"] = problem.canonical_chart()
+        result["bounded_geometric_model"] = (
+            "The chart coordinates are compatible with the standard two-chart "
+            "description of T*P^1, with independent affine coordinates x,y; "
+            "the global isomorphism is a mathematical statement requiring "
+            "the separate chart-transition derivation."
+        )
+    canonical = json.dumps(
+        result, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
+    result["artifact_sha256"] = sha256(canonical).hexdigest()
+    return result
