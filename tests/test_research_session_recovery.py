@@ -353,3 +353,48 @@ def test_restore_rejects_tampered_durable_evidence_artifact(tmp_path):
         )
         with pytest.raises(ValueError, match="durable evidence artifact is missing or mismatched"):
             restored.restore_session("artifact-session")
+
+
+def test_restoring_one_session_preserves_other_learning_records(tmp_path):
+    database = tmp_path / "multi-session-recovery.sqlite"
+    with ResearchStateStore(database) as store:
+        original = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=store,
+        )
+        for session_id, forecast_id in (
+            ("session-a", "forecast-a"),
+            ("session-b", "forecast-b"),
+        ):
+            original.create_session(session_id, ["question"])
+            original.register_research_forecast(
+                session_id, forecast_id=forecast_id,
+                candidate_id=f"candidate-{forecast_id}", question_id="question",
+                action="EXPLORE", predicted_success_probability=0.7,
+                baseline_success_probability=0.5, baseline_id="baseline-v1",
+                predicted_cost=1, predicted_information_gain=0.6,
+                predicted_uncertainty_reduction=0.5, predicted_feasibility=0.8,
+                predicted_risk=0.2, forecasted_at=100,
+            )
+            original.checkpoint_session(session_id)
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+        )
+        restored.learning_ledger.register_forecast(
+            forecast_id="forecast-live", session_id="live-session",
+            candidate_id="candidate-live", question_id="live-question",
+            action="EXPLORE", predicted_success_probability=0.6,
+            baseline_success_probability=0.5, baseline_id="baseline-v1",
+            predicted_cost=1, predicted_information_gain=0.4,
+            predicted_uncertainty_reduction=0.3, predicted_feasibility=0.8,
+            predicted_risk=0.2, forecasted_at=100,
+        )
+        restored.restore_session("session-a")
+        assert set(restored.learning_ledger.forecasts) == {
+            "forecast-live", "forecast-a",
+        }
+        restored.restore_session("session-b")
+        assert set(restored.learning_ledger.forecasts) == {
+            "forecast-live", "forecast-a", "forecast-b",
+        }
