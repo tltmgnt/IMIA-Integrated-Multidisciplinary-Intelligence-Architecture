@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -42,7 +43,7 @@ class SQLiteHostTrustStore:
             Path(self.database_path).expanduser().resolve().parent.mkdir(
                 parents=True, exist_ok=True
             )
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS host_keys (
                     key_id TEXT PRIMARY KEY,
@@ -224,7 +225,7 @@ class SQLiteHostTrustStore:
                 )
                 db.execute(
                     "INSERT INTO trust_audit(event_type,actor,occurred_at,details_json) "
-                    "VALUES(?,?,?,?,?)".replace("?,?,?,?,?", "?,?,?,?"),
+                    "VALUES(?,?,?,?)",
                     ("HOST_ATTESTATION_ACCEPTED", "validator", consumed_at, json.dumps({
                         "attestation_id": attestation["attestation_id"],
                         "host_id": attestation["host_id"],
