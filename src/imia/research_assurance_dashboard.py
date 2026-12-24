@@ -38,7 +38,7 @@ def _snapshot(value: Any, name: str) -> dict[str, Any] | None:
 
 def _status_counts(records: list[dict[str, Any]], key: str) -> dict[str, int]:
     return dict(sorted(Counter(
-        str(record.get(key, "UNKNOWN")) for record in records
+        str(record.get(key) or "UNKNOWN") for record in records
     ).items()))
 
 
@@ -178,6 +178,8 @@ def build_research_assurance_dashboard(
     dossiers = cycle.get("dossiers", [])
     if not isinstance(dossiers, list) or any(not isinstance(item, dict) for item in dossiers):
         raise ValueError("cycle assurance dossiers must be a list of objects")
+    if any(not isinstance(item.get("errors", []), list) for item in dossiers):
+        raise ValueError("dossier errors must be lists")
     blocked_dossiers = [
         {
             "problem_id": item.get("problem_id"),
@@ -186,14 +188,19 @@ def build_research_assurance_dashboard(
         }
         for item in dossiers if item.get("complete") is not True
     ]
-    if any(not isinstance(item.get("errors", []), list) for item in blocked_dossiers):
-        raise ValueError("dossier errors must be lists")
     authenticated_reviews = sum(
         item.get("independent_review_authenticated") is True for item in dossiers
     )
     expected_campaigns = cycle.get("campaigns_expected")
     found_campaigns = cycle.get("campaigns_found")
     valid_campaigns = cycle.get("campaigns_valid")
+    for name, value in (
+        ("campaigns_found", found_campaigns), ("campaigns_valid", valid_campaigns),
+    ):
+        if value is not None and (
+            isinstance(value, bool) or not isinstance(value, int) or value < 0
+        ):
+            raise ValueError(f"cycle assurance {name} must be a non-negative integer")
     dossiers_complete = sum(item.get("complete") is True for item in dossiers)
     cycle_complete = (
         cycle.get("status") == "COMPLETE"
