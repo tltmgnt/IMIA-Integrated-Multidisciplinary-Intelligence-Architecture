@@ -86,6 +86,7 @@ class OpenEndedResearchOrchestrator:
         resource_memory_mb: int = 2048,
         approval_registry: ApprovalRegistry | None = None,
         evidence_verifier: Callable[[dict[str, Any]], bool] | None = None,
+        state_store: ResearchStateStore | None = None,
     ) -> None:
         if not isinstance(adapters, Mapping):
             raise TypeError("adapters must be a mapping")
@@ -113,6 +114,9 @@ class OpenEndedResearchOrchestrator:
         if approval_registry is not None and not isinstance(approval_registry, ApprovalRegistry):
             raise TypeError("approval_registry must be an ApprovalRegistry or None")
         self.approval_registry = approval_registry
+        if state_store is not None and not isinstance(state_store, ResearchStateStore):
+            raise TypeError("state_store must be a ResearchStateStore or None")
+        self.state_store = state_store
         self.total_budget = float(total_budget)
         self.max_questions = max_questions
         self._scheduler_limits = {
@@ -415,6 +419,10 @@ class OpenEndedResearchOrchestrator:
             predicted_feasibility=predicted_feasibility, predicted_risk=predicted_risk,
             forecasted_at=forecasted_at,
         )
+        if self.state_store is not None:
+            self.state_store.put_artifact(
+                session_id, f"forecast:{forecast_id}", "RESEARCH_FORECAST", forecast,
+            )
         self._record(session, "RESEARCH_FORECAST_REGISTERED", {
             "forecast_id": forecast_id, "candidate_id": candidate_id,
             "forecast_digest": forecast["forecast_digest"],
@@ -450,6 +458,10 @@ class OpenEndedResearchOrchestrator:
             actual_information_gain=actual_information_gain,
             actual_uncertainty_reduction=actual_uncertainty_reduction,
         )
+        if self.state_store is not None:
+            self.state_store.put_artifact(
+                session_id, f"outcome:{outcome_id}", "RESEARCH_OUTCOME", outcome,
+            )
         self._record(session, "RESEARCH_OUTCOME_RETAINED", {
             "outcome_id": outcome_id, "forecast_id": forecast_id,
             "status": status, "outcome_digest": outcome["outcome_digest"],
@@ -807,6 +819,13 @@ class OpenEndedResearchOrchestrator:
             "record_type": record_type, "question": question, "output": snapshot,
             "output_digest": _canonical_digest(snapshot),
         }
+        if self.state_store is not None:
+            self.state_store.put_artifact(
+                session.session_id,
+                f"result:{len(session.results)}:{record['output_digest']}",
+                record_type,
+                record,
+            )
         session.results.append(record)
         self._record(session, "RESULT_RETAINED", {
             "record_type": record_type, "question_digest": _canonical_digest(question),
@@ -1225,6 +1244,8 @@ class OpenEndedResearchOrchestrator:
             "payload": stable_payload, "previous_digest": previous,
         }
         event["event_digest"] = _canonical_digest(event)
+        if self.state_store is not None:
+            self.state_store.append_event(session.session_id, event)
         session.events.append(event)
 
     def _get(self, session_id: str) -> ResearchSession:
