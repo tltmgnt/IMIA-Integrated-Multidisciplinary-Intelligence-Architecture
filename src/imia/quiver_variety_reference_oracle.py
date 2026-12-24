@@ -25,7 +25,7 @@ def _exact_matrix(values: Sequence[Sequence[object]], name: str) -> Matrix:
         converted = []
         for c, value in enumerate(row):
             if isinstance(value, (bool, float)) or not isinstance(value, (int, Q, str)):
-                raise TypeError(f"{name}[{r][{c}] must be an exact rational")
+                raise TypeError(f"{name}[{r}][{c}] must be an exact rational")
             try:
                 converted.append(Q(value))
             except (ValueError, ZeroDivisionError) as error:
@@ -34,16 +34,14 @@ def _exact_matrix(values: Sequence[Sequence[object]], name: str) -> Matrix:
     return tuple(rows)
 
 
-def _transpose(a: Matrix) -> Matrix:
-    return tuple(tuple(a[r][c] for r in range(len(a))) for c in range(len(a[0])))
-
-
 def _multiply(a: Matrix, b: Matrix) -> Matrix:
     if len(a[0]) != len(b):
         raise ValueError("incompatible matrix dimensions")
     return tuple(
-        tuple(sum((a[r][k] * b[k][c] for k in range(len(b))), Q(0))
-              for c in range(len(b[0])))
+        tuple(
+            sum((a[r][k] * b[k][c] for k in range(len(b))), Q(0))
+            for c in range(len(b[0]))
+        )
         for r in range(len(a))
     )
 
@@ -51,19 +49,25 @@ def _multiply(a: Matrix, b: Matrix) -> Matrix:
 def _subtract(a: Matrix, b: Matrix) -> Matrix:
     if len(a) != len(b) or len(a[0]) != len(b[0]):
         raise ValueError("incompatible matrix dimensions")
-    return tuple(tuple(a[r][c] - b[r][c] for c in range(len(a[0])))
-                 for r in range(len(a)))
+    return tuple(
+        tuple(a[r][c] - b[r][c] for c in range(len(a[0])))
+        for r in range(len(a))
+    )
 
 
 def _rank(columns: Sequence[tuple[Q, ...]], dimension: int) -> int:
     if not columns:
         return 0
-    work = [[columns[c][r] for c in range(len(columns))]
-            for r in range(dimension)]
+    work = [
+        [columns[c][r] for c in range(len(columns))]
+        for r in range(dimension)
+    ]
     pivot_row = 0
     for col in range(len(columns)):
-        pivot = next((r for r in range(pivot_row, dimension)
-                      if work[r][col] != 0), None)
+        pivot = next(
+            (r for r in range(pivot_row, dimension) if work[r][col] != 0),
+            None,
+        )
         if pivot is None:
             continue
         work[pivot_row], work[pivot] = work[pivot], work[pivot_row]
@@ -73,8 +77,10 @@ def _rank(columns: Sequence[tuple[Q, ...]], dimension: int) -> int:
             if r == pivot_row:
                 continue
             multiplier = work[r][col]
-            work[r] = [work[r][k] - multiplier * work[pivot_row][k]
-                       for k in range(len(columns))]
+            work[r] = [
+                work[r][k] - multiplier * work[pivot_row][k]
+                for k in range(len(columns))
+            ]
         pivot_row += 1
         if pivot_row == dimension:
             break
@@ -98,8 +104,10 @@ def _inverse(a: Matrix) -> Matrix:
     n = len(a)
     if any(len(row) != n for row in a):
         raise ValueError("gauge matrix must be square")
-    work = [[*a[r], *(Q(int(r == c)) for c in range(n))]
-            for r in range(n)]
+    work = [
+        [*a[r], *(Q(int(r == c)) for c in range(n))]
+        for r in range(n)
+    ]
     for col in range(n):
         pivot = next((r for r in range(col, n) if work[r][col]), None)
         if pivot is None:
@@ -110,8 +118,10 @@ def _inverse(a: Matrix) -> Matrix:
         for r in range(n):
             if r != col:
                 factor = work[r][col]
-                work[r] = [work[r][c] - factor * work[col][c]
-                           for c in range(2 * n)]
+                work[r] = [
+                    work[r][c] - factor * work[col][c]
+                    for c in range(2 * n)
+                ]
     return tuple(tuple(work[r][n:]) for r in range(n))
 
 
@@ -126,13 +136,17 @@ def evaluate(x, y, i, j) -> dict[str, object]:
         raise ValueError("framing maps must have shapes n-by-w and w-by-n")
 
     xy, yx = _multiply(x, y), _multiply(y, x)
-    moment = _subtract(_subtract(xy, yx), tuple(
-        tuple(-value for value in row) for row in _multiply(i, j)
-    ))
-    # The expression above is [X,Y] - (-IJ), i.e. [X,Y]+IJ.
-    basis = _independent_basis(
-        [tuple(i[r][c] for r in range(n)) for c in range(len(i[0]))], n
+    ij = _multiply(i, j)
+    moment = tuple(
+        tuple(xy[r][c] - yx[r][c] + ij[r][c] for c in range(n))
+        for r in range(n)
     )
+
+    initial_vectors = [
+        tuple(i[r][c] for r in range(n))
+        for c in range(len(i[0]))
+    ]
+    basis = _independent_basis(initial_vectors, n)
     while True:
         images = []
         for vector in basis:
@@ -147,7 +161,9 @@ def evaluate(x, y, i, j) -> dict[str, object]:
         basis = expanded
     return {
         "moment_map": moment,
-        "moment_map_zero": all(value == 0 for row in moment for value in row),
+        "moment_map_zero": all(
+            value == 0 for row in moment for value in row
+        ),
         "generated_rank": len(basis),
         "stable": len(basis) == n,
     }
