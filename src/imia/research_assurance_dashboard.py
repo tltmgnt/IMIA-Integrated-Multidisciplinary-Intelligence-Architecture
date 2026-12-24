@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import argparse
-from collections import Counter
 import hashlib
 import json
 import math
-from pathlib import Path
 import time
+from collections import Counter
+from pathlib import Path
 from typing import Any
 
 
@@ -404,13 +404,34 @@ def build_research_assurance_dashboard(
             "scientific_truth_established": False,
         },
         "limitations": [
-            "This dashboard is a read-only aggregation of supplied snapshots, not an execution controller.",
-            "Missing sources are shown as missing; absence is never interpreted as a passing check.",
-            "CI is reported as passing only when all supplied checks succeed for the exact expected commit SHA.",
-            "M66/M67 assessment flags are displayed as reported snapshots; this dashboard does not independently verify their signatures.",
-            "Operational status uses reported budgets, states and audit flags; it does not enforce external process or infrastructure shutdown.",
-            "Cycle record completeness and digest consistency do not establish source authenticity or scientific truth.",
-            "No aggregate readiness score is computed; operational, campaign, governance, CI and epistemic gates remain visible separately.",
+            (
+                "This dashboard is a read-only aggregation of supplied snapshots, "
+                "not an execution controller."
+            ),
+            (
+                "Missing sources are shown as missing; absence is never interpreted "
+                "as a passing check."
+            ),
+            (
+                "CI is reported as passing only when all supplied checks succeed "
+                "for the exact expected commit SHA."
+            ),
+            (
+                "M66/M67 assessment flags are displayed as reported snapshots; "
+                "this dashboard does not independently verify their signatures."
+            ),
+            (
+                "Operational status uses reported budgets, states and audit flags; "
+                "it does not enforce external process or infrastructure shutdown."
+            ),
+            (
+                "Cycle record completeness and digest consistency do not establish "
+                "source authenticity or scientific truth."
+            ),
+            (
+                "No aggregate readiness score is computed; operational, campaign, "
+                "governance, CI and epistemic gates remain visible separately."
+            ),
         ],
     }
     payload["dashboard_digest"] = _digest(payload)
