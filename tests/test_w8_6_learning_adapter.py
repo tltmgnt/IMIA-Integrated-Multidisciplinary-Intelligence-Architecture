@@ -102,3 +102,42 @@ def test_priority_adjustment_is_bounded_and_audited():
             approved_at=100, expires_at=200,
         )
     assert ledger.priority_overrides_for_session("s1") == {"EXPLORE": 0.1}
+
+
+
+def test_approved_learning_adjustment_flows_into_mainline_candidate_planning():
+    orchestrator, _, adapter = _adapter()
+    for i in range(3):
+        _forecast(adapter, key=f"planning-{i}", action="FORM_COMPETING_THEORIES")
+        _outcome(adapter, key=f"planning-{i}", index=i + 1)
+    adapter.approve_priority_adjustment(
+        session_id="s1", action="FORM_COMPETING_THEORIES", adjustment=0.2,
+        approver_id="reviewer", reason="verified historical outcomes",
+        approved_at=100, expires_at=200,
+    )
+    queue_item = orchestrator.sessions["s1"].queue[0]
+    queue_item["max_planned_actions"] = 1
+    queue_item["research_candidates"] = [
+        {
+            "candidate_id": "a-design", "question_id": "question",
+            "action": "DESIGN_EXPERIMENT", "information_gain": 0.5,
+            "uncertainty_reduction": 0.5, "feasibility": 0.5,
+            "risk": 0.1, "estimated_cost": 0.0,
+        },
+        {
+            "candidate_id": "b-theory", "question_id": "question",
+            "action": "FORM_COMPETING_THEORIES", "information_gain": 0.5,
+            "uncertainty_reduction": 0.5, "feasibility": 0.5,
+            "risk": 0.1, "estimated_cost": 0.0,
+        },
+    ]
+    result = orchestrator.run("s1", max_cycles=1)
+    plan_event = next(
+        event for event in orchestrator.sessions["s1"].events
+        if event["event_type"] == "RESEARCH_ACTION_PLAN_CREATED"
+    )
+    assert plan_event["payload"]["plan"]["selected"][0]["action"] == (
+        "FORM_COMPETING_THEORIES"
+    )
+    assert result["knowledge_promoted"] is False
+    assert orchestrator.audit_is_valid("s1")
