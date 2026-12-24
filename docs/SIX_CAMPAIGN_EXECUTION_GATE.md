@@ -37,3 +37,19 @@ Cross-campaign synthesis is marked ready only when all six dossiers pass structu
 
 ## Validation
 Focused tests cover complete and incomplete cycles, missing formal checks, failed outcomes, reviewer independence, cycle isolation, and non-certification safeguards. CI must be confirmed on the PR; authored tests alone do not establish a passing result.
+
+
+## External assurance-input bundle and CLI
+
+The bounded six-campaign probe runner does not create independent reproductions, formal proofs or human reviews. Those artifacts must come from their actual execution and review processes. To avoid inventing them, the assurance intake accepts a separate JSON bundle exported from `CampaignEvidenceRegistry` and `IndependentReviewRegistry`.
+
+Create the bundle with `build_assurance_input(...)`, then write it to a JSON file. Evaluate it with:
+
+```bash
+IMIA_REVIEW_SIGNING_KEY_HEX=<host-held-key-as-hex> \
+  python -m imia.six_campaign_cycle_assurance \
+  --input assurance-input.json \
+  --out assurance-report.json
+```
+
+The signing key is read from the environment and is never written into the bundle or report. If the key or authenticated review snapshot is absent, the CLI emits a BLOCKED report and exits non-zero. Invalid signatures or unsupported schemas are rejected. A COMPLETE report means the six dossiers satisfy the declared evidence, reproduction, formal-outcome, adversarial and authenticated-review requirements; it does not mean the six mathematical problems are solved.
