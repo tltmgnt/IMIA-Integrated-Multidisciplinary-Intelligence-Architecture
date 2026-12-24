@@ -5,9 +5,10 @@ operational approval, promotes knowledge, or establishes scientific truth.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import math
-from typing import Any, Iterable
+from collections.abc import Iterable, Mapping
+from dataclasses import asdict, dataclass
+from typing import Any
 
 from imia.open_research_policy import EXPLORATORY_ACTIONS
 
@@ -75,8 +76,13 @@ def plan_research_actions(
     max_actions: int = 5,
     max_risk: float = 0.8,
     weights: PlannerWeights = PlannerWeights(),
+    approved_priority_overrides: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Select a deterministic, risk-bounded set under a cumulative budget."""
+    """Select a deterministic, risk-bounded set under a cumulative budget.
+
+    Optional priority adjustments are caller-supplied approved values, bounded
+    to [-0.25, 0.25]. They affect ranking only; they do not authorize execution.
+    """
     if (isinstance(available_budget, bool)
             or not isinstance(available_budget, (int, float))
             or not math.isfinite(available_budget) or available_budget < 0):
@@ -88,6 +94,18 @@ def plan_research_actions(
         raise ValueError("max_risk must be between 0 and 1")
     if not isinstance(weights, PlannerWeights) or weights.validate():
         raise ValueError("weights must be valid PlannerWeights")
+    if approved_priority_overrides is None:
+        approved_priority_overrides = {}
+    if not isinstance(approved_priority_overrides, Mapping):
+        raise TypeError("approved_priority_overrides must be a mapping")
+    priority_values: dict[str, float] = {}
+    for action, adjustment in approved_priority_overrides.items():
+        if not isinstance(action, str) or action not in EXPLORATORY_ACTIONS:
+            raise ValueError("priority override keys must be registered actions")
+        if (isinstance(adjustment, bool) or not isinstance(adjustment, (int, float))
+                or not math.isfinite(adjustment) or not -0.25 <= adjustment <= 0.25):
+            raise ValueError("approved priority adjustments must be between -0.25 and 0.25")
+        priority_values[action] = float(adjustment)
 
     items = list(candidates)
     if any(not isinstance(item, ResearchCandidate) for item in items):
@@ -116,8 +134,10 @@ def plan_research_actions(
             continue
         cost_ratio = (candidate.estimated_cost / available_budget
                       if available_budget > 0 else 0.0)
+        priority_adjustment = priority_values.get(candidate.action, 0.0)
         score = (
-            weights.information_gain * candidate.information_gain
+            priority_adjustment
+            + weights.information_gain * candidate.information_gain
             * weights.uncertainty_reduction * candidate.uncertainty_reduction
             * weights.feasibility * candidate.feasibility
             - weights.risk_penalty * candidate.risk
@@ -139,6 +159,7 @@ def plan_research_actions(
                 "feasibility": float(candidate.feasibility),
                 "risk_penalty": round(weights.risk_penalty * candidate.risk, 12),
                 "normalized_cost_penalty": round(weights.cost_penalty * cost_ratio, 12),
+                "approved_priority_adjustment": priority_adjustment,
             },
         })
 
@@ -164,6 +185,7 @@ def plan_research_actions(
         "total_selected_cost": round(sum(x["estimated_cost"] for x in selected), 12),
         "available_budget": float(available_budget), "remaining_budget": round(remaining, 12),
         "max_risk": float(max_risk), "weights": asdict(weights),
+        "approved_priority_overrides": priority_values,
         "selection_is_execution": False, "approval_granted": False,
         "knowledge_promoted": False, "scientific_truth_established": False,
         "score_is_probability": False,
