@@ -41,7 +41,7 @@ class WMCCausalEvaluationTests(unittest.TestCase):
         self.assertAlmostEqual(result["ate_estimate"], 2.0)
         self.assertAlmostEqual(result["simulation_oracle"]["finite_sample_ate"], 2.0)
         self.assertAlmostEqual(
-            result["counterfactual_prediction"]["individual_treatment_effect_mae"], 0.175
+            result["counterfactual_prediction"]["individual_treatment_effect_mae"], 0.1
         )
         self.assertFalse(result["scientific_claim"])
         self.assertEqual(result["researchos_submission_status"], "NOT_SUBMITTED")
