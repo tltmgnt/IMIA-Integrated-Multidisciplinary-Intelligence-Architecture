@@ -535,6 +535,8 @@ class ResearchLearningLedger:
                 if not hmac.compare_digest(canonical_digest(record), supplied_digest):
                     raise ValueError("learning priority review digest is invalid")
                 action = record.get("action")
+                if not isinstance(action, str) or not action.strip():
+                    raise ValueError("learning priority review action is invalid")
                 _finite_number(record.get("new_adjustment"), "new_adjustment",
                                minimum=-0.25, maximum=0.25)
                 ledger._priority_review_history[session_id].append({
