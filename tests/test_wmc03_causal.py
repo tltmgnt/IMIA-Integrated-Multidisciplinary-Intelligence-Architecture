@@ -37,7 +37,7 @@ def records():
     rows = []
     for i in range(8):
         assignment = "treated" if i % 2 == 0 else "control"
-        baseline = float(i)
+        baseline = float(i // 2)
         received = assignment == "treated"
         rows.append({
             "unit_id": f"unit-{i}",
