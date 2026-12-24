@@ -467,5 +467,3 @@ class ResearchLearningLedger:
 
 def _mean(values: list[float]) -> float | None:
     return round(sum(values) / len(values), 12) if values else None
-
-
