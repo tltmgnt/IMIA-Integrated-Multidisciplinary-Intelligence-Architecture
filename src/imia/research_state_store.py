@@ -267,6 +267,39 @@ class ResearchStateStore:
                 audit = self.verify_session(session_id)
                 if not audit["audit_valid"]:
                     raise ValueError("existing session audit is invalid; refusing checkpoint")
+                existing_checkpoint = connection.execute(
+                    "SELECT checkpoint_id, event_sequence, event_digest, payload_digest, created_at "
+                    "FROM research_checkpoints WHERE session_id = ? "
+                    "ORDER BY event_sequence DESC LIMIT 1",
+                    (session_id,),
+                ).fetchone()
+                if (
+                    existing_checkpoint is not None
+                    and existing_checkpoint["payload_digest"] == payload_digest
+                ):
+                    existing_event = connection.execute(
+                        "SELECT sequence, event_type, payload_json, previous_digest, event_digest "
+                        "FROM research_events WHERE session_id = ? AND sequence = ?",
+                        (session_id, int(existing_checkpoint["event_sequence"])),
+                    ).fetchone()
+                    if existing_event is None:
+                        raise ValueError("existing checkpoint event is missing")
+                    event = {
+                        "sequence": int(existing_event["sequence"]),
+                        "event_type": existing_event["event_type"],
+                        "payload": json.loads(existing_event["payload_json"]),
+                        "previous_digest": existing_event["previous_digest"],
+                        "event_digest": existing_event["event_digest"],
+                    }
+                    connection.execute("COMMIT")
+                    return {
+                        "checkpoint_id": existing_checkpoint["checkpoint_id"],
+                        "event": event,
+                        "payload_digest": payload_digest,
+                        "event_sequence": int(existing_checkpoint["event_sequence"]),
+                        "created_at": float(existing_checkpoint["created_at"]),
+                        "decision": "ALREADY_STORED",
+                    }
                 previous = connection.execute(
                     "SELECT sequence, event_digest FROM research_events "
                     "WHERE session_id = ? ORDER BY sequence DESC LIMIT 1",
