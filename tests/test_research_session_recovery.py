@@ -31,6 +31,13 @@ def test_session_checkpoint_restores_in_fresh_orchestrator_and_requires_explicit
         checkpoint = first.checkpoint_session("session-1")
         assert checkpoint["decision"] in {"CHECKPOINT_STORED", "ALREADY_CHECKPOINTED"}
         assert store.verify_session("session-1")["audit_valid"] is True
+        saved_checkpoint = store.get_checkpoint("session-1")
+        latest_event = store.events("session-1")[-1]
+        retry = store.append_event_and_checkpoint(
+            "session-1", latest_event, saved_checkpoint,
+        )
+        assert retry["decision"] == "ALREADY_STORED"
+        assert store.get_checkpoint("session-1")["store_integrity"]["event_count"] == before["event_count"]
 
     with ResearchStateStore(database) as reopened:
         second = OpenEndedResearchOrchestrator(
