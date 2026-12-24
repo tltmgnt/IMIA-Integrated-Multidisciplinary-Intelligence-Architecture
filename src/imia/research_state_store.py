@@ -16,6 +16,7 @@ from threading import RLock
 from typing import Any
 
 SCHEMA = "imia.durable-research-state-store.v1"
+CHECKPOINT_SCHEMA = "imia.research-session-checkpoint.v1"
 ZERO_DIGEST = "0" * 64
 
 
@@ -86,6 +87,15 @@ class ResearchStateStore:
                     payload_json TEXT NOT NULL,
                     payload_digest TEXT NOT NULL,
                     PRIMARY KEY(session_id, artifact_id)
+                );
+                CREATE TABLE IF NOT EXISTS research_checkpoints (
+                    session_id TEXT PRIMARY KEY,
+                    checkpoint_version INTEGER NOT NULL CHECK(checkpoint_version >= 1),
+                    payload_json TEXT NOT NULL,
+                    payload_digest TEXT NOT NULL,
+                    event_count INTEGER NOT NULL CHECK(event_count >= 0),
+                    chain_head TEXT NOT NULL,
+                    artifact_count INTEGER NOT NULL CHECK(artifact_count >= 0)
                 );
                 CREATE INDEX IF NOT EXISTS idx_research_events_type
                     ON research_events(session_id, event_type);
@@ -282,6 +292,127 @@ class ResearchStateStore:
         return {
             **verification,
             "storage_engine": "SQLITE_WAL" if self.database_path != ":memory:" else "SQLITE_MEMORY",
+        }
+
+    def put_checkpoint(
+        self, session_id: str, checkpoint: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        """Atomically retain a checkpoint bound to the exact current event/artifact state."""
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id must be non-empty")
+        if not isinstance(checkpoint, Mapping):
+            raise TypeError("checkpoint must be a mapping")
+        record = dict(checkpoint)
+        if (
+            record.get("schema") != CHECKPOINT_SCHEMA
+            or record.get("version") != 1
+            or record.get("session_id") != session_id
+        ):
+            raise ValueError("checkpoint schema, version, or session ID is invalid")
+        integrity = record.get("store_integrity")
+        if not isinstance(integrity, dict):
+            raise ValueError("checkpoint store_integrity must be an object")
+        payload_json = canonical_bytes(record).decode("utf-8")
+        payload_digest = canonical_digest(record)
+        with self._lock:
+            connection = self._connection
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                verification = self.verify_session(session_id)
+                if not verification["audit_valid"]:
+                    raise ValueError("cannot checkpoint an invalid durable session")
+                expected = {
+                    "event_count": verification["event_count"],
+                    "chain_head": verification["chain_head"],
+                    "artifact_count": verification["artifact_count"],
+                }
+                if integrity != expected:
+                    raise ValueError("checkpoint does not match current durable store state")
+                existing = connection.execute(
+                    "SELECT checkpoint_version, payload_digest, event_count "
+                    "FROM research_checkpoints WHERE session_id = ?",
+                    (session_id,),
+                ).fetchone()
+                if existing is not None:
+                    if expected["event_count"] < int(existing["event_count"]):
+                        raise ValueError("checkpoint cannot move backwards in the event chain")
+                    if expected["event_count"] == int(existing["event_count"]):
+                        if payload_digest == existing["payload_digest"]:
+                            connection.execute("COMMIT")
+                            return {
+                                "stored": False, "decision": "ALREADY_CHECKPOINTED",
+                                "checkpoint_digest": payload_digest,
+                                "checkpoint_version": int(existing["checkpoint_version"]),
+                            }
+                        raise ValueError("conflicting checkpoint at the same event-chain head")
+                    version = int(existing["checkpoint_version"]) + 1
+                else:
+                    version = 1
+                connection.execute(
+                    "INSERT INTO research_checkpoints "
+                    "(session_id, checkpoint_version, payload_json, payload_digest, "
+                    "event_count, chain_head, artifact_count) VALUES (?, ?, ?, ?, ?, ?, ?) "
+                    "ON CONFLICT(session_id) DO UPDATE SET "
+                    "checkpoint_version=excluded.checkpoint_version, "
+                    "payload_json=excluded.payload_json, payload_digest=excluded.payload_digest, "
+                    "event_count=excluded.event_count, chain_head=excluded.chain_head, "
+                    "artifact_count=excluded.artifact_count",
+                    (session_id, version, payload_json, payload_digest,
+                     expected["event_count"], expected["chain_head"], expected["artifact_count"]),
+                )
+                connection.execute("COMMIT")
+                return {
+                    "stored": True, "decision": "CHECKPOINT_STORED",
+                    "checkpoint_digest": payload_digest, "checkpoint_version": version,
+                }
+            except Exception:
+                connection.execute("ROLLBACK")
+                raise
+
+    def get_checkpoint(self, session_id: str) -> dict[str, Any]:
+        """Return only a checkpoint that exactly matches the current verified store head."""
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id must be non-empty")
+        with self._lock:
+            row = self._connection.execute(
+                "SELECT checkpoint_version, payload_json, payload_digest, event_count, "
+                "chain_head, artifact_count FROM research_checkpoints WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()
+        if row is None:
+            raise KeyError("no durable session checkpoint exists")
+        try:
+            checkpoint = json.loads(row["payload_json"])
+        except (TypeError, ValueError) as exc:
+            raise ValueError("stored checkpoint JSON is invalid") from exc
+        if canonical_digest(checkpoint) != row["payload_digest"]:
+            raise ValueError("stored checkpoint digest is invalid")
+        if (
+            not isinstance(checkpoint, dict)
+            or checkpoint.get("schema") != CHECKPOINT_SCHEMA
+            or checkpoint.get("version") != 1
+            or checkpoint.get("session_id") != session_id
+        ):
+            raise ValueError("stored checkpoint schema or identity is invalid")
+        verification = self.verify_session(session_id)
+        if not verification["audit_valid"]:
+            raise ValueError("durable session audit is invalid; checkpoint cannot be restored")
+        if (
+            verification["event_count"] != int(row["event_count"])
+            or verification["chain_head"] != row["chain_head"]
+            or verification["artifact_count"] != int(row["artifact_count"])
+        ):
+            raise ValueError("checkpoint is stale relative to the durable event/artifact store")
+        if checkpoint.get("store_integrity") != {
+            "event_count": int(row["event_count"]),
+            "chain_head": row["chain_head"],
+            "artifact_count": int(row["artifact_count"]),
+        }:
+            raise ValueError("checkpoint integrity binding is inconsistent")
+        return {
+            **checkpoint,
+            "checkpoint_digest": row["payload_digest"],
+            "checkpoint_version": int(row["checkpoint_version"]),
         }
 
     def close(self) -> None:
