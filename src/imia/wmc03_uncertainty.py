@@ -76,8 +76,8 @@ def evaluate_wmc03_uncertainty(
     used through exact_enumeration_limit units; otherwise a seeded Monte Carlo
     test with the +1 correction is used. The normal interval is approximate.
     """
-    if exact_enumeration_limit < 1 or monte_carlo_draws < 1:
-        raise CausalEvaluationError("enumeration limit and Monte Carlo draws must be positive")
+    if not 1 <= exact_enumeration_limit <= 18 or monte_carlo_draws < 1:
+        raise CausalEvaluationError("exact_enumeration_limit must be in [1, 18] and Monte Carlo draws positive")
     rows = _validate_randomized_records(records)
     assignments = [row[0] for row in rows]
     outcomes = [row[1] for row in rows]
@@ -154,6 +154,7 @@ def evaluate_wmc03_uncertainty(
         },
         "assignment_model": "INDEPENDENT_BERNOULLI_WITH_KNOWN_UNIT_PROBABILITIES",
         "n_units": n,
+        "exact_enumeration_limit": exact_enumeration_limit,
         "interpretation": "DESIGN_CONDITIONAL; WALD_INTERVAL_IS_APPROXIMATE",
         "limitations": [
             "The assignment mechanism and supplied probabilities are assumed correct, not authenticated.",
