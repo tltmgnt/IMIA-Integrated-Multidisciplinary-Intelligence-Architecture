@@ -537,6 +537,36 @@ class ResearchStateStore:
             "checkpoint_version": int(row["checkpoint_version"]),
         }
 
+    def backup_to(self, destination_path: str | Path) -> dict[str, str]:
+        """Create a consistent SQLite backup, including committed WAL contents."""
+        if (
+            not isinstance(destination_path, (str, Path))
+            or not str(destination_path).strip()
+            or str(destination_path) == ":memory:"
+        ):
+            raise ValueError("destination_path must be a non-empty file path")
+        destination = Path(destination_path).expanduser()
+        if self.database_path != ":memory:" and (
+            destination.resolve() == Path(self.database_path).resolve()
+        ):
+            raise ValueError("backup destination must differ from the source database")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if destination.exists():
+            raise FileExistsError("backup destination already exists")
+        backup_connection = sqlite3.connect(str(destination))
+        try:
+            with self._lock:
+                self._connection.backup(backup_connection)
+            integrity = backup_connection.execute("PRAGMA integrity_check").fetchone()[0]
+            if integrity != "ok":
+                raise RuntimeError("SQLite backup integrity check failed")
+        finally:
+            backup_connection.close()
+        return {
+            "backup_path": str(destination),
+            "integrity_check": integrity,
+        }
+
     def close(self) -> None:
         with self._lock:
             self._connection.close()
