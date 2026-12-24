@@ -46,6 +46,21 @@ class LinearJEPAWorldModelTests(unittest.TestCase):
         with self.assertRaises(WorldModelTrainingError):
             model.train([{"observation": [float("nan")], "action": [1.0], "next_observation": [2.0]}])
 
+    def test_assurance_record_matches_researchos_contract(self):
+        model = LinearJEPAWorldModel(1, 1, 2)
+        model.train(self.samples(), epochs=5)
+        metrics = model.evaluate(self.samples()[:2])
+        record = model.assurance_record(metrics)
+        self.assertEqual(record["engine_schema"], "imia.jepa-inspired-world-model/1.0")
+        self.assertEqual(record["training_steps"], 5 * len(self.samples()))
+        self.assertEqual(record["held_out_metrics"]["sample_count"], 2)
+        self.assertNotIn("model_sha256", record)
+
+    def test_assurance_record_rejects_invalid_metrics(self):
+        model = LinearJEPAWorldModel(1, 1, 2)
+        with self.assertRaises(WorldModelTrainingError):
+            model.assurance_record({"mean_cosine_similarity": 2, "latent_mse": 0, "sample_count": 1})
+
     def test_model_digest_is_stable_without_mutation(self):
         model = LinearJEPAWorldModel(1, 1, 2)
         self.assertEqual(model.model_sha256(), model.model_sha256())
