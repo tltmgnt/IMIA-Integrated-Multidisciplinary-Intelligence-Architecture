@@ -14,7 +14,8 @@ from typing import Any
 
 from .millennium import get_problem, list_problems
 
-WORKSPACE_SCHEMA = "imia.millennium.workspace.v1"
+WORKSPACE_SCHEMA_V1 = "imia.millennium.workspace.v1"
+WORKSPACE_SCHEMA = "imia.millennium.workspace.v2"
 OBLIGATION_STATES = {"OPEN", "IN_PROGRESS", "BLOCKED", "DISCHARGED_PROPOSED", "REJECTED"}
 FORMAL_STATES = {"NOT_RUN", "PASSED", "FAILED", "INCONCLUSIVE"}
 
@@ -52,7 +53,9 @@ def new_workspace(problem_id: str) -> dict[str, Any]:
         "solution_claim": False,
         "obligation_decomposition": "INCOMPLETE_STARTER_SCAFFOLD",
         "obligations": obligations,
+        "research_questions": [],
         "hypotheses": [],
+        "experiments": [],
         "evidence": [],
         "formal_checks": [],
         "research_notes": [],
@@ -64,8 +67,43 @@ def new_workspace(problem_id: str) -> dict[str, Any]:
     }
 
 
+def migrate_workspace(workspace: dict[str, Any]) -> dict[str, Any]:
+    """Upgrade a v1 workspace additively without inventing research records."""
+    if not isinstance(workspace, dict):
+        raise TypeError("workspace must be a dictionary")
+    if workspace.get("schema") == WORKSPACE_SCHEMA_V1:
+        workspace["schema"] = WORKSPACE_SCHEMA
+    if workspace.get("schema") == WORKSPACE_SCHEMA:
+        workspace.setdefault("research_questions", [])
+        workspace.setdefault("hypotheses", [])
+        workspace.setdefault("experiments", [])
+        workspace.setdefault("evidence", [])
+        workspace.setdefault("formal_checks", [])
+        workspace.setdefault("research_notes", [])
+    return workspace
+
+
+def _is_sha256(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(character in "0123456789abcdef" for character in value)
+    )
+
+
+def _next_record_id(prefix: str, base: str, existing: set[str]) -> str:
+    candidate = f"{prefix}-{base}"
+    suffix = 2
+    while candidate in existing:
+        candidate = f"{prefix}-{base}-{suffix}"
+        suffix += 1
+    return candidate
+
+
 def validate_workspace(workspace: dict[str, Any]) -> list[str]:
     errors: list[str] = []
+    if not isinstance(workspace, dict):
+        return ["workspace must be a dictionary"]
     if workspace.get("schema") != WORKSPACE_SCHEMA:
         errors.append("unsupported or missing workspace schema")
     problem_id = workspace.get("problem", {}).get("id")
@@ -89,7 +127,7 @@ def validate_workspace(workspace: dict[str, Any]) -> list[str]:
 
 
 def load_workspace(path: str | Path) -> dict[str, Any]:
-    workspace = json.loads(Path(path).read_text(encoding="utf-8"))
+    workspace = migrate_workspace(json.loads(Path(path).read_text(encoding="utf-8")))
     errors = validate_workspace(workspace)
     if errors:
         raise ValueError("invalid workspace: " + "; ".join(errors))
@@ -97,6 +135,7 @@ def load_workspace(path: str | Path) -> dict[str, Any]:
 
 
 def save_workspace(workspace: dict[str, Any], path: str | Path) -> None:
+    migrate_workspace(workspace)
     errors = validate_workspace(workspace)
     if errors:
         raise ValueError("invalid workspace: " + "; ".join(errors))
