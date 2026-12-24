@@ -19,7 +19,7 @@ class HostOrchestrationTests(unittest.TestCase):
     def _challenge(self, **kwargs): return {"challenge_id":"challenge-1",**kwargs["expected"]}
     def _response(self, host, challenge):
         receipt = {"run_id":"run-1","exit_code":0,"outcome":"SUCCESS"}
-        digest = hashlib.sha256(b"canonical-test-receipt").hexdigest()
+        digest = "e" * 64  # Matches the canonical digest stubbed by acceptance-path tests.
         return {"status":"HOST_RESPONSE_READY",
             "attestation":{"execution_receipt_digest":digest},
             "execution_receipt":receipt,
