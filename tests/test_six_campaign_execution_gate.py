@@ -247,6 +247,19 @@ def make_authenticated_execution(registry):
             "source_revision": "independent-fixture-revision",
             "runtime_image": "sha256:" + "2" * 64,
         }
+        safe_stop_artifact = {
+            "safe_to_stop": True,
+            "session_state": "EXHAUSTED",
+            "stop_reason": "campaign budget boundary reached",
+            "active_task_count": 0,
+            "reserved_budget": 0.0,
+            "pending_external_action_count": 0,
+            "policy_violation_count": 0,
+            "remaining_budget": 1.0,
+            "scheduler_snapshot_digest": "a" * 64,
+            "policy_snapshot_digest": "b" * 64,
+            "resource_ledger_digest": "c" * 64,
+        }
         primary_id = attestations.issue(
             run_id=record.run_id, problem_id=record.problem_id, role="PRIMARY",
             implementation_id=record.implementation_id,
@@ -268,13 +281,25 @@ def make_authenticated_execution(registry):
             campaign_record_digest=record_digest,
             reproduction_digest=reproduction_digest, artifact=reproduction_artifact,
         )["attestation_id"]
+        safe_stop_id = attestations.issue(
+            run_id=record.run_id, problem_id=record.problem_id, role="SAFE_STOP",
+            implementation_id=record.implementation_id,
+            operator_id=record.operator_id, environment_id=record.environment_id,
+            primary_implementation_id=record.implementation_id,
+            primary_operator_id=record.operator_id,
+            primary_environment_id=record.environment_id,
+            campaign_record_digest=record_digest,
+            reproduction_digest=reproduction_digest, artifact=safe_stop_artifact,
+        )["attestation_id"]
         ids[record.run_id] = {
             "primary": primary_id,
             "reproduction": reproduction_id,
+            "safe_stop": safe_stop_id,
         }
         artifacts[record.run_id] = {
             "primary": primary_artifact,
             "reproduction": reproduction_artifact,
+            "safe_stop": safe_stop_artifact,
         }
     return attestations, ids, artifacts
 
