@@ -53,3 +53,10 @@ IMIA_REVIEW_SIGNING_KEY_HEX=<host-held-key-as-hex> \
 ```
 
 The execution and review signing keys are read separately from the environment and are never written into the bundle or report. The execution registry must attest both the primary run and the independent reproduction, binding each to its run/problem IDs, record digest, implementation, operator, environment and execution manifest. The review registry separately attests the independent review. If either key or registry is absent, the CLI emits a BLOCKED report and exits non-zero. Invalid signatures or unsupported schemas are rejected. A COMPLETE report means the six dossiers satisfy the declared evidence, reproduction, formal-outcome, adversarial and authenticated-review requirements; it does not mean the six mathematical problems are solved.
+
+
+### Execution-attestation trust model
+
+The host's `authorize_operator(operator_id, run_id, role)` callback must authenticate the operator and authorize the requested PRIMARY or REPRODUCTION role against a trusted identity source. The registry then signs the campaign-record digest, reproduction digest, execution-manifest digest and identity tuple. The reproduction attestation must use a different implementation, operator and environment from the primary execution. The review registry separately authenticates a reviewer who differs from the operator.
+
+HMAC attestation proves that a record was issued by a holder of the host signing key and has not been altered relative to that key. It does not independently prove that a command actually ran, that the host callback is trustworthy, or that an environment is physically isolated. Protect the signing keys, audit the host authorization callback, and retain the underlying execution manifests and raw outputs. Never place signing keys in the assurance bundle, repository, or report.
