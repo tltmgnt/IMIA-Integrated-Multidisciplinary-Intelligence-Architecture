@@ -202,7 +202,7 @@ class RecursiveTGAAnalyzer:
             children = [visit(child, depth + 1) for child in node.children]
             active.remove(node.gap_id)
             child_incomplete = any(
-                child["status"] in {
+                child.get("status") in {
                     "CYCLE_DETECTED", "DEPTH_LIMIT", "NODE_BUDGET_EXHAUSTED"
                 } or child.get("analysis_status") == "INCOMPLETE"
                 for child in children
