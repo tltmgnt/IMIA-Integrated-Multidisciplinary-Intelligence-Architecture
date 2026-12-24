@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import replace
 from hashlib import sha256
 import json
+import math
 from typing import Any
 
 from imia.bura import (
@@ -51,7 +52,7 @@ class BURAResearchRuntime:
         if (isinstance(follow_up_estimated_cost, bool)
                 or not isinstance(follow_up_estimated_cost, (int, float))
                 or follow_up_estimated_cost < 0
-                or not __import__("math").isfinite(follow_up_estimated_cost)):
+                or not math.isfinite(follow_up_estimated_cost)):
             raise ValueError("follow_up_estimated_cost must be finite and non-negative")
         self.plan = plan
         self.orchestrator = orchestrator
