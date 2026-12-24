@@ -597,3 +597,26 @@ def test_execution_attestation_cannot_be_replayed_for_changed_manifest():
         "primary execution attestation rejected: EXECUTION_ATTESTATION_BINDING_MISMATCH"
         in error for error in result["errors"]
     )
+
+
+def test_missing_safe_stop_attestation_blocks_cycle_completion():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    review_registry, review_ids = make_authenticated_reviews(registry, independent)
+    execution_registry, execution_ids, execution_artifacts = (
+        make_authenticated_execution(registry)
+    )
+    execution_ids["run-0"].pop("safe_stop")
+    result = evaluate_cycle(
+        registry, cycle_id=CYCLE, formal_checks=formal,
+        adversarial_reviews=adversarial, independent_reviews=independent,
+        review_registry=review_registry, review_attestation_ids=review_ids,
+        execution_registry=execution_registry,
+        execution_attestation_ids=execution_ids,
+        execution_artifacts=execution_artifacts,
+    )
+    assert not result["cycle_complete"]
+    assert any(
+        "safe-stop attestation or artifact is missing" in error
+        for error in result["errors"]
+    )
