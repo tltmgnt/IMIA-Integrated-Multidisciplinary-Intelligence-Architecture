@@ -10,9 +10,9 @@ from imia.campaign_evidence_registry import (
     ReproductionArtifact,
     canonical_digest,
 )
+from imia.cycle_assurance import assess_cycle
 from imia.evidence import EvidenceRecord
 from imia.proof_registry import Claim, ProofRegistry
-from imia.cycle_assurance import assess_cycle
 from imia.six_campaign_execution_gate import evaluate_cycle
 
 CYCLE = "cycle-test-001"
@@ -336,5 +336,4 @@ def test_cycle_assurance_cli_adapter_rejects_missing_authenticated_inputs():
             formal_checks=formal,
             adversarial_reviews=adversarial,
             independent_reviews=independent,
-            require_authenticated_reviews=True,
         )
