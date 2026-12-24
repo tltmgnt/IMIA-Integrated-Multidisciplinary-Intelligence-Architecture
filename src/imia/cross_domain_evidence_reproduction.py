@@ -4,8 +4,6 @@ This module checks a declared replay of the review-record set. It cannot prove
 that an independent operator or implementation actually executed the replay.
 """
 
-from __future__ import annotations
-
 from datetime import datetime
 from typing import Any
 
