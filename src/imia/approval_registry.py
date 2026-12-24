@@ -329,7 +329,7 @@ class ApprovalRegistry:
         lifecycle: dict[str, list[dict[str, Any]]] = {}
         for event in registry.events:
             if not isinstance(event, dict) or not isinstance(event.get("payload"), dict):
-                raise ValueError("approval registry snapshot event is invalid")
+                raise TypeError("approval registry snapshot event payload must be an object")
             event_type = event.get("event_type")
             if event_type not in {
                 "APPROVAL_ISSUED", "APPROVAL_CONSUMED", "APPROVAL_REVOKED", "APPROVAL_EXPIRED",
