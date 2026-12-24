@@ -108,7 +108,7 @@ def test_b9_sympy_matches_independent_exact_rational_oracle():
     for fixture in fixtures:
         raw = {key: fixture[key] for key in ("x", "y", "i", "j")}
         expected = evaluate(**raw)
-        actual = _sympy_reference(**raw)
+        actual = _sympy_reference(raw["x"], raw["y"], raw["i"], raw["j"])
         assert actual == expected, fixture["case_id"]
 
 
@@ -126,8 +126,8 @@ def test_b9_sympy_gauge_action_and_moment_map_covariance():
             "i": _fraction_matrix(gauge * i),
             "j": _fraction_matrix(j * inverse),
         }
-        before = _sympy_reference(**raw)
-        after = _sympy_reference(**changed)
+        before = _sympy_reference(raw["x"], raw["y"], raw["i"], raw["j"])
+        after = _sympy_reference(changed["x"], changed["y"], changed["i"], changed["j"])
         before_moment = _sympy_matrix(before["moment_map"])
         expected_moment = _fraction_matrix(gauge * before_moment * inverse)
 
