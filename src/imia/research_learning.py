@@ -6,7 +6,7 @@ import hmac
 import json
 import math
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from functools import wraps
 from threading import RLock
@@ -454,7 +454,7 @@ class ResearchLearningLedger:
         snapshot: Mapping[str, Any],
         *,
         evidence_verifier: Callable[[dict[str, Any]], bool] | None = None,
-    ) -> "ResearchLearningLedger":
+    ) -> ResearchLearningLedger:
         """Restore retained records after validating their canonical digests.
 
         Historical evidence-verification decisions are preserved, not re-executed.
@@ -467,13 +467,13 @@ class ResearchLearningLedger:
         overrides = snapshot.get("priority_overrides")
         history = snapshot.get("priority_review_history")
         if not isinstance(forecasts, list) or not isinstance(outcomes, list):
-            raise ValueError("learning snapshot forecasts and outcomes must be lists")
+            raise TypeError("learning snapshot forecasts and outcomes must be lists")
         if not isinstance(overrides, Mapping) or not isinstance(history, Mapping):
-            raise ValueError("learning snapshot priority state must be objects")
+            raise TypeError("learning snapshot priority state must be objects")
         ledger = cls(evidence_verifier=evidence_verifier)
         for item in forecasts:
             if not isinstance(item, Mapping):
-                raise ValueError("learning forecast snapshot must be an object")
+                raise TypeError("learning forecast snapshot must be an object")
             record = dict(item)
             supplied_digest = record.pop("forecast_digest", None)
             if not isinstance(supplied_digest, str) or not hmac.compare_digest(
@@ -489,7 +489,7 @@ class ResearchLearningLedger:
         seen_outcome_ids: set[str] = set()
         for item in outcomes:
             if not isinstance(item, Mapping):
-                raise ValueError("learning outcome snapshot must be an object")
+                raise TypeError("learning outcome snapshot must be an object")
             record = dict(item)
             supplied_digest = record.pop("outcome_digest", None)
             if not isinstance(supplied_digest, str) or not hmac.compare_digest(
@@ -527,7 +527,7 @@ class ResearchLearningLedger:
                 raise ValueError("learning priority review history entry is invalid")
             for item in records:
                 if not isinstance(item, Mapping):
-                    raise ValueError("learning priority review record must be an object")
+                    raise TypeError("learning priority review record must be an object")
                 record = dict(item)
                 supplied_digest = record.pop("adjustment_digest", None)
                 if record.get("session_id") != session_id or not isinstance(supplied_digest, str):
