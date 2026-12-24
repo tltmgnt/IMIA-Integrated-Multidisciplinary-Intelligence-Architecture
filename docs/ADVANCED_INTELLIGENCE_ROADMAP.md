@@ -151,8 +151,9 @@ Every transition must preserve source references, assumptions, model/configurati
 - [ ] W8.3 Add resource scheduling, budget enforcement, cancellation and safe recovery.
 - [ ] W8.4 Require approval for external, costly, irreversible, sensitive or physical-world actions.
 - [ ] W8.5 Make independent review genuinely independent through separated identities/environments and verifiable records.
-- [ ] W8.6 Add closed-loop evaluation: compare planned/actual outcomes, update priorities and retain failed/abandoned investigations.
-- [ ] W8.7 Add campaign safety, scientific-integrity and audit dashboards.
+- [ ] W8.6 Compare preregistered forecasts with outcomes and a named baseline; retain failed/abandoned/inconclusive investigations. Clean replacement candidate PR #497 is rebased on W8.5; current-head CI pending. Original PR #489 remains open with divergent history. Priority adjustments remain bounded and require consumed W8.4 approval.
+- [ ] W8.7 Add read-only campaign safety, scientific-integrity and audit dashboards. Clean candidate PR #503 is stacked on the latest W8.6 PR #497 head; current-head CI pending. Prior PRs #493 and #499 remain open as earlier candidates. STOP_OR_HOLD is reported, not enforced.
+- [ ] W8.8 Persist research session events, results, forecasts and outcomes in a durable integrity-checked store. Clean candidate branch feature/w8-8-durable-research-state-store-rebased-w87-clean is stacked on PR #503; current-head CI pending. Full session rehydration is tracked separately in issue #496.
 
 **Acceptance gate:** bounded end-to-end campaigns reproduce with policy enforcement, independent review, complete provenance, safe stopping and measurable improvement over a non-autonomous baseline.
 
