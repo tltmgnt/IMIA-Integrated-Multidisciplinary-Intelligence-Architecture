@@ -8,9 +8,10 @@ from __future__ import annotations
 import json
 import math
 from copy import deepcopy
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from hashlib import sha256
-from typing import Any, Callable, Mapping
+from typing import Any
 
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.open_research_policy import (
@@ -100,7 +101,7 @@ class OpenEndedResearchOrchestrator:
                 if adapter.action != action or adapter.validate():
                     raise ValueError("typed tool adapter must match its action and validate")
             elif not callable(adapter):
-                raise ValueError("adapters must be callables or validated ToolAdapterSpec values")
+                raise TypeError("adapters must be callables or validated ToolAdapterSpec values")
         if (isinstance(total_budget, bool) or not isinstance(total_budget, (int, float))
                 or not math.isfinite(total_budget) or total_budget < 0):
             raise ValueError("total_budget must be a finite non-negative number")
@@ -182,7 +183,7 @@ class OpenEndedResearchOrchestrator:
         if action_payload is None:
             action_payload = {}
         if not isinstance(action_payload, Mapping):
-            raise ValueError("action_payload must be a mapping")
+            raise TypeError("action_payload must be a mapping")
         action_payload_digest = _canonical_digest(dict(action_payload))
         if metadata is None:
             metadata = {}
@@ -605,7 +606,7 @@ class OpenEndedResearchOrchestrator:
     def extend_session_limit(self, session_id: str, new_limit: int) -> dict[str, Any]:
         session = self._get(session_id)
         if isinstance(new_limit, bool) or not isinstance(new_limit, int):
-            raise ValueError("new_limit must be an integer")
+            raise TypeError("new_limit must be an integer")
         if new_limit <= session.question_limit:
             raise ValueError("new_limit must exceed the current question limit")
         session.question_limit = new_limit
@@ -784,7 +785,7 @@ class OpenEndedResearchOrchestrator:
     def _estimate_cost(action: str, context: dict[str, Any]) -> float:
         estimates = context.get("cost_estimates", {})
         if not isinstance(estimates, Mapping):
-            raise ValueError("cost_estimates must be a mapping")
+            raise TypeError("cost_estimates must be a mapping")
         value = estimates.get(action, 0.0)
         if (isinstance(value, bool) or not isinstance(value, (int, float))
                 or not math.isfinite(value) or value < 0):
@@ -1254,7 +1255,7 @@ class OpenEndedResearchOrchestrator:
         stored_events = self.state_store.events(session_id)
         raw_session = checkpoint.get("session")
         if not isinstance(raw_session, Mapping):
-            raise ValueError("checkpoint session state must be an object")
+            raise TypeError("checkpoint session state must be an object")
         events = raw_session.get("events")
         checkpoint_sequence = checkpoint.get("checkpoint_sequence")
         if (
@@ -1272,7 +1273,7 @@ class OpenEndedResearchOrchestrator:
             raise ValueError("checkpoint and durable event chain do not reconcile")
         config = checkpoint.get("configuration")
         if not isinstance(config, Mapping):
-            raise ValueError("checkpoint configuration is required")
+            raise TypeError("checkpoint configuration is required")
         expected_config = {
             "total_budget": self.total_budget,
             "max_questions": self.max_questions,
@@ -1318,11 +1319,11 @@ class OpenEndedResearchOrchestrator:
             raise ValueError("checkpoint budget or question limit is inconsistent")
         scheduler_snapshot = raw_session.get("scheduler")
         if not isinstance(scheduler_snapshot, Mapping):
-            raise ValueError("checkpoint scheduler state is required")
+            raise TypeError("checkpoint scheduler state is required")
         scheduler = AdaptiveResearchScheduler.from_snapshot(scheduler_snapshot)
         learning_snapshot = checkpoint.get("learning_ledger")
         if not isinstance(learning_snapshot, Mapping):
-            raise ValueError("checkpoint learning ledger state is required")
+            raise TypeError("checkpoint learning ledger state is required")
         ledger = ResearchLearningLedger.from_snapshot(
             learning_snapshot, evidence_verifier=self.learning_ledger._evidence_verifier,
         )
