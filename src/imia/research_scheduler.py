@@ -443,7 +443,7 @@ class AdaptiveResearchScheduler:
             raise ValueError("scheduler snapshot tasks and events must be lists")
         interrupted: list[str] = []
         allowed = {"QUEUED", "SCHEDULED", "RUNNING", "CANCELLATION_REQUESTED",
-                   "COMPLETED", "FAILED", "CANCELLED", "INTERRUPTED"}
+                   "COMPLETED", "FAILED", "CANCELLED", "BLOCKED", "INTERRUPTED"}
         for index, item in enumerate(raw_tasks):
             if not isinstance(item, Mapping):
                 raise ValueError("scheduler task snapshot must be an object")
@@ -506,7 +506,11 @@ class AdaptiveResearchScheduler:
                 last_error=item.get("last_error"),
                 cancellation_reason=item.get("cancellation_reason"),
             )
-        scheduler.events = [dict(event) if isinstance(event, Mapping) else event for event in raw_events]
+        if any(not isinstance(event, Mapping) for event in raw_events):
+            raise ValueError("scheduler snapshot events must contain objects")
+        scheduler.events = [dict(event) for event in raw_events]
+        if snapshot.get("event_count") != len(scheduler.events):
+            raise ValueError("scheduler snapshot event_count does not match events")
         if not scheduler.audit_is_valid():
             raise ValueError("scheduler snapshot event audit is invalid")
         reserved = snapshot.get("reserved")
