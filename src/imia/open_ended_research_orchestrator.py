@@ -8,9 +8,10 @@ from __future__ import annotations
 import json
 import math
 from copy import deepcopy
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from hashlib import sha256
-from typing import Any, Callable, Mapping
+from typing import Any
 
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.open_research_policy import (
@@ -102,7 +103,7 @@ class OpenEndedResearchOrchestrator:
                 if adapter.action != action or adapter.validate():
                     raise ValueError("typed tool adapter must match its action and validate")
             elif not callable(adapter):
-                raise ValueError("adapters must be callables or validated ToolAdapterSpec values")
+                raise TypeError("adapters must be callables or validated ToolAdapterSpec values")
         if (isinstance(total_budget, bool) or not isinstance(total_budget, (int, float))
                 or not math.isfinite(total_budget) or total_budget < 0):
             raise ValueError("total_budget must be a finite non-negative number")
@@ -184,7 +185,7 @@ class OpenEndedResearchOrchestrator:
         if action_payload is None:
             action_payload = {}
         if not isinstance(action_payload, Mapping):
-            raise ValueError("action_payload must be a mapping")
+            raise TypeError("action_payload must be a mapping")
         action_payload_digest = _canonical_digest(dict(action_payload))
         if metadata is None:
             metadata = {}
@@ -609,7 +610,7 @@ class OpenEndedResearchOrchestrator:
     def extend_session_limit(self, session_id: str, new_limit: int) -> dict[str, Any]:
         session = self._get(session_id)
         if isinstance(new_limit, bool) or not isinstance(new_limit, int):
-            raise ValueError("new_limit must be an integer")
+            raise TypeError("new_limit must be an integer")
         if new_limit <= session.question_limit:
             raise ValueError("new_limit must exceed the current question limit")
         session.question_limit = new_limit
@@ -760,7 +761,7 @@ class OpenEndedResearchOrchestrator:
                 output = adapter(deepcopy(context))
             output_snapshot = _json_copy(output)
             output_digest = _canonical_digest(output_snapshot)
-        except Exception as exc:
+        except (TypeError, ValueError) as exc:
             error = f"{type(exc).__name__}: {exc}"
             self._retain(session, "FAILED_EXPERIMENT_OR_ADAPTER", context["question"], {
                 "action": action, "error": error,
@@ -788,7 +789,7 @@ class OpenEndedResearchOrchestrator:
     def _estimate_cost(action: str, context: dict[str, Any]) -> float:
         estimates = context.get("cost_estimates", {})
         if not isinstance(estimates, Mapping):
-            raise ValueError("cost_estimates must be a mapping")
+            raise TypeError("cost_estimates must be a mapping")
         value = estimates.get(action, 0.0)
         if (isinstance(value, bool) or not isinstance(value, (int, float))
                 or not math.isfinite(value) or value < 0):
@@ -1289,7 +1290,7 @@ class OpenEndedResearchOrchestrator:
         stored = payload.get("session")
         config = payload.get("orchestrator_config")
         if not isinstance(stored, Mapping) or not isinstance(config, Mapping):
-            raise ValueError("session checkpoint is missing required state objects")
+            raise TypeError("session checkpoint is missing required state objects")
         if stored.get("session_id") != session_id:
             raise ValueError("checkpoint session ID binding is invalid")
         if (
@@ -1351,7 +1352,7 @@ class OpenEndedResearchOrchestrator:
         )
         learning_snapshot = payload.get("learning_ledger")
         if not isinstance(learning_snapshot, Mapping):
-            raise ValueError("checkpoint learning ledger is missing")
+            raise TypeError("checkpoint learning ledger is missing")
         # Validate the ledger before mutating this orchestrator.
         restored_ledger = ResearchLearningLedger.from_snapshot(
             learning_snapshot,
