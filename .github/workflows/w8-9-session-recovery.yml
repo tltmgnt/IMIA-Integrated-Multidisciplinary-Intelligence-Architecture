@@ -5,6 +5,7 @@ on:
     branches:
       - "feature/w8-9-durable-session-recovery"
       - "feature/w8-9-durable-session-recovery-rebased"
+      - "feature/w8-9-durable-artifact-rehydration"
       - "feature/w8-9-external-approval-state-reconciliation"
   pull_request:
     branches:

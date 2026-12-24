@@ -262,6 +262,260 @@ def test_restore_does_not_call_adapters_until_explicit_run(tmp_path):
         assert calls
 
 
+def _engine_with_durable_learning_artifacts(store):
+    engine = OpenEndedResearchOrchestrator(
+        _adapters(), total_budget=10, state_store=store,
+        evidence_verifier=lambda _: True,
+    )
+    engine.create_session("artifact-session", ["question"])
+    engine.run("artifact-session", max_cycles=1)
+    forecast = engine.register_research_forecast(
+        "artifact-session", forecast_id="forecast-artifact",
+        candidate_id="candidate-artifact", question_id="question",
+        action="EXPLORE", predicted_success_probability=0.7,
+        baseline_success_probability=0.5, baseline_id="baseline-v1",
+        predicted_cost=1, predicted_information_gain=0.6,
+        predicted_uncertainty_reduction=0.5, predicted_feasibility=0.8,
+        predicted_risk=0.2, forecasted_at=100,
+    )["forecast"]
+    evidence = {"measurement": 42, "authenticated": True}
+    engine.record_research_outcome(
+        "artifact-session", outcome_id="outcome-artifact",
+        forecast_id=forecast["forecast_id"], status="SUCCESS",
+        actual_cost=1, actual_information_gain=0.5,
+        actual_uncertainty_reduction=0.4,
+        evidence_ref="artifact://forecast-artifact",
+        evidence_source_id="trusted-fixture", evidence_payload=evidence,
+        evidence_digest=canonical_digest(evidence), observed_at=200,
+    )
+    return engine
+
+
+def test_restore_validates_durable_forecast_outcome_and_evidence_artifacts(tmp_path):
+    database = tmp_path / "durable-learning-artifacts.sqlite"
+    with ResearchStateStore(database) as store:
+        engine = _engine_with_durable_learning_artifacts(store)
+        engine.checkpoint_session("artifact-session")
+        artifact_ids = {item["artifact_id"] for item in store.artifacts("artifact-session")}
+        result_artifact_ids = {
+            artifact_id for artifact_id in artifact_ids
+            if artifact_id.startswith("result:")
+        }
+        assert {
+            "forecast:forecast-artifact",
+            "outcome:outcome-artifact",
+            "outcome-evidence:outcome-artifact",
+        }.issubset(artifact_ids)
+        assert result_artifact_ids
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+            evidence_verifier=lambda _: True,
+        )
+        restored.restore_session("artifact-session")
+        report = restored.research_learning_report("artifact-session")
+        assert report["metrics"]["verified_outcome_count"] == 1
+
+
+def test_restore_rejects_missing_durable_forecast_artifact(tmp_path):
+    database = tmp_path / "missing-forecast-artifact.sqlite"
+    with ResearchStateStore(database) as store:
+        engine = _engine_with_durable_learning_artifacts(store)
+        engine.checkpoint_session("artifact-session")
+        store._connection.execute(
+            "DELETE FROM research_artifacts WHERE session_id = ? AND artifact_id = ?",
+            ("artifact-session", "forecast:forecast-artifact"),
+        )
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+            evidence_verifier=lambda _: True,
+        )
+        with pytest.raises(ValueError, match="stale relative to the durable event/artifact store"):
+            restored.restore_session("artifact-session")
+
+
+def test_restore_rejects_tampered_durable_evidence_artifact(tmp_path):
+    database = tmp_path / "tampered-evidence-artifact.sqlite"
+    with ResearchStateStore(database) as store:
+        engine = _engine_with_durable_learning_artifacts(store)
+        engine.checkpoint_session("artifact-session")
+        store._connection.execute(
+            "UPDATE research_artifacts SET payload_json = ? "
+            "WHERE session_id = ? AND artifact_id = ?",
+            (
+                (
+                    '{"evidence_digest":"tampered","evidence_payload":{},'
+                    '"evidence_source_id":"trusted-fixture"}'
+                ),
+                "artifact-session", "outcome-evidence:outcome-artifact",
+            ),
+        )
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+            evidence_verifier=lambda _: True,
+        )
+        with pytest.raises(ValueError, match="durable session audit is invalid"):
+            restored.restore_session("artifact-session")
+
+
+def test_restoring_one_session_preserves_other_learning_records(tmp_path):
+    database = tmp_path / "multi-session-recovery.sqlite"
+    with ResearchStateStore(database) as store:
+        original = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=store,
+        )
+        for session_id, forecast_id in (
+            ("session-a", "forecast-a"),
+            ("session-b", "forecast-b"),
+        ):
+            original.create_session(session_id, ["question"])
+            original.register_research_forecast(
+                session_id, forecast_id=forecast_id,
+                candidate_id=f"candidate-{forecast_id}", question_id="question",
+                action="EXPLORE", predicted_success_probability=0.7,
+                baseline_success_probability=0.5, baseline_id="baseline-v1",
+                predicted_cost=1, predicted_information_gain=0.6,
+                predicted_uncertainty_reduction=0.5, predicted_feasibility=0.8,
+                predicted_risk=0.2, forecasted_at=100,
+            )
+            original.checkpoint_session(session_id)
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+        )
+        restored.learning_ledger.register_forecast(
+            forecast_id="forecast-live", session_id="live-session",
+            candidate_id="candidate-live", question_id="live-question",
+            action="EXPLORE", predicted_success_probability=0.6,
+            baseline_success_probability=0.5, baseline_id="baseline-v1",
+            predicted_cost=1, predicted_information_gain=0.4,
+            predicted_uncertainty_reduction=0.3, predicted_feasibility=0.8,
+            predicted_risk=0.2, forecasted_at=100,
+        )
+        restored.restore_session("session-a")
+        assert set(restored.learning_ledger.forecasts) == {
+            "forecast-live", "forecast-a",
+        }
+        restored.restore_session("session-b")
+        assert set(restored.learning_ledger.forecasts) == {
+            "forecast-live", "forecast-a", "forecast-b",
+        }
+
+
+def test_restore_rejects_missing_durable_result_artifact(tmp_path):
+    database = tmp_path / "missing-result-artifact.sqlite"
+    with ResearchStateStore(database) as store:
+        engine = _engine_with_durable_learning_artifacts(store)
+        engine.checkpoint_session("artifact-session")
+        result_artifact = next(
+            item for item in store.artifacts("artifact-session")
+            if item["artifact_id"].startswith("result:")
+        )
+        store._connection.execute(
+            "DELETE FROM research_artifacts WHERE session_id = ? AND artifact_id = ?",
+            ("artifact-session", result_artifact["artifact_id"]),
+        )
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+            evidence_verifier=lambda _: True,
+        )
+        with pytest.raises(ValueError, match="stale relative to the durable event/artifact store"):
+            restored.restore_session("artifact-session")
+
+
+@pytest.mark.parametrize(
+    "artifact_id",
+    [
+        "outcome:outcome-artifact",
+        "outcome-evidence:outcome-artifact",
+    ],
+)
+def test_restore_rejects_missing_durable_learning_artifact(tmp_path, artifact_id):
+    database = tmp_path / f"missing-{artifact_id.replace(':', '-')}.sqlite"
+    with ResearchStateStore(database) as store:
+        engine = _engine_with_durable_learning_artifacts(store)
+        engine.checkpoint_session("artifact-session")
+        store._connection.execute(
+            "DELETE FROM research_artifacts WHERE session_id = ? AND artifact_id = ?",
+            ("artifact-session", artifact_id),
+        )
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+            evidence_verifier=lambda _: True,
+        )
+        with pytest.raises(ValueError, match="stale relative to the durable event/artifact store"):
+            restored.restore_session("artifact-session")
+
+
+def test_learning_merge_conflict_does_not_install_partial_restored_session(tmp_path):
+    database = tmp_path / "learning-merge-conflict.sqlite"
+    with ResearchStateStore(database) as store:
+        original = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=store,
+        )
+        original.create_session("session-a", ["question"])
+        original.register_research_forecast(
+            "session-a", forecast_id="forecast-conflict",
+            candidate_id="candidate-a", question_id="question",
+            action="EXPLORE", predicted_success_probability=0.7,
+            baseline_success_probability=0.5, baseline_id="baseline-v1",
+            predicted_cost=1, predicted_information_gain=0.6,
+            predicted_uncertainty_reduction=0.5, predicted_feasibility=0.8,
+            predicted_risk=0.2, forecasted_at=100,
+        )
+        original.checkpoint_session("session-a")
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+        )
+        restored.learning_ledger.register_forecast(
+            forecast_id="forecast-conflict", session_id="other-session",
+            candidate_id="candidate-other", question_id="other-question",
+            action="EXPLORE", predicted_success_probability=0.6,
+            baseline_success_probability=0.5, baseline_id="baseline-v1",
+            predicted_cost=1, predicted_information_gain=0.4,
+            predicted_uncertainty_reduction=0.3, predicted_feasibility=0.8,
+            predicted_risk=0.2, forecasted_at=100,
+        )
+        with pytest.raises(ValueError, match="duplicates existing forecast IDs"):
+            restored.restore_session("session-a")
+        assert "session-a" not in restored.sessions
+        assert restored.learning_ledger.forecasts["forecast-conflict"].session_id == "other-session"
+
+
+def test_store_online_backup_preserves_restorable_checkpoint(tmp_path):
+    source = tmp_path / "source.sqlite"
+    backup = tmp_path / "backup" / "research.sqlite"
+    with ResearchStateStore(source) as store:
+        engine = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=store,
+        )
+        engine.create_session("backup-session", ["question"])
+        engine.checkpoint_session("backup-session")
+        result = store.backup_to(backup)
+        assert result["integrity_check"] == "ok"
+        assert backup.exists()
+
+    with ResearchStateStore(backup) as restored_store:
+        assert restored_store.snapshot("backup-session")["audit_valid"] is True
+        restored_engine = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=restored_store,
+        )
+        restored = restored_engine.restore_session("backup-session")
+        assert restored["restore"]["restored"] is True
+
+
 def test_checkpoint_stores_only_external_approval_registry_digest(tmp_path):
     database = tmp_path / "approval-binding.sqlite"
     key = b"external-approval-binding-key-at-least-32-bytes"

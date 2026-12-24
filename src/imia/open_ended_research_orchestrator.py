@@ -46,6 +46,17 @@ def _canonical_digest(value: Any) -> str:
     return sha256(raw).hexdigest()
 
 
+def _durable_artifact_digest(
+    artifact_id: str, artifact_type: str, payload: Any,
+) -> str:
+    """Match the immutable artifact-envelope digest used by ResearchStateStore."""
+    return canonical_digest({
+        "artifact_id": artifact_id,
+        "artifact_type": artifact_type,
+        "payload": payload,
+    })
+
+
 @dataclass(frozen=True)
 class ResearchAction:
     action_id: str
@@ -465,6 +476,16 @@ class OpenEndedResearchOrchestrator:
         if self.state_store is not None:
             self.state_store.put_artifact(
                 session_id, f"outcome:{outcome_id}", "RESEARCH_OUTCOME", outcome,
+            )
+            self.state_store.put_artifact(
+                session_id,
+                f"outcome-evidence:{outcome_id}",
+                "RESEARCH_OUTCOME_EVIDENCE",
+                {
+                    "evidence_payload": _json_copy(evidence_payload),
+                    "evidence_digest": evidence_digest,
+                    "evidence_source_id": evidence_source_id,
+                },
             )
         self._record(session, "RESEARCH_OUTCOME_RETAINED", {
             "outcome_id": outcome_id, "forecast_id": forecast_id,
@@ -1218,7 +1239,7 @@ class OpenEndedResearchOrchestrator:
                 "question_limit": session.question_limit,
             },
             "scheduler": session.scheduler.snapshot() if session.scheduler is not None else None,
-            "learning_ledger": self.learning_ledger.snapshot(),
+            "learning_ledger": self.learning_ledger.snapshot(session.session_id),
             "approval_registry": (
                 {
                     "schema": "imia.external-approval-registry-binding.v1",
@@ -1322,6 +1343,93 @@ class OpenEndedResearchOrchestrator:
             if scheduler_snapshot is not None else None
         )
         learning_snapshot = checkpoint.get("learning_ledger")
+        if not isinstance(learning_snapshot, Mapping):
+            raise ValueError("session checkpoint learning ledger is invalid")
+        durable_artifacts = {
+            item["artifact_id"]: item for item in self.state_store.artifacts(session_id)
+        }
+        forecasts = learning_snapshot.get("forecasts")
+        outcomes = learning_snapshot.get("outcomes")
+        if not isinstance(forecasts, list) or not isinstance(outcomes, list):
+            raise ValueError("session checkpoint learning artifacts are invalid")
+        for forecast in forecasts:
+            if not isinstance(forecast, Mapping):
+                raise ValueError("session checkpoint forecast record is invalid")
+            forecast_id = forecast.get("forecast_id")
+            artifact_id = f"forecast:{forecast_id}"
+            artifact = durable_artifacts.get(artifact_id)
+            if (
+                artifact is None
+                or artifact["artifact_type"] != "RESEARCH_FORECAST"
+                or artifact["payload"] != dict(forecast)
+                or artifact["payload_digest"] != _durable_artifact_digest(
+                    artifact_id, "RESEARCH_FORECAST", dict(forecast),
+                )
+            ):
+                raise ValueError(
+                    f"durable forecast artifact is missing or mismatched for {forecast_id!r}"
+                )
+        for outcome in outcomes:
+            if not isinstance(outcome, Mapping):
+                raise ValueError("session checkpoint outcome record is invalid")
+            outcome_id = outcome.get("outcome_id")
+            artifact_id = f"outcome:{outcome_id}"
+            artifact = durable_artifacts.get(artifact_id)
+            if (
+                artifact is None
+                or artifact["artifact_type"] != "RESEARCH_OUTCOME"
+                or artifact["payload"] != dict(outcome)
+                or artifact["payload_digest"] != _durable_artifact_digest(
+                    artifact_id, "RESEARCH_OUTCOME", dict(outcome),
+                )
+            ):
+                raise ValueError(
+                    f"durable outcome artifact is missing or mismatched for {outcome_id!r}"
+                )
+            evidence_artifact_id = f"outcome-evidence:{outcome_id}"
+            evidence_artifact = durable_artifacts.get(evidence_artifact_id)
+            evidence_record = (
+                evidence_artifact["payload"]
+                if evidence_artifact is not None else None
+            )
+            if (
+                not isinstance(evidence_record, Mapping)
+                or evidence_record.get("evidence_digest") != outcome.get("evidence_digest")
+                or evidence_record.get("evidence_source_id") != outcome.get("evidence_source_id")
+                or canonical_digest(evidence_record.get("evidence_payload"))
+                != outcome.get("evidence_digest")
+                or evidence_artifact["artifact_type"] != "RESEARCH_OUTCOME_EVIDENCE"
+                or evidence_artifact["payload_digest"] != _durable_artifact_digest(
+                    evidence_artifact_id, "RESEARCH_OUTCOME_EVIDENCE", evidence_record,
+                )
+            ):
+                raise ValueError(
+                    f"durable evidence artifact is missing or mismatched for outcome {outcome_id!r}"
+                )
+        for index, result in enumerate(results):
+            if not isinstance(result, Mapping):
+                raise ValueError("session checkpoint result record is invalid")
+            record_type = result.get("record_type")
+            output = result.get("output")
+            output_digest = result.get("output_digest")
+            if (
+                not isinstance(record_type, str) or not record_type.strip()
+                or output_digest != _canonical_digest(output)
+            ):
+                raise ValueError("session checkpoint result output digest is invalid")
+            artifact_id = f"result:{index}:{output_digest}"
+            artifact = durable_artifacts.get(artifact_id)
+            if (
+                artifact is None
+                or artifact["artifact_type"] != record_type
+                or artifact["payload"] != dict(result)
+                or artifact["payload_digest"] != _durable_artifact_digest(
+                    artifact_id, record_type, dict(result),
+                )
+            ):
+                raise ValueError(
+                    f"durable result artifact is missing or mismatched at index {index}"
+                )
         restored_learning = ResearchLearningLedger.from_snapshot(
             learning_snapshot, evidence_verifier=self._evidence_verifier,
         )
@@ -1398,8 +1506,8 @@ class OpenEndedResearchOrchestrator:
             question_limit=question_limit,
             scheduler=scheduler,
         )
+        self.learning_ledger.merge_ledger(restored_learning)
         self.sessions[session_id] = session
-        self.learning_ledger = restored_learning
         if restored_approvals is not None:
             self.approval_registry = restored_approvals
         self._record(session, "SESSION_RESTORED", {
