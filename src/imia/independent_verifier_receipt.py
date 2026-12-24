@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 import json
 from datetime import datetime
 from typing import Any
@@ -61,12 +62,21 @@ def validate_signed_verifier_receipt(
     errors: list[str] = []
     if not isinstance(receipt, dict):
         return _blocked(["receipt must be an object"])
+    if not isinstance(trusted_public_keys, dict):
+        return _blocked(["trusted_public_keys must be a caller-controlled mapping"])
+    if not isinstance(expected, dict):
+        return _blocked(["expected campaign bindings must be an object"])
+    if not isinstance(producer, dict):
+        return _blocked(["producer identity must be an object"])
     if receipt.get("schema") != SCHEMA:
         errors.append("unsupported receipt schema")
+    string_fields = set(_REQUIRED) - {"command", "exit_code"}
     for field in _REQUIRED:
         value = receipt.get(field)
         if value is None or value == "" or value == [] or value == {}:
             errors.append(f"missing receipt field: {field}")
+        elif field in string_fields and not isinstance(value, str):
+            errors.append(f"{field} must be a string")
     for field in _DIGEST_FIELDS:
         value = receipt.get(field)
         if not isinstance(value, str) or len(value) != 64 or any(c not in "0123456789abcdef" for c in value):
@@ -160,7 +170,7 @@ def validate_signed_verifier_receipt(
         "mathematical_validity_established": False,
         "theorem_verified": False,
         "solution_claim": False,
-        "receipt_digest": __import__("hashlib").sha256(canonical_receipt_bytes(receipt)).hexdigest(),
+        "receipt_digest": hashlib.sha256(canonical_receipt_bytes(receipt)).hexdigest(),
         "limitations": [
             "The signature proves that the corresponding private key signed these receipt bytes, not the real-world identity of its holder.",
             "A signed execution statement is an attestation; this validator does not observe or independently rerun the command.",
