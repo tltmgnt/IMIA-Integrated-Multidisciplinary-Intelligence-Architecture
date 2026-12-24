@@ -45,7 +45,7 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
                    independent_reviews: dict[str, dict[str, Any]],
                    review_registry: IndependentReviewRegistry | None = None,
                    review_attestation_ids: dict[str, str] | None = None,
-                   require_authenticated_reviews: bool = False) -> dict[str, Any]:
+                   require_authenticated_reviews: bool = True) -> dict[str, Any]:
     """Evaluate dossier completeness; never certify a theorem or execute research."""
     if not isinstance(registry, CampaignEvidenceRegistry):
         raise TypeError("registry must be a CampaignEvidenceRegistry")
