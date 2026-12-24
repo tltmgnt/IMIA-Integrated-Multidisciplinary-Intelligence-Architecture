@@ -1,5 +1,3 @@
-from fractions import Fraction
-
 import pytest
 
 from imia.quiver_variety_b2 import JordanQuiverB2, run_jordan_quiver_b2
