@@ -66,7 +66,7 @@ def main():
         if args.out == "-":
             print(report)
         else:
-            Path(args.out).write_text(report + "\\n", encoding="utf-8")
+            Path(args.out).write_text(report + "\n", encoding="utf-8")
             print(f"TGA report written to {args.out}")
         if result["analysis_status"] != "ANALYZED":
             raise SystemExit(2)
