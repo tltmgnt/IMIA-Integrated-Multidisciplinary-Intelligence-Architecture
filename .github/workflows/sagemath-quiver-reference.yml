@@ -17,4 +17,6 @@ jobs:
       - name: Install test runner in SageMath Python
         run: sage -python -m pip install --upgrade pytest
       - name: Differentially verify bounded Jordan-quiver calculations
+        env:
+          PYTHONPATH: src
         run: sage -python -m pytest -q tests/test_quiver_variety_b10_sagemath_reference.py
