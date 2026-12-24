@@ -593,7 +593,7 @@ class ResearchLearningLedger:
                     raise ValueError("priority override is not supported by its approval history")
         return ledger
 
-    def merge_ledger(self, restored: "ResearchLearningLedger") -> None:
+    def merge_ledger(self, restored: ResearchLearningLedger) -> None:
         if not isinstance(restored, ResearchLearningLedger):
             raise TypeError("restored must be a ResearchLearningLedger")
         with self._lock:
