@@ -1336,6 +1336,11 @@ class OpenEndedResearchOrchestrator:
         learning_snapshot = checkpoint.get("learning_ledger")
         if not isinstance(learning_snapshot, Mapping):
             raise ValueError("checkpoint learning ledger state is required")
+        restored_ledger = ResearchLearningLedger.from_snapshot(
+            self.learning_ledger.snapshot(),
+            evidence_verifier=self.learning_ledger.evidence_verifier,
+        )
+        restored_ledger.merge_session_snapshot(learning_snapshot, session_id)
         restored = ResearchSession(
             session_id=session_id,
             seed_questions=list(seed_questions),
@@ -1350,7 +1355,7 @@ class OpenEndedResearchOrchestrator:
             scheduler=scheduler,
         )
         self.sessions[session_id] = restored
-        self.learning_ledger.merge_session_snapshot(learning_snapshot, session_id)
+        self.learning_ledger = restored_ledger
         interrupted = [
             task_id for task_id, task in scheduler.tasks.items()
             if task.status == "INTERRUPTED"
