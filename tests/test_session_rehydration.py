@@ -29,6 +29,10 @@ def test_checkpoint_round_trip_restores_and_continues_from_fresh_store(tmp_path)
         checkpoint = first.checkpoint_session("session-1", created_at=100.0)
         assert checkpoint["checkpoint"]["event_sequence"] == partial["event_count"]
         assert store.snapshot("session-1")["latest_checkpoint"] == checkpoint["checkpoint"]["checkpoint_id"]
+        event_count = store.snapshot("session-1")["event_count"]
+        duplicate = first.checkpoint_session("session-1", created_at=101.0)
+        assert duplicate["checkpoint"]["decision"] == "ALREADY_STORED"
+        assert store.snapshot("session-1")["event_count"] == event_count
 
     with ResearchStateStore(database) as reopened:
         second = make_engine(reopened)
