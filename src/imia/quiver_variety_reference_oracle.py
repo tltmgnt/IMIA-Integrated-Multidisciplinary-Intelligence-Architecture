@@ -7,8 +7,8 @@ not a quotient constructor or general geometric proof.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from fractions import Fraction
-from typing import Sequence
 
 Q = Fraction
 Matrix = tuple[tuple[Q, ...], ...]
