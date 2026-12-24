@@ -601,20 +601,35 @@ class ResearchLearningLedger:
             self._priority_overrides.update(restored._priority_overrides)
             self._priority_review_history.update(restored._priority_review_history)
 
-    def snapshot(self) -> dict[str, Any]:
-        return {
-            "schema": SCHEMA,
-            "forecasts": [asdict(self._forecasts[key]) for key in sorted(self._forecasts)],
-            "outcomes": [asdict(self._outcomes[key]) for key in sorted(self._outcomes)],
-            "priority_overrides": {
-                session_id: dict(values)
-                for session_id, values in sorted(self._priority_overrides.items())
-            },
-            "priority_review_history": {
-                session_id: [dict(item) for item in values]
-                for session_id, values in sorted(self._priority_review_history.items())
-            },
-        }
+    def snapshot(self, session_id: str | None = None) -> dict[str, Any]:
+        if session_id is not None and (
+            not isinstance(session_id, str) or not session_id.strip()
+        ):
+            raise ValueError("session_id must be a non-empty string or None")
+        with self._lock:
+            forecasts = {
+                key: value for key, value in self._forecasts.items()
+                if session_id is None or value.session_id == session_id
+            }
+            outcomes = {
+                key: value for key, value in self._outcomes.items()
+                if key in forecasts
+            }
+            return {
+                "schema": SCHEMA,
+                "forecasts": [asdict(forecasts[key]) for key in sorted(forecasts)],
+                "outcomes": [asdict(outcomes[key]) for key in sorted(outcomes)],
+                "priority_overrides": {
+                    sid: dict(values)
+                    for sid, values in sorted(self._priority_overrides.items())
+                    if session_id is None or sid == session_id
+                },
+                "priority_review_history": {
+                    sid: [dict(item) for item in values]
+                    for sid, values in sorted(self._priority_review_history.items())
+                    if session_id is None or sid == session_id
+                },
+            }
 
 
 def _mean(values: list[float]) -> float | None:
