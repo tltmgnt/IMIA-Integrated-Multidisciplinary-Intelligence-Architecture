@@ -493,3 +493,25 @@ def test_learning_merge_conflict_does_not_install_partial_restored_session(tmp_p
             restored.restore_session("session-a")
         assert "session-a" not in restored.sessions
         assert restored.learning_ledger.forecasts["forecast-conflict"].session_id == "other-session"
+
+
+def test_store_online_backup_preserves_restorable_checkpoint(tmp_path):
+    source = tmp_path / "source.sqlite"
+    backup = tmp_path / "backup" / "research.sqlite"
+    with ResearchStateStore(source) as store:
+        engine = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=store,
+        )
+        engine.create_session("backup-session", ["question"])
+        engine.checkpoint_session("backup-session")
+        result = store.backup_to(backup)
+        assert result["integrity_check"] == "ok"
+        assert backup.exists()
+
+    with ResearchStateStore(backup) as restored_store:
+        assert restored_store.snapshot("backup-session")["audit_valid"] is True
+        restored_engine = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=restored_store,
+        )
+        restored = restored_engine.restore_session("backup-session")
+        assert restored["restore"]["restored"] is True
