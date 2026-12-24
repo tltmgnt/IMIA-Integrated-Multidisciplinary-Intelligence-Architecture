@@ -478,75 +478,61 @@ class ResearchLearningLedger:
         for raw in forecasts:
             if not isinstance(raw, Mapping):
                 raise TypeError("forecast snapshot record must be an object")
-            try:
-                forecast = ResearchForecast(**dict(raw))
-            except TypeError as exc:
-                raise ValueError("forecast snapshot record has an invalid schema") from exc
-            unsigned = asdict(forecast)
-            supplied_digest = unsigned.pop("forecast_digest")
-            if canonical_digest(unsigned) != supplied_digest:
-                raise ValueError(f"forecast digest is invalid: {forecast.forecast_id}")
-            if forecast.forecast_id in ledger._forecasts:
-                raise ValueError("duplicate forecast ID in learning snapshot")
-            ledger._forecasts[forecast.forecast_id] = forecast
+            forecast_payload = dict(raw)
+            supplied_digest = forecast_payload.pop("forecast_digest", None)
+            if not isinstance(supplied_digest, str):
+                raise ValueError("forecast snapshot digest is missing")
+            restored = ledger.register_forecast(**forecast_payload)
+            if restored["forecast_digest"] != supplied_digest:
+                raise ValueError(f"forecast digest is invalid: {restored['forecast_id']}")
 
+        expected_evidence_keys = {
+            item.get("forecast_id") for item in outcomes if isinstance(item, Mapping)
+        }
+        if set(evidence_payloads) != expected_evidence_keys:
+            raise ValueError("learning evidence payload keys do not match retained outcomes")
         restored_outcome_ids: set[str] = set()
         for raw in outcomes:
             if not isinstance(raw, Mapping):
                 raise TypeError("outcome snapshot record must be an object")
-            try:
-                stored = ResearchOutcome(**dict(raw))
-            except TypeError as exc:
-                raise ValueError("outcome snapshot record has an invalid schema") from exc
-            forecast = ledger._forecasts.get(stored.forecast_id)
-            if forecast is None:
-                raise ValueError("outcome snapshot references a missing forecast")
-            unsigned = asdict(stored)
-            supplied_digest = unsigned.pop("outcome_digest")
-            if canonical_digest(unsigned) != supplied_digest:
-                raise ValueError(f"outcome digest is invalid: {stored.outcome_id}")
-            if stored.forecast_id in ledger._outcomes or stored.outcome_id in restored_outcome_ids:
-                raise ValueError("duplicate outcome ID or forecast in learning snapshot")
-            restored_outcome_ids.add(stored.outcome_id)
-            if stored.forecast_id not in evidence_payloads:
-                raise ValueError("outcome evidence payload is missing from learning snapshot")
-            evidence_payload = evidence_payloads[stored.forecast_id]
-            if canonical_digest(evidence_payload) != stored.evidence_digest:
+            outcome_payload = dict(raw)
+            supplied_digest = outcome_payload.pop("outcome_digest", None)
+            original_verified = outcome_payload.pop("evidence_verified", None)
+            original_verification_status = outcome_payload.pop(
+                "evidence_verification_status", None
+            )
+            if type(original_verified) is not bool or not isinstance(
+                original_verification_status, str
+            ):
+                raise ValueError("stored outcome verification metadata is invalid")
+            if canonical_digest({
+                **outcome_payload,
+                "evidence_verified": original_verified,
+                "evidence_verification_status": original_verification_status,
+            }) != supplied_digest:
+                raise ValueError("stored outcome digest is invalid")
+            forecast_id = outcome_payload.get("forecast_id")
+            outcome_id = outcome_payload.get("outcome_id")
+            if not isinstance(outcome_id, str) or outcome_id in restored_outcome_ids:
+                raise ValueError("duplicate or invalid outcome ID in learning snapshot")
+            restored_outcome_ids.add(outcome_id)
+            evidence_payload = evidence_payloads[forecast_id]
+            if canonical_digest(evidence_payload) != outcome_payload.get("evidence_digest"):
                 raise ValueError("restored outcome evidence payload digest does not match")
-            verification_status = "RESTORE_REVERIFY_REQUIRED"
-            verified = False
-            if evidence_verifier is not None:
-                request = {
-                    "schema": "imia.research-outcome-evidence-verification.v1",
-                    "forecast": asdict(forecast),
-                    "outcome": {
-                        key: value for key, value in asdict(stored).items()
-                        if key not in {"evidence_verified", "evidence_verification_status", "outcome_digest"}
-                    },
-                    "evidence_payload": json.loads(_canonical(evidence_payload)),
-                }
-                try:
-                    verifier_result = evidence_verifier(request)
-                except Exception:  # noqa: BLE001 - external verifier failures fail closed
-                    verification_status = "VERIFIER_ERROR"
-                else:
-                    verified = verifier_result is True
-                    verification_status = "VERIFIED" if verified else "REJECTED"
-            payload = {
-                **{
-                    key: value for key, value in asdict(stored).items()
-                    if key not in {"evidence_verified", "evidence_verification_status", "outcome_digest"}
-                },
-                "evidence_verified": verified,
-                "evidence_verification_status": verification_status,
-            }
-            restored = ResearchOutcome(
-                **payload, outcome_digest=canonical_digest(payload),
+            ledger.record_outcome(
+                **outcome_payload,
+                evidence_payload=json.loads(_canonical(evidence_payload)),
             )
-            ledger._outcomes[restored.forecast_id] = restored
-            ledger._evidence_payloads[restored.forecast_id] = json.loads(
-                _canonical(evidence_payload)
-            )
+            if evidence_verifier is None:
+                restored = ledger._outcomes[forecast_id]
+                restored_payload = asdict(restored)
+                restored_payload["evidence_verified"] = False
+                restored_payload["evidence_verification_status"] = "RESTORE_REVERIFY_REQUIRED"
+                restored_payload.pop("outcome_digest")
+                ledger._outcomes[forecast_id] = ResearchOutcome(
+                    **restored_payload,
+                    outcome_digest=canonical_digest(restored_payload),
+                )
 
         for session_id, action_values in overrides.items():
             if not isinstance(session_id, str) or not session_id.strip():
