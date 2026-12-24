@@ -1254,13 +1254,7 @@ class OpenEndedResearchOrchestrator:
             "checkpoint_version": saved["checkpoint_version"],
         }
 
-    def restore_session(
-        self,
-        session_id: str,
-        *,
-        approval_signing_key: bytes | None = None,
-        authorize_approver: Callable[[str, str], bool] | None = None,
-    ) -> dict[str, Any]:
+    def restore_session(self, session_id: str) -> dict[str, Any]:
         """Restore inert session state; never dispatch or replay an action automatically."""
         if self.state_store is None:
             raise RuntimeError("durable state store is required for session restoration")
