@@ -347,6 +347,22 @@ class ResearchStateStore:
                 ).fetchone()
                 expected_sequence = 0 if previous is None else int(previous["sequence"]) + 1
                 expected_previous = ZERO_DIGEST if previous is None else previous["event_digest"]
+                if sequence < expected_sequence:
+                    existing_event = connection.execute(
+                        "SELECT event_digest, payload_json, event_type, previous_digest "
+                        "FROM research_events WHERE session_id = ? AND sequence = ?",
+                        (session_id, sequence),
+                    ).fetchone()
+                    if (
+                        existing_event is not None
+                        and existing_event["event_digest"] == record["event_digest"]
+                        and existing_event["payload_json"] == payload_json
+                        and existing_event["event_type"] == record["event_type"]
+                        and existing_event["previous_digest"] == record["previous_digest"]
+                    ):
+                        connection.execute("COMMIT")
+                        return {"stored": False, "decision": "ALREADY_STORED"}
+                    raise ValueError("conflicting event reuse at an existing sequence")
                 if sequence != expected_sequence or record["previous_digest"] != expected_previous:
                     raise ValueError("event sequence or previous digest does not match stored chain head")
                 connection.execute(
