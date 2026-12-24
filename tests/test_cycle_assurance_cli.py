@@ -38,7 +38,7 @@ def test_assess_cycle_requires_mapping_inputs():
 def test_read_object_rejects_non_object_json(tmp_path):
     source = tmp_path / "array.json"
     source.write_text(json.dumps([]), encoding="utf-8")
-    with pytest.raises(ValueError, match="expected a JSON object"):
+    with pytest.raises(TypeError, match="expected a JSON object"):
         _read_object(source)
 
 
