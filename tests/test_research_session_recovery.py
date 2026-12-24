@@ -149,3 +149,106 @@ def test_approval_registry_restore_preserves_consumed_single_use_state():
     )
     assert denied["allowed"] is False
     assert denied["decision"] == "APPROVAL_ALREADY_CONSUMED"
+
+
+def test_orchestrator_restore_preserves_consumed_approval_without_reissuing(tmp_path):
+    database = tmp_path / "approval-recovery.sqlite"
+    key = b"approval-recovery-test-signing-key-at-least-32-bytes"
+    authorize = lambda approver, digest: approver == "reviewer-1" and digest == "b" * 64
+    registry = ApprovalRegistry(
+        signing_key=key, authorize_approver=authorize, clock=lambda: 1.0,
+    )
+    record = registry.issue(
+        request_digest="b" * 64, approver_id="reviewer-1",
+        reason="one-time execution approval", expires_at=100, issued_at=1,
+    )
+    registry.consume(record["approval_id"], request_digest="b" * 64, now=2)
+
+    with ResearchStateStore(database) as store:
+        first = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=store, approval_registry=registry,
+        )
+        first.create_session("session-approval", ["question"])
+        first.checkpoint_session("session-approval")
+
+    with ResearchStateStore(database) as reopened:
+        second = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+        )
+        second.restore_session(
+            "session-approval", approval_signing_key=key,
+            authorize_approver=authorize,
+        )
+        denied = second.approval_registry.consume(
+            record["approval_id"], request_digest="b" * 64, now=3,
+        )
+        assert denied["allowed"] is False
+        assert denied["decision"] == "APPROVAL_ALREADY_CONSUMED"
+
+
+def test_scheduler_restore_rejects_incomplete_active_reservation():
+    scheduler = AdaptiveResearchScheduler(max_parallel_tasks=1, cpu_units=2, memory_mb=512)
+    scheduler.submit_many([
+        ResearchTaskSpec(
+            task_id="task-2", question_id="question-2", priority=0.8,
+            estimated_cost=1, max_attempts=2,
+        ),
+    ])
+    scheduler.schedule(available_budget=2)
+    snapshot = scheduler.snapshot()
+    snapshot["tasks"][0]["reservation"] = {}
+    with pytest.raises(ValueError, match="incomplete reservation"):
+        AdaptiveResearchScheduler.from_snapshot(snapshot)
+
+
+def test_learning_ledger_restore_rejects_tampered_forecast_digest():
+    ledger = ResearchLearningLedger()
+    ledger.register_forecast(
+        forecast_id="forecast-tamper", session_id="session-tamper",
+        candidate_id="candidate", question_id="question", action="EXPLORE",
+        predicted_success_probability=0.6, baseline_success_probability=0.5,
+        baseline_id="baseline", predicted_cost=1, predicted_information_gain=0.5,
+        predicted_uncertainty_reduction=0.5, predicted_feasibility=0.8,
+        predicted_risk=0.1, forecasted_at=10,
+    )
+    snapshot = ledger.snapshot()
+    snapshot["forecasts"][0]["forecast_digest"] = "0" * 64
+    with pytest.raises(ValueError, match="forecast snapshot digest"):
+        ResearchLearningLedger.from_snapshot(snapshot)
+
+
+def test_restore_does_not_call_adapters_until_explicit_run(tmp_path):
+    database = tmp_path / "no-auto-dispatch.sqlite"
+    calls = []
+
+    def adapter(name, result):
+        def invoke(_):
+            calls.append(name)
+            return result
+        return invoke
+
+    adapters = {
+        "EXPLORE": adapter("EXPLORE", {"observed": True}),
+        "GENERATE_HYPOTHESIS": adapter("GENERATE_HYPOTHESIS", {"hypotheses": []}),
+        "FORM_COMPETING_THEORIES": adapter("FORM_COMPETING_THEORIES", {"theories": []}),
+        "DESIGN_EXPERIMENT": adapter("DESIGN_EXPERIMENT", {"design": "bounded"}),
+        "RUN_INTERNAL_EXPERIMENT": adapter("RUN_INTERNAL_EXPERIMENT", {"measurement": 1}),
+        "INVESTIGATE_CONTRADICTION": adapter("INVESTIGATE_CONTRADICTION", {"findings": []}),
+        "CROSS_DOMAIN_SEARCH": adapter("CROSS_DOMAIN_SEARCH", {"matches": []}),
+        "REVISE_HYPOTHESIS": adapter("REVISE_HYPOTHESIS", {"revision": "none"}),
+    }
+    with ResearchStateStore(database) as store:
+        first = OpenEndedResearchOrchestrator(
+            adapters, total_budget=10, state_store=store,
+        )
+        first.create_session("session-no-auto", ["question"])
+        first.checkpoint_session("session-no-auto")
+
+    with ResearchStateStore(database) as reopened:
+        second = OpenEndedResearchOrchestrator(
+            adapters, total_budget=10, state_store=reopened,
+        )
+        second.restore_session("session-no-auto")
+        assert calls == []
+        second.run("session-no-auto", max_cycles=1)
+        assert calls
