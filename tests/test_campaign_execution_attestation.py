@@ -2,7 +2,6 @@ import pytest
 
 from imia.campaign_execution_attestation import CampaignExecutionAttestationRegistry
 
-
 KEY = b"campaign-execution-test-key-at-least-32-bytes"
 RUN = "run-001"
 PROBLEM = "p-vs-np"
