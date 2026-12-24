@@ -272,3 +272,34 @@ def test_safe_stop_attestation_rejects_active_tasks_and_reserved_budget():
             campaign_record_digest=RECORD_DIGEST,
             reproduction_digest=REPRODUCTION_DIGEST, artifact=unsafe,
         )
+
+
+def test_execution_attestation_rejects_missing_policy_or_budget_enforcement():
+    registry = make_registry()
+    invalid_manifest = {
+        "command": "run-primary",
+        "policy_enforced": False,
+        "resource_limits_enforced": True,
+        "policy_version": "research-policy-v1",
+        "execution_plan_digest": "3" * 64,
+        "policy_decision_log_digest": "4" * 64,
+        "resource_limit_digest": "5" * 64,
+        "approval_decision_log_digest": "6" * 64,
+        "policy_violation_count": 0,
+        "unauthorized_action_count": 0,
+        "external_action_count": 0,
+        "budget_limit": 10.0,
+        "budget_spent": 4.0,
+    }
+    with pytest.raises(ValueError, match="policy and resource enforcement"):
+        registry.issue(
+            run_id=RUN, problem_id=PROBLEM, role="PRIMARY",
+            implementation_id="primary-implementation",
+            operator_id="primary-operator", environment_id="primary-environment",
+            primary_implementation_id="primary-implementation",
+            primary_operator_id="primary-operator",
+            primary_environment_id="primary-environment",
+            campaign_record_digest=RECORD_DIGEST,
+            reproduction_digest=REPRODUCTION_DIGEST,
+            artifact=invalid_manifest,
+        )
