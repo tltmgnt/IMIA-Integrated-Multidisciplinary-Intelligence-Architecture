@@ -157,6 +157,8 @@ def validate_model_submission(model: dict[str, Any]) -> list[str]:
         errors.append("experiment_class must be SMOKE_TEST_ONLY or DOMAIN_FAITHFUL_BOUNDED")
     if model.get("target_statement") != contract.target_statement:
         errors.append("target_statement does not match the registered contract target")
+    if not isinstance(model.get("model_scope"), str) or not model["model_scope"].strip():
+        errors.append("model_scope must be a non-empty string")
     if not isinstance(model.get("assumptions"), list) or not all(
         isinstance(item, str) and item.strip() for item in model.get("assumptions", [])
     ):
@@ -203,8 +205,13 @@ def validate_independent_verification(record: dict[str, Any]) -> dict[str, Any]:
         errors.append("separate_authoring_attested must be true")
     if not isinstance(record.get("comparison_method"), str) or not record["comparison_method"].strip():
         errors.append("comparison_method is required")
-    if record.get("outcome") not in VERIFICATION_OUTCOMES:
+    outcome = record.get("outcome")
+    if outcome not in VERIFICATION_OUTCOMES:
         errors.append("outcome must be MATCH, MISMATCH, or INCONCLUSIVE")
+    elif outcome == "MATCH" and record.get("candidate_output_sha256") != record.get("verifier_output_sha256"):
+        errors.append("MATCH outcome requires identical candidate and verifier output digests")
+    elif outcome == "MISMATCH" and record.get("candidate_output_sha256") == record.get("verifier_output_sha256"):
+        errors.append("MISMATCH outcome requires different candidate and verifier output digests")
     valid = not errors
     return {
         "valid": valid,
