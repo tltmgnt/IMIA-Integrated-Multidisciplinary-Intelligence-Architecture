@@ -1258,12 +1258,16 @@ class OpenEndedResearchOrchestrator:
         events = raw_session.get("events")
         checkpoint_sequence = checkpoint.get("checkpoint_sequence")
         if (
-            not isinstance(events, list)
+            raw_session.get("session_id") != session_id
+            or isinstance(checkpoint_sequence, bool)
+            or not isinstance(checkpoint_sequence, int)
+            or not isinstance(events, list)
             or events != stored_events
             or checkpoint_sequence != len(stored_events) - 1
             or checkpoint.get("checkpoint_id") != f"checkpoint:{checkpoint_sequence:020d}"
             or not stored_events
             or stored_events[-1].get("event_type") != "SESSION_CHECKPOINTED"
+            or stored_events[-1].get("payload", {}).get("checkpoint_id") != checkpoint.get("checkpoint_id")
         ):
             raise ValueError("checkpoint and durable event chain do not reconcile")
         config = checkpoint.get("configuration")
@@ -1306,10 +1310,10 @@ class OpenEndedResearchOrchestrator:
             isinstance(spent, bool) or not isinstance(spent, (int, float))
             or not math.isfinite(spent) or spent < 0
             or isinstance(remaining, bool) or not isinstance(remaining, (int, float))
-            or not math.isfinite(remaining) or remaining < 0
-            or float(spent) + float(remaining) > self.total_budget + 1e-9
+            or not math.isfinite(remaining)
+            or abs(float(spent) + float(remaining) - self.total_budget) > 1e-6
             or isinstance(question_limit, bool) or not isinstance(question_limit, int)
-            or question_limit < 1 or question_limit > self.max_questions
+            or question_limit < 1
         ):
             raise ValueError("checkpoint budget or question limit is inconsistent")
         scheduler_snapshot = raw_session.get("scheduler")
