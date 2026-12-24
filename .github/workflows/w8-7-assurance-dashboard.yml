@@ -6,6 +6,7 @@ on:
       - "feature/w8-7-research-assurance-dashboard"
       - "feature/w8-7-research-assurance-dashboard-rebased"
       - "feature/w8-7-research-assurance-dashboard-rebased-w86"
+      - "feature/w8-7-research-assurance-dashboard-final-on-w86"
   pull_request:
     branches:
       - "feature/w8-6-closed-loop-research-learning"
