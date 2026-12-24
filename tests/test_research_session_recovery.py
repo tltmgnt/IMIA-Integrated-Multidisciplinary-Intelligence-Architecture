@@ -269,6 +269,7 @@ def _engine_with_durable_learning_artifacts(store):
         evidence_verifier=lambda _: True,
     )
     engine.create_session("artifact-session", ["question"])
+    engine.run("artifact-session", max_cycles=1)
     forecast = engine.register_research_forecast(
         "artifact-session", forecast_id="forecast-artifact",
         candidate_id="candidate-artifact", question_id="question",
@@ -297,10 +298,15 @@ def test_restore_validates_durable_forecast_outcome_and_evidence_artifacts(tmp_p
         engine = _engine_with_durable_learning_artifacts(store)
         engine.checkpoint_session("artifact-session")
         artifact_ids = {item["artifact_id"] for item in store.artifacts("artifact-session")}
+        result_record = engine.sessions["artifact-session"].results[0]
+        result_artifact_id = (
+            f"result:0:{result_record['output_digest']}"
+        )
         assert {
             "forecast:forecast-artifact",
             "outcome:outcome-artifact",
             "outcome-evidence:outcome-artifact",
+            result_artifact_id,
         }.issubset(artifact_ids)
 
     with ResearchStateStore(database) as reopened:
@@ -398,3 +404,24 @@ def test_restoring_one_session_preserves_other_learning_records(tmp_path):
         assert set(restored.learning_ledger.forecasts) == {
             "forecast-live", "forecast-a", "forecast-b",
         }
+
+
+def test_restore_rejects_missing_durable_result_artifact(tmp_path):
+    database = tmp_path / "missing-result-artifact.sqlite"
+    with ResearchStateStore(database) as store:
+        engine = _engine_with_durable_learning_artifacts(store)
+        engine.checkpoint_session("artifact-session")
+        result_record = engine.sessions["artifact-session"].results[0]
+        artifact_id = f"result:0:{result_record['output_digest']}"
+        store._connection.execute(
+            "DELETE FROM research_artifacts WHERE session_id = ? AND artifact_id = ?",
+            ("artifact-session", artifact_id),
+        )
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+            evidence_verifier=lambda _: True,
+        )
+        with pytest.raises(ValueError, match="durable result artifact is missing or mismatched"):
+            restored.restore_session("artifact-session")
