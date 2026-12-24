@@ -2,8 +2,8 @@ import pytest
 
 from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
 from imia.open_research_policy import OpenResearchPolicy
-from imia.research_state_store import ResearchStateStore
 from imia.research_scheduler import ResearchTaskSpec
+from imia.research_state_store import ResearchStateStore
 
 
 def test_open_ended_loop_calls_registered_adapters_and_expands_questions():
