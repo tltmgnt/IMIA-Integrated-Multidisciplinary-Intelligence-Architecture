@@ -19,7 +19,7 @@ Conceptual transition:
 - z_(t+1) = encoder(o_(t+1))
 - error_t = metric(z_hat_(t+1), z_(t+1))
 
-This is an interface specification, not an implemented neural encoder or JEPA trainer. The initial IMIA evaluator supports declared numeric feature maps only.
+The trainable linear reference baseline is implemented in [docs/JEPA_INSPIRED_WORLD_MODEL.md](JEPA_INSPIRED_WORLD_MODEL.md). It uses an online encoder, EMA target encoder, and action-conditioned predictor. It remains an educational linear model, not LeCun's JEPA implementation. The numeric trial evaluator remains a separate measurement component.
 
 ## Six campaigns
 
