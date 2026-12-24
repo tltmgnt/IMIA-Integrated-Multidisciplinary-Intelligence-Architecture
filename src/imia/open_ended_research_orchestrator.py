@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import json
 import math
-from copy import deepcopy
 from collections.abc import Callable, Mapping
+from copy import deepcopy
 from dataclasses import dataclass, field
 from hashlib import sha256
 from typing import Any
@@ -1374,7 +1374,7 @@ class OpenEndedResearchOrchestrator:
         }
         for forecast in learning_snapshot.get("forecasts", []):
             if not isinstance(forecast, Mapping):
-                raise ValueError("checkpoint forecast record is invalid")
+                raise TypeError("checkpoint forecast record is invalid")
             forecast_id = forecast.get("forecast_id")
             artifact = durable_artifacts.get(f"forecast:{forecast_id}")
             if (
@@ -1388,7 +1388,7 @@ class OpenEndedResearchOrchestrator:
                 )
         for outcome in learning_snapshot.get("outcomes", []):
             if not isinstance(outcome, Mapping):
-                raise ValueError("checkpoint outcome record is invalid")
+                raise TypeError("checkpoint outcome record is invalid")
             outcome_id = outcome.get("outcome_id")
             artifact = durable_artifacts.get(f"outcome:{outcome_id}")
             if (
@@ -1420,7 +1420,7 @@ class OpenEndedResearchOrchestrator:
             forecast_id = outcome.get("forecast_id")
             outcome_id = outcome.get("outcome_id")
             if not isinstance(forecast_id, str) or not isinstance(outcome_id, str):
-                raise ValueError("checkpoint outcome identity is invalid")
+                raise TypeError("checkpoint outcome identity is invalid")
             artifact = durable_artifacts.get(f"outcome-evidence:{outcome_id}")
             evidence_payload = evidence_payloads.get(forecast_id)
             expected_artifact = {
