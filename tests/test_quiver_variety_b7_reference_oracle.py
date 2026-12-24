@@ -87,7 +87,7 @@ def _off_shell_fixtures():
 
 
 def _raw(problem):
-    if isinstance(problem, JordanQuiverB2):
+    if isinstance(problem, (JordanQuiverB2, JordanQuiverB4)):
         return tuple((value,) for value in problem.i), (tuple(problem.j),)
     return problem.i, problem.j
 
