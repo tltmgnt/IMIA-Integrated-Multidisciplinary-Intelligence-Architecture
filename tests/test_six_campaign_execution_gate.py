@@ -50,8 +50,12 @@ def make_reviews(registry):
     return formal, adversarial, independent
 
 def run_gate(registry, formal, adversarial, independent):
-    return evaluate_cycle(registry, cycle_id=CYCLE, formal_checks=formal,
-                          adversarial_reviews=adversarial, independent_reviews=independent)
+    attestations, attestation_ids = make_authenticated_reviews(registry, independent)
+    return evaluate_cycle(
+        registry, cycle_id=CYCLE, formal_checks=formal,
+        adversarial_reviews=adversarial, independent_reviews=independent,
+        review_registry=attestations, review_attestation_ids=attestation_ids,
+    )
 
 def test_complete_six_campaign_cycle_passes_gate():
     registry = make_registry()
@@ -113,7 +117,11 @@ def test_independent_reviewer_must_differ_from_operator():
     registry = make_registry()
     formal, adversarial, independent = make_reviews(registry)
     independent["run-0"]["reviewer_id"] = "operator-0"
-    result = run_gate(registry, formal, adversarial, independent)
+    result = evaluate_cycle(
+        registry, cycle_id=CYCLE, formal_checks=formal,
+        adversarial_reviews=adversarial, independent_reviews=independent,
+        require_authenticated_reviews=False,
+    )
     assert not result["cycle_complete"]
     assert any("must differ from campaign operator" in e for e in result["errors"])
 
@@ -272,7 +280,6 @@ def test_authenticated_review_is_required_in_strict_gate_mode():
     result = evaluate_cycle(
         registry, cycle_id=CYCLE, formal_checks=formal,
         adversarial_reviews=adversarial, independent_reviews=independent,
-        require_authenticated_reviews=True,
     )
     assert not result["cycle_complete"]
     assert all(
