@@ -5,11 +5,12 @@ orchestrator must explicitly start, complete, fail, or confirm cancellation.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
 import math
-from typing import Any, Iterable, Mapping
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from typing import Any
 
 SCHEMA = "imia.adaptive-research-scheduler.v1"
 
@@ -435,7 +436,7 @@ class AdaptiveResearchScheduler:
             raise ValueError("interrupt_inflight must be a boolean")
         capacity = snapshot.get("capacity")
         if not isinstance(capacity, Mapping):
-            raise ValueError("scheduler snapshot capacity is missing")
+            raise TypeError("scheduler snapshot capacity is missing")
         scheduler = cls(
             max_parallel_tasks=capacity.get("max_parallel_tasks"),
             cpu_units=capacity.get("cpu_units"),
@@ -447,7 +448,7 @@ class AdaptiveResearchScheduler:
         tasks = snapshot.get("tasks")
         events = snapshot.get("events")
         if not isinstance(tasks, list) or not isinstance(events, list):
-            raise ValueError("scheduler snapshot tasks and events must be lists")
+            raise TypeError("scheduler snapshot tasks and events must be lists")
         scheduler.epoch = epoch
         scheduler.events = json.loads(_canonical(events))
         if not scheduler.audit_is_valid():
@@ -461,7 +462,7 @@ class AdaptiveResearchScheduler:
         original_reservations: dict[str, dict[str, float | int]] = {}
         for index, item in enumerate(tasks):
             if not isinstance(item, Mapping):
-                raise ValueError("scheduler task snapshot must be an object")
+                raise TypeError("scheduler task snapshot must be an object")
             task_id = item.get("task_id")
             if not isinstance(task_id, str) or not task_id.strip() or task_id in scheduler.tasks:
                 raise ValueError("scheduler task IDs must be unique non-empty strings")
@@ -500,7 +501,7 @@ class AdaptiveResearchScheduler:
                 raise ValueError("restored task actual_cost must be finite and non-negative")
             reservation = item.get("reservation", {})
             if not isinstance(reservation, Mapping):
-                raise ValueError("restored task reservation must be an object")
+                raise TypeError("restored task reservation must be an object")
             expected_reservation = {
                 "estimated_cost": float(spec.estimated_cost),
                 "cpu_units": spec.cpu_units,
@@ -547,7 +548,7 @@ class AdaptiveResearchScheduler:
 
         reserved = snapshot.get("reserved")
         if not isinstance(reserved, Mapping):
-            raise ValueError("scheduler snapshot reserved totals are missing")
+            raise TypeError("scheduler snapshot reserved totals are missing")
         original_totals = {
             "slots": len(original_reservations),
             "cost": sum(float(item["estimated_cost"]) for item in original_reservations.values()),
@@ -557,7 +558,7 @@ class AdaptiveResearchScheduler:
         for key, value in original_totals.items():
             observed = reserved.get(key)
             if isinstance(observed, bool) or not isinstance(observed, (int, float)):
-                raise ValueError(f"scheduler reserved total {key} is invalid")
+                raise TypeError(f"scheduler reserved total {key} is invalid")
             if not math.isclose(float(observed), float(value), rel_tol=0.0, abs_tol=1e-9):
                 raise ValueError(f"scheduler reserved total {key} does not match task reservations")
         scheduler.reservations = {}
