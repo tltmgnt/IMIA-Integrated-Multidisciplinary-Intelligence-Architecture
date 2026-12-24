@@ -7,9 +7,9 @@ support, equivalence, or theorem validity automatically.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from imia.cross_domain_correspondence import canonical_digest
-from typing import Any
 
 
 SCHEMA = "imia.cross-domain-evidence-review.v1"
