@@ -470,6 +470,16 @@ class OpenEndedResearchOrchestrator:
             self.state_store.put_artifact(
                 session_id, f"outcome:{outcome_id}", "RESEARCH_OUTCOME", outcome,
             )
+            self.state_store.put_artifact(
+                session_id,
+                f"outcome-evidence:{outcome_id}",
+                "RESEARCH_OUTCOME_EVIDENCE",
+                {
+                    "evidence_payload": _json_copy(evidence_payload),
+                    "evidence_digest": evidence_digest,
+                    "evidence_source_id": evidence_source_id,
+                },
+            )
         self._record(session, "RESEARCH_OUTCOME_RETAINED", {
             "outcome_id": outcome_id, "forecast_id": forecast_id,
             "status": status, "outcome_digest": outcome["outcome_digest"],
@@ -1353,6 +1363,31 @@ class OpenEndedResearchOrchestrator:
         learning_snapshot = payload.get("learning_ledger")
         if not isinstance(learning_snapshot, Mapping):
             raise TypeError("checkpoint learning ledger is missing")
+        durable_artifacts = {
+            item["artifact_id"]: item for item in self.state_store.artifacts(session_id)
+        }
+        evidence_payloads = learning_snapshot.get("evidence_payloads", {})
+        for outcome in learning_snapshot.get("outcomes", []):
+            if not isinstance(outcome, Mapping):
+                raise ValueError("checkpoint outcome record is invalid")
+            forecast_id = outcome.get("forecast_id")
+            outcome_id = outcome.get("outcome_id")
+            artifact = durable_artifacts.get(f"outcome-evidence:{outcome_id}")
+            evidence_payload = evidence_payloads.get(forecast_id)
+            expected_artifact = {
+                "evidence_payload": evidence_payload,
+                "evidence_digest": outcome.get("evidence_digest"),
+                "evidence_source_id": outcome.get("evidence_source_id"),
+            }
+            if (
+                artifact is None
+                or artifact["artifact_type"] != "RESEARCH_OUTCOME_EVIDENCE"
+                or artifact["payload_digest"] != _canonical_digest(expected_artifact)
+                or artifact["payload"] != expected_artifact
+            ):
+                raise ValueError(
+                    f"durable evidence artifact is missing or mismatched for outcome {outcome_id!r}"
+                )
         # Validate the ledger before mutating this orchestrator.
         restored_ledger = ResearchLearningLedger.from_snapshot(
             learning_snapshot,
