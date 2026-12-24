@@ -65,3 +65,8 @@ HMAC attestation proves that a record was issued by a holder of the host signing
 ### Safe-stop attestation
 
 Each dossier also requires a signed SAFE_STOP attestation from the primary execution operator. The signed safe-stop manifest must report a PAUSED, EXHAUSTED, STOPPED or CANCELLED session; zero active tasks; zero reserved budget; zero pending external actions; zero policy violations; a non-negative remaining budget; a stop reason; and digests for the scheduler, policy and resource-ledger snapshots. A missing or non-quiescent safe-stop record blocks cycle completion. This attestation records the host's observed stop state; the host must obtain those values from the actual scheduler and policy/resource ledgers rather than from caller-supplied claims.
+
+
+### Policy and resource enforcement manifest
+
+Both PRIMARY and REPRODUCTION execution manifests must attest that policy and resource limits were enforced. Each manifest binds a policy version, execution-plan digest, policy-decision-log digest, resource-limit digest, approval-decision-log digest, budget limit and spend, external-action count, and zero policy violations/unauthorized actions. The registry rejects a manifest that omits these fields, reports violations, or exceeds its budget. The signed digest binds the exact manifest supplied to the assurance intake. The host must populate these fields from the actual ResearchOS policy, approval and resource ledgers; caller-authored values alone are not proof of enforcement.
