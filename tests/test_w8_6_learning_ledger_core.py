@@ -126,3 +126,36 @@ def test_approval_registry_consumes_matching_request_once():
     assert registry.consume(record["approval_id"], request_digest=digest)["allowed"]
     assert registry.consume(record["approval_id"], request_digest=digest)["allowed"] is False
     assert registry.audit_is_valid()
+
+
+def test_mainline_planner_accepts_only_bounded_approved_priority_adjustments():
+    from imia.research_planner import ResearchCandidate, plan_research_actions
+
+    candidates = [
+        ResearchCandidate(
+            candidate_id="c1", question_id="q1", action="EXPLORE",
+            information_gain=0.5, uncertainty_reduction=0.5, feasibility=0.8,
+            risk=0.1, estimated_cost=1,
+        ),
+        ResearchCandidate(
+            candidate_id="c2", question_id="q1", action="GENERATE_HYPOTHESIS",
+            information_gain=0.5, uncertainty_reduction=0.5, feasibility=0.8,
+            risk=0.1, estimated_cost=1,
+        ),
+    ]
+    baseline = plan_research_actions(candidates, available_budget=2)
+    adjusted = plan_research_actions(
+        candidates, available_budget=2,
+        approved_priority_overrides={"GENERATE_HYPOTHESIS": 0.2},
+    )
+    assert baseline["selected"][0]["action"] == "EXPLORE"
+    assert adjusted["selected"][0]["action"] == "GENERATE_HYPOTHESIS"
+    assert adjusted["selected"][0]["score_components"]["approved_priority_adjustment"] == 0.2
+    assert adjusted["approval_granted"] is False
+    assert adjusted["knowledge_promoted"] is False
+
+    with pytest.raises(ValueError, match="between -0.25 and 0.25"):
+        plan_research_actions(
+            candidates, available_budget=2,
+            approved_priority_overrides={"EXPLORE": 0.26},
+        )
