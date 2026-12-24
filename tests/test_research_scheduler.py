@@ -5,11 +5,11 @@ from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
 
 
 def task(task_id, **overrides):
-    values = dict(
-        task_id=task_id, question_id="q1", priority=0.5,
-        estimated_cost=1.0, cpu_units=1, memory_mb=256,
-        dependencies=(), max_attempts=1,
-    )
+    values = {
+        "task_id": task_id, "question_id": "q1", "priority": 0.5,
+        "estimated_cost": 1.0, "cpu_units": 1, "memory_mb": 256,
+        "dependencies": (), "max_attempts": 1,
+    }
     values.update(overrides)
     return ResearchTaskSpec(**values)
 
@@ -273,3 +273,33 @@ def test_orchestrator_budget_overrun_is_visible_and_blocks_new_paid_work():
     )
     assert next_plan["schedule"]["assigned"] == []
     assert next_plan["session"]["scheduler"]["tasks"][-1]["status"] == "BLOCKED"
+
+
+def test_scheduler_restore_quarantines_in_flight_tasks_and_preserves_reservations():
+    scheduler = AdaptiveResearchScheduler(max_parallel_tasks=2, cpu_units=2, memory_mb=512)
+    scheduler.submit_many([task("running", max_attempts=2), task("scheduled")])
+    scheduler.schedule(available_budget=10)
+    scheduler.start("running")
+    snapshot = scheduler.snapshot()
+
+    restored = AdaptiveResearchScheduler.from_snapshot(snapshot)
+
+    assert restored.task_snapshot("running")["status"] == "INTERRUPTED"
+    assert restored.task_snapshot("scheduled")["status"] == "SCHEDULED"
+    assert restored.active_slots == 1
+    assert restored.reserved_cost == pytest.approx(1.0)
+    recovered = restored.recover_interrupted(
+        "running", actual_cost=0.25, reason="process restarted", retryable=True,
+    )
+    assert recovered["status"] == "QUEUED"
+    assert recovered["attempts"] == 1
+    assert restored.audit_is_valid()
+
+
+def test_scheduler_restore_rejects_tampered_snapshot_event_chain():
+    scheduler = AdaptiveResearchScheduler()
+    scheduler.submit_many([task("tamper")])
+    snapshot = scheduler.snapshot()
+    snapshot["events"][0]["payload"]["task_id"] = "changed"
+    with pytest.raises(ValueError, match="audit"):
+        AdaptiveResearchScheduler.from_snapshot(snapshot)
