@@ -9,6 +9,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from imia.host_challenge import issue_host_challenge, validate_challenge_response
+from imia.independent_verifier_receipt import canonical_receipt_bytes
 from imia.host_trust_store import SQLiteHostTrustStore
 from imia.verifier_host_agent import (
     VerifierHostAgent, VerifierHostAgentError, serve_stdio_once,
@@ -60,12 +61,12 @@ def setup(tmp_path):
         "toolchain": "python-3.12", "dependency_lock": lock,
         "method": "method-b", "method_difference": "method-a",
         "private_key_raw": raw_private(receipt_key),
+        "receipt_public_key": raw_public(receipt_key),
+        "primary_producer": {"operator_id": "primary-operator", "implementation_id": "impl-a", "environment_id": "env-a"},
     }
     def fake_runner(**kwargs):
         assert kwargs["run_id"] == "run-001"
-        return {
-            "runner_execution_observed": True,
-            "receipt": {
+        receipt = {
                 "schema": "imia.independent-verifier-receipt.v1",
                 "receipt_id": "receipt-b", "run_id": "run-001",
                 "candidate_digest": expected["source_digest"],
