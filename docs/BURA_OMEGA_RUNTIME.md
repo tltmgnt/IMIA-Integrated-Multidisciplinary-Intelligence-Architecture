@@ -10,8 +10,10 @@ a parallel policy engine.
 
 1. Validate the BURA plan and assess the proposed frontier.
 2. Select only affordable items within BURA's per-cycle task limit.
-3. Create a cycle-local orchestrator using the existing injected adapters and
-   policy, with its budget and question limit clamped to BURA's limits.
+3. Reserve the selected frontier items' estimated costs, then create a cycle-local
+   orchestrator using the existing injected adapters and policy with the remaining
+   execution budget and question limit clamped to BURA's limits. The combined
+   frontier reservation plus execution budget cannot exceed the BURA cycle budget.
 4. Run the existing policy-governed research lifecycle.
 5. Retain the orchestrator's actual output, audit status, failures, blocked stages
    and remaining queue.
