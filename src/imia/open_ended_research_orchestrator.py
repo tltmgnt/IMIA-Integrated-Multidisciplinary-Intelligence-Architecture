@@ -1483,8 +1483,8 @@ class OpenEndedResearchOrchestrator:
             question_limit=question_limit,
             scheduler=scheduler,
         )
-        self.sessions[session_id] = session
         self.learning_ledger.merge_ledger(restored_learning)
+        self.sessions[session_id] = session
         if restored_approvals is not None:
             self.approval_registry = restored_approvals
         self._record(session, "SESSION_RESTORED", {
