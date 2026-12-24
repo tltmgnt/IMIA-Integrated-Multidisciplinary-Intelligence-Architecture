@@ -306,6 +306,8 @@ class AdaptiveResearchScheduler:
             raise ValueError("error must be a non-empty string")
         if type(retryable) is not bool:
             raise ValueError("retryable must be a boolean")
+        if task.status == "INTERRUPTED" and task.cancellation_reason is not None and retryable:
+            raise ValueError("pending cancellation must be confirmed before retry")
         cost = self._validate_actual_cost(actual_cost)
         reservation = self._release(task_id)
         task.actual_cost += cost
@@ -344,10 +346,13 @@ class AdaptiveResearchScheduler:
 
     def confirm_cancelled(self, task_id: str, *, actual_cost: float) -> dict[str, Any]:
         task = self._get(task_id)
-        if task.status != "CANCELLATION_REQUESTED":
+        if task.status != "CANCELLATION_REQUESTED" and not (
+            task.status == "INTERRUPTED" and task.cancellation_reason is not None
+        ):
             raise ValueError("task requires a pending cancellation request")
         cost = self._validate_actual_cost(actual_cost)
-        self._release(task_id)
+        if task_id in self.reservations:
+            self._release(task_id)
         task.actual_cost += cost
         task.status = "CANCELLED"
         self._record("TASK_CANCELLED", {"task_id": task_id, "actual_cost": cost})
