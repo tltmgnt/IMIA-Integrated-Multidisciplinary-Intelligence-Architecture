@@ -27,11 +27,18 @@ on:
       - "src/imia/jepa_world_model.py"
       - "src/imia/wmc_orchestrator.py"
       - "src/imia/wmc_causal.py"
+      - "src/imia/wmc03_uncertainty.py"
+      - "src/imia/wmc03_sensitivity.py"
       - "tests/test_jepa_world_model.py"
       - "tests/test_wmc_orchestrator.py"
       - "tests/test_wmc_causal.py"
+      - "tests/test_wmc03_uncertainty.py"
+      - "tests/test_wmc03_sensitivity.py"
       - "docs/WMC03_CAUSAL_IDENTIFICATION.md"
+      - "docs/WMC03_UNCERTAINTY.md"
+      - "docs/WMC03_SENSITIVITY.md"
       - "pyproject.toml"
+      - ".github/workflows/world-model.yml"
 
 jobs:
   trainable-latent-baseline:
@@ -47,6 +54,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,world-model]"
       - name: Lint model, orchestration, causal, uncertainty, and sensitivity tests
-        run: ruff check src/imia/jepa_world_model.py src/imia/wmc_orchestrator.py src/imia/wmc_causal.py src/imia/wmc03_uncertainty.py src/imia/wmc03_sensitivity.py tests/test_jepa_world_model.py tests/test_wmc_orchestrator.py tests/test_wmc_causal.py tests/test_wmc03_uncertainty.py
+        run: ruff check src/imia/jepa_world_model.py src/imia/wmc_orchestrator.py src/imia/wmc_causal.py src/imia/wmc03_uncertainty.py src/imia/wmc03_sensitivity.py tests/test_jepa_world_model.py tests/test_wmc_orchestrator.py tests/test_wmc_causal.py tests/test_wmc03_uncertainty.py tests/test_wmc03_sensitivity.py
       - name: Run model, orchestration, WMC-03 causal, uncertainty, and sensitivity tests
-        run: pytest tests/test_jepa_world_model.py tests/test_wmc_orchestrator.py tests/test_wmc_causal.py tests/test_wmc03_uncertainty.py
+        run: pytest tests/test_jepa_world_model.py tests/test_wmc_orchestrator.py tests/test_wmc_causal.py tests/test_wmc03_uncertainty.py tests/test_wmc03_sensitivity.py
