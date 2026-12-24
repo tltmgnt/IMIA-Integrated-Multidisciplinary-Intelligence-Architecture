@@ -116,20 +116,36 @@ def validate_verifier_for_dashboard(campaign: dict[str, Any]) -> dict[str, Any]:
     """A self-attested verifier is only a candidate until external review."""
     record = campaign.get("independent_verification_record", {})
     structural = validate_independent_verification(record)
+    envelope = campaign.get("evidence_envelope", {})
+    errors = list(structural["errors"])
+    if record.get("frozen_input_sha256") != envelope.get("frozen_input_sha256"):
+        errors.append("verifier frozen-input digest does not match campaign evidence")
+    if record.get("candidate_output_sha256") != envelope.get("output_sha256"):
+        errors.append("verifier candidate-output digest does not match campaign evidence")
+    authors_present = all(
+        isinstance(record.get(field), str) and record[field].strip()
+        for field in ("candidate_author_id", "verifier_author_id")
+    )
+    if not authors_present:
+        errors.append("candidate_author_id and verifier_author_id are required")
+    elif record.get("candidate_author_id") == record.get("verifier_author_id"):
+        errors.append("candidate and verifier authors must differ")
     review = campaign.get("independence_review")
     review_valid = (
         isinstance(review, dict)
         and review.get("decision") == "ACCEPT_INDEPENDENCE"
         and isinstance(review.get("reviewer_id"), str)
         and bool(review["reviewer_id"].strip())
+        and authors_present
         and review.get("reviewer_id") not in {
             record.get("candidate_author_id"), record.get("verifier_author_id")
         }
     )
+    candidate_valid = structural["valid"] and not errors
     return {
-        "valid_candidate": structural["valid"],
-        "externally_reviewed": bool(structural["valid"] and review_valid),
-        "errors": structural["errors"],
+        "valid_candidate": candidate_valid,
+        "externally_reviewed": bool(candidate_valid and review_valid),
+        "errors": errors,
     }
 
 
