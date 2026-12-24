@@ -1,5 +1,5 @@
 import unittest
-from imia.world_model_challenge import CAMPAIGNS, WorldModelChallengeError, aggregate_trials, evaluate_prediction_trial, evaluate_state_prediction
+from imia.world_model_challenge import CAMPAIGNS, WorldModelChallengeError, aggregate_trials, evaluate_action_conditioning, evaluate_prediction_trial, evaluate_state_prediction
 
 class WorldModelChallengeTests(unittest.TestCase):
     def test_exact_prediction_passes(self):
@@ -50,3 +50,11 @@ class WorldModelChallengeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_action_conditioning_ablation_reports_predictive_gain(self):
+        result = evaluate_action_conditioning(
+            {"temperature": 21}, {"temperature": 19}, {"temperature": 21},
+            tolerances={"temperature": 0},
+        )
+        self.assertTrue(result["action_conditioning_improves_prediction"])
+        self.assertEqual(result["mae_improvement"], 2)
