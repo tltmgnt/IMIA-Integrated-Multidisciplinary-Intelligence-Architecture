@@ -82,8 +82,7 @@ class WMCCampaignOrchestratorTests(unittest.TestCase):
     def test_overlapping_split_identifiers_fail_closed(self):
         broken = self._dataset()
         broken["split_ids"]["test"][0] = broken["split_ids"]["train"][0]
-        with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaises(CampaignOrchestrationError):
+        with tempfile.TemporaryDirectory() as directory, self.assertRaises(CampaignOrchestrationError):
                 run_wmc_campaigns(
                     {"WMC-01": broken}, Path(directory) / "run",
                     config=self.config, training_steps=1,
@@ -92,16 +91,14 @@ class WMCCampaignOrchestratorTests(unittest.TestCase):
     def test_mismatched_split_identifier_count_is_rejected(self):
         broken = self._dataset()
         broken["split_ids"]["test"].pop()
-        with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaises(CampaignOrchestrationError):
+        with tempfile.TemporaryDirectory() as directory, self.assertRaises(CampaignOrchestrationError):
                 run_wmc_campaigns(
                     {"WMC-01": broken}, Path(directory) / "run",
                     config=self.config, training_steps=1,
                 )
 
     def test_unknown_campaign_is_rejected(self):
-        with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaises(CampaignOrchestrationError):
+        with tempfile.TemporaryDirectory() as directory, self.assertRaises(CampaignOrchestrationError):
                 run_wmc_campaigns(
                     {"WMC-99": self.dataset}, Path(directory) / "run",
                     config=self.config, training_steps=1,
