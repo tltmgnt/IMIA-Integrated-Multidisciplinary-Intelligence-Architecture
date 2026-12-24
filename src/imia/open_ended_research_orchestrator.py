@@ -486,7 +486,10 @@ class OpenEndedResearchOrchestrator:
              if item["action"] == action),
             None,
         )
-        if recommendation is None or recommendation["recommendation"] != "ELIGIBLE_FOR_HUMAN_PRIORITY_REVIEW":
+        if (
+            recommendation is None
+            or recommendation["recommendation"] != "ELIGIBLE_FOR_HUMAN_PRIORITY_REVIEW"
+        ):
             raise ValueError("action has not met the minimum scored-outcome threshold")
         report_digest = canonical_digest(report)
         request_id = (
