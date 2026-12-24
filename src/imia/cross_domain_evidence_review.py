@@ -10,7 +10,6 @@ from typing import Any
 
 from imia.cross_domain_correspondence import canonical_digest
 
-
 SCHEMA = "imia.cross-domain-evidence-review.v1"
 _ALLOWED_VERDICTS = {"RELEVANT", "NOT_RELEVANT", "UNCERTAIN"}
 _REQUIRED_TEXT = (

@@ -10,7 +10,6 @@ from typing import Any
 
 from imia.cross_domain_correspondence import canonical_digest
 
-
 SCHEMA = "imia.cross-domain-evidence-reproduction.v1"
 _REQUIRED = (
     "reproduction_id", "mapping_id", "mapping_digest", "evidence_snapshot_digest",
