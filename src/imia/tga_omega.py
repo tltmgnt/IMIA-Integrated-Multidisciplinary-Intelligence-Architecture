@@ -8,8 +8,8 @@ simple graph and are diagnostic descriptors, not universal scientific metrics.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
