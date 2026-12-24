@@ -1416,7 +1416,7 @@ class OpenEndedResearchOrchestrator:
             raise TypeError("checkpoint learning evidence payloads and outcomes are invalid")
         for outcome in learning_outcomes:
             if not isinstance(outcome, Mapping):
-                raise ValueError("checkpoint outcome record is invalid")
+                raise TypeError("checkpoint outcome record is invalid")
             forecast_id = outcome.get("forecast_id")
             outcome_id = outcome.get("outcome_id")
             if not isinstance(forecast_id, str) or not isinstance(outcome_id, str):
