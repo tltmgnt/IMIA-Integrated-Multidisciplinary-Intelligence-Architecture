@@ -13,6 +13,9 @@ on:
       - "docs/SIX_CAMPAIGN_EXECUTION_GATE.md"
       - ".github/workflows/six-campaign-execution-gate.yml"
 
+permissions:
+  contents: read
+
 jobs:
   six-campaign-gate:
     runs-on: ubuntu-latest
