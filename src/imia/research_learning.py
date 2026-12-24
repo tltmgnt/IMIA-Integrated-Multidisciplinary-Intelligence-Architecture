@@ -505,7 +505,10 @@ class ResearchLearningLedger:
                 raise ValueError(
                     "learning snapshot contains duplicate outcome IDs"
                 )
-            if outcome.forecast_id not in ledger._forecasts or outcome.forecast_id in ledger._outcomes:
+            if (
+                outcome.forecast_id not in ledger._forecasts
+                or outcome.forecast_id in ledger._outcomes
+            ):
                 raise ValueError("learning outcome references an unknown or completed forecast")
             if outcome.status not in OUTCOME_STATUSES:
                 raise ValueError("learning outcome status is invalid")
@@ -619,7 +622,9 @@ class ResearchLearningLedger:
         incoming_history = incoming._priority_review_history.get(session_id, [])
         current_history = self._priority_review_history.get(session_id, [])
         if current_history and list(current_history) != list(incoming_history):
-            raise ValueError("restored priority review history conflicts with existing session state")
+            raise ValueError(
+                "restored priority review history conflicts with existing session state"
+            )
         self._forecasts.update(incoming._forecasts)
         self._outcomes.update(incoming._outcomes)
         if incoming_overrides:
