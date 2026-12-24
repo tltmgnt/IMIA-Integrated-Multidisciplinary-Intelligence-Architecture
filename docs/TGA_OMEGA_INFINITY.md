@@ -96,6 +96,20 @@ report = analyze_recursive_gap(root, max_depth=6, max_nodes=100)
 assert report["root"]["comparison"]["status"] == "GAPS_IDENTIFIED"
 ```
 
+## Command-line interface
+
+Create a JSON file with `gap_id`, `label`, `current`, `target`, and optional
+recursive `children`. Each state accepts `nodes`, `edges`, `constraints`,
+and `evidence`.
+
+```bash
+imia tga examples/research_gap.json --out tga-report.json --max-depth 8 --max-nodes 256
+```
+
+The command exits with status 2 when the recursive analysis is incomplete due
+to a configured budget or cycle guard. Invalid JSON or invalid graph structure
+raises a validation error.
+
 ## Validation
 
 Run:
