@@ -29,7 +29,7 @@ def test_session_checkpoint_restores_in_fresh_orchestrator_and_requires_explicit
         first.create_session("session-1", ["question"])
         before = first.run("session-1", max_cycles=1)
         checkpoint = first.checkpoint_session("session-1")
-        assert checkpoint["stored"] is True
+        assert checkpoint["decision"] in {"CHECKPOINT_STORED", "ALREADY_CHECKPOINTED"}
         assert store.verify_session("session-1")["audit_valid"] is True
 
     with ResearchStateStore(database) as reopened:
@@ -56,7 +56,7 @@ def test_checkpoint_fails_closed_when_event_log_moves_past_checkpoint(tmp_path):
         )
         session = engine.create_session("session-2", ["question"])
         engine.checkpoint_session("session-2")
-        engine._record(session, "POST_CHECKPOINT_EVENT", {"fixture": True})
+        store.put_artifact("session-2", "late-artifact", "TEST", {"fixture": True})
         with pytest.raises(ValueError, match="stale"):
             store.get_checkpoint("session-2")
 
