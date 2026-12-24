@@ -347,7 +347,10 @@ def test_restore_rejects_tampered_durable_evidence_artifact(tmp_path):
             "UPDATE research_artifacts SET payload_json = ? "
             "WHERE session_id = ? AND artifact_id = ?",
             (
-                '{"evidence_digest":"tampered","evidence_payload":{},"evidence_source_id":"trusted-fixture"}',
+                (
+                    '{"evidence_digest":"tampered","evidence_payload":{},'
+                    '"evidence_source_id":"trusted-fixture"}'
+                ),
                 "artifact-session", "outcome-evidence:outcome-artifact",
             ),
         )
