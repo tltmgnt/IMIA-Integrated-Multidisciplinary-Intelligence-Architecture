@@ -174,3 +174,14 @@ perturbation reports, optionally tracking observed-to-target discrepancy.
 These summaries are empirical for the supplied perturbation ensemble, not
 statistical confidence intervals or universal stability guarantees. See
 `analyze_persistence_stability` in the TIC documentation.
+
+
+## Recursive Topological Gap Intelligence (TGA-Ω∞)
+
+The additive `imia.tga_omega` module compares caller-supplied current and target
+system graphs, reports structural/constraint/evidence-status gaps and descriptive
+graph invariants, and recursively decomposes explicitly supplied subgaps under
+depth and node budgets. It does not infer child gaps, causality, semantic
+equivalence, scientific validity, or proof. ResearchOS/TECT claim promotion is
+explicitly not authorized by structural analysis alone. See
+[docs/TGA_OMEGA_INFINITY.md](docs/TGA_OMEGA_INFINITY.md).

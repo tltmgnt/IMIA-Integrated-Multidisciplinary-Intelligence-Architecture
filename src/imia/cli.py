@@ -6,7 +6,32 @@ from pathlib import Path
 from .contracts import ScientificSystem
 from .engine import run_analysis
 from .examples import biology_pair
+from .tga_omega import GapDefinition, TopologyState, analyze_recursive_gap
 from .workflow import run_problem, save_artifact
+
+
+def load_gap_definition(data):
+    """Load an explicitly declared recursive TGA gap from JSON data."""
+    if not isinstance(data, dict):
+        raise TypeError("gap definition must be a JSON object")
+
+    def load_state(value):
+        if not isinstance(value, dict):
+            raise TypeError("current and target states must be JSON objects")
+        return TopologyState(
+            nodes=tuple(value.get("nodes", ())),
+            edges=tuple(tuple(edge) for edge in value.get("edges", ())),
+            constraints=value.get("constraints", {}),
+            evidence=value.get("evidence", {}),
+        )
+
+    return GapDefinition(
+        gap_id=data["gap_id"],
+        label=data["label"],
+        current=load_state(data["current"]),
+        target=load_state(data["target"]),
+        children=tuple(load_gap_definition(child) for child in data.get("children", ())),
+    )
 
 
 def load_system(path):
@@ -27,7 +52,25 @@ def main():
     solve.add_argument("problem")
     solve.add_argument("--out", default="run-artifact.json")
     solve.add_argument("--max-states", type=int, default=100000)
+    tga = sub.add_parser("tga", help="compare and recursively analyze declared topology gaps")
+    tga.add_argument("gap", help="JSON file containing a recursive TGA gap definition")
+    tga.add_argument("--out", default="-")
+    tga.add_argument("--max-depth", type=int, default=8)
+    tga.add_argument("--max-nodes", type=int, default=256)
     args = parser.parse_args()
+
+    if args.command == "tga":
+        gap = load_gap_definition(json.loads(Path(args.gap).read_text(encoding="utf-8")))
+        result = analyze_recursive_gap(gap, max_depth=args.max_depth, max_nodes=args.max_nodes)
+        report = json.dumps(result, indent=2, sort_keys=True)
+        if args.out == "-":
+            print(report)
+        else:
+            Path(args.out).write_text(report + "\n", encoding="utf-8")
+            print(f"TGA report written to {args.out}")
+        if result["analysis_status"] != "ANALYZED":
+            raise SystemExit(2)
+        return
 
     if args.command == "solve":
         problem = json.loads(Path(args.problem).read_text(encoding="utf-8"))
