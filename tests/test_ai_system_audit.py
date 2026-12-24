@@ -102,6 +102,7 @@ def _fixture():
     trust = {
         "auditor-key-01": {
             "auditor_identity": "auditor@independent-lab.example",
+            "organization_id": "independent-lab",
             "public_key_b64": base64.b64encode(public_raw).decode("ascii"),
         }
     }
@@ -143,6 +144,14 @@ def test_unenrolled_auditor_is_rejected():
     packet, _ = _fixture()
     result = validate_ai_system_audit(packet, trusted_auditor_keys={})
     assert result["valid"] is False
+
+
+def test_auditor_organization_must_match_external_registry():
+    packet, trust = _fixture()
+    trust["auditor-key-01"]["organization_id"] = "candidate-lab"
+    result = validate_ai_system_audit(packet, trusted_auditor_keys=trust)
+    assert result["valid"] is False
+    assert any("organization" in error for error in result["errors"])
 
 
 def test_formal_proof_requires_digest_and_prover():
