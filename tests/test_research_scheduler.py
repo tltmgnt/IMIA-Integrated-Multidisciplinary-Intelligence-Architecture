@@ -303,3 +303,23 @@ def test_scheduler_restore_rejects_tampered_snapshot_event_chain():
     snapshot["events"][0]["payload"]["task_id"] = "changed"
     with pytest.raises(ValueError, match="audit"):
         AdaptiveResearchScheduler.from_snapshot(snapshot)
+
+
+def test_restored_cancellation_requires_confirmation_before_retry():
+    scheduler = AdaptiveResearchScheduler()
+    scheduler.submit_many([task("cancel-in-flight", max_attempts=2)])
+    scheduler.schedule(available_budget=10)
+    scheduler.start("cancel-in-flight")
+    scheduler.cancel("cancel-in-flight", reason="operator requested stop")
+
+    restored = AdaptiveResearchScheduler.from_snapshot(scheduler.snapshot())
+    assert restored.task_snapshot("cancel-in-flight")["status"] == "INTERRUPTED"
+    with pytest.raises(ValueError, match="must be confirmed"):
+        restored.recover_interrupted(
+            "cancel-in-flight", actual_cost=0.1,
+            reason="restart recovery", retryable=True,
+        )
+    cancelled = restored.confirm_cancelled("cancel-in-flight", actual_cost=0.1)
+    assert cancelled["status"] == "CANCELLED"
+    assert restored.reserved_cost == 0
+    assert restored.audit_is_valid()
