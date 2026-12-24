@@ -1285,10 +1285,10 @@ class OpenEndedResearchOrchestrator:
             "policy": self.policy.to_dict(),
             "adapter_actions": sorted(self.adapters),
             "approval_registry_required": self.approval_registry is not None,
-                "approval_registry_digest": (
-                    _canonical_digest(self.approval_registry.snapshot())
-                    if self.approval_registry is not None else None
-                ),
+            "approval_registry_digest": (
+                _canonical_digest(self.approval_registry.snapshot())
+                if self.approval_registry is not None else None
+            ),
         }
         if dict(config) != expected_config:
             raise ValueError(
