@@ -457,7 +457,7 @@ class ResearchLearningLedger:
         snapshot: Mapping[str, Any],
         *,
         evidence_verifier: Callable[[dict[str, Any]], bool] | None = None,
-    ) -> "ResearchLearningLedger":
+    ) -> ResearchLearningLedger:
         """Restore validated learning records; re-verify evidence before scoring it."""
         if not isinstance(snapshot, Mapping):
             raise TypeError("learning ledger snapshot must be a mapping")
@@ -593,18 +593,9 @@ class ResearchLearningLedger:
                     raise ValueError("priority override is not supported by its approval history")
         return ledger
 
-    def merge_snapshot(
-        self,
-        snapshot: Mapping[str, Any],
-        *,
-        evidence_verifier: Callable[[dict[str, Any]], bool] | None = None,
-    ) -> None:
-        restored = type(self).from_snapshot(
-            snapshot,
-            evidence_verifier=(
-                self._evidence_verifier if evidence_verifier is None else evidence_verifier
-            ),
-        )
+    def merge_ledger(self, restored: "ResearchLearningLedger") -> None:
+        if not isinstance(restored, ResearchLearningLedger):
+            raise TypeError("restored must be a ResearchLearningLedger")
         with self._lock:
             if set(self._forecasts).intersection(restored._forecasts):
                 raise ValueError("restored learning snapshot duplicates existing forecast IDs")
@@ -618,6 +609,20 @@ class ResearchLearningLedger:
             self._evidence_payloads.update(restored._evidence_payloads)
             self._priority_overrides.update(restored._priority_overrides)
             self._priority_review_history.update(restored._priority_review_history)
+
+    def merge_snapshot(
+        self,
+        snapshot: Mapping[str, Any],
+        *,
+        evidence_verifier: Callable[[dict[str, Any]], bool] | None = None,
+    ) -> None:
+        restored = type(self).from_snapshot(
+            snapshot,
+            evidence_verifier=(
+                self._evidence_verifier if evidence_verifier is None else evidence_verifier
+            ),
+        )
+        self.merge_ledger(restored)
 
     def snapshot(self, session_id: str | None = None) -> dict[str, Any]:
         if session_id is not None and (
