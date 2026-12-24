@@ -325,6 +325,222 @@ def add_obligation(
     return oid
 
 
+def add_research_question(
+    workspace: dict[str, Any],
+    statement: str,
+    *,
+    scope: str,
+    related_obligation_ids: tuple[str, ...] = (),
+) -> str:
+    """Register a scoped research question without asserting an answer."""
+    if not isinstance(statement, str) or not statement.strip():
+        raise ValueError("research question statement must be non-empty")
+    if not isinstance(scope, str) or not scope.strip():
+        raise ValueError("research question scope must be non-empty")
+    if not isinstance(related_obligation_ids, tuple):
+        raise TypeError("related_obligation_ids must be a tuple")
+    known_obligations = {item["id"] for item in workspace["obligations"]}
+    if any(item not in known_obligations for item in related_obligation_ids):
+        raise ValueError("research question references an unknown obligation")
+    base = _slug(statement)[:48] or "question"
+    qid = _next_record_id(
+        f"{workspace['problem']['id']}-question", base,
+        {item["id"] for item in workspace["research_questions"]},
+    )
+    workspace["research_questions"].append({
+        "id": qid,
+        "statement": statement.strip(),
+        "scope": scope.strip(),
+        "status": "REGISTERED",
+        "related_obligation_ids": list(related_obligation_ids),
+        "hypothesis_ids": [],
+        "created_at": _now(),
+    })
+    return qid
+
+
+def add_hypothesis(
+    workspace: dict[str, Any],
+    question_id: str,
+    statement: str,
+    *,
+    falsifiable_prediction: str,
+    assumptions: tuple[str, ...] = (),
+) -> str:
+    """Register a falsifiable, non-promoting hypothesis against one question."""
+    question = next(
+        (item for item in workspace["research_questions"] if item["id"] == question_id),
+        None,
+    )
+    if question is None:
+        raise KeyError(f"unknown research question: {question_id}")
+    if not isinstance(statement, str) or not statement.strip():
+        raise ValueError("hypothesis statement must be non-empty")
+    if not isinstance(falsifiable_prediction, str) or not falsifiable_prediction.strip():
+        raise ValueError("falsifiable_prediction must be non-empty")
+    if not isinstance(assumptions, tuple) or any(
+        not isinstance(item, str) or not item.strip() for item in assumptions
+    ):
+        raise ValueError("assumptions must be a tuple of non-empty strings")
+    base = _slug(statement)[:48] or "hypothesis"
+    hid = _next_record_id(
+        f"{workspace['problem']['id']}-hypothesis", base,
+        {item["id"] for item in workspace["hypotheses"]},
+    )
+    workspace["hypotheses"].append({
+        "id": hid,
+        "question_id": question_id,
+        "statement": statement.strip(),
+        "falsifiable_prediction": falsifiable_prediction.strip(),
+        "assumptions": list(assumptions),
+        "status": "PROPOSED",
+        "evidence_ids": [],
+        "experiment_ids": [],
+        "solution_claim": False,
+        "created_at": _now(),
+    })
+    question["hypothesis_ids"].append(hid)
+    return hid
+
+
+def record_experiment(
+    workspace: dict[str, Any],
+    hypothesis_id: str,
+    *,
+    adapter_id: str,
+    adapter_version: str,
+    input_digest: str,
+    output_digest: str,
+    replay_digest: str,
+    execution_identity: dict[str, Any],
+    outcome: str,
+    scope: str,
+    limitations: tuple[str, ...],
+    independent_reproduction: str = "NOT_RUN",
+    formal_proof: str = "NOT_RUN",
+) -> str:
+    """Retain a bounded experiment record with explicit replay and proof boundaries."""
+    hypothesis = next(
+        (item for item in workspace["hypotheses"] if item["id"] == hypothesis_id),
+        None,
+    )
+    if hypothesis is None:
+        raise KeyError(f"unknown hypothesis: {hypothesis_id}")
+    for name, value in (
+        ("adapter_id", adapter_id), ("adapter_version", adapter_version),
+        ("outcome", outcome), ("scope", scope),
+    ):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{name} must be non-empty")
+    for name, value in (
+        ("input_digest", input_digest), ("output_digest", output_digest),
+        ("replay_digest", replay_digest),
+    ):
+        if not _is_sha256(value):
+            raise ValueError(f"{name} must be a lowercase SHA-256 digest")
+    if not isinstance(execution_identity, dict):
+        raise TypeError("execution_identity must be an object")
+    if not isinstance(limitations, tuple) or any(
+        not isinstance(item, str) or not item.strip() for item in limitations
+    ):
+        raise ValueError("limitations must be a tuple of non-empty strings")
+    if independent_reproduction not in {"NOT_RUN", "REPRODUCED", "DIVERGED", "INCONCLUSIVE"}:
+        raise ValueError("invalid independent_reproduction status")
+    if formal_proof not in FORMAL_STATES:
+        raise ValueError("invalid formal_proof status")
+    replay_status = "MATCHED" if output_digest == replay_digest else "DIVERGED"
+    base = f"{_slug(adapter_id)[:24]}-{output_digest[:12]}"
+    xid = _next_record_id(
+        f"{workspace['problem']['id']}-experiment", base,
+        {item["id"] for item in workspace["experiments"]},
+    )
+    workspace["experiments"].append({
+        "id": xid,
+        "hypothesis_id": hypothesis_id,
+        "adapter_id": adapter_id,
+        "adapter_version": adapter_version,
+        "input_digest": input_digest,
+        "output_digest": output_digest,
+        "replay_digest": replay_digest,
+        "replay_status": replay_status,
+        "execution_identity": execution_identity,
+        "outcome": outcome,
+        "status": "COMPLETED",
+        "scope": scope,
+        "limitations": list(limitations),
+        "independent_reproduction": independent_reproduction,
+        "formal_proof": formal_proof,
+        "created_at": _now(),
+    })
+    hypothesis["experiment_ids"].append(xid)
+    return xid
+
+
+def record_evidence(
+    workspace: dict[str, Any],
+    *,
+    evidence_type: str,
+    source: str,
+    payload_digest: str,
+    provenance: dict[str, Any],
+    limitations: tuple[str, ...],
+    independently_verified: bool = False,
+) -> str:
+    """Register a content-addressed evidence record without implying authenticity."""
+    if not isinstance(evidence_type, str) or not evidence_type.strip():
+        raise ValueError("evidence_type must be non-empty")
+    if not isinstance(source, str) or not source.strip():
+        raise ValueError("evidence source must be non-empty")
+    if not _is_sha256(payload_digest):
+        raise ValueError("payload_digest must be a lowercase SHA-256 digest")
+    if not isinstance(provenance, dict):
+        raise TypeError("provenance must be an object")
+    if not isinstance(limitations, tuple) or any(
+        not isinstance(item, str) or not item.strip() for item in limitations
+    ):
+        raise ValueError("limitations must be a tuple of non-empty strings")
+    if type(independently_verified) is not bool:
+        raise TypeError("independently_verified must be boolean")
+    base = f"{_slug(evidence_type)[:24]}-{payload_digest[:12]}"
+    eid = _next_record_id(
+        f"{workspace['problem']['id']}-evidence", base,
+        {item["id"] for item in workspace["evidence"]},
+    )
+    workspace["evidence"].append({
+        "id": eid,
+        "evidence_type": evidence_type,
+        "source": source,
+        "payload_digest": payload_digest,
+        "provenance": provenance,
+        "independently_verified": independently_verified,
+        "verification_status": (
+            "INDEPENDENTLY_VERIFIED" if independently_verified
+            else "NOT_INDEPENDENTLY_VERIFIED"
+        ),
+        "source_authentication": "NOT_ESTABLISHED",
+        "limitations": list(limitations),
+        "recorded_at": _now(),
+    })
+    return eid
+
+
+def attach_hypothesis_evidence(
+    workspace: dict[str, Any],
+    hypothesis_id: str,
+    evidence_id: str,
+) -> None:
+    hypothesis = next(
+        (item for item in workspace["hypotheses"] if item["id"] == hypothesis_id),
+        None,
+    )
+    if hypothesis is None:
+        raise KeyError(f"unknown hypothesis: {hypothesis_id}")
+    if not any(item["id"] == evidence_id for item in workspace["evidence"]):
+        raise KeyError(f"unknown evidence: {evidence_id}")
+    if evidence_id not in hypothesis["evidence_ids"]:
+        hypothesis["evidence_ids"].append(evidence_id)
+
+
 def update_obligation(
     workspace: dict[str, Any],
     obligation_id: str,
