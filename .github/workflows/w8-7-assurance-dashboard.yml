@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - "feature/w8-7-research-assurance-dashboard-current"
+      - "fix/w8-7-dashboard-acceptance-20261224"
   pull_request:
     branches:
       - "feature/w8-6-closed-loop-research-learning-current"
+      - "feature/w8-7-research-assurance-dashboard-current"
     paths:
       - "src/imia/research_assurance_dashboard.py"
       - "src/imia/open_ended_research_orchestrator.py"
