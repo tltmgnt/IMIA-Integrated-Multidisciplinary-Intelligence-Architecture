@@ -4,7 +4,9 @@ from __future__ import annotations
 import random
 from fractions import Fraction
 
-import sympy as sp
+import pytest
+
+sp = pytest.importorskip("sympy", reason="optional SymPy differential-reference dependency")
 
 from imia.symbolic_polynomial import (
     add_polynomials,
