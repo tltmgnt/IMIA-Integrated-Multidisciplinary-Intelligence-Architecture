@@ -91,9 +91,11 @@ class CampaignPipelineTests(unittest.TestCase):
             "comparison_method": "canonical digest equality",
             "outcome": "MATCH",
         }
+        item["formal_proof"] = "VERIFIED"
         dashboard = campaign_pipeline_dashboard([item])
         self.assertEqual(dashboard["independent_verification_candidates"], 0)
         self.assertEqual(dashboard["independent_reproductions"], 0)
+        self.assertEqual(dashboard["formal_proofs"], 0)
 
 
 if __name__ == "__main__":
