@@ -1,4 +1,5 @@
 """Read-only, multi-layer research assurance dashboard data model and CLI."""
+
 from __future__ import annotations
 
 import argparse
