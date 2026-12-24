@@ -492,7 +492,7 @@ class ResearchLearningLedger:
             forecast_payload = dict(raw)
             supplied_digest = forecast_payload.pop("forecast_digest", None)
             if not isinstance(supplied_digest, str):
-                raise ValueError("forecast snapshot digest is missing")
+                raise TypeError("forecast snapshot digest is missing")
             restored = ledger.register_forecast(**forecast_payload)
             if restored["forecast_digest"] != supplied_digest:
                 raise ValueError(f"forecast digest is invalid: {restored['forecast_id']}")
