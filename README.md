@@ -241,3 +241,8 @@ independent test code, not an external CAS or formal proof. See
 ## LeCun World Model Challenge (WMC)
 
 The additive WMC research module translates published world-model arguments into six falsifiable campaigns. The initial executable evaluator compares declared numeric next-state features against observed outcomes with explicit tolerances and descriptive aggregation. It does not train JEPA, infer causality, plan, or establish physical understanding. Research protocol and limits: [docs/WORLD_MODEL_CHALLENGE.md](docs/WORLD_MODEL_CHALLENGE.md). Run [tests/test_world_model_challenge.py](tests/test_world_model_challenge.py).
+
+
+## JEPA-inspired latent world-model baseline
+
+IMIA includes a small trainable linear latent predictor with an EMA target encoder, action-conditioned prediction, held-out latent metrics, action ablation, and a deterministic model-state digest. This is an educational JEPA-inspired baseline, not LeCun's JEPA implementation. See [docs/JEPA_INSPIRED_WORLD_MODEL.md](docs/JEPA_INSPIRED_WORLD_MODEL.md) and run [tests/test_jepa_world_model.py](tests/test_jepa_world_model.py).
