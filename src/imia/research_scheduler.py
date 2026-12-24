@@ -384,6 +384,8 @@ class AdaptiveResearchScheduler:
         return {
             "task_id": task.spec.task_id,
             "question_id": task.spec.question_id,
+            "sequence": task.sequence,
+            "queued_epoch": task.queued_epoch,
             "status": task.status,
             "attempts": task.attempts,
             "max_attempts": task.spec.max_attempts,
@@ -412,9 +414,156 @@ class AdaptiveResearchScheduler:
                 "cpu_units": self.reserved_cpu, "memory_mb": self.reserved_memory_mb,
             },
             "tasks": [self.task_snapshot(task_id) for task_id in self.tasks],
+            "events": json.loads(_canonical(self.events)),
             "event_count": len(self.events),
             "audit_valid": self.audit_is_valid(),
         }
+
+    @classmethod
+    def from_snapshot(
+        cls,
+        snapshot: Mapping[str, Any],
+        *,
+        interrupt_inflight: bool = True,
+    ) -> "AdaptiveResearchScheduler":
+        """Restore inert scheduler state; never restore an in-flight task as runnable."""
+        if not isinstance(snapshot, Mapping):
+            raise TypeError("scheduler snapshot must be a mapping")
+        if snapshot.get("schema") != SCHEMA:
+            raise ValueError("unsupported scheduler snapshot schema")
+        if type(interrupt_inflight) is not bool:
+            raise ValueError("interrupt_inflight must be a boolean")
+        capacity = snapshot.get("capacity")
+        if not isinstance(capacity, Mapping):
+            raise ValueError("scheduler snapshot capacity is missing")
+        scheduler = cls(
+            max_parallel_tasks=capacity.get("max_parallel_tasks"),
+            cpu_units=capacity.get("cpu_units"),
+            memory_mb=capacity.get("memory_mb"),
+        )
+        epoch = snapshot.get("epoch")
+        if isinstance(epoch, bool) or not isinstance(epoch, int) or epoch < 0:
+            raise ValueError("scheduler snapshot epoch must be a non-negative integer")
+        tasks = snapshot.get("tasks")
+        events = snapshot.get("events")
+        if not isinstance(tasks, list) or not isinstance(events, list):
+            raise ValueError("scheduler snapshot tasks and events must be lists")
+        scheduler.epoch = epoch
+        scheduler.events = json.loads(_canonical(events))
+        if not scheduler.audit_is_valid():
+            raise ValueError("scheduler event audit is invalid")
+
+        statuses = {
+            "QUEUED", "SCHEDULED", "RUNNING", "COMPLETED",
+            "FAILED", "CANCELLED", "BLOCKED", "INTERRUPTED",
+        }
+        interrupted = []
+        original_reservations: dict[str, dict[str, float | int]] = {}
+        for index, item in enumerate(tasks):
+            if not isinstance(item, Mapping):
+                raise ValueError("scheduler task snapshot must be an object")
+            task_id = item.get("task_id")
+            if not isinstance(task_id, str) or not task_id.strip() or task_id in scheduler.tasks:
+                raise ValueError("scheduler task IDs must be unique non-empty strings")
+            dependencies = item.get("dependencies", [])
+            if not isinstance(dependencies, list) or any(
+                not isinstance(dep, str) or not dep.strip() for dep in dependencies
+            ):
+                raise ValueError("scheduler task dependencies must be a list of IDs")
+            spec = ResearchTaskSpec(
+                task_id=task_id,
+                question_id=item.get("question_id"),
+                priority=item.get("priority"),
+                estimated_cost=item.get("estimated_cost"),
+                cpu_units=item.get("cpu_units"),
+                memory_mb=item.get("memory_mb"),
+                dependencies=tuple(dependencies),
+                max_attempts=item.get("max_attempts"),
+            )
+            errors = spec.validate()
+            if errors:
+                raise ValueError(f"invalid restored task {task_id!r}: {'; '.join(errors)}")
+            sequence = item.get("sequence", index)
+            queued_epoch = item.get("queued_epoch", 0)
+            attempts = item.get("attempts", 0)
+            if any(isinstance(value, bool) or not isinstance(value, int) or value < 0
+                   for value in (sequence, queued_epoch, attempts)):
+                raise ValueError("restored task sequence, queued_epoch and attempts must be non-negative integers")
+            if attempts > spec.max_attempts:
+                raise ValueError("restored task attempts exceed max_attempts")
+            status = item.get("status")
+            if status not in statuses:
+                raise ValueError(f"unsupported restored task status: {status!r}")
+            actual_cost = item.get("actual_cost", 0.0)
+            if (isinstance(actual_cost, bool) or not isinstance(actual_cost, (int, float))
+                    or not math.isfinite(actual_cost) or actual_cost < 0):
+                raise ValueError("restored task actual_cost must be finite and non-negative")
+            reservation = item.get("reservation", {})
+            if not isinstance(reservation, Mapping):
+                raise ValueError("restored task reservation must be an object")
+            expected_reservation = {
+                "estimated_cost": float(spec.estimated_cost),
+                "cpu_units": spec.cpu_units,
+                "memory_mb": spec.memory_mb,
+            } if status in {"SCHEDULED", "RUNNING"} else {}
+            if dict(reservation) != expected_reservation:
+                raise ValueError(f"restored reservation is inconsistent for task {task_id!r}")
+            if expected_reservation:
+                original_reservations[task_id] = dict(expected_reservation)
+            task = _Task(
+                spec=spec, sequence=sequence, queued_epoch=queued_epoch,
+                status=status, attempts=attempts, actual_cost=float(actual_cost),
+                last_error=item.get("last_error"),
+                cancellation_reason=item.get("cancellation_reason"),
+            )
+            if status in {"SCHEDULED", "RUNNING"}:
+                if not interrupt_inflight:
+                    raise ValueError("in-flight scheduler tasks cannot be restored as runnable")
+                task.status = "INTERRUPTED"
+                task.last_error = "process interrupted; explicit recovery required"
+                interrupted.append({
+                    "task_id": task_id, "previous_status": status,
+                    "attempts": attempts,
+                })
+            scheduler.tasks[task_id] = task
+        for task in scheduler.tasks.values():
+            for dependency in task.spec.dependencies:
+                if dependency not in scheduler.tasks:
+                    raise ValueError(f"restored task has missing dependency {dependency!r}")
+        visiting: set[str] = set()
+        visited: set[str] = set()
+        def visit(task_id: str) -> None:
+            if task_id in visiting:
+                raise ValueError("restored scheduler dependency graph contains a cycle")
+            if task_id in visited:
+                return
+            visiting.add(task_id)
+            for dependency in scheduler.tasks[task_id].spec.dependencies:
+                visit(dependency)
+            visiting.remove(task_id)
+            visited.add(task_id)
+        for task_id in scheduler.tasks:
+            visit(task_id)
+
+        reserved = snapshot.get("reserved")
+        if not isinstance(reserved, Mapping):
+            raise ValueError("scheduler snapshot reserved totals are missing")
+        original_totals = {
+            "slots": len(original_reservations),
+            "cost": sum(float(item["estimated_cost"]) for item in original_reservations.values()),
+            "cpu_units": sum(int(item["cpu_units"]) for item in original_reservations.values()),
+            "memory_mb": sum(int(item["memory_mb"]) for item in original_reservations.values()),
+        }
+        for key, value in original_totals.items():
+            observed = reserved.get(key)
+            if isinstance(observed, bool) or not isinstance(observed, (int, float)):
+                raise ValueError(f"scheduler reserved total {key} is invalid")
+            if not math.isclose(float(observed), float(value), rel_tol=0.0, abs_tol=1e-9):
+                raise ValueError(f"scheduler reserved total {key} does not match task reservations")
+        scheduler.reservations = {}
+        for item in interrupted:
+            scheduler._record("TASK_INTERRUPTED_ON_RESTORE", item)
+        return scheduler
 
     def audit_is_valid(self) -> bool:
         previous = "0" * 64
