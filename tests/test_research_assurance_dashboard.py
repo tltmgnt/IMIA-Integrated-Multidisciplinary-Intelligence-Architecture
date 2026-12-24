@@ -55,10 +55,10 @@ def test_missing_sources_are_visible_and_never_treated_as_pass():
     result = build_research_assurance_dashboard(generated_at=10)
     assert result["data_completeness"]["sources_provided"] == 0
     assert result["data_completeness"]["sources_expected"] == 7
-    assert len(result["data_completeness"]["missing_sources"]) == 4
+    assert len(result["data_completeness"]["missing_sources"]) == 7
     assert result["operational"]["status"] == "INSUFFICIENT_SNAPSHOT_DATA"
     assert result["campaign_assurance"]["status"] == "NOT_PROVIDED"
-    assert result["epistemic_assurance"]["status"] == "CYCLE_ASSURANCE_BLOCKED"
+    assert result["epistemic_assurance"]["status"] == "CYCLE_ASSURANCE_INCOMPLETE"
 
 
 def test_invalid_audit_budget_and_cancellation_trigger_operational_hold():
@@ -158,7 +158,7 @@ def test_orchestrator_exposes_integrated_read_only_assurance_dashboard():
 
 
 def test_dashboard_rejects_invalid_event_and_result_summaries():
-    with pytest.raises(ValueError, match="event_summary"):
+    with pytest.raises(TypeError, match="event_summary"):
         build_research_assurance_dashboard(
             orchestrator_snapshot={"event_summary": []},
             generated_at=10,
