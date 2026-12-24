@@ -469,15 +469,15 @@ class ResearchLearningLedger:
         overrides = snapshot.get("priority_overrides")
         history = snapshot.get("priority_review_history")
         if not isinstance(forecasts, list) or not isinstance(outcomes, list):
-            raise ValueError("learning ledger forecasts and outcomes must be lists")
+            raise TypeError("learning ledger forecasts and outcomes must be lists")
         if not isinstance(evidence_payloads, Mapping):
-            raise ValueError("learning ledger evidence_payloads must be an object")
+            raise TypeError("learning ledger evidence_payloads must be an object")
         if not isinstance(overrides, Mapping) or not isinstance(history, Mapping):
-            raise ValueError("learning ledger priority state must be objects")
+            raise TypeError("learning ledger priority state must be objects")
         ledger = cls(evidence_verifier=evidence_verifier)
         for raw in forecasts:
             if not isinstance(raw, Mapping):
-                raise ValueError("forecast snapshot record must be an object")
+                raise TypeError("forecast snapshot record must be an object")
             try:
                 forecast = ResearchForecast(**dict(raw))
             except TypeError as exc:
@@ -493,7 +493,7 @@ class ResearchLearningLedger:
         restored_outcome_ids: set[str] = set()
         for raw in outcomes:
             if not isinstance(raw, Mapping):
-                raise ValueError("outcome snapshot record must be an object")
+                raise TypeError("outcome snapshot record must be an object")
             try:
                 stored = ResearchOutcome(**dict(raw))
             except TypeError as exc:
@@ -552,7 +552,7 @@ class ResearchLearningLedger:
             if not isinstance(session_id, str) or not session_id.strip():
                 raise ValueError("priority override session IDs must be non-empty")
             if not isinstance(action_values, Mapping):
-                raise ValueError("priority overrides for a session must be an object")
+                raise TypeError("priority overrides for a session must be an object")
             for action, value in action_values.items():
                 if (
                     not isinstance(action, str) or not action.strip()
@@ -567,7 +567,7 @@ class ResearchLearningLedger:
                 raise ValueError("priority review history is invalid")
             for record in records:
                 if not isinstance(record, Mapping):
-                    raise ValueError("priority review history record must be an object")
+                    raise TypeError("priority review history record must be an object")
                 unsigned = {
                     key: value for key, value in record.items()
                     if key not in {"adjustment_digest", "priority_changed_automatically"}
