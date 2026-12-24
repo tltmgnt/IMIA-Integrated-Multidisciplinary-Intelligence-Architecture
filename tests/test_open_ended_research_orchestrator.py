@@ -2,6 +2,8 @@ import pytest
 
 from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
 from imia.open_research_policy import OpenResearchPolicy
+from imia.research_scheduler import ResearchTaskSpec
+from imia.research_state_store import ResearchStateStore
 
 
 def test_open_ended_loop_calls_registered_adapters_and_expands_questions():
@@ -100,7 +102,7 @@ def test_approval_is_request_scoped_and_action_name_is_not_authority():
     engine.create_session("s5a", ["Question"])
     engine.sessions["s5a"].queue[0]["requires_external_effect"] = True
 
-    blocked = engine.run("s5a", approvals={"EXPLORE"})
+    engine.run("s5a", approvals={"EXPLORE"})
     assert any(event["event_type"] == "ACTION_BLOCKED"
                for event in engine.sessions["s5a"].events)
     assert not any(event["event_type"] == "ACTION_EXECUTED"
@@ -201,3 +203,57 @@ def test_invalid_cost_metadata_is_recorded_without_calling_adapter():
     assert any(event["event_type"] == "INVALID_COST_ESTIMATE"
                for event in engine.sessions["bad-cost"].events)
     assert result["audit_valid"]
+
+def test_session_checkpoint_restores_inert_state_and_quarantines_running_task(tmp_path):
+    database = tmp_path / "research-state.sqlite"
+    store = ResearchStateStore(database)
+    engine = OpenEndedResearchOrchestrator({}, total_budget=5, state_store=store)
+    engine.create_session("recoverable", ["Question"])
+    engine.submit_research_tasks("recoverable", [
+        ResearchTaskSpec(
+            task_id="in-flight", question_id="Question", priority=0.8,
+            estimated_cost=1.0, max_attempts=2,
+        ),
+    ])
+    engine.schedule_research_tasks("recoverable")
+    engine.start_research_task("recoverable", "in-flight")
+    checkpoint = engine.checkpoint_session("recoverable")
+    assert checkpoint["stored"] is True
+    store.close()
+
+    reopened_store = ResearchStateStore(database)
+    restored_engine = OpenEndedResearchOrchestrator(
+        {}, total_budget=5, state_store=reopened_store,
+    )
+    restored = restored_engine.restore_session("recoverable")
+
+    assert restored["restored"] is True
+    assert restored["external_actions_redispatched"] is False
+    assert restored["approval_records_reconstructed"] is False
+    assert restored_engine.sessions["recoverable"].scheduler.task_snapshot(
+        "in-flight"
+    )["status"] == "INTERRUPTED"
+    assert restored_engine.sessions["recoverable"].scheduler.reserved_cost == 0
+    assert reopened_store.verify_session("recoverable")["audit_valid"] is True
+    assert restored_engine.audit_is_valid("recoverable") is True
+    reopened_store.close()
+
+
+def test_restore_fails_closed_when_events_exist_after_last_checkpoint(tmp_path):
+    database = tmp_path / "stale-checkpoint.sqlite"
+    store = ResearchStateStore(database)
+    engine = OpenEndedResearchOrchestrator({}, total_budget=5, state_store=store)
+    engine.create_session("stale", ["Question"])
+    engine.checkpoint_session("stale")
+    engine.reopen_question(
+        "stale", "Question", reason="new evidence", evidence_ref="artifact://evidence",
+    )
+    store.close()
+
+    reopened_store = ResearchStateStore(database)
+    restored_engine = OpenEndedResearchOrchestrator(
+        {}, total_budget=5, state_store=reopened_store,
+    )
+    with pytest.raises(ValueError, match="do not reconcile"):
+        restored_engine.restore_session("stale")
+    reopened_store.close()
