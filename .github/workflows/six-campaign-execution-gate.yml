@@ -32,7 +32,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,annotation-test]"
       - name: Lint gate implementation and tests
-        run: ruff check src/imia/six_campaign_execution_gate.py src/imia/campaign_execution_attestation.py tests/test_six_campaign_execution_gate.py tests/test_campaign_execution_attestation.py
+        run: ruff check src/imia/six_campaign_execution_gate.py src/imia/campaign_execution_attestation.py src/imia/six_campaign_cycle_assurance.py tests/test_six_campaign_execution_gate.py tests/test_campaign_execution_attestation.py
       - name: Run focused six-campaign gate and synthesis tests
         run: |
           pytest tests/test_six_campaign_execution_gate.py \
