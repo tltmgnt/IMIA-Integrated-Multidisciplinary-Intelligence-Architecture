@@ -21,6 +21,8 @@ jobs:
           pip install -e ".[dev,annotation-test]"
       - name: Lint
         run: ruff check src/imia/workflow.py src/imia/experiment.py src/imia/cli.py src/imia/official_ingestion.py src/imia/point_cloud_uncertainty.py src/imia/tic_uncertainty.py src/imia/tic_bootstrap_validation.py scripts/ingest_millennium_official_statements.py tests/test_workflow.py tests/test_experiment_replay.py tests/test_millennium_official_ingestion.py tests/test_point_cloud_uncertainty.py tests/test_tic_uncertainty.py tests/test_tic_bootstrap_validation.py
+      - name: Lint quiver-variety B0 benchmark
+        run: ruff check src/imia/quiver_varieties.py tests/test_quiver_varieties_b0.py
       - name: Lint recursive TGA
         run: ruff check src/imia/tga_omega.py src/imia/cli.py tests/test_tga_omega.py tests/test_tga_cli.py
       - name: Test
