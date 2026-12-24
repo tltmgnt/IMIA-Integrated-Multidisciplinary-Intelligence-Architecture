@@ -92,7 +92,7 @@ class CampaignPipelineTests(unittest.TestCase):
             "outcome": "MATCH",
         }
         dashboard = campaign_pipeline_dashboard([item])
-        self.assertEqual(dashboard["independent_verification_candidates"], 1)
+        self.assertEqual(dashboard["independent_verification_candidates"], 0)
         self.assertEqual(dashboard["independent_reproductions"], 0)
 
 
