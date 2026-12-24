@@ -54,7 +54,7 @@ def test_checkpoint_fails_closed_when_event_log_moves_past_checkpoint(tmp_path):
         engine = OpenEndedResearchOrchestrator(
             _adapters(), total_budget=10, state_store=store,
         )
-        session = engine.create_session("session-2", ["question"])
+        engine.create_session("session-2", ["question"])
         engine.checkpoint_session("session-2")
         store.put_artifact("session-2", "late-artifact", "TEST", {"fixture": True})
         with pytest.raises(ValueError, match="stale"):
