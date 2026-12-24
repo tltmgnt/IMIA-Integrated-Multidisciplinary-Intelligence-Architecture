@@ -142,19 +142,19 @@ Every transition must preserve source references, assumptions, model/configurati
 
 ### W8 — Autonomous research coordination
 
-**Current state:** Campaign orchestration joins question generation, hypothesis comparison, experiment design, cross-domain transfer, injected execution/review runners, fail-closed TECT checks and persistent history. Caller-supplied review records do not cryptographically authenticate reviewer independence.
+**Current state:** The W8 stack now has evidence-aware planning, typed OCI tool adapters, adaptive scheduling, scoped approval governance, authenticated review attestations, forecast/outcome learning and a read-only assurance dashboard. These are software capabilities with explicit trust boundaries; they do not yet establish independent scientific reproduction or measurable scientific improvement.
 
-**Evidence:** PRs #330, #386 and #388.
+**Evidence:** PRs #481, #483, #484, #485, #488, #489 and #490.
 
-- [ ] W8.1 Implement a planner selecting actions from unresolved questions, uncertainty, information gain, feasibility, risk and budget.
-- [ ] W8.2 Define typed tool/agent adapters with least-privilege permissions, provenance, timeouts and replay contracts.
-- [ ] W8.3 Add resource scheduling, budget enforcement, cancellation and safe recovery.
-- [ ] W8.4 Require approval for external, costly, irreversible, sensitive or physical-world actions.
-- [ ] W8.5 Make independent review genuinely independent through separated identities/environments and verifiable records.
-- [ ] W8.6 Add closed-loop evaluation: compare planned/actual outcomes, update priorities and retain failed/abandoned investigations.
-- [ ] W8.7 Add campaign safety, scientific-integrity and audit dashboards.
+- [x] W8.1 Implement an evidence-aware planner selecting actions from unresolved questions, uncertainty, information gain, feasibility, risk and budget. PR #481 merged; planning remains advisory until execution policy permits an action.
+- [x] W8.2 Define typed OCI tool/agent adapters with least-privilege permissions, provenance, timeouts and replay contracts. PR #483 merged; same-host replay is not independent reproduction.
+- [x] W8.3 Add adaptive resource scheduling, budget enforcement, cancellation and safe recovery. PR #484 merged; scheduler assignment is not action authorization.
+- [x] W8.4 Require scoped, signed approval for external, costly, irreversible, sensitive or physical-world actions. PR #485 merged; approval records are single-use and request-bound.
+- [x] W8.5 Authenticate independent review through separated reviewer, environment and implementation identifiers with signed attestations. PR #488 merged; latest verified review-attestation, M51 and Lean identity workflows passed. Real host identity and environment authenticity remain external trust requirements.
+- [ ] W8.6 Compare preregistered forecasts with outcomes and a named baseline; retain failed/abandoned/inconclusive investigations. PR #489 draft; bounded, one-time W8.4 approval now gates per-action priority adjustments used in future candidate ranking. Latest-head full Python, M51 and Lean/polynomial checks are pending; no effectiveness claim is made.
+- [ ] W8.7 Add read-only campaign safety, scientific-integrity and audit dashboards. PR #490 draft; current-head CI is queued after fixes for a lint failure and an invalid-input exception mismatch. STOP_OR_HOLD is reported, not enforced.
 
-**Acceptance gate:** bounded end-to-end campaigns reproduce with policy enforcement, independent review, complete provenance, safe stopping and measurable improvement over a non-autonomous baseline.
+**Acceptance gate:** bounded end-to-end campaigns reproduce with policy enforcement, independent review, complete provenance, safe stopping and measurable improvement over a non-autonomous baseline. This gate remains open until independently controlled campaigns and prospective baseline comparisons provide evidence.
 
 ## Sequenced delivery roadmap
 

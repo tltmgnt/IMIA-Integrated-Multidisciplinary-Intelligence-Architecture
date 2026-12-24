@@ -3,6 +3,7 @@ name: W8.6 Closed-Loop Research Learning Tests
 on:
   push:
     branches:
+      - "feature/w8-6-closed-loop-research-learning-rebased"
       - "feature/w8-6-closed-loop-research-learning"
       - "feature/w8-6-closed-loop-research-learning-rebased-w85"
   pull_request:
