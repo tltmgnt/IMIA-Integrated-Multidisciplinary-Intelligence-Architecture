@@ -7,9 +7,9 @@ representations, not pixel reconstructions or verified physical states.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import hashlib
 import math
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
@@ -160,9 +160,7 @@ class JEPAInspiredWorldModel:
         self.predictor.eval()
         self.target_encoder.eval()
         with torch.no_grad():
-            predicted = self.predictor(
-                torch.cat((self.encoder(obs), act), dim=1)
-            )
+            predicted = self.predictor(torch.cat((self.encoder(obs), act), dim=1))
             target = self.target_encoder(nxt)
             cosine = torch.nn.functional.cosine_similarity(predicted, target, dim=1)
             mse = torch.mean((predicted - target) ** 2)
