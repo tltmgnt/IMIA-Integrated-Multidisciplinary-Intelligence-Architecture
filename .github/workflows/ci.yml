@@ -41,6 +41,8 @@ jobs:
         run: ruff check src/imia/quiver_variety_b8_fixtures.py tests/test_quiver_variety_b8_fixtures.py
       - name: Lint B9 external SymPy quiver reference
         run: ruff check tests/test_quiver_variety_b9_sympy_reference.py
+      - name: Lint B10 independent SageMath quiver reference
+        run: ruff check tests/test_quiver_variety_b10_sagemath_reference.py
       - name: Lint recursive TGA
         run: ruff check src/imia/tga_omega.py src/imia/cli.py tests/test_tga_omega.py tests/test_tga_cli.py
       - name: Test
