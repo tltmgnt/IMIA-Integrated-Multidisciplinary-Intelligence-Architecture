@@ -5,10 +5,10 @@ case. It is not a general quiver-variety constructor or a proof assistant.
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from fractions import Fraction
 from hashlib import sha256
-import json
 from typing import TypeAlias
 
 ExactRational: TypeAlias = Fraction | int | str
@@ -16,7 +16,7 @@ ExactRational: TypeAlias = Fraction | int | str
 
 def _fraction(value: ExactRational, name: str) -> Fraction:
     """Convert an explicitly exact scalar; reject floats and booleans."""
-    if isinstance(value, bool) or isinstance(value, float):
+    if isinstance(value, (bool, float)):
         raise TypeError(f"{name} must be an exact rational (int, Fraction, or str)")
     if not isinstance(value, (int, Fraction, str)):
         raise TypeError(f"{name} must be an exact rational (int, Fraction, or str)")
@@ -57,7 +57,7 @@ class JordanQuiverB0:
         """Generated-by-framing stability for dim(V)=1."""
         return self.i != 0
 
-    def gauge_transform(self, g: ExactRational) -> "JordanQuiverB0":
+    def gauge_transform(self, g: ExactRational) -> JordanQuiverB0:
         """Apply g in GL(V)=Q*, preserving the moment-map equation."""
         scalar = _fraction(g, "g")
         if scalar == 0:
