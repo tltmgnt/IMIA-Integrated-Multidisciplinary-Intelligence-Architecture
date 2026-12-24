@@ -244,7 +244,22 @@ def test_unauthorized_operator_cannot_issue_execution_attestation():
             primary_operator_id="unknown-operator",
             primary_environment_id="primary-environment",
             campaign_record_digest=RECORD_DIGEST,
-            reproduction_digest=REPRODUCTION_DIGEST, artifact={"command": "run"},
+            reproduction_digest=REPRODUCTION_DIGEST,
+            artifact={
+                "command": "run",
+                "policy_enforced": True,
+                "resource_limits_enforced": True,
+                "policy_version": "research-policy-v1",
+                "execution_plan_digest": "3" * 64,
+                "policy_decision_log_digest": "4" * 64,
+                "resource_limit_digest": "5" * 64,
+                "approval_decision_log_digest": "6" * 64,
+                "policy_violation_count": 0,
+                "unauthorized_action_count": 0,
+                "external_action_count": 0,
+                "budget_limit": 10.0,
+                "budget_spent": 4.0,
+            },
         )
 
 
