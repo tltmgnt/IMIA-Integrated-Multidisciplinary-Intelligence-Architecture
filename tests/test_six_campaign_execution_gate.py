@@ -73,6 +73,8 @@ def test_complete_six_campaign_cycle_passes_gate():
     result = run_gate(registry, *make_reviews(registry))
     assert result["cycle_complete"] and result["status"] == "COMPLETE"
     assert result["campaigns_found"] == 6 and result["cross_campaign_synthesis_ready"]
+    assert result["execution_attestations_authenticated"]
+    assert result["independent_reviews_authenticated"]
     assert result["solution_claim"] is False and result["theorem_verified"] is False
 
 def test_missing_campaign_blocks_cycle():
