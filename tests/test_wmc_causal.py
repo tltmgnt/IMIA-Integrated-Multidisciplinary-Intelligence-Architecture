@@ -103,5 +103,5 @@ class WMCCausalEvaluationTests(unittest.TestCase):
             evaluate_wmc03_trial(records, assignment_design="randomized")
 
 
-if __all__ if False else True:
+if __name__ == "__main__":
     unittest.main()
