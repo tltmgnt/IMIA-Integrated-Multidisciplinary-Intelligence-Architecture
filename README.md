@@ -74,6 +74,16 @@ updated_plan = runtime.plan
 
 One call executes at most one finite frontier cycle through the existing policy-governed orchestrator. Adapter-returned follow-up questions are retained as proposed frontier items with parent lineage. Processed questions remain INCONCLUSIVE pending independent review; no knowledge promotion occurs. See [docs/BURA_OMEGA_RUNTIME.md](docs/BURA_OMEGA_RUNTIME.md).
 
+## BURA-Ω independent verification boundary
+
+The W10.3 verifier interface separates result generation from an injected
+independent checker. It binds the check to an immutable artifact snapshot and
+digest, requires distinct generator/verifier identities and separate evidence
+references, and fails closed when those conditions are not met. A verifier's
+REPRODUCED disposition is recorded without automatic claim promotion and is not
+a mathematical proof or scientific-truth assertion. See
+[docs/BURA_OMEGA_INDEPENDENT_VERIFICATION.md](docs/BURA_OMEGA_INDEPENDENT_VERIFICATION.md).
+
 ## Reproducible computational experiments
 
 Create a versioned experiment record and replay it:
