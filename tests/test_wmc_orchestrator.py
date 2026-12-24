@@ -67,7 +67,18 @@ class WMCCampaignOrchestratorTests(unittest.TestCase):
             self.assertEqual(first["seeds"][0]["training_steps"], 2)
             self.assertEqual(len(first["dataset_sha256"]), 64)
             self.assertEqual(first["researchos_submission_status"], "NOT_SUBMITTED")
-            self.assertEqual(report["campaigns"][2]["execution_status"], "BLOCKED")
+            blocked = report["campaigns"][2:]
+            self.assertEqual(
+                [item["title"] for item in blocked],
+                [
+                    "Causal intervention design and identification",
+                    "Long-horizon and hierarchical planning",
+                    "Continual learning, adaptation, and forgetting",
+                    "Autonomous scientific discovery and independent reproduction",
+                ],
+            )
+            self.assertTrue(all(item["execution_status"] == "BLOCKED" for item in blocked))
+            self.assertTrue(all(item["acceptance_status"] == "NOT_EVALUATED" for item in blocked))
             self.assertTrue((output / "results.json").is_file())
             self.assertTrue((output / "manifest.json").is_file())
             self.assertTrue((output / "WMC-01" / "seed-3" / "model.pt").is_file())
