@@ -101,6 +101,7 @@ def test_approval_is_request_scoped_and_action_name_is_not_authority():
     engine.sessions["s5a"].queue[0]["requires_external_effect"] = True
 
     blocked = engine.run("s5a", approvals={"EXPLORE"})
+    assert blocked["results"] == []
     assert any(event["event_type"] == "ACTION_BLOCKED"
                for event in engine.sessions["s5a"].events)
     assert not any(event["event_type"] == "ACTION_EXECUTED"
