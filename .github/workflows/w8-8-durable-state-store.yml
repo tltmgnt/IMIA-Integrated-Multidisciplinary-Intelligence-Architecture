@@ -7,6 +7,7 @@ on:
       - "feature/w8-8-durable-research-state-store-rebased"
       - "feature/w8-8-durable-research-state-store-rebased-w87-final"
       - "feature/w8-8-durable-state-store-final-on-w87"
+      - "feature/w8-8-durable-state-store-final-on-w87-latest"
       - "feature/w8-8-durable-research-state-store-rebased-w87"
   pull_request:
     branches:
