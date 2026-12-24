@@ -133,6 +133,10 @@ def build_research_assurance_dashboard(
         raise ValueError("generated_at must be a non-negative timestamp")
 
     orchestrator = sources["orchestrator"] or {}
+    durable_state = orchestrator.get("durable_state")
+    if durable_state is not None and not isinstance(durable_state, dict):
+        raise ValueError("orchestrator durable_state must be an object or None")
+    durable_state = durable_state or {}
     cycle = sources["cycle_assurance"] or {}
     approvals = sources["approvals"] or {}
     reviews = sources["independent_reviews"] or {}
@@ -298,6 +302,8 @@ def build_research_assurance_dashboard(
         stop_signals.append("SESSION_BUDGET_EXHAUSTED")
     if orchestrator.get("audit_valid") is False:
         stop_signals.append("SESSION_AUDIT_INVALID")
+    if durable_state.get("audit_valid") is False:
+        stop_signals.append("DURABLE_STATE_AUDIT_INVALID")
     if isinstance(scheduler, dict) and scheduler.get("audit_valid") is False:
         stop_signals.append("SCHEDULER_AUDIT_INVALID")
     if approvals.get("audit_valid") is False:
@@ -379,6 +385,13 @@ def build_research_assurance_dashboard(
             "solution_claim": False,
             "theorem_verified": False,
         },
+        "durable_state": {
+            "configured": bool(durable_state),
+            "storage_engine": durable_state.get("storage_engine"),
+            "event_count": durable_state.get("event_count"),
+            "artifact_count": durable_state.get("artifact_count"),
+            "audit_valid": durable_state.get("audit_valid"),
+        },
         "approval_governance": {
             "record_count": len(approval_records),
             "status_counts": approval_counts,
@@ -435,6 +448,10 @@ def build_research_assurance_dashboard(
             (
                 "Operational status uses reported budgets, states and audit flags; "
                 "it does not enforce external process or infrastructure shutdown."
+            ),
+            (
+                "Durable storage audit status verifies the stored event/artifact ledger, "
+                "not full process restoration or scientific correctness."
             ),
             (
                 "Cycle record completeness and digest consistency do not establish "
