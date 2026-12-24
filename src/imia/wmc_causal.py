@@ -61,7 +61,7 @@ def _validate_records(
         seen_ids.add(unit_id)
 
         treatment = record.get("treatment")
-        if isinstance(treatment, bool) or treatment not in (0, 1):
+        if isinstance(treatment, bool) or not isinstance(treatment, int) or treatment not in (0, 1):
             raise CausalEvaluationError(f"records[{index}].treatment must be binary 0 or 1")
         row = {
             "unit_id": unit_id,
@@ -69,6 +69,13 @@ def _validate_records(
             "outcome": _finite_number(record.get("outcome"), f"records[{index}].outcome"),
             "stratum": record.get("confounder_stratum"),
         }
+        if assignment_design == "observational":
+            try:
+                hash(row["stratum"])
+            except TypeError as exc:
+                raise CausalEvaluationError(
+                    f"records[{index}].confounder_stratum must be hashable"
+                ) from exc
         if assignment_design == "randomized":
             propensity = _finite_number(
                 record.get("assignment_probability"),
