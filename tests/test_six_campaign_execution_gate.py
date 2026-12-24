@@ -13,12 +13,12 @@ from imia.campaign_evidence_registry import (
 )
 from imia.evidence import EvidenceRecord
 from imia.proof_registry import Claim, ProofRegistry
-from imia.six_campaign_execution_gate import evaluate_cycle
 from imia.six_campaign_cycle_assurance import (
     build_assurance_input,
     evaluate_assurance_input,
     main as assurance_cli_main,
 )
+from imia.six_campaign_execution_gate import evaluate_cycle
 
 CYCLE = "cycle-test-001"
 
