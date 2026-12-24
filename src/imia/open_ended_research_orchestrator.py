@@ -46,6 +46,27 @@ def _canonical_digest(value: Any) -> str:
     return sha256(raw).hexdigest()
 
 
+def _validate_durable_artifact(
+    artifacts: Mapping[str, Mapping[str, Any]],
+    artifact_id: str,
+    artifact_type: str,
+    payload: Mapping[str, Any],
+) -> None:
+    artifact = artifacts.get(artifact_id)
+    expected_digest = canonical_digest({
+        "artifact_id": artifact_id,
+        "artifact_type": artifact_type,
+        "payload": dict(payload),
+    })
+    if (
+        artifact is None
+        or artifact.get("artifact_type") != artifact_type
+        or artifact.get("payload_digest") != expected_digest
+        or artifact.get("payload") != dict(payload)
+    ):
+        raise ValueError(f"durable artifact is missing or mismatched: {artifact_id!r}")
+
+
 @dataclass(frozen=True)
 class ResearchAction:
     action_id: str
@@ -465,6 +486,16 @@ class OpenEndedResearchOrchestrator:
         if self.state_store is not None:
             self.state_store.put_artifact(
                 session_id, f"outcome:{outcome_id}", "RESEARCH_OUTCOME", outcome,
+            )
+            self.state_store.put_artifact(
+                session_id,
+                f"outcome-evidence:{outcome_id}",
+                "RESEARCH_OUTCOME_EVIDENCE",
+                {
+                    "evidence_payload": _json_copy(evidence_payload),
+                    "evidence_digest": evidence_digest,
+                    "evidence_source_id": evidence_source_id,
+                },
             )
         self._record(session, "RESEARCH_OUTCOME_RETAINED", {
             "outcome_id": outcome_id, "forecast_id": forecast_id,
@@ -1322,6 +1353,56 @@ class OpenEndedResearchOrchestrator:
             if scheduler_snapshot is not None else None
         )
         learning_snapshot = checkpoint.get("learning_ledger")
+        if not isinstance(learning_snapshot, Mapping):
+            raise TypeError("checkpoint learning ledger must be an object")
+        durable_artifacts = {
+            item["artifact_id"]: item for item in self.state_store.artifacts(session_id)
+        }
+        for forecast in learning_snapshot.get("forecasts", []):
+            if not isinstance(forecast, Mapping):
+                raise TypeError("checkpoint forecast record is invalid")
+            forecast_id = forecast.get("forecast_id")
+            if not isinstance(forecast_id, str) or not forecast_id:
+                raise ValueError("checkpoint forecast identity is invalid")
+            _validate_durable_artifact(
+                durable_artifacts, f"forecast:{forecast_id}", "RESEARCH_FORECAST",
+                forecast,
+            )
+        for outcome in learning_snapshot.get("outcomes", []):
+            if not isinstance(outcome, Mapping):
+                raise TypeError("checkpoint outcome record is invalid")
+            outcome_id = outcome.get("outcome_id")
+            forecast_id = outcome.get("forecast_id")
+            if (
+                not isinstance(outcome_id, str) or not outcome_id
+                or not isinstance(forecast_id, str) or not forecast_id
+            ):
+                raise ValueError("checkpoint outcome identity is invalid")
+            _validate_durable_artifact(
+                durable_artifacts, f"outcome:{outcome_id}", "RESEARCH_OUTCOME",
+                outcome,
+            )
+            evidence_payloads = learning_snapshot.get("evidence_payloads", {})
+            if not isinstance(evidence_payloads, Mapping):
+                raise TypeError("checkpoint evidence payloads must be an object")
+            if forecast_id in evidence_payloads:
+                evidence_artifact_payload = {
+                    "evidence_payload": evidence_payloads[forecast_id],
+                    "evidence_digest": outcome.get("evidence_digest"),
+                    "evidence_source_id": outcome.get("evidence_source_id"),
+                }
+                _validate_durable_artifact(
+                    durable_artifacts, f"outcome-evidence:{outcome_id}",
+                    "RESEARCH_OUTCOME_EVIDENCE", evidence_artifact_payload,
+                )
+        for index, result in enumerate(results):
+            output_digest = result.get("output_digest")
+            record_type = result.get("record_type")
+            if not isinstance(output_digest, str) or not isinstance(record_type, str):
+                raise ValueError("checkpoint result artifact identity is invalid")
+            _validate_durable_artifact(
+                durable_artifacts, f"result:{index}:{output_digest}", record_type, result,
+            )
         restored_learning = ResearchLearningLedger.from_snapshot(
             learning_snapshot, evidence_verifier=self._evidence_verifier,
         )
