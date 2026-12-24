@@ -7,14 +7,88 @@ from imia.quiver_variety_b2 import JordanQuiverB2
 from imia.quiver_variety_b3 import JordanQuiverB3
 from imia.quiver_variety_b4 import JordanQuiverB4
 from imia.quiver_variety_b5 import JordanQuiverB5
-from imia.quiver_variety_b6_metamorphic import _fixtures, _off_shell_fixtures
 from imia.quiver_variety_reference_oracle import evaluate, transform
+
+
+def _fixtures():
+    """Declare B2-B5 raw benchmark fixtures locally, independent of B6 helpers."""
+    return [
+        pytest.param(
+            JordanQuiverB2(
+                x=((0, 0), (1, 0)), y=((0, 0), (0, 0)),
+                i=(1, 0), j=(0, 0),
+            ),
+            ((1, 1), (0, 1)), ((1, 0), (1, 1)), id="B2-v2-w1",
+        ),
+        pytest.param(
+            JordanQuiverB3(
+                x=((0, 0), (1, 0)), y=((0, 0), (0, 0)),
+                i=((1, 0), (0, 0)), j=((0, 0), (0, 0)),
+            ),
+            ((1, 1), (0, 1)), ((1, 0), (1, 1)), id="B3-v2-w2",
+        ),
+        pytest.param(
+            JordanQuiverB4(
+                x=((0, 0, 0), (1, 0, 0), (0, 1, 0)),
+                y=((0, 0, 0), (0, 0, 0), (0, 0, 0)),
+                i=(1, 0, 0), j=(0, 0, 0),
+            ),
+            ((1, 1, 0), (0, 1, 1), (0, 0, 1)),
+            ((1, 0, 0), (1, 1, 0), (0, 1, 1)), id="B4-v3-w1",
+        ),
+        pytest.param(
+            JordanQuiverB5(
+                x=((0, 0, 0), (1, 0, 0), (0, 1, 0)),
+                y=((0, 0, 0), (0, 0, 0), (0, 0, 0)),
+                i=((1, 0), (0, 1), (0, 0)),
+                j=((0, 0, 0), (0, 0, 0)),
+            ),
+            ((1, 1, 0), (0, 1, 1), (0, 0, 1)),
+            ((1, 0, 0), (1, 1, 0), (0, 1, 1)), id="B5-v3-w2",
+        ),
+    ]
+
+
+def _off_shell_fixtures():
+    """Declare off-shell raw inputs locally; no B6 fixture dependency."""
+    return [
+        pytest.param(
+            JordanQuiverB2(
+                x=((1, 0), (0, 0)), y=((0, 1), (0, 0)),
+                i=(1, 0), j=(0, 0),
+            ),
+            ((1, 1), (0, 1)), id="B2-off-shell",
+        ),
+        pytest.param(
+            JordanQuiverB3(
+                x=((1, 0), (0, 0)), y=((0, 1), (0, 0)),
+                i=((1, 0), (0, 0)), j=((0, 0), (0, 0)),
+            ),
+            ((1, 1), (0, 1)), id="B3-off-shell",
+        ),
+        pytest.param(
+            JordanQuiverB4(
+                x=((1, 0, 0), (0, 0, 0), (0, 0, 0)),
+                y=((0, 1, 0), (0, 0, 0), (0, 0, 0)),
+                i=(1, 0, 0), j=(0, 0, 0),
+            ),
+            ((1, 1, 0), (0, 1, 1), (0, 0, 1)), id="B4-off-shell",
+        ),
+        pytest.param(
+            JordanQuiverB5(
+                x=((1, 0, 0), (0, 0, 0), (0, 0, 0)),
+                y=((0, 1, 0), (0, 0, 0), (0, 0, 0)),
+                i=((1, 0), (0, 1), (0, 0)),
+                j=((0, 0, 0), (0, 0, 0)),
+            ),
+            ((1, 1, 0), (0, 1, 1), (0, 0, 1)), id="B5-off-shell",
+        ),
+    ]
 
 
 def _raw(problem):
     if isinstance(problem, JordanQuiverB2):
-        return (tuple((v,) for v in problem.i),
-                (tuple(problem.j),))
+        return tuple((value,) for value in problem.i), (tuple(problem.j),)
     return problem.i, problem.j
 
 
@@ -25,6 +99,41 @@ def _compare(problem):
     assert reference["moment_map_zero"] == problem.moment_map_zero
     assert reference["stable"] == problem.stable
     return i, j, reference
+
+
+def _matmul(a, b):
+    return tuple(
+        tuple(
+            sum((Fraction(a[r][k]) * Fraction(b[k][c])
+                 for k in range(len(b))), Fraction(0))
+            for c in range(len(b[0]))
+        )
+        for r in range(len(a))
+    )
+
+
+def _inverse(matrix):
+    n = len(matrix)
+    work = [
+        [Fraction(value) for value in matrix[r]]
+        + [Fraction(int(r == c)) for c in range(n)]
+        for r in range(n)
+    ]
+    for col in range(n):
+        pivot = next((r for r in range(col, n) if work[r][col]), None)
+        if pivot is None:
+            raise ValueError("singular test gauge")
+        work[col], work[pivot] = work[pivot], work[col]
+        scale = work[col][col]
+        work[col] = [value / scale for value in work[col]]
+        for r in range(n):
+            if r != col:
+                factor = work[r][col]
+                work[r] = [
+                    work[r][c] - factor * work[col][c]
+                    for c in range(2 * n)
+                ]
+    return tuple(tuple(work[r][n:]) for r in range(n))
 
 
 @pytest.mark.parametrize("problem,g1,g2", _fixtures())
@@ -53,33 +162,28 @@ def test_b7_independent_oracle_recomputes_off_shell_matrix(problem, gauge):
     i, j, reference = _compare(problem)
     assert reference["moment_map_zero"] is False
     transformed = transform(problem.x, problem.y, i, j, gauge)
-    after = evaluate(transformed["x"], transformed["y"],
-                     transformed["i"], transformed["j"])
-    assert after["moment_map"] == tuple(
-        tuple(sum((Fraction(gauge[r][k]) * reference["moment_map"][k][m]
-                   * Fraction(_inverse_entry(gauge, m, c))
-                   for k in range(len(gauge)) for m in range(len(gauge))),
-                  Fraction(0))
-              for c in range(len(gauge)))
-        for r in range(len(gauge))
+    after = evaluate(
+        transformed["x"], transformed["y"], transformed["i"], transformed["j"]
     )
+    expected = _matmul(
+        _matmul(gauge, reference["moment_map"]), _inverse(gauge)
+    )
+    assert after["moment_map"] == expected
     assert after["moment_map_zero"] is False
-
-
-def _inverse_entry(gauge, row, col):
-    from imia.quiver_variety_reference_oracle import _exact_matrix, _inverse
-
-    return _inverse(_exact_matrix(gauge, "gauge"))[row][col]
 
 
 def test_b7_oracle_rejects_singular_gauge():
     with pytest.raises(ValueError, match="invertible"):
-        transform(((1, 0), (0, 1)), ((0, 0), (0, 0)),
-                  ((1,), (0,)), ((0, 0),), ((1, 2), (2, 4)))
+        transform(
+            ((1, 0), (0, 1)), ((0, 0), (0, 0)),
+            ((1,), (0,)), ((0, 0),), ((1, 2), (2, 4)),
+        )
 
 
 @pytest.mark.parametrize("bad", [True, 0.5, float("nan")])
 def test_b7_oracle_rejects_non_exact_scalars(bad):
     with pytest.raises(TypeError):
-        evaluate(((bad, 0), (0, 1)), ((0, 0), (0, 0)),
-                 ((1,), (0,)), ((0, 0),))
+        evaluate(
+            ((bad, 0), (0, 1)), ((0, 0), (0, 0)),
+            ((1,), (0,)), ((0, 0),),
+        )
