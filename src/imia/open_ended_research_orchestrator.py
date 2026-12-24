@@ -1279,10 +1279,14 @@ class OpenEndedResearchOrchestrator:
         if (
             not isinstance(seed_questions, list) or not seed_questions
             or any(not isinstance(item, str) or not item.strip() for item in seed_questions)
-            or not isinstance(results, list) or any(not isinstance(item, dict) for item in results)
-            or not isinstance(queue, list) or any(not isinstance(item, dict) for item in queue)
-            or not isinstance(processed, list) or any(not isinstance(item, str) for item in processed)
-            or not isinstance(events, list) or any(not isinstance(item, dict) for item in events)
+            or not isinstance(results, list)
+            or any(not isinstance(item, dict) for item in results)
+            or not isinstance(queue, list)
+            or any(not isinstance(item, dict) for item in queue)
+            or not isinstance(processed, list)
+            or any(not isinstance(item, str) for item in processed)
+            or not isinstance(events, list)
+            or any(not isinstance(item, dict) for item in events)
         ):
             raise ValueError("session checkpoint collections are invalid")
         if self.state_store.events(session_id) != events:
@@ -1347,7 +1351,9 @@ class OpenEndedResearchOrchestrator:
                         approval["status"] != "CONSUMED"
                         or approval["request_digest"] != record["approval_request_digest"]
                     ):
-                        raise ValueError("priority review history is not bound to a consumed approval")
+                        raise ValueError(
+                            "priority review history is not bound to a consumed approval"
+                        )
         interrupted_tasks = [
             task_id for task_id, task in (scheduler.tasks.items() if scheduler else [])
             if task.recovery_required
