@@ -85,10 +85,10 @@ def evaluate_wmc03_uncertainty(
     n = len(rows)
     estimate = _ht_statistic(assignments, outcomes, propensities)
 
-    # Unbiased variance estimator for independent Bernoulli assignment.
+    # Unbiased estimator of a conservative variance bound. The unobserved
+    # cross-potential-outcome term is bounded using (Y1 - Y0)^2 >= 0.
     variance = sum(
-        z * (1.0 - p) * (y / p) ** 2
-        + (1 - z) * p * (y / (1.0 - p)) ** 2
+        z * (y / p) ** 2 + (1 - z) * (y / (1.0 - p)) ** 2
         for z, y, p in rows
     ) / (n * n)
     standard_error = math.sqrt(max(variance, 0.0))
@@ -135,9 +135,10 @@ def evaluate_wmc03_uncertainty(
         "estimand": "FINITE_SAMPLE_ATE",
         "estimator": "HORVITZ_THOMPSON",
         "estimate_recomputed": estimate,
-        "variance_estimator": "UNBIASED_DESIGN_BASED_BERNOULLI_ASSIGNMENT",
+        "variance_estimator": "UNBIASED_ESTIMATOR_OF_CONSERVATIVE_DESIGN_VARIANCE_BOUND",
         "estimated_variance": variance,
         "standard_error": standard_error,
+        "standard_error_interpretation": "CONSERVATIVE_BOUND_UNDER_DECLARED_BERNOULLI_DESIGN",
         "confidence_interval": {
             "level": 0.95,
             "method": "NORMAL_WALD_APPROXIMATION",
