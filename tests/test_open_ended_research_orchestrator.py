@@ -290,3 +290,41 @@ def test_restore_requires_matching_external_approval_registry_state(tmp_path):
         restored_engine.restore_session("approval-bound")
     assert empty_registry.snapshot()["records"] == []
     reopened_store.close()
+
+
+def test_restoring_one_session_preserves_other_sessions_learning_state(tmp_path):
+    database = tmp_path / "multi-session-learning.sqlite"
+    store = ResearchStateStore(database)
+    engine = OpenEndedResearchOrchestrator({}, total_budget=5, state_store=store)
+    for session_id in ("session-a", "session-b"):
+        engine.create_session(session_id, ["Question"])
+        engine.register_research_forecast(
+            session_id,
+            forecast_id=f"forecast-{session_id}",
+            candidate_id=f"candidate-{session_id}",
+            question_id="Question",
+            action="EXPLORE",
+            predicted_success_probability=0.8,
+            baseline_success_probability=0.5,
+            baseline_id="baseline-v1",
+            predicted_cost=1,
+            predicted_information_gain=0.7,
+            predicted_uncertainty_reduction=0.6,
+            predicted_feasibility=0.9,
+            predicted_risk=0.1,
+            forecasted_at=100,
+        )
+        engine.checkpoint_session(session_id)
+    store.close()
+
+    reopened_store = ResearchStateStore(database)
+    restored_engine = OpenEndedResearchOrchestrator(
+        {}, total_budget=5, state_store=reopened_store,
+    )
+    restored_engine.restore_session("session-a")
+    assert set(restored_engine.learning_ledger.forecasts) == {"forecast-session-a"}
+    restored_engine.restore_session("session-b")
+    assert set(restored_engine.learning_ledger.forecasts) == {
+        "forecast-session-a", "forecast-session-b",
+    }
+    reopened_store.close()
