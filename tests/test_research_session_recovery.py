@@ -183,11 +183,9 @@ def test_orchestrator_restore_preserves_consumed_approval_without_reissuing(tmp_
     with ResearchStateStore(database) as reopened:
         second = OpenEndedResearchOrchestrator(
             _adapters(), total_budget=10, state_store=reopened,
+            approval_registry=registry,
         )
-        second.restore_session(
-            "session-approval", approval_signing_key=key,
-            authorize_approver=authorize,
-        )
+        second.restore_session("session-approval")
         denied = second.approval_registry.consume(
             record["approval_id"], request_digest="b" * 64, now=3,
         )
@@ -261,3 +259,58 @@ def test_restore_does_not_call_adapters_until_explicit_run(tmp_path):
         assert calls == []
         second.run("session-no-auto", max_cycles=1)
         assert calls
+
+
+def test_checkpoint_stores_only_external_approval_registry_digest(tmp_path):
+    database = tmp_path / "approval-binding.sqlite"
+    key = b"external-approval-binding-key-at-least-32-bytes"
+    registry = ApprovalRegistry(
+        signing_key=key, authorize_approver=lambda actor, digest: True,
+        clock=lambda: 10.0,
+    )
+    record = registry.issue(
+        request_digest="c" * 64, approver_id="reviewer",
+        reason="external approval fixture", issued_at=1, expires_at=100,
+    )
+    with ResearchStateStore(database) as store:
+        engine = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=store,
+            approval_registry=registry,
+        )
+        engine.create_session("session-approval-binding", ["question"])
+        engine.checkpoint_session("session-approval-binding")
+        checkpoint = store.get_checkpoint("session-approval-binding")
+        binding = checkpoint["approval_registry"]
+        assert binding["schema"] == "imia.external-approval-registry-binding.v1"
+        assert binding["state_digest"] == canonical_digest(registry.snapshot())
+        assert "records" not in binding
+        assert record["signature"] not in str(checkpoint)
+
+
+def test_restore_rejects_stale_external_approval_registry_state(tmp_path):
+    database = tmp_path / "stale-approval-binding.sqlite"
+    registry = ApprovalRegistry(
+        signing_key=b"stale-external-approval-key-at-least-32-bytes",
+        authorize_approver=lambda actor, digest: True,
+        clock=lambda: 10.0,
+    )
+    with ResearchStateStore(database) as store:
+        engine = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=store,
+            approval_registry=registry,
+        )
+        engine.create_session("session-stale-approval", ["question"])
+        engine.checkpoint_session("session-stale-approval")
+        registry.issue(
+            request_digest="d" * 64, approver_id="reviewer",
+            reason="issued after checkpoint", issued_at=2, expires_at=100,
+        )
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+            approval_registry=registry,
+        )
+        with pytest.raises(ValueError, match="does not match checkpoint"):
+            restored.restore_session("session-stale-approval")
+        assert len(registry.snapshot()["records"]) == 1
