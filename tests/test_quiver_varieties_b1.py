@@ -63,10 +63,16 @@ def test_b1_gauge_action_preserves_moment_map_and_chart():
     assert transformed.stable is problem.stable
     original_chart = problem.canonical_chart()
     transformed_chart = transformed.canonical_chart()
-    original_chart.pop("normalizing_gauge_scalar")
+    original_normalizer = original_chart.pop("normalizing_gauge_scalar")
     transformed_normalizer = transformed_chart.pop("normalizing_gauge_scalar")
     assert transformed_chart == original_chart
-    assert transformed_normalizer == {"numerator": 1, "denominator": 3}
+    original_scale = Fraction(
+        original_normalizer["numerator"], original_normalizer["denominator"]
+    )
+    transformed_scale = Fraction(
+        transformed_normalizer["numerator"], transformed_normalizer["denominator"]
+    )
+    assert transformed_scale == original_scale / Fraction(3, 2)
 
 
 def test_b1_zero_gauge_scalar_is_rejected():
