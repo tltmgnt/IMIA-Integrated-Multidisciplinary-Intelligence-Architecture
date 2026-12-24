@@ -155,7 +155,8 @@ A completed calculation means only that the declared mathematical model and assu
 - [x] Add fail-closed state budgets and independent full-domain re-enumeration.
 - [x] Add finite-domain universal-claim counterexample search with explicit non-proof status.
 - [x] Add exact rational polynomial normalization, arithmetic, differentiation, evaluation, and canonical equality.
-- [ ] Add independent CAS/reference-oracle comparisons and randomized differential fixtures.
+- [x] Add a dependency-free, separately implemented sparse-Q oracle with 160 seeded randomized differential cases for normalization, addition, multiplication, differentiation, and evaluation.
+- [ ] Add external CAS/reference-oracle comparisons and adversarial boundary fixtures.
 - [ ] Add supported-theory SMT/SAT adapters with independently checkable certificates.
 - [ ] Add interval arithmetic and validated continuous nonlinear equation solving.
 - [ ] Add continuous nonlinear optimization with explicit local/global guarantee classes.

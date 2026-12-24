@@ -229,3 +229,11 @@ See [docs/UMRE_OMEGA.md](docs/UMRE_OMEGA.md). This is not an unrestricted nonlin
 ### UMRE exact rational symbolic polynomial layer
 
 The additive `imia.symbolic_polynomial` module implements canonical multivariate polynomial normalization over the rationals, exact addition and multiplication, symbolic differentiation, exact rational evaluation, and canonical polynomial equality. Coefficients use integer-backed fractions; floating-point coefficients are rejected. This layer does not yet provide rational functions, equation solving, Gröbner bases, an independent CAS oracle, or Lean proof certificates. See [docs/UMRE_RATIONAL_SYMBOLIC.md](docs/UMRE_RATIONAL_SYMBOLIC.md).
+
+
+### UMRE independent symbolic differential validation
+
+The symbolic polynomial test suite now includes a separately implemented sparse
+rational-polynomial oracle and fixed-seed differential comparisons. This is
+independent test code, not an external CAS or formal proof. See
+[docs/UMRE_SYMBOLIC_ORACLE.md](docs/UMRE_SYMBOLIC_ORACLE.md).
