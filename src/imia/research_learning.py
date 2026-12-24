@@ -583,6 +583,24 @@ class ResearchLearningLedger:
             ledger._priority_review_history[session_id] = list(records)
         return ledger
 
+    def merge_ledger(self, restored: ResearchLearningLedger) -> None:
+        """Merge a separately validated session ledger without discarding live sessions."""
+        if not isinstance(restored, ResearchLearningLedger):
+            raise TypeError("restored must be a ResearchLearningLedger")
+        with self._lock:
+            if set(self._forecasts).intersection(restored._forecasts):
+                raise ValueError("restored learning snapshot duplicates existing forecast IDs")
+            if set(self._outcomes).intersection(restored._outcomes):
+                raise ValueError("restored learning snapshot duplicates existing outcomes")
+            if set(self._priority_overrides).intersection(restored._priority_overrides):
+                raise ValueError("restored learning snapshot duplicates existing session priority state")
+            if set(self._priority_review_history).intersection(restored._priority_review_history):
+                raise ValueError("restored learning snapshot duplicates existing priority review history")
+            self._forecasts.update(restored._forecasts)
+            self._outcomes.update(restored._outcomes)
+            self._priority_overrides.update(restored._priority_overrides)
+            self._priority_review_history.update(restored._priority_review_history)
+
     def snapshot(self) -> dict[str, Any]:
         return {
             "schema": SCHEMA,
