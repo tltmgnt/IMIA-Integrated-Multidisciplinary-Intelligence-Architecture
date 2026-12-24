@@ -8,8 +8,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 SCHEMA = "imia.adaptive-research-scheduler.v1"
 
@@ -421,13 +422,13 @@ class AdaptiveResearchScheduler:
         }
 
     @classmethod
-    def from_snapshot(cls, snapshot: Mapping[str, Any]) -> "AdaptiveResearchScheduler":
+    def from_snapshot(cls, snapshot: Mapping[str, Any]) -> AdaptiveResearchScheduler:
         """Restore scheduler state without redispatching work active at checkpoint time."""
         if not isinstance(snapshot, Mapping) or snapshot.get("schema") != SCHEMA:
             raise ValueError("unsupported scheduler snapshot schema")
         capacity = snapshot.get("capacity")
         if not isinstance(capacity, Mapping):
-            raise ValueError("scheduler snapshot capacity is required")
+            raise TypeError("scheduler snapshot capacity is required")
         scheduler = cls(
             max_parallel_tasks=capacity.get("max_parallel_tasks"),
             cpu_units=capacity.get("cpu_units"),
@@ -440,18 +441,18 @@ class AdaptiveResearchScheduler:
         raw_tasks = snapshot.get("tasks")
         raw_events = snapshot.get("events")
         if not isinstance(raw_tasks, list) or not isinstance(raw_events, list):
-            raise ValueError("scheduler snapshot tasks and events must be lists")
+            raise TypeError("scheduler snapshot tasks and events must be lists")
         interrupted: list[str] = []
         original_reserved = {"slots": 0, "cost": 0.0, "cpu_units": 0, "memory_mb": 0}
         allowed = {"QUEUED", "SCHEDULED", "RUNNING", "CANCELLATION_REQUESTED",
                    "COMPLETED", "FAILED", "CANCELLED", "BLOCKED", "INTERRUPTED"}
         for index, item in enumerate(raw_tasks):
             if not isinstance(item, Mapping):
-                raise ValueError("scheduler task snapshot must be an object")
+                raise TypeError("scheduler task snapshot must be an object")
             task_id = item.get("task_id")
             dependencies = item.get("dependencies", [])
             if not isinstance(dependencies, list):
-                raise ValueError("scheduler task dependencies must be a list")
+                raise TypeError("scheduler task dependencies must be a list")
             spec = ResearchTaskSpec(
                 task_id=task_id,
                 question_id=item.get("question_id"),
@@ -485,7 +486,7 @@ class AdaptiveResearchScheduler:
                 raise ValueError("scheduler task sequence or queued_epoch is invalid")
             reservation = item.get("reservation", {})
             if not isinstance(reservation, Mapping):
-                raise ValueError("scheduler task reservation must be an object")
+                raise TypeError("scheduler task reservation must be an object")
             original_status = status
             if original_status in {"SCHEDULED", "RUNNING", "CANCELLATION_REQUESTED"}:
                 required = {"estimated_cost", "cpu_units", "memory_mb"}
@@ -553,7 +554,7 @@ class AdaptiveResearchScheduler:
             raise ValueError("scheduler snapshot event audit is invalid")
         reserved = snapshot.get("reserved")
         if not isinstance(reserved, Mapping):
-            raise ValueError("scheduler snapshot reserved totals are required")
+            raise TypeError("scheduler snapshot reserved totals are required")
         if (original_reserved["slots"] > scheduler.max_parallel_tasks
                 or original_reserved["cpu_units"] > scheduler.cpu_capacity
                 or original_reserved["memory_mb"] > scheduler.memory_capacity_mb):
