@@ -727,6 +727,12 @@ class ResearchLearningLedger:
         )
         if any(item.session_id != session_id for item in incoming._forecasts.values()):
             raise ValueError("learning checkpoint contains forecasts for another session")
+        for attribute in (
+            "_priority_overrides", "_suspended_priority_overrides",
+            "_priority_review_history",
+        ):
+            if any(key != session_id for key in getattr(incoming, attribute)):
+                raise ValueError("learning checkpoint contains priority state for another session")
         for forecast_id, forecast in incoming._forecasts.items():
             existing = self._forecasts.get(forecast_id)
             if existing is not None and existing != forecast:
