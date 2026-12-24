@@ -9,7 +9,7 @@ simple graph and are diagnostic descriptors, not universal scientific metrics.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Mapping
+from collections.abc import Mapping
 
 
 @dataclass(frozen=True)
@@ -57,7 +57,7 @@ class GapDefinition:
     label: str
     current: TopologyState
     target: TopologyState
-    children: tuple["GapDefinition", ...] = ()
+    children: tuple[GapDefinition, ...] = ()
 
 
 def _graph_invariants(state: TopologyState) -> dict[str, int]:
