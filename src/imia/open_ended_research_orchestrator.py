@@ -130,6 +130,7 @@ class OpenEndedResearchOrchestrator:
         # Validate capacity configuration at orchestrator construction time.
         AdaptiveResearchScheduler(**self._scheduler_limits)
         self.sessions: dict[str, ResearchSession] = {}
+        self._evidence_verifier = evidence_verifier
         self.learning_ledger = ResearchLearningLedger(
             evidence_verifier=evidence_verifier,
         )
@@ -1198,6 +1199,207 @@ class OpenEndedResearchOrchestrator:
             generated_at=generated_at,
         )
 
+    def _checkpoint_payload(
+        self, session: ResearchSession, store_integrity: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        return {
+            "schema": "imia.research-session-checkpoint.v1",
+            "version": 1,
+            "session_id": session.session_id,
+            "session": {
+                "seed_questions": list(session.seed_questions),
+                "state": session.state,
+                "results": _json_copy(session.results),
+                "queue": _json_copy(session.queue),
+                "processed_questions": list(session.processed_questions),
+                "events": _json_copy(session.events),
+                "spent": session.spent,
+                "remaining": session.remaining,
+                "question_limit": session.question_limit,
+            },
+            "scheduler": session.scheduler.snapshot() if session.scheduler is not None else None,
+            "learning_ledger": self.learning_ledger.snapshot(),
+            "approval_registry": (
+                self.approval_registry.snapshot() if self.approval_registry is not None else None
+            ),
+            "store_integrity": dict(store_integrity),
+        }
+
+    def checkpoint_session(self, session_id: str) -> dict[str, Any]:
+        """Record an explicit checkpoint boundary for the complete current session state."""
+        if self.state_store is None:
+            raise RuntimeError("durable state store is required for session checkpointing")
+        session = self._get(session_id)
+        if not self.audit_is_valid(session_id):
+            raise ValueError("session event audit is invalid; refusing to checkpoint")
+        if session.scheduler is not None and not session.scheduler.audit_is_valid():
+            raise ValueError("scheduler event audit is invalid; refusing to checkpoint")
+        if self.approval_registry is not None and not self.approval_registry.audit_is_valid():
+            raise ValueError("approval event audit is invalid; refusing to checkpoint")
+        if self.state_store.events(session_id) != session.events:
+            raise ValueError("in-memory session events do not match the durable event chain")
+        integrity = self.state_store.snapshot(session_id)
+        if not integrity["audit_valid"]:
+            raise ValueError("durable store audit is invalid; refusing to checkpoint")
+        self._record(session, "SESSION_CHECKPOINTED", {"checkpoint_kind": "explicit"})
+        saved = self.state_store.get_checkpoint(session_id)
+        return {
+            "stored": True,
+            "decision": "CHECKPOINTED",
+            "checkpoint_digest": saved["checkpoint_digest"],
+            "checkpoint_version": saved["checkpoint_version"],
+        }
+
+    def restore_session(
+        self,
+        session_id: str,
+        *,
+        approval_signing_key: bytes | None = None,
+        authorize_approver: Callable[[str, str], bool] | None = None,
+    ) -> dict[str, Any]:
+        """Restore inert session state; never dispatch or replay an action automatically."""
+        if self.state_store is None:
+            raise RuntimeError("durable state store is required for session restoration")
+        if session_id in self.sessions:
+            raise ValueError("session already exists in this orchestrator")
+        checkpoint = self.state_store.get_checkpoint(session_id)
+        if (
+            checkpoint.get("schema") != "imia.research-session-checkpoint.v1"
+            or checkpoint.get("version") != 1
+            or checkpoint.get("session_id") != session_id
+        ):
+            raise ValueError("session checkpoint schema, version, or identity is invalid")
+        session_data = checkpoint.get("session")
+        if not isinstance(session_data, dict):
+            raise ValueError("session checkpoint payload is invalid")
+        seed_questions = session_data.get("seed_questions")
+        results = session_data.get("results")
+        queue = session_data.get("queue")
+        processed = session_data.get("processed_questions")
+        events = session_data.get("events")
+        if (
+            not isinstance(seed_questions, list) or not seed_questions
+            or any(not isinstance(item, str) or not item.strip() for item in seed_questions)
+            or not isinstance(results, list)
+            or any(not isinstance(item, dict) for item in results)
+            or not isinstance(queue, list)
+            or any(not isinstance(item, dict) for item in queue)
+            or not isinstance(processed, list)
+            or any(not isinstance(item, str) for item in processed)
+            or not isinstance(events, list)
+            or any(not isinstance(item, dict) for item in events)
+        ):
+            raise ValueError("session checkpoint collections are invalid")
+        if self.state_store.events(session_id) != events:
+            raise ValueError("checkpoint session events do not match the durable event log")
+        previous = "0" * 64
+        for index, event in enumerate(events):
+            unsigned = {key: value for key, value in event.items() if key != "event_digest"}
+            if (
+                event.get("sequence") != index
+                or event.get("previous_digest") != previous
+                or event.get("event_digest") != _canonical_digest(unsigned)
+            ):
+                raise ValueError("checkpoint session event chain is invalid")
+            previous = event["event_digest"]
+        spent = session_data.get("spent")
+        remaining = session_data.get("remaining")
+        question_limit = session_data.get("question_limit")
+        if (
+            isinstance(spent, bool) or not isinstance(spent, (int, float))
+            or not math.isfinite(spent) or spent < 0
+            or isinstance(remaining, bool) or not isinstance(remaining, (int, float))
+            or not math.isfinite(remaining)
+            or isinstance(question_limit, bool) or not isinstance(question_limit, int)
+            or question_limit < 1
+        ):
+            raise ValueError("session checkpoint budget or question limit is invalid")
+        original_state = session_data.get("state")
+        allowed_states = {"CREATED", "RUNNING", "PAUSED", "EXHAUSTED", "LIMIT_REACHED"}
+        if original_state not in allowed_states:
+            raise ValueError("session checkpoint state is invalid")
+        scheduler_snapshot = checkpoint.get("scheduler")
+        scheduler = (
+            AdaptiveResearchScheduler.from_snapshot(scheduler_snapshot, mark_interrupted=True)
+            if scheduler_snapshot is not None else None
+        )
+        learning_snapshot = checkpoint.get("learning_ledger")
+        restored_learning = ResearchLearningLedger.from_snapshot(
+            learning_snapshot, evidence_verifier=self._evidence_verifier,
+        )
+        approval_snapshot = checkpoint.get("approval_registry")
+        if approval_snapshot is not None:
+            if not isinstance(approval_signing_key, bytes) or authorize_approver is None:
+                raise ValueError(
+                    "approval signing key and approver authorizer are required to restore approvals"
+                )
+            restored_approvals = ApprovalRegistry.from_snapshot(
+                approval_snapshot, signing_key=approval_signing_key,
+                authorize_approver=authorize_approver,
+            )
+        else:
+            if self.approval_registry is not None:
+                raise ValueError("checkpoint has no approval registry but one is configured")
+            restored_approvals = None
+        review_history = learning_snapshot.get("priority_review_history", {})
+        if any(review_history.values()):
+            if restored_approvals is None:
+                raise ValueError("approved priority history requires its approval registry")
+            for records in review_history.values():
+                for record in records:
+                    approval = restored_approvals.record_snapshot(record["approval_record_id"])
+                    if (
+                        approval["status"] != "CONSUMED"
+                        or approval["request_digest"] != record["approval_request_digest"]
+                    ):
+                        raise ValueError(
+                            "priority review history is not bound to a consumed approval"
+                        )
+        interrupted_tasks = [
+            task_id for task_id, task in (scheduler.tasks.items() if scheduler else [])
+            if task.recovery_required
+        ]
+        restored_state = (
+            "PAUSED" if original_state == "RUNNING" or interrupted_tasks else original_state
+        )
+        session = ResearchSession(
+            session_id=session_id,
+            seed_questions=list(seed_questions),
+            state=restored_state,
+            results=_json_copy(results),
+            queue=_json_copy(queue),
+            processed_questions=list(processed),
+            events=_json_copy(events),
+            spent=float(spent),
+            remaining=float(remaining),
+            question_limit=question_limit,
+            scheduler=scheduler,
+        )
+        self.sessions[session_id] = session
+        self.learning_ledger = restored_learning
+        if restored_approvals is not None:
+            self.approval_registry = restored_approvals
+        self._record(session, "SESSION_RESTORED", {
+            "checkpoint_digest": checkpoint["checkpoint_digest"],
+            "original_state": original_state,
+            "restored_state": restored_state,
+            "interrupted_task_ids": interrupted_tasks,
+            "automatic_resume": False,
+        })
+        checkpoint_result = self.state_store.get_checkpoint(session_id)
+        return {
+            "session": self.snapshot(session_id),
+            "restore": {
+                "restored": True,
+                "original_state": original_state,
+                "restored_state": restored_state,
+                "interrupted_task_ids": interrupted_tasks,
+                "automatic_resume": False,
+                "explicit_resume_required": True,
+                "checkpoint_digest": checkpoint_result["checkpoint_digest"],
+            },
+        }
+
     def snapshot(self, session_id: str) -> dict[str, Any]:
         session = self._get(session_id)
         return {
@@ -1276,9 +1478,28 @@ class OpenEndedResearchOrchestrator:
             "payload": stable_payload, "previous_digest": previous,
         }
         event["event_digest"] = _canonical_digest(event)
-        if self.state_store is not None:
-            self.state_store.append_event(session.session_id, event)
         session.events.append(event)
+        if self.state_store is not None:
+            try:
+                prior = self.state_store.snapshot(session.session_id)
+                if not prior["audit_valid"]:
+                    raise ValueError("durable event chain is invalid; refusing to commit")
+                if prior["event_count"] != len(session.events) - 1:
+                    raise ValueError("in-memory session and durable event chain are out of sync")
+                if self.state_store.events(session.session_id) != session.events[:-1]:
+                    raise ValueError("in-memory session events differ from the durable event chain")
+                integrity = {
+                    "event_count": prior["event_count"] + 1,
+                    "chain_head": event["event_digest"],
+                    "artifact_count": prior["artifact_count"],
+                }
+                checkpoint = self._checkpoint_payload(session, integrity)
+                self.state_store.append_event_and_checkpoint(
+                    session.session_id, event, checkpoint,
+                )
+            except Exception:
+                session.events.pop()
+                raise
 
     def _get(self, session_id: str) -> ResearchSession:
         try:
