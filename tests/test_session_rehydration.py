@@ -321,3 +321,14 @@ def test_restore_rejects_missing_durable_evidence_artifact(tmp_path):
         restored = make_engine(reopened, evidence_verifier=lambda _: True)
         with pytest.raises(ValueError, match="durable evidence artifact is missing"):
             restored.restore_session("session-1")
+
+
+
+def test_checkpoint_rejects_running_session(tmp_path):
+    with ResearchStateStore(tmp_path / "running.sqlite") as store:
+        engine = make_engine(store)
+        session = engine.create_session("session-1", ["question"])
+        session.state = "RUNNING"
+        with pytest.raises(ValueError, match="non-running session boundaries"):
+            engine.checkpoint_session("session-1", created_at=100)
+        assert store.latest_checkpoint("session-1") is None
