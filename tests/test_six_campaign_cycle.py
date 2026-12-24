@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -17,7 +18,6 @@ class CycleTests(unittest.TestCase):
             probe("unknown")
 
     def test_cycle_and_manifest(self):
-        import hashlib
         report = run_cycle()
         self.assertEqual([c["problem_id"] for c in report["campaigns"]], list(IDS))
         self.assertFalse(report["solution_claim"])
@@ -28,7 +28,19 @@ class CycleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = write_cycle(report, tmp)
             manifest = json.loads((root / "manifest.json").read_text())
-            self.assertEqual(len(manifest), 8)
+            expected_names = {"results.json", "cross-problem.json", "campaign-pipeline-dashboard.json"} | {
+                problem_id + ".json" for problem_id in IDS
+            }
+            self.assertEqual(set(manifest), expected_names)
+            dashboard = report["campaign_pipeline_dashboard"]
+            self.assertEqual(
+                json.loads((root / "campaign-pipeline-dashboard.json").read_text()),
+                dashboard,
+            )
+            self.assertEqual(dashboard["campaigns_total"], len(IDS))
+            self.assertEqual(dashboard["smoke_tests"], len(IDS))
+            self.assertEqual(dashboard["independent_reproductions"], 0)
+            self.assertEqual(dashboard["assurance"], "BLOCKED")
             for name, expected in manifest.items():
                 self.assertEqual(hashlib.sha256((root / name).read_bytes()).hexdigest(), expected)
             with self.assertRaises(FileExistsError):
