@@ -93,7 +93,8 @@ def adversarial_record_mutations(record: Mapping[str, Any]) -> dict[str, dict[st
         ("wrong_schema", "schema", "imia.independent-verification/0.0"),
         ("malformed_input_digest", "frozen_input_sha256", "not-a-sha256"),
         ("tampered_candidate_digest", "candidate_output_sha256", "0" * 64),
-        ("contradictory_match", "outcome", "MATCH"),
+        # The base fixture is MATCH, so MISMATCH is the contradictory outcome.
+        ("contradictory_mismatch", "outcome", "MISMATCH"),
         ("unsupported_mode", "verification_mode", "SAME_RUNTIME_REPLAY"),
     ):
         mutated = dict(record)
