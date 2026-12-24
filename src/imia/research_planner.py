@@ -5,9 +5,10 @@ operational approval, promotes knowledge, or establishes scientific truth.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import math
-from typing import Any, Iterable, Mapping
+from collections.abc import Iterable, Mapping
+from dataclasses import asdict, dataclass
+from typing import Any
 
 from imia.open_research_policy import EXPLORATORY_ACTIONS
 
