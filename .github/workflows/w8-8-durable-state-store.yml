@@ -10,6 +10,7 @@ on:
       - "feature/w8-8-durable-state-store-final-on-w87-latest"
       - "feature/w8-7-w8-8-integrated-rebased-on-latest-w86-v2"
       - "feature/w8-8-durable-research-state-store-rebased-w87"
+      - "feature/w8-7-durable-state-dashboard-on-latest-w86"
   pull_request:
     branches:
       - "feature/w8-7-research-assurance-dashboard"
