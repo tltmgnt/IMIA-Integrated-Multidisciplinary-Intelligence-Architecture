@@ -1,0 +1,185 @@
+import pytest
+
+from imia.campaign_execution_attestation import CampaignExecutionAttestationRegistry
+
+
+KEY = b"campaign-execution-test-key-at-least-32-bytes"
+RUN = "run-001"
+PROBLEM = "p-vs-np"
+RECORD_DIGEST = "a" * 64
+REPRODUCTION_DIGEST = "b" * 64
+
+
+def make_registry():
+    return CampaignExecutionAttestationRegistry(
+        signing_key=KEY,
+        authorize_operator=lambda operator, run, role: operator in {
+            "primary-operator", "independent-operator",
+        },
+        clock=lambda: 100.0,
+    )
+
+
+def make_attestations(registry):
+    primary_artifact = {
+        "command": "run-primary",
+        "source_revision": "primary-revision",
+        "runtime_image": "sha256:" + "1" * 64,
+    }
+    reproduction_artifact = {
+        "command": "run-independent-reproduction",
+        "source_revision": "independent-revision",
+        "runtime_image": "sha256:" + "2" * 64,
+    }
+    primary_id = registry.issue(
+        run_id=RUN, problem_id=PROBLEM, role="PRIMARY",
+        implementation_id="primary-implementation",
+        operator_id="primary-operator", environment_id="primary-environment",
+        primary_implementation_id="primary-implementation",
+        primary_operator_id="primary-operator",
+        primary_environment_id="primary-environment",
+        campaign_record_digest=RECORD_DIGEST,
+        reproduction_digest=REPRODUCTION_DIGEST,
+        artifact=primary_artifact,
+    )["attestation_id"]
+    reproduction_id = registry.issue(
+        run_id=RUN, problem_id=PROBLEM, role="REPRODUCTION",
+        implementation_id="independent-implementation",
+        operator_id="independent-operator",
+        environment_id="independent-environment",
+        primary_implementation_id="primary-implementation",
+        primary_operator_id="primary-operator",
+        primary_environment_id="primary-environment",
+        campaign_record_digest=RECORD_DIGEST,
+        reproduction_digest=REPRODUCTION_DIGEST,
+        artifact=reproduction_artifact,
+    )["attestation_id"]
+    return {
+        "primary": primary_id,
+        "reproduction": reproduction_id,
+    }, {
+        "primary": primary_artifact,
+        "reproduction": reproduction_artifact,
+    }
+
+
+def test_primary_and_independent_reproduction_attestations_verify():
+    registry = make_registry()
+    ids, artifacts = make_attestations(registry)
+    primary = registry.verify(
+        ids["primary"], run_id=RUN, problem_id=PROBLEM, role="PRIMARY",
+        implementation_id="primary-implementation",
+        operator_id="primary-operator", environment_id="primary-environment",
+        primary_implementation_id="primary-implementation",
+        primary_operator_id="primary-operator",
+        primary_environment_id="primary-environment",
+        campaign_record_digest=RECORD_DIGEST,
+        reproduction_digest=REPRODUCTION_DIGEST,
+        artifact=artifacts["primary"],
+    )
+    reproduction = registry.verify(
+        ids["reproduction"], run_id=RUN, problem_id=PROBLEM, role="REPRODUCTION",
+        implementation_id="independent-implementation",
+        operator_id="independent-operator",
+        environment_id="independent-environment",
+        primary_implementation_id="primary-implementation",
+        primary_operator_id="primary-operator",
+        primary_environment_id="primary-environment",
+        campaign_record_digest=RECORD_DIGEST,
+        reproduction_digest=REPRODUCTION_DIGEST,
+        artifact=artifacts["reproduction"],
+    )
+    assert primary["valid"] and primary["decision"] == "EXECUTION_ATTESTATION_VERIFIED"
+    assert reproduction["valid"] and reproduction["decision"] == "EXECUTION_ATTESTATION_VERIFIED"
+    assert registry.audit_is_valid()
+
+
+def test_reproduction_attestation_requires_distinct_operator_environment_and_implementation():
+    registry = make_registry()
+    with pytest.raises(ValueError, match="implementation"):
+        registry.issue(
+            run_id=RUN, problem_id=PROBLEM, role="REPRODUCTION",
+            implementation_id="primary-implementation",
+            operator_id="independent-operator", environment_id="independent-environment",
+            primary_implementation_id="primary-implementation",
+            primary_operator_id="primary-operator",
+            primary_environment_id="primary-environment",
+            campaign_record_digest=RECORD_DIGEST,
+            reproduction_digest=REPRODUCTION_DIGEST, artifact={"result": "same impl"},
+        )
+    with pytest.raises(ValueError, match="operator"):
+        registry.issue(
+            run_id=RUN, problem_id=PROBLEM, role="REPRODUCTION",
+            implementation_id="independent-implementation",
+            operator_id="primary-operator", environment_id="independent-environment",
+            primary_implementation_id="primary-implementation",
+            primary_operator_id="primary-operator",
+            primary_environment_id="primary-environment",
+            campaign_record_digest=RECORD_DIGEST,
+            reproduction_digest=REPRODUCTION_DIGEST, artifact={"result": "same operator"},
+        )
+    with pytest.raises(ValueError, match="environment"):
+        registry.issue(
+            run_id=RUN, problem_id=PROBLEM, role="REPRODUCTION",
+            implementation_id="independent-implementation",
+            operator_id="independent-operator", environment_id="primary-environment",
+            primary_implementation_id="primary-implementation",
+            primary_operator_id="primary-operator",
+            primary_environment_id="primary-environment",
+            campaign_record_digest=RECORD_DIGEST,
+            reproduction_digest=REPRODUCTION_DIGEST, artifact={"result": "same env"},
+        )
+
+
+def test_execution_attestation_binds_record_and_manifest_digests():
+    registry = make_registry()
+    ids, artifacts = make_attestations(registry)
+    changed = dict(artifacts["reproduction"], source_revision="substituted")
+    result = registry.verify(
+        ids["reproduction"], run_id=RUN, problem_id=PROBLEM, role="REPRODUCTION",
+        implementation_id="independent-implementation",
+        operator_id="independent-operator",
+        environment_id="independent-environment",
+        primary_implementation_id="primary-implementation",
+        primary_operator_id="primary-operator",
+        primary_environment_id="primary-environment",
+        campaign_record_digest=RECORD_DIGEST,
+        reproduction_digest=REPRODUCTION_DIGEST,
+        artifact=changed,
+    )
+    assert not result["valid"]
+    assert result["decision"] == "EXECUTION_ATTESTATION_BINDING_MISMATCH"
+
+
+def test_execution_registry_snapshot_round_trip_and_signature_rejection():
+    registry = make_registry()
+    make_attestations(registry)
+    snapshot = registry.snapshot()
+    restored = CampaignExecutionAttestationRegistry.from_snapshot(
+        snapshot, signing_key=KEY,
+    )
+    assert restored.audit_is_valid()
+    tampered = dict(snapshot)
+    tampered["records"] = [
+        dict(snapshot["records"][0], operator_id="forged-operator"),
+        *snapshot["records"][1:],
+    ]
+    with pytest.raises(ValueError, match="invalid attestation signature"):
+        CampaignExecutionAttestationRegistry.from_snapshot(tampered, signing_key=KEY)
+
+
+def test_unauthorized_operator_cannot_issue_execution_attestation():
+    registry = CampaignExecutionAttestationRegistry(
+        signing_key=KEY, authorize_operator=lambda *_: False,
+    )
+    with pytest.raises(PermissionError, match="not authorized"):
+        registry.issue(
+            run_id=RUN, problem_id=PROBLEM, role="PRIMARY",
+            implementation_id="primary-implementation",
+            operator_id="unknown-operator", environment_id="primary-environment",
+            primary_implementation_id="primary-implementation",
+            primary_operator_id="unknown-operator",
+            primary_environment_id="primary-environment",
+            campaign_record_digest=RECORD_DIGEST,
+            reproduction_digest=REPRODUCTION_DIGEST, artifact={"command": "run"},
+        )
