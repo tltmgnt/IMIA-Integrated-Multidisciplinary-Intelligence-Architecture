@@ -33,6 +33,20 @@ def test_addition_and_multiplication_are_exact():
     assert multiply_polynomials(x, one) == normalize_polynomial(x)
 
 
+def test_rational_coefficients_survive_products_and_derivatives():
+    half_x = [{"coefficient": {"numerator": 1, "denominator": 2}, "powers": {"x": 1}}]
+    product = multiply_polynomials(half_x, half_x)
+    assert product == [{
+        "coefficient": {"numerator": 1, "denominator": 4},
+        "powers": {"x": 2},
+    }]
+    derivative = differentiate_polynomial(product, "x")
+    assert derivative == [{
+        "coefficient": {"numerator": 1, "denominator": 2},
+        "powers": {"x": 1},
+    }]
+
+
 def test_multiplication_expands_and_collects_like_terms():
     x_plus_one = [
         {"coefficient": 1, "powers": {"x": 1}},
