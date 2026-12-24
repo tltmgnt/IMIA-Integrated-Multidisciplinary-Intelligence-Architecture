@@ -471,7 +471,10 @@ class AdaptiveResearchScheduler:
             if not isinstance(status, str) or status not in allowed:
                 raise ValueError("scheduler snapshot contains an unsupported task status")
             attempts = item.get("attempts")
-            if isinstance(attempts, bool) or not isinstance(attempts, int) or not 0 <= attempts <= spec.max_attempts:
+            if (
+                isinstance(attempts, bool) or not isinstance(attempts, int)
+                or not 0 <= attempts <= spec.max_attempts
+            ):
                 raise ValueError("scheduler task attempts are invalid")
             actual_cost = item.get("actual_cost")
             if (isinstance(actual_cost, bool) or not isinstance(actual_cost, (int, float))
@@ -494,7 +497,9 @@ class AdaptiveResearchScheduler:
                 if (isinstance(reservation["estimated_cost"], bool)
                         or not isinstance(reservation["estimated_cost"], (int, float))
                         or not math.isfinite(reservation["estimated_cost"])
-                        or abs(float(reservation["estimated_cost"]) - float(spec.estimated_cost)) > 1e-9
+                        or abs(
+                            float(reservation["estimated_cost"]) - float(spec.estimated_cost)
+                        ) > 1e-9
                         or isinstance(reservation["cpu_units"], bool)
                         or not isinstance(reservation["cpu_units"], int)
                         or reservation["cpu_units"] != spec.cpu_units
