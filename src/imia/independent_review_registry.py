@@ -234,21 +234,21 @@ class IndependentReviewRegistry:
     @classmethod
     def from_snapshot(
         cls, snapshot: Any, *, signing_key: bytes,
-    ) -> "IndependentReviewRegistry":
+    ) -> IndependentReviewRegistry:
         """Restore a verified registry snapshot without enabling new issuance."""
         if not isinstance(snapshot, dict) or snapshot.get("schema") != SCHEMA:
             raise ValueError("independent-review registry snapshot schema is invalid")
         records = snapshot.get("records")
         events = snapshot.get("events")
         if not isinstance(records, list) or not isinstance(events, list):
-            raise ValueError("registry snapshot records and events must be lists")
+            raise TypeError("registry snapshot records and events must be lists")
         registry = cls(
             signing_key=signing_key,
             authorize_reviewer=lambda _reviewer_id, _run_id: False,
         )
         for raw in records:
             if not isinstance(raw, dict):
-                raise ValueError("registry snapshot record must be an object")
+                raise TypeError("registry snapshot record must be an object")
             try:
                 record = IndependentReviewAttestation(**raw)
             except TypeError as exc:
