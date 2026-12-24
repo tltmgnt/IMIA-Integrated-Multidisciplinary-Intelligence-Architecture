@@ -453,3 +453,40 @@ def test_restore_rejects_missing_durable_learning_artifact(tmp_path, artifact_id
         )
         with pytest.raises(ValueError, match="stale relative to the durable event/artifact store"):
             restored.restore_session("artifact-session")
+
+
+def test_learning_merge_conflict_does_not_install_partial_restored_session(tmp_path):
+    database = tmp_path / "learning-merge-conflict.sqlite"
+    with ResearchStateStore(database) as store:
+        original = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=store,
+        )
+        original.create_session("session-a", ["question"])
+        original.register_research_forecast(
+            "session-a", forecast_id="forecast-conflict",
+            candidate_id="candidate-a", question_id="question",
+            action="EXPLORE", predicted_success_probability=0.7,
+            baseline_success_probability=0.5, baseline_id="baseline-v1",
+            predicted_cost=1, predicted_information_gain=0.6,
+            predicted_uncertainty_reduction=0.5, predicted_feasibility=0.8,
+            predicted_risk=0.2, forecasted_at=100,
+        )
+        original.checkpoint_session("session-a")
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+        )
+        restored.learning_ledger.register_forecast(
+            forecast_id="forecast-conflict", session_id="other-session",
+            candidate_id="candidate-other", question_id="other-question",
+            action="EXPLORE", predicted_success_probability=0.6,
+            baseline_success_probability=0.5, baseline_id="baseline-v1",
+            predicted_cost=1, predicted_information_gain=0.4,
+            predicted_uncertainty_reduction=0.3, predicted_feasibility=0.8,
+            predicted_risk=0.2, forecasted_at=100,
+        )
+        with pytest.raises(ValueError, match="duplicates existing forecast IDs"):
+            restored.restore_session("session-a")
+        assert "session-a" not in restored.sessions
+        assert restored.learning_ledger.forecasts["forecast-conflict"].session_id == "other-session"
