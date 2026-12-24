@@ -10,9 +10,9 @@ from fractions import Fraction
 import pytest
 
 sage = pytest.importorskip("sage.all", reason="optional SageMath B10 reference dependency")
-from sage.all import QQ, matrix  # noqa: E402
+from sage.all import QQ, matrix
 
-from imia.quiver_variety_reference_oracle import evaluate  # noqa: E402
+from imia.quiver_variety_reference_oracle import evaluate
 
 
 def _q(value):
@@ -35,10 +35,10 @@ def _sage_reference(x_values, y_values, i_values, j_values):
 
     moment = x * y - y * x + i * j
     vectors = list(i.columns())
-    basis = matrix(QQ, n, len(vectors), lambda r, c: vectors[c][r]).column_space().basis()
+    basis = matrix(QQ, [list(vector) for vector in vectors]).transpose().column_space().basis()
     while True:
         images = basis + [x * vector for vector in basis] + [y * vector for vector in basis]
-        expanded = matrix(QQ, n, len(images), lambda r, c: images[c][r])
+        expanded = matrix(QQ, [list(vector) for vector in images]).transpose()
         next_basis = expanded.column_space().basis()
         if len(next_basis) == len(basis):
             break
@@ -61,9 +61,9 @@ def _fixtures(seed=20261225, count=48):
     for index in range(count):
         n, w = 2 + index % 3, 1 + (index // 2) % 2
 
-        def q(tag):
-            numerator = ((seed * 17 + index * 13 + tag * 7) % 13) - 6
-            denominator = ((seed + index * 5 + tag * 3) % 5) + 1
+        def q(tag, fixture_index=index):
+            numerator = ((seed * 17 + fixture_index * 13 + tag * 7) % 13) - 6
+            denominator = ((seed + fixture_index * 5 + tag * 3) % 5) + 1
             return Fraction(numerator, denominator)
 
         x = tuple(tuple(q(r * n + c + 1) for c in range(n)) for r in range(n))
