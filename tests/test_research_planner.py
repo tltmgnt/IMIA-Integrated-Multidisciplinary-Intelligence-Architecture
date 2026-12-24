@@ -1,9 +1,6 @@
 import pytest
 
-from imia.research_planner import (
-    ResearchCandidate,
-    plan_research_actions,
-)
+from imia.research_planner import ResearchCandidate, plan_research_actions
 
 
 def candidate(cid, **overrides):
