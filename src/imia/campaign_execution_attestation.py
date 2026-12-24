@@ -70,13 +70,13 @@ def _valid_execution_manifest(value: Any) -> bool:
         or not math.isfinite(budget_limit) or budget_limit < 0
     ):
         return False
-    if (
-        isinstance(budget_spent, bool) or not isinstance(budget_spent, (int, float))
-        or not math.isfinite(budget_spent) or budget_spent < 0
+    return not (
+        isinstance(budget_spent, bool)
+        or not isinstance(budget_spent, (int, float))
+        or not math.isfinite(budget_spent)
+        or budget_spent < 0
         or budget_spent > budget_limit
-    ):
-        return False
-    return True
+    )
 
 
 def _valid_safe_stop_artifact(value: Any) -> bool:
