@@ -1547,6 +1547,7 @@ class OpenEndedResearchOrchestrator:
             raise PermissionError("authenticated ApprovalRegistry is required for session recovery")
         if not isinstance(approval_record_id, str) or not approval_record_id.strip():
             raise ValueError("approval_record_id is required")
+        recovery_details = _json_copy(session.recovery_details)
         envelope = self.build_recovery_approval_envelope(
             session_id, decision=decision, reason=reason,
         )
@@ -1560,6 +1561,8 @@ class OpenEndedResearchOrchestrator:
                 "approval_record_id": approval_record_id,
                 "decision": consumed.get("decision"),
                 "request_id": envelope["request_id"],
+                "request_digest": envelope["request_digest"],
+                "recovery_details_digest": _canonical_digest(recovery_details),
             })
             raise PermissionError(f"session recovery approval rejected: {consumed.get('decision')}")
         session.recovery_required = False
@@ -1572,6 +1575,9 @@ class OpenEndedResearchOrchestrator:
             "approver_id": consumed["approver_id"],
             "request_digest": envelope["request_digest"],
             "consumed_at": consumed["consumed_at"],
+            "recovery_details": recovery_details,
+            "recovery_details_digest": _canonical_digest(recovery_details),
+            "approval_envelope": envelope["envelope"],
         })
         return self.snapshot(session_id)
 
