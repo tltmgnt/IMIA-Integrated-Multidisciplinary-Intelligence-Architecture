@@ -1295,7 +1295,9 @@ class OpenEndedResearchOrchestrator:
                 "checkpoint execution configuration does not match this orchestrator"
             )
         if config.get("approval_registry_required") and self.approval_registry is None:
-            raise ValueError("the original approval registry must be supplied; approvals are not restored")
+            raise ValueError(
+                "the original approval registry must be supplied; approvals are not restored"
+            )
         seed_questions = raw_session.get("seed_questions")
         queue = raw_session.get("queue")
         processed = raw_session.get("processed_questions")
