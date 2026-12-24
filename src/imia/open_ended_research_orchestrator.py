@@ -1194,7 +1194,7 @@ class OpenEndedResearchOrchestrator:
             raise ValueError("scheduler audit is invalid; refusing session checkpoint")
         durable_events = self.state_store.events(session_id)
         checkpoint_payload = {
-            "schema": "imia.research-session-checkpoint.v1",
+            "schema": "imia.research-session-checkpoint.v2",
             "session": {
                 "session_id": session.session_id,
                 "seed_questions": list(session.seed_questions),
@@ -1285,7 +1285,7 @@ class OpenEndedResearchOrchestrator:
         if checkpoint is None:
             raise ValueError("no durable session checkpoint exists")
         payload = checkpoint["payload"]
-        if payload.get("schema") != "imia.research-session-checkpoint.v1":
+        if payload.get("schema") != "imia.research-session-checkpoint.v2":
             raise ValueError("unsupported session checkpoint schema")
         stored = payload.get("session")
         config = payload.get("orchestrator_config")
