@@ -480,7 +480,7 @@ class ResearchStateStore:
 
     def snapshot(self, session_id: str) -> dict[str, Any]:
         verification = self.verify_session(session_id)
-        latest = self.latest_checkpoint(session_id)
+        latest = self.latest_checkpoint(session_id) if verification["audit_valid"] else None
         return {
             **verification,
             "storage_engine": "SQLITE_WAL" if self.database_path != ":memory:" else "SQLITE_MEMORY",
