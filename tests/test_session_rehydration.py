@@ -229,9 +229,10 @@ def test_uncheckpointed_events_force_recovery_instead_of_silent_resume(tmp_path)
         engine = make_engine(store)
         engine.create_session("session-1", ["question-1"])
         engine.checkpoint_session("session-1", created_at=100)
-        engine.reopen_question(
-            "session-1", "question-1", reason="New evidence arrived",
-            evidence_ref="artifact://new-evidence",
+        engine._record(
+            engine.sessions["session-1"], "ACTION_EXECUTED",
+            {"action": "EXPLORE", "action_id": "interrupted-action-1",
+             "output_digest": "a" * 64},
         )
 
     with ResearchStateStore(database) as reopened:
