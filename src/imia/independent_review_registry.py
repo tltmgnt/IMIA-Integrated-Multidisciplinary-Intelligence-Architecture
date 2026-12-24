@@ -264,12 +264,17 @@ class IndependentReviewRegistry:
         registry._events = events
         if snapshot.get("audit_valid") is not True or not registry.audit_is_valid():
             raise ValueError("registry snapshot event audit is invalid")
-        event_ids = {
+        event_ids = [
             event.get("payload", {}).get("attestation_id")
             for event in registry._events
             if isinstance(event, dict) and isinstance(event.get("payload"), dict)
-        }
-        if event_ids != set(registry._records):
+        ]
+        if (
+            len(event_ids) != len(registry._records)
+            or len(set(event_ids)) != len(event_ids)
+            or set(event_ids) != set(registry._records)
+            or any(event.get("event_type") != "INDEPENDENT_REVIEW_ATTESTED" for event in registry._events)
+        ):
             raise ValueError("registry snapshot events do not match attestation records")
         return registry
 
