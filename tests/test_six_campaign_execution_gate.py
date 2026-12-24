@@ -393,6 +393,9 @@ def test_authenticated_registry_snapshot_round_trip_and_tamper_rejection():
     registry = make_registry()
     formal, adversarial, independent = make_reviews(registry)
     attestations, ids = make_authenticated_reviews(registry, independent)
+    execution_registry, execution_ids, execution_artifacts = (
+        make_authenticated_execution(registry)
+    )
     snapshot = attestations.snapshot()
     restored = type(attestations).from_snapshot(
         snapshot, signing_key=b"independent-review-test-key-at-least-32-bytes",
@@ -401,6 +404,9 @@ def test_authenticated_registry_snapshot_round_trip_and_tamper_rejection():
         registry, cycle_id=CYCLE, formal_checks=formal,
         adversarial_reviews=adversarial, independent_reviews=independent,
         review_registry=restored, review_attestation_ids=ids,
+        execution_registry=execution_registry,
+        execution_attestation_ids=execution_ids,
+        execution_artifacts=execution_artifacts,
         require_authenticated_reviews=True,
     )
     assert result["cycle_complete"]
