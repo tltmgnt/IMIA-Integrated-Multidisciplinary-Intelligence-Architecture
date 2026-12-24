@@ -15,6 +15,8 @@ class SymbolicPolynomialError(ValueError):
 
 
 def _fraction(value: Any) -> Fraction:
+    if isinstance(value, Fraction):
+        return value
     if type(value) is int:
         return Fraction(value)
     if isinstance(value, dict) and set(value) == {"numerator", "denominator"}:
