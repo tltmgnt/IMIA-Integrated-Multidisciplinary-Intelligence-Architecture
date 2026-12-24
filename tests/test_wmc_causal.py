@@ -15,11 +15,11 @@ class WMCCausalEvaluationTests(unittest.TestCase):
                 "predicted_potential_outcome_1": 2.8,
             },
             {
-                "unit_id": "u2", "treatment": 1, "outcome": 4.0,
+                "unit_id": "u2", "treatment": 1, "outcome": 3.0,
                 "assignment_probability": 0.5,
-                "potential_outcome_0": 2.0, "potential_outcome_1": 4.0,
-                "predicted_potential_outcome_0": 2.0,
-                "predicted_potential_outcome_1": 4.5,
+                "potential_outcome_0": 1.0, "potential_outcome_1": 3.0,
+                "predicted_potential_outcome_0": 1.0,
+                "predicted_potential_outcome_1": 3.0,
             },
             {
                 "unit_id": "u3", "treatment": 0, "outcome": 2.0,
@@ -29,11 +29,11 @@ class WMCCausalEvaluationTests(unittest.TestCase):
                 "predicted_potential_outcome_1": 4.0,
             },
             {
-                "unit_id": "u4", "treatment": 1, "outcome": 5.0,
+                "unit_id": "u4", "treatment": 1, "outcome": 4.0,
                 "assignment_probability": 0.5,
-                "potential_outcome_0": 3.0, "potential_outcome_1": 5.0,
-                "predicted_potential_outcome_0": 3.0,
-                "predicted_potential_outcome_1": 5.0,
+                "potential_outcome_0": 2.0, "potential_outcome_1": 4.0,
+                "predicted_potential_outcome_0": 2.0,
+                "predicted_potential_outcome_1": 4.0,
             },
         ]
         result = evaluate_wmc03_trial(records, assignment_design="randomized")
