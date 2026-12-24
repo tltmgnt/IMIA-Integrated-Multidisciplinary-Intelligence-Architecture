@@ -273,9 +273,16 @@ class ResearchStateStore:
                     "ORDER BY event_sequence DESC LIMIT 1",
                     (session_id,),
                 ).fetchone()
+                latest_event = connection.execute(
+                    "SELECT sequence FROM research_events WHERE session_id = ? "
+                    "ORDER BY sequence DESC LIMIT 1",
+                    (session_id,),
+                ).fetchone()
                 if (
                     existing_checkpoint is not None
                     and existing_checkpoint["payload_digest"] == payload_digest
+                    and latest_event is not None
+                    and int(latest_event["sequence"]) == int(existing_checkpoint["event_sequence"])
                 ):
                     existing_event = connection.execute(
                         "SELECT sequence, event_type, payload_json, previous_digest, event_digest "
