@@ -120,8 +120,12 @@ def validate_ai_system_audit(
         errors.append("auditor.conflict_of_interest_found must be explicitly false")
     if auditor.get("evidence_access_limitations") is None:
         errors.append("auditor.evidence_access_limitations must be explicitly declared")
+    if auditor.get("candidate_organization_id") != record.get("candidate_organization_id"):
+        errors.append("auditor candidate_organization_id must match the audited system's candidate organization")
     if auditor.get("candidate_organization_id") == auditor.get("organization_id"):
         errors.append("auditor and candidate organizations must differ")
+    if record.get("auditor_identity") != auditor.get("identity"):
+        errors.append("signed auditor_identity must match auditor.identity")
 
     claims = record.get("claims")
     if not isinstance(claims, list) or not claims:
@@ -218,6 +222,8 @@ def validate_ai_system_audit(
         errors.append("auditor_key_id is not present in the external trusted-auditor registry")
     elif trust_entry.get("auditor_identity") != auditor.get("identity"):
         errors.append("auditor identity does not match the external trusted-auditor registry")
+    elif trust_entry.get("organization_id") != auditor.get("organization_id"):
+        errors.append("auditor organization does not match the external trusted-auditor registry")
     elif not isinstance(trust_entry.get("public_key_b64"), str) or not isinstance(signature_text, str):
         errors.append("trusted auditor public key and packet signature are required")
     else:
@@ -242,7 +248,11 @@ def validate_ai_system_audit(
         "status": "ELIGIBLE_FOR_INDEPENDENT_AUDIT_REVIEW" if valid else "INCOMPLETE",
         "errors": errors,
         "signature_verified": signature_verified,
-        "auditor_registry_verified": isinstance(trust_entry, Mapping) and trust_entry.get("auditor_identity") == auditor.get("identity"),
+        "auditor_registry_verified": (
+            isinstance(trust_entry, Mapping)
+            and trust_entry.get("auditor_identity") == auditor.get("identity")
+            and trust_entry.get("organization_id") == auditor.get("organization_id")
+        ),
         "audit_conclusion_reported": conclusion if conclusion in _AUDIT_CONCLUSIONS else None,
         "safety_certified": False,
         "claim_promotion": False,
