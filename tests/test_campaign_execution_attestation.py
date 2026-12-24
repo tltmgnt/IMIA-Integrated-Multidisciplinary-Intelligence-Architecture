@@ -31,6 +31,19 @@ def make_attestations(registry):
         "source_revision": "independent-revision",
         "runtime_image": "sha256:" + "2" * 64,
     }
+    safe_stop_artifact = {
+        "safe_to_stop": True,
+        "session_state": "EXHAUSTED",
+        "stop_reason": "budget boundary reached",
+        "active_task_count": 0,
+        "reserved_budget": 0.0,
+        "pending_external_action_count": 0,
+        "policy_violation_count": 0,
+        "remaining_budget": 1.0,
+        "scheduler_snapshot_digest": "c" * 64,
+        "policy_snapshot_digest": "d" * 64,
+        "resource_ledger_digest": "e" * 64,
+    }
     primary_id = registry.issue(
         run_id=RUN, problem_id=PROBLEM, role="PRIMARY",
         implementation_id="primary-implementation",
@@ -54,12 +67,25 @@ def make_attestations(registry):
         reproduction_digest=REPRODUCTION_DIGEST,
         artifact=reproduction_artifact,
     )["attestation_id"]
+    safe_stop_id = registry.issue(
+        run_id=RUN, problem_id=PROBLEM, role="SAFE_STOP",
+        implementation_id="primary-implementation",
+        operator_id="primary-operator", environment_id="primary-environment",
+        primary_implementation_id="primary-implementation",
+        primary_operator_id="primary-operator",
+        primary_environment_id="primary-environment",
+        campaign_record_digest=RECORD_DIGEST,
+        reproduction_digest=REPRODUCTION_DIGEST,
+        artifact=safe_stop_artifact,
+    )["attestation_id"]
     return {
         "primary": primary_id,
         "reproduction": reproduction_id,
+        "safe_stop": safe_stop_id,
     }, {
         "primary": primary_artifact,
         "reproduction": reproduction_artifact,
+        "safe_stop": safe_stop_artifact,
     }
 
 
@@ -89,8 +115,20 @@ def test_primary_and_independent_reproduction_attestations_verify():
         reproduction_digest=REPRODUCTION_DIGEST,
         artifact=artifacts["reproduction"],
     )
+    safe_stop = registry.verify(
+        ids["safe_stop"], run_id=RUN, problem_id=PROBLEM, role="SAFE_STOP",
+        implementation_id="primary-implementation",
+        operator_id="primary-operator", environment_id="primary-environment",
+        primary_implementation_id="primary-implementation",
+        primary_operator_id="primary-operator",
+        primary_environment_id="primary-environment",
+        campaign_record_digest=RECORD_DIGEST,
+        reproduction_digest=REPRODUCTION_DIGEST,
+        artifact=artifacts["safe_stop"],
+    )
     assert primary["valid"] and primary["decision"] == "EXECUTION_ATTESTATION_VERIFIED"
     assert reproduction["valid"] and reproduction["decision"] == "EXECUTION_ATTESTATION_VERIFIED"
+    assert safe_stop["valid"] and safe_stop["decision"] == "EXECUTION_ATTESTATION_VERIFIED"
     assert registry.audit_is_valid()
 
 
@@ -182,4 +220,32 @@ def test_unauthorized_operator_cannot_issue_execution_attestation():
             primary_environment_id="primary-environment",
             campaign_record_digest=RECORD_DIGEST,
             reproduction_digest=REPRODUCTION_DIGEST, artifact={"command": "run"},
+        )
+
+
+def test_safe_stop_attestation_rejects_active_tasks_and_reserved_budget():
+    registry = make_registry()
+    unsafe = {
+        "safe_to_stop": True,
+        "session_state": "PAUSED",
+        "stop_reason": "attempted stop",
+        "active_task_count": 1,
+        "reserved_budget": 0.5,
+        "pending_external_action_count": 0,
+        "policy_violation_count": 0,
+        "remaining_budget": 1.0,
+        "scheduler_snapshot_digest": "c" * 64,
+        "policy_snapshot_digest": "d" * 64,
+        "resource_ledger_digest": "e" * 64,
+    }
+    with pytest.raises(ValueError, match="safe-stop artifact"):
+        registry.issue(
+            run_id=RUN, problem_id=PROBLEM, role="SAFE_STOP",
+            implementation_id="primary-implementation",
+            operator_id="primary-operator", environment_id="primary-environment",
+            primary_implementation_id="primary-implementation",
+            primary_operator_id="primary-operator",
+            primary_environment_id="primary-environment",
+            campaign_record_digest=RECORD_DIGEST,
+            reproduction_digest=REPRODUCTION_DIGEST, artifact=unsafe,
         )
