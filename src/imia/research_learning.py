@@ -449,6 +449,138 @@ class ResearchLearningLedger:
         return dict(record)
 
     @_synchronized
+    @classmethod
+    def from_snapshot(
+        cls,
+        snapshot: Any,
+        *,
+        evidence_verifier: Callable[[dict[str, Any]], bool] | None = None,
+    ) -> "ResearchLearningLedger":
+        """Restore forecasts, outcomes and approved overrides after validating every digest."""
+        if not isinstance(snapshot, dict) or snapshot.get("schema") != SCHEMA:
+            raise ValueError("research learning snapshot schema is invalid")
+        forecasts = snapshot.get("forecasts")
+        outcomes = snapshot.get("outcomes")
+        overrides = snapshot.get("priority_overrides", {})
+        history = snapshot.get("priority_review_history", {})
+        if not isinstance(forecasts, list) or not isinstance(outcomes, list):
+            raise ValueError("research learning forecasts and outcomes must be lists")
+        if not isinstance(overrides, dict) or not isinstance(history, dict):
+            raise ValueError("research learning priority state must be an object")
+        ledger = cls(evidence_verifier=evidence_verifier)
+        for raw in forecasts:
+            if not isinstance(raw, dict):
+                raise ValueError("research forecast snapshot entry must be an object")
+            try:
+                forecast = ResearchForecast(**raw)
+            except TypeError as exc:
+                raise ValueError("research forecast snapshot fields are invalid") from exc
+            payload = {
+                key: value for key, value in asdict(forecast).items()
+                if key != "forecast_digest"
+            }
+            if canonical_digest(payload) != forecast.forecast_digest:
+                raise ValueError("research forecast snapshot digest is invalid")
+            restored = ledger.register_forecast(**payload)
+            if restored["forecast_digest"] != forecast.forecast_digest:
+                raise ValueError("research forecast snapshot is not canonical")
+        seen_outcome_ids: set[str] = set()
+        for raw in outcomes:
+            if not isinstance(raw, dict):
+                raise ValueError("research outcome snapshot entry must be an object")
+            try:
+                outcome = ResearchOutcome(**raw)
+            except TypeError as exc:
+                raise ValueError("research outcome snapshot fields are invalid") from exc
+            payload = {
+                key: value for key, value in asdict(outcome).items()
+                if key != "outcome_digest"
+            }
+            if canonical_digest(payload) != outcome.outcome_digest:
+                raise ValueError("research outcome snapshot digest is invalid")
+            if outcome.forecast_id not in ledger._forecasts:
+                raise ValueError("research outcome references an unknown forecast")
+            if outcome.outcome_id in seen_outcome_ids or outcome.forecast_id in ledger._outcomes:
+                raise ValueError("research outcome IDs and forecast bindings must be unique")
+            if outcome.status not in OUTCOME_STATUSES:
+                raise ValueError("research outcome status is invalid")
+            if type(outcome.evidence_verified) is not bool or (
+                outcome.evidence_verified != (outcome.evidence_verification_status == "VERIFIED")
+            ):
+                raise ValueError("research outcome verification state is inconsistent")
+            if outcome.evidence_verification_status not in {
+                "VERIFIED", "REJECTED", "NO_VERIFIER", "VERIFIER_ERROR",
+            }:
+                raise ValueError("research outcome verification status is invalid")
+            seen_outcome_ids.add(outcome.outcome_id)
+            ledger._outcomes[outcome.forecast_id] = outcome
+        normalized_overrides: dict[str, dict[str, float]] = {}
+        for session_id, values in overrides.items():
+            if not isinstance(session_id, str) or not session_id.strip() or not isinstance(values, dict):
+                raise ValueError("research priority override session entry is invalid")
+            normalized: dict[str, float] = {}
+            for action, value in values.items():
+                if not isinstance(action, str) or not action.strip():
+                    raise ValueError("research priority override action is invalid")
+                normalized[action] = _finite_number(
+                    value, "priority adjustment", minimum=-0.25, maximum=0.25,
+                )
+            normalized_overrides[session_id] = normalized
+        normalized_history: dict[str, list[dict[str, Any]]] = {}
+        for session_id, records in history.items():
+            if (
+                not isinstance(session_id, str) or not session_id.strip()
+                or not isinstance(records, list)
+            ):
+                raise ValueError("research priority review history entry is invalid")
+            previous_by_action: dict[str, float] = {}
+            restored_records = []
+            for raw in records:
+                if not isinstance(raw, dict):
+                    raise ValueError("research priority review history record must be an object")
+                record = dict(raw)
+                digest = record.pop("adjustment_digest", None)
+                if not isinstance(digest, str) or canonical_digest(record) != digest:
+                    raise ValueError("research priority review history digest is invalid")
+                if record.get("session_id") != session_id or record.get("priority_changed_automatically") is not False:
+                    raise ValueError("research priority review history identity is invalid")
+                action = record.get("action")
+                if not isinstance(action, str) or not action.strip():
+                    raise ValueError("research priority review history action is invalid")
+                previous = _finite_number(
+                    record.get("previous_adjustment"), "previous_adjustment",
+                    minimum=-0.25, maximum=0.25,
+                )
+                new_value = _finite_number(
+                    record.get("new_adjustment"), "new_adjustment",
+                    minimum=-0.25, maximum=0.25,
+                )
+                if abs(previous - previous_by_action.get(action, 0.0)) > 1e-12:
+                    raise ValueError("research priority review history is not continuous")
+                for name in (
+                    "approval_record_id", "approval_request_digest", "approver_id",
+                    "reason_digest", "report_digest",
+                ):
+                    if not isinstance(record.get(name), str) or not record[name]:
+                        raise ValueError(f"research priority review history {name} is invalid")
+                _finite_number(record.get("approved_at"), "approved_at")
+                previous_by_action[action] = new_value
+                restored_records.append({**record, "adjustment_digest": digest})
+            normalized_history[session_id] = restored_records
+            final_values = normalized_overrides.get(session_id, {})
+            if any(
+                abs(final_values.get(action, 0.0) - value) > 1e-12
+                for action, value in previous_by_action.items()
+            ):
+                raise ValueError("research priority overrides do not match review history")
+            if set(final_values) - set(previous_by_action):
+                raise ValueError("research priority override has no approval history")
+        for session_id, values in normalized_overrides.items():
+            ledger._priority_overrides[session_id] = dict(values)
+        for session_id, records in normalized_history.items():
+            ledger._priority_review_history[session_id] = list(records)
+        return ledger
+
     def snapshot(self) -> dict[str, Any]:
         return {
             "schema": SCHEMA,
