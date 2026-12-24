@@ -559,7 +559,9 @@ class AdaptiveResearchScheduler:
 
         for task_id in graph:
             visit(task_id)
-        scheduler.events = [dict(event) if isinstance(event, dict) else event for event in raw_events]
+        if any(not isinstance(event, dict) for event in raw_events):
+            raise ValueError("scheduler snapshot event must be an object")
+        scheduler.events = [dict(event) for event in raw_events]
         if len(scheduler.events) != snapshot.get("event_count") or not scheduler.audit_is_valid():
             raise ValueError("scheduler event audit is invalid")
         reserved = snapshot.get("reserved")
