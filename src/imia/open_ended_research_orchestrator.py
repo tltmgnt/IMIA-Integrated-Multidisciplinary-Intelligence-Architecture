@@ -1226,7 +1226,7 @@ class OpenEndedResearchOrchestrator:
         }
 
     def checkpoint_session(self, session_id: str) -> dict[str, Any]:
-        """Persist a versioned checkpoint bound to the exact durable event/artifact head."""
+        """Record an explicit checkpoint boundary for the complete current session state."""
         if self.state_store is None:
             raise RuntimeError("durable state store is required for session checkpointing")
         session = self._get(session_id)
@@ -1236,18 +1236,19 @@ class OpenEndedResearchOrchestrator:
             raise ValueError("scheduler event audit is invalid; refusing to checkpoint")
         if self.approval_registry is not None and not self.approval_registry.audit_is_valid():
             raise ValueError("approval event audit is invalid; refusing to checkpoint")
-        durable_events = self.state_store.events(session_id)
-        if durable_events != session.events:
+        if self.state_store.events(session_id) != session.events:
             raise ValueError("in-memory session events do not match the durable event chain")
         integrity = self.state_store.snapshot(session_id)
         if not integrity["audit_valid"]:
             raise ValueError("durable store audit is invalid; refusing to checkpoint")
-        checkpoint = self._checkpoint_payload(session, {
-            "event_count": integrity["event_count"],
-            "chain_head": integrity["chain_head"],
-            "artifact_count": integrity["artifact_count"],
-        })
-        return self.state_store.put_checkpoint(session_id, checkpoint)
+        self._record(session, "SESSION_CHECKPOINTED", {"checkpoint_kind": "explicit"})
+        saved = self.state_store.get_checkpoint(session_id)
+        return {
+            "stored": True,
+            "decision": "CHECKPOINTED",
+            "checkpoint_digest": saved["checkpoint_digest"],
+            "checkpoint_version": saved["checkpoint_version"],
+        }
 
     def restore_session(
         self,
@@ -1385,7 +1386,7 @@ class OpenEndedResearchOrchestrator:
             "interrupted_task_ids": interrupted_tasks,
             "automatic_resume": False,
         })
-        checkpoint_result = self.checkpoint_session(session_id)
+        checkpoint_result = self.state_store.get_checkpoint(session_id)
         return {
             "session": self.snapshot(session_id),
             "restore": {
