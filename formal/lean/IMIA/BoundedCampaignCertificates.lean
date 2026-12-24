@@ -66,16 +66,22 @@ theorem bsd_reported_hasse_bounds :
     (0 : ℤ)^2 ≤ 4 * 19 := by
   norm_num
 
-/-- P vs NP campaign: the finite cyclic 3-CNF family used by the runner.
-The all-false assignment satisfies every clause for every n ≥ 3. -/
-def cyclicClause (x : Fin n → Bool) (i : Fin n) : Prop :=
-  x i = true ∨ x (i + 1) = true ∨ x (i + 2) = false
+/-- Cyclic indexing is expressed through natural-number modular arithmetic;
+this avoids treating a natural numeral as an element of Fin n. -/
+def cyclicIndex {n : ℕ} (hn : 0 < n) (i : Fin n) (k : ℕ) : Fin n :=
+  ⟨(i.val + k) % n, Nat.mod_lt _ hn⟩
+
+/-- P vs NP campaign: one finite cyclic 3-CNF clause per index. -/
+def cyclicClause {n : ℕ} (hn : 0 < n) (x : Fin n → Bool)
+    (i : Fin n) : Prop :=
+  x i = true ∨ x (cyclicIndex hn i 1) = true ∨
+    x (cyclicIndex hn i 2) = false
 
 theorem p_vs_np_all_false_is_witness (n : ℕ) (hn : 3 ≤ n) :
     ∀ i : Fin n,
-      cyclicClause (fun _ => false) i := by
+      cyclicClause (by omega) (fun _ => false) i := by
   intro i
-  simp [cyclicClause]
+  simp [cyclicClause, cyclicIndex]
 
 /-- There are exactly 2^n Boolean assignments on n variables. This
 certifies the finite search-space cardinality, not a complexity separation. -/
