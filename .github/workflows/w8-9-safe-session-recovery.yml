@@ -5,10 +5,12 @@ on:
     branches:
       - "feature/w8-9-safe-session-checkpoint-recovery"
       - "feature/w8-9-safe-session-recovery-final-on-w88"
+      - "feature/w8-9-safe-session-recovery-final-on-w88-latest"
   pull_request:
     branches:
       - "feature/w8-8-durable-research-state-store-rebased-w87-final"
       - "feature/w8-8-durable-state-store-final-on-w87"
+      - "feature/w8-8-durable-state-store-final-on-w87-latest"
     paths:
       - "src/imia/research_scheduler.py"
       - "src/imia/research_learning.py"
