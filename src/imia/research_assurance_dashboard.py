@@ -1,14 +1,15 @@
 """Read-only, multi-layer research assurance dashboard data model and CLI."""
 from __future__ import annotations
 
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
 import argparse
 import hashlib
 import json
 import math
 import time
-from collections import Counter
-from pathlib import Path
-from typing import Any
 
 
 SCHEMA = "imia.research-assurance-dashboard.v2"
@@ -151,7 +152,7 @@ def build_research_assurance_dashboard(
     processed_questions = orchestrator.get("processed_questions", [])
     queued_questions = orchestrator.get("queued_questions", [])
     if not isinstance(processed_questions, list) or not isinstance(queued_questions, list):
-        raise ValueError("orchestrator processed_questions and queued_questions must be lists")
+        raise TypeError("orchestrator processed_questions and queued_questions must be lists")
 
     remaining = orchestrator.get("remaining")
     spent = orchestrator.get("spent")
