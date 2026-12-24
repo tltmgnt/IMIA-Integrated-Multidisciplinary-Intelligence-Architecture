@@ -245,11 +245,134 @@ class ApprovalRegistry:
             "consumed_at": self._consumed_at.get(approval_id),
         }
 
+    @classmethod
+    def from_snapshot(
+        cls,
+        snapshot: Any,
+        *,
+        signing_key: bytes,
+        authorize_approver: Callable[[str, str], bool],
+        clock: Callable[[], float] = time.time,
+    ) -> ApprovalRegistry:
+        """Restore signed approvals and their consumed/revoked/expired lifecycle without reissuing."""
+        if not isinstance(snapshot, dict):
+            raise TypeError("approval registry snapshot must be an object")
+        if snapshot.get("schema") != SCHEMA:
+            raise ValueError("approval registry snapshot schema is invalid")
+        records = snapshot.get("records")
+        events = snapshot.get("events")
+        if not isinstance(records, list) or not isinstance(events, list):
+            raise TypeError("approval registry snapshot records and events must be lists")
+        registry = cls(
+            signing_key=signing_key,
+            authorize_approver=authorize_approver,
+            clock=clock,
+        )
+        for raw in records:
+            if not isinstance(raw, dict):
+                raise TypeError("approval registry snapshot record must be an object")
+            try:
+                record = ApprovalRecord(
+                    approval_id=raw["approval_id"],
+                    request_digest=raw["request_digest"],
+                    approver_id=raw["approver_id"],
+                    reason=raw["reason"],
+                    issued_at=raw["issued_at"],
+                    expires_at=raw["expires_at"],
+                    signature=raw["signature"],
+                )
+                status = raw["status"]
+                consumed_at = raw.get("consumed_at")
+            except (KeyError, TypeError) as exc:
+                raise ValueError("approval registry snapshot record fields are invalid") from exc
+            if (
+                not isinstance(record.approval_id, str) or not record.approval_id
+                or not isinstance(record.request_digest, str) or len(record.request_digest) != 64
+                or any(char not in "0123456789abcdef" for char in record.request_digest)
+                or not isinstance(record.approver_id, str) or not record.approver_id
+                or not isinstance(record.reason, str) or not record.reason
+                or isinstance(record.issued_at, bool) or not isinstance(record.issued_at, (int, float))
+                or not math.isfinite(record.issued_at)
+                or isinstance(record.expires_at, bool) or not isinstance(record.expires_at, (int, float))
+                or not math.isfinite(record.expires_at) or record.expires_at <= record.issued_at
+                or not isinstance(record.signature, str) or len(record.signature) != 64
+                or status not in {"ISSUED", "CONSUMED", "REVOKED", "EXPIRED"}
+            ):
+                raise ValueError("approval registry snapshot record is invalid")
+            expected_signature = hmac.new(
+                signing_key, _canonical(record.signed_payload()), hashlib.sha256,
+            ).hexdigest()
+            if not hmac.compare_digest(expected_signature, record.signature):
+                raise ValueError("approval registry snapshot contains an invalid HMAC signature")
+            if status == "CONSUMED":
+                if (
+                    isinstance(consumed_at, bool) or not isinstance(consumed_at, (int, float))
+                    or not math.isfinite(consumed_at)
+                ):
+                    raise ValueError("consumed approval requires a finite consumed_at value")
+                registry._consumed_at[record.approval_id] = float(consumed_at)
+            elif consumed_at is not None:
+                raise ValueError("non-consumed approval must not contain consumed_at")
+            if record.approval_id in registry._records:
+                raise ValueError("approval registry snapshot contains duplicate approval IDs")
+            registry._records[record.approval_id] = record
+            registry._status[record.approval_id] = status
+        if any(not isinstance(event, dict) for event in events):
+            raise TypeError("approval registry snapshot event must be an object")
+        registry.events = [dict(event) for event in events]
+        if (
+            len(registry.events) != snapshot.get("event_count")
+            or snapshot.get("audit_valid") is not True
+            or not registry.audit_is_valid()
+        ):
+            raise ValueError("approval registry snapshot event audit is invalid")
+        lifecycle: dict[str, list[dict[str, Any]]] = {}
+        for event in registry.events:
+            if not isinstance(event, dict) or not isinstance(event.get("payload"), dict):
+                raise ValueError("approval registry snapshot event is invalid")
+            event_type = event.get("event_type")
+            if event_type not in {
+                "APPROVAL_ISSUED", "APPROVAL_CONSUMED", "APPROVAL_REVOKED", "APPROVAL_EXPIRED",
+            }:
+                raise ValueError("approval registry snapshot contains an unknown event type")
+            approval_id = event["payload"].get("approval_id")
+            if approval_id not in registry._records:
+                raise ValueError("approval registry event references an unknown approval")
+            lifecycle.setdefault(approval_id, []).append(event)
+        for approval_id, record in registry._records.items():
+            history = lifecycle.get(approval_id, [])
+            issued = [item for item in history if item["event_type"] == "APPROVAL_ISSUED"]
+            terminal = [item for item in history if item["event_type"] != "APPROVAL_ISSUED"]
+            if len(issued) != 1 or len(terminal) > 1:
+                raise ValueError("approval registry lifecycle history is incomplete or duplicated")
+            issue_payload = issued[0]["payload"]
+            if (
+                issue_payload.get("request_digest") != record.request_digest
+                or issue_payload.get("approver_id") != record.approver_id
+                or issue_payload.get("issued_at") != record.issued_at
+                or issue_payload.get("expires_at") != record.expires_at
+            ):
+                raise ValueError("approval issue event does not match its signed record")
+            status = registry._status[approval_id]
+            expected_terminal = {
+                "ISSUED": None, "CONSUMED": "APPROVAL_CONSUMED",
+                "REVOKED": "APPROVAL_REVOKED", "EXPIRED": "APPROVAL_EXPIRED",
+            }[status]
+            if expected_terminal is None:
+                if terminal:
+                    raise ValueError("issued approval has an unexpected terminal event")
+            elif len(terminal) != 1 or terminal[0]["event_type"] != expected_terminal:
+                raise ValueError("approval status does not match its lifecycle event")
+            elif status == "CONSUMED" and terminal[0]["payload"].get("consumed_at") != registry._consumed_at[approval_id]:
+                raise ValueError("approval consumed_at does not match its lifecycle event")
+        return registry
+
     @_synchronized
     def snapshot(self) -> dict[str, Any]:
         return {
             "schema": SCHEMA,
             "records": [self.record_snapshot(key) for key in self._records],
+            "events": [dict(event) for event in self.events],
             "event_count": len(self.events),
             "audit_valid": self.audit_is_valid(),
         }
