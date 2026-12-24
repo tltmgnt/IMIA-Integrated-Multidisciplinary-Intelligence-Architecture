@@ -27,6 +27,8 @@ jobs:
         run: ruff check src/imia/quiver_varieties.py tests/test_quiver_varieties_b1.py
       - name: Lint quiver-variety B2 benchmark
         run: ruff check src/imia/quiver_variety_b2.py tests/test_quiver_variety_b2.py
+      - name: Lint quiver-variety B3 benchmark
+        run: ruff check src/imia/quiver_variety_b3.py tests/test_quiver_variety_b3.py
       - name: Lint recursive TGA
         run: ruff check src/imia/tga_omega.py src/imia/cli.py tests/test_tga_omega.py tests/test_tga_cli.py
       - name: Test
