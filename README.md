@@ -251,3 +251,14 @@ An initial trainable latent predictor is available as an optional PyTorch extra.
 ## Six-campaign World Model Challenge orchestration
 
 The optional WMC orchestrator runs the current predictive baselines for WMC-01 and WMC-02 across multiple seeds, records validation/test metrics and action ablations, and emits per-seed model artifacts plus protocol/dataset digests. WMC-03 through WMC-06 remain explicitly blocked until their distinct causal, planning, continual-learning, and scientific-discovery protocols are implemented. See [docs/WMC_ORCHESTRATOR.md](docs/WMC_ORCHESTRATOR.md). Install with `pip install -e ".[world-model]"`.
+
+
+## WMC-03 randomized intervention benchmark
+
+IMIA now includes a fail-closed WMC-03 randomized-trial evaluator. It reports an
+intention-to-treat difference in means, intervention fidelity, pre-treatment
+covariate balance, and negative-control diagnostics. It rejects observational
+assignment and missing identification assumptions. The result is conditional
+on the declared experimental design; it is not proof of causality, a physical
+world model, or independent reproduction. See
+[docs/WMC03_CAUSAL_BENCHMARK.md](docs/WMC03_CAUSAL_BENCHMARK.md).
