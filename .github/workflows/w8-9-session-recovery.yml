@@ -6,9 +6,11 @@ on:
       - "feature/w8-9-durable-session-recovery"
       - "feature/w8-9-durable-session-recovery-rebased"
       - "feature/w8-9-external-approval-state-reconciliation"
+      - "feature/w8-9-learning-artifact-reconciliation"
   pull_request:
     branches:
       - "feature/w8-8-durable-research-state-store-rebased-w87-clean"
+      - "feature/w8-9-external-approval-state-reconciliation"
     paths:
       - "src/imia/research_state_store.py"
       - "src/imia/research_scheduler.py"
