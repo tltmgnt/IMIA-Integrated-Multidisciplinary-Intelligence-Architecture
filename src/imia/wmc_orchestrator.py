@@ -10,7 +10,8 @@ import hashlib
 import json
 import math
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 from imia.jepa_world_model import JEPAInspiredWorldModel, WorldModelConfig
 
@@ -32,7 +33,7 @@ class CampaignOrchestrationError(ValueError):
 
 def _canonical_digest(value: Any) -> str:
     payload = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    return hashlib.sha256(payload.encode()).hexdigest()
 
 
 def _torch():
@@ -141,7 +142,7 @@ def _mean_std(values: list[float]) -> dict[str, float]:
 def _blocked_campaign(campaign_id: str, reason: str) -> dict[str, Any]:
     return {
         "campaign_id": campaign_id,
-        "title": CAMPAIGNS[campaign_id],
+        "title": campaign_title,
         "execution_status": "BLOCKED",
         "acceptance_status": "NOT_EVALUATED",
         "blockers": [reason],
@@ -186,7 +187,7 @@ def run_wmc_campaigns(
     root = Path(output_dir)
     root.mkdir(parents=True, exist_ok=False)
     results = []
-    for campaign_id in CAMPAIGNS:
+    for campaign_id, campaign_title in CAMPAIGNS.items():
         if campaign_id not in EXECUTABLE_CAMPAIGNS:
             results.append(_blocked_campaign(
                 campaign_id,
