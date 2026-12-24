@@ -86,15 +86,17 @@ class BURAResearchRuntime:
 
         # Instantiate a cycle-local orchestrator so the BURA limits cannot be
         # exceeded by the longer-lived orchestrator's configured budget/queue cap.
-        cycle_budget = min(
-            float(self.plan.cycle_budget), float(self.orchestrator.total_budget)
+        frontier_reserved_cost = sum(float(item["estimated_cost"]) for item in selected)
+        execution_budget = min(
+            max(0.0, float(self.plan.cycle_budget) - frontier_reserved_cost),
+            float(self.orchestrator.total_budget),
         )
         cycle_limit = min(self.plan.cycle_limit, len(selected),
                           self.orchestrator.max_questions)
         cycle_orchestrator = OpenEndedResearchOrchestrator(
             adapters=self.orchestrator.adapters,
             policy=self.orchestrator.policy,
-            total_budget=cycle_budget,
+            total_budget=execution_budget,
             max_questions=max(1, cycle_limit),
         )
         cycle_orchestrator.create_session(session_id, questions)
@@ -153,6 +155,11 @@ class BURAResearchRuntime:
             "foundation_fingerprint": self.plan.foundation.fingerprint(),
             "selected_frontier_ids": sorted(selected_ids),
             "processed_question_count": len(processed),
+            "frontier_reserved_cost": frontier_reserved_cost,
+            "orchestrator_execution_budget": execution_budget,
+            "combined_cycle_budget_ceiling": (
+                frontier_reserved_cost + execution_budget
+            ),
             "session": result,
             "new_frontier_item_ids": added_followups,
             "plan": self.plan.to_dict(),
