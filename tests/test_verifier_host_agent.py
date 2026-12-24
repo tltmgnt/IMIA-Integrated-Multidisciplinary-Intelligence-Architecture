@@ -177,11 +177,22 @@ def test_agent_rejects_forged_runner_receipt(setup):
 
 def test_stdio_transport_accepts_one_challenge(setup):
     from io import StringIO
-    stdin = StringIO(json.dumps({"challenge": setup["challenge"]}) + "\n")
+
+    # The stdio adapter uses the host's real clock. Issue a fresh challenge
+    # rather than reusing the fixture's fixed timestamp, which may be expired
+    # by the time CI reaches this test.
+    now = datetime.now(timezone.utc)
+    challenge = issue_host_challenge(
+        coordinator_private_key=raw_private(setup["coordinator"]),
+        expected=setup["expected"],
+        ttl_seconds=180,
+        now=now,
+    )
+    stdin = StringIO(json.dumps({"challenge": challenge}) + "\n")
     stdout = StringIO()
     status = serve_stdio_once(setup["agent"], stdin=stdin, stdout=stdout)
     response = json.loads(stdout.getvalue())
-    assert status == 0
+    assert status == 0, response
     assert response["status"] == "HOST_RESPONSE_READY"
 
 
