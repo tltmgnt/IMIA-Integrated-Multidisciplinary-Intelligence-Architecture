@@ -425,7 +425,7 @@ class AdaptiveResearchScheduler:
         snapshot: Mapping[str, Any],
         *,
         interrupt_inflight: bool = True,
-    ) -> "AdaptiveResearchScheduler":
+    ) -> AdaptiveResearchScheduler:
         """Restore inert scheduler state; never restore an in-flight task as runnable."""
         if not isinstance(snapshot, Mapping):
             raise TypeError("scheduler snapshot must be a mapping")
