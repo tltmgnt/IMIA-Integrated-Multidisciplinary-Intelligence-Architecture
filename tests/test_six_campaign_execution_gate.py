@@ -1,5 +1,5 @@
 import json
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import datetime, timezone
 
 import pytest
@@ -55,11 +55,17 @@ def make_reviews(registry):
     return formal, adversarial, independent
 
 def run_gate(registry, formal, adversarial, independent):
-    attestations, attestation_ids = make_authenticated_reviews(registry, independent)
+    review_registry, review_ids = make_authenticated_reviews(registry, independent)
+    execution_registry, execution_ids, execution_artifacts = (
+        make_authenticated_execution(registry)
+    )
     return evaluate_cycle(
         registry, cycle_id=CYCLE, formal_checks=formal,
         adversarial_reviews=adversarial, independent_reviews=independent,
-        review_registry=attestations, review_attestation_ids=attestation_ids,
+        review_registry=review_registry, review_attestation_ids=review_ids,
+        execution_registry=execution_registry,
+        execution_attestation_ids=execution_ids,
+        execution_artifacts=execution_artifacts,
     )
 
 def test_complete_six_campaign_cycle_passes_gate():
@@ -209,6 +215,66 @@ def make_authenticated_reviews(registry, independent):
         )["attestation_id"]
     return attestations, ids
 
+
+
+def make_authenticated_execution(registry):
+    from imia.campaign_execution_attestation import CampaignExecutionAttestationRegistry
+
+    key = b"campaign-execution-test-key-at-least-32-bytes"
+    attestations = CampaignExecutionAttestationRegistry(
+        signing_key=key,
+        authorize_operator=lambda operator, run_id, role: (
+            operator.startswith("operator-")
+            or operator.startswith("independent-operator-")
+        ),
+    )
+    ids = {}
+    artifacts = {}
+    for record in registry.campaigns.values():
+        record_digest = canonical_digest(asdict(record))
+        reproduction_digest = record.reproduction.payload_digest
+        primary_artifact = {
+            "run_id": record.run_id,
+            "role": "PRIMARY",
+            "source_revision": "primary-fixture-revision",
+            "runtime_image": "sha256:" + "1" * 64,
+        }
+        reproduction_artifact = {
+            "run_id": record.run_id,
+            "role": "REPRODUCTION",
+            "source_revision": "independent-fixture-revision",
+            "runtime_image": "sha256:" + "2" * 64,
+        }
+        primary_id = attestations.issue(
+            run_id=record.run_id, problem_id=record.problem_id, role="PRIMARY",
+            implementation_id=record.implementation_id,
+            operator_id=record.operator_id, environment_id=record.environment_id,
+            primary_implementation_id=record.implementation_id,
+            primary_operator_id=record.operator_id,
+            primary_environment_id=record.environment_id,
+            campaign_record_digest=record_digest,
+            reproduction_digest=reproduction_digest, artifact=primary_artifact,
+        )["attestation_id"]
+        reproduction_id = attestations.issue(
+            run_id=record.run_id, problem_id=record.problem_id, role="REPRODUCTION",
+            implementation_id=record.reproduction.implementation_id,
+            operator_id=record.reproduction.operator_id,
+            environment_id=record.reproduction.environment_id,
+            primary_implementation_id=record.implementation_id,
+            primary_operator_id=record.operator_id,
+            primary_environment_id=record.environment_id,
+            campaign_record_digest=record_digest,
+            reproduction_digest=reproduction_digest, artifact=reproduction_artifact,
+        )["attestation_id"]
+        ids[record.run_id] = {
+            "primary": primary_id,
+            "reproduction": reproduction_id,
+        }
+        artifacts[record.run_id] = {
+            "primary": primary_artifact,
+            "reproduction": reproduction_artifact,
+        }
+    return attestations, ids, artifacts
 
 def test_authenticated_independent_review_attestations_enable_cycle_gate():
     registry = make_registry()
