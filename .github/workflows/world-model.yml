@@ -5,15 +5,22 @@ on:
     branches: [main]
     paths:
       - "src/imia/jepa_world_model.py"
+      - "src/imia/wmc_orchestrator.py"
       - "tests/test_jepa_world_model.py"
+      - "tests/test_wmc_orchestrator.py"
       - "docs/JEPA_INSPIRED_WORLD_MODEL.md"
+      - "docs/WMC_ORCHESTRATOR.md"
       - "pyproject.toml"
+      - "src/imia/wmc_orchestrator.py"
+      - "tests/test_wmc_orchestrator.py"
       - ".github/workflows/world-model.yml"
   push:
     branches: [main]
     paths:
       - "src/imia/jepa_world_model.py"
+      - "src/imia/wmc_orchestrator.py"
       - "tests/test_jepa_world_model.py"
+      - "tests/test_wmc_orchestrator.py"
       - "pyproject.toml"
 
 jobs:
@@ -30,6 +37,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,world-model]"
       - name: Lint model and tests
-        run: ruff check src/imia/jepa_world_model.py tests/test_jepa_world_model.py
+        run: ruff check src/imia/jepa_world_model.py src/imia/wmc_orchestrator.py tests/test_jepa_world_model.py tests/test_wmc_orchestrator.py
       - name: Run model training, action-conditioning, evaluation, and checkpoint tests
-        run: pytest tests/test_jepa_world_model.py
+        run: pytest tests/test_jepa_world_model.py tests/test_wmc_orchestrator.py
