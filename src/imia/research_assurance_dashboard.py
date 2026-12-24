@@ -1,15 +1,14 @@
 """Read-only, multi-layer research assurance dashboard data model and CLI."""
 from __future__ import annotations
 
-from collections import Counter
-from pathlib import Path
-from typing import Any
-
 import argparse
 import hashlib
 import json
 import math
 import time
+from collections import Counter
+from pathlib import Path
+from typing import Any
 
 
 SCHEMA = "imia.research-assurance-dashboard.v2"
