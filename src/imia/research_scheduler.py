@@ -442,6 +442,7 @@ class AdaptiveResearchScheduler:
         if not isinstance(raw_tasks, list) or not isinstance(raw_events, list):
             raise ValueError("scheduler snapshot tasks and events must be lists")
         interrupted: list[str] = []
+        original_reserved = {"slots": 0, "cost": 0.0, "cpu_units": 0, "memory_mb": 0}
         allowed = {"QUEUED", "SCHEDULED", "RUNNING", "CANCELLATION_REQUESTED",
                    "COMPLETED", "FAILED", "CANCELLED", "BLOCKED", "INTERRUPTED"}
         for index, item in enumerate(raw_tasks):
@@ -485,21 +486,34 @@ class AdaptiveResearchScheduler:
             reservation = item.get("reservation", {})
             if not isinstance(reservation, Mapping):
                 raise ValueError("scheduler task reservation must be an object")
+            original_status = status
+            if original_status in {"SCHEDULED", "RUNNING", "CANCELLATION_REQUESTED"}:
+                required = {"estimated_cost", "cpu_units", "memory_mb"}
+                if set(reservation) != required:
+                    raise ValueError("active task is missing a complete reservation")
+                if (isinstance(reservation["estimated_cost"], bool)
+                        or not isinstance(reservation["estimated_cost"], (int, float))
+                        or not math.isfinite(reservation["estimated_cost"])
+                        or abs(float(reservation["estimated_cost"]) - float(spec.estimated_cost)) > 1e-9
+                        or reservation["cpu_units"] != spec.cpu_units
+                        or reservation["memory_mb"] != spec.memory_mb):
+                    raise ValueError("task reservation does not match its specification")
+                original_reserved["slots"] += 1
+                original_reserved["cost"] += float(reservation["estimated_cost"])
+                original_reserved["cpu_units"] += int(reservation["cpu_units"])
+                original_reserved["memory_mb"] += int(reservation["memory_mb"])
+            elif reservation:
+                raise ValueError("inactive task cannot retain a resource reservation")
             if status in {"RUNNING", "CANCELLATION_REQUESTED"}:
                 status = "INTERRUPTED"
                 interrupted.append(task_id)
                 reservation = {}
             if status == "SCHEDULED":
-                required = {"estimated_cost", "cpu_units", "memory_mb"}
-                if set(reservation) != required:
-                    raise ValueError("scheduled task is missing a complete reservation")
                 scheduler.reservations[task_id] = {
                     "estimated_cost": float(reservation["estimated_cost"]),
                     "cpu_units": int(reservation["cpu_units"]),
                     "memory_mb": int(reservation["memory_mb"]),
                 }
-            elif reservation:
-                raise ValueError("non-scheduled task cannot retain a resource reservation")
             scheduler.tasks[task_id] = _Task(
                 spec=spec, sequence=sequence, queued_epoch=queued_epoch,
                 status=status, attempts=attempts, actual_cost=float(actual_cost),
@@ -516,12 +530,7 @@ class AdaptiveResearchScheduler:
         reserved = snapshot.get("reserved")
         if not isinstance(reserved, Mapping):
             raise ValueError("scheduler snapshot reserved totals are required")
-        expected = {
-            "slots": scheduler.active_slots,
-            "cost": scheduler.reserved_cost,
-            "cpu_units": scheduler.reserved_cpu,
-            "memory_mb": scheduler.reserved_memory_mb,
-        }
+        expected = original_reserved
         for name, actual in expected.items():
             supplied = reserved.get(name)
             if (isinstance(supplied, bool) or not isinstance(supplied, (int, float))
