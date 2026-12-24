@@ -6,8 +6,8 @@ from pathlib import Path
 from .contracts import ScientificSystem
 from .engine import run_analysis
 from .examples import biology_pair
-from .workflow import run_problem, save_artifact
 from .tga_omega import GapDefinition, TopologyState, analyze_recursive_gap
+from .workflow import run_problem, save_artifact
 
 
 def load_gap_definition(data):
