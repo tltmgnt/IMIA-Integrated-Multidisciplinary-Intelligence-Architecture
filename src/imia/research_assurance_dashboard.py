@@ -244,15 +244,30 @@ def build_research_assurance_dashboard(
             "evidence_verification_status", "outcome_digest",
         )
     } for item in learning_outcomes]
-    unverified_count = learning_metrics.get("unverified_outcome_count", 0)
+    calculated_unverified = sum(
+        item.get("evidence_verified") is not True for item in learning_outcomes
+    )
+    calculated_verified = len(learning_outcomes) - calculated_unverified
+    unverified_count = learning_metrics.get(
+        "unverified_outcome_count", calculated_unverified,
+    )
+    verified_count = learning_metrics.get(
+        "verified_outcome_count", calculated_verified,
+    )
     outcome_count = learning_metrics.get("outcome_count", len(learning_outcomes))
-    if (
-        isinstance(unverified_count, bool) or not isinstance(unverified_count, int)
-        or unverified_count < 0
-        or isinstance(outcome_count, bool) or not isinstance(outcome_count, int)
-        or outcome_count < 0
+    for name, value in (
+        ("unverified_outcome_count", unverified_count),
+        ("verified_outcome_count", verified_count),
+        ("outcome_count", outcome_count),
     ):
-        raise ValueError("research learning outcome counts must be non-negative integers")
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"research learning {name} must be a non-negative integer")
+    if (
+        unverified_count != calculated_unverified
+        or verified_count != calculated_verified
+        or outcome_count != len(learning_outcomes)
+    ):
+        raise ValueError("research learning counts do not match retained outcome lineage")
     if unverified_count:
         evidence_status = "UNVERIFIED_OUTCOMES_PRESENT"
     elif outcome_count:
