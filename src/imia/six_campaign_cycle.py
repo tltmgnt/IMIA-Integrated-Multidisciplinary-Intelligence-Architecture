@@ -12,6 +12,7 @@ from pathlib import Path
 from imia.millennium import list_problems
 from imia.millennium_workspace import new_workspace, dashboard
 from imia.experiment import create_experiment_record, replay_experiment
+from imia.domain_campaign_models import run_domain_campaign
 
 SCHEMA = "imia.six-campaign-cycle/1"
 IDS = ("riemann-hypothesis", "navier-stokes", "yang-mills-mass-gap",
@@ -84,9 +85,10 @@ def run_cycle():
         workspace = new_workspace(pid)
         result = probe(pid)
         replay = probe(pid)
+        domain_model = run_domain_campaign(pid)
         campaigns.append({
             "problem_id": pid, "title": problems[pid].title,
-            "workspace": dashboard(workspace), "probe": result,
+            "workspace": dashboard(workspace), "probe": result,\n            "probe_experiment_class": "SMOKE_TEST_ONLY",\n            "domain_model": domain_model,\n            "domain_model_digest": digest(domain_model),\n            "domain_model_execution_status": domain_model["execution_status"],
             "same_runtime_replay": result == replay,
             "probe_digest": digest(result),
             "independent_reproduction": "NOT_RUN",
@@ -104,7 +106,7 @@ def run_cycle():
     report = {"schema": SCHEMA, "run_id": run_id,
               "created_at": datetime.now(timezone.utc).isoformat(),
               "environment": {"python": platform.python_version()},
-              "campaigns": campaigns, "workflow_record": record,
+              "campaigns": campaigns,\n              "counts": {\n                  "campaigns": len(campaigns),\n                  "smoke_tests": len(campaigns),\n                  "domain_faithful_bounded_experiments": sum(c["domain_model_execution_status"] == "PASS" for c in campaigns),\n                  "independent_reproductions": 0, "formal_verifications": 0,\n                  "expert_reviews": 0, "accepted_dossiers": 0,\n              },\n              "workflow_record": record,
               "workflow_replay": replay,
               "cross_problem": [{"id": "H-OPS-001",
                  "hypothesis": "Shared evidence envelopes may support all tracks",
