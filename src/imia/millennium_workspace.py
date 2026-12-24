@@ -232,19 +232,30 @@ def validate_workspace(workspace: dict[str, Any]) -> list[str]:
             errors.append(f"experiment {xid!r} execution_identity must be an object")
         if not isinstance(experiment.get("limitations"), list):
             errors.append(f"experiment {xid!r} limitations must be a list")
-        if experiment.get("replay_status") not in {"MATCHED", "DIVERGED", "NOT_RUN"}:
-            errors.append(f"experiment {xid!r} has invalid replay_status")
+        expected_replay = (
+            "MATCHED" if experiment.get("output_digest") == experiment.get("replay_digest")
+            else "DIVERGED"
+        )
+        if experiment.get("replay_status") != expected_replay:
+            errors.append(f"experiment {xid!r} replay_status is inconsistent")
         if experiment.get("independent_reproduction") not in {"NOT_RUN", "REPRODUCED", "DIVERGED", "INCONCLUSIVE"}:
             errors.append(f"experiment {xid!r} has invalid independent_reproduction")
         if experiment.get("formal_proof") not in FORMAL_STATES:
             errors.append(f"experiment {xid!r} has invalid formal_proof")
 
+    hypothesis_by_id = {
+        item["id"]: item for item in workspace["hypotheses"] if isinstance(item, dict)
+    }
+    experiment_by_id = {
+        item["id"]: item for item in workspace["experiments"] if isinstance(item, dict)
+    }
     for question in workspace["research_questions"]:
         if not isinstance(question, dict):
             continue
         for hid in question.get("hypothesis_ids", []):
-            if hid not in hypothesis_ids:
-                errors.append(f"research question {question.get('id')!r} references unknown hypothesis {hid!r}")
+            linked = hypothesis_by_id.get(hid)
+            if linked is None or linked.get("question_id") != question.get("id"):
+                errors.append(f"research question {question.get('id')!r} has an invalid hypothesis link")
     for hypothesis in workspace["hypotheses"]:
         if not isinstance(hypothesis, dict):
             continue
@@ -252,8 +263,9 @@ def validate_workspace(workspace: dict[str, Any]) -> list[str]:
             if eid not in evidence_ids:
                 errors.append(f"hypothesis {hypothesis.get('id')!r} references unknown evidence {eid!r}")
         for xid in hypothesis.get("experiment_ids", []):
-            if xid not in experiment_ids:
-                errors.append(f"hypothesis {hypothesis.get('id')!r} references unknown experiment {xid!r}")
+            linked = experiment_by_id.get(xid)
+            if linked is None or linked.get("hypothesis_id") != hypothesis.get("id"):
+                errors.append(f"hypothesis {hypothesis.get('id')!r} has an invalid experiment link")
     for obligation in workspace["obligations"]:
         if not isinstance(obligation, dict):
             continue
@@ -563,6 +575,8 @@ def update_obligation(
 def attach_evidence(workspace: dict[str, Any], obligation_id: str, evidence_id: str) -> None:
     if not evidence_id.strip():
         raise ValueError("evidence_id must not be empty")
+    if not any(item.get("id") == evidence_id for item in workspace["evidence"]):
+        raise KeyError(f"unknown evidence: {evidence_id}")
     for item in workspace["obligations"]:
         if item["id"] == obligation_id:
             if evidence_id not in item["evidence_ids"]:
@@ -602,6 +616,20 @@ def dashboard(workspace: dict[str, Any]) -> dict[str, Any]:
         "title": workspace["problem"]["title"],
         "obligations_total": len(obligations),
         "obligations_by_status": by_status,
+        "research_questions_total": len(workspace["research_questions"]),
+        "hypotheses_total": len(workspace["hypotheses"]),
+        "experiments_total": len(workspace["experiments"]),
+        "evidence_records_total": len(workspace["evidence"]),
+        "independently_verified_evidence_total": sum(
+            item["independently_verified"] for item in workspace["evidence"]
+        ),
+        "experiments_replayed_total": sum(
+            item["replay_status"] == "MATCHED" for item in workspace["experiments"]
+        ),
+        "independent_reproductions_total": sum(
+            item["independent_reproduction"] == "REPRODUCED"
+            for item in workspace["experiments"]
+        ),
         "required_open_or_active": sum(
             item["required"] and item["status"] in {"OPEN", "IN_PROGRESS", "BLOCKED"}
             for item in obligations
