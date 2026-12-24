@@ -524,7 +524,12 @@ class ResearchLearningLedger:
                 raise ValueError("stored outcome digest is invalid")
             forecast_id = outcome_payload.get("forecast_id")
             outcome_id = outcome_payload.get("outcome_id")
-            if not isinstance(outcome_id, str) or outcome_id in restored_outcome_ids:
+            if not isinstance(forecast_id, str) or forecast_id not in ledger._forecasts:
+                raise ValueError("outcome snapshot references an unknown forecast")
+            if (
+                not isinstance(outcome_id, str) or not outcome_id.strip()
+                or outcome_id in restored_outcome_ids
+            ):
                 raise ValueError("duplicate or invalid outcome ID in learning snapshot")
             restored_outcome_ids.add(outcome_id)
             evidence_payload = evidence_payloads[forecast_id]
@@ -545,14 +550,20 @@ class ResearchLearningLedger:
                     outcome_digest=canonical_digest(restored_payload),
                 )
 
+        known_actions_by_session: dict[str, set[str]] = defaultdict(set)
+        for forecast in ledger._forecasts.values():
+            known_actions_by_session[forecast.session_id].add(forecast.action)
         for session_id, action_values in overrides.items():
-            if not isinstance(session_id, str) or not session_id.strip():
-                raise ValueError("priority override session IDs must be non-empty")
+            if (
+                not isinstance(session_id, str) or not session_id.strip()
+                or session_id not in known_actions_by_session
+            ):
+                raise ValueError("priority override session IDs must bind to restored forecasts")
             if not isinstance(action_values, Mapping):
                 raise TypeError("priority overrides for a session must be an object")
             for action, value in action_values.items():
                 if (
-                    not isinstance(action, str) or not action.strip()
+                    not isinstance(action, str) or action not in known_actions_by_session[session_id]
                     or isinstance(value, bool) or not isinstance(value, (int, float))
                     or not math.isfinite(value) or not -0.25 <= value <= 0.25
                 ):
@@ -560,13 +571,16 @@ class ResearchLearningLedger:
                 ledger._priority_overrides[session_id][action] = float(value)
 
         for session_id, action_values in suspended_overrides.items():
-            if not isinstance(session_id, str) or not session_id.strip():
-                raise ValueError("suspended priority override session IDs must be non-empty")
+            if (
+                not isinstance(session_id, str) or not session_id.strip()
+                or session_id not in known_actions_by_session
+            ):
+                raise ValueError("suspended priority override session IDs must bind to restored forecasts")
             if not isinstance(action_values, Mapping):
                 raise TypeError("suspended priority overrides for a session must be an object")
             for action, value in action_values.items():
                 if (
-                    not isinstance(action, str) or not action.strip()
+                    not isinstance(action, str) or action not in known_actions_by_session[session_id]
                     or isinstance(value, bool) or not isinstance(value, (int, float))
                     or not math.isfinite(value) or not -0.25 <= value <= 0.25
                 ):
