@@ -1,6 +1,6 @@
-import pytest
-
 from imia.campaign_execution_attestation import CampaignExecutionAttestationRegistry
+
+import pytest
 
 
 KEY = b"campaign-execution-test-key-at-least-32-bytes"
