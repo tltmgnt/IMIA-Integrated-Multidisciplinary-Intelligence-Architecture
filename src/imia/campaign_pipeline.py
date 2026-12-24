@@ -171,7 +171,15 @@ def campaign_pipeline_dashboard(campaigns: list[dict[str, Any]]) -> dict[str, An
             item.get("independent_verification_record", {}).get("status") == "NOT_RUN"
             for item in campaigns
         ),
-        "formal_proofs": sum(item.get("formal_proof") == "VERIFIED" for item in campaigns),
+        # No proof-validation protocol is wired into this dashboard yet.
+        # Never infer a formal proof from a free-form status string.
+        "formal_proofs": 0,
+        "formal_proof_artifacts_pending_review": sum(
+            isinstance(item.get("formal_proof"), dict)
+            and item["formal_proof"].get("compiler_result") == "SUCCESS"
+            and bool(item["formal_proof"].get("artifact_digest"))
+            for item in campaigns
+        ),
         "assurance": "BLOCKED",
         "solution_claim": False,
     }
