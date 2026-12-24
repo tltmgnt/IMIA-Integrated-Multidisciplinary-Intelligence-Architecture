@@ -1,7 +1,11 @@
 """Tests for the WMC-03 randomized intervention evaluator."""
+import tempfile
 import unittest
+from pathlib import Path
 
+from imia.jepa_world_model import WorldModelConfig
 from imia.wmc03_causal import CausalProtocolError, evaluate_wmc03
+from imia.wmc_orchestrator import run_wmc_campaigns
 
 
 ASSUMPTIONS = [
@@ -86,6 +90,20 @@ class WMC03CausalTests(unittest.TestCase):
         del rows[0]["negative_control_outcome"]
         with self.assertRaises(CausalProtocolError):
             evaluate_wmc03(protocol(), rows)
+
+    def test_orchestrator_executes_wmc03_trial(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = run_wmc_campaigns(
+                {},
+                Path(directory) / "run",
+                config=WorldModelConfig(observation_dim=2, action_dim=1),
+                causal_trials={"WMC-03": {"protocol": protocol(), "records": records()}},
+            )
+        causal = report["campaigns"][2]
+        self.assertEqual(causal["campaign_id"], "WMC-03")
+        self.assertEqual(causal["execution_status"], "COMPLETED_RANDOMIZED_TRIAL_ANALYSIS")
+        self.assertEqual(report["counts"]["completed_predictive_experiments"], 0)
+        self.assertEqual(report["counts"]["blocked_campaigns"], 3)
 
     def test_no_treatment_group_is_rejected(self):
         rows = records()
