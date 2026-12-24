@@ -1406,13 +1406,7 @@ class OpenEndedResearchOrchestrator:
             recovery_required=recovery_required,
             recovery_details=recovery_details if recovery_required else {},
         )
-        self.learning_ledger.merge_snapshot(
-            learning_snapshot,
-            evidence_verifier=(
-                self.learning_ledger._evidence_verifier
-                if evidence_verifier is None else evidence_verifier
-            ),
-        )
+        self.learning_ledger.merge_ledger(restored_ledger)
         self.sessions[session_id] = session
         return self.snapshot(session_id)
 
