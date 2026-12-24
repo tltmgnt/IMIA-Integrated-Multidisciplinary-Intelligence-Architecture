@@ -42,7 +42,8 @@ def make_reviews(registry):
 
 def run_gate(registry, formal, adversarial, independent):
     return evaluate_cycle(registry, cycle_id=CYCLE, formal_checks=formal,
-                          adversarial_reviews=adversarial, independent_reviews=independent)
+                          adversarial_reviews=adversarial, independent_reviews=independent,
+                          require_authenticated_reviews=False)
 
 def test_complete_six_campaign_cycle_passes_gate():
     registry = make_registry()
