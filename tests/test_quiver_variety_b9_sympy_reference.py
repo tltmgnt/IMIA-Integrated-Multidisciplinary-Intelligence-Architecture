@@ -165,5 +165,5 @@ def test_b9_sympy_rejects_non_exact_values_and_singular_gauge():
         _sympy_matrix(((True, 0),))
     with pytest.raises(TypeError, match="exact rational"):
         _sympy_matrix(((0.5, 1),))
-    with pytest.raises(ValueError, match="invertible"):
+    with pytest.raises(sp.matrices.exceptions.NonInvertibleMatrixError):
         sp.Matrix(((1, 2), (2, 4))).inv()
