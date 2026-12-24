@@ -304,6 +304,12 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
         "dossiers": dossiers, "errors": errors,
         "cross_campaign_synthesis_ready": complete,
         "solution_claim": False, "theorem_verified": False,
+        "execution_attestations_authenticated": bool(dossiers) and all(
+            item["execution_authenticated"] for item in dossiers
+        ),
+        "independent_reviews_authenticated": bool(dossiers) and all(
+            item["independent_review_authenticated"] for item in dossiers
+        ),
         "limitations": [
             "Checks record structure, content-addressed artifact digest consistency, and declared assurance metadata only.",
             "Artifact hashes detect payload changes but do not authenticate authors, checker identity, signatures, or external evidence.",
