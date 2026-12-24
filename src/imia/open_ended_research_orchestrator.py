@@ -1226,6 +1226,11 @@ class OpenEndedResearchOrchestrator:
         }
         payload_digest = _canonical_digest(checkpoint_payload)
         if len(durable_events) == len(session.events) + 1:
+            if any(
+                durable["event_digest"] != memory["event_digest"]
+                for durable, memory in zip(durable_events[:-1], session.events)
+            ):
+                raise ValueError("in-memory and durable event histories differ; refusing checkpoint")
             latest = self.state_store.latest_checkpoint(session_id)
             if (
                 durable_events[-1]["event_type"] == "SESSION_CHECKPOINT_COMMITTED"
@@ -1248,10 +1253,11 @@ class OpenEndedResearchOrchestrator:
             raise ValueError("durable event exists after in-memory state; refusing checkpoint")
         if len(durable_events) != len(session.events):
             raise ValueError("in-memory and durable event counts differ; refusing checkpoint")
-        if durable_events and (
-            durable_events[-1]["event_digest"] != session.events[-1]["event_digest"]
+        if any(
+            durable["event_digest"] != memory["event_digest"]
+            for durable, memory in zip(durable_events, session.events)
         ):
-            raise ValueError("in-memory and durable event heads differ; refusing checkpoint")
+            raise ValueError("in-memory and durable event histories differ; refusing checkpoint")
         result = self.state_store.commit_checkpoint(
             session_id, checkpoint_payload, created_at=created_at,
         )
