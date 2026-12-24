@@ -62,8 +62,10 @@ def test_runtime_clamps_execution_to_bura_cycle_budget():
     plan = _plan()
     runtime = BURAResearchRuntime(plan, orchestrator)
     result = runtime.run_cycle("cycle-budget")
-    assert result["session"]["remaining"] <= plan.cycle_budget
-    assert result["session"]["spent"] <= plan.cycle_budget
+    assert result["frontier_reserved_cost"] == 2
+    assert result["orchestrator_execution_budget"] == 2
+    assert result["combined_cycle_budget_ceiling"] <= plan.cycle_budget
+    assert result["session"]["spent"] <= result["orchestrator_execution_budget"]
 
 
 def test_no_affordable_frontier_does_not_start_execution():
