@@ -338,7 +338,10 @@ class ResearchStateStore:
             raise ValueError("stored checkpoint payload is not valid canonical JSON") from exc
         if actual_digest != row["payload_digest"]:
             raise ValueError("stored checkpoint payload digest is invalid")
-        if payload.get("schema") != "imia.research-session-checkpoint.v1":
+        if (
+            not isinstance(payload, dict)
+            or payload.get("schema") != "imia.research-session-checkpoint.v1"
+        ):
             raise ValueError("stored checkpoint schema is unsupported")
         event = next(
             (item for item in self.events(session_id)
@@ -410,11 +413,12 @@ class ResearchStateStore:
             })
             if expected_artifact_digest != item["payload_digest"]:
                 errors.append(f"artifact digest mismatch: {item['artifact_id']}")
-        checkpoint_rows = self._connection.execute(
-            "SELECT checkpoint_id, event_sequence, event_digest, payload_json, payload_digest "
-            "FROM research_checkpoints WHERE session_id = ? ORDER BY event_sequence",
-            (session_id,),
-        ).fetchall()
+        with self._lock:
+            checkpoint_rows = self._connection.execute(
+                "SELECT checkpoint_id, event_sequence, event_digest, payload_json, payload_digest "
+                "FROM research_checkpoints WHERE session_id = ? ORDER BY event_sequence",
+                (session_id,),
+            ).fetchall()
         event_by_sequence = {event["sequence"]: event for event in records}
         for row in checkpoint_rows:
             try:
@@ -443,13 +447,11 @@ class ResearchStateStore:
 
     def snapshot(self, session_id: str) -> dict[str, Any]:
         verification = self.verify_session(session_id)
+        latest = self.latest_checkpoint(session_id)
         return {
             **verification,
             "storage_engine": "SQLITE_WAL" if self.database_path != ":memory:" else "SQLITE_MEMORY",
-            "latest_checkpoint": (
-                self.latest_checkpoint(session_id)["checkpoint_id"]
-                if self.latest_checkpoint(session_id) is not None else None
-            ),
+            "latest_checkpoint": latest["checkpoint_id"] if latest is not None else None,
         }
 
     def close(self) -> None:
