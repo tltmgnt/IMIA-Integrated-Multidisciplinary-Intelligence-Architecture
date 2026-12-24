@@ -5,9 +5,9 @@ or promote claims. Inputs are caller-supplied estimates and remain estimates.
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
-import math
 from typing import Any
 
 from imia.open_research_policy import EXPLORATORY_ACTIONS
