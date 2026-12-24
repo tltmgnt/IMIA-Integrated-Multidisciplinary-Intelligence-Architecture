@@ -133,3 +133,24 @@ def test_unsigned_receipt_is_rejected(signed_case):
     result = assess(signed_case, receipt)
     assert result["status"] == "BLOCKED"
     assert any("signature" in error for error in result["errors"])
+
+
+def test_malformed_trust_inputs_fail_closed(signed_case):
+    receipt, keys, expected, producer, _ = signed_case
+    assert validate_signed_verifier_receipt(
+        receipt, trusted_public_keys=None, expected=expected, producer=producer
+    )["status"] == "BLOCKED"
+    assert validate_signed_verifier_receipt(
+        receipt, trusted_public_keys=keys, expected=None, producer=producer
+    )["status"] == "BLOCKED"
+    assert validate_signed_verifier_receipt(
+        receipt, trusted_public_keys=keys, expected=expected, producer=None
+    )["status"] == "BLOCKED"
+
+
+def test_non_string_identity_field_fails_closed(signed_case):
+    receipt = deepcopy(signed_case[0])
+    receipt["verifier_id"] = 123
+    result = assess(signed_case, receipt)
+    assert result["status"] == "BLOCKED"
+    assert any("verifier_id must be a string" in error for error in result["errors"])
