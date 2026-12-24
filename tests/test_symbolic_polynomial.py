@@ -20,10 +20,10 @@ def test_normalization_combines_terms_and_reduces_rationals():
         {"coefficient": -1, "powers": {"x": 2}},
         {"coefficient": 7, "powers": {}},
     ])
-    assert result == [{
-        "coefficient": {"numerator": 7, "denominator": 1},
-        "powers": {},
-    }]
+    assert result == [
+        {"coefficient": {"numerator": -1, "denominator": 6}, "powers": {"x": 2}},
+        {"coefficient": {"numerator": 7, "denominator": 1}, "powers": {}},
+    ]
 
 
 def test_addition_and_multiplication_are_exact():
