@@ -5,10 +5,10 @@ orchestrator must explicitly start, complete, fail, or confirm cancellation.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
 import math
+from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
 SCHEMA = "imia.adaptive-research-scheduler.v1"
@@ -495,7 +495,11 @@ class AdaptiveResearchScheduler:
                         or not isinstance(reservation["estimated_cost"], (int, float))
                         or not math.isfinite(reservation["estimated_cost"])
                         or abs(float(reservation["estimated_cost"]) - float(spec.estimated_cost)) > 1e-9
+                        or isinstance(reservation["cpu_units"], bool)
+                        or not isinstance(reservation["cpu_units"], int)
                         or reservation["cpu_units"] != spec.cpu_units
+                        or isinstance(reservation["memory_mb"], bool)
+                        or not isinstance(reservation["memory_mb"], int)
                         or reservation["memory_mb"] != spec.memory_mb):
                     raise ValueError("task reservation does not match its specification")
                 original_reserved["slots"] += 1
@@ -520,6 +524,26 @@ class AdaptiveResearchScheduler:
                 last_error=item.get("last_error"),
                 cancellation_reason=item.get("cancellation_reason"),
             )
+        sequences = [task.sequence for task in scheduler.tasks.values()]
+        if sorted(sequences) != list(range(len(sequences))):
+            raise ValueError("scheduler task sequence values must be unique and contiguous")
+        for task in scheduler.tasks.values():
+            if any(dependency not in scheduler.tasks for dependency in task.spec.dependencies):
+                raise ValueError("scheduler snapshot contains an unknown task dependency")
+        visiting: set[str] = set()
+        visited: set[str] = set()
+        def visit(task_id: str) -> None:
+            if task_id in visiting:
+                raise ValueError("scheduler snapshot task dependencies contain a cycle")
+            if task_id in visited:
+                return
+            visiting.add(task_id)
+            for dependency in scheduler.tasks[task_id].spec.dependencies:
+                visit(dependency)
+            visiting.remove(task_id)
+            visited.add(task_id)
+        for task_id in scheduler.tasks:
+            visit(task_id)
         if any(not isinstance(event, Mapping) for event in raw_events):
             raise ValueError("scheduler snapshot events must contain objects")
         scheduler.events = [dict(event) for event in raw_events]
