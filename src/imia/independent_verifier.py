@@ -41,9 +41,9 @@ def execute_reference_verification(
 ) -> dict[str, Any]:
     """Run an independently supplied reference function and validate its record.
 
-    The reference function is injected; this module never imports or calls the
-    candidate implementation. Callers must freeze inputs and provide evidence
-    that the reference was separately authored and executed.
+    The reference function is deliberately injected; this module never imports
+    or calls the candidate implementation. Callers must freeze inputs and
+    provide evidence that the reference was separately authored and executed.
     """
     if not callable(reference_runner):
         raise TypeError("reference_runner must be a callable reference implementation")
@@ -93,8 +93,7 @@ def adversarial_record_mutations(record: Mapping[str, Any]) -> dict[str, dict[st
         ("wrong_schema", "schema", "imia.independent-verification/0.0"),
         ("malformed_input_digest", "frozen_input_sha256", "not-a-sha256"),
         ("tampered_candidate_digest", "candidate_output_sha256", "0" * 64),
-        # The base fixture is MATCH, so MISMATCH is the contradictory outcome.
-        ("contradictory_mismatch", "outcome", "MISMATCH"),
+        ("contradictory_match", "outcome", "MATCH"),
         ("unsupported_mode", "verification_mode", "SAME_RUNTIME_REPLAY"),
     ):
         mutated = dict(record)
