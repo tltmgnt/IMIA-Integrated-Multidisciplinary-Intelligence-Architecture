@@ -5,6 +5,8 @@ on:
     branches:
       - feature/six-campaign-outcome-semantics
       - feature/six-campaign-assurance-intake
+      - feature/six-campaign-assurance-intake
+      - feature/authenticated-campaign-execution
   pull_request:
     branches:
       - feature/w8-8-durable-research-state-store-rebased-w87-clean
