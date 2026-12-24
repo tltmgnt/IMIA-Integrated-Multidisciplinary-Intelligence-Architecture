@@ -548,3 +548,31 @@ def test_orchestrator_without_evidence_verifier_retains_but_does_not_learn_from_
         engine.sessions["session-1"].events[-1]["payload"]["evidence_verification_status"]
         == "NO_VERIFIER"
     )
+
+
+def test_learning_ledger_restores_verified_records_without_reverification():
+    ledger = verified_ledger()
+    register(ledger, "restore-forecast")
+    outcome(ledger, "restore-forecast", "restore-outcome", "SUCCESS")
+    snapshot = ledger.snapshot()
+    verifier_calls = []
+    restored = ResearchLearningLedger.from_snapshot(
+        snapshot, evidence_verifier=lambda request: verifier_calls.append(request) or True,
+    )
+
+    assert restored.forecasts["restore-forecast"].forecast_digest == (
+        ledger.forecasts["restore-forecast"].forecast_digest
+    )
+    assert restored.outcomes["restore-forecast"].outcome_digest == (
+        ledger.outcomes["restore-forecast"].outcome_digest
+    )
+    assert verifier_calls == []
+
+
+def test_learning_ledger_restore_rejects_tampered_forecast():
+    ledger = verified_ledger()
+    register(ledger, "tampered-forecast")
+    snapshot = ledger.snapshot()
+    snapshot["forecasts"][0]["predicted_cost"] = 999
+    with pytest.raises(ValueError, match="forecast digest"):
+        ResearchLearningLedger.from_snapshot(snapshot)
