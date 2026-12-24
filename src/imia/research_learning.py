@@ -6,7 +6,7 @@ import hmac
 import json
 import math
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from functools import wraps
 from threading import RLock
@@ -490,6 +490,7 @@ class ResearchLearningLedger:
                 raise ValueError("duplicate forecast ID in learning snapshot")
             ledger._forecasts[forecast.forecast_id] = forecast
 
+        restored_outcome_ids: set[str] = set()
         for raw in outcomes:
             if not isinstance(raw, Mapping):
                 raise ValueError("outcome snapshot record must be an object")
@@ -504,8 +505,9 @@ class ResearchLearningLedger:
             supplied_digest = unsigned.pop("outcome_digest")
             if canonical_digest(unsigned) != supplied_digest:
                 raise ValueError(f"outcome digest is invalid: {stored.outcome_id}")
-            if stored.forecast_id in ledger._outcomes:
-                raise ValueError("duplicate outcome for forecast in learning snapshot")
+            if stored.forecast_id in ledger._outcomes or stored.outcome_id in restored_outcome_ids:
+                raise ValueError("duplicate outcome ID or forecast in learning snapshot")
+            restored_outcome_ids.add(stored.outcome_id)
             if stored.forecast_id not in evidence_payloads:
                 raise ValueError("outcome evidence payload is missing from learning snapshot")
             evidence_payload = evidence_payloads[stored.forecast_id]
