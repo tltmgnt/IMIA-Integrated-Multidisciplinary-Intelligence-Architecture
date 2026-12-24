@@ -5,20 +5,22 @@ are reported, not simulated. Exploration remains independent of evidence promoti
 """
 from __future__ import annotations
 
+import json
+import math
 from copy import deepcopy
 from dataclasses import dataclass, field
 from hashlib import sha256
-import json
-import math
 from typing import Any, Callable, Mapping
 
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.open_research_policy import (
-    EXPLORATORY_ACTIONS, OpenResearchPolicy, ResearchRequest,
+    EXPLORATORY_ACTIONS,
+    OpenResearchPolicy,
+    ResearchRequest,
     evaluate_research_request,
 )
-from imia.research_learning import ResearchLearningLedger, canonical_digest
 from imia.research_assurance_dashboard import build_research_assurance_dashboard
+from imia.research_learning import ResearchLearningLedger, canonical_digest
 from imia.research_planner import ResearchCandidate, plan_research_actions
 from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
 from imia.research_state_store import ResearchStateStore
