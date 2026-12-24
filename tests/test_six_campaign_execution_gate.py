@@ -274,6 +274,8 @@ def make_authenticated_execution(registry):
         }
         safe_stop_artifact = {
             "safe_to_stop": True,
+            "policy_enforced": True,
+            "resource_limits_enforced": True,
             "session_state": "EXHAUSTED",
             "stop_reason": "campaign budget boundary reached",
             "active_task_count": 0,
