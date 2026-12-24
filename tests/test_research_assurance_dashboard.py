@@ -151,3 +151,22 @@ def test_dashboard_rejects_invalid_event_and_result_summaries():
             orchestrator_snapshot={"result_record_counts": {"FAILURE": -1}},
             generated_at=10,
         )
+
+
+def test_dashboard_surfaces_durable_store_integrity_failure():
+    result = build_research_assurance_dashboard(
+        orchestrator_snapshot={
+            "session_id": "s-durable", "state": "PAUSED",
+            "processed_questions": [], "queued_questions": [],
+            "spent": 0, "remaining": 1, "audit_valid": True,
+            "durable_state": {
+                "storage_engine": "SQLITE_WAL", "event_count": 4,
+                "artifact_count": 2, "audit_valid": False,
+            },
+        },
+        approval_registry_snapshot={"records": [], "audit_valid": True},
+        generated_at=10,
+    )
+    assert result["operational"]["status"] == "STOP_OR_HOLD"
+    assert "DURABLE_STATE_AUDIT_INVALID" in result["operational"]["stop_signals"]
+    assert result["operational"]["durable_state"]["storage_engine"] == "SQLITE_WAL"
