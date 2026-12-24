@@ -1201,7 +1201,7 @@ class OpenEndedResearchOrchestrator:
                 "question_limit": session.question_limit,
                 "scheduler": session.scheduler.snapshot(),
             },
-            "learning_ledger": self.learning_ledger.snapshot(),
+            "learning_ledger": self.learning_ledger.snapshot_for_session(session_id),
             "configuration": {
                 "total_budget": self.total_budget,
                 "max_questions": self.max_questions,
@@ -1334,12 +1334,6 @@ class OpenEndedResearchOrchestrator:
         learning_snapshot = checkpoint.get("learning_ledger")
         if not isinstance(learning_snapshot, Mapping):
             raise ValueError("checkpoint learning ledger state is required")
-        ledger = ResearchLearningLedger.from_snapshot(
-            learning_snapshot, evidence_verifier=self.learning_ledger.evidence_verifier,
-        )
-        for forecast in ledger.forecasts.values():
-            if forecast.session_id != session_id:
-                raise ValueError("checkpoint contains a forecast for another session")
         restored = ResearchSession(
             session_id=session_id,
             seed_questions=list(seed_questions),
@@ -1354,7 +1348,7 @@ class OpenEndedResearchOrchestrator:
             scheduler=scheduler,
         )
         self.sessions[session_id] = restored
-        self.learning_ledger = ledger
+        self.learning_ledger.merge_session_snapshot(learning_snapshot, session_id)
         interrupted = [
             task_id for task_id, task in scheduler.tasks.items()
             if task.status == "INTERRUPTED"
