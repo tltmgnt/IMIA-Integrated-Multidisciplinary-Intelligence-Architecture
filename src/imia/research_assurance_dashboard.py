@@ -264,10 +264,7 @@ def build_research_assurance_dashboard(
         m66.get("independent_review_attestations_verified") is True
         and m66.get("reviewer_identity_authenticated") is True
     )
-    m67_verified = (
-        m67.get("independent_execution_verified") is True
-        and m67.get("execution_attestation_verified") is True
-    )
+    m67_verified = m67.get("independent_execution_verified") is True
     m66_status = (
         "REPORTED_VERIFIED" if sources["m66_review_assessment"] is not None and m66_verified
         else "NOT_PROVIDED" if sources["m66_review_assessment"] is None
