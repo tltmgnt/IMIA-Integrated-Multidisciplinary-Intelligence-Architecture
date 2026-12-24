@@ -445,3 +445,71 @@ def test_restore_rejects_substituted_evidence_artifact_with_same_artifact_count(
         )
         with pytest.raises(ValueError, match="outcome-evidence"):
             restored.restore_session("session-artifact-binding")
+
+
+def test_restore_suspends_approved_priority_when_evidence_cannot_be_reverified(tmp_path):
+    database = tmp_path / "suspended-priority.sqlite"
+    approval = ApprovalRegistry(
+        signing_key=b"suspended-priority-approval-key-at-least-32-bytes",
+        authorize_approver=lambda actor, digest: actor == "human:research-chair",
+        clock=lambda: 300.0,
+    )
+    with ResearchStateStore(database) as store:
+        engine = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=store,
+            evidence_verifier=lambda request: True,
+            approval_registry=approval,
+        )
+        engine.create_session("session-priority", ["question"])
+        for index, status in enumerate(("SUCCESS", "FAILURE", "SUCCESS")):
+            forecast_id = f"priority-forecast-{index}"
+            engine.register_research_forecast(
+                "session-priority", forecast_id=forecast_id,
+                candidate_id=f"candidate-{index}", question_id=f"question-{index}",
+                action="EXPLORE", predicted_success_probability=0.7,
+                baseline_success_probability=0.5, baseline_id="baseline-v1",
+                predicted_cost=1, predicted_information_gain=0.6,
+                predicted_uncertainty_reduction=0.5, predicted_feasibility=0.8,
+                predicted_risk=0.2, forecasted_at=100,
+            )
+            evidence = {"authenticated": True, "index": index}
+            engine.record_research_outcome(
+                "session-priority", outcome_id=f"priority-outcome-{index}",
+                forecast_id=forecast_id, status=status, actual_cost=1,
+                evidence_ref=f"artifact://priority-{index}",
+                evidence_source_id="fixture", evidence_payload=evidence,
+                evidence_digest=canonical_digest(evidence), observed_at=200,
+                actual_information_gain=0.5, actual_uncertainty_reduction=0.4,
+            )
+        reason = "Evidence-verified outcomes support bounded priority review."
+        envelope = engine.build_priority_review_envelope(
+            "session-priority", "EXPLORE", 0.2, reason=reason,
+        )
+        record = approval.issue(
+            request_digest=envelope["request_digest"],
+            approver_id="human:research-chair",
+            reason="Approve bounded research priority adjustment",
+            expires_at=400,
+        )
+        engine.apply_priority_review(
+            "session-priority", "EXPLORE", 0.2,
+            reason=reason, approval_record_id=record["approval_id"],
+        )
+        engine.checkpoint_session("session-priority")
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+            approval_registry=approval,
+        )
+        restored.restore_session("session-priority")
+        report = restored.research_learning_report("session-priority")
+        assert report["priority_overrides"] == {}
+        assert report["suspended_priority_overrides"]["EXPLORE"] == 0.2
+        assert restored.learning_ledger.priority_overrides_for_session(
+            "session-priority"
+        ) == {}
+        assert all(
+            not item.evidence_verified
+            for item in restored.learning_ledger.outcomes.values()
+        )
