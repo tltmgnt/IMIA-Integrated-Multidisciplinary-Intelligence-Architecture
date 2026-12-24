@@ -3,16 +3,17 @@ name: W8.8 Durable Research State Store Tests
 on:
   push:
     branches:
-      - "feature/w8-8-durable-research-state-store"
-      - "feature/w8-8-durable-research-state-store-rebased"
+      - "feature/w8-8-durable-research-state-store-current"
   pull_request:
     branches:
-      - "feature/w8-7-research-assurance-dashboard"
-      - "feature/w8-7-research-assurance-dashboard-rebased"
+      - "feature/w8-7-research-assurance-dashboard-current"
     paths:
       - "src/imia/research_state_store.py"
       - "src/imia/open_ended_research_orchestrator.py"
       - "tests/test_research_state_store.py"
+      - "src/imia/research_assurance_dashboard.py"
+      - "tests/test_research_assurance_dashboard.py"
+      - "docs/W8.8_DURABLE_RESEARCH_STATE_STORE.md"
       - ".github/workflows/w8-8-durable-state-store.yml"
 
 permissions:
@@ -34,6 +35,7 @@ jobs:
       - name: Lint durable store and tests
         run: |
           ruff check src/imia/research_state_store.py tests/test_research_state_store.py
+          ruff check src/imia/research_assurance_dashboard.py tests/test_research_assurance_dashboard.py
           ruff check --select F,E,I src/imia/open_ended_research_orchestrator.py
       - name: Run complete Python test suite
         run: pytest -q
