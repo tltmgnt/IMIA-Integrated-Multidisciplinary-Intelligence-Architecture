@@ -263,7 +263,10 @@ def test_m66_m67_and_evidence_lineage_are_visible_without_overclaiming():
     assert result["m66_review_assessment"]["status"] == "REPORTED_VERIFIED"
     assert result["m67_reproduction_assessment"]["status"] == "REPORTED_VERIFIED"
     assert result["m66_review_assessment"]["dashboard_independently_verified"] is False
-    assert result["research_learning"]["evidence_verification_status"] == "UNVERIFIED_OUTCOMES_PRESENT"
+    assert (
+        result["research_learning"]["evidence_verification_status"]
+        == "UNVERIFIED_OUTCOMES_PRESENT"
+    )
     assert len(result["research_learning"]["evidence_lineage"]) == 2
     assert result["epistemic_assurance"]["status"] == "UNVERIFIED_RESEARCH_OUTCOMES"
     assert result["epistemic_assurance"]["scientific_truth_established"] is False
