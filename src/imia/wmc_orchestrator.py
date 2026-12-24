@@ -9,8 +9,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from pathlib import Path
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 from imia.jepa_world_model import JEPAInspiredWorldModel, WorldModelConfig
@@ -50,7 +50,7 @@ def _tensor_digest(tensor) -> str:
     torch = _torch()
     data = tensor.detach().to("cpu").contiguous()
     raw = data.view(torch.uint8).numpy().tobytes()
-    header = f"{data.dtype}|{tuple(data.shape)}|".encode("utf-8")
+    header = f"{data.dtype}|{tuple(data.shape)}|".encode()
     return hashlib.sha256(header + raw).hexdigest()
 
 
@@ -139,7 +139,9 @@ def _mean_std(values: list[float]) -> dict[str, float]:
     return {"mean": mean, "population_std": math.sqrt(variance)}
 
 
-def _blocked_campaign(campaign_id: str, reason: str) -> dict[str, Any]:
+def _blocked_campaign(
+    campaign_id: str, campaign_title: str, reason: str
+) -> dict[str, Any]:
     return {
         "campaign_id": campaign_id,
         "title": campaign_title,
@@ -191,11 +193,14 @@ def run_wmc_campaigns(
         if campaign_id not in EXECUTABLE_CAMPAIGNS:
             results.append(_blocked_campaign(
                 campaign_id,
+                campaign_title,
                 "CAMPAIGN_SPECIFIC_PROTOCOL_AND_EXECUTOR_NOT_IMPLEMENTED",
             ))
             continue
         if campaign_id not in datasets:
-            results.append(_blocked_campaign(campaign_id, "CAMPAIGN_DATASET_NOT_SUPPLIED"))
+            results.append(_blocked_campaign(
+                campaign_id, campaign_title, "CAMPAIGN_DATASET_NOT_SUPPLIED"
+            ))
             continue
 
         normalized, dataset_sha256 = _validate_dataset(campaign_id, datasets[campaign_id], config)
@@ -259,7 +264,7 @@ def run_wmc_campaigns(
         ]
         campaign_result = {
             "campaign_id": campaign_id,
-            "title": CAMPAIGNS[campaign_id],
+            "title": campaign_title,
             "execution_status": "COMPLETED_PREDICTIVE_EXPERIMENT",
             "acceptance_status": "NOT_SCIENTIFICALLY_VALIDATED",
             "protocol": protocol,
