@@ -1220,7 +1220,11 @@ class OpenEndedResearchOrchestrator:
             "scheduler": session.scheduler.snapshot() if session.scheduler is not None else None,
             "learning_ledger": self.learning_ledger.snapshot(),
             "approval_registry": (
-                self.approval_registry.snapshot() if self.approval_registry is not None else None
+                {
+                    "schema": "imia.external-approval-registry-binding.v1",
+                    "state_digest": _canonical_digest(self.approval_registry.snapshot()),
+                }
+                if self.approval_registry is not None else None
             ),
             "store_integrity": dict(store_integrity),
         }
@@ -1250,13 +1254,7 @@ class OpenEndedResearchOrchestrator:
             "checkpoint_version": saved["checkpoint_version"],
         }
 
-    def restore_session(
-        self,
-        session_id: str,
-        *,
-        approval_signing_key: bytes | None = None,
-        authorize_approver: Callable[[str, str], bool] | None = None,
-    ) -> dict[str, Any]:
+    def restore_session(self, session_id: str) -> dict[str, Any]:
         """Restore inert session state; never dispatch or replay an action automatically."""
         if self.state_store is None:
             raise RuntimeError("durable state store is required for session restoration")
@@ -1329,14 +1327,39 @@ class OpenEndedResearchOrchestrator:
         )
         approval_snapshot = checkpoint.get("approval_registry")
         if approval_snapshot is not None:
-            if not isinstance(approval_signing_key, bytes) or authorize_approver is None:
+            if not isinstance(self.approval_registry, ApprovalRegistry):
                 raise ValueError(
-                    "approval signing key and approver authorizer are required to restore approvals"
+                    "the external approval registry must be supplied; "
+                    "checkpoint data cannot recreate it"
                 )
-            restored_approvals = ApprovalRegistry.from_snapshot(
-                approval_snapshot, signing_key=approval_signing_key,
-                authorize_approver=authorize_approver,
-            )
+            if not self.approval_registry.audit_is_valid():
+                raise ValueError("external approval registry audit is invalid; refusing restore")
+            if (
+                isinstance(approval_snapshot, Mapping)
+                and approval_snapshot.get("schema")
+                == "imia.external-approval-registry-binding.v1"
+            ):
+                expected_approval_digest = approval_snapshot.get("state_digest")
+            elif (
+                isinstance(approval_snapshot, Mapping)
+                and isinstance(approval_snapshot.get("records"), list)
+                and isinstance(approval_snapshot.get("events"), list)
+            ):
+                # Legacy v1 checkpoints stored the full registry. Accept them only
+                # when the host's independently retained registry is byte-for-byte
+                # equivalent; never reconstruct approval state from checkpoint data.
+                expected_approval_digest = _canonical_digest(dict(approval_snapshot))
+            else:
+                raise ValueError("checkpoint approval registry binding is invalid")
+            actual_approval_digest = _canonical_digest(self.approval_registry.snapshot())
+            if (
+                not isinstance(expected_approval_digest, str)
+                or actual_approval_digest != expected_approval_digest
+            ):
+                raise ValueError(
+                    "external approval registry state does not match checkpoint; refusing restore"
+                )
+            restored_approvals = self.approval_registry
         else:
             if self.approval_registry is not None:
                 raise ValueError("checkpoint has no approval registry but one is configured")
