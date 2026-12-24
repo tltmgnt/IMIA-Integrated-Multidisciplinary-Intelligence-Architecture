@@ -21,6 +21,9 @@ class ResearchLearningAdapter:
         if not isinstance(approvals, ApprovalRegistry):
             raise TypeError("approvals must be an ApprovalRegistry")
         self.orchestrator, self.ledger, self.approvals = orchestrator, ledger, approvals
+        attach = getattr(orchestrator, "attach_research_learning_adapter", None)
+        if callable(attach):
+            attach(self)
 
     def register_forecast(self, **forecast: Any) -> dict[str, Any]:
         session = self.orchestrator._get(forecast.get("session_id"))
