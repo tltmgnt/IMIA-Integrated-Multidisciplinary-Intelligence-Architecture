@@ -132,13 +132,29 @@ def test_orchestrator_exposes_integrated_read_only_assurance_dashboard():
         },
         approval_registry_snapshot={"records": [], "audit_valid": True},
         independent_review_snapshot={"records": [], "audit_valid": True},
+        m66_review_assessment={
+            "independent_review_attestations_verified": True,
+            "reviewer_identity_authenticated": True,
+        },
+        m67_reproduction_assessment={
+            "independent_execution_verified": True,
+            "execution_attestation_verified": True,
+        },
+        ci_evidence={
+            "commit_sha": "test-commit",
+            "checks": [{"name": "python-suite", "status": "completed", "conclusion": "success"}],
+        },
+        expected_commit_sha="test-commit",
         generated_at=500,
     )
+    assert dashboard["ci_verification"]["status"] == "PASSED"
+    assert dashboard["m66_review_assessment"]["status"] == "REPORTED_VERIFIED"
+    assert dashboard["m67_reproduction_assessment"]["status"] == "REPORTED_VERIFIED"
     assert dashboard["operational"]["action_execution_counts"]["EXPLORE"] == 1
     assert dashboard["operational"]["event_type_counts"]["ACTION_EXECUTED"] == 1
     assert dashboard["campaign_assurance"]["status"] == "BLOCKED"
     assert dashboard["epistemic_assurance"]["scientific_truth_established"] is False
-    assert dashboard["data_completeness"]["sources_provided"] == 4
+    assert dashboard["data_completeness"]["sources_provided"] == 7
 
 
 def test_dashboard_rejects_invalid_event_and_result_summaries():
