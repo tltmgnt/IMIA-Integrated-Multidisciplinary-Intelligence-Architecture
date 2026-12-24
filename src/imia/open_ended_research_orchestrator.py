@@ -1259,6 +1259,7 @@ class OpenEndedResearchOrchestrator:
                 "event_digest": event["event_digest"],
                 "payload_digest": result["payload_digest"],
                 "created_at": result["created_at"],
+                "decision": result["decision"],
             },
             "session": self.snapshot(session_id),
         }
