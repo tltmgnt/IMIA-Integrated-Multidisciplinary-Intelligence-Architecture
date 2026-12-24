@@ -71,6 +71,10 @@ class VerifierHostAgent:
             raise VerifierHostAgentError("coordinator_public_key must be 32 raw Ed25519 bytes")
         if not isinstance(run_spec, dict):
             raise VerifierHostAgentError("run_spec must be an object")
+        if not isinstance(run_spec.get("receipt_public_key"), bytes) or len(run_spec["receipt_public_key"]) != 32:
+            raise VerifierHostAgentError("receipt_public_key must be 32 raw Ed25519 bytes")
+        if not isinstance(run_spec.get("primary_producer"), dict):
+            raise VerifierHostAgentError("primary_producer must identify the primary operator, implementation, and environment")
         required = (
             "source_dir", "command", "image", "theorem_digest", "verifier_id",
             "verifier_key_id", "implementation_id", "environment_id", "toolchain",
@@ -157,6 +161,23 @@ class VerifierHostAgent:
         runner_meta = receipt.get("runner")
         if not isinstance(runner_meta, dict) or runner_meta.get("image") != self.run_spec["image"]:
             raise VerifierHostAgentError("runner receipt image does not match configured immutable image")
+        from .independent_verifier_receipt import validate_signed_verifier_receipt
+        receipt_validation = validate_signed_verifier_receipt(
+            receipt,
+            trusted_public_keys={self.run_spec["verifier_key_id"]: self.run_spec["receipt_public_key"]},
+            expected={
+                "run_id": expected["run_id"],
+                "candidate_digest": source_digest,
+                "theorem_digest": self.run_spec["theorem_digest"],
+                "output_digest": receipt.get("output_digest"),
+            },
+            producer=self.run_spec["primary_producer"],
+        )
+        if receipt_validation.get("status") != "SIGNED_RECEIPT_VALID":
+            raise VerifierHostAgentError(
+                "runner receipt signature or independence bindings rejected: "
+                + "; ".join(receipt_validation.get("errors", []))
+            )
 
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
         challenge_digest = verified["challenge_digest"]
