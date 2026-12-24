@@ -1,6 +1,6 @@
 # Six-Campaign Domain Validation Contract
 
-**Status:** proposed engineering acceptance contract  
+**Status:** acceptance contract with W9.3 bounded model execution implemented  
 **Scope:** the six Millennium-problem research workspaces and their bounded computational campaigns  
 **Non-goal:** this document does not propose, imply, or certify a solution to any Millennium problem.
 
@@ -113,3 +113,25 @@ The problem-level solution claim remains false unless all problem-specific proof
 ## 7. Current disposition
 
 This document is a proposed acceptance contract. It does not implement the domain models, independent verifiers, or external expert review. Until those components exist and pass their gates, the six-campaign program remains `BLOCKED` for theorem-level assurance. The existing finite probes may continue to run as software smoke tests only.
+
+## 8. W9.3 bounded model execution
+
+The repository now includes `src/imia/domain_campaign_models.py`, which executes six bounded model families and validates each submission against the versioned contracts in `src/imia/domain_model.py`. The cycle runner retains the legacy probes as `SMOKE_TEST_ONLY` and records the new model outputs separately as `DOMAIN_FAITHFUL_BOUNDED`.
+
+The model families are:
+- Riemann: Dirichlet eta representation of the zeta function with finite truncation comparison; no certified zero or rigorous tail bound.
+- Navier–Stokes: three-dimensional incompressible Fourier-Galerkin ODE on periodic T^3 with finite symmetric modes and one explicit step.
+- Yang–Mills: four-dimensional SU(2) Wilson plaquette action on a finite periodic lattice.
+- Hodge: exact rational cycle-class span computation for a concrete smooth projective P^1 x P^1 example.
+- BSD: exact good-prime point counts and local coefficients for an elliptic curve over Q.
+- P vs NP: uniform exhaustive evaluation and witness verification for a bounded family of 3-CNF instances.
+
+The cycle stores the model record, contract-validation outcome, SHA-256 digest, execution status, and separate independent-reproduction/formal-review statuses. A bounded model can pass its finite checks while the theorem-level assurance state remains BLOCKED. These models do not establish the universal Clay statements.
+
+Run the focused suite with:
+
+```bash
+pytest -q tests/test_domain_campaign_models.py
+```
+
+The implementation does not yet satisfy the independent-reproduction gate: no independently authored verifier or external mathematical reviewer is represented by these runs.
