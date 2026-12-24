@@ -251,9 +251,11 @@ def test_scheduler_restore_rejects_incomplete_reservations():
 
 
 def test_checkpoint_store_rejects_unsupported_schema(tmp_path):
-    with ResearchStateStore(tmp_path / "unsupported.sqlite") as store:
-        with pytest.raises(ValueError, match="unsupported checkpoint schema"):
-            store.commit_checkpoint(
-                "session-1", {"schema": "imia.unknown.v99"},
-                created_at=100,
-            )
+    with (
+        ResearchStateStore(tmp_path / "unsupported.sqlite") as store,
+        pytest.raises(ValueError, match="unsupported checkpoint schema"),
+    ):
+        store.commit_checkpoint(
+            "session-1", {"schema": "imia.unknown.v99"},
+            created_at=100,
+        )
