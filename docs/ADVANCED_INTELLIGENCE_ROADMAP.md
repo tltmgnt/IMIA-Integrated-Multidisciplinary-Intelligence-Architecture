@@ -154,6 +154,7 @@ Every transition must preserve source references, assumptions, model/configurati
 - [ ] W8.6 Compare preregistered forecasts with outcomes and a named baseline; retain failed/abandoned/inconclusive investigations. Clean replacement candidate PR #497 is rebased on W8.5; current-head CI pending. Original PR #489 remains open with divergent history. Priority adjustments remain bounded and require consumed W8.4 approval.
 - [ ] W8.7 Add read-only campaign safety, scientific-integrity and audit dashboards. Clean candidate PR #503 is stacked on the latest W8.6 PR #497 head; current-head CI pending. Prior PRs #493 and #499 remain open as earlier candidates. STOP_OR_HOLD is reported, not enforced.
 - [ ] W8.8 Persist research session events, results, forecasts and outcomes in a durable integrity-checked store. Clean candidate branch feature/w8-8-durable-research-state-store-rebased-w87-clean is stacked on PR #503; current-head CI pending. Full session rehydration is tracked separately in issue #496.
+- [ ] W8.9 Restore complete autonomous research sessions from versioned checkpoints, including scheduler reservations, learning ledger and signed approval lifecycle. Draft PR #509; fresh-process, fail-closed and no-auto-dispatch tests are in progress. Event tails beyond the latest checkpoint are rejected rather than replayed.
 
 **Acceptance gate:** bounded end-to-end campaigns reproduce with policy enforcement, independent review, complete provenance, safe stopping and measurable improvement over a non-autonomous baseline.
 
