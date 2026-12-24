@@ -237,3 +237,7 @@ The symbolic polynomial test suite now includes a separately implemented sparse
 rational-polynomial oracle and fixed-seed differential comparisons. This is
 independent test code, not an external CAS or formal proof. See
 [docs/UMRE_SYMBOLIC_ORACLE.md](docs/UMRE_SYMBOLIC_ORACLE.md).
+
+## LeCun World Model Challenge (WMC)
+
+The additive WMC research module translates published world-model arguments into six falsifiable campaigns. The initial executable evaluator compares declared numeric next-state features against observed outcomes with explicit tolerances and descriptive aggregation. It does not train JEPA, infer causality, plan, or establish physical understanding. Research protocol and limits: [docs/WORLD_MODEL_CHALLENGE.md](docs/WORLD_MODEL_CHALLENGE.md). Run [tests/test_world_model_challenge.py](tests/test_world_model_challenge.py).
