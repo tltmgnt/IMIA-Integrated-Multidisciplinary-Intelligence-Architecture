@@ -1229,7 +1229,7 @@ class OpenEndedResearchOrchestrator:
                 "question_limit": session.question_limit,
             },
             "scheduler": session.scheduler.snapshot() if session.scheduler is not None else None,
-            "learning_ledger": self.learning_ledger.snapshot(),
+            "learning_ledger": self.learning_ledger.snapshot(session.session_id),
             "approval_registry": (
                 self.approval_registry.snapshot() if self.approval_registry is not None else None
             ),
