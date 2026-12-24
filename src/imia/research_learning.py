@@ -6,7 +6,7 @@ import hmac
 import json
 import math
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from functools import wraps
 from threading import RLock
@@ -447,6 +447,115 @@ class ResearchLearningLedger:
         self._priority_overrides[session_id][action] = value
         self._priority_review_history[session_id].append(record)
         return dict(record)
+
+    @classmethod
+    def from_snapshot(
+        cls,
+        snapshot: Mapping[str, Any],
+        *,
+        evidence_verifier: Callable[[dict[str, Any]], bool] | None = None,
+    ) -> "ResearchLearningLedger":
+        """Restore retained records after validating their canonical digests.
+
+        Historical evidence-verification decisions are preserved, not re-executed.
+        Approval records themselves are never reconstructed by this ledger.
+        """
+        if not isinstance(snapshot, Mapping) or snapshot.get("schema") != SCHEMA:
+            raise ValueError("unsupported research learning snapshot schema")
+        forecasts = snapshot.get("forecasts")
+        outcomes = snapshot.get("outcomes")
+        overrides = snapshot.get("priority_overrides")
+        history = snapshot.get("priority_review_history")
+        if not isinstance(forecasts, list) or not isinstance(outcomes, list):
+            raise ValueError("learning snapshot forecasts and outcomes must be lists")
+        if not isinstance(overrides, Mapping) or not isinstance(history, Mapping):
+            raise ValueError("learning snapshot priority state must be objects")
+        ledger = cls(evidence_verifier=evidence_verifier)
+        for item in forecasts:
+            if not isinstance(item, Mapping):
+                raise ValueError("learning forecast snapshot must be an object")
+            record = dict(item)
+            supplied_digest = record.pop("forecast_digest", None)
+            if not isinstance(supplied_digest, str) or not hmac.compare_digest(
+                canonical_digest(record), supplied_digest
+            ):
+                raise ValueError("learning forecast digest is invalid")
+            forecast = ResearchForecast(**{**record, "forecast_digest": supplied_digest})
+            if forecast.forecast_id in ledger._forecasts:
+                raise ValueError("learning snapshot contains duplicate forecast IDs")
+            if not forecast.session_id or not forecast.forecast_id:
+                raise ValueError("learning snapshot contains an invalid forecast identity")
+            ledger._forecasts[forecast.forecast_id] = forecast
+        seen_outcome_ids: set[str] = set()
+        for item in outcomes:
+            if not isinstance(item, Mapping):
+                raise ValueError("learning outcome snapshot must be an object")
+            record = dict(item)
+            supplied_digest = record.pop("outcome_digest", None)
+            if not isinstance(supplied_digest, str) or not hmac.compare_digest(
+                canonical_digest(record), supplied_digest
+            ):
+                raise ValueError("learning outcome digest is invalid")
+            outcome = ResearchOutcome(**{**record, "outcome_digest": supplied_digest})
+            if outcome.outcome_id in seen_outcome_ids:
+                raise ValueError("learning snapshot contains duplicate outcome IDs")
+            if outcome.forecast_id not in ledger._forecasts or outcome.forecast_id in ledger._outcomes:
+                raise ValueError("learning outcome references an unknown or completed forecast")
+            if outcome.status not in OUTCOME_STATUSES:
+                raise ValueError("learning outcome status is invalid")
+            if type(outcome.evidence_verified) is not bool:
+                raise ValueError("learning evidence verification flag is invalid")
+            if outcome.evidence_verification_status not in {
+                "NO_VERIFIER", "VERIFIED", "REJECTED", "VERIFIER_ERROR"
+            }:
+                raise ValueError("learning evidence verification status is invalid")
+            if outcome.evidence_verified != (outcome.evidence_verification_status == "VERIFIED"):
+                raise ValueError("learning evidence verification fields do not reconcile")
+            seen_outcome_ids.add(outcome.outcome_id)
+            ledger._outcomes[outcome.forecast_id] = outcome
+        for session_id, actions in overrides.items():
+            if not isinstance(session_id, str) or not session_id.strip() or not isinstance(actions, Mapping):
+                raise ValueError("learning priority override entry is invalid")
+            for action, adjustment in actions.items():
+                if not isinstance(action, str) or not action.strip():
+                    raise ValueError("learning priority override action is invalid")
+                ledger._priority_overrides[session_id][action] = _finite_number(
+                    adjustment, "priority adjustment", minimum=-0.25, maximum=0.25
+                )
+        for session_id, records in history.items():
+            if not isinstance(session_id, str) or not session_id.strip() or not isinstance(records, list):
+                raise ValueError("learning priority review history entry is invalid")
+            for item in records:
+                if not isinstance(item, Mapping):
+                    raise ValueError("learning priority review record must be an object")
+                record = dict(item)
+                supplied_digest = record.pop("adjustment_digest", None)
+                if record.get("session_id") != session_id or not isinstance(supplied_digest, str):
+                    raise ValueError("learning priority review identity or digest is invalid")
+                if not hmac.compare_digest(canonical_digest(record), supplied_digest):
+                    raise ValueError("learning priority review digest is invalid")
+                action = record.get("action")
+                if not isinstance(action, str) or not action.strip():
+                    raise ValueError("learning priority review action is invalid")
+                _finite_number(record.get("new_adjustment"), "new_adjustment",
+                               minimum=-0.25, maximum=0.25)
+                ledger._priority_review_history[session_id].append({
+                    **record, "adjustment_digest": supplied_digest,
+                })
+        for session_id, actions in ledger._priority_overrides.items():
+            history_by_action = {
+                record["action"]: record["new_adjustment"]
+                for record in ledger._priority_review_history.get(session_id, [])
+            }
+            for action, adjustment in actions.items():
+                if action not in history_by_action or abs(
+                    float(history_by_action[action]) - float(adjustment)
+                ) > 1e-12:
+                    raise ValueError("priority override does not reconcile with review history")
+        for session_id, records in ledger._priority_review_history.items():
+            if session_id not in ledger._priority_overrides:
+                raise ValueError("priority review history has no matching override state")
+        return ledger
 
     @_synchronized
     def snapshot(self) -> dict[str, Any]:
