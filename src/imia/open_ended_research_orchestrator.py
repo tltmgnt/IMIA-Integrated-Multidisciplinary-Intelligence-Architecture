@@ -477,6 +477,16 @@ class OpenEndedResearchOrchestrator:
             self.state_store.put_artifact(
                 session_id, f"outcome:{outcome_id}", "RESEARCH_OUTCOME", outcome,
             )
+            self.state_store.put_artifact(
+                session_id,
+                f"outcome-evidence:{outcome_id}",
+                "RESEARCH_OUTCOME_EVIDENCE",
+                {
+                    "evidence_payload": _json_copy(evidence_payload),
+                    "evidence_digest": evidence_digest,
+                    "evidence_source_id": evidence_source_id,
+                },
+            )
         self._record(session, "RESEARCH_OUTCOME_RETAINED", {
             "outcome_id": outcome_id, "forecast_id": forecast_id,
             "status": status, "outcome_digest": outcome["outcome_digest"],
