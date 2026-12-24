@@ -490,6 +490,11 @@ class ResearchLearningLedger:
             restored = ledger.register_forecast(**payload)
             if restored["forecast_digest"] != forecast.forecast_digest:
                 raise ValueError("research forecast snapshot is not canonical")
+        if any(
+            not isinstance(key, str) or key not in ledger._forecasts
+            for key in evidence_payloads
+        ):
+            raise ValueError("research learning evidence payload references an unknown forecast")
         seen_outcome_ids: set[str] = set()
         for raw in outcomes:
             if not isinstance(raw, dict):
@@ -518,11 +523,12 @@ class ResearchLearningLedger:
                 "VERIFIED", "REJECTED", "NO_VERIFIER", "VERIFIER_ERROR",
             }:
                 raise ValueError("research outcome verification status is invalid")
+            has_evidence_payload = outcome.forecast_id in evidence_payloads
             evidence_payload = evidence_payloads.get(outcome.forecast_id)
             original = asdict(outcome)
             restored_status = outcome.evidence_verification_status
             restored_verified = outcome.evidence_verified
-            if evidence_payload is None:
+            if not has_evidence_payload:
                 if outcome.evidence_verified:
                     restored_verified = False
                     restored_status = "RESTORE_REVERIFY_REQUIRED"
@@ -563,7 +569,7 @@ class ResearchLearningLedger:
             )
             seen_outcome_ids.add(outcome.outcome_id)
             ledger._outcomes[outcome.forecast_id] = restored_outcome
-            if evidence_payload is not None:
+            if has_evidence_payload:
                 ledger._evidence_payloads[outcome.forecast_id] = json.loads(
                     _canonical(evidence_payload)
                 )
