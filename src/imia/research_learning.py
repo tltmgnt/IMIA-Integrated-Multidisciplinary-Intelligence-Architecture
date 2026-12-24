@@ -96,6 +96,7 @@ class ResearchLearningLedger:
         self._lock = RLock()
         self._forecasts: dict[str, ResearchForecast] = {}
         self._outcomes: dict[str, ResearchOutcome] = {}
+        self._evidence_payloads: dict[str, Any] = {}
         self._priority_overrides: dict[str, dict[str, float]] = defaultdict(dict)
         self._priority_review_history: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
@@ -249,6 +250,7 @@ class ResearchLearningLedger:
             **payload, outcome_digest=canonical_digest(payload),
         )
         self._outcomes[forecast_id] = record
+        self._evidence_payloads[forecast_id] = json.loads(_canonical(evidence_payload))
         return asdict(record)
 
     @_synchronized
@@ -449,11 +451,155 @@ class ResearchLearningLedger:
         return dict(record)
 
     @_synchronized
+    @classmethod
+    def from_snapshot(
+        cls,
+        snapshot: Mapping[str, Any],
+        *,
+        evidence_verifier: Callable[[dict[str, Any]], bool] | None = None,
+    ) -> "ResearchLearningLedger":
+        """Restore validated learning records; re-verify evidence before scoring it."""
+        if not isinstance(snapshot, Mapping):
+            raise TypeError("learning ledger snapshot must be a mapping")
+        if snapshot.get("schema") != SCHEMA:
+            raise ValueError("unsupported learning ledger snapshot schema")
+        forecasts = snapshot.get("forecasts")
+        outcomes = snapshot.get("outcomes")
+        evidence_payloads = snapshot.get("evidence_payloads")
+        overrides = snapshot.get("priority_overrides")
+        history = snapshot.get("priority_review_history")
+        if not isinstance(forecasts, list) or not isinstance(outcomes, list):
+            raise ValueError("learning ledger forecasts and outcomes must be lists")
+        if not isinstance(evidence_payloads, Mapping):
+            raise ValueError("learning ledger evidence_payloads must be an object")
+        if not isinstance(overrides, Mapping) or not isinstance(history, Mapping):
+            raise ValueError("learning ledger priority state must be objects")
+        ledger = cls(evidence_verifier=evidence_verifier)
+        for raw in forecasts:
+            if not isinstance(raw, Mapping):
+                raise ValueError("forecast snapshot record must be an object")
+            try:
+                forecast = ResearchForecast(**dict(raw))
+            except TypeError as exc:
+                raise ValueError("forecast snapshot record has an invalid schema") from exc
+            unsigned = asdict(forecast)
+            supplied_digest = unsigned.pop("forecast_digest")
+            if canonical_digest(unsigned) != supplied_digest:
+                raise ValueError(f"forecast digest is invalid: {forecast.forecast_id}")
+            if forecast.forecast_id in ledger._forecasts:
+                raise ValueError("duplicate forecast ID in learning snapshot")
+            ledger._forecasts[forecast.forecast_id] = forecast
+
+        for raw in outcomes:
+            if not isinstance(raw, Mapping):
+                raise ValueError("outcome snapshot record must be an object")
+            try:
+                stored = ResearchOutcome(**dict(raw))
+            except TypeError as exc:
+                raise ValueError("outcome snapshot record has an invalid schema") from exc
+            forecast = ledger._forecasts.get(stored.forecast_id)
+            if forecast is None:
+                raise ValueError("outcome snapshot references a missing forecast")
+            unsigned = asdict(stored)
+            supplied_digest = unsigned.pop("outcome_digest")
+            if canonical_digest(unsigned) != supplied_digest:
+                raise ValueError(f"outcome digest is invalid: {stored.outcome_id}")
+            if stored.forecast_id in ledger._outcomes:
+                raise ValueError("duplicate outcome for forecast in learning snapshot")
+            if stored.forecast_id not in evidence_payloads:
+                raise ValueError("outcome evidence payload is missing from learning snapshot")
+            evidence_payload = evidence_payloads[stored.forecast_id]
+            if canonical_digest(evidence_payload) != stored.evidence_digest:
+                raise ValueError("restored outcome evidence payload digest does not match")
+            verification_status = "RESTORE_REVERIFY_REQUIRED"
+            verified = False
+            if evidence_verifier is not None:
+                request = {
+                    "schema": "imia.research-outcome-evidence-verification.v1",
+                    "forecast": asdict(forecast),
+                    "outcome": {
+                        key: value for key, value in asdict(stored).items()
+                        if key not in {"evidence_verified", "evidence_verification_status", "outcome_digest"}
+                    },
+                    "evidence_payload": json.loads(_canonical(evidence_payload)),
+                }
+                try:
+                    verifier_result = evidence_verifier(request)
+                except Exception:  # noqa: BLE001 - external verifier failures fail closed
+                    verification_status = "VERIFIER_ERROR"
+                else:
+                    verified = verifier_result is True
+                    verification_status = "VERIFIED" if verified else "REJECTED"
+            payload = {
+                **{
+                    key: value for key, value in asdict(stored).items()
+                    if key not in {"evidence_verified", "evidence_verification_status", "outcome_digest"}
+                },
+                "evidence_verified": verified,
+                "evidence_verification_status": verification_status,
+            }
+            restored = ResearchOutcome(
+                **payload, outcome_digest=canonical_digest(payload),
+            )
+            ledger._outcomes[restored.forecast_id] = restored
+            ledger._evidence_payloads[restored.forecast_id] = json.loads(
+                _canonical(evidence_payload)
+            )
+
+        for session_id, action_values in overrides.items():
+            if not isinstance(session_id, str) or not session_id.strip():
+                raise ValueError("priority override session IDs must be non-empty")
+            if not isinstance(action_values, Mapping):
+                raise ValueError("priority overrides for a session must be an object")
+            for action, value in action_values.items():
+                if (
+                    not isinstance(action, str) or not action.strip()
+                    or isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not math.isfinite(value) or not -0.25 <= value <= 0.25
+                ):
+                    raise ValueError("restored priority overrides are invalid")
+                ledger._priority_overrides[session_id][action] = float(value)
+
+        for session_id, records in history.items():
+            if not isinstance(session_id, str) or not session_id.strip() or not isinstance(records, list):
+                raise ValueError("priority review history is invalid")
+            for record in records:
+                if not isinstance(record, Mapping):
+                    raise ValueError("priority review history record must be an object")
+                unsigned = {
+                    key: value for key, value in record.items()
+                    if key not in {"adjustment_digest", "priority_changed_automatically"}
+                }
+                if record.get("priority_changed_automatically") is not False:
+                    raise ValueError("restored priority history cannot contain automatic changes")
+                if canonical_digest(unsigned) != record.get("adjustment_digest"):
+                    raise ValueError("priority review history digest is invalid")
+                if record.get("session_id") != session_id:
+                    raise ValueError("priority review history session binding is invalid")
+                if record.get("action") not in ledger._priority_overrides.get(session_id, {}):
+                    raise ValueError("priority review history has no matching approved override")
+            ledger._priority_review_history[session_id] = [
+                json.loads(_canonical(dict(record))) for record in records
+            ]
+        for session_id, action_values in ledger._priority_overrides.items():
+            for action, value in action_values.items():
+                matching = [
+                    item for item in ledger._priority_review_history.get(session_id, [])
+                    if item.get("action") == action
+                ]
+                if not matching or matching[-1].get("new_adjustment") != value:
+                    raise ValueError("priority override is not supported by its approval history")
+        return ledger
+
     def snapshot(self) -> dict[str, Any]:
         return {
             "schema": SCHEMA,
             "forecasts": [asdict(self._forecasts[key]) for key in sorted(self._forecasts)],
             "outcomes": [asdict(self._outcomes[key]) for key in sorted(self._outcomes)],
+            "evidence_payloads": {
+                key: json.loads(_canonical(value))
+                for key, value in sorted(self._evidence_payloads.items())
+            },
             "priority_overrides": {
                 session_id: dict(values)
                 for session_id, values in sorted(self._priority_overrides.items())
