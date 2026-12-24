@@ -1,7 +1,10 @@
 """Tests for WMC-03 uncertainty and randomization inference."""
 import unittest
 
-from imia.wmc03_uncertainty import evaluate_wmc03_uncertainty
+from imia.wmc03_uncertainty import (
+    evaluate_wmc03_uncertainty,
+    evaluate_wmc03_with_uncertainty,
+)
 from imia.wmc_causal import CausalEvaluationError
 
 
@@ -30,6 +33,13 @@ class WMC03UncertaintyTests(unittest.TestCase):
         self.assertGreaterEqual(result["confidence_interval"]["upper"],
                                 result["confidence_interval"]["lower"])
         self.assertFalse(result["scientific_claim"])
+
+    def test_combined_evaluation_cross_checks_primary_estimator(self):
+        result = evaluate_wmc03_with_uncertainty(trial())
+        self.assertEqual(result["internal_estimator_cross_check"]["status"], "MATCH")
+        self.assertFalse(result["internal_estimator_cross_check"]["independent_reproduction"])
+        self.assertEqual(len(result["trial_records_sha256"]), 64)
+        self.assertEqual(result["researchos_submission_status"], "NOT_SUBMITTED")
 
     def test_monte_carlo_is_seed_reproducible(self):
         records = trial(20)
