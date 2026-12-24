@@ -12,7 +12,7 @@ registry. It makes implemented scope and missing capabilities explicit.
 |---|---|---|
 | WMC-01 | Executable predictive baseline | Representation quality, baselines, held-out/OOD validation |
 | WMC-02 | Executable predictive baseline | Action ablation and domain-grounded consequences |
-| WMC-03 | Blocked | Interventions, causal identification, assumptions and controls |
+| WMC-03 | Randomized-trial evaluator (optional input) | Preregistered intervention design, causal assumptions, balance and negative-control review |
 | WMC-04 | Blocked | Long-horizon planner, task metrics and safety constraints |
 | WMC-05 | Blocked | Sequential tasks, adaptation, retention and forgetting |
 | WMC-06 | Blocked | Hypothesis-to-experiment cycle and independent reproduction |
@@ -70,3 +70,15 @@ held-out latent metrics are predictive evidence within the supplied data regime.
 They do not demonstrate causal identification, physical grounding, planning,
 continual learning, scientific discovery, safe control, or a solution to any
 open mathematical problem.
+
+
+## WMC-03 randomized intervention input
+
+WMC-03 can be executed separately from the predictive tensor batches by passing
+`causal_trials={"WMC-03": {"protocol": protocol, "records": records}}` to
+`run_wmc_campaigns`. See [WMC-03 causal benchmark](WMC03_CAUSAL_BENCHMARK.md)
+for the required protocol and record fields. The evaluator reports an
+intention-to-treat contrast based on randomized assignment; it rejects
+observational assignment and incomplete identification declarations. Its
+causal interpretation remains conditional on design assumptions and independent
+review. WMC-04 through WMC-06 remain blocked.
