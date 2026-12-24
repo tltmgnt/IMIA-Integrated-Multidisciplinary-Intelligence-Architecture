@@ -221,6 +221,10 @@ def test_interrupted_scheduler_task_requires_one_time_approved_recovery(tmp_path
         assert result["state"] == "ABANDONED"
         assert result["recovery_required"] is False
         assert new_approval_registry.record_snapshot(record["approval_id"])["status"] == "CONSUMED"
+        recovery_event = reopened.events("session-1")[-1]
+        assert recovery_event["event_type"] == "SESSION_RECOVERY_DECIDED"
+        assert recovery_event["payload"]["recovery_details"]["interrupted_task_ids"] == ["task-1"]
+        assert recovery_event["payload"]["approval_envelope"]["decision"] == "ABANDON_SESSION"
 
 
 def test_uncheckpointed_events_force_recovery_instead_of_silent_resume(tmp_path):
