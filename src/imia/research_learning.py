@@ -455,22 +455,24 @@ class ResearchLearningLedger:
         snapshot: Any,
         *,
         evidence_verifier: Callable[[dict[str, Any]], bool] | None = None,
-    ) -> "ResearchLearningLedger":
+    ) -> ResearchLearningLedger:
         """Restore forecasts, outcomes and approved overrides after validating every digest."""
-        if not isinstance(snapshot, dict) or snapshot.get("schema") != SCHEMA:
+        if not isinstance(snapshot, dict):
+            raise TypeError("research learning snapshot must be an object")
+        if snapshot.get("schema") != SCHEMA:
             raise ValueError("research learning snapshot schema is invalid")
         forecasts = snapshot.get("forecasts")
         outcomes = snapshot.get("outcomes")
         overrides = snapshot.get("priority_overrides", {})
         history = snapshot.get("priority_review_history", {})
         if not isinstance(forecasts, list) or not isinstance(outcomes, list):
-            raise ValueError("research learning forecasts and outcomes must be lists")
+            raise TypeError("research learning forecasts and outcomes must be lists")
         if not isinstance(overrides, dict) or not isinstance(history, dict):
-            raise ValueError("research learning priority state must be an object")
+            raise TypeError("research learning priority state must be an object")
         ledger = cls(evidence_verifier=evidence_verifier)
         for raw in forecasts:
             if not isinstance(raw, dict):
-                raise ValueError("research forecast snapshot entry must be an object")
+                raise TypeError("research forecast snapshot entry must be an object")
             try:
                 forecast = ResearchForecast(**raw)
             except TypeError as exc:
@@ -487,7 +489,7 @@ class ResearchLearningLedger:
         seen_outcome_ids: set[str] = set()
         for raw in outcomes:
             if not isinstance(raw, dict):
-                raise ValueError("research outcome snapshot entry must be an object")
+                raise TypeError("research outcome snapshot entry must be an object")
             try:
                 outcome = ResearchOutcome(**raw)
             except TypeError as exc:
@@ -537,7 +539,7 @@ class ResearchLearningLedger:
             restored_records = []
             for raw in records:
                 if not isinstance(raw, dict):
-                    raise ValueError("research priority review history record must be an object")
+                    raise TypeError("research priority review history record must be an object")
                 record = dict(raw)
                 digest = record.pop("adjustment_digest", None)
                 automatic = record.pop("priority_changed_automatically", None)
