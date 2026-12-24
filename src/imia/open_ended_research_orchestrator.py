@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import json
 import math
-from copy import deepcopy
 from collections.abc import Callable, Mapping
+from copy import deepcopy
 from dataclasses import dataclass, field
 from hashlib import sha256
 from typing import Any
@@ -757,7 +757,7 @@ class OpenEndedResearchOrchestrator:
                 output = adapter(deepcopy(context))
             output_snapshot = _json_copy(output)
             output_digest = _canonical_digest(output_snapshot)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - adapter failures must be retained as research outcomes
             error = f"{type(exc).__name__}: {exc}"
             self._retain(session, "FAILED_EXPERIMENT_OR_ADAPTER", context["question"], {
                 "action": action, "error": error,
