@@ -4,12 +4,12 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Any
 
-from imia.campaign_execution_attestation import CampaignExecutionAttestationRegistry
 from imia.campaign_evidence_registry import (
     CAMPAIGN_IDS,
     CampaignEvidenceRegistry,
     canonical_digest,
 )
+from imia.campaign_execution_attestation import CampaignExecutionAttestationRegistry
 from imia.independent_review_registry import IndependentReviewRegistry
 
 SCHEMA = "imia.six-campaign-execution-gate.v2"
