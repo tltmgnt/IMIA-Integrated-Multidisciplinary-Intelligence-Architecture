@@ -8,7 +8,7 @@ simple graph and are diagnostic descriptors, not universal scientific metrics.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from typing import Mapping
 
 
