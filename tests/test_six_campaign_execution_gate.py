@@ -17,6 +17,7 @@ from imia.six_campaign_execution_gate import evaluate_cycle
 from imia.six_campaign_cycle_assurance import (
     build_assurance_input,
     evaluate_assurance_input,
+    main as assurance_cli_main,
 )
 
 CYCLE = "cycle-test-001"
@@ -371,3 +372,28 @@ def test_assurance_input_rejects_tampered_review_registry_signature():
         evaluate_assurance_input(
             bundle, signing_key=b"independent-review-test-key-at-least-32-bytes",
         )
+
+
+def test_assurance_cli_writes_authenticated_cycle_report(tmp_path, monkeypatch):
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    attestations, attestation_ids = make_authenticated_reviews(registry, independent)
+    bundle = build_assurance_input(
+        registry, cycle_id=CYCLE, formal_checks=formal,
+        adversarial_reviews=adversarial, independent_reviews=independent,
+        review_registry=attestations, review_attestation_ids=attestation_ids,
+    )
+    input_path = tmp_path / "assurance-input.json"
+    output_path = tmp_path / "assurance-report.json"
+    input_path.write_text(json.dumps(bundle), encoding="utf-8")
+    monkeypatch.setenv(
+        "IMIA_REVIEW_SIGNING_KEY_HEX",
+        b"independent-review-test-key-at-least-32-bytes".hex(),
+    )
+    exit_code = assurance_cli_main([
+        "--input", str(input_path), "--out", str(output_path),
+    ])
+    report = json.loads(output_path.read_text(encoding="utf-8"))
+    assert exit_code == 0
+    assert report["cycle_complete"]
+    assert report["review_registry_status"] == "AUTHENTICATED"
