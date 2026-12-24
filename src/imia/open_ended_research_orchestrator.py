@@ -19,6 +19,7 @@ from imia.open_research_policy import (
 )
 from imia.research_learning import ResearchLearningLedger, canonical_digest
 from imia.research_planner import ResearchCandidate, plan_research_actions
+from imia.research_assurance_dashboard import build_research_assurance_dashboard
 from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
 from imia.tool_adapters import ToolAdapterSpec, execute_tool_adapter
 
@@ -1147,6 +1148,46 @@ class OpenEndedResearchOrchestrator:
             "budget_overrun": session.remaining < -1e-12,
         })
         return {"task": result, "session": self.snapshot(session_id)}
+
+    def assurance_dashboard(
+        self,
+        session_id: str,
+        *,
+        cycle_assurance: Mapping[str, Any] | None = None,
+        approval_registry_snapshot: Mapping[str, Any] | None = None,
+        independent_review_snapshot: Mapping[str, Any] | None = None,
+        m66_review_assessment: Mapping[str, Any] | None = None,
+        m67_reproduction_assessment: Mapping[str, Any] | None = None,
+        ci_evidence: Mapping[str, Any] | None = None,
+        expected_commit_sha: str | None = None,
+        generated_at: float | None = None,
+    ) -> dict[str, Any]:
+        """Build a read-only, multi-layer assurance view for one research session."""
+        self._get(session_id)
+        approval_snapshot = approval_registry_snapshot
+        if approval_snapshot is None and self.approval_registry is not None:
+            approval_snapshot = self.approval_registry.snapshot()
+        return build_research_assurance_dashboard(
+            orchestrator_snapshot=self.snapshot(session_id),
+            cycle_assurance=dict(cycle_assurance) if cycle_assurance is not None else None,
+            approval_registry_snapshot=(
+                dict(approval_snapshot) if approval_snapshot is not None else None
+            ),
+            independent_review_snapshot=(
+                dict(independent_review_snapshot)
+                if independent_review_snapshot is not None else None
+            ),
+            m66_review_assessment=(
+                dict(m66_review_assessment) if m66_review_assessment is not None else None
+            ),
+            m67_reproduction_assessment=(
+                dict(m67_reproduction_assessment)
+                if m67_reproduction_assessment is not None else None
+            ),
+            ci_evidence=dict(ci_evidence) if ci_evidence is not None else None,
+            expected_commit_sha=expected_commit_sha,
+            generated_at=generated_at,
+        )
 
     def snapshot(self, session_id: str) -> dict[str, Any]:
         session = self._get(session_id)
