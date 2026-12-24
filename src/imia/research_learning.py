@@ -540,9 +540,10 @@ class ResearchLearningLedger:
                     raise ValueError("research priority review history record must be an object")
                 record = dict(raw)
                 digest = record.pop("adjustment_digest", None)
+                automatic = record.pop("priority_changed_automatically", None)
                 if not isinstance(digest, str) or canonical_digest(record) != digest:
                     raise ValueError("research priority review history digest is invalid")
-                if record.get("session_id") != session_id or record.get("priority_changed_automatically") is not False:
+                if record.get("session_id") != session_id or automatic is not False:
                     raise ValueError("research priority review history identity is invalid")
                 action = record.get("action")
                 if not isinstance(action, str) or not action.strip():
@@ -565,7 +566,7 @@ class ResearchLearningLedger:
                         raise ValueError(f"research priority review history {name} is invalid")
                 _finite_number(record.get("approved_at"), "approved_at")
                 previous_by_action[action] = new_value
-                restored_records.append({**record, "adjustment_digest": digest})
+                restored_records.append({**record, "adjustment_digest": digest, "priority_changed_automatically": False})
             normalized_history[session_id] = restored_records
             final_values = normalized_overrides.get(session_id, {})
             if any(
