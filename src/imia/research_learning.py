@@ -448,7 +448,6 @@ class ResearchLearningLedger:
         self._priority_review_history[session_id].append(record)
         return dict(record)
 
-    @_synchronized
     @classmethod
     def from_snapshot(
         cls,
