@@ -1,5 +1,6 @@
 import pytest
 
+from imia.approval_registry import ApprovalRegistry
 from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
 from imia.open_research_policy import OpenResearchPolicy
 from imia.research_scheduler import ResearchTaskSpec
@@ -256,4 +257,36 @@ def test_restore_fails_closed_when_events_exist_after_last_checkpoint(tmp_path):
     )
     with pytest.raises(ValueError, match="do not reconcile"):
         restored_engine.restore_session("stale")
+    reopened_store.close()
+
+
+def test_restore_requires_matching_external_approval_registry_state(tmp_path):
+    database = tmp_path / "approval-bound-checkpoint.sqlite"
+    signing_key = b"a" * 32
+    original_registry = ApprovalRegistry(
+        signing_key=signing_key, authorize_approver=lambda *_: True,
+    )
+    original_registry.issue(
+        request_digest="a" * 64, approver_id="reviewer",
+        reason="authorized test fixture", issued_at=100, expires_at=200,
+    )
+    store = ResearchStateStore(database)
+    engine = OpenEndedResearchOrchestrator(
+        {}, total_budget=5, state_store=store, approval_registry=original_registry,
+    )
+    engine.create_session("approval-bound", ["Question"])
+    engine.checkpoint_session("approval-bound")
+    store.close()
+
+    reopened_store = ResearchStateStore(database)
+    empty_registry = ApprovalRegistry(
+        signing_key=signing_key, authorize_approver=lambda *_: True,
+    )
+    restored_engine = OpenEndedResearchOrchestrator(
+        {}, total_budget=5, state_store=reopened_store,
+        approval_registry=empty_registry,
+    )
+    with pytest.raises(ValueError, match="configuration does not match"):
+        restored_engine.restore_session("approval-bound")
+    assert empty_registry.snapshot()["records"] == []
     reopened_store.close()
