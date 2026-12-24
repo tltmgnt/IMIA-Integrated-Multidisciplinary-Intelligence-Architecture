@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import hashlib
 import json
 import math
-import time
-from collections import Counter
 from pathlib import Path
+import time
 from typing import Any
 
 
