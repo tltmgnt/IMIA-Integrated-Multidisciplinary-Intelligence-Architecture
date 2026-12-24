@@ -8,7 +8,9 @@ from imia.six_campaign_cycle import IDS, digest
 
 def verify(root):
     manifest = json.loads((root / "manifest.json").read_text())
-    expected = {"results.json", "cross-problem.json"} | {p + ".json" for p in IDS}
+    expected = {"results.json", "cross-problem.json", "campaign-pipeline-dashboard.json"} | {
+        p + ".json" for p in IDS
+    }
     if set(manifest) != expected:
         raise ValueError("unexpected manifest entries")
     for name, sha in manifest.items():
@@ -26,6 +28,15 @@ def verify(root):
         raise ValueError("assessment mismatch")
     if report["solution_claim"] is not False or report["assurance"] != "BLOCKED":
         raise ValueError("unexpected report promotion")
+    dashboard = report["campaign_pipeline_dashboard"]
+    if json.loads((root / "campaign-pipeline-dashboard.json").read_text()) != dashboard:
+        raise ValueError("campaign pipeline dashboard mismatch")
+    if dashboard.get("campaigns_total") != len(IDS):
+        raise ValueError("campaign pipeline dashboard count mismatch")
+    if dashboard.get("smoke_tests") != len(IDS):
+        raise ValueError("smoke-test classification mismatch")
+    if dashboard.get("independent_reproductions") != 0 or dashboard.get("assurance") != "BLOCKED":
+        raise ValueError("unexpected campaign pipeline assurance promotion")
     for c, a in zip(campaigns, assessments):
         if json.loads((root / (c["problem_id"] + ".json")).read_text()) != c:
             raise ValueError("dossier mismatch")
