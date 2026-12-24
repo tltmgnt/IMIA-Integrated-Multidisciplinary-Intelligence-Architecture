@@ -1365,7 +1365,6 @@ class OpenEndedResearchOrchestrator:
             if not isinstance(outcome, Mapping):
                 raise ValueError("session checkpoint outcome record is invalid")
             outcome_id = outcome.get("outcome_id")
-            forecast_id = outcome.get("forecast_id")
             artifact_id = f"outcome:{outcome_id}"
             artifact = durable_artifacts.get(artifact_id)
             if (
