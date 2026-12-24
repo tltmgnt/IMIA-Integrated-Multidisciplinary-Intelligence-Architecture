@@ -127,7 +127,8 @@ def test_learning_ledger_snapshot_round_trip_preserves_verified_outcome():
 
 def test_approval_registry_restore_preserves_consumed_single_use_state():
     key = b"session-recovery-test-signing-key-at-least-32-bytes"
-    authorize = lambda approver, digest: approver == "reviewer-1" and digest == "a" * 64
+    def authorize(approver, digest):
+        return approver == "reviewer-1" and digest == "a" * 64
     registry = ApprovalRegistry(
         signing_key=key, authorize_approver=authorize, clock=lambda: 1.0,
     )
@@ -154,7 +155,8 @@ def test_approval_registry_restore_preserves_consumed_single_use_state():
 def test_orchestrator_restore_preserves_consumed_approval_without_reissuing(tmp_path):
     database = tmp_path / "approval-recovery.sqlite"
     key = b"approval-recovery-test-signing-key-at-least-32-bytes"
-    authorize = lambda approver, digest: approver == "reviewer-1" and digest == "b" * 64
+    def authorize(approver, digest):
+        return approver == "reviewer-1" and digest == "b" * 64
     registry = ApprovalRegistry(
         signing_key=key, authorize_approver=authorize, clock=lambda: 1.0,
     )
