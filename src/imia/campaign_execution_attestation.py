@@ -80,7 +80,12 @@ def _valid_execution_manifest(value: Any) -> bool:
 
 
 def _valid_safe_stop_artifact(value: Any) -> bool:
-    if not isinstance(value, dict) or value.get("safe_to_stop") is not True:
+    if (
+        not isinstance(value, dict)
+        or value.get("safe_to_stop") is not True
+        or value.get("policy_enforced") is not True
+        or value.get("resource_limits_enforced") is not True
+    ):
         return False
     if value.get("session_state") not in {"PAUSED", "EXHAUSTED", "STOPPED", "CANCELLED"}:
         return False
