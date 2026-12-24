@@ -224,3 +224,8 @@ search = search_polynomial_conjecture(conjecture, max_states=100_000)
 ~~~
 
 See [docs/UMRE_OMEGA.md](docs/UMRE_OMEGA.md). This is not an unrestricted nonlinear solver: continuous variables, unbounded domains, transcendental expressions, arbitrary nonlinear programming, and general theorem proving remain unsupported. General Diophantine solvability is undecidable. Exactness applies only to the encoded finite integer domain.
+
+
+### UMRE exact rational symbolic polynomial layer
+
+The additive `imia.symbolic_polynomial` module implements canonical multivariate polynomial normalization over the rationals, exact addition and multiplication, symbolic differentiation, exact rational evaluation, and canonical polynomial equality. Coefficients use integer-backed fractions; floating-point coefficients are rejected. This layer does not yet provide rational functions, equation solving, Gröbner bases, an independent CAS oracle, or Lean proof certificates. See [docs/UMRE_RATIONAL_SYMBOLIC.md](docs/UMRE_RATIONAL_SYMBOLIC.md).
