@@ -423,16 +423,26 @@ def test_assurance_input_round_trip_authenticates_review_registry():
     registry = make_registry()
     formal, adversarial, independent = make_reviews(registry)
     attestations, attestation_ids = make_authenticated_reviews(registry, independent)
+    execution_registry, execution_ids, execution_artifacts = (
+        make_authenticated_execution(registry)
+    )
     bundle = build_assurance_input(
         registry, cycle_id=CYCLE, formal_checks=formal,
         adversarial_reviews=adversarial, independent_reviews=independent,
         review_registry=attestations, review_attestation_ids=attestation_ids,
+        execution_registry=execution_registry,
+        execution_attestation_ids=execution_ids,
+        execution_artifacts=execution_artifacts,
     )
     key = b"independent-review-test-key-at-least-32-bytes"
     restored_bundle = json.loads(json.dumps(bundle))
-    report = evaluate_assurance_input(restored_bundle, signing_key=key)
+    report = evaluate_assurance_input(
+        restored_bundle, signing_key=key,
+        execution_signing_key=b"campaign-execution-test-key-at-least-32-bytes",
+    )
     assert report["cycle_complete"]
     assert report["review_registry_status"] == "AUTHENTICATED"
+    assert report["execution_registry_status"] == "AUTHENTICATED"
     assert report["theorem_verified"] is False
     assert report["solution_claim"] is False
     assert all(item["independent_review_authenticated"] for item in report["dossiers"])
@@ -442,16 +452,24 @@ def test_assurance_input_without_host_signing_key_fails_closed():
     registry = make_registry()
     formal, adversarial, independent = make_reviews(registry)
     attestations, attestation_ids = make_authenticated_reviews(registry, independent)
+    execution_registry, execution_ids, execution_artifacts = (
+        make_authenticated_execution(registry)
+    )
     bundle = build_assurance_input(
         registry, cycle_id=CYCLE, formal_checks=formal,
         adversarial_reviews=adversarial, independent_reviews=independent,
         review_registry=attestations, review_attestation_ids=attestation_ids,
+        execution_registry=execution_registry,
+        execution_attestation_ids=execution_ids,
+        execution_artifacts=execution_artifacts,
     )
     report = evaluate_assurance_input(bundle)
     assert report["status"] == "BLOCKED"
     assert not report["cycle_complete"]
     assert report["review_registry_status"] == "SIGNING_KEY_REQUIRED"
+    assert report["execution_registry_status"] == "SIGNING_KEY_REQUIRED"
     assert any("host signing key is required" in error for error in report["errors"])
+    assert any("host execution signing key is required" in error for error in report["errors"])
     assert report["theorem_verified"] is False
 
 
@@ -459,15 +477,22 @@ def test_assurance_input_rejects_tampered_review_registry_signature():
     registry = make_registry()
     formal, adversarial, independent = make_reviews(registry)
     attestations, attestation_ids = make_authenticated_reviews(registry, independent)
+    execution_registry, execution_ids, execution_artifacts = (
+        make_authenticated_execution(registry)
+    )
     bundle = build_assurance_input(
         registry, cycle_id=CYCLE, formal_checks=formal,
         adversarial_reviews=adversarial, independent_reviews=independent,
         review_registry=attestations, review_attestation_ids=attestation_ids,
+        execution_registry=execution_registry,
+        execution_attestation_ids=execution_ids,
+        execution_artifacts=execution_artifacts,
     )
     bundle["review_registry"]["records"][0]["signature"] = "0" * 64
     with pytest.raises(ValueError, match="invalid attestation signature"):
         evaluate_assurance_input(
             bundle, signing_key=b"independent-review-test-key-at-least-32-bytes",
+            execution_signing_key=b"campaign-execution-test-key-at-least-32-bytes",
         )
 
 
@@ -475,10 +500,16 @@ def test_assurance_cli_writes_authenticated_cycle_report(tmp_path, monkeypatch):
     registry = make_registry()
     formal, adversarial, independent = make_reviews(registry)
     attestations, attestation_ids = make_authenticated_reviews(registry, independent)
+    execution_registry, execution_ids, execution_artifacts = (
+        make_authenticated_execution(registry)
+    )
     bundle = build_assurance_input(
         registry, cycle_id=CYCLE, formal_checks=formal,
         adversarial_reviews=adversarial, independent_reviews=independent,
         review_registry=attestations, review_attestation_ids=attestation_ids,
+        execution_registry=execution_registry,
+        execution_attestation_ids=execution_ids,
+        execution_artifacts=execution_artifacts,
     )
     input_path = tmp_path / "assurance-input.json"
     output_path = tmp_path / "assurance-report.json"
@@ -487,6 +518,10 @@ def test_assurance_cli_writes_authenticated_cycle_report(tmp_path, monkeypatch):
         "IMIA_REVIEW_SIGNING_KEY_HEX",
         b"independent-review-test-key-at-least-32-bytes".hex(),
     )
+    monkeypatch.setenv(
+        "IMIA_EXECUTION_SIGNING_KEY_HEX",
+        b"campaign-execution-test-key-at-least-32-bytes".hex(),
+    )
     exit_code = assurance_cli_main([
         "--input", str(input_path), "--out", str(output_path),
     ])
@@ -494,3 +529,4 @@ def test_assurance_cli_writes_authenticated_cycle_report(tmp_path, monkeypatch):
     assert exit_code == 0
     assert report["cycle_complete"]
     assert report["review_registry_status"] == "AUTHENTICATED"
+    assert report["execution_registry_status"] == "AUTHENTICATED"
