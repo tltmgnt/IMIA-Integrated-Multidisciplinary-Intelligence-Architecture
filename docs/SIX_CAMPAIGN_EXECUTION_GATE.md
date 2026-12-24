@@ -60,3 +60,8 @@ The execution and review signing keys are read separately from the environment a
 The host's `authorize_operator(operator_id, run_id, role)` callback must authenticate the operator and authorize the requested PRIMARY or REPRODUCTION role against a trusted identity source. The registry then signs the campaign-record digest, reproduction digest, execution-manifest digest and identity tuple. The reproduction attestation must use a different implementation, operator and environment from the primary execution. The review registry separately authenticates a reviewer who differs from the operator.
 
 HMAC attestation proves that a record was issued by a holder of the host signing key and has not been altered relative to that key. It does not independently prove that a command actually ran, that the host callback is trustworthy, or that an environment is physically isolated. Protect the signing keys, audit the host authorization callback, and retain the underlying execution manifests and raw outputs. Never place signing keys in the assurance bundle, repository, or report.
+
+
+### Safe-stop attestation
+
+Each dossier also requires a signed SAFE_STOP attestation from the primary execution operator. The signed safe-stop manifest must report a PAUSED, EXHAUSTED, STOPPED or CANCELLED session; zero active tasks; zero reserved budget; zero pending external actions; zero policy violations; a non-negative remaining budget; a stop reason; and digests for the scheduler, policy and resource-ledger snapshots. A missing or non-quiescent safe-stop record blocks cycle completion. This attestation records the host's observed stop state; the host must obtain those values from the actual scheduler and policy/resource ledgers rather than from caller-supplied claims.
