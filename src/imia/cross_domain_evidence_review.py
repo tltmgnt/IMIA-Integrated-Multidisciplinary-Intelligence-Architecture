@@ -4,6 +4,8 @@ A review records a domain expert's assessment; it never establishes scientific
 support, equivalence, or theorem validity automatically.
 """
 
+# isort: skip_file
+
 from datetime import datetime
 from typing import Any
 
