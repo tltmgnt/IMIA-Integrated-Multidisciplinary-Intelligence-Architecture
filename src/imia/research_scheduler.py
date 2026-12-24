@@ -5,11 +5,12 @@ orchestrator must explicitly start, complete, fail, or confirm cancellation.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
 import math
-from typing import Any, Iterable, Mapping
+from collections.abc import Iterable
+from dataclasses import dataclass
+from typing import Any
 
 SCHEMA = "imia.adaptive-research-scheduler.v1"
 
@@ -434,15 +435,17 @@ class AdaptiveResearchScheduler:
     @classmethod
     def from_snapshot(
         cls, snapshot: Any, *, mark_interrupted: bool = True,
-    ) -> "AdaptiveResearchScheduler":
+    ) -> AdaptiveResearchScheduler:
         """Restore validated scheduler state without dispatching interrupted work."""
-        if not isinstance(snapshot, dict) or snapshot.get("schema") != SCHEMA:
+        if not isinstance(snapshot, dict):
+            raise TypeError("scheduler snapshot must be an object")
+        if snapshot.get("schema") != SCHEMA:
             raise ValueError("scheduler snapshot schema is invalid")
         if type(mark_interrupted) is not bool:
             raise TypeError("mark_interrupted must be a boolean")
         capacity = snapshot.get("capacity")
         if not isinstance(capacity, dict):
-            raise ValueError("scheduler snapshot capacity is invalid")
+            raise TypeError("scheduler snapshot capacity must be an object")
         scheduler = cls(
             max_parallel_tasks=capacity.get("max_parallel_tasks"),
             cpu_units=capacity.get("cpu_units"),
@@ -455,7 +458,7 @@ class AdaptiveResearchScheduler:
         raw_tasks = snapshot.get("tasks")
         raw_events = snapshot.get("events")
         if not isinstance(raw_tasks, list) or not isinstance(raw_events, list):
-            raise ValueError("scheduler snapshot tasks and events must be lists")
+            raise TypeError("scheduler snapshot tasks and events must be lists")
         allowed_statuses = {
             "QUEUED", "SCHEDULED", "RUNNING", "CANCELLATION_REQUESTED",
             "COMPLETED", "FAILED", "CANCELLED", "BLOCKED",
@@ -463,10 +466,10 @@ class AdaptiveResearchScheduler:
         sequences: set[int] = set()
         for raw in raw_tasks:
             if not isinstance(raw, dict):
-                raise ValueError("scheduler task snapshot must be an object")
+                raise TypeError("scheduler task snapshot must be an object")
             dependencies = raw.get("dependencies")
             if not isinstance(dependencies, list):
-                raise ValueError("scheduler task dependencies must be a list")
+                raise TypeError("scheduler task dependencies must be a list")
             spec = ResearchTaskSpec(
                 task_id=raw.get("task_id"),
                 question_id=raw.get("question_id"),
@@ -513,7 +516,7 @@ class AdaptiveResearchScheduler:
                 raise ValueError("scheduler task cancellation_reason is invalid")
             reservation = raw.get("reservation", {})
             if not isinstance(reservation, dict):
-                raise ValueError("scheduler task reservation must be an object")
+                raise TypeError("scheduler task reservation must be an object")
             active = status in {"SCHEDULED", "RUNNING", "CANCELLATION_REQUESTED"}
             if active:
                 if set(reservation) != {"estimated_cost", "cpu_units", "memory_mb"}:
@@ -560,7 +563,7 @@ class AdaptiveResearchScheduler:
         for task_id in graph:
             visit(task_id)
         if any(not isinstance(event, dict) for event in raw_events):
-            raise ValueError("scheduler snapshot event must be an object")
+            raise TypeError("scheduler snapshot event must be an object")
         scheduler.events = [dict(event) for event in raw_events]
         if len(scheduler.events) != snapshot.get("event_count") or not scheduler.audit_is_valid():
             raise ValueError("scheduler event audit is invalid")
@@ -570,7 +573,7 @@ class AdaptiveResearchScheduler:
             "cpu_units": scheduler.reserved_cpu, "memory_mb": scheduler.reserved_memory_mb,
         }
         if not isinstance(reserved, dict):
-            raise ValueError("scheduler reserved resource summary is invalid")
+            raise TypeError("scheduler reserved resource summary must be an object")
         for key, value in actual_reserved.items():
             supplied = reserved.get(key)
             if (
