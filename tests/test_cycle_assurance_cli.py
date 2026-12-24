@@ -13,7 +13,6 @@ def test_assess_cycle_blocks_empty_registry_without_fabricating_records():
         formal_checks={},
         adversarial_reviews={},
         independent_reviews={},
-        require_authenticated_reviews=False,
     )
     assert result["status"] == "BLOCKED"
     assert result["cycle_complete"] is False
