@@ -172,6 +172,59 @@ class JEPAInspiredWorldModel:
             "interpretation": "Held-out latent alignment only; not physical or causal validation.",
         }
 
+
+    def action_ablation(self, observations, actions, next_observations) -> dict[str, Any]:
+        """Compare action-conditioned prediction with a zero-action ablation.
+
+        This measures predictive contribution only; it is not causal identification.
+        """
+        torch = self.torch
+        obs, act, nxt = self._batch(observations, actions, next_observations)
+        conditioned = self.evaluate(obs, act, nxt)
+        ablated = self.evaluate(obs, torch.zeros_like(act), nxt)
+        improvement = ablated["latent_mse"] - conditioned["latent_mse"]
+        return {
+            "action_conditioned": conditioned,
+            "action_ablated": ablated,
+            "latent_mse_improvement": improvement,
+            "action_conditioning_improves_prediction": improvement > 0.0,
+            "interpretation": "Predictive ablation only; not causal identification or physical validation.",
+        }
+
+    def assurance_record(self, held_out_metrics: dict[str, Any]) -> dict[str, Any]:
+        """Package evaluate() metrics in the optional ResearchOS model_run contract."""
+        if self.training_steps <= 0:
+            raise WorldModelTrainingError("train the model before creating an assurance record")
+        if not isinstance(held_out_metrics, dict):
+            raise WorldModelTrainingError("held_out_metrics must be a mapping")
+        cosine = held_out_metrics.get("mean_cosine_similarity")
+        mse = held_out_metrics.get("latent_mse")
+        count = held_out_metrics.get("sample_count")
+        if (
+            isinstance(cosine, bool) or not isinstance(cosine, (int, float))
+            or not math.isfinite(cosine) or not -1.0 <= cosine <= 1.0
+        ):
+            raise WorldModelTrainingError("mean_cosine_similarity must be finite and in [-1, 1]")
+        if (
+            isinstance(mse, bool) or not isinstance(mse, (int, float))
+            or not math.isfinite(mse) or mse < 0
+        ):
+            raise WorldModelTrainingError("latent_mse must be finite and non-negative")
+        if isinstance(count, bool) or not isinstance(count, int) or count <= 0:
+            raise WorldModelTrainingError("sample_count must be a positive integer")
+        return {
+            "engine_schema": "imia.jepa-inspired-world-model/1.0",
+            "training_steps": self.training_steps,
+            "observation_dim": self.config.observation_dim,
+            "action_dim": self.config.action_dim,
+            "latent_dim": self.config.latent_dim,
+            "held_out_metrics": {
+                "mean_cosine_similarity": float(cosine),
+                "latent_mse": float(mse),
+                "sample_count": count,
+            },
+        }
+
     def save_checkpoint(self, path: str | Path) -> dict[str, str]:
         """Save model/config metadata and return the SHA-256 of the exact checkpoint bytes."""
         torch = self.torch

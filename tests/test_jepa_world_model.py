@@ -53,6 +53,25 @@ class JEPAInspiredWorldModelTests(unittest.TestCase):
         self.assertEqual(result["sample_count"], 12)
         self.assertEqual(self.model.training_steps, 0)
 
+    def test_action_ablation_reports_conditioned_and_zero_action_metrics(self):
+        result = self.model.action_ablation(self.obs, self.actions, self.next_obs)
+        self.assertIn("latent_mse", result["action_conditioned"])
+        self.assertIn("latent_mse", result["action_ablated"])
+        self.assertIn("causal", result["interpretation"])
+
+    def test_assurance_record_matches_researchos_contract(self):
+        self.model.train_step(self.obs, self.actions, self.next_obs)
+        metrics = self.model.evaluate(self.obs, self.actions, self.next_obs)
+        record = self.model.assurance_record(metrics)
+        self.assertEqual(record["engine_schema"], "imia.jepa-inspired-world-model/1.0")
+        self.assertEqual(record["training_steps"], 1)
+        self.assertEqual(record["held_out_metrics"]["sample_count"], 12)
+
+    def test_assurance_record_requires_training(self):
+        metrics = self.model.evaluate(self.obs, self.actions, self.next_obs)
+        with self.assertRaises(WorldModelTrainingError):
+            self.model.assurance_record(metrics)
+
     def test_checkpoint_round_trip_and_digest(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "world-model.pt"

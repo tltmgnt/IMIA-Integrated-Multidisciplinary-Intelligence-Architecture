@@ -62,3 +62,10 @@ Report baselines, action ablations, uncertainty, multiple seeds, OOD performance
 failure cases, and domain-specific outcomes. ResearchOS/TECT must independently
 assess evidence before any claim-state transition. No test pass authorizes real-world
 action or establishes a scientific breakthrough.
+
+
+## Action ablation and ResearchOS handoff
+
+The model exposes `action_ablation(observations, actions, next_observations)`, which compares action-conditioned held-out latent MSE with a zero-action baseline. This is predictive ablation, not a causal effect estimate.
+
+After training and evaluating on a frozen held-out split, call `assurance_record(held_out_metrics)` to package the engine schema, training steps, dimensions, and held-out metrics in the optional ResearchOS `model_run` contract. Put the checkpoint SHA-256 from `save_checkpoint()` in the dossier's top-level `model_sha256` field. These are reported metrics; ResearchOS validates structure and numeric ranges but does not recompute model outputs or authenticate dataset partitions.
