@@ -98,6 +98,7 @@ class ResearchLearningLedger:
         self._outcomes: dict[str, ResearchOutcome] = {}
         self._evidence_payloads: dict[str, Any] = {}
         self._priority_overrides: dict[str, dict[str, float]] = defaultdict(dict)
+        self._suspended_priority_overrides: dict[str, dict[str, float]] = defaultdict(dict)
         self._priority_review_history: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     @property
@@ -347,6 +348,9 @@ class ResearchLearningLedger:
             "schema": SCHEMA, "session_id": session_id,
             "metrics": metrics, "priority_recommendations": recommendations,
             "priority_overrides": current_overrides,
+            "suspended_priority_overrides": dict(
+                self._suspended_priority_overrides.get(session_id, {})
+            ),
             "priority_changed_by_human_approval": bool(current_overrides),
             "priority_changed_automatically": False,
             "forecasts": [asdict(forecasts[key]) for key in sorted(forecasts)],
@@ -447,6 +451,7 @@ class ResearchLearningLedger:
             "priority_changed_automatically": False,
         }
         self._priority_overrides[session_id][action] = value
+        self._suspended_priority_overrides[session_id].pop(action, None)
         self._priority_review_history[session_id].append(record)
         return dict(record)
 
@@ -466,12 +471,16 @@ class ResearchLearningLedger:
         outcomes = snapshot.get("outcomes")
         evidence_payloads = snapshot.get("evidence_payloads", {})
         overrides = snapshot.get("priority_overrides", {})
+        suspended_overrides = snapshot.get("suspended_priority_overrides", {})
         history = snapshot.get("priority_review_history", {})
         if not isinstance(forecasts, list) or not isinstance(outcomes, list):
             raise TypeError("research learning forecasts and outcomes must be lists")
         if not isinstance(evidence_payloads, dict):
             raise TypeError("research learning evidence payloads must be an object")
-        if not isinstance(overrides, dict) or not isinstance(history, dict):
+        if (
+            not isinstance(overrides, dict) or not isinstance(suspended_overrides, dict)
+            or not isinstance(history, dict)
+        ):
             raise TypeError("research learning priority state must be an object")
         ledger = cls(evidence_verifier=evidence_verifier)
         for raw in forecasts:
@@ -640,8 +649,35 @@ class ResearchLearningLedger:
                 raise ValueError("research priority overrides do not match review history")
             if set(final_values) - set(previous_by_action):
                 raise ValueError("research priority override has no approval history")
+        normalized_suspended: dict[str, dict[str, float]] = {}
+        for session_id, values in suspended_overrides.items():
+            if not isinstance(session_id, str) or not session_id.strip() or not isinstance(values, dict):
+                raise ValueError("suspended priority override session entry is invalid")
+            normalized_suspended[session_id] = {
+                action: _finite_number(
+                    value, "suspended priority adjustment",
+                    minimum=-0.25, maximum=0.25,
+                )
+                for action, value in values.items()
+                if isinstance(action, str) and action.strip()
+            }
+            if len(normalized_suspended[session_id]) != len(values):
+                raise ValueError("suspended priority override action is invalid")
         for session_id, values in normalized_overrides.items():
-            ledger._priority_overrides[session_id] = dict(values)
+            records = normalized_history.get(session_id, [])
+            session_outcomes = [
+                outcome for outcome in ledger._outcomes.values()
+                if ledger._forecasts[outcome.forecast_id].session_id == session_id
+            ]
+            evidence_current = bool(session_outcomes) and all(
+                outcome.evidence_verified for outcome in session_outcomes
+            )
+            if records and evidence_current:
+                ledger._priority_overrides[session_id] = dict(values)
+            else:
+                ledger._suspended_priority_overrides[session_id].update(values)
+        for session_id, values in normalized_suspended.items():
+            ledger._suspended_priority_overrides[session_id].update(values)
         for session_id, records in normalized_history.items():
             ledger._priority_review_history[session_id] = list(records)
         return ledger
@@ -658,6 +694,10 @@ class ResearchLearningLedger:
             "priority_overrides": {
                 session_id: dict(values)
                 for session_id, values in sorted(self._priority_overrides.items())
+            },
+            "suspended_priority_overrides": {
+                session_id: dict(values)
+                for session_id, values in sorted(self._suspended_priority_overrides.items())
             },
             "priority_review_history": {
                 session_id: [dict(item) for item in values]
