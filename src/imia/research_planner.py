@@ -1,14 +1,13 @@
-"""Evidence-aware, deterministic action selection for autonomous research planning.
+"""Evidence-aware action planning for autonomous research.
 
-This module ranks proposed research actions. It does not execute tools, infer truth,
-or promote claims. Inputs are caller-supplied estimates and remain estimates.
+The planner ranks caller-proposed actions. It never executes actions, grants
+operational approval, promotes knowledge, or establishes scientific truth.
 """
 from __future__ import annotations
 
-import math
-from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
-from typing import Any
+import math
+from typing import Any, Iterable, Mapping
 
 from imia.open_research_policy import EXPLORATORY_ACTIONS
 
@@ -78,19 +77,10 @@ def plan_research_actions(
     weights: PlannerWeights = PlannerWeights(),
     approved_priority_overrides: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Rank eligible actions under explicit risk and budget limits.
+    """Select a deterministic, risk-bounded set under a cumulative budget.
 
-    Score = information_gain * uncertainty_reduction * feasibility
-            - risk_penalty * risk
-            - cost_penalty * (estimated_cost / available_budget)
-            + approved_priority_adjustment.
-
-    Priority adjustments are bounded, human-approved ledger values supplied by
-    the orchestrator; they are not inferred automatically from the outcome report.
-
-    The score is a prioritization heuristic, not a probability or scientific
-    confidence measure. Approval-required actions may be proposed, but are
-    explicitly marked and must pass the separate operational policy gate.
+    Optional priority adjustments are caller-supplied approved values, bounded
+    to [-0.25, 0.25]. They affect ranking only; they do not authorize execution.
     """
     if (isinstance(available_budget, bool)
             or not isinstance(available_budget, (int, float))
@@ -107,35 +97,29 @@ def plan_research_actions(
         approved_priority_overrides = {}
     if not isinstance(approved_priority_overrides, Mapping):
         raise TypeError("approved_priority_overrides must be a mapping")
-    priority_values = {}
+    priority_values: dict[str, float] = {}
     for action, adjustment in approved_priority_overrides.items():
         if not isinstance(action, str) or action not in EXPLORATORY_ACTIONS:
             raise ValueError("priority override keys must be registered actions")
-        if (
-            isinstance(adjustment, bool)
-            or not isinstance(adjustment, (int, float))
-            or not math.isfinite(adjustment)
-            or not -0.25 <= adjustment <= 0.25
-        ):
+        if (isinstance(adjustment, bool) or not isinstance(adjustment, (int, float))
+                or not math.isfinite(adjustment) or not -0.25 <= adjustment <= 0.25):
             raise ValueError("approved priority adjustments must be between -0.25 and 0.25")
         priority_values[action] = float(adjustment)
 
     items = list(candidates)
     if any(not isinstance(item, ResearchCandidate) for item in items):
         raise TypeError("candidates must contain ResearchCandidate values")
-    valid_ids = [item.candidate_id for item in items
-                 if isinstance(item.candidate_id, str) and item.candidate_id.strip()]
-    if len(valid_ids) != len(set(valid_ids)):
+    for item in items:
+        errors = item.validate()
+        if errors:
+            raise ValueError(f"invalid candidate {item.candidate_id!r}: {errors}")
+    ids = [item.candidate_id for item in items]
+    if len(ids) != len(set(ids)):
         raise ValueError("candidate_id values must be unique")
 
     ranked = []
     rejected = []
     for candidate in items:
-        errors = candidate.validate()
-        if errors:
-            rejected.append({"candidate_id": candidate.candidate_id,
-                             "decision": "INVALID_CANDIDATE", "reasons": errors})
-            continue
         reasons = []
         if not candidate.unresolved:
             reasons.append("QUESTION_ALREADY_RESOLVED")
@@ -149,10 +133,6 @@ def plan_research_actions(
             continue
         cost_ratio = (candidate.estimated_cost / available_budget
                       if available_budget > 0 else 0.0)
-        if available_budget == 0 and candidate.estimated_cost > 0:
-            rejected.append({"candidate_id": candidate.candidate_id,
-                             "decision": "INELIGIBLE", "reasons": ["BUDGET_LIMIT"]})
-            continue
         priority_adjustment = priority_values.get(candidate.action, 0.0)
         score = (
             priority_adjustment
@@ -184,35 +164,29 @@ def plan_research_actions(
 
     ranked.sort(key=lambda item: (-item["score"], item["candidate_id"]))
     selected = []
-    selected_cost = 0.0
+    remaining = float(available_budget)
     for item in ranked:
         if len(selected) >= max_actions:
-            break
-        if selected_cost + item["estimated_cost"] <= available_budget + 1e-12:
-            selected.append(item)
-            selected_cost += item["estimated_cost"]
+            rejected.append({"candidate_id": item["candidate_id"],
+                             "decision": "INELIGIBLE", "reasons": ["MAX_ACTIONS_LIMIT"]})
+        elif item["estimated_cost"] > remaining:
+            rejected.append({"candidate_id": item["candidate_id"],
+                             "decision": "INELIGIBLE",
+                             "reasons": ["CUMULATIVE_BUDGET_LIMIT"]})
         else:
-            rejected.append({
-                "candidate_id": item["candidate_id"],
-                "decision": "INELIGIBLE",
-                "reasons": ["CUMULATIVE_BUDGET_LIMIT"],
-            })
+            selected.append(item)
+            remaining -= item["estimated_cost"]
+
     return {
-        "schema": SCHEMA,
-        "selected": selected,
-        "rejected": rejected,
-        "candidate_count": len(items),
-        "eligible_count": len(ranked),
+        "schema": SCHEMA, "selected": selected, "rejected": rejected,
+        "candidate_count": len(items), "eligible_count": len(ranked),
         "selected_count": len(selected),
-        "total_selected_cost": round(selected_cost, 12),
-        "available_budget": float(available_budget),
-        "max_risk": float(max_risk),
-        "weights": asdict(weights),
+        "total_selected_cost": round(sum(x["estimated_cost"] for x in selected), 12),
+        "available_budget": float(available_budget), "remaining_budget": round(remaining, 12),
+        "max_risk": float(max_risk), "weights": asdict(weights),
         "approved_priority_overrides": priority_values,
-        "selection_is_execution": False,
-        "approval_granted": False,
-        "knowledge_promoted": False,
-        "scientific_truth_established": False,
+        "selection_is_execution": False, "approval_granted": False,
+        "knowledge_promoted": False, "scientific_truth_established": False,
         "score_is_probability": False,
         "requires_policy_review_before_execution": True,
     }
