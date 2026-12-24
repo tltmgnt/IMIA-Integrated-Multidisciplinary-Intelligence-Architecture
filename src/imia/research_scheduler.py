@@ -449,6 +449,14 @@ class AdaptiveResearchScheduler:
         events = snapshot.get("events")
         if not isinstance(tasks, list) or not isinstance(events, list):
             raise TypeError("scheduler snapshot tasks and events must be lists")
+        event_count = snapshot.get("event_count")
+        if (
+            isinstance(event_count, bool)
+            or not isinstance(event_count, int)
+            or event_count != len(events)
+            or snapshot.get("audit_valid") is not True
+        ):
+            raise ValueError("scheduler snapshot event count or audit status is invalid")
         scheduler.epoch = epoch
         scheduler.events = json.loads(_canonical(events))
         if not scheduler.audit_is_valid():
@@ -460,6 +468,7 @@ class AdaptiveResearchScheduler:
         }
         interrupted = []
         original_reservations: dict[str, dict[str, float | int]] = {}
+        task_sequences: set[int] = set()
         for index, item in enumerate(tasks):
             if not isinstance(item, Mapping):
                 raise TypeError("scheduler task snapshot must be an object")
@@ -490,10 +499,13 @@ class AdaptiveResearchScheduler:
             if any(isinstance(value, bool) or not isinstance(value, int) or value < 0
                    for value in (sequence, queued_epoch, attempts)):
                 raise ValueError("restored task sequence, queued_epoch and attempts must be non-negative integers")
+            if sequence in task_sequences or queued_epoch > epoch:
+                raise ValueError("restored task sequence is duplicated or queued_epoch exceeds scheduler epoch")
+            task_sequences.add(sequence)
             if attempts > spec.max_attempts:
                 raise ValueError("restored task attempts exceed max_attempts")
             status = item.get("status")
-            if status not in statuses:
+            if not isinstance(status, str) or status not in statuses:
                 raise ValueError(f"unsupported restored task status: {status!r}")
             actual_cost = item.get("actual_cost", 0.0)
             if (isinstance(actual_cost, bool) or not isinstance(actual_cost, (int, float))
