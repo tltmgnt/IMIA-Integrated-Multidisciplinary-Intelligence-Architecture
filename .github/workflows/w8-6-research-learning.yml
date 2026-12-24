@@ -10,10 +10,13 @@ on:
       - "integration/w8-6-w8-9-mainline-20261224"
     paths:
       - "src/imia/research_learning.py"
+      - "src/imia/research_learning_adapter.py"
+      - "src/imia/approval_registry.py"
+      - "src/imia/research_planner.py"
       - "src/imia/open_ended_research_orchestrator.py"
       - "tests/test_research_learning.py"
       - "tests/test_w8_6_learning_ledger_core.py"
-      - "src/imia/research_planner.py"
+      - "tests/test_w8_6_learning_adapter.py"
       - ".github/workflows/w8-6-research-learning.yml"
 
 permissions:
@@ -34,6 +37,6 @@ jobs:
           pip install -e ".[dev,annotation-test]"
       - name: Lint W8.6 implementation and tests
         run: |
-          ruff check src/imia/research_learning.py src/imia/approval_registry.py src/imia/research_planner.py tests/test_w8_6_learning_ledger_core.py
+          ruff check src/imia/research_learning.py src/imia/research_learning_adapter.py src/imia/approval_registry.py src/imia/research_planner.py tests/test_w8_6_learning_ledger_core.py tests/test_w8_6_learning_adapter.py
       - name: Run complete Python test suite
         run: pytest -q
