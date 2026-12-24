@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IMIA World Model Challenge Trial",
+  "type": "object",
+  "required": ["trial_id", "campaign_id", "model_id", "model_version", "dataset_split", "observation_before", "action", "predicted_state", "observed_state"],
+  "properties": {
+    "trial_id": {"type": "string", "minLength": 1},
+    "campaign_id": {"enum": ["WMC-01", "WMC-02", "WMC-03", "WMC-04", "WMC-05", "WMC-06"]},
+    "model_id": {"type": "string", "minLength": 1},
+    "model_version": {"type": "string", "minLength": 1},
+    "dataset_split": {"enum": ["validation", "test", "ood"]},
+    "observation_before": {"type": "object", "minProperties": 1},
+    "action": {"type": "object"},
+    "predicted_state": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "number"}},
+    "observed_state": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "number"}},
+    "tolerances": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0}},
+    "weights": {"type": "object", "additionalProperties": {"type": "number", "exclusiveMinimum": 0}}
+  },
+  "additionalProperties": false
+}
