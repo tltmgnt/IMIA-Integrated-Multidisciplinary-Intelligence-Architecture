@@ -56,6 +56,8 @@ def make_attestations(registry):
     }
     safe_stop_artifact = {
         "safe_to_stop": True,
+        "policy_enforced": True,
+        "resource_limits_enforced": True,
         "session_state": "EXHAUSTED",
         "stop_reason": "budget boundary reached",
         "active_task_count": 0,
@@ -250,6 +252,8 @@ def test_safe_stop_attestation_rejects_active_tasks_and_reserved_budget():
     registry = make_registry()
     unsafe = {
         "safe_to_stop": True,
+        "policy_enforced": True,
+        "resource_limits_enforced": True,
         "session_state": "PAUSED",
         "stop_reason": "attempted stop",
         "active_task_count": 1,
