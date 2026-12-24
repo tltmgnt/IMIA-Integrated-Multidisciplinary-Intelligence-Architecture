@@ -780,7 +780,7 @@ class OpenEndedResearchOrchestrator:
                 output = adapter(deepcopy(context))
             output_snapshot = _json_copy(output)
             output_digest = _canonical_digest(output_snapshot)
-        except (TypeError, ValueError) as exc:
+        except Exception as exc:  # noqa: BLE001 - adapter failures are retained, not propagated
             error = f"{type(exc).__name__}: {exc}"
             self._retain(session, "FAILED_EXPERIMENT_OR_ADAPTER", context["question"], {
                 "action": action, "error": error,
