@@ -1355,7 +1355,8 @@ class OpenEndedResearchOrchestrator:
             task_id for task_id, task in scheduler.tasks.items()
             if task.status == "INTERRUPTED"
         ]
-        self._record(restored, "SESSION_RESTORED_PAUSED", {
+        self._record(restored, "SESSION_RESTORED_REQUIRES_EXPLICIT_RESUME", {
+            "restored_state": restored.state,
             "interrupted_task_ids": sorted(interrupted),
             "external_actions_redispatched": False,
             "approval_records_reconstructed": False,
