@@ -6,9 +6,9 @@ attestations. It does not execute experiments, produce proofs, or invent reviews
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import json
 import os
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
