@@ -20,13 +20,16 @@ def evaluate_binary_confounder_sensitivity(
     *,
     max_outcome_effect: float,
     max_prevalence_imbalance: float,
-    prevalence_grid: Sequence[float] = (0.0, 0.05, 0.1, 0.2, 0.3, 0.5),
+    prevalence_grid: Sequence[float] | None = None,
 ) -> dict[str, Any]:
     """Bound omitted-variable bias by |effect_U| * |prevalence_gap_U|.
 
     Assumes one binary omitted confounder U, an additive outcome effect bounded
     by max_outcome_effect, and a treatment-control prevalence gap bounded by
     max_prevalence_imbalance. No values are inferred from observed data.
+
+    When no grid is supplied, construct a five-point grid within the declared
+    prevalence-imbalance bound, including both endpoints.
     """
     values = {
         "adjusted_effect": adjusted_effect,
@@ -40,6 +43,11 @@ def evaluate_binary_confounder_sensitivity(
         raise SensitivityAnalysisError("max_outcome_effect must be non-negative")
     if not 0.0 <= max_prevalence_imbalance <= 1.0:
         raise SensitivityAnalysisError("max_prevalence_imbalance must be in [0, 1]")
+    if prevalence_grid is None:
+        prevalence_grid = tuple(
+            max_prevalence_imbalance * fraction
+            for fraction in (0.0, 0.25, 0.5, 0.75, 1.0)
+        )
     if not isinstance(prevalence_grid, Sequence) or isinstance(prevalence_grid, (str, bytes)):
         raise SensitivityAnalysisError("prevalence_grid must be a sequence")
     grid = []
