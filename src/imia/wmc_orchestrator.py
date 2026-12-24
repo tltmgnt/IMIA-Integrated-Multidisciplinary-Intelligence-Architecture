@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from imia.jepa_world_model import JEPAInspiredWorldModel, WorldModelConfig
+from imia.wmc03_causal import evaluate_wmc03
 
 CAMPAIGNS = {
     "WMC-01": "State representation and next-state prediction",
@@ -160,6 +161,7 @@ def run_wmc_campaigns(
     seeds: Sequence[int] = (11, 29, 47),
     training_steps: int = 100,
     device: str = "cpu",
+    causal_trials: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Run implemented predictive campaigns and emit blocked records for the rest.
 
@@ -190,6 +192,26 @@ def run_wmc_campaigns(
     root.mkdir(parents=True, exist_ok=False)
     results = []
     for campaign_id, campaign_title in CAMPAIGNS.items():
+        if campaign_id == "WMC-03":
+            trial = (causal_trials or {}).get(campaign_id)
+            if trial is None:
+                results.append(_blocked_campaign(
+                    campaign_id, campaign_title, "PREREGISTERED_RANDOMIZED_TRIAL_NOT_SUPPLIED"
+                ))
+                continue
+            if not isinstance(trial, Mapping) or not {"protocol", "records"}.issubset(trial):
+                raise CampaignOrchestrationError(
+                    "WMC-03 trial must contain protocol and records"
+                )
+            causal_result = evaluate_wmc03(trial["protocol"], trial["records"])
+            campaign_root = root / campaign_id
+            campaign_root.mkdir()
+            (campaign_root / "results.json").write_text(
+                json.dumps(causal_result, indent=2, sort_keys=True, allow_nan=False) + "\\n",
+                encoding="utf-8",
+            )
+            results.append(causal_result)
+            continue
         if campaign_id not in EXECUTABLE_CAMPAIGNS:
             results.append(_blocked_campaign(
                 campaign_id,
