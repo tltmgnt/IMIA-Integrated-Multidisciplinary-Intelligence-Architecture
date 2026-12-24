@@ -1,16 +1,14 @@
 import pytest
 
-from imia.research_planner import (
-    PlannerWeights, ResearchCandidate, plan_research_actions,
-)
+from imia.research_planner import ResearchCandidate, plan_research_actions
 
 
 def candidate(cid, **overrides):
-    values = dict(
-        candidate_id=cid, question_id="q1", action="EXPLORE",
-        information_gain=0.9, uncertainty_reduction=0.8,
-        feasibility=0.9, risk=0.1, estimated_cost=2.0,
-    )
+    values = {
+        "candidate_id": cid, "question_id": "q1", "action": "EXPLORE",
+        "information_gain": 0.9, "uncertainty_reduction": 0.8,
+        "feasibility": 0.9, "risk": 0.1, "estimated_cost": 2.0,
+    }
     values.update(overrides)
     return ResearchCandidate(**values)
 
