@@ -93,6 +93,17 @@ class OpenEndedResearchOrchestrator:
         self.total_budget = float(total_budget)
         self.max_questions = max_questions
         self.sessions: dict[str, ResearchSession] = {}
+        self._research_learning_adapter: Any | None = None
+
+    def attach_research_learning_adapter(self, adapter: Any) -> None:
+        """Attach the session-bound learning adapter used for approved ranking only."""
+        if getattr(adapter, "orchestrator", None) is not self or not callable(
+            getattr(adapter, "priority_overrides_for_session", None)
+        ):
+            raise TypeError("learning adapter must be bound to this orchestrator")
+        if self._research_learning_adapter not in (None, adapter):
+            raise ValueError("a research learning adapter is already attached")
+        self._research_learning_adapter = adapter
 
     @staticmethod
     def approval_id(
@@ -209,10 +220,22 @@ class OpenEndedResearchOrchestrator:
                             "mandatory exploration and hypothesis stages exceed remaining budget"
                         )
                     optional_budget = session.remaining - mandatory_cost
+                    priority_overrides = {}
+                    if self._research_learning_adapter is not None:
+                        priority_overrides = (
+                            self._research_learning_adapter.priority_overrides_for_session(
+                                session_id
+                            )
+                        )
+                        self._record(session, "RESEARCH_LEARNING_PRIORITY_OVERRIDES_READ", {
+                            "question_digest": _canonical_digest(question),
+                            "approved_priority_overrides": priority_overrides,
+                        })
                     plan = plan_research_actions(
                         candidates, available_budget=optional_budget,
                         max_actions=max_planned_actions,
                         max_risk=max_planned_risk,
+                        approved_priority_overrides=priority_overrides,
                     )
                     planned_actions = {entry["action"] for entry in plan["selected"]}
                     if ("RUN_INTERNAL_EXPERIMENT" in planned_actions
