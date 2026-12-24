@@ -17,8 +17,10 @@ The estimator is
 \left[\frac{Z_iY_i}{p_i}-\frac{(1-Z_i)Y_i}{1-p_i}\right].
 ]
 
-Under independent Bernoulli assignment with known (p_i), the implemented
-unbiased variance estimator is
+Under independent Bernoulli assignment with known propensities (p_i), the
+variance contains an unobserved cross-potential-outcome term. The inequality
+(Y_i(1)-Y_i(0))^2 >= 0 yields a conservative variance upper bound; the
+implemented expression below is an unbiased estimator of that upper bound:
 
 [
 \widehat{V}_{\mathrm{upper}}=
