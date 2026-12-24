@@ -204,6 +204,8 @@ class CampaignExecutionAttestationRegistry:
         artifact: Any,
     ) -> dict[str, Any]:
         with self._lock:
+            if not self.audit_is_valid():
+                return {"valid": False, "decision": "EXECUTION_ATTESTATION_AUDIT_INVALID"}
             record = self._records.get(attestation_id)
             if record is None:
                 return {"valid": False, "decision": "EXECUTION_ATTESTATION_NOT_FOUND"}
