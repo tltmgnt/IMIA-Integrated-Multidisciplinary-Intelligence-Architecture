@@ -34,8 +34,8 @@ jobs:
       - name: Lint quiver-variety B5 benchmark
         run: ruff check src/imia/quiver_variety_b5.py tests/test_quiver_variety_b5.py
       - name: Lint quiver-variety B6 metamorphic checks
-    run: ruff check tests/test_quiver_variety_b6_metamorphic.py
-  - name: Lint recursive TGA
+        run: ruff check tests/test_quiver_variety_b6_metamorphic.py
+      - name: Lint recursive TGA
         run: ruff check src/imia/tga_omega.py src/imia/cli.py tests/test_tga_omega.py tests/test_tga_cli.py
       - name: Test
         run: pytest
