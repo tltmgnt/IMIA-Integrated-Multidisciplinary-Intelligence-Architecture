@@ -318,7 +318,7 @@ class CampaignExecutionAttestationRegistry:
                 "records": [
                     asdict(self._records[key]) for key in sorted(self._records)
                 ],
-                "events": list(self._events),
+                "events": json.loads(_canonical(self._events)),
                 "audit_valid": self.audit_is_valid(),
             }
 
