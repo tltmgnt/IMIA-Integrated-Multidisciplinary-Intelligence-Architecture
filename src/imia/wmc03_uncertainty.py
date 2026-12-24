@@ -8,13 +8,15 @@ mis-specification.
 """
 from __future__ import annotations
 
+import hashlib
 import itertools
+import json
 import math
 import random
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from imia.wmc_causal import CausalEvaluationError, _finite_number
+from imia.wmc_causal import CausalEvaluationError, _finite_number, evaluate_wmc03_trial
 
 SCHEMA = "imia.wmc03-causal-uncertainty/1.0"
 Z_975 = 1.959963984540054
@@ -163,4 +165,50 @@ def evaluate_wmc03_uncertainty(
         ],
         "scientific_claim": False,
         "independent_reproduction_status": "NOT_PERFORMED",
+    }
+
+
+
+def evaluate_wmc03_with_uncertainty(
+    records: Sequence[Mapping[str, Any]],
+    *,
+    exact_enumeration_limit: int = 18,
+    monte_carlo_draws: int = 20_000,
+    seed: int = 20261224,
+    agreement_tolerance: float = 1e-10,
+) -> dict[str, Any]:
+    """Combine the primary WMC-03 evaluator with a separate uncertainty routine.
+
+    The second calculation is an internal implementation cross-check, not
+    external independent reproduction. The raw input receives a canonical
+    SHA-256 fingerprint for audit correlation.
+    """
+    primary = evaluate_wmc03_trial(records, assignment_design="randomized")
+    uncertainty = evaluate_wmc03_uncertainty(
+        records,
+        exact_enumeration_limit=exact_enumeration_limit,
+        monte_carlo_draws=monte_carlo_draws,
+        seed=seed,
+    )
+    difference = abs(
+        float(primary["ate_estimate"]) - float(uncertainty["estimate_recomputed"])
+    )
+    if difference > agreement_tolerance:
+        raise CausalEvaluationError(
+            "primary and uncertainty estimator calculations disagree"
+        )
+    canonical = json.dumps(
+        list(records), sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode("utf-8")
+    return {
+        **primary,
+        "uncertainty": uncertainty,
+        "internal_estimator_cross_check": {
+            "status": "MATCH",
+            "absolute_difference": difference,
+            "tolerance": agreement_tolerance,
+            "independent_reproduction": False,
+        },
+        "trial_records_sha256": hashlib.sha256(canonical).hexdigest(),
+        "researchos_submission_status": "NOT_SUBMITTED",
     }
