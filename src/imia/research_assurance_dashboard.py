@@ -1,13 +1,14 @@
 """Read-only, multi-layer research assurance dashboard data model and CLI."""
+
 from __future__ import annotations  # noqa: I001
 
 import argparse
-from collections import Counter
 import hashlib
 import json
 import math
-from pathlib import Path
 import time
+from collections import Counter
+from pathlib import Path
 from typing import Any
 
 
@@ -163,8 +164,8 @@ def build_research_assurance_dashboard(
     elif any(signal in stop_signals for signal in (
         "SESSION_LIMIT_REACHED", "SESSION_BUDGET_EXHAUSTED",
         "SESSION_AUDIT_INVALID", "DURABLE_STATE_AUDIT_INVALID",
-        "SCHEDULER_AUDIT_INVALID", "APPROVAL_AUDIT_INVALID",
-        "INDEPENDENT_REVIEW_AUDIT_INVALID",
+        "SCHEDULER_AUDIT_INVALID",
+        "APPROVAL_AUDIT_INVALID", "INDEPENDENT_REVIEW_AUDIT_INVALID",
         "PENDING_TASK_CANCELLATION",
     )):
         operational_status = "STOP_OR_HOLD"
