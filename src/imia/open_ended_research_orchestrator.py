@@ -1192,12 +1192,6 @@ class OpenEndedResearchOrchestrator:
         if session.scheduler is not None and not session.scheduler.audit_is_valid():
             raise ValueError("scheduler audit is invalid; refusing session checkpoint")
         durable_events = self.state_store.events(session_id)
-        if len(durable_events) != len(session.events):
-            raise ValueError("in-memory and durable event counts differ; refusing checkpoint")
-        if durable_events and (
-            durable_events[-1]["event_digest"] != session.events[-1]["event_digest"]
-        ):
-            raise ValueError("in-memory and durable event heads differ; refusing checkpoint")
         checkpoint_payload = {
             "schema": "imia.research-session-checkpoint.v1",
             "session": {
@@ -1219,13 +1213,45 @@ class OpenEndedResearchOrchestrator:
                 "scheduler_limits": dict(self._scheduler_limits),
             },
         }
+        payload_digest = _canonical_digest(checkpoint_payload)
+        if len(durable_events) == len(session.events) + 1:
+            latest = self.state_store.latest_checkpoint(session_id)
+            if (
+                durable_events[-1]["event_type"] == "SESSION_CHECKPOINT_COMMITTED"
+                and latest is not None
+                and latest["payload_digest"] == payload_digest
+                and durable_events[-1]["event_digest"] == latest["event_digest"]
+            ):
+                session.events.append(durable_events[-1])
+                return {
+                    "checkpoint": {
+                        "checkpoint_id": latest["checkpoint_id"],
+                        "event_sequence": latest["event_sequence"],
+                        "event_digest": latest["event_digest"],
+                        "payload_digest": latest["payload_digest"],
+                        "created_at": latest["created_at"],
+                        "decision": "ALREADY_STORED",
+                    },
+                    "session": self.snapshot(session_id),
+                }
+            raise ValueError("durable event exists after in-memory state; refusing checkpoint")
+        if len(durable_events) != len(session.events):
+            raise ValueError("in-memory and durable event counts differ; refusing checkpoint")
+        if durable_events and (
+            durable_events[-1]["event_digest"] != session.events[-1]["event_digest"]
+        ):
+            raise ValueError("in-memory and durable event heads differ; refusing checkpoint")
         result = self.state_store.commit_checkpoint(
             session_id, checkpoint_payload, created_at=created_at,
         )
         event = result["event"]
-        if event["sequence"] != len(session.events):
+        if event["sequence"] == len(session.events):
+            session.events.append(event)
+        elif not (
+            event["sequence"] == len(session.events) - 1
+            and session.events[-1]["event_digest"] == event["event_digest"]
+        ):
             raise ValueError("checkpoint event sequence does not follow in-memory session history")
-        session.events.append(event)
         return {
             "checkpoint": {
                 "checkpoint_id": result["checkpoint_id"],
