@@ -1367,11 +1367,16 @@ class OpenEndedResearchOrchestrator:
             item["artifact_id"]: item for item in self.state_store.artifacts(session_id)
         }
         evidence_payloads = learning_snapshot.get("evidence_payloads", {})
-        for outcome in learning_snapshot.get("outcomes", []):
+        learning_outcomes = learning_snapshot.get("outcomes", [])
+        if not isinstance(evidence_payloads, Mapping) or not isinstance(learning_outcomes, list):
+            raise TypeError("checkpoint learning evidence payloads and outcomes are invalid")
+        for outcome in learning_outcomes:
             if not isinstance(outcome, Mapping):
                 raise ValueError("checkpoint outcome record is invalid")
             forecast_id = outcome.get("forecast_id")
             outcome_id = outcome.get("outcome_id")
+            if not isinstance(forecast_id, str) or not isinstance(outcome_id, str):
+                raise ValueError("checkpoint outcome identity is invalid")
             artifact = durable_artifacts.get(f"outcome-evidence:{outcome_id}")
             evidence_payload = evidence_payloads.get(forecast_id)
             expected_artifact = {
