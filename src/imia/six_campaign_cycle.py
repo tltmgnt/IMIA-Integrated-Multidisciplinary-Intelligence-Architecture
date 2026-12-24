@@ -12,6 +12,7 @@ from pathlib import Path
 from imia.millennium import list_problems
 from imia.millennium_workspace import new_workspace, dashboard
 from imia.experiment import create_experiment_record, replay_experiment
+from imia.campaign_pipeline import attach_domain_evidence, campaign_pipeline_dashboard
 
 SCHEMA = "imia.six-campaign-cycle/1"
 IDS = ("riemann-hypothesis", "navier-stokes", "yang-mills-mass-gap",
@@ -93,6 +94,9 @@ def run_cycle():
             "formal_proof": "NOT_RUN", "solution_claim": False,
             "assurance": "BLOCKED",
         })
+    campaigns = [attach_domain_evidence(item, {"python": platform.python_version()})
+                 for item in campaigns]
+    pipeline_dashboard = campaign_pipeline_dashboard(campaigns)
     # Exercise the existing bounded integer workflow separately; it is not
     # a proof or a substitute for the domain-specific probes above.
     model = {"problem_id": "cycle-check", "title": "Bounded workflow check",
@@ -104,7 +108,8 @@ def run_cycle():
     report = {"schema": SCHEMA, "run_id": run_id,
               "created_at": datetime.now(timezone.utc).isoformat(),
               "environment": {"python": platform.python_version()},
-              "campaigns": campaigns, "workflow_record": record,
+              "campaigns": campaigns, "campaign_pipeline_dashboard": pipeline_dashboard,
+              "workflow_record": record,
               "workflow_replay": replay,
               "cross_problem": [{"id": "H-OPS-001",
                  "hypothesis": "Shared evidence envelopes may support all tracks",
@@ -130,6 +135,7 @@ def write_cycle(report, directory):
     for campaign in report["campaigns"]:
         write(campaign["problem_id"] + ".json", campaign)
     write("cross-problem.json", report["cross_problem"])
+    write("campaign-pipeline-dashboard.json", report["campaign_pipeline_dashboard"])
     write("manifest.json", {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                             for p in sorted(root.glob("*.json"))})
     return root
