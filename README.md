@@ -246,3 +246,8 @@ The additive WMC research module translates published world-model arguments into
 ## Optional JEPA-inspired world-model baseline
 
 An initial trainable latent predictor is available as an optional PyTorch extra. It uses an online encoder, stop-gradient EMA target encoder, and action-conditioned predictor, with zero-action ablation and a ResearchOS evidence-record adapter. This is a research baseline inspired by JEPA, not a full JEPA implementation and not a validated physical world model. See [docs/JEPA_INSPIRED_WORLD_MODEL.md](docs/JEPA_INSPIRED_WORLD_MODEL.md). Install with `pip install -e ".[world-model]"` and run `pytest tests/test_jepa_world_model.py`. Held-out latent alignment is not causal, physical, planning, or scientific validation.
+
+
+## Six-campaign World Model Challenge orchestration
+
+The optional WMC orchestrator runs the current predictive baselines for WMC-01 and WMC-02 across multiple seeds, records validation/test metrics and action ablations, and emits per-seed model artifacts plus protocol/dataset digests. WMC-03 through WMC-06 remain explicitly blocked until their distinct causal, planning, continual-learning, and scientific-discovery protocols are implemented. See [docs/WMC_ORCHESTRATOR.md](docs/WMC_ORCHESTRATOR.md). Install with `pip install -e ".[world-model]"`.
