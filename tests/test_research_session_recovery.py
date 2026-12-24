@@ -427,3 +427,29 @@ def test_restore_rejects_missing_durable_result_artifact(tmp_path):
         )
         with pytest.raises(ValueError, match="stale relative to the durable event/artifact store"):
             restored.restore_session("artifact-session")
+
+
+@pytest.mark.parametrize(
+    "artifact_id",
+    [
+        "outcome:outcome-artifact",
+        "outcome-evidence:outcome-artifact",
+    ],
+)
+def test_restore_rejects_missing_durable_learning_artifact(tmp_path, artifact_id):
+    database = tmp_path / f"missing-{artifact_id.replace(':', '-')}.sqlite"
+    with ResearchStateStore(database) as store:
+        engine = _engine_with_durable_learning_artifacts(store)
+        engine.checkpoint_session("artifact-session")
+        store._connection.execute(
+            "DELETE FROM research_artifacts WHERE session_id = ? AND artifact_id = ?",
+            ("artifact-session", artifact_id),
+        )
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+            evidence_verifier=lambda _: True,
+        )
+        with pytest.raises(ValueError, match="stale relative to the durable event/artifact store"):
+            restored.restore_session("artifact-session")
