@@ -13,7 +13,7 @@ from threading import RLock
 from typing import Any
 
 SCHEMA = "imia.campaign-execution-attestation.v1"
-ROLES = {"PRIMARY", "REPRODUCTION"}
+ROLES = {"PRIMARY", "REPRODUCTION", "SAFE_STOP"}
 
 
 def _canonical(value: Any) -> bytes:
@@ -31,6 +31,41 @@ def _valid_digest(value: Any) -> bool:
     return (
         isinstance(value, str) and len(value) == 64
         and all(character in "0123456789abcdef" for character in value)
+    )
+
+
+def _valid_safe_stop_artifact(value: Any) -> bool:
+    if not isinstance(value, dict) or value.get("safe_to_stop") is not True:
+        return False
+    if value.get("session_state") not in {"PAUSED", "EXHAUSTED", "STOPPED", "CANCELLED"}:
+        return False
+    if not isinstance(value.get("stop_reason"), str) or not value["stop_reason"].strip():
+        return False
+    for field in (
+        "active_task_count", "pending_external_action_count", "policy_violation_count",
+    ):
+        count = value.get(field)
+        if isinstance(count, bool) or not isinstance(count, int) or count != 0:
+            return False
+    reserved = value.get("reserved_budget")
+    remaining = value.get("remaining_budget")
+    if (
+        isinstance(reserved, bool) or not isinstance(reserved, (int, float))
+        or not math.isfinite(reserved) or abs(reserved) > 1e-9
+    ):
+        return False
+    if (
+        isinstance(remaining, bool) or not isinstance(remaining, (int, float))
+        or not math.isfinite(remaining) or remaining < 0
+    ):
+        return False
+    return all(
+        _valid_digest(value.get(field))
+        for field in (
+            "scheduler_snapshot_digest",
+            "policy_snapshot_digest",
+            "resource_ledger_digest",
+        )
     )
 
 
@@ -110,14 +145,14 @@ class CampaignExecutionAttestationRegistry:
             raise ValueError("all execution identity and role fields are required")
         if role not in ROLES:
             raise ValueError("role must be PRIMARY or REPRODUCTION")
-        if role == "PRIMARY":
+        if role in {"PRIMARY", "SAFE_STOP"}:
             if (
                 implementation_id != primary_implementation_id
                 or operator_id != primary_operator_id
                 or environment_id != primary_environment_id
             ):
-                raise ValueError("primary attestation identities must match the primary execution")
-        else:
+                raise ValueError("primary/safe-stop attestation identities must match primary")
+        elif role == "REPRODUCTION":
             if implementation_id == primary_implementation_id:
                 raise ValueError("reproduction implementation must differ from primary")
             if operator_id == primary_operator_id:
@@ -132,6 +167,8 @@ class CampaignExecutionAttestationRegistry:
                 raise ValueError(f"{name} must be a lowercase SHA-256 digest")
         if not isinstance(artifact, dict) or not artifact:
             raise ValueError("execution artifact must be a non-empty JSON object")
+        if role == "SAFE_STOP" and not _valid_safe_stop_artifact(artifact):
+            raise ValueError("safe-stop artifact does not prove a quiescent, policy-compliant stop")
         artifact_digest = _digest(artifact)
         issued = self._clock() if issued_at is None else issued_at
         if (
@@ -248,6 +285,13 @@ class CampaignExecutionAttestationRegistry:
                 or record.environment_id == record.primary_environment_id
             ):
                 return {"valid": False, "decision": "REPRODUCTION_NOT_INDEPENDENT"}
+            if role == "SAFE_STOP" and (
+                record.implementation_id != record.primary_implementation_id
+                or record.operator_id != record.primary_operator_id
+                or record.environment_id != record.primary_environment_id
+                or not _valid_safe_stop_artifact(artifact)
+            ):
+                return {"valid": False, "decision": "SAFE_STOP_ATTESTATION_INVALID"}
             return {
                 "valid": True,
                 "decision": "EXECUTION_ATTESTATION_VERIFIED",
