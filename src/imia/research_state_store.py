@@ -8,10 +8,12 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from pathlib import Path
 import sqlite3
+from collections.abc import Mapping
+from pathlib import Path
 from threading import RLock
-from typing import Any, Mapping
+from types import TracebackType
+from typing import Any, Self
 
 SCHEMA = "imia.durable-research-state-store.v1"
 ZERO_DIGEST = "0" * 64
@@ -286,8 +288,13 @@ class ResearchStateStore:
         with self._lock:
             self._connection.close()
 
-    def __enter__(self) -> ResearchStateStore:
+    def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, exc_type: Any, exc: Any, traceback: Any) -> None:
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         self.close()
