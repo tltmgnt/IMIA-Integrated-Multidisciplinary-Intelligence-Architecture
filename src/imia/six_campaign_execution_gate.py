@@ -196,6 +196,7 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
 
         primary_execution_authenticated = False
         reproduction_execution_authenticated = False
+        safe_stop_authenticated = False
         if require_authenticated_execution and execution_registry is None:
             local.append("authenticated campaign execution registry is required")
         if execution_registry is not None:
@@ -273,6 +274,36 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
                         )
                     else:
                         reproduction_execution_authenticated = True
+                safe_stop_id = attestation_pair.get("safe_stop")
+                safe_stop_artifact = artifact_pair.get("safe_stop")
+                if (
+                    not _nonempty(safe_stop_id)
+                    or not isinstance(safe_stop_artifact, dict)
+                ):
+                    local.append("safe-stop attestation or artifact is missing")
+                else:
+                    safe_stop_result = execution_registry.verify(
+                        safe_stop_id,
+                        run_id=record.run_id,
+                        problem_id=record.problem_id,
+                        role="SAFE_STOP",
+                        implementation_id=record.implementation_id,
+                        operator_id=record.operator_id,
+                        environment_id=record.environment_id,
+                        primary_implementation_id=record.implementation_id,
+                        primary_operator_id=record.operator_id,
+                        primary_environment_id=record.environment_id,
+                        campaign_record_digest=record_digest,
+                        reproduction_digest=reproduction_digest,
+                        artifact=safe_stop_artifact,
+                    )
+                    if not safe_stop_result.get("valid"):
+                        local.append(
+                            "safe-stop attestation rejected: "
+                            + str(safe_stop_result.get("decision"))
+                        )
+                    else:
+                        safe_stop_authenticated = True
 
         dossiers.append({
             "problem_id": problem_id, "run_id": record.run_id,
@@ -287,8 +318,11 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
             "independent_review_authenticated": independent_authenticated,
             "primary_execution_authenticated": primary_execution_authenticated,
             "reproduction_execution_authenticated": reproduction_execution_authenticated,
+            "safe_stop_authenticated": safe_stop_authenticated,
             "execution_authenticated": (
-                primary_execution_authenticated and reproduction_execution_authenticated
+                primary_execution_authenticated
+                and reproduction_execution_authenticated
+                and safe_stop_authenticated
             ),
             "complete": not local, "errors": local, "solution_claim": False,
         })
