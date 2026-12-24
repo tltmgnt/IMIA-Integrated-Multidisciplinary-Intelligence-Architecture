@@ -106,3 +106,46 @@ def test_runner_rejects_nonzero_exit_but_preserves_signed_failure(tmp_path, monk
     )
     assert result["receipt"]["outcome"] == "FAILED"
     assert result["receipt"]["exit_code"] == 1
+
+
+def test_runner_receipt_verifies_against_campaign_bindings(tmp_path, monkeypatch):
+    source = tmp_path / "src"
+    source.mkdir()
+    (source / "candidate.py").write_text("print('ok')", encoding="utf-8")
+    lock = tmp_path / "requirements.lock"
+    lock.write_text("pytest==8.0.0", encoding="utf-8")
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    private = Ed25519PrivateKey.generate()
+    raw_private = private.private_bytes_raw()
+    public = private.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    monkeypatch.setattr(
+        "imia.verifier_runner.subprocess.run",
+        lambda *a, **k: SimpleNamespace(returncode=0, stdout=b"ok", stderr=b""),
+    )
+    result = run_docker_verifier(
+        source_dir=source, command=["python", "candidate.py"],
+        image="registry.example/verifier@sha256:" + "a" * 64,
+        run_id="r", theorem_digest="b" * 64, verifier_id="verifier-B",
+        verifier_key_id="key-B", implementation_id="impl-B", environment_id="env-B",
+        toolchain="python:3.11", dependency_lock=lock, method="interval method",
+        method_difference="symbolic method", private_key_raw=raw_private,
+    )
+    receipt = result["receipt"]
+    validated = validate_signed_verifier_receipt(
+        receipt,
+        trusted_public_keys={"key-B": public},
+        expected={
+            "run_id": "r", "candidate_digest": hash_source_tree(source),
+            "theorem_digest": "b" * 64, "output_digest": receipt["output_digest"],
+        },
+        producer={
+            "operator_id": "operator-A", "implementation_id": "impl-A",
+            "environment_id": "env-A",
+        },
+    )
+    assert validated["status"] == "SIGNED_RECEIPT_VALID"
+    assert validated["theorem_verified"] is False
