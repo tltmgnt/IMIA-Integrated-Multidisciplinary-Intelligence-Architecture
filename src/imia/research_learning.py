@@ -517,7 +517,10 @@ class ResearchLearningLedger:
             ledger._outcomes[outcome.forecast_id] = outcome
         normalized_overrides: dict[str, dict[str, float]] = {}
         for session_id, values in overrides.items():
-            if not isinstance(session_id, str) or not session_id.strip() or not isinstance(values, dict):
+            if (
+                not isinstance(session_id, str) or not session_id.strip()
+                or not isinstance(values, dict)
+            ):
                 raise ValueError("research priority override session entry is invalid")
             normalized: dict[str, float] = {}
             for action, value in values.items():
@@ -567,7 +570,11 @@ class ResearchLearningLedger:
                         raise ValueError(f"research priority review history {name} is invalid")
                 _finite_number(record.get("approved_at"), "approved_at")
                 previous_by_action[action] = new_value
-                restored_records.append({**record, "adjustment_digest": digest, "priority_changed_automatically": False})
+                restored_records.append({
+                    **record,
+                    "adjustment_digest": digest,
+                    "priority_changed_automatically": False,
+                })
             normalized_history[session_id] = restored_records
             final_values = normalized_overrides.get(session_id, {})
             if any(
@@ -593,9 +600,13 @@ class ResearchLearningLedger:
             if set(self._outcomes).intersection(restored._outcomes):
                 raise ValueError("restored learning snapshot duplicates existing outcomes")
             if set(self._priority_overrides).intersection(restored._priority_overrides):
-                raise ValueError("restored learning snapshot duplicates existing session priority state")
+                raise ValueError(
+                    "restored learning snapshot duplicates existing session priority state"
+                )
             if set(self._priority_review_history).intersection(restored._priority_review_history):
-                raise ValueError("restored learning snapshot duplicates existing priority review history")
+                raise ValueError(
+                    "restored learning snapshot duplicates existing priority review history"
+                )
             self._forecasts.update(restored._forecasts)
             self._outcomes.update(restored._outcomes)
             self._priority_overrides.update(restored._priority_overrides)
