@@ -306,10 +306,10 @@ def build_research_assurance_dashboard(
 
     if sources["orchestrator"] is None:
         operational_status = "INSUFFICIENT_SNAPSHOT_DATA"
-    elif sources["approvals"] is None:
-        operational_status = "GOVERNANCE_SNAPSHOT_MISSING"
     elif stop_signals:
         operational_status = "STOP_OR_HOLD"
+    elif sources["approvals"] is None:
+        operational_status = "GOVERNANCE_SNAPSHOT_MISSING"
     elif approval_counts.get("ISSUED", 0):
         operational_status = "APPROVAL_REVIEW_REQUIRED"
     else:
