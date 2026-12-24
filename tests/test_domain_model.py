@@ -30,6 +30,7 @@ class DomainModelTests(unittest.TestCase):
             "contract_version": CONTRACT_VERSION,
             "experiment_class": "DOMAIN_FAITHFUL_BOUNDED",
             "target_statement": contract.target_statement,
+            "model_scope": contract.model_scope,
             "assumptions": [],
             "components": {},
         }
@@ -43,6 +44,7 @@ class DomainModelTests(unittest.TestCase):
             "contract_version": CONTRACT_VERSION,
             "experiment_class": "SMOKE_TEST_ONLY",
             "target_statement": contract.target_statement,
+            "model_scope": contract.model_scope,
             "assumptions": [],
             "components": {},
         }
@@ -57,6 +59,7 @@ class DomainModelTests(unittest.TestCase):
             "contract_version": "old",
             "experiment_class": "SMOKE_TEST_ONLY",
             "target_statement": contract.target_statement,
+            "model_scope": contract.model_scope,
             "assumptions": [],
             "components": {},
             "smoke_test_scope": "triangle boundary identity",
@@ -82,6 +85,9 @@ class DomainModelTests(unittest.TestCase):
         self.assertEqual(result["classification"], "INDEPENDENT_REPRODUCTION_CANDIDATE")
         self.assertFalse(result["claim_promotion"])
         record["verifier_implementation_id"] = record["candidate_implementation_id"]
+        self.assertFalse(validate_independent_verification(record)["valid"])
+        record["verifier_implementation_id"] = "reference-v1"
+        record["verifier_output_sha256"] = "b" * 64
         self.assertFalse(validate_independent_verification(record)["valid"])
 
     def test_same_runtime_replay_is_not_independent(self):
