@@ -311,7 +311,7 @@ class ResearchStateStore:
             raise ValueError("checkpoint schema, version, or session ID is invalid")
         integrity = record.get("store_integrity")
         if not isinstance(integrity, dict):
-            raise ValueError("checkpoint store_integrity must be an object")
+            raise TypeError("checkpoint store_integrity must be an object")
         payload_json = canonical_bytes(record).decode("utf-8")
         payload_digest = canonical_digest(record)
         with self._lock:
