@@ -1,8 +1,9 @@
 from imia.millennium import list_problems
 from imia.millennium_workspace import (
-    add_obligation, attach_evidence, attach_formal_check, dashboard,
-    initialize_workspace, load_workspace, new_workspace, save_workspace,
-    update_obligation, validate_workspace,
+    add_hypothesis, add_obligation, add_research_question,
+    attach_evidence, attach_formal_check, attach_hypothesis_evidence, dashboard,
+    initialize_workspace, load_workspace, new_workspace, record_evidence,
+    record_experiment, save_workspace, update_obligation, validate_workspace,
 )
 
 
@@ -20,7 +21,12 @@ def test_obligation_lifecycle_and_audit_links():
     workspace = new_workspace("p-vs-np")
     oid = add_obligation(workspace, "Prove a uniform lower bound for the target model")
     update_obligation(workspace, oid, "IN_PROGRESS", notes="Candidate route requires review")
-    attach_evidence(workspace, oid, "evidence:paper-001")
+    evidence_id = record_evidence(
+        workspace, evidence_type="PAPER_REFERENCE", source="fixture:paper-001",
+        payload_digest="a" * 64, provenance={"fixture": True},
+        limitations=("Reference only; source authenticity not established.",),
+    )
+    attach_evidence(workspace, oid, evidence_id)
     attach_formal_check(workspace, oid, "lean-check-001", "PASSED")
     report = dashboard(workspace)
     assert report["obligations_by_status"]["IN_PROGRESS"] == 1
@@ -160,3 +166,101 @@ def test_workspace_prerequisite_audit_uses_linked_claim():
     assert report["prerequisites_clear"] is True
     assert report["mutated"] is False
     assert registry.claims[0].status == "PROPOSED"
+
+
+
+def test_workspace_records_scope_questions_hypotheses_experiments_and_evidence():
+    workspace = new_workspace("riemann-hypothesis")
+    obligation_id = add_obligation(
+        workspace, "Reproduce a finite computational observation within its declared scope",
+        kind="bounded_computational_probe", required=True,
+    )
+    question_id = add_research_question(
+        workspace,
+        "Does the finite reciprocal-square probe satisfy its encoded bound?",
+        scope="Finite sum over n=1..100 only; not a statement about zeta zeros.",
+        related_obligation_ids=(obligation_id,),
+    )
+    hypothesis_id = add_hypothesis(
+        workspace, question_id,
+        "The encoded finite sum lies strictly between one and two.",
+        falsifiable_prediction="The exact rational result satisfies 1 < sum < 2.",
+        assumptions=("Exact rational arithmetic is used.",),
+    )
+    input_digest = "b" * 64
+    output_digest = "c" * 64
+    experiment_id = record_experiment(
+        workspace, hypothesis_id,
+        adapter_id="imia.millennium-probe.riemann",
+        adapter_version="1.0.0",
+        input_digest=input_digest,
+        output_digest=output_digest,
+        replay_digest=output_digest,
+        execution_identity={"runtime": "same_process", "python": "3.11"},
+        outcome="CHECK_PASSED",
+        scope="Finite reciprocal-square sum, not zeta zeros.",
+        limitations=("Same-runtime replay is not independent reproduction.",
+                     "No statement about nontrivial zeta zeros is established."),
+    )
+    evidence_id = record_evidence(
+        workspace,
+        evidence_type="BOUNDED_COMPUTATIONAL_OBSERVATION",
+        source="imia.six_campaign_cycle",
+        payload_digest=output_digest,
+        provenance={"adapter_id": "imia.millennium-probe.riemann",
+                    "adapter_version": "1.0.0",
+                    "experiment_id": experiment_id},
+        limitations=("Source authentication is not established.",
+                     "Independent reproduction and formal proof were not run."),
+    )
+    attach_evidence(workspace, obligation_id, evidence_id)
+    attach_hypothesis_evidence(workspace, hypothesis_id, evidence_id)
+    update_obligation(workspace, obligation_id, "IN_PROGRESS")
+    report = dashboard(workspace)
+    assert not validate_workspace(workspace)
+    assert report["research_questions_total"] == 1
+    assert report["hypotheses_total"] == 1
+    assert report["experiments_total"] == 1
+    assert report["evidence_records_total"] == 1
+    assert report["independently_verified_evidence_total"] == 0
+    assert report["experiments_replayed_total"] == 1
+    assert report["independent_reproductions_total"] == 0
+    assert report["solution_claim"] is False
+    assert workspace["claim_state"] == "PROPOSED"
+
+
+def test_workspace_v1_migrates_additively_without_inventing_records(tmp_path):
+    workspace = new_workspace("hodge-conjecture")
+    workspace["schema"] = "imia.millennium.workspace.v1"
+    workspace.pop("research_questions")
+    workspace.pop("experiments")
+    path = tmp_path / "legacy-v1.json"
+    save_workspace(workspace, path)
+    loaded = load_workspace(path)
+    assert loaded["schema"] == "imia.millennium.workspace.v2"
+    assert loaded["research_questions"] == []
+    assert loaded["hypotheses"] == []
+    assert loaded["experiments"] == []
+    assert loaded["evidence"] == []
+    assert not validate_workspace(loaded)
+
+
+def test_workspace_rejects_orphaned_evidence_and_bad_digest():
+    workspace = new_workspace("p-vs-np")
+    obligation_id = workspace["obligations"][0]["id"]
+    try:
+        attach_evidence(workspace, obligation_id, "missing-evidence")
+    except KeyError:
+        pass
+    else:
+        raise AssertionError("unknown evidence must not be attached")
+    try:
+        record_evidence(
+            workspace, evidence_type="BOUNDED_PROBE", source="test",
+            payload_digest="not-a-sha256", provenance={},
+            limitations=("No scientific claim.",),
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid evidence digest must be rejected")
