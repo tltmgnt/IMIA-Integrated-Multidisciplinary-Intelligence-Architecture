@@ -109,6 +109,10 @@ class ResearchLearningLedger:
         with self._lock:
             return MappingProxyType(dict(self._outcomes))
 
+    @property
+    def evidence_verifier(self):
+        return self._evidence_verifier
+
     @_synchronized
     def register_forecast(
         self,
