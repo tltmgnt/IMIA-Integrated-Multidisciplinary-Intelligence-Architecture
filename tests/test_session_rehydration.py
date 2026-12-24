@@ -93,6 +93,11 @@ def test_restore_reverifies_learning_evidence_and_restores_approved_priority(tmp
             approval_record_id=record["approval_id"],
         )
         engine.checkpoint_session("session-1", created_at=250)
+        assert any(
+            item["artifact_id"] == "outcome-evidence:outcome-0"
+            and item["artifact_type"] == "RESEARCH_OUTCOME_EVIDENCE"
+            for item in store.artifacts("session-1")
+        )
 
     with ResearchStateStore(database) as reopened:
         restored_approval_registry = ApprovalRegistry(
@@ -107,11 +112,23 @@ def test_restore_reverifies_learning_evidence_and_restores_approved_priority(tmp
         report = restored.research_learning_report("session-1")
         assert report["metrics"]["verified_outcomes"] == 3
         assert report["priority_overrides"]["EXPLORE"] == 0.2
+        assert report["suspended_priority_overrides"] == {}
         assert report["priority_changed_by_human_approval"] is True
         assert all(item.evidence_verified for item in restored.learning_ledger.outcomes.values())
         # Consumed approval records are not reconstructed from the session event log.
         assert restored_approval_registry.snapshot()["records"] == []
         assert snapshot["recovery_required"] is False
+
+    # Without a verifier, the signed history is preserved but the adjustment is suspended.
+    with ResearchStateStore(database) as reopened:
+        restored_without_verifier = make_engine(reopened)
+        restored_without_verifier.restore_session("session-1")
+        report_without_verifier = restored_without_verifier.research_learning_report("session-1")
+        assert report_without_verifier["priority_overrides"] == {}
+        assert report_without_verifier["suspended_priority_overrides"]["EXPLORE"] == 0.2
+        assert restored_without_verifier.learning_ledger.priority_overrides_for_session(
+            "session-1"
+        ) == {}
 
 
 def test_missing_evidence_verifier_restores_outcomes_as_unverified(tmp_path):
@@ -179,6 +196,7 @@ def test_interrupted_scheduler_task_requires_one_time_approved_recovery(tmp_path
         assert snapshot["state"] == "RECOVERY_REQUIRED"
         assert snapshot["scheduler"]["tasks"][0]["status"] == "INTERRUPTED"
         assert snapshot["scheduler"]["reserved"]["slots"] == 0
+        assert restored.sessions["session-1"].scheduler.schedule(available_budget=10) == []
         with pytest.raises(PermissionError, match="approved recovery decision"):
             restored.run("session-1")
 
@@ -256,6 +274,6 @@ def test_checkpoint_store_rejects_unsupported_schema(tmp_path):
         pytest.raises(ValueError, match="unsupported checkpoint schema"),
     ):
         store.commit_checkpoint(
-            "session-1", {"schema": "imia.unknown.v99"},
+            "session-1", {"schema": "imia.research-session-checkpoint.v1"},
             created_at=100,
         )
