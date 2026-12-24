@@ -1329,7 +1329,8 @@ class OpenEndedResearchOrchestrator:
         if approval_snapshot is not None:
             if not isinstance(self.approval_registry, ApprovalRegistry):
                 raise ValueError(
-                    "the external approval registry must be supplied; checkpoint data cannot recreate it"
+                    "the external approval registry must be supplied; "
+                    "checkpoint data cannot recreate it"
                 )
             if not self.approval_registry.audit_is_valid():
                 raise ValueError("external approval registry audit is invalid; refusing restore")
