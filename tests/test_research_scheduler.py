@@ -5,11 +5,11 @@ from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
 
 
 def task(task_id, **overrides):
-    values = dict(
-        task_id=task_id, question_id="q1", priority=0.5,
-        estimated_cost=1.0, cpu_units=1, memory_mb=256,
-        dependencies=(), max_attempts=1,
-    )
+    values = {
+        "task_id": task_id, "question_id": "q1", "priority": 0.5,
+        "estimated_cost": 1.0, "cpu_units": 1, "memory_mb": 256,
+        "dependencies": (), "max_attempts": 1,
+    }
     values.update(overrides)
     return ResearchTaskSpec(**values)
 
