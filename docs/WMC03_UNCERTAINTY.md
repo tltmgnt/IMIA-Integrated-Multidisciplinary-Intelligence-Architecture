@@ -21,14 +21,17 @@ Under independent Bernoulli assignment with known (p_i), the implemented
 unbiased variance estimator is
 
 [
-\widehat{\mathrm{Var}}(\widehat{\tau}_{HT})=
+\widehat{V}_{\mathrm{upper}}=
 \frac{1}{n^2}\sum_i
-\left[\frac{Z_i(1-p_i)Y_i^2}{p_i^2}
-+\frac{(1-Z_i)p_iY_i^2}{(1-p_i)^2}\right].
+\left[\frac{Z_iY_i^2}{p_i^2}
++\frac{(1-Z_i)Y_i^2}{(1-p_i)^2}\right].
 ]
 
-The 95% interval uses a normal critical value and is explicitly marked
-approximate. For small samples or extreme probabilities it may be unreliable.
+The resulting standard error is based on an unbiased estimator of a conservative
+variance upper bound under the stated design. The 95% interval uses a normal
+critical value and is explicitly marked approximate; it is not an exact finite-
+sample confidence interval and may be very wide or poorly calibrated in small
+samples or with extreme probabilities.
 
 The two-sided randomization p-value tests Fisher's sharp null that every unit's
 treatment effect is zero. The evaluator enumerates all (2^n) independent
