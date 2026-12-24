@@ -154,8 +154,9 @@ A completed calculation means only that the declared mathematical model and assu
 - [x] Add finite-box nonlinear polynomial equality/inequality constraints and min/max objectives.
 - [x] Add fail-closed state budgets and independent full-domain re-enumeration.
 - [x] Add finite-domain universal-claim counterexample search with explicit non-proof status.
-- [ ] Add independent CAS/reference-oracle comparisons and randomized polynomial fixtures.
-- [ ] Add exact rational symbolic normalization and supported-theory SMT/SAT adapters with independently checkable certificates.
+- [x] Add exact rational polynomial normalization, arithmetic, differentiation, evaluation, and canonical equality.
+- [ ] Add independent CAS/reference-oracle comparisons and randomized differential fixtures.
+- [ ] Add supported-theory SMT/SAT adapters with independently checkable certificates.
 - [ ] Add interval arithmetic and validated continuous nonlinear equation solving.
 - [ ] Add continuous nonlinear optimization with explicit local/global guarantee classes.
 - [ ] Expand conjecture workbench with formal statement objects, proof-obligation graphs, theorem dependencies, and Lean proof artifacts.
