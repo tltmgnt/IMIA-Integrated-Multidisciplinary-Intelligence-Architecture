@@ -84,6 +84,21 @@ def test_invalid_audit_budget_and_cancellation_trigger_operational_hold():
     }.issubset(set(result["operational"]["stop_signals"]))
 
 
+def test_hard_stop_signal_takes_precedence_over_missing_governance_snapshot():
+    result = build_research_assurance_dashboard(
+        orchestrator_snapshot={
+            "session_id": "s-missing-governance", "state": "PAUSED",
+            "processed_questions": [], "queued_questions": [],
+            "remaining": 0.0, "spent": 5.0, "audit_valid": True,
+            "scheduler": {"tasks": [], "audit_valid": True},
+        },
+        generated_at=10,
+    )
+    assert result["operational"]["status"] == "STOP_OR_HOLD"
+    assert "SESSION_BUDGET_EXHAUSTED" in result["operational"]["stop_signals"]
+    assert "approvals" in result["data_completeness"]["missing_sources"]
+
+
 def test_complete_cycle_is_not_reported_as_a_theorem_proof():
     result = build_research_assurance_dashboard(
         cycle_assurance={
