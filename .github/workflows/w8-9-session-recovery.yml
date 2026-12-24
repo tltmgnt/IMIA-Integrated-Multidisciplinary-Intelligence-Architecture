@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "feature/w8-9-durable-session-recovery"
+      - "feature/w8-9-durable-session-recovery-rebased"
   pull_request:
     branches:
       - "feature/w8-8-durable-research-state-store-rebased-w87-clean"
