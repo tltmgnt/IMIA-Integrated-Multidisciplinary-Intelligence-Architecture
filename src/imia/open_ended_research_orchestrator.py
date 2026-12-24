@@ -1335,7 +1335,7 @@ class OpenEndedResearchOrchestrator:
         if not isinstance(learning_snapshot, Mapping):
             raise ValueError("checkpoint learning ledger state is required")
         ledger = ResearchLearningLedger.from_snapshot(
-            learning_snapshot, evidence_verifier=self.learning_ledger._evidence_verifier,
+            learning_snapshot, evidence_verifier=self.learning_ledger.evidence_verifier,
         )
         for forecast in ledger.forecasts.values():
             if forecast.session_id != session_id:
