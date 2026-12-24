@@ -573,6 +573,11 @@ class ResearchLearningLedger:
                 ledger._evidence_payloads[outcome.forecast_id] = json.loads(
                     _canonical(evidence_payload)
                 )
+        outcome_forecast_ids = {
+            outcome.forecast_id for outcome in ledger._outcomes.values()
+        }
+        if any(key not in outcome_forecast_ids for key in evidence_payloads):
+            raise ValueError("research learning evidence payload has no matching outcome")
         normalized_overrides: dict[str, dict[str, float]] = {}
         for session_id, values in overrides.items():
             if not isinstance(session_id, str) or not session_id.strip() or not isinstance(values, dict):
