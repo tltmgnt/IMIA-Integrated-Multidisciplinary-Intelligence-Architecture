@@ -96,6 +96,7 @@ class ResearchLearningLedger:
         self._lock = RLock()
         self._forecasts: dict[str, ResearchForecast] = {}
         self._outcomes: dict[str, ResearchOutcome] = {}
+        self._evidence_payloads: dict[str, Any] = {}
         self._priority_overrides: dict[str, dict[str, float]] = defaultdict(dict)
         self._priority_review_history: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
@@ -249,6 +250,7 @@ class ResearchLearningLedger:
             **payload, outcome_digest=canonical_digest(payload),
         )
         self._outcomes[forecast_id] = record
+        self._evidence_payloads[forecast_id] = json.loads(_canonical(evidence_payload))
         return asdict(record)
 
     @_synchronized
@@ -462,10 +464,13 @@ class ResearchLearningLedger:
             raise ValueError("research learning snapshot schema is invalid")
         forecasts = snapshot.get("forecasts")
         outcomes = snapshot.get("outcomes")
+        evidence_payloads = snapshot.get("evidence_payloads", {})
         overrides = snapshot.get("priority_overrides", {})
         history = snapshot.get("priority_review_history", {})
         if not isinstance(forecasts, list) or not isinstance(outcomes, list):
             raise TypeError("research learning forecasts and outcomes must be lists")
+        if not isinstance(evidence_payloads, dict):
+            raise TypeError("research learning evidence payloads must be an object")
         if not isinstance(overrides, dict) or not isinstance(history, dict):
             raise TypeError("research learning priority state must be an object")
         ledger = cls(evidence_verifier=evidence_verifier)
@@ -513,8 +518,55 @@ class ResearchLearningLedger:
                 "VERIFIED", "REJECTED", "NO_VERIFIER", "VERIFIER_ERROR",
             }:
                 raise ValueError("research outcome verification status is invalid")
+            evidence_payload = evidence_payloads.get(outcome.forecast_id)
+            original = asdict(outcome)
+            restored_status = outcome.evidence_verification_status
+            restored_verified = outcome.evidence_verified
+            if evidence_payload is None:
+                if outcome.evidence_verified:
+                    restored_verified = False
+                    restored_status = "RESTORE_REVERIFY_REQUIRED"
+            else:
+                if canonical_digest(evidence_payload) != outcome.evidence_digest:
+                    raise ValueError("research outcome evidence payload digest is invalid")
+                restored_verified = False
+                restored_status = "RESTORE_REVERIFY_REQUIRED"
+                if evidence_verifier is not None:
+                    verification_request = {
+                        "schema": "imia.research-outcome-evidence-verification.v1",
+                        "forecast": asdict(ledger._forecasts[outcome.forecast_id]),
+                        "outcome": {
+                            key: value for key, value in original.items()
+                            if key not in {
+                                "evidence_verified", "evidence_verification_status",
+                                "outcome_digest",
+                            }
+                        },
+                        "evidence_payload": json.loads(_canonical(evidence_payload)),
+                    }
+                    try:
+                        verified = evidence_verifier(verification_request)
+                    except Exception:  # noqa: BLE001 - verifier failures fail closed on restore
+                        restored_status = "VERIFIER_ERROR"
+                    else:
+                        restored_status = "VERIFIED" if verified is True else "REJECTED"
+                        restored_verified = verified is True
+            restored_payload = {
+                key: value for key, value in original.items()
+                if key != "outcome_digest"
+            }
+            restored_payload["evidence_verified"] = restored_verified
+            restored_payload["evidence_verification_status"] = restored_status
+            restored_outcome = ResearchOutcome(
+                **restored_payload,
+                outcome_digest=canonical_digest(restored_payload),
+            )
             seen_outcome_ids.add(outcome.outcome_id)
-            ledger._outcomes[outcome.forecast_id] = outcome
+            ledger._outcomes[outcome.forecast_id] = restored_outcome
+            if evidence_payload is not None:
+                ledger._evidence_payloads[outcome.forecast_id] = json.loads(
+                    _canonical(evidence_payload)
+                )
         normalized_overrides: dict[str, dict[str, float]] = {}
         for session_id, values in overrides.items():
             if not isinstance(session_id, str) or not session_id.strip() or not isinstance(values, dict):
@@ -588,6 +640,10 @@ class ResearchLearningLedger:
             "schema": SCHEMA,
             "forecasts": [asdict(self._forecasts[key]) for key in sorted(self._forecasts)],
             "outcomes": [asdict(self._outcomes[key]) for key in sorted(self._outcomes)],
+            "evidence_payloads": {
+                key: self._evidence_payloads[key]
+                for key in sorted(self._evidence_payloads)
+            },
             "priority_overrides": {
                 session_id: dict(values)
                 for session_id, values in sorted(self._priority_overrides.items())
