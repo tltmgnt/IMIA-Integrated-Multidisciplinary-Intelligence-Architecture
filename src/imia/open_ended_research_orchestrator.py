@@ -1342,11 +1342,7 @@ class OpenEndedResearchOrchestrator:
         }
         forecasts = learning_snapshot.get("forecasts")
         outcomes = learning_snapshot.get("outcomes")
-        evidence_payloads = learning_snapshot.get("evidence_payloads")
-        if (
-            not isinstance(forecasts, list) or not isinstance(outcomes, list)
-            or not isinstance(evidence_payloads, Mapping)
-        ):
+        if not isinstance(forecasts, list) or not isinstance(outcomes, list):
             raise ValueError("session checkpoint learning artifacts are invalid")
         for forecast in forecasts:
             if not isinstance(forecast, Mapping):
@@ -1383,18 +1379,19 @@ class OpenEndedResearchOrchestrator:
                 raise ValueError(
                     f"durable outcome artifact is missing or mismatched for {outcome_id!r}"
                 )
-            evidence_payload = evidence_payloads.get(forecast_id)
             evidence_artifact_id = f"outcome-evidence:{outcome_id}"
             evidence_artifact = durable_artifacts.get(evidence_artifact_id)
-            evidence_record = {
-                "evidence_payload": evidence_payload,
-                "evidence_digest": outcome.get("evidence_digest"),
-                "evidence_source_id": outcome.get("evidence_source_id"),
-            }
+            evidence_record = (
+                evidence_artifact["payload"]
+                if evidence_artifact is not None else None
+            )
             if (
-                evidence_artifact is None
+                not isinstance(evidence_record, Mapping)
+                or evidence_record.get("evidence_digest") != outcome.get("evidence_digest")
+                or evidence_record.get("evidence_source_id") != outcome.get("evidence_source_id")
+                or canonical_digest(evidence_record.get("evidence_payload"))
+                != outcome.get("evidence_digest")
                 or evidence_artifact["artifact_type"] != "RESEARCH_OUTCOME_EVIDENCE"
-                or evidence_artifact["payload"] != evidence_record
                 or evidence_artifact["payload_digest"] != _durable_artifact_digest(
                     evidence_artifact_id, "RESEARCH_OUTCOME_EVIDENCE", evidence_record,
                 )
