@@ -1267,7 +1267,8 @@ class OpenEndedResearchOrchestrator:
             or checkpoint.get("checkpoint_id") != f"checkpoint:{checkpoint_sequence:020d}"
             or not stored_events
             or stored_events[-1].get("event_type") != "SESSION_CHECKPOINTED"
-            or stored_events[-1].get("payload", {}).get("checkpoint_id") != checkpoint.get("checkpoint_id")
+            or stored_events[-1].get("payload", {}).get("checkpoint_id")
+            != checkpoint.get("checkpoint_id")
         ):
             raise ValueError("checkpoint and durable event chain do not reconcile")
         config = checkpoint.get("configuration")
@@ -1282,7 +1283,9 @@ class OpenEndedResearchOrchestrator:
             "approval_registry_required": self.approval_registry is not None,
         }
         if dict(config) != expected_config:
-            raise ValueError("checkpoint execution configuration does not match this orchestrator")
+            raise ValueError(
+                "checkpoint execution configuration does not match this orchestrator"
+            )
         if config.get("approval_registry_required") and self.approval_registry is None:
             raise ValueError("the original approval registry must be supplied; approvals are not restored")
         seed_questions = raw_session.get("seed_questions")
