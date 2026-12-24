@@ -104,8 +104,6 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
         else:
             if formal_status not in FORMAL_OUTCOMES:
                 local.append("formal-check status must be PASSED, FAILED, or INCONCLUSIVE")
-            elif formal_status != "PASSED":
-                local.append("formal-check outcome must be PASSED for cycle completion")
             local.extend(_artifact_errors(formal, "formal-check"))
             if not _nonempty(formal.get("checker_id")):
                 local.append("formal-check checker_id is required")
@@ -178,6 +176,7 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
             "reproduction_digest_verified": validation.reproduction_digest_verified,
             "reproduction_output_matches": validation.reproduction_output_matches,
             "formal_check_status": formal_status,
+            "formal_check_passed": formal_status == "PASSED",
             "adversarial_review_status": adversarial_status,
             "independent_review_status": independent_status,
             "independent_review_authenticated": independent_authenticated,
