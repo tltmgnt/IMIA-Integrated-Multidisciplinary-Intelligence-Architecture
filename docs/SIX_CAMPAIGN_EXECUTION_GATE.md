@@ -52,4 +52,21 @@ IMIA_REVIEW_SIGNING_KEY_HEX=<host-held-key-as-hex> \
   --out assurance-report.json
 ```
 
-The signing key is read from the environment and is never written into the bundle or report. If the key or authenticated review snapshot is absent, the CLI emits a BLOCKED report and exits non-zero. Invalid signatures or unsupported schemas are rejected. A COMPLETE report means the six dossiers satisfy the declared evidence, reproduction, formal-outcome, adversarial and authenticated-review requirements; it does not mean the six mathematical problems are solved.
+The execution and review signing keys are read separately from the environment and are never written into the bundle or report. The execution registry must attest both the primary run and the independent reproduction, binding each to its run/problem IDs, record digest, implementation, operator, environment and execution manifest. The review registry separately attests the independent review. If either key or registry is absent, the CLI emits a BLOCKED report and exits non-zero. Invalid signatures or unsupported schemas are rejected. A COMPLETE report means the six dossiers satisfy the declared evidence, reproduction, formal-outcome, adversarial and authenticated-review requirements; it does not mean the six mathematical problems are solved.
+
+
+### Execution-attestation trust model
+
+The host's `authorize_operator(operator_id, run_id, role)` callback must authenticate the operator and authorize the requested PRIMARY or REPRODUCTION role against a trusted identity source. The registry then signs the campaign-record digest, reproduction digest, execution-manifest digest and identity tuple. The reproduction attestation must use a different implementation, operator and environment from the primary execution. The review registry separately authenticates a reviewer who differs from the operator.
+
+HMAC attestation proves that a record was issued by a holder of the host signing key and has not been altered relative to that key. It does not independently prove that a command actually ran, that the host callback is trustworthy, or that an environment is physically isolated. Protect the signing keys, audit the host authorization callback, and retain the underlying execution manifests and raw outputs. Never place signing keys in the assurance bundle, repository, or report.
+
+
+### Safe-stop attestation
+
+Each dossier also requires a signed SAFE_STOP attestation from the primary execution operator. The signed safe-stop manifest must assert that policy and resource limits were enforced and report a PAUSED, EXHAUSTED, STOPPED or CANCELLED session; zero active tasks; zero reserved budget; zero pending external actions; zero policy violations; a non-negative remaining budget; a stop reason; and digests for the scheduler, policy and resource-ledger snapshots. A missing or non-quiescent safe-stop record blocks cycle completion. This attestation records the host's observed stop state; the host must obtain those values from the actual scheduler and policy/resource ledgers rather than from caller-supplied claims.
+
+
+### Policy and resource enforcement manifest
+
+Both PRIMARY and REPRODUCTION execution manifests must attest that policy and resource limits were enforced. Each manifest binds a policy version, execution-plan digest, policy-decision-log digest, resource-limit digest, approval-decision-log digest, budget limit and spend, external-action count, and zero policy violations/unauthorized actions. The registry rejects a manifest that omits these fields, reports violations, or exceeds its budget. The signed digest binds the exact manifest supplied to the assurance intake. The host must populate these fields from the actual ResearchOS policy, approval and resource ledgers; caller-authored values alone are not proof of enforcement.

@@ -6,9 +6,9 @@ attestations. It does not execute experiments, produce proofs, or invent reviews
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 import json
 import os
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +16,7 @@ from imia.campaign_evidence_registry import (
     CampaignEvidenceRegistry,
     canonical_digest,
 )
+from imia.campaign_execution_attestation import CampaignExecutionAttestationRegistry
 from imia.independent_review_registry import IndependentReviewRegistry
 from imia.six_campaign_execution_gate import evaluate_cycle
 
@@ -31,6 +32,9 @@ def build_assurance_input(
     independent_reviews: dict[str, dict[str, Any]],
     review_registry: IndependentReviewRegistry | None = None,
     review_attestation_ids: dict[str, str] | None = None,
+    execution_registry: CampaignExecutionAttestationRegistry | None = None,
+    execution_attestation_ids: dict[str, dict[str, str]] | None = None,
+    execution_artifacts: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Serialize externally collected evidence without serializing signing keys."""
     if not isinstance(registry, CampaignEvidenceRegistry):
@@ -52,6 +56,18 @@ def build_assurance_input(
         review_attestation_ids = {}
     if not isinstance(review_attestation_ids, dict):
         raise TypeError("review_attestation_ids must be a mapping")
+    if execution_registry is not None and not isinstance(
+        execution_registry, CampaignExecutionAttestationRegistry
+    ):
+        raise TypeError("execution_registry must be a CampaignExecutionAttestationRegistry or None")
+    if execution_attestation_ids is None:
+        execution_attestation_ids = {}
+    if execution_artifacts is None:
+        execution_artifacts = {}
+    if not isinstance(execution_attestation_ids, dict) or not isinstance(
+        execution_artifacts, dict
+    ):
+        raise TypeError("execution attestation IDs and artifacts must be mappings")
     bundle = {
         "schema": SCHEMA,
         "cycle_id": cycle_id,
@@ -63,6 +79,11 @@ def build_assurance_input(
             review_registry.snapshot() if review_registry is not None else None
         ),
         "review_attestation_ids": deepcopy(review_attestation_ids),
+        "execution_registry": (
+            execution_registry.snapshot() if execution_registry is not None else None
+        ),
+        "execution_attestation_ids": deepcopy(execution_attestation_ids),
+        "execution_artifacts": deepcopy(execution_artifacts),
     }
     # Ensure the exported bundle is canonical JSON data before it leaves process.
     return json.loads(json.dumps(bundle, sort_keys=True, allow_nan=False))
@@ -72,6 +93,7 @@ def evaluate_assurance_input(
     bundle: Any,
     *,
     signing_key: bytes | None = None,
+    execution_signing_key: bytes | None = None,
 ) -> dict[str, Any]:
     """Evaluate a serialized evidence bundle; missing trust material fails closed."""
     if not isinstance(bundle, dict) or bundle.get("schema") != SCHEMA:
@@ -96,6 +118,18 @@ def evaluate_assurance_input(
             )
             review_registry_status = "AUTHENTICATED"
 
+    execution_registry = None
+    execution_snapshot = bundle.get("execution_registry")
+    execution_registry_status = "NOT_PROVIDED"
+    if execution_snapshot is not None:
+        if execution_signing_key is None:
+            execution_registry_status = "SIGNING_KEY_REQUIRED"
+        else:
+            execution_registry = CampaignExecutionAttestationRegistry.from_snapshot(
+                execution_snapshot, signing_key=execution_signing_key,
+            )
+            execution_registry_status = "AUTHENTICATED"
+
     formal_checks = bundle.get("formal_checks", {})
     adversarial_reviews = bundle.get("adversarial_reviews", {})
     independent_reviews = bundle.get("independent_reviews", {})
@@ -109,6 +143,10 @@ def evaluate_assurance_input(
         review_registry=review_registry,
         review_attestation_ids=attestation_ids,
         require_authenticated_reviews=True,
+        execution_registry=execution_registry,
+        execution_attestation_ids=bundle.get("execution_attestation_ids", {}),
+        execution_artifacts=bundle.get("execution_artifacts", {}),
+        require_authenticated_execution=True,
     )
     if review_registry_status == "SIGNING_KEY_REQUIRED":
         report["errors"].append(
@@ -117,9 +155,17 @@ def evaluate_assurance_input(
         report["status"] = "BLOCKED"
         report["cycle_complete"] = False
         report["cross_campaign_synthesis_ready"] = False
+    if execution_registry_status == "SIGNING_KEY_REQUIRED":
+        report["errors"].append(
+            "host execution signing key is required to authenticate campaign executions"
+        )
+        report["status"] = "BLOCKED"
+        report["cycle_complete"] = False
+        report["cross_campaign_synthesis_ready"] = False
     report["assurance_input_schema"] = SCHEMA
     report["input_digest"] = canonical_digest(bundle)
     report["review_registry_status"] = review_registry_status
+    report["execution_registry_status"] = execution_registry_status
     report["solution_claim"] = False
     report["theorem_verified"] = False
     return report
@@ -134,11 +180,23 @@ def main(argv: list[str] | None = None) -> int:
         default="IMIA_REVIEW_SIGNING_KEY_HEX",
         help="environment variable containing the review signing key as hex",
     )
+    parser.add_argument(
+        "--execution-signing-key-env",
+        default="IMIA_EXECUTION_SIGNING_KEY_HEX",
+        help="environment variable containing the execution signing key as hex",
+    )
     args = parser.parse_args(argv)
     bundle = json.loads(Path(args.input).read_text(encoding="utf-8"))
     key_text = os.environ.get(args.review_signing_key_env)
     signing_key = bytes.fromhex(key_text) if key_text else None
-    report = evaluate_assurance_input(bundle, signing_key=signing_key)
+    execution_key_text = os.environ.get(args.execution_signing_key_env)
+    execution_signing_key = (
+        bytes.fromhex(execution_key_text) if execution_key_text else None
+    )
+    report = evaluate_assurance_input(
+        bundle, signing_key=signing_key,
+        execution_signing_key=execution_signing_key,
+    )
     rendered = json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n"
     if args.out:
         destination = Path(args.out)
