@@ -1372,6 +1372,44 @@ class OpenEndedResearchOrchestrator:
         durable_artifacts = {
             item["artifact_id"]: item for item in self.state_store.artifacts(session_id)
         }
+        for forecast in learning_snapshot.get("forecasts", []):
+            if not isinstance(forecast, Mapping):
+                raise ValueError("checkpoint forecast record is invalid")
+            forecast_id = forecast.get("forecast_id")
+            artifact = durable_artifacts.get(f"forecast:{forecast_id}")
+            if (
+                artifact is None
+                or artifact["artifact_type"] != "RESEARCH_FORECAST"
+                or artifact["payload_digest"] != _canonical_digest(dict(forecast))
+                or artifact["payload"] != dict(forecast)
+            ):
+                raise ValueError(
+                    f"durable forecast artifact is missing or mismatched for {forecast_id!r}"
+                )
+        for outcome in learning_snapshot.get("outcomes", []):
+            if not isinstance(outcome, Mapping):
+                raise ValueError("checkpoint outcome record is invalid")
+            outcome_id = outcome.get("outcome_id")
+            artifact = durable_artifacts.get(f"outcome:{outcome_id}")
+            if (
+                artifact is None
+                or artifact["artifact_type"] != "RESEARCH_OUTCOME"
+                or artifact["payload_digest"] != _canonical_digest(dict(outcome))
+                or artifact["payload"] != dict(outcome)
+            ):
+                raise ValueError(
+                    f"durable outcome artifact is missing or mismatched for {outcome_id!r}"
+                )
+        for index, result in enumerate(results):
+            artifact_id = f"result:{index}:{result['output_digest']}"
+            artifact = durable_artifacts.get(artifact_id)
+            if (
+                artifact is None
+                or artifact["artifact_type"] != result["record_type"]
+                or artifact["payload_digest"] != _canonical_digest(dict(result))
+                or artifact["payload"] != dict(result)
+            ):
+                raise ValueError(f"durable result artifact is missing or mismatched at index {index}")
         evidence_payloads = learning_snapshot.get("evidence_payloads", {})
         learning_outcomes = learning_snapshot.get("outcomes", [])
         if not isinstance(evidence_payloads, Mapping) or not isinstance(learning_outcomes, list):
