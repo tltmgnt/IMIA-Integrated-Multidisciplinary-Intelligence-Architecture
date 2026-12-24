@@ -245,7 +245,7 @@ class ResearchStateStore:
             raise ValueError("session_id must be non-empty")
         if not isinstance(checkpoint_payload, Mapping):
             raise TypeError("checkpoint_payload must be a mapping")
-        if checkpoint_payload.get("schema") != "imia.research-session-checkpoint.v1":
+        if checkpoint_payload.get("schema") != "imia.research-session-checkpoint.v2":
             raise ValueError("unsupported checkpoint schema")
         if (
             isinstance(created_at, bool)
@@ -373,7 +373,7 @@ class ResearchStateStore:
             raise ValueError("stored checkpoint payload digest is invalid")
         if (
             not isinstance(payload, dict)
-            or payload.get("schema") != "imia.research-session-checkpoint.v1"
+            or payload.get("schema") != "imia.research-session-checkpoint.v2"
         ):
             raise ValueError("stored checkpoint schema is unsupported")
         event = next(
