@@ -106,23 +106,169 @@ def validate_workspace(workspace: dict[str, Any]) -> list[str]:
         return ["workspace must be a dictionary"]
     if workspace.get("schema") != WORKSPACE_SCHEMA:
         errors.append("unsupported or missing workspace schema")
-    problem_id = workspace.get("problem", {}).get("id")
+    problem = workspace.get("problem")
+    problem_id = problem.get("id") if isinstance(problem, dict) else None
     try:
         get_problem(problem_id)
     except (KeyError, TypeError):
         errors.append("workspace references an unknown problem")
     if workspace.get("solution_claim") is not False:
         errors.append("solution_claim must remain false in the research orchestrator")
-    if workspace.get("claim_state") not in {"PROPOSED", "UNDER REVIEW", "SUPPORTED", "REPRODUCED", "REJECTED", "INCONCLUSIVE", "FURTHER TESTING"}:
+    if workspace.get("claim_state") not in {
+        "PROPOSED", "UNDER REVIEW", "SUPPORTED", "REPRODUCED",
+        "REJECTED", "INCONCLUSIVE", "FURTHER TESTING",
+    }:
         errors.append("invalid claim_state")
-    ids: set[str] = set()
-    for obligation in workspace.get("obligations", []):
+    collections = (
+        "obligations", "research_questions", "hypotheses",
+        "experiments", "evidence", "formal_checks",
+    )
+    for name in collections:
+        if not isinstance(workspace.get(name), list):
+            errors.append(f"{name} must be a list")
+    if errors:
+        return errors
+
+    obligation_ids: set[str] = set()
+    for obligation in workspace["obligations"]:
+        if not isinstance(obligation, dict):
+            errors.append("obligation records must be objects")
+            continue
         oid = obligation.get("id")
-        if not oid or oid in ids:
+        if not isinstance(oid, str) or not oid.strip() or oid in obligation_ids:
             errors.append(f"missing or duplicate obligation id: {oid!r}")
-        ids.add(oid)
+        obligation_ids.add(oid)
         if obligation.get("status") not in OBLIGATION_STATES:
             errors.append(f"invalid obligation status for {oid}")
+        if not isinstance(obligation.get("statement"), str) or not obligation["statement"].strip():
+            errors.append(f"obligation statement is missing for {oid}")
+        if not isinstance(obligation.get("evidence_ids"), list):
+            errors.append(f"obligation evidence_ids must be a list for {oid}")
+        if not isinstance(obligation.get("formal_check_ids"), list):
+            errors.append(f"obligation formal_check_ids must be a list for {oid}")
+
+    question_ids: set[str] = set()
+    for question in workspace["research_questions"]:
+        if not isinstance(question, dict):
+            errors.append("research question records must be objects")
+            continue
+        qid = question.get("id")
+        if not isinstance(qid, str) or not qid.strip() or qid in question_ids:
+            errors.append(f"missing or duplicate research question id: {qid!r}")
+        question_ids.add(qid)
+        for field_name in ("statement", "scope"):
+            if not isinstance(question.get(field_name), str) or not question[field_name].strip():
+                errors.append(f"research question {qid!r} has invalid {field_name}")
+        if question.get("status") not in {"REGISTERED", "UNDER_REVIEW"}:
+            errors.append(f"research question {qid!r} has invalid status")
+        related = question.get("related_obligation_ids")
+        if not isinstance(related, list) or any(item not in obligation_ids for item in related):
+            errors.append(f"research question {qid!r} has invalid obligation references")
+        if not isinstance(question.get("hypothesis_ids"), list):
+            errors.append(f"research question {qid!r} hypothesis_ids must be a list")
+
+    hypothesis_ids: set[str] = set()
+    for hypothesis in workspace["hypotheses"]:
+        if not isinstance(hypothesis, dict):
+            errors.append("hypothesis records must be objects")
+            continue
+        hid = hypothesis.get("id")
+        if not isinstance(hid, str) or not hid.strip() or hid in hypothesis_ids:
+            errors.append(f"missing or duplicate hypothesis id: {hid!r}")
+        hypothesis_ids.add(hid)
+        if hypothesis.get("question_id") not in question_ids:
+            errors.append(f"hypothesis {hid!r} references an unknown question")
+        for field_name in ("statement", "falsifiable_prediction"):
+            if not isinstance(hypothesis.get(field_name), str) or not hypothesis[field_name].strip():
+                errors.append(f"hypothesis {hid!r} has invalid {field_name}")
+        if hypothesis.get("status") not in {"PROPOSED", "UNDER_REVIEW", "SUPPORTED", "REJECTED", "INCONCLUSIVE"}:
+            errors.append(f"hypothesis {hid!r} has invalid status")
+        if hypothesis.get("solution_claim") is not False:
+            errors.append(f"hypothesis {hid!r} cannot assert a solution claim")
+        for field_name in ("assumptions", "evidence_ids", "experiment_ids"):
+            if not isinstance(hypothesis.get(field_name), list):
+                errors.append(f"hypothesis {hid!r} {field_name} must be a list")
+
+    evidence_ids: set[str] = set()
+    for evidence in workspace["evidence"]:
+        if not isinstance(evidence, dict):
+            errors.append("evidence records must be objects")
+            continue
+        eid = evidence.get("id")
+        if not isinstance(eid, str) or not eid.strip() or eid in evidence_ids:
+            errors.append(f"missing or duplicate evidence id: {eid!r}")
+        evidence_ids.add(eid)
+        if not isinstance(evidence.get("evidence_type"), str) or not evidence["evidence_type"].strip():
+            errors.append(f"evidence {eid!r} has invalid evidence_type")
+        if not isinstance(evidence.get("source"), str) or not evidence["source"].strip():
+            errors.append(f"evidence {eid!r} has invalid source")
+        if not _is_sha256(evidence.get("payload_digest")):
+            errors.append(f"evidence {eid!r} has invalid payload_digest")
+        if not isinstance(evidence.get("provenance"), dict):
+            errors.append(f"evidence {eid!r} provenance must be an object")
+        if type(evidence.get("independently_verified")) is not bool:
+            errors.append(f"evidence {eid!r} independently_verified must be boolean")
+        if not isinstance(evidence.get("limitations"), list):
+            errors.append(f"evidence {eid!r} limitations must be a list")
+
+    experiment_ids: set[str] = set()
+    for experiment in workspace["experiments"]:
+        if not isinstance(experiment, dict):
+            errors.append("experiment records must be objects")
+            continue
+        xid = experiment.get("id")
+        if not isinstance(xid, str) or not xid.strip() or xid in experiment_ids:
+            errors.append(f"missing or duplicate experiment id: {xid!r}")
+        experiment_ids.add(xid)
+        if experiment.get("hypothesis_id") not in hypothesis_ids:
+            errors.append(f"experiment {xid!r} references an unknown hypothesis")
+        for field_name in ("adapter_id", "adapter_version", "outcome", "scope"):
+            if not isinstance(experiment.get(field_name), str) or not experiment[field_name].strip():
+                errors.append(f"experiment {xid!r} has invalid {field_name}")
+        for field_name in ("input_digest", "output_digest", "replay_digest"):
+            if not _is_sha256(experiment.get(field_name)):
+                errors.append(f"experiment {xid!r} has invalid {field_name}")
+        if not isinstance(experiment.get("execution_identity"), dict):
+            errors.append(f"experiment {xid!r} execution_identity must be an object")
+        if not isinstance(experiment.get("limitations"), list):
+            errors.append(f"experiment {xid!r} limitations must be a list")
+        if experiment.get("replay_status") not in {"MATCHED", "DIVERGED", "NOT_RUN"}:
+            errors.append(f"experiment {xid!r} has invalid replay_status")
+        if experiment.get("independent_reproduction") not in {"NOT_RUN", "REPRODUCED", "DIVERGED", "INCONCLUSIVE"}:
+            errors.append(f"experiment {xid!r} has invalid independent_reproduction")
+        if experiment.get("formal_proof") not in FORMAL_STATES:
+            errors.append(f"experiment {xid!r} has invalid formal_proof")
+
+    for question in workspace["research_questions"]:
+        if not isinstance(question, dict):
+            continue
+        for hid in question.get("hypothesis_ids", []):
+            if hid not in hypothesis_ids:
+                errors.append(f"research question {question.get('id')!r} references unknown hypothesis {hid!r}")
+    for hypothesis in workspace["hypotheses"]:
+        if not isinstance(hypothesis, dict):
+            continue
+        for eid in hypothesis.get("evidence_ids", []):
+            if eid not in evidence_ids:
+                errors.append(f"hypothesis {hypothesis.get('id')!r} references unknown evidence {eid!r}")
+        for xid in hypothesis.get("experiment_ids", []):
+            if xid not in experiment_ids:
+                errors.append(f"hypothesis {hypothesis.get('id')!r} references unknown experiment {xid!r}")
+    for obligation in workspace["obligations"]:
+        if not isinstance(obligation, dict):
+            continue
+        for eid in obligation.get("evidence_ids", []):
+            if eid not in evidence_ids:
+                errors.append(f"obligation {obligation.get('id')!r} references unknown evidence {eid!r}")
+    for check in workspace["formal_checks"]:
+        if not isinstance(check, dict):
+            errors.append("formal check records must be objects")
+            continue
+        if check.get("id") not in {
+            item for obligation in workspace["obligations"]
+            if isinstance(obligation, dict) for item in obligation.get("formal_check_ids", [])
+        }:
+            errors.append("formal check record is not linked from an obligation")
     return errors
 
 
