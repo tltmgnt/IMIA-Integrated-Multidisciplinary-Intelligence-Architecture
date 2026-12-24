@@ -91,8 +91,10 @@ def test_rejects_invalid_graph_edges_and_duplicate_identifiers():
     with pytest.raises(ValueError, match="duplicate"):
         state(("a", "a"))
     with pytest.raises(ValueError, match="duplicate gap_id"):
-        duplicate = GapDefinition("same", "Second", state(), state())
-        root = GapDefinition("same", "Root", state(), state(), children=(duplicate,))
+        duplicate_a = GapDefinition("same", "First", state(), state())
+        duplicate_b = GapDefinition("same", "Second", state(), state())
+        root = GapDefinition("root", "Root", state(), state(),
+                             children=(duplicate_a, duplicate_b))
         analyze_recursive_gap(root)
 
 
