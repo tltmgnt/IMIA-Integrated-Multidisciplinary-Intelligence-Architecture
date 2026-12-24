@@ -6,10 +6,13 @@ on:
     paths:
       - "src/imia/jepa_world_model.py"
       - "src/imia/wmc_orchestrator.py"
+      - "src/imia/wmc03_causal.py"
       - "tests/test_jepa_world_model.py"
       - "tests/test_wmc_orchestrator.py"
+      - "tests/test_wmc03_causal.py"
       - "docs/JEPA_INSPIRED_WORLD_MODEL.md"
       - "docs/WMC_ORCHESTRATOR.md"
+      - "docs/WMC03_CAUSAL_BENCHMARK.md"
       - "pyproject.toml"
       - ".github/workflows/world-model.yml"
   push:
@@ -17,8 +20,11 @@ on:
     paths:
       - "src/imia/jepa_world_model.py"
       - "src/imia/wmc_orchestrator.py"
+      - "src/imia/wmc03_causal.py"
       - "tests/test_jepa_world_model.py"
       - "tests/test_wmc_orchestrator.py"
+      - "tests/test_wmc03_causal.py"
+      - "docs/WMC03_CAUSAL_BENCHMARK.md"
       - "pyproject.toml"
 
 jobs:
@@ -34,7 +40,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev,world-model]"
-      - name: Lint model and orchestration tests
-        run: ruff check src/imia/jepa_world_model.py src/imia/wmc_orchestrator.py tests/test_jepa_world_model.py tests/test_wmc_orchestrator.py
-      - name: Run model and six-campaign orchestration tests
-        run: pytest tests/test_jepa_world_model.py tests/test_wmc_orchestrator.py
+      - name: Lint model, orchestration, and causal tests
+        run: ruff check src/imia/jepa_world_model.py src/imia/wmc_orchestrator.py src/imia/wmc03_causal.py tests/test_jepa_world_model.py tests/test_wmc_orchestrator.py tests/test_wmc03_causal.py
+      - name: Run model, orchestration, and WMC-03 causal tests
+        run: pytest tests/test_jepa_world_model.py tests/test_wmc_orchestrator.py tests/test_wmc03_causal.py
