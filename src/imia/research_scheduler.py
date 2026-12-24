@@ -369,6 +369,12 @@ class AdaptiveResearchScheduler:
             raise ValueError("reason must be a non-empty string")
         if type(retryable) is not bool:
             raise ValueError("retryable must be a boolean")
+        if (
+            task.status == "INTERRUPTED"
+            and task.cancellation_reason is not None
+            and retryable
+        ):
+            raise ValueError("pending cancellation must be confirmed before retry")
         cost = self._validate_actual_cost(actual_cost)
         if task_id in self.reservations:
             self._release(task_id)
