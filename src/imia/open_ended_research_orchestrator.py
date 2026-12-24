@@ -47,6 +47,15 @@ def _canonical_digest(value: Any) -> str:
     return sha256(raw).hexdigest()
 
 
+def _artifact_digest(artifact_id: str, artifact_type: str, payload: Any) -> str:
+    """Match ResearchStateStore's immutable artifact-envelope digest."""
+    return _canonical_digest({
+        "artifact_id": artifact_id,
+        "artifact_type": artifact_type,
+        "payload": payload,
+    })
+
+
 @dataclass(frozen=True)
 class ResearchAction:
     action_id: str
@@ -1380,7 +1389,9 @@ class OpenEndedResearchOrchestrator:
             if (
                 artifact is None
                 or artifact["artifact_type"] != "RESEARCH_FORECAST"
-                or artifact["payload_digest"] != _canonical_digest(dict(forecast))
+                or artifact["payload_digest"] != _artifact_digest(
+                    f"forecast:{forecast_id}", "RESEARCH_FORECAST", dict(forecast),
+                )
                 or artifact["payload"] != dict(forecast)
             ):
                 raise ValueError(
@@ -1394,7 +1405,9 @@ class OpenEndedResearchOrchestrator:
             if (
                 artifact is None
                 or artifact["artifact_type"] != "RESEARCH_OUTCOME"
-                or artifact["payload_digest"] != _canonical_digest(dict(outcome))
+                or artifact["payload_digest"] != _artifact_digest(
+                    f"outcome:{outcome_id}", "RESEARCH_OUTCOME", dict(outcome),
+                )
                 or artifact["payload"] != dict(outcome)
             ):
                 raise ValueError(
@@ -1406,7 +1419,9 @@ class OpenEndedResearchOrchestrator:
             if (
                 artifact is None
                 or artifact["artifact_type"] != result["record_type"]
-                or artifact["payload_digest"] != _canonical_digest(dict(result))
+                or artifact["payload_digest"] != _artifact_digest(
+                    artifact_id, result["record_type"], dict(result),
+                )
                 or artifact["payload"] != dict(result)
             ):
                 raise ValueError(f"durable result artifact is missing or mismatched at index {index}")
@@ -1431,7 +1446,10 @@ class OpenEndedResearchOrchestrator:
             if (
                 artifact is None
                 or artifact["artifact_type"] != "RESEARCH_OUTCOME_EVIDENCE"
-                or artifact["payload_digest"] != _canonical_digest(expected_artifact)
+                or artifact["payload_digest"] != _artifact_digest(
+                    f"outcome-evidence:{outcome_id}",
+                    "RESEARCH_OUTCOME_EVIDENCE", expected_artifact,
+                )
                 or artifact["payload"] != expected_artifact
             ):
                 raise ValueError(
