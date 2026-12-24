@@ -1,0 +1,58 @@
+name: W8.6 Closed-Loop Research Learning Tests
+
+on:
+  push:
+    branches:
+      - "feature/w8-6-closed-loop-research-learning"
+      - "feature/w8-6-closed-loop-research-learning-rebased-w85"
+  pull_request:
+    branches:
+      - "fix/w3-16-rebased-on-w3-15"
+      - "feature/w8-4-approval-records-governance"
+    paths:
+      - "src/imia/research_learning.py"
+      - "src/imia/research_planner.py"
+      - "src/imia/approval_registry.py"
+      - "src/imia/open_ended_research_orchestrator.py"
+      - "tests/test_research_learning.py"
+      - "tests/test_research_planner.py"
+      - "tests/test_approval_registry.py"
+      - "src/imia/independent_review_registry.py"
+      - "src/imia/review_attestation.py"
+      - "src/imia/six_campaign_execution_gate.py"
+      - "src/imia/cycle_assurance.py"
+      - "src/imia/cross_domain_evidence_review.py"
+      - "src/imia/cross_domain_evidence_reproduction.py"
+      - "tests/test_six_campaign_execution_gate.py"
+      - "tests/test_review_attestation.py"
+      - "docs/W8.5_INDEPENDENT_REVIEW_ATTESTATIONS.md"
+      - "docs/W8.5_INDEPENDENT_REVIEW_REPRODUCTION_ATTESTATIONS.md"
+      - "docs/W8.6_CLOSED_LOOP_RESEARCH_LEARNING.md"
+      - ".github/workflows/w8-6-research-learning.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  research-learning:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,annotation-test]"
+      - name: Lint W8.6 implementation and tests
+        run: |
+          ruff check src/imia/research_learning.py tests/test_research_learning.py
+          ruff check src/imia/research_planner.py tests/test_research_planner.py
+          ruff check src/imia/approval_registry.py tests/test_approval_registry.py
+          ruff check --select E,F,I,UP src/imia/research_learning.py tests/test_research_learning.py src/imia/research_planner.py tests/test_research_planner.py src/imia/approval_registry.py tests/test_approval_registry.py
+          ruff check --select E,F src/imia/open_ended_research_orchestrator.py
+          ruff check src/imia/independent_review_registry.py src/imia/review_attestation.py src/imia/six_campaign_execution_gate.py src/imia/cycle_assurance.py src/imia/cross_domain_evidence_review.py src/imia/cross_domain_evidence_reproduction.py tests/test_six_campaign_execution_gate.py tests/test_review_attestation.py
+      - name: Run complete Python test suite
+        run: pytest -q

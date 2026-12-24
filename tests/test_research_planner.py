@@ -1,16 +1,14 @@
 import pytest
 
-from imia.research_planner import (
-    PlannerWeights, ResearchCandidate, plan_research_actions,
-)
+from imia.research_planner import ResearchCandidate, plan_research_actions
 
 
 def candidate(cid, **overrides):
-    values = dict(
-        candidate_id=cid, question_id="q1", action="EXPLORE",
-        information_gain=0.9, uncertainty_reduction=0.8,
-        feasibility=0.9, risk=0.1, estimated_cost=2.0,
-    )
+    values = {
+        "candidate_id": cid, "question_id": "q1", "action": "EXPLORE",
+        "information_gain": 0.9, "uncertainty_reduction": 0.8,
+        "feasibility": 0.9, "risk": 0.1, "estimated_cost": 2.0,
+    }
     values.update(overrides)
     return ResearchCandidate(**values)
 
@@ -142,3 +140,48 @@ def test_malformed_unhashable_candidate_id_is_reported_not_raised():
     )
     assert result["selected"] == []
     assert result["rejected"][0]["decision"] == "INVALID_CANDIDATE"
+
+
+
+def test_human_approved_priority_adjustment_changes_future_candidate_order():
+    candidates = [
+        ResearchCandidate(
+            candidate_id="lower-base", question_id="q1", action="EXPLORE",
+            information_gain=0.6, uncertainty_reduction=0.6, feasibility=0.6,
+            risk=0.1, estimated_cost=1,
+        ),
+        ResearchCandidate(
+            candidate_id="higher-base", question_id="q1", action="DESIGN_EXPERIMENT",
+            information_gain=0.7, uncertainty_reduction=0.7, feasibility=0.7,
+            risk=0.1, estimated_cost=1,
+        ),
+    ]
+    baseline = plan_research_actions(candidates, available_budget=10)
+    adjusted = plan_research_actions(
+        candidates, available_budget=10,
+        approved_priority_overrides={"EXPLORE": 0.25},
+    )
+    assert baseline["selected"][0]["action"] == "DESIGN_EXPERIMENT"
+    assert adjusted["selected"][0]["action"] == "EXPLORE"
+    assert adjusted["selected"][0]["score_components"]["approved_priority_adjustment"] == 0.25
+    assert adjusted["approved_priority_overrides"] == {"EXPLORE": 0.25}
+
+
+def test_planner_rejects_unapproved_priority_override_values_outside_contract():
+    candidates = [
+        ResearchCandidate(
+            candidate_id="candidate-1", question_id="q1", action="EXPLORE",
+            information_gain=0.5, uncertainty_reduction=0.5, feasibility=0.5,
+            risk=0.1, estimated_cost=1,
+        )
+    ]
+    with pytest.raises(ValueError, match="between -0.25 and 0.25"):
+        plan_research_actions(
+            candidates, available_budget=10,
+            approved_priority_overrides={"EXPLORE": 0.5},
+        )
+    with pytest.raises(ValueError, match="registered actions"):
+        plan_research_actions(
+            candidates, available_budget=10,
+            approved_priority_overrides={"UNREGISTERED": 0.1},
+        )
