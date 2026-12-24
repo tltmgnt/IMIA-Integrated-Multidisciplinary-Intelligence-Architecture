@@ -12,11 +12,11 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
-from imia.campaign_execution_attestation import CampaignExecutionAttestationRegistry
 from imia.campaign_evidence_registry import (
     CampaignEvidenceRegistry,
     canonical_digest,
 )
+from imia.campaign_execution_attestation import CampaignExecutionAttestationRegistry
 from imia.independent_review_registry import IndependentReviewRegistry
 from imia.six_campaign_execution_gate import evaluate_cycle
 
