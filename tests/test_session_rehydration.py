@@ -45,7 +45,7 @@ def test_checkpoint_round_trip_restores_and_continues_from_fresh_store(tmp_path)
         assert restored["state"] == "PAUSED"
         assert restored["seed_questions"] == ["question-1", "question-2"]
         assert restored["processed_questions"] == ["question-1"]
-        assert [item["question"] for item in restored["queued_questions"]] == ["question-2"]
+        assert [item["question"] for item in restored["queue"]] == ["question-2"]
         completed = second.run("session-1", max_cycles=1)
         assert completed["state"] == "EXHAUSTED"
         assert completed["processed_questions"] == ["question-1", "question-2"]
@@ -114,7 +114,7 @@ def test_restore_reverifies_learning_evidence_and_restores_approved_priority(tmp
         )
         snapshot = restored.restore_session("session-1")
         report = restored.research_learning_report("session-1")
-        assert report["metrics"]["verified_outcomes"] == 3
+        assert report["metrics"]["verified_outcome_count"] == 3
         assert report["priority_overrides"]["EXPLORE"] == 0.2
         assert report["suspended_priority_overrides"] == {}
         assert report["priority_changed_by_human_approval"] is True
@@ -165,7 +165,7 @@ def test_missing_evidence_verifier_restores_outcomes_as_unverified(tmp_path):
         outcome = restored.learning_ledger.outcomes["forecast-1"]
         assert outcome.evidence_verified is False
         assert outcome.evidence_verification_status == "RESTORE_REVERIFY_REQUIRED"
-        assert restored.research_learning_report("session-1")["metrics"]["verified_outcomes"] == 0
+        assert restored.research_learning_report("session-1")["metrics"]["verified_outcome_count"] == 0
 
 
 def test_interrupted_scheduler_task_requires_one_time_approved_recovery(tmp_path):
@@ -200,7 +200,7 @@ def test_interrupted_scheduler_task_requires_one_time_approved_recovery(tmp_path
         assert snapshot["state"] == "RECOVERY_REQUIRED"
         assert snapshot["scheduler"]["tasks"][0]["status"] == "INTERRUPTED"
         assert snapshot["scheduler"]["reserved"]["slots"] == 0
-        assert restored.sessions["session-1"].scheduler.schedule(available_budget=10) == []
+        assert restored.sessions["session-1"].scheduler.schedule(available_budget=10)["assigned"] == []
         with pytest.raises(PermissionError, match="approved recovery decision"):
             restored.run("session-1")
 
