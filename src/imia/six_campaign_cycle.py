@@ -12,6 +12,7 @@ from pathlib import Path
 from imia.millennium import list_problems
 from imia.millennium_workspace import new_workspace, dashboard
 from imia.experiment import create_experiment_record, replay_experiment
+from imia.domain_campaign_models import run_domain_campaign
 
 SCHEMA = "imia.six-campaign-cycle/1"
 IDS = ("riemann-hypothesis", "navier-stokes", "yang-mills-mass-gap",
@@ -74,7 +75,7 @@ def probe(problem_id):
 
 
 def run_cycle():
-    """Run six probes and repository-native workspace/experiment checks."""
+    """Run six smoke probes plus six bounded domain-faithful model families."""
     problems = {p.id: p for p in list_problems()}
     if set(IDS) - problems.keys():
         raise ValueError("six-track registry incomplete")
@@ -84,9 +85,14 @@ def run_cycle():
         workspace = new_workspace(pid)
         result = probe(pid)
         replay = probe(pid)
+        domain_model = run_domain_campaign(pid)
         campaigns.append({
             "problem_id": pid, "title": problems[pid].title,
             "workspace": dashboard(workspace), "probe": result,
+            "probe_experiment_class": "SMOKE_TEST_ONLY",
+            "domain_model": domain_model,
+            "domain_model_digest": digest(domain_model),
+            "domain_model_execution_status": domain_model["execution_status"],
             "same_runtime_replay": result == replay,
             "probe_digest": digest(result),
             "independent_reproduction": "NOT_RUN",
@@ -104,7 +110,15 @@ def run_cycle():
     report = {"schema": SCHEMA, "run_id": run_id,
               "created_at": datetime.now(timezone.utc).isoformat(),
               "environment": {"python": platform.python_version()},
-              "campaigns": campaigns, "workflow_record": record,
+              "campaigns": campaigns,
+              "counts": {
+                  "campaigns": len(campaigns),
+                  "smoke_tests": len(campaigns),
+                  "domain_faithful_bounded_experiments": sum(c["domain_model_execution_status"] == "PASS" for c in campaigns),
+                  "independent_reproductions": 0, "formal_verifications": 0,
+                  "expert_reviews": 0, "accepted_dossiers": 0,
+              },
+              "workflow_record": record,
               "workflow_replay": replay,
               "cross_problem": [{"id": "H-OPS-001",
                  "hypothesis": "Shared evidence envelopes may support all tracks",
@@ -112,7 +126,7 @@ def run_cycle():
                  "test": "Round-trip records and reject altered evidence",
                  "limitation": "Engineering hypothesis, not a mathematical reduction"}],
               "solution_claim": False, "assurance": "BLOCKED",
-              "limitations": ["Bounded probes only; no proof or refutation.",
+              "limitations": ["Domain-faithful bounded models and separate smoke probes only; no proof or refutation.",
                  "Same-runtime replay is not independent reproduction.",
                  "No formal proof or human mathematical review performed."]}
     report["digest"] = digest(report)
