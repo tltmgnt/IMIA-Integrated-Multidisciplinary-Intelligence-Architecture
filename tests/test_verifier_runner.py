@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from imia.independent_verifier_receipt import validate_signed_verifier_receipt
 from imia.verifier_runner import (
     VerifierRunnerError, hash_source_tree, run_docker_verifier,
 )
