@@ -6,7 +6,7 @@ The exclusions are not all equivalent. Some can be implemented as bounded engine
 |---|---|---|
 | General scientific reasoning | Typed hypothesis registry, domain-provided callable agents, evidence-linked task plans | General intelligence or domain competence |
 | Autonomous experimentation | Reproducible simulation design generator | Physical experiment execution, safety approval, lab autonomy |
-| General-purpose optimization | Pluggable solver contract; finite exhaustive reference solver | Universal/global optimization guarantees |
+| General-purpose optimization | Exact finite-box linear and polynomial integer reference solvers; future pluggable SAT/SMT, interval, and continuous backends | Unrestricted nonlinear optimization, universal/global guarantees, or undecidable problem classes |
 | Automatic scientific discovery | Candidate generation records with predictions and falsifiers | Discovery or scientific finding |
 | General causal inference | DAG validation, ancestors/descendants, structural diagnostics | Causal identification from observational/interventional data |
 | Automatic truth determination | No implementation; claim state machine blocks automatic acceptance | Truth, validity, or empirical confirmation |
