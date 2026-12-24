@@ -314,3 +314,27 @@ def test_restore_rejects_stale_external_approval_registry_state(tmp_path):
         with pytest.raises(ValueError, match="does not match checkpoint"):
             restored.restore_session("session-stale-approval")
         assert len(registry.snapshot()["records"]) == 1
+
+
+def test_restore_requires_host_supplied_external_approval_registry(tmp_path):
+    database = tmp_path / "missing-external-approval-service.sqlite"
+    registry = ApprovalRegistry(
+        signing_key=b"missing-external-service-key-at-least-32-bytes",
+        authorize_approver=lambda actor, digest: True,
+        clock=lambda: 10.0,
+    )
+    with ResearchStateStore(database) as store:
+        engine = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=store,
+            approval_registry=registry,
+        )
+        engine.create_session("session-missing-external", ["question"])
+        engine.checkpoint_session("session-missing-external")
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+        )
+        with pytest.raises(ValueError, match="external approval registry must be supplied"):
+            restored.restore_session("session-missing-external")
+        assert restored.sessions == {}
