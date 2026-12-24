@@ -19,7 +19,7 @@ Conceptual transition:
 - z_(t+1) = encoder(o_(t+1))
 - error_t = metric(z_hat_(t+1), z_(t+1))
 
-The trainable linear reference baseline is implemented in [docs/JEPA_INSPIRED_WORLD_MODEL.md](JEPA_INSPIRED_WORLD_MODEL.md). It uses an online encoder, EMA target encoder, and action-conditioned predictor. It remains an educational linear model, not LeCun's JEPA implementation. The numeric trial evaluator remains a separate measurement component.
+The JEPA-inspired PyTorch baseline is implemented in [docs/JEPA_INSPIRED_WORLD_MODEL.md](JEPA_INSPIRED_WORLD_MODEL.md). It is a research baseline, not a faithful reproduction of LeCun's complete JEPA architecture. The numeric trial evaluator remains a separate measurement component.
 
 ## Six campaigns
 
