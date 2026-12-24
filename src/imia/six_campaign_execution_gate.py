@@ -1,12 +1,18 @@
 """Fail-closed completion gate for six-problem research cycles."""
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Any
 
-from imia.campaign_evidence_registry import CAMPAIGN_IDS, CampaignEvidenceRegistry, canonical_digest
+from imia.campaign_execution_attestation import CampaignExecutionAttestationRegistry
+from imia.campaign_evidence_registry import (
+    CAMPAIGN_IDS,
+    CampaignEvidenceRegistry,
+    canonical_digest,
+)
 from imia.independent_review_registry import IndependentReviewRegistry
 
-SCHEMA = "imia.six-campaign-execution-gate.v1"
+SCHEMA = "imia.six-campaign-execution-gate.v2"
 FORMAL_OUTCOMES = {"PASSED", "FAILED", "INCONCLUSIVE"}
 
 def _nonempty(value: Any) -> bool:
@@ -45,7 +51,11 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
                    independent_reviews: dict[str, dict[str, Any]],
                    review_registry: IndependentReviewRegistry | None = None,
                    review_attestation_ids: dict[str, str] | None = None,
-                   require_authenticated_reviews: bool = True) -> dict[str, Any]:
+                   require_authenticated_reviews: bool = True,
+                   execution_registry: CampaignExecutionAttestationRegistry | None = None,
+                   execution_attestation_ids: dict[str, dict[str, str]] | None = None,
+                   execution_artifacts: dict[str, dict[str, Any]] | None = None,
+                   require_authenticated_execution: bool = True) -> dict[str, Any]:
     """Evaluate dossier completeness; never certify a theorem or execute research."""
     if not isinstance(registry, CampaignEvidenceRegistry):
         raise TypeError("registry must be a CampaignEvidenceRegistry")
@@ -53,6 +63,20 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
         raise ValueError("cycle_id must be a non-empty string")
     if not isinstance(require_authenticated_reviews, bool):
         raise TypeError("require_authenticated_reviews must be a bool")
+    if not isinstance(require_authenticated_execution, bool):
+        raise TypeError("require_authenticated_execution must be a bool")
+    if execution_registry is not None and not isinstance(
+        execution_registry, CampaignExecutionAttestationRegistry
+    ):
+        raise TypeError(
+            "execution_registry must be a CampaignExecutionAttestationRegistry or None"
+        )
+    if execution_attestation_ids is not None and not isinstance(
+        execution_attestation_ids, dict
+    ):
+        raise TypeError("execution_attestation_ids must be a mapping")
+    if execution_artifacts is not None and not isinstance(execution_artifacts, dict):
+        raise TypeError("execution_artifacts must be a mapping")
     if review_registry is not None and not isinstance(review_registry, IndependentReviewRegistry):
         raise TypeError("review_registry must be an IndependentReviewRegistry or None")
     if review_attestation_ids is not None and (
@@ -169,6 +193,87 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
                             and verified.get("disposition") == independent.get("disposition")
                         )
 
+
+        primary_execution_authenticated = False
+        reproduction_execution_authenticated = False
+        if require_authenticated_execution and execution_registry is None:
+            local.append("authenticated campaign execution registry is required")
+        if execution_registry is not None:
+            if not execution_registry.audit_is_valid():
+                local.append("campaign execution attestation registry audit is invalid")
+            attestation_pair = (
+                execution_attestation_ids.get(record.run_id)
+                if isinstance(execution_attestation_ids, dict) else None
+            )
+            artifact_pair = (
+                execution_artifacts.get(record.run_id)
+                if isinstance(execution_artifacts, dict) else None
+            )
+            if not isinstance(attestation_pair, dict):
+                local.append("primary and reproduction execution attestation IDs are required")
+            if not isinstance(artifact_pair, dict):
+                local.append("primary and reproduction execution artifacts are required")
+            if isinstance(attestation_pair, dict) and isinstance(artifact_pair, dict):
+                record_digest = canonical_digest(asdict(record))
+                reproduction_digest = record.reproduction.payload_digest
+                primary_id = attestation_pair.get("primary")
+                primary_artifact = artifact_pair.get("primary")
+                if not _nonempty(primary_id) or not isinstance(primary_artifact, dict):
+                    local.append("primary execution attestation or artifact is missing")
+                else:
+                    primary_result = execution_registry.verify(
+                        primary_id,
+                        run_id=record.run_id,
+                        problem_id=record.problem_id,
+                        role="PRIMARY",
+                        implementation_id=record.implementation_id,
+                        operator_id=record.operator_id,
+                        environment_id=record.environment_id,
+                        primary_implementation_id=record.implementation_id,
+                        primary_operator_id=record.operator_id,
+                        primary_environment_id=record.environment_id,
+                        campaign_record_digest=record_digest,
+                        reproduction_digest=reproduction_digest,
+                        artifact=primary_artifact,
+                    )
+                    if not primary_result.get("valid"):
+                        local.append(
+                            "primary execution attestation rejected: "
+                            + str(primary_result.get("decision"))
+                        )
+                    else:
+                        primary_execution_authenticated = True
+                reproduction_id = attestation_pair.get("reproduction")
+                reproduction_artifact = artifact_pair.get("reproduction")
+                if (
+                    not _nonempty(reproduction_id)
+                    or not isinstance(reproduction_artifact, dict)
+                ):
+                    local.append("reproduction execution attestation or artifact is missing")
+                else:
+                    reproduction_result = execution_registry.verify(
+                        reproduction_id,
+                        run_id=record.run_id,
+                        problem_id=record.problem_id,
+                        role="REPRODUCTION",
+                        implementation_id=record.reproduction.implementation_id,
+                        operator_id=record.reproduction.operator_id,
+                        environment_id=record.reproduction.environment_id,
+                        primary_implementation_id=record.implementation_id,
+                        primary_operator_id=record.operator_id,
+                        primary_environment_id=record.environment_id,
+                        campaign_record_digest=record_digest,
+                        reproduction_digest=reproduction_digest,
+                        artifact=reproduction_artifact,
+                    )
+                    if not reproduction_result.get("valid"):
+                        local.append(
+                            "reproduction execution attestation rejected: "
+                            + str(reproduction_result.get("decision"))
+                        )
+                    else:
+                        reproduction_execution_authenticated = True
+
         dossiers.append({
             "problem_id": problem_id, "run_id": record.run_id,
             "campaign_record_valid": validation.valid,
@@ -180,6 +285,11 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
             "adversarial_review_status": adversarial_status,
             "independent_review_status": independent_status,
             "independent_review_authenticated": independent_authenticated,
+            "primary_execution_authenticated": primary_execution_authenticated,
+            "reproduction_execution_authenticated": reproduction_execution_authenticated,
+            "execution_authenticated": (
+                primary_execution_authenticated and reproduction_execution_authenticated
+            ),
             "complete": not local, "errors": local, "solution_claim": False,
         })
         errors.extend(f"{problem_id}: {item}" for item in local)
@@ -197,6 +307,7 @@ def evaluate_cycle(registry: CampaignEvidenceRegistry, *, cycle_id: str,
         "limitations": [
             "Checks record structure, content-addressed artifact digest consistency, and declared assurance metadata only.",
             "Artifact hashes detect payload changes but do not authenticate authors, checker identity, signatures, or external evidence.",
+            "Authenticated execution attestations bind primary and reproduction records to host-authorized operators, implementations, environments and manifests.",
             "Formal-check failures and inconclusive outcomes remain visible and are never converted to passes.",
             "Cycle completion is not a mathematical proof, discovery, or Millennium Prize solution.",
         ],
