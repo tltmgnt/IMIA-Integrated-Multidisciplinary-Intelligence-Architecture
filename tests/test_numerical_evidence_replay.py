@@ -4,7 +4,6 @@ import pytest
 
 from imia.numerical_evidence_receipts import create_refinement_evidence
 from imia.numerical_evidence_replay import replay_refinement_evidence
-from imia.reference_verification import sha256_json
 
 SOURCE = "a" * 64
 
@@ -54,22 +53,30 @@ def test_changed_output_is_replay_mismatch():
 
 
 def test_changed_input_fails_closed_before_runner():
-    receipt, inputs, _ = _fixture()
+    receipt, inputs, outputs = _fixture()
     called = []
     changed = copy.deepcopy(inputs)
     changed[1]["n"] = 999
-    result = _replay(receipt, changed, lambda item: called.append(item))
+    output_by_n = {16: outputs[0], 32: outputs[1], 64: outputs[2]}
+
+    def runner(item):
+        called.append(item["n"])
+        return output_by_n[item["n"]]
+
+    result = _replay(receipt, changed, runner)
     assert result["outcome"] == "INCONCLUSIVE"
     assert result["execution_results"][1]["error_type"] == "InputDigestMismatch"
-    assert len(called) == 2
+    assert called == [16, 64]
 
 
 def test_runner_exception_is_inconclusive():
     receipt, inputs, _ = _fixture()
+
     def runner(item):
         if item["n"] == 32:
             raise RuntimeError("replay failure")
         return {"energy": 1.2 if item["n"] == 16 else 1.05}
+
     result = _replay(receipt, inputs, runner)
     assert result["outcome"] == "INCONCLUSIVE"
     assert result["execution_results"][1]["error_type"] == "RuntimeError"
@@ -100,10 +107,12 @@ def test_invalid_runner_digest_is_inconclusive():
 
 
 def test_input_mutation_by_runner_does_not_change_later_snapshots():
-    receipt, inputs, outputs = _fixture()
+    receipt, inputs, _ = _fixture()
+
     def mutating_runner(item):
         item["n"] = -1
-        return outputs[inputs.index({"n": 16})] if item["n"] == -1 else {}
+        return {"mutated": True}
+
     result = _replay(receipt, inputs, mutating_runner)
     assert result["outcome"] == "REPLAY_MISMATCH"
     assert inputs == [{"n": 16}, {"n": 32}, {"n": 64}]
