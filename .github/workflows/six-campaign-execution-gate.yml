@@ -4,11 +4,14 @@ on:
   push:
     branches:
       - feature/six-campaign-outcome-semantics
+      - feature/six-campaign-assurance-intake
   pull_request:
     branches:
       - feature/w8-8-durable-research-state-store-rebased-w87-clean
+      - feature/six-campaign-outcome-semantics
     paths:
       - "src/imia/six_campaign_execution_gate.py"
+      - "src/imia/six_campaign_cycle_assurance.py"
       - "tests/test_six_campaign_execution_gate.py"
       - "docs/SIX_CAMPAIGN_EXECUTION_GATE.md"
       - ".github/workflows/six-campaign-execution-gate.yml"
