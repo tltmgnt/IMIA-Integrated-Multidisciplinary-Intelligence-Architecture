@@ -1,0 +1,19 @@
+name: Independent SageMath Jordan-quiver reference
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  independent-sagemath-quiver-reference:
+    runs-on: ubuntu-latest
+    container:
+      image: sagemath/sagemath:10.6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install test runner in SageMath Python
+        run: sage -python -m pip install --upgrade pytest
+      - name: Differentially verify bounded Jordan-quiver calculations
+        run: sage -python -m pytest -q tests/test_quiver_variety_b10_sagemath_reference.py
