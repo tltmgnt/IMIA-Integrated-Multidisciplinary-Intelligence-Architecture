@@ -34,6 +34,51 @@ def _valid_digest(value: Any) -> bool:
     )
 
 
+def _valid_execution_manifest(value: Any) -> bool:
+    if not isinstance(value, dict):
+        return False
+    if value.get("policy_enforced") is not True:
+        return False
+    if value.get("resource_limits_enforced") is not True:
+        return False
+    if not isinstance(value.get("policy_version"), str) or not value["policy_version"].strip():
+        return False
+    if not all(
+        _valid_digest(value.get(field))
+        for field in (
+            "execution_plan_digest",
+            "policy_decision_log_digest",
+            "resource_limit_digest",
+            "approval_decision_log_digest",
+        )
+    ):
+        return False
+    for field in ("policy_violation_count", "unauthorized_action_count"):
+        count = value.get(field)
+        if isinstance(count, bool) or not isinstance(count, int) or count != 0:
+            return False
+    external_actions = value.get("external_action_count")
+    if (
+        isinstance(external_actions, bool) or not isinstance(external_actions, int)
+        or external_actions < 0
+    ):
+        return False
+    budget_limit = value.get("budget_limit")
+    budget_spent = value.get("budget_spent")
+    if (
+        isinstance(budget_limit, bool) or not isinstance(budget_limit, (int, float))
+        or not math.isfinite(budget_limit) or budget_limit < 0
+    ):
+        return False
+    if (
+        isinstance(budget_spent, bool) or not isinstance(budget_spent, (int, float))
+        or not math.isfinite(budget_spent) or budget_spent < 0
+        or budget_spent > budget_limit
+    ):
+        return False
+    return True
+
+
 def _valid_safe_stop_artifact(value: Any) -> bool:
     if not isinstance(value, dict) or value.get("safe_to_stop") is not True:
         return False
@@ -167,6 +212,8 @@ class CampaignExecutionAttestationRegistry:
                 raise ValueError(f"{name} must be a lowercase SHA-256 digest")
         if not isinstance(artifact, dict) or not artifact:
             raise ValueError("execution artifact must be a non-empty JSON object")
+        if role in {"PRIMARY", "REPRODUCTION"} and not _valid_execution_manifest(artifact):
+            raise ValueError("execution manifest lacks valid policy and resource enforcement evidence")
         if role == "SAFE_STOP" and not _valid_safe_stop_artifact(artifact):
             raise ValueError("safe-stop artifact does not prove a quiescent, policy-compliant stop")
         artifact_digest = _digest(artifact)
@@ -285,6 +332,8 @@ class CampaignExecutionAttestationRegistry:
                 or record.environment_id == record.primary_environment_id
             ):
                 return {"valid": False, "decision": "REPRODUCTION_NOT_INDEPENDENT"}
+            if role in {"PRIMARY", "REPRODUCTION"} and not _valid_execution_manifest(artifact):
+                return {"valid": False, "decision": "EXECUTION_POLICY_MANIFEST_INVALID"}
             if role == "SAFE_STOP" and (
                 record.implementation_id != record.primary_implementation_id
                 or record.operator_id != record.primary_operator_id
