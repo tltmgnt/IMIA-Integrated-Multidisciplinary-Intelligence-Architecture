@@ -295,7 +295,6 @@ class LinearJEPAWorldModel:
                 "latent_mse": float(mse),
                 "sample_count": count,
             },
-            "model_sha256": self.model_sha256(),
         }
 
     def _mean_loss(self, samples: Sequence[tuple[list[float], list[float], list[float]]]) -> float:
