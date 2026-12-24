@@ -111,7 +111,8 @@ def run_cycle():
               "created_at": datetime.now(timezone.utc).isoformat(),
               "environment": {"python": platform.python_version()},
               "campaigns": campaigns,
-              "counts": {\n                  "campaigns": len(campaigns),
+              "counts": {
+                  "campaigns": len(campaigns),
                   "smoke_tests": len(campaigns),
                   "domain_faithful_bounded_experiments": sum(c["domain_model_execution_status"] == "PASS" for c in campaigns),
                   "independent_reproductions": 0, "formal_verifications": 0,
