@@ -13,6 +13,10 @@ from imia.campaign_evidence_registry import (
 from imia.evidence import EvidenceRecord
 from imia.proof_registry import Claim, ProofRegistry
 from imia.six_campaign_execution_gate import evaluate_cycle
+from imia.six_campaign_cycle_assurance import (
+    build_assurance_input,
+    evaluate_assurance_input,
+)
 
 CYCLE = "cycle-test-001"
 
@@ -313,4 +317,56 @@ def test_authenticated_registry_snapshot_round_trip_and_tamper_rejection():
     with pytest.raises(ValueError, match="invalid attestation signature"):
         type(attestations).from_snapshot(
             tampered, signing_key=b"independent-review-test-key-at-least-32-bytes",
+        )
+
+
+def test_assurance_input_round_trip_authenticates_review_registry():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    attestations, attestation_ids = make_authenticated_reviews(registry, independent)
+    bundle = build_assurance_input(
+        registry, cycle_id=CYCLE, formal_checks=formal,
+        adversarial_reviews=adversarial, independent_reviews=independent,
+        review_registry=attestations, review_attestation_ids=attestation_ids,
+    )
+    key = b"independent-review-test-key-at-least-32-bytes"
+    restored_bundle = json.loads(json.dumps(bundle))
+    report = evaluate_assurance_input(restored_bundle, signing_key=key)
+    assert report["cycle_complete"]
+    assert report["review_registry_status"] == "AUTHENTICATED"
+    assert report["theorem_verified"] is False
+    assert report["solution_claim"] is False
+    assert all(item["independent_review_authenticated"] for item in report["dossiers"])
+
+
+def test_assurance_input_without_host_signing_key_fails_closed():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    attestations, attestation_ids = make_authenticated_reviews(registry, independent)
+    bundle = build_assurance_input(
+        registry, cycle_id=CYCLE, formal_checks=formal,
+        adversarial_reviews=adversarial, independent_reviews=independent,
+        review_registry=attestations, review_attestation_ids=attestation_ids,
+    )
+    report = evaluate_assurance_input(bundle)
+    assert report["status"] == "BLOCKED"
+    assert not report["cycle_complete"]
+    assert report["review_registry_status"] == "SIGNING_KEY_REQUIRED"
+    assert any("host signing key is required" in error for error in report["errors"])
+    assert report["theorem_verified"] is False
+
+
+def test_assurance_input_rejects_tampered_review_registry_signature():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    attestations, attestation_ids = make_authenticated_reviews(registry, independent)
+    bundle = build_assurance_input(
+        registry, cycle_id=CYCLE, formal_checks=formal,
+        adversarial_reviews=adversarial, independent_reviews=independent,
+        review_registry=attestations, review_attestation_ids=attestation_ids,
+    )
+    bundle["review_registry"]["records"][0]["signature"] = "0" * 64
+    with pytest.raises(ValueError, match="invalid attestation signature"):
+        evaluate_assurance_input(
+            bundle, signing_key=b"independent-review-test-key-at-least-32-bytes",
         )
