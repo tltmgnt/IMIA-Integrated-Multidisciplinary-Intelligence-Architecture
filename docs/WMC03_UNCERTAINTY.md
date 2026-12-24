@@ -1,0 +1,50 @@
+# WMC-03 uncertainty and randomization inference
+
+## Scope
+
+`imia.wmc03_uncertainty.evaluate_wmc03_uncertainty` independently recomputes
+the Bernoulli-assignment Horvitz–Thompson finite-sample ATE from unit-level
+observations and supplied assignment probabilities. It adds a design-based
+variance estimate, an approximate 95% Wald interval, and Fisher sharp-null
+randomization inference.
+
+## Statistical contract
+
+The estimator is
+
+[
+\widehat{\tau}_{HT}=\frac{1}{n}\sum_i
+\left[\frac{Z_iY_i}{p_i}-\frac{(1-Z_i)Y_i}{1-p_i}\right].
+]
+
+Under independent Bernoulli assignment with known (p_i), the implemented
+unbiased variance estimator is
+
+[
+\widehat{\mathrm{Var}}(\widehat{\tau}_{HT})=
+\frac{1}{n^2}\sum_i
+\left[\frac{Z_i(1-p_i)Y_i^2}{p_i^2}
++\frac{(1-Z_i)p_iY_i^2}{(1-p_i)^2}\right].
+]
+
+The 95% interval uses a normal critical value and is explicitly marked
+approximate. For small samples or extreme probabilities it may be unreliable.
+
+The two-sided randomization p-value tests Fisher's sharp null that every unit's
+treatment effect is zero. The evaluator enumerates all (2^n) independent
+Bernoulli assignments when (n) is within the configured limit; otherwise it
+uses seeded Monte Carlo draws and the +1 correction. This is not a test of the
+weak null that the average treatment effect is zero.
+
+## Fail-closed design boundary
+
+The implementation accepts only independent Bernoulli assignment with known,
+strictly interior unit-level probabilities. Blocked, clustered, paired, and
+fixed-count randomization are not silently treated as Bernoulli designs. The
+module does not address interference, noncompliance, attrition, missing
+outcomes, or post-treatment selection.
+
+The result includes `independent_reproduction_status=NOT_PERFORMED`: a second
+routine inside the same repository is not external independent reproduction.
+No scientific claim is asserted. See WMC-03 identification documentation for
+the assumptions needed to interpret the estimate causally.
