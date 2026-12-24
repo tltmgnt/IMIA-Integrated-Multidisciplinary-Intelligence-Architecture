@@ -1,5 +1,6 @@
 """Read-only, multi-layer research assurance dashboard data model and CLI."""
-from __future__ import annotations
+
+from __future__ import annotations  # noqa: I001
 
 import argparse
 from collections import Counter

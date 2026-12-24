@@ -141,7 +141,7 @@ def test_orchestrator_exposes_integrated_read_only_assurance_dashboard():
 
 
 def test_dashboard_rejects_invalid_event_and_result_summaries():
-    with pytest.raises(ValueError, match="event_summary"):
+    with pytest.raises(TypeError, match="event_summary"):
         build_research_assurance_dashboard(
             orchestrator_snapshot={"event_summary": []},
             generated_at=10,
