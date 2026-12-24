@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: sagemath/sagemath:10.6
+      options: --user 0
     steps:
       - uses: actions/checkout@v4
       - name: Install test runner in SageMath Python
