@@ -1191,6 +1191,36 @@ class OpenEndedResearchOrchestrator:
 
     def snapshot(self, session_id: str) -> dict[str, Any]:
         session = self._get(session_id)
+
+        def counts(values: Iterable[Any]) -> dict[str, int]:
+            totals: dict[str, int] = {}
+            for value in values:
+                key = str(value or "UNKNOWN")
+                totals[key] = totals.get(key, 0) + 1
+            return dict(sorted(totals.items()))
+
+        event_type_counts = counts(event.get("event_type") for event in session.events)
+        executed_action_counts = counts(
+            event.get("payload", {}).get("action")
+            for event in session.events
+            if event.get("event_type") == "ACTION_EXECUTED"
+            and isinstance(event.get("payload"), dict)
+        )
+        blocked_action_decision_counts = counts(
+            event.get("payload", {}).get("decision")
+            for event in session.events
+            if event.get("event_type") == "ACTION_BLOCKED"
+            and isinstance(event.get("payload"), dict)
+        )
+        failed_action_counts = counts(
+            event.get("payload", {}).get("action")
+            for event in session.events
+            if event.get("event_type") in {"ADAPTER_FAILED", "TOOL_ADAPTER_FAILED"}
+            and isinstance(event.get("payload"), dict)
+        )
+        result_record_counts = counts(
+            record.get("record_type") for record in session.results
+        )
         return {
             "schema": SCHEMA, "session_id": session.session_id, "state": session.state,
             "processed_questions": list(session.processed_questions),
@@ -1201,6 +1231,13 @@ class OpenEndedResearchOrchestrator:
             "reserved_cost": session.scheduler.reserved_cost if session.scheduler else 0.0,
             "research_learning": self.learning_ledger.report(session_id),
             "event_count": len(session.events), "audit_valid": self.audit_is_valid(session_id),
+            "event_summary": {
+                "event_type_counts": event_type_counts,
+                "executed_action_counts": executed_action_counts,
+                "blocked_action_decision_counts": blocked_action_decision_counts,
+                "failed_action_counts": failed_action_counts,
+            },
+            "result_record_counts": result_record_counts,
             "research_discovery_claimed": False, "knowledge_promoted": False,
         }
 
