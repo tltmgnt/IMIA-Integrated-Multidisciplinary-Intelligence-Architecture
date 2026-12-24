@@ -339,3 +339,211 @@ def test_restore_requires_host_supplied_external_approval_registry(tmp_path):
         with pytest.raises(ValueError, match="external approval registry must be supplied"):
             restored.restore_session("session-missing-external")
         assert restored.sessions == {}
+
+
+def _record_learning_fixture(engine, session_id):
+    engine.create_session(session_id, ["question"])
+    engine.register_research_forecast(
+        session_id, forecast_id=f"{session_id}-forecast",
+        candidate_id="candidate-1", question_id="question-1", action="EXPLORE",
+        predicted_success_probability=0.7, baseline_success_probability=0.5,
+        baseline_id="baseline-v1", predicted_cost=1,
+        predicted_information_gain=0.6, predicted_uncertainty_reduction=0.5,
+        predicted_feasibility=0.8, predicted_risk=0.2, forecasted_at=10,
+    )
+    evidence = {"authenticated": True, "measurement": 7}
+    engine.record_research_outcome(
+        session_id, outcome_id=f"{session_id}-outcome",
+        forecast_id=f"{session_id}-forecast", status="SUCCESS", actual_cost=1,
+        evidence_ref="artifact://measurement-7", evidence_source_id="fixture-source",
+        evidence_payload=evidence, evidence_digest=canonical_digest(evidence),
+        observed_at=20, actual_information_gain=0.5,
+        actual_uncertainty_reduction=0.4,
+    )
+    return evidence
+
+
+def test_restore_reverifies_persisted_evidence_with_current_verifier():
+    original = ResearchLearningLedger(evidence_verifier=lambda _: True)
+    forecast = original.register_forecast(
+        forecast_id="forecast-reverify", session_id="session-reverify",
+        candidate_id="candidate", question_id="question", action="EXPLORE",
+        predicted_success_probability=0.7, baseline_success_probability=0.5,
+        baseline_id="baseline", predicted_cost=1, predicted_information_gain=0.6,
+        predicted_uncertainty_reduction=0.5, predicted_feasibility=0.8,
+        predicted_risk=0.2, forecasted_at=10,
+    )
+    evidence = {"authenticated": True, "measurement": 11}
+    original.record_outcome(
+        outcome_id="outcome-reverify", forecast_id=forecast["forecast_id"],
+        status="SUCCESS", actual_cost=1, evidence_ref="artifact://11",
+        evidence_source_id="fixture", evidence_payload=evidence,
+        evidence_digest=canonical_digest(evidence), observed_at=20,
+        actual_information_gain=0.5, actual_uncertainty_reduction=0.4,
+    )
+    calls = []
+    restored = ResearchLearningLedger.from_snapshot(
+        original.snapshot(),
+        evidence_verifier=lambda request: calls.append(request) or False,
+    )
+    outcome = restored.outcomes["forecast-reverify"]
+    assert len(calls) == 1
+    assert calls[0]["evidence_payload"] == evidence
+    assert outcome.evidence_verified is False
+    assert outcome.evidence_verification_status == "REJECTED"
+    assert restored.report("session-reverify")["metrics"]["verified_outcome_count"] == 0
+
+
+def test_restore_without_evidence_verifier_suspends_previously_verified_outcomes():
+    original = ResearchLearningLedger(evidence_verifier=lambda _: True)
+    forecast = original.register_forecast(
+        forecast_id="forecast-no-verifier", session_id="session-no-verifier",
+        candidate_id="candidate", question_id="question", action="EXPLORE",
+        predicted_success_probability=0.7, baseline_success_probability=0.5,
+        baseline_id="baseline", predicted_cost=1, predicted_information_gain=0.6,
+        predicted_uncertainty_reduction=0.5, predicted_feasibility=0.8,
+        predicted_risk=0.2, forecasted_at=10,
+    )
+    evidence = {"authenticated": True}
+    original.record_outcome(
+        outcome_id="outcome-no-verifier", forecast_id=forecast["forecast_id"],
+        status="SUCCESS", actual_cost=1, evidence_ref="artifact://evidence",
+        evidence_source_id="fixture", evidence_payload=evidence,
+        evidence_digest=canonical_digest(evidence), observed_at=20,
+        actual_information_gain=0.5, actual_uncertainty_reduction=0.4,
+    )
+    restored = ResearchLearningLedger.from_snapshot(original.snapshot())
+    outcome = restored.outcomes["forecast-no-verifier"]
+    assert outcome.evidence_verified is False
+    assert outcome.evidence_verification_status == "RESTORE_REVERIFY_REQUIRED"
+    assert restored.report("session-no-verifier")["metrics"]["verified_outcome_count"] == 0
+
+
+def test_restore_rejects_substituted_evidence_artifact_with_same_artifact_count(tmp_path):
+    database = tmp_path / "substituted-evidence-artifact.sqlite"
+    with ResearchStateStore(database) as store:
+        engine = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=store,
+            evidence_verifier=lambda request: True,
+        )
+        _record_learning_fixture(engine, "session-artifact-binding")
+        engine.checkpoint_session("session-artifact-binding")
+        store._connection.execute(
+            "DELETE FROM research_artifacts WHERE session_id = ? AND artifact_id = ?",
+            ("session-artifact-binding", "outcome-evidence:session-artifact-binding-outcome"),
+        )
+        store.put_artifact(
+            "session-artifact-binding", "replacement-artifact",
+            "UNRELATED", {"replacement": True},
+        )
+        assert store.snapshot("session-artifact-binding")["artifact_count"] == 3
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+            evidence_verifier=lambda request: True,
+        )
+        with pytest.raises(ValueError, match="outcome-evidence"):
+            restored.restore_session("session-artifact-binding")
+
+
+def test_restore_suspends_approved_priority_when_evidence_cannot_be_reverified(tmp_path):
+    database = tmp_path / "suspended-priority.sqlite"
+    approval = ApprovalRegistry(
+        signing_key=b"suspended-priority-approval-key-at-least-32-bytes",
+        authorize_approver=lambda actor, digest: actor == "human:research-chair",
+        clock=lambda: 300.0,
+    )
+    with ResearchStateStore(database) as store:
+        engine = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=store,
+            evidence_verifier=lambda request: True,
+            approval_registry=approval,
+        )
+        engine.create_session("session-priority", ["question"])
+        for index, status in enumerate(("SUCCESS", "FAILURE", "SUCCESS")):
+            forecast_id = f"priority-forecast-{index}"
+            engine.register_research_forecast(
+                "session-priority", forecast_id=forecast_id,
+                candidate_id=f"candidate-{index}", question_id=f"question-{index}",
+                action="EXPLORE", predicted_success_probability=0.7,
+                baseline_success_probability=0.5, baseline_id="baseline-v1",
+                predicted_cost=1, predicted_information_gain=0.6,
+                predicted_uncertainty_reduction=0.5, predicted_feasibility=0.8,
+                predicted_risk=0.2, forecasted_at=100,
+            )
+            evidence = {"authenticated": True, "index": index}
+            engine.record_research_outcome(
+                "session-priority", outcome_id=f"priority-outcome-{index}",
+                forecast_id=forecast_id, status=status, actual_cost=1,
+                evidence_ref=f"artifact://priority-{index}",
+                evidence_source_id="fixture", evidence_payload=evidence,
+                evidence_digest=canonical_digest(evidence), observed_at=200,
+                actual_information_gain=0.5, actual_uncertainty_reduction=0.4,
+            )
+        reason = "Evidence-verified outcomes support bounded priority review."
+        envelope = engine.build_priority_review_envelope(
+            "session-priority", "EXPLORE", 0.2, reason=reason,
+        )
+        record = approval.issue(
+            request_digest=envelope["request_digest"],
+            approver_id="human:research-chair",
+            reason="Approve bounded research priority adjustment",
+            expires_at=400,
+        )
+        engine.apply_priority_review(
+            "session-priority", "EXPLORE", 0.2,
+            reason=reason, approval_record_id=record["approval_id"],
+        )
+        engine.checkpoint_session("session-priority")
+
+    with ResearchStateStore(database) as reopened:
+        restored = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+            approval_registry=approval,
+        )
+        restored.restore_session("session-priority")
+        report = restored.research_learning_report("session-priority")
+        assert report["priority_overrides"] == {}
+        assert report["suspended_priority_overrides"]["EXPLORE"] == 0.2
+        assert restored.learning_ledger.priority_overrides_for_session(
+            "session-priority"
+        ) == {}
+        assert all(
+            not item.evidence_verified
+            for item in restored.learning_ledger.outcomes.values()
+        )
+
+
+def test_restoring_multiple_sessions_preserves_each_sessions_learning_ledger(tmp_path):
+    database = tmp_path / "multi-session-learning.sqlite"
+    with ResearchStateStore(database) as store:
+        first = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=store,
+            evidence_verifier=lambda request: True,
+        )
+        for session_id in ("session-a", "session-b"):
+            _record_learning_fixture(first, session_id)
+            first.checkpoint_session(session_id)
+            checkpoint = store.get_checkpoint(session_id)
+            assert [
+                item["session_id"]
+                for item in checkpoint["learning_ledger"]["forecasts"]
+            ] == [session_id]
+
+    with ResearchStateStore(database) as reopened:
+        second = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+            evidence_verifier=lambda request: True,
+        )
+        second.restore_session("session-a")
+        assert set(second.learning_ledger.forecasts) == {"session-a-forecast"}
+        second.restore_session("session-b")
+        assert set(second.learning_ledger.forecasts) == {
+            "session-a-forecast", "session-b-forecast",
+        }
+        assert set(second.learning_ledger.outcomes) == {
+            "session-a-forecast", "session-b-forecast",
+        }
+        assert second.research_learning_report("session-a")["metrics"]["verified_outcome_count"] == 1
+        assert second.research_learning_report("session-b")["metrics"]["verified_outcome_count"] == 1
