@@ -263,6 +263,41 @@ class LinearJEPAWorldModel:
         payload = json.dumps(self.state_dict(), sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
+    def assurance_record(self, held_out_metrics: Mapping[str, Any]) -> dict[str, Any]:
+        """Build the typed model_run payload expected by ResearchOS.
+
+        Metrics must come from evaluate() on a caller-frozen held-out split.
+        This method packages reported values; it does not authenticate the split.
+        """
+        required = {"mean_cosine_similarity", "latent_mse", "sample_count"}
+        if not isinstance(held_out_metrics, Mapping) or not required.issubset(held_out_metrics):
+            raise WorldModelTrainingError("held_out_metrics is missing required fields")
+        cosine = held_out_metrics["mean_cosine_similarity"]
+        mse = held_out_metrics["latent_mse"]
+        count = held_out_metrics["sample_count"]
+        if (
+            isinstance(cosine, bool) or not isinstance(cosine, (int, float))
+            or not math.isfinite(cosine) or not -1.0 <= cosine <= 1.0
+        ):
+            raise WorldModelTrainingError("mean_cosine_similarity must be finite and in [-1, 1]")
+        if isinstance(mse, bool) or not isinstance(mse, (int, float)) or not math.isfinite(mse) or mse < 0:
+            raise WorldModelTrainingError("latent_mse must be finite and non-negative")
+        if isinstance(count, bool) or not isinstance(count, int) or count <= 0:
+            raise WorldModelTrainingError("sample_count must be a positive integer")
+        return {
+            "engine_schema": self.engine_schema,
+            "training_steps": self.training_steps,
+            "observation_dim": self.observation_dim,
+            "action_dim": self.action_dim,
+            "latent_dim": self.latent_dim,
+            "held_out_metrics": {
+                "mean_cosine_similarity": float(cosine),
+                "latent_mse": float(mse),
+                "sample_count": count,
+            },
+            "model_sha256": self.model_sha256(),
+        }
+
     def _mean_loss(self, samples: Sequence[tuple[list[float], list[float], list[float]]]) -> float:
         losses = []
         for observation, action, next_observation in samples:
