@@ -98,6 +98,7 @@ class ResearchLearningLedger:
         self._outcomes: dict[str, ResearchOutcome] = {}
         self._evidence_payloads: dict[str, Any] = {}
         self._priority_overrides: dict[str, dict[str, float]] = defaultdict(dict)
+        self._suspended_priority_overrides: dict[str, dict[str, float]] = defaultdict(dict)
         self._priority_review_history: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     @property
@@ -347,7 +348,13 @@ class ResearchLearningLedger:
             "schema": SCHEMA, "session_id": session_id,
             "metrics": metrics, "priority_recommendations": recommendations,
             "priority_overrides": current_overrides,
+            "suspended_priority_overrides": dict(
+                self._suspended_priority_overrides.get(session_id, {})
+            ),
             "priority_changed_by_human_approval": bool(current_overrides),
+            "priority_adjustment_suspended": bool(
+                self._suspended_priority_overrides.get(session_id, {})
+            ),
             "priority_changed_automatically": False,
             "forecasts": [asdict(forecasts[key]) for key in sorted(forecasts)],
             "outcomes": [asdict(item) for item in sorted(outcomes, key=lambda x: x.outcome_id)],
@@ -450,7 +457,6 @@ class ResearchLearningLedger:
         self._priority_review_history[session_id].append(record)
         return dict(record)
 
-    @_synchronized
     @classmethod
     def from_snapshot(
         cls,
@@ -467,12 +473,17 @@ class ResearchLearningLedger:
         outcomes = snapshot.get("outcomes")
         evidence_payloads = snapshot.get("evidence_payloads")
         overrides = snapshot.get("priority_overrides")
+        suspended_overrides = snapshot.get("suspended_priority_overrides")
         history = snapshot.get("priority_review_history")
         if not isinstance(forecasts, list) or not isinstance(outcomes, list):
             raise TypeError("learning ledger forecasts and outcomes must be lists")
         if not isinstance(evidence_payloads, Mapping):
             raise TypeError("learning ledger evidence_payloads must be an object")
-        if not isinstance(overrides, Mapping) or not isinstance(history, Mapping):
+        if (
+            not isinstance(overrides, Mapping)
+            or not isinstance(suspended_overrides, Mapping)
+            or not isinstance(history, Mapping)
+        ):
             raise TypeError("learning ledger priority state must be objects")
         ledger = cls(evidence_verifier=evidence_verifier)
         for raw in forecasts:
@@ -594,6 +605,7 @@ class ResearchLearningLedger:
             self._outcomes.update(restored._outcomes)
             self._evidence_payloads.update(restored._evidence_payloads)
             self._priority_overrides.update(restored._priority_overrides)
+            self._suspended_priority_overrides.update(restored._suspended_priority_overrides)
             self._priority_review_history.update(restored._priority_review_history)
 
     def merge_snapshot(
