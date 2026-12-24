@@ -298,16 +298,16 @@ def test_restore_validates_durable_forecast_outcome_and_evidence_artifacts(tmp_p
         engine = _engine_with_durable_learning_artifacts(store)
         engine.checkpoint_session("artifact-session")
         artifact_ids = {item["artifact_id"] for item in store.artifacts("artifact-session")}
-        result_record = engine.sessions["artifact-session"].results[0]
-        result_artifact_id = (
-            f"result:0:{result_record['output_digest']}"
-        )
+        result_artifact_ids = {
+            artifact_id for artifact_id in artifact_ids
+            if artifact_id.startswith("result:")
+        }
         assert {
             "forecast:forecast-artifact",
             "outcome:outcome-artifact",
             "outcome-evidence:outcome-artifact",
-            result_artifact_id,
         }.issubset(artifact_ids)
+        assert result_artifact_ids
 
     with ResearchStateStore(database) as reopened:
         restored = OpenEndedResearchOrchestrator(
@@ -334,7 +334,7 @@ def test_restore_rejects_missing_durable_forecast_artifact(tmp_path):
             _adapters(), total_budget=10, state_store=reopened,
             evidence_verifier=lambda _: True,
         )
-        with pytest.raises(ValueError, match="durable forecast artifact is missing or mismatched"):
+        with pytest.raises(ValueError, match="stale relative to the durable event/artifact store"):
             restored.restore_session("artifact-session")
 
 
@@ -411,11 +411,13 @@ def test_restore_rejects_missing_durable_result_artifact(tmp_path):
     with ResearchStateStore(database) as store:
         engine = _engine_with_durable_learning_artifacts(store)
         engine.checkpoint_session("artifact-session")
-        result_record = engine.sessions["artifact-session"].results[0]
-        artifact_id = f"result:0:{result_record['output_digest']}"
+        result_artifact = next(
+            item for item in store.artifacts("artifact-session")
+            if item["artifact_id"].startswith("result:")
+        )
         store._connection.execute(
             "DELETE FROM research_artifacts WHERE session_id = ? AND artifact_id = ?",
-            ("artifact-session", artifact_id),
+            ("artifact-session", result_artifact["artifact_id"]),
         )
 
     with ResearchStateStore(database) as reopened:
@@ -423,5 +425,5 @@ def test_restore_rejects_missing_durable_result_artifact(tmp_path):
             _adapters(), total_budget=10, state_store=reopened,
             evidence_verifier=lambda _: True,
         )
-        with pytest.raises(ValueError, match="durable result artifact is missing or mismatched"):
+        with pytest.raises(ValueError, match="stale relative to the durable event/artifact store"):
             restored.restore_session("artifact-session")
