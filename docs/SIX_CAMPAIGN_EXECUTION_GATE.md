@@ -64,7 +64,7 @@ HMAC attestation proves that a record was issued by a holder of the host signing
 
 ### Safe-stop attestation
 
-Each dossier also requires a signed SAFE_STOP attestation from the primary execution operator. The signed safe-stop manifest must report a PAUSED, EXHAUSTED, STOPPED or CANCELLED session; zero active tasks; zero reserved budget; zero pending external actions; zero policy violations; a non-negative remaining budget; a stop reason; and digests for the scheduler, policy and resource-ledger snapshots. A missing or non-quiescent safe-stop record blocks cycle completion. This attestation records the host's observed stop state; the host must obtain those values from the actual scheduler and policy/resource ledgers rather than from caller-supplied claims.
+Each dossier also requires a signed SAFE_STOP attestation from the primary execution operator. The signed safe-stop manifest must assert that policy and resource limits were enforced and report a PAUSED, EXHAUSTED, STOPPED or CANCELLED session; zero active tasks; zero reserved budget; zero pending external actions; zero policy violations; a non-negative remaining budget; a stop reason; and digests for the scheduler, policy and resource-ledger snapshots. A missing or non-quiescent safe-stop record blocks cycle completion. This attestation records the host's observed stop state; the host must obtain those values from the actual scheduler and policy/resource ledgers rather than from caller-supplied claims.
 
 
 ### Policy and resource enforcement manifest
