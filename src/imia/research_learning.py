@@ -559,6 +559,22 @@ class ResearchLearningLedger:
                     raise ValueError("restored priority overrides are invalid")
                 ledger._priority_overrides[session_id][action] = float(value)
 
+        for session_id, action_values in suspended_overrides.items():
+            if not isinstance(session_id, str) or not session_id.strip():
+                raise ValueError("suspended priority override session IDs must be non-empty")
+            if not isinstance(action_values, Mapping):
+                raise TypeError("suspended priority overrides for a session must be an object")
+            for action, value in action_values.items():
+                if (
+                    not isinstance(action, str) or not action.strip()
+                    or isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not math.isfinite(value) or not -0.25 <= value <= 0.25
+                ):
+                    raise ValueError("restored suspended priority overrides are invalid")
+                if action in ledger._priority_overrides.get(session_id, {}):
+                    raise ValueError("priority adjustment cannot be active and suspended")
+                ledger._suspended_priority_overrides[session_id][action] = float(value)
+
         for session_id, records in history.items():
             if not isinstance(session_id, str) or not session_id.strip() or not isinstance(records, list):
                 raise ValueError("priority review history is invalid")
@@ -575,19 +591,39 @@ class ResearchLearningLedger:
                     raise ValueError("priority review history digest is invalid")
                 if record.get("session_id") != session_id:
                     raise ValueError("priority review history session binding is invalid")
-                if record.get("action") not in ledger._priority_overrides.get(session_id, {}):
+                action = record.get("action")
+                if (
+                    action not in ledger._priority_overrides.get(session_id, {})
+                    and action not in ledger._suspended_priority_overrides.get(session_id, {})
+                ):
                     raise ValueError("priority review history has no matching approved override")
             ledger._priority_review_history[session_id] = [
                 json.loads(_canonical(dict(record))) for record in records
             ]
-        for session_id, action_values in ledger._priority_overrides.items():
-            for action, value in action_values.items():
-                matching = [
-                    item for item in ledger._priority_review_history.get(session_id, [])
-                    if item.get("action") == action
-                ]
-                if not matching or matching[-1].get("new_adjustment") != value:
-                    raise ValueError("priority override is not supported by its approval history")
+        for mapping in (
+            ledger._priority_overrides, ledger._suspended_priority_overrides,
+        ):
+            for session_id, action_values in mapping.items():
+                for action, value in action_values.items():
+                    matching = [
+                        item for item in ledger._priority_review_history.get(session_id, [])
+                        if item.get("action") == action
+                    ]
+                    if not matching or matching[-1].get("new_adjustment") != value:
+                        raise ValueError("priority adjustment is not supported by its approval history")
+
+        # A previously approved adjustment is not active unless its supporting
+        # evidence still meets the verified-outcome threshold after restoration.
+        for session_id, action_values in list(ledger._priority_overrides.items()):
+            report = ledger.report(session_id)
+            eligible = {
+                item["action"] for item in report["priority_recommendations"]
+                if item["recommendation"] == "ELIGIBLE_FOR_HUMAN_PRIORITY_REVIEW"
+            }
+            for action, value in list(action_values.items()):
+                if action not in eligible:
+                    ledger._suspended_priority_overrides[session_id][action] = value
+                    del ledger._priority_overrides[session_id][action]
         return ledger
 
     def merge_ledger(self, restored: ResearchLearningLedger) -> None:
@@ -648,6 +684,11 @@ class ResearchLearningLedger:
                 "priority_overrides": {
                     sid: dict(values)
                     for sid, values in sorted(self._priority_overrides.items())
+                    if session_id is None or sid == session_id
+                },
+                "suspended_priority_overrides": {
+                    sid: dict(values)
+                    for sid, values in sorted(self._suspended_priority_overrides.items())
                     if session_id is None or sid == session_id
                 },
                 "priority_review_history": {
