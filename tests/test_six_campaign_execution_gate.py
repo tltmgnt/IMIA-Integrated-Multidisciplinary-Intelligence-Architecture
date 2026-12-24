@@ -79,14 +79,18 @@ def test_missing_formal_check_blocks_cycle():
     assert any("formal-check outcome is missing" in e for e in result["errors"])
 
 @pytest.mark.parametrize("outcome", ["FAILED", "INCONCLUSIVE"])
-def test_nonpassing_formal_outcome_blocks_cycle_and_remains_visible(outcome):
+def test_nonpassing_formal_outcome_is_preserved_without_blocking_cycle(outcome):
     registry = make_registry()
     formal, adversarial, independent = make_reviews(registry)
     formal["run-0"]["status"] = outcome
     result = run_gate(registry, formal, adversarial, independent)
-    assert not result["cycle_complete"]
+    assert result["cycle_complete"]
+    assert result["status"] == "COMPLETE"
+    assert result["dossiers"][0]["complete"]
     assert result["dossiers"][0]["formal_check_status"] == outcome
-    assert any("formal-check outcome must be PASSED" in error for error in result["errors"])
+    assert result["dossiers"][0]["formal_check_passed"] is False
+    assert result["theorem_verified"] is False
+    assert result["solution_claim"] is False
 
 
 def test_tampered_formal_artifact_payload_blocks_cycle():

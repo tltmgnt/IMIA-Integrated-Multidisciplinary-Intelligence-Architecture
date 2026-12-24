@@ -1,0 +1,41 @@
+name: Six-Campaign Execution Gate
+
+on:
+  push:
+    branches:
+      - feature/six-campaign-outcome-semantics
+  pull_request:
+    branches:
+      - feature/w8-8-durable-research-state-store-rebased-w87-clean
+    paths:
+      - "src/imia/six_campaign_execution_gate.py"
+      - "tests/test_six_campaign_execution_gate.py"
+      - "docs/SIX_CAMPAIGN_EXECUTION_GATE.md"
+      - ".github/workflows/six-campaign-execution-gate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  six-campaign-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,annotation-test]"
+      - name: Lint gate implementation and tests
+        run: ruff check src/imia/six_campaign_execution_gate.py tests/test_six_campaign_execution_gate.py
+      - name: Run focused six-campaign gate and synthesis tests
+        run: |
+          pytest tests/test_six_campaign_execution_gate.py \
+            tests/test_campaign_evidence_registry.py \
+            tests/test_cross_campaign_synthesis.py \
+            tests/test_six_campaign_cycle.py
+      - name: Run complete Python test suite
+        run: pytest

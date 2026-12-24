@@ -16,6 +16,7 @@ from threading import RLock
 from typing import Any
 
 SCHEMA = "imia.durable-research-state-store.v1"
+CHECKPOINT_SCHEMA = "imia.research-session-checkpoint.v1"
 ZERO_DIGEST = "0" * 64
 
 
@@ -88,15 +89,13 @@ class ResearchStateStore:
                     PRIMARY KEY(session_id, artifact_id)
                 );
                 CREATE TABLE IF NOT EXISTS research_checkpoints (
-                    session_id TEXT NOT NULL,
-                    checkpoint_id TEXT NOT NULL,
-                    event_sequence INTEGER NOT NULL CHECK(event_sequence >= 0),
-                    event_digest TEXT NOT NULL,
+                    session_id TEXT PRIMARY KEY,
+                    checkpoint_version INTEGER NOT NULL CHECK(checkpoint_version >= 1),
                     payload_json TEXT NOT NULL,
                     payload_digest TEXT NOT NULL,
-                    created_at REAL NOT NULL,
-                    PRIMARY KEY(session_id, checkpoint_id),
-                    UNIQUE(session_id, event_sequence)
+                    event_count INTEGER NOT NULL CHECK(event_count >= 0),
+                    chain_head TEXT NOT NULL,
+                    artifact_count INTEGER NOT NULL CHECK(artifact_count >= 0)
                 );
                 CREATE INDEX IF NOT EXISTS idx_research_events_type
                     ON research_events(session_id, event_type);
@@ -233,178 +232,6 @@ class ResearchStateStore:
                 connection.execute("ROLLBACK")
                 raise
 
-    def commit_checkpoint(
-        self,
-        session_id: str,
-        checkpoint_payload: Mapping[str, Any],
-        *,
-        created_at: float,
-    ) -> dict[str, Any]:
-        """Atomically append a checkpoint event and its immutable state payload."""
-        if not isinstance(session_id, str) or not session_id.strip():
-            raise ValueError("session_id must be non-empty")
-        if not isinstance(checkpoint_payload, Mapping):
-            raise TypeError("checkpoint_payload must be a mapping")
-        if checkpoint_payload.get("schema") != "imia.research-session-checkpoint.v2":
-            raise ValueError("unsupported checkpoint schema")
-        if (
-            isinstance(created_at, bool)
-            or not isinstance(created_at, (int, float))
-            or not math.isfinite(created_at)
-        ):
-            raise ValueError("created_at must be finite")
-        payload = dict(checkpoint_payload)
-        try:
-            payload_json = canonical_bytes(payload).decode("utf-8")
-            payload_digest = canonical_digest(payload)
-        except (TypeError, ValueError) as exc:
-            raise ValueError("checkpoint payload must be finite canonical JSON data") from exc
-
-        with self._lock:
-            connection = self._connection
-            connection.execute("BEGIN IMMEDIATE")
-            try:
-                audit = self.verify_session(session_id)
-                if not audit["audit_valid"]:
-                    raise ValueError("existing session audit is invalid; refusing checkpoint")
-                existing_checkpoint = connection.execute(
-                    "SELECT checkpoint_id, event_sequence, event_digest, payload_digest, created_at "
-                    "FROM research_checkpoints WHERE session_id = ? "
-                    "ORDER BY event_sequence DESC LIMIT 1",
-                    (session_id,),
-                ).fetchone()
-                latest_event = connection.execute(
-                    "SELECT sequence FROM research_events WHERE session_id = ? "
-                    "ORDER BY sequence DESC LIMIT 1",
-                    (session_id,),
-                ).fetchone()
-                if (
-                    existing_checkpoint is not None
-                    and existing_checkpoint["payload_digest"] == payload_digest
-                    and latest_event is not None
-                    and int(latest_event["sequence"]) == int(existing_checkpoint["event_sequence"])
-                ):
-                    existing_event = connection.execute(
-                        "SELECT sequence, event_type, payload_json, previous_digest, event_digest "
-                        "FROM research_events WHERE session_id = ? AND sequence = ?",
-                        (session_id, int(existing_checkpoint["event_sequence"])),
-                    ).fetchone()
-                    if existing_event is None:
-                        raise ValueError("existing checkpoint event is missing")
-                    event = {
-                        "sequence": int(existing_event["sequence"]),
-                        "event_type": existing_event["event_type"],
-                        "payload": json.loads(existing_event["payload_json"]),
-                        "previous_digest": existing_event["previous_digest"],
-                        "event_digest": existing_event["event_digest"],
-                    }
-                    connection.execute("COMMIT")
-                    return {
-                        "checkpoint_id": existing_checkpoint["checkpoint_id"],
-                        "event": event,
-                        "payload_digest": payload_digest,
-                        "event_sequence": int(existing_checkpoint["event_sequence"]),
-                        "created_at": float(existing_checkpoint["created_at"]),
-                        "decision": "ALREADY_STORED",
-                    }
-                previous = connection.execute(
-                    "SELECT sequence, event_digest FROM research_events "
-                    "WHERE session_id = ? ORDER BY sequence DESC LIMIT 1",
-                    (session_id,),
-                ).fetchone()
-                sequence = 0 if previous is None else int(previous["sequence"]) + 1
-                previous_digest = ZERO_DIGEST if previous is None else previous["event_digest"]
-                checkpoint_id = f"{session_id}:checkpoint:{sequence}:{payload_digest[:16]}"
-                event_payload = {
-                    "checkpoint_id": checkpoint_id,
-                    "checkpoint_digest": payload_digest,
-                    "checkpoint_schema": payload["schema"],
-                }
-                unsigned_event = {
-                    "sequence": sequence,
-                    "event_type": "SESSION_CHECKPOINT_COMMITTED",
-                    "payload": event_payload,
-                    "previous_digest": previous_digest,
-                }
-                event = {
-                    **unsigned_event,
-                    "event_digest": canonical_digest(unsigned_event),
-                }
-                connection.execute(
-                    "INSERT INTO research_events "
-                    "(session_id, sequence, event_type, payload_json, previous_digest, event_digest) "
-                    "VALUES (?, ?, ?, ?, ?, ?)",
-                    (session_id, sequence, event["event_type"],
-                     canonical_bytes(event_payload).decode("utf-8"),
-                     previous_digest, event["event_digest"]),
-                )
-                connection.execute(
-                    "INSERT INTO research_checkpoints "
-                    "(session_id, checkpoint_id, event_sequence, event_digest, "
-                    "payload_json, payload_digest, created_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    (session_id, checkpoint_id, sequence, event["event_digest"],
-                     payload_json, payload_digest, float(created_at)),
-                )
-                connection.execute("COMMIT")
-                return {
-                    "checkpoint_id": checkpoint_id,
-                    "event": event,
-                    "payload_digest": payload_digest,
-                    "event_sequence": sequence,
-                    "created_at": float(created_at),
-                    "decision": "CHECKPOINT_COMMITTED",
-                }
-            except Exception:
-                connection.execute("ROLLBACK")
-                raise
-
-    def latest_checkpoint(self, session_id: str) -> dict[str, Any] | None:
-        if not isinstance(session_id, str) or not session_id.strip():
-            raise ValueError("session_id must be non-empty")
-        with self._lock:
-            row = self._connection.execute(
-                "SELECT checkpoint_id, event_sequence, event_digest, payload_json, "
-                "payload_digest, created_at FROM research_checkpoints "
-                "WHERE session_id = ? ORDER BY event_sequence DESC LIMIT 1",
-                (session_id,),
-            ).fetchone()
-        if row is None:
-            return None
-        try:
-            payload = json.loads(row["payload_json"])
-            actual_digest = canonical_digest(payload)
-        except (TypeError, ValueError, json.JSONDecodeError) as exc:
-            raise ValueError("stored checkpoint payload is not valid canonical JSON") from exc
-        if actual_digest != row["payload_digest"]:
-            raise ValueError("stored checkpoint payload digest is invalid")
-        if (
-            not isinstance(payload, dict)
-            or payload.get("schema") != "imia.research-session-checkpoint.v2"
-        ):
-            raise ValueError("stored checkpoint schema is unsupported")
-        event = next(
-            (item for item in self.events(session_id)
-             if item["sequence"] == int(row["event_sequence"])),
-            None,
-        )
-        if (
-            event is None
-            or event["event_type"] != "SESSION_CHECKPOINT_COMMITTED"
-            or event["event_digest"] != row["event_digest"]
-            or event["payload"].get("checkpoint_id") != row["checkpoint_id"]
-            or event["payload"].get("checkpoint_digest") != row["payload_digest"]
-        ):
-            raise ValueError("checkpoint does not match its committed event-chain record")
-        return {
-            "checkpoint_id": row["checkpoint_id"],
-            "event_sequence": int(row["event_sequence"]),
-            "event_digest": row["event_digest"],
-            "payload_digest": row["payload_digest"],
-            "created_at": float(row["created_at"]),
-            "payload": payload,
-        }
-
     def events(self, session_id: str) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._connection.execute(
@@ -453,45 +280,291 @@ class ResearchStateStore:
             })
             if expected_artifact_digest != item["payload_digest"]:
                 errors.append(f"artifact digest mismatch: {item['artifact_id']}")
-        with self._lock:
-            checkpoint_rows = self._connection.execute(
-                "SELECT checkpoint_id, event_sequence, event_digest, payload_json, payload_digest "
-                "FROM research_checkpoints WHERE session_id = ? ORDER BY event_sequence",
-                (session_id,),
-            ).fetchall()
-        event_by_sequence = {event["sequence"]: event for event in records}
-        for row in checkpoint_rows:
-            try:
-                checkpoint_payload = json.loads(row["payload_json"])
-                checkpoint_digest = canonical_digest(checkpoint_payload)
-            except (TypeError, ValueError, json.JSONDecodeError):
-                errors.append(f"checkpoint payload is invalid: {row['checkpoint_id']}")
-                continue
-            checkpoint_event = event_by_sequence.get(int(row["event_sequence"]))
-            if checkpoint_digest != row["payload_digest"]:
-                errors.append(f"checkpoint digest mismatch: {row['checkpoint_id']}")
-            if (
-                checkpoint_event is None
-                or checkpoint_event["event_type"] != "SESSION_CHECKPOINT_COMMITTED"
-                or checkpoint_event["event_digest"] != row["event_digest"]
-                or checkpoint_event["payload"].get("checkpoint_id") != row["checkpoint_id"]
-                or checkpoint_event["payload"].get("checkpoint_digest") != row["payload_digest"]
-            ):
-                errors.append(f"checkpoint event link mismatch: {row['checkpoint_id']}")
         return {
             "schema": SCHEMA, "session_id": session_id,
             "audit_valid": not errors, "event_count": len(records),
-            "artifact_count": len(artifact_records), "checkpoint_count": len(checkpoint_rows),
-            "errors": errors, "chain_head": previous,
+            "artifact_count": len(artifact_records), "errors": errors,
+            "chain_head": previous,
         }
 
     def snapshot(self, session_id: str) -> dict[str, Any]:
         verification = self.verify_session(session_id)
-        latest = self.latest_checkpoint(session_id) if verification["audit_valid"] else None
         return {
             **verification,
             "storage_engine": "SQLITE_WAL" if self.database_path != ":memory:" else "SQLITE_MEMORY",
-            "latest_checkpoint": latest["checkpoint_id"] if latest is not None else None,
+        }
+
+    def append_event_and_checkpoint(
+        self,
+        session_id: str,
+        event: Mapping[str, Any],
+        checkpoint: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        """Commit one event and its matching session checkpoint in a single SQLite transaction."""
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id must be non-empty")
+        if not isinstance(event, Mapping) or not isinstance(checkpoint, Mapping):
+            raise TypeError("event and checkpoint must be mappings")
+        record = dict(event)
+        checkpoint_record = dict(checkpoint)
+        required = {"sequence", "event_type", "payload", "previous_digest", "event_digest"}
+        if set(record) != required:
+            raise ValueError("event must contain exactly the required hash-chain fields")
+        if (
+            checkpoint_record.get("schema") != CHECKPOINT_SCHEMA
+            or checkpoint_record.get("version") != 1
+            or checkpoint_record.get("session_id") != session_id
+        ):
+            raise ValueError("checkpoint schema, version, or session ID is invalid")
+        integrity = checkpoint_record.get("store_integrity")
+        if not isinstance(integrity, dict):
+            raise TypeError("checkpoint store_integrity must be an object")
+        sequence = record["sequence"]
+        if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 0:
+            raise ValueError("event sequence must be a non-negative integer")
+        if not isinstance(record["event_type"], str) or not record["event_type"].strip():
+            raise ValueError("event_type must be non-empty")
+        if not isinstance(record["payload"], dict):
+            raise TypeError("event payload must be a JSON object")
+        if not _valid_digest(record["previous_digest"]) or not _valid_digest(record["event_digest"]):
+            raise ValueError("event digests must be lowercase SHA-256 values")
+        payload_json = canonical_bytes(record["payload"]).decode("utf-8")
+        unsigned = {key: value for key, value in record.items() if key != "event_digest"}
+        if canonical_digest(unsigned) != record["event_digest"]:
+            raise ValueError("event_digest does not match event content")
+        checkpoint_json = canonical_bytes(checkpoint_record).decode("utf-8")
+        checkpoint_digest = canonical_digest(checkpoint_record)
+        with self._lock:
+            connection = self._connection
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                if not self.verify_session(session_id)["audit_valid"]:
+                    raise ValueError("existing session audit is invalid; refusing to append")
+                previous = connection.execute(
+                    "SELECT sequence, event_digest FROM research_events "
+                    "WHERE session_id = ? ORDER BY sequence DESC LIMIT 1",
+                    (session_id,),
+                ).fetchone()
+                expected_sequence = 0 if previous is None else int(previous["sequence"]) + 1
+                expected_previous = ZERO_DIGEST if previous is None else previous["event_digest"]
+                if sequence < expected_sequence:
+                    existing_event = connection.execute(
+                        "SELECT event_digest, payload_json, event_type, previous_digest "
+                        "FROM research_events WHERE session_id = ? AND sequence = ?",
+                        (session_id, sequence),
+                    ).fetchone()
+                    if (
+                        existing_event is not None
+                        and existing_event["event_digest"] == record["event_digest"]
+                        and existing_event["payload_json"] == payload_json
+                        and existing_event["event_type"] == record["event_type"]
+                        and existing_event["previous_digest"] == record["previous_digest"]
+                    ):
+                        connection.execute("COMMIT")
+                        return {"stored": False, "decision": "ALREADY_STORED"}
+                    raise ValueError("conflicting event reuse at an existing sequence")
+                if sequence != expected_sequence or record["previous_digest"] != expected_previous:
+                    raise ValueError("event sequence or previous digest does not match stored chain head")
+                connection.execute(
+                    "INSERT INTO research_events "
+                    "(session_id, sequence, event_type, payload_json, previous_digest, event_digest) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (session_id, sequence, record["event_type"], payload_json,
+                     record["previous_digest"], record["event_digest"]),
+                )
+                verification = self.verify_session(session_id)
+                if not verification["audit_valid"]:
+                    raise ValueError("event append produced an invalid durable audit")
+                expected = {
+                    "event_count": verification["event_count"],
+                    "chain_head": verification["chain_head"],
+                    "artifact_count": verification["artifact_count"],
+                }
+                if integrity != expected:
+                    raise ValueError("checkpoint does not match the event/artifact transaction state")
+                existing = connection.execute(
+                    "SELECT checkpoint_version, event_count, payload_digest "
+                    "FROM research_checkpoints WHERE session_id = ?",
+                    (session_id,),
+                ).fetchone()
+                if existing is not None:
+                    if expected["event_count"] < int(existing["event_count"]):
+                        raise ValueError("checkpoint cannot move backwards in the event chain")
+                    if expected["event_count"] == int(existing["event_count"]):
+                        raise ValueError("event append cannot replace a checkpoint at the same chain head")
+                    version = int(existing["checkpoint_version"]) + 1
+                else:
+                    version = 1
+                connection.execute(
+                    "INSERT INTO research_checkpoints "
+                    "(session_id, checkpoint_version, payload_json, payload_digest, "
+                    "event_count, chain_head, artifact_count) VALUES (?, ?, ?, ?, ?, ?, ?) "
+                    "ON CONFLICT(session_id) DO UPDATE SET "
+                    "checkpoint_version=excluded.checkpoint_version, "
+                    "payload_json=excluded.payload_json, payload_digest=excluded.payload_digest, "
+                    "event_count=excluded.event_count, chain_head=excluded.chain_head, "
+                    "artifact_count=excluded.artifact_count",
+                    (session_id, version, checkpoint_json, checkpoint_digest,
+                     expected["event_count"], expected["chain_head"], expected["artifact_count"]),
+                )
+                connection.execute("COMMIT")
+                return {
+                    "stored": True, "decision": "EVENT_AND_CHECKPOINT_COMMITTED",
+                    "checkpoint_digest": checkpoint_digest, "checkpoint_version": version,
+                }
+            except Exception:
+                connection.execute("ROLLBACK")
+                raise
+
+    def put_checkpoint(
+        self, session_id: str, checkpoint: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        """Atomically retain a checkpoint bound to the exact current event/artifact state."""
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id must be non-empty")
+        if not isinstance(checkpoint, Mapping):
+            raise TypeError("checkpoint must be a mapping")
+        record = dict(checkpoint)
+        if (
+            record.get("schema") != CHECKPOINT_SCHEMA
+            or record.get("version") != 1
+            or record.get("session_id") != session_id
+        ):
+            raise ValueError("checkpoint schema, version, or session ID is invalid")
+        integrity = record.get("store_integrity")
+        if not isinstance(integrity, dict):
+            raise TypeError("checkpoint store_integrity must be an object")
+        payload_json = canonical_bytes(record).decode("utf-8")
+        payload_digest = canonical_digest(record)
+        with self._lock:
+            connection = self._connection
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                verification = self.verify_session(session_id)
+                if not verification["audit_valid"]:
+                    raise ValueError("cannot checkpoint an invalid durable session")
+                expected = {
+                    "event_count": verification["event_count"],
+                    "chain_head": verification["chain_head"],
+                    "artifact_count": verification["artifact_count"],
+                }
+                if integrity != expected:
+                    raise ValueError("checkpoint does not match current durable store state")
+                existing = connection.execute(
+                    "SELECT checkpoint_version, payload_digest, event_count "
+                    "FROM research_checkpoints WHERE session_id = ?",
+                    (session_id,),
+                ).fetchone()
+                if existing is not None:
+                    if expected["event_count"] < int(existing["event_count"]):
+                        raise ValueError("checkpoint cannot move backwards in the event chain")
+                    if expected["event_count"] == int(existing["event_count"]):
+                        if payload_digest == existing["payload_digest"]:
+                            connection.execute("COMMIT")
+                            return {
+                                "stored": False, "decision": "ALREADY_CHECKPOINTED",
+                                "checkpoint_digest": payload_digest,
+                                "checkpoint_version": int(existing["checkpoint_version"]),
+                            }
+                        raise ValueError("conflicting checkpoint at the same event-chain head")
+                    version = int(existing["checkpoint_version"]) + 1
+                else:
+                    version = 1
+                connection.execute(
+                    "INSERT INTO research_checkpoints "
+                    "(session_id, checkpoint_version, payload_json, payload_digest, "
+                    "event_count, chain_head, artifact_count) VALUES (?, ?, ?, ?, ?, ?, ?) "
+                    "ON CONFLICT(session_id) DO UPDATE SET "
+                    "checkpoint_version=excluded.checkpoint_version, "
+                    "payload_json=excluded.payload_json, payload_digest=excluded.payload_digest, "
+                    "event_count=excluded.event_count, chain_head=excluded.chain_head, "
+                    "artifact_count=excluded.artifact_count",
+                    (session_id, version, payload_json, payload_digest,
+                     expected["event_count"], expected["chain_head"], expected["artifact_count"]),
+                )
+                connection.execute("COMMIT")
+                return {
+                    "stored": True, "decision": "CHECKPOINT_STORED",
+                    "checkpoint_digest": payload_digest, "checkpoint_version": version,
+                }
+            except Exception:
+                connection.execute("ROLLBACK")
+                raise
+
+    def get_checkpoint(self, session_id: str) -> dict[str, Any]:
+        """Return only a checkpoint that exactly matches the current verified store head."""
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id must be non-empty")
+        with self._lock:
+            row = self._connection.execute(
+                "SELECT checkpoint_version, payload_json, payload_digest, event_count, "
+                "chain_head, artifact_count FROM research_checkpoints WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()
+        if row is None:
+            raise KeyError("no durable session checkpoint exists")
+        try:
+            checkpoint = json.loads(row["payload_json"])
+        except (TypeError, ValueError) as exc:
+            raise ValueError("stored checkpoint JSON is invalid") from exc
+        if canonical_digest(checkpoint) != row["payload_digest"]:
+            raise ValueError("stored checkpoint digest is invalid")
+        if (
+            not isinstance(checkpoint, dict)
+            or checkpoint.get("schema") != CHECKPOINT_SCHEMA
+            or checkpoint.get("version") != 1
+            or checkpoint.get("session_id") != session_id
+        ):
+            raise ValueError("stored checkpoint schema or identity is invalid")
+        verification = self.verify_session(session_id)
+        if not verification["audit_valid"]:
+            raise ValueError("durable session audit is invalid; checkpoint cannot be restored")
+        if (
+            verification["event_count"] != int(row["event_count"])
+            or verification["chain_head"] != row["chain_head"]
+            or verification["artifact_count"] != int(row["artifact_count"])
+        ):
+            raise ValueError("checkpoint is stale relative to the durable event/artifact store")
+        if checkpoint.get("store_integrity") != {
+            "event_count": int(row["event_count"]),
+            "chain_head": row["chain_head"],
+            "artifact_count": int(row["artifact_count"]),
+        }:
+            raise ValueError("checkpoint integrity binding is inconsistent")
+        return {
+            **checkpoint,
+            "checkpoint_digest": row["payload_digest"],
+            "checkpoint_version": int(row["checkpoint_version"]),
+        }
+
+    def backup_to(self, destination_path: str | Path) -> dict[str, str]:
+        """Create a consistent SQLite backup, including committed WAL contents."""
+        if (
+            not isinstance(destination_path, (str, Path))
+            or not str(destination_path).strip()
+            or str(destination_path) == ":memory:"
+        ):
+            raise ValueError("destination_path must be a non-empty file path")
+        destination = Path(destination_path).expanduser()
+        if self.database_path != ":memory:" and (
+            destination.resolve() == Path(self.database_path).resolve()
+        ):
+            raise ValueError("backup destination must differ from the source database")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if destination.exists():
+            raise FileExistsError("backup destination already exists")
+        backup_connection = sqlite3.connect(str(destination))
+        try:
+            with self._lock:
+                self._connection.backup(backup_connection)
+            integrity = backup_connection.execute("PRAGMA integrity_check").fetchone()[0]
+            if integrity != "ok":
+                raise RuntimeError("SQLite backup integrity check failed")
+        finally:
+            backup_connection.close()
+        return {
+            "backup_path": str(destination),
+            "integrity_check": integrity,
         }
 
     def close(self) -> None:

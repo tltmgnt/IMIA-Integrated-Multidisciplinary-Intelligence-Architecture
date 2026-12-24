@@ -12,9 +12,9 @@ Add a fail-closed completion gate for a new six-campaign research cycle. Six wor
 - Completed adversarial and independent reviews per run. The independent reviewer must differ from the campaign operator.
 
 ## Gate behavior
-The evaluate_cycle API returns per-dossier validation, missing requirements, and COMPLETE or BLOCKED. Missing, duplicate, invalid, or evidence-free dossiers block completion. Formal failures and inconclusive outcomes are preserved transparently; the gate requires an explicit outcome, not universal success.
+The evaluate_cycle API returns per-dossier validation, missing requirements, and COMPLETE or BLOCKED. Missing, duplicate, invalid, or evidence-free dossiers block completion. A formal-check outcome of PASSED, FAILED, or INCONCLUSIVE satisfies the explicit-outcome requirement when its artifact and checker metadata validate. FAILED and INCONCLUSIVE remain visible and set formal_check_passed=false; they do not make an otherwise complete research dossier structurally incomplete.
 
-Cross-campaign synthesis is marked ready only when all six dossiers pass. Synthesis remains a separate operation consuming the validated evidence registry.
+Cross-campaign synthesis is marked ready only when all six dossiers pass structural, provenance, reproduction and review validation. It may consume FAILED or INCONCLUSIVE formal outcomes as research evidence; it must preserve those outcomes and must never treat them as proof or success. Synthesis remains a separate operation consuming the validated evidence registry.
 
 ## Scientific and security boundaries
 - This module does not execute experiments, Lean, external services, or reviewers.
