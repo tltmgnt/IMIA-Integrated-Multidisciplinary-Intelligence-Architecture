@@ -468,7 +468,7 @@ class AdaptiveResearchScheduler:
             if task_id in scheduler.tasks:
                 raise ValueError("scheduler snapshot contains duplicate task IDs")
             status = item.get("status")
-            if status not in allowed:
+            if not isinstance(status, str) or status not in allowed:
                 raise ValueError("scheduler snapshot contains an unsupported task status")
             attempts = item.get("attempts")
             if isinstance(attempts, bool) or not isinstance(attempts, int) or not 0 <= attempts <= spec.max_attempts:
@@ -530,6 +530,10 @@ class AdaptiveResearchScheduler:
         reserved = snapshot.get("reserved")
         if not isinstance(reserved, Mapping):
             raise ValueError("scheduler snapshot reserved totals are required")
+        if (original_reserved["slots"] > scheduler.max_parallel_tasks
+                or original_reserved["cpu_units"] > scheduler.cpu_capacity
+                or original_reserved["memory_mb"] > scheduler.memory_capacity_mb):
+            raise ValueError("scheduler snapshot reservations exceed configured capacity")
         expected = original_reserved
         for name, actual in expected.items():
             supplied = reserved.get(name)
