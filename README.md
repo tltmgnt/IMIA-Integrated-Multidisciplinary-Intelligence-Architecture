@@ -29,6 +29,39 @@ pytest
 
 The integrated workflow currently supports finite bounded integer variables and linear integer objectives/constraints, using exhaustive enumeration with a configurable state budget. See docs/END_TO_END_WORKFLOW.md for its contract, rationale, and limitations.
 
+## BURA-Ω — Bounded-to-Unbounded Research Architecture
+
+BURA-Ω establishes a validated bounded foundation while allowing the research frontier to expand beyond the initial seed problem. **Unbounded means open-ended research scope, not infinite computation.** Every execution cycle remains finite and subject to explicit cost/task budgets and the existing operational approval controls.
+
+The reference API is available in `imia.bura`:
+
+~~~python
+from imia.bura import (
+    BURAPlan, BoundedFoundation, ResearchFrontierItem,
+    add_frontier_item, assess_frontier,
+)
+
+foundation = BoundedFoundation(
+    foundation_id="seed-001",
+    domain="mathematics",
+    seed_problem="declared bounded research problem",
+    scope_statement="explicit finite seed scope",
+    validation_state="BOUNDED_VALIDATED",
+)
+plan = BURAPlan(foundation=foundation, cycle_budget=10, cycle_limit=5)
+plan = add_frontier_item(plan, ResearchFrontierItem(
+    item_id="frontier-001",
+    question="Does the observed structure extend to a broader class?",
+    scope="broader mathematical class",
+    relation_to_seed="EXTENDS_SEED",
+    rationale="candidate follow-up requiring independent evaluation",
+    estimated_cost=3,
+))
+cycle = assess_frontier(plan)
+~~~
+
+Selection creates a finite cycle plan only; it does not execute research or promote claims. See [docs/BURA_OMEGA.md](docs/BURA_OMEGA.md). BURA composes with the open-research policy, adaptive research queue and injected open-ended orchestrator rather than bypassing them.
+
 ## Reproducible computational experiments
 
 Create a versioned experiment record and replay it:
@@ -77,6 +110,7 @@ python -m imia.millennium_workspace dashboard
 - docs/DOMAIN_ADAPTERS.md
 - docs/END_TO_END_WORKFLOW.md
 - docs/COMPUTATIONAL_EXPERIMENTS.md
+- docs/BURA_OMEGA.md
 - docs/ROADMAP.md
 - docs/ADVANCED_INTELLIGENCE_ROADMAP.md — capability status, sequenced workstreams, acceptance gates, and required progress reporting.
 - docs/TIC_BENCHMARKS.md
@@ -91,7 +125,7 @@ The scientific knowledge graph records caller-declared source, evidence, claim, 
 
 ## Development
 
-~~~bash
+~~~
 ruff check .
 pytest
 python -m unittest discover -s tests -p "test_workflow.py" -v
@@ -99,7 +133,6 @@ python -m unittest discover -s tests -p "test_experiment_replay.py" -v
 ~~~
 
 Contributions require tests, provenance for external data, documented assumptions, and limitations. See CONTRIBUTING.md.
-
 
 ## Lean formal verification pilot
 
@@ -110,7 +143,6 @@ A successful build is not automatic acceptance of a mathematical claim; statemen
 fidelity and axiom review remain required. See
 [docs/LEAN_FORMAL_VERIFICATION_ADAPTER.md](docs/LEAN_FORMAL_VERIFICATION_ADAPTER.md).
 
-
 ## Formal proof evidence integration
 
 Lean formal-check records can now be linked to claims in the proof dependency
@@ -118,31 +150,26 @@ registry. The registry preserves proof artifact hashes, compiler outcomes, and
 provenance while keeping claim-state promotion separate. See
 [docs/FORMAL_CHECK_PROOF_REGISTRY_INTEGRATION.md](docs/FORMAL_CHECK_PROOF_REGISTRY_INTEGRATION.md).
 
-
 ## Theorem-to-claim traceability
 
 A human-reviewed traceability layer links Lean declarations to registered IMIA claims. Approval requires a passed formal check and an exact statement match after whitespace folding; it records reviewer, rationale, assumptions, and artifact hash without promoting the claim. This conservative check is not semantic equivalence. See [docs/THEOREM_CLAIM_TRACEABILITY.md](docs/THEOREM_CLAIM_TRACEABILITY.md).
-
 
 ## Theorem prerequisite and assumption audit
 
 IMIA can audit researcher-declared theorem prerequisites against registered assumptions and the dependency graph. It flags missing or inactive assumptions, missing edges, unsupported prerequisite claims, dependency cycles, failed formal checks, and missing approved theorem-to-claim traceability. The report is non-mutating and does not establish mathematical necessity or proof validity. See [docs/THEOREM_PREREQUISITE_AUDIT.md](docs/THEOREM_PREREQUISITE_AUDIT.md).
 
-
 ### Millennium proof-registry integration
 
 The six Millennium workspaces can register obligations as proposed proof-registry claims, synchronize formal-check references, and run the existing non-mutating prerequisite audit. See [docs/MILLENNIUM_PROOF_REGISTRY_INTEGRATION.md](docs/MILLENNIUM_PROOF_REGISTRY_INTEGRATION.md). These operations do not promote claims or certify a solution.
-
 
 ### Millennium problem-specific formalization scaffolds
 
 IMIA now provides a structured draft package for each of the six Millennium tracks. Each package identifies core mathematical objects, preserves the registered open-problem target, and explicitly marks definitions as not formalized pending source review. No Lean declarations or proofs are generated by this scaffold. See [docs/MILLENNIUM_FORMALIZATION_ENGINE.md](docs/MILLENNIUM_FORMALIZATION_ENGINE.md).
 
-~~~bash
+~~~
 python -m imia.millennium_formalization list
 python -m imia.millennium_formalization show riemann-hypothesis
 ~~~
-
 
 ## Topological Intelligence Core (TIC)
 
@@ -168,13 +195,11 @@ experiments, promote claims, establish causality, authenticate sources, or
 validate experimental truth. Optimized large-scale persistence backends, causal inference, autonomous research execution and general-purpose
 theorem proving remain future work.
 
-
 Persistence-diagram sensitivity can be summarized across caller-generated
 perturbation reports, optionally tracking observed-to-target discrepancy.
 These summaries are empirical for the supplied perturbation ensemble, not
 statistical confidence intervals or universal stability guarantees. See
 `analyze_persistence_stability` in the TIC documentation.
-
 
 ## Recursive Topological Gap Intelligence (TGA-Ω∞)
 
