@@ -6,7 +6,7 @@ import hmac
 import json
 import math
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from functools import wraps
 from threading import RLock
@@ -681,6 +681,92 @@ class ResearchLearningLedger:
         for session_id, records in normalized_history.items():
             ledger._priority_review_history[session_id] = list(records)
         return ledger
+
+    @_synchronized
+    def snapshot_for_session(self, session_id: str) -> dict[str, Any]:
+        """Return only the learning state owned by one durable research session."""
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id must be non-empty")
+        forecasts = {
+            key: value for key, value in self._forecasts.items()
+            if value.session_id == session_id
+        }
+        forecast_ids = set(forecasts)
+        return {
+            "schema": SCHEMA,
+            "forecasts": [asdict(forecasts[key]) for key in sorted(forecasts)],
+            "outcomes": [
+                asdict(self._outcomes[key])
+                for key in sorted(self._outcomes) if key in forecast_ids
+            ],
+            "evidence_payloads": {
+                key: self._evidence_payloads[key]
+                for key in sorted(self._evidence_payloads) if key in forecast_ids
+            },
+            "priority_overrides": (
+                {session_id: dict(self._priority_overrides[session_id])}
+                if session_id in self._priority_overrides else {}
+            ),
+            "suspended_priority_overrides": (
+                {session_id: dict(self._suspended_priority_overrides[session_id])}
+                if session_id in self._suspended_priority_overrides else {}
+            ),
+            "priority_review_history": (
+                {session_id: [dict(item) for item in self._priority_review_history[session_id]]}
+                if session_id in self._priority_review_history else {}
+            ),
+        }
+
+    @_synchronized
+    def merge_session_snapshot(
+        self, snapshot: Mapping[str, Any], session_id: str,
+    ) -> None:
+        """Merge one validated session without replacing other sessions' learning state."""
+        incoming = type(self).from_snapshot(
+            dict(snapshot), evidence_verifier=self._evidence_verifier,
+        )
+        if any(item.session_id != session_id for item in incoming._forecasts.values()):
+            raise ValueError("learning checkpoint contains forecasts for another session")
+        for attribute in (
+            "_priority_overrides", "_suspended_priority_overrides",
+            "_priority_review_history",
+        ):
+            if any(key != session_id for key in getattr(incoming, attribute)):
+                raise ValueError("learning checkpoint contains priority state for another session")
+        for forecast_id, forecast in incoming._forecasts.items():
+            existing = self._forecasts.get(forecast_id)
+            if existing is not None and existing != forecast:
+                raise ValueError("restored forecast conflicts with an existing ledger record")
+        for forecast_id, outcome in incoming._outcomes.items():
+            existing = self._outcomes.get(forecast_id)
+            if existing is not None and existing != outcome:
+                raise ValueError("restored outcome conflicts with an existing ledger record")
+        for forecast_id, payload in incoming._evidence_payloads.items():
+            existing = self._evidence_payloads.get(forecast_id)
+            if existing is not None and existing != payload:
+                raise ValueError("restored evidence conflicts with an existing ledger record")
+        for attribute in (
+            "_priority_overrides", "_suspended_priority_overrides",
+            "_priority_review_history",
+        ):
+            incoming_values = getattr(incoming, attribute).get(session_id)
+            current_values = getattr(self, attribute).get(session_id)
+            if current_values and incoming_values and current_values != incoming_values:
+                raise ValueError("restored session priority state conflicts with existing ledger state")
+        active = incoming._priority_overrides.get(session_id, {})
+        suspended = incoming._suspended_priority_overrides.get(session_id, {})
+        if set(active).intersection(suspended):
+            raise ValueError("restored priority adjustments cannot be active and suspended")
+        self._forecasts.update(incoming._forecasts)
+        self._outcomes.update(incoming._outcomes)
+        self._evidence_payloads.update(incoming._evidence_payloads)
+        if active:
+            self._priority_overrides[session_id] = dict(active)
+        if suspended:
+            self._suspended_priority_overrides[session_id] = dict(suspended)
+        history = incoming._priority_review_history.get(session_id, [])
+        if history:
+            self._priority_review_history[session_id] = [dict(item) for item in history]
 
     def snapshot(self) -> dict[str, Any]:
         return {

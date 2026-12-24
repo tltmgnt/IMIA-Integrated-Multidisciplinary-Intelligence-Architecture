@@ -513,3 +513,37 @@ def test_restore_suspends_approved_priority_when_evidence_cannot_be_reverified(t
             not item.evidence_verified
             for item in restored.learning_ledger.outcomes.values()
         )
+
+
+def test_restoring_multiple_sessions_preserves_each_sessions_learning_ledger(tmp_path):
+    database = tmp_path / "multi-session-learning.sqlite"
+    with ResearchStateStore(database) as store:
+        first = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=store,
+            evidence_verifier=lambda request: True,
+        )
+        for session_id in ("session-a", "session-b"):
+            _record_learning_fixture(first, session_id)
+            first.checkpoint_session(session_id)
+            checkpoint = store.get_checkpoint(session_id)
+            assert [
+                item["session_id"]
+                for item in checkpoint["learning_ledger"]["forecasts"]
+            ] == [session_id]
+
+    with ResearchStateStore(database) as reopened:
+        second = OpenEndedResearchOrchestrator(
+            _adapters(), total_budget=10, state_store=reopened,
+            evidence_verifier=lambda request: True,
+        )
+        second.restore_session("session-a")
+        assert set(second.learning_ledger.forecasts) == {"session-a-forecast"}
+        second.restore_session("session-b")
+        assert set(second.learning_ledger.forecasts) == {
+            "session-a-forecast", "session-b-forecast",
+        }
+        assert set(second.learning_ledger.outcomes) == {
+            "session-a-forecast", "session-b-forecast",
+        }
+        assert second.research_learning_report("session-a")["metrics"]["verified_outcome_count"] == 1
+        assert second.research_learning_report("session-b")["metrics"]["verified_outcome_count"] == 1

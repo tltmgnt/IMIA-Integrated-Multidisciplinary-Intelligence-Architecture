@@ -1249,7 +1249,7 @@ class OpenEndedResearchOrchestrator:
                 "question_limit": session.question_limit,
             },
             "scheduler": session.scheduler.snapshot() if session.scheduler is not None else None,
-            "learning_ledger": self.learning_ledger.snapshot(),
+            "learning_ledger": self.learning_ledger.snapshot_for_session(session.session_id),
             "approval_registry": (
                 {
                     "schema": "imia.external-approval-registry-binding.v1",
@@ -1403,9 +1403,8 @@ class OpenEndedResearchOrchestrator:
             _validate_durable_artifact(
                 durable_artifacts, f"result:{index}:{output_digest}", record_type, result,
             )
-        restored_learning = ResearchLearningLedger.from_snapshot(
-            learning_snapshot, evidence_verifier=self._evidence_verifier,
-        )
+        if not isinstance(learning_snapshot, Mapping):
+            raise TypeError("session checkpoint learning ledger must be an object")
         approval_snapshot = checkpoint.get("approval_registry")
         if approval_snapshot is not None:
             if not isinstance(self.approval_registry, ApprovalRegistry):
@@ -1479,8 +1478,8 @@ class OpenEndedResearchOrchestrator:
             question_limit=question_limit,
             scheduler=scheduler,
         )
+        self.learning_ledger.merge_session_snapshot(learning_snapshot, session_id)
         self.sessions[session_id] = session
-        self.learning_ledger = restored_learning
         if restored_approvals is not None:
             self.approval_registry = restored_approvals
         self._record(session, "SESSION_RESTORED", {
