@@ -357,7 +357,7 @@ def test_restore_rejects_tampered_durable_evidence_artifact(tmp_path):
             _adapters(), total_budget=10, state_store=reopened,
             evidence_verifier=lambda _: True,
         )
-        with pytest.raises(ValueError, match="durable evidence artifact is missing or mismatched"):
+        with pytest.raises(ValueError, match="durable session audit is invalid"):
             restored.restore_session("artifact-session")
 
 
