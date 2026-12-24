@@ -12,6 +12,7 @@ import sqlite3
 from collections.abc import Mapping
 from pathlib import Path
 from threading import RLock
+from types import TracebackType
 from typing import Any
 
 SCHEMA = "imia.durable-research-state-store.v1"
@@ -294,6 +295,6 @@ class ResearchStateStore:
         self,
         exc_type: type[BaseException] | None,
         exc: BaseException | None,
-        traceback: object | None,
+        traceback: TracebackType | None,
     ) -> None:
         self.close()
