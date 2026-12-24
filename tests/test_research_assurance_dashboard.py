@@ -54,7 +54,7 @@ def test_dashboard_preserves_separate_operational_and_epistemic_gates():
 def test_missing_sources_are_visible_and_never_treated_as_pass():
     result = build_research_assurance_dashboard(generated_at=10)
     assert result["data_completeness"]["sources_provided"] == 0
-    assert result["data_completeness"]["sources_expected"] == 4
+    assert result["data_completeness"]["sources_expected"] == 7
     assert len(result["data_completeness"]["missing_sources"]) == 4
     assert result["operational"]["status"] == "INSUFFICIENT_SNAPSHOT_DATA"
     assert result["campaign_assurance"]["status"] == "NOT_PROVIDED"
@@ -95,7 +95,8 @@ def test_complete_cycle_is_not_reported_as_a_theorem_proof():
         },
         generated_at=10,
     )
-    assert result["epistemic_assurance"]["status"] == "CYCLE_RECORD_COMPLETE_NOT_SCIENTIFIC_PROOF"
+    assert result["campaign_assurance"]["cycle_complete"] is True
+    assert result["epistemic_assurance"]["status"] == "M66_REVIEW_NOT_REPORTED_VERIFIED"
     assert result["epistemic_assurance"]["scientific_truth_established"] is False
     assert result["campaign_assurance"]["theorem_verified"] is False
 
@@ -151,3 +152,123 @@ def test_dashboard_rejects_invalid_event_and_result_summaries():
             orchestrator_snapshot={"result_record_counts": {"FAILURE": -1}},
             generated_at=10,
         )
+
+
+
+def complete_cycle():
+    return {
+        "status": "COMPLETE", "cycle_id": "cycle-complete",
+        "cycle_complete": True, "campaigns_expected": 6,
+        "campaigns_found": 6, "campaigns_valid": 6,
+        "dossiers": [{"complete": True} for _ in range(6)],
+        "cross_campaign_synthesis_ready": True,
+    }
+
+
+def test_ci_is_passed_only_for_exact_expected_head_and_successful_checks():
+    ci = {
+        "commit_sha": "abc123",
+        "checks": [
+            {"name": "python-suite", "status": "completed", "conclusion": "success"},
+            {"name": "lean", "status": "completed", "conclusion": "success"},
+        ],
+    }
+    result = build_research_assurance_dashboard(
+        ci_evidence=ci, expected_commit_sha="abc123", generated_at=10,
+    )
+    assert result["ci_verification"]["status"] == "PASSED"
+    assert result["ci_verification"]["check_count"] == 2
+
+    stale = build_research_assurance_dashboard(
+        ci_evidence=ci, expected_commit_sha="different-sha", generated_at=10,
+    )
+    assert stale["ci_verification"]["status"] == "STALE_COMMIT"
+
+    failed = build_research_assurance_dashboard(
+        ci_evidence={
+            "commit_sha": "abc123",
+            "checks": [{"name": "pytest", "status": "completed", "conclusion": "failure"}],
+        },
+        expected_commit_sha="abc123", generated_at=10,
+    )
+    assert failed["ci_verification"]["status"] == "FAILED"
+
+    pending = build_research_assurance_dashboard(
+        ci_evidence={
+            "commit_sha": "abc123",
+            "checks": [{"name": "lean", "status": "in_progress", "conclusion": None}],
+        },
+        expected_commit_sha="abc123", generated_at=10,
+    )
+    assert pending["ci_verification"]["status"] == "PENDING"
+
+
+def test_m66_m67_and_evidence_lineage_are_visible_without_overclaiming():
+    result = build_research_assurance_dashboard(
+        cycle_assurance=complete_cycle(),
+        m66_review_assessment={
+            "status": "UNDER_REVIEW",
+            "independent_review_attestations_verified": True,
+            "reviewer_identity_authenticated": True,
+        },
+        m67_reproduction_assessment={
+            "status": "REPRODUCED_REVIEW_RECORD",
+            "independent_execution_verified": True,
+            "execution_attestation_verified": True,
+        },
+        orchestrator_snapshot={
+            "research_learning": {
+                "metrics": {
+                    "outcome_count": 2, "unverified_outcome_count": 1,
+                    "verified_outcome_count": 1,
+                },
+                "outcomes": [
+                    {
+                        "outcome_id": "o-1", "forecast_id": "f-1",
+                        "status": "SUCCESS", "evidence_ref": "artifact://verified",
+                        "evidence_source_id": "trusted-source", "evidence_digest": "a" * 64,
+                        "evidence_verified": True,
+                        "evidence_verification_status": "VERIFIED",
+                        "outcome_digest": "b" * 64,
+                    },
+                    {
+                        "outcome_id": "o-2", "forecast_id": "f-2",
+                        "status": "FAILURE", "evidence_ref": "artifact://unverified",
+                        "evidence_source_id": "unknown-source", "evidence_digest": "c" * 64,
+                        "evidence_verified": False,
+                        "evidence_verification_status": "NO_VERIFIER",
+                        "outcome_digest": "d" * 64,
+                    },
+                ],
+            },
+        },
+        generated_at=10,
+    )
+    assert result["m66_review_assessment"]["status"] == "REPORTED_VERIFIED"
+    assert result["m67_reproduction_assessment"]["status"] == "REPORTED_VERIFIED"
+    assert result["m66_review_assessment"]["dashboard_independently_verified"] is False
+    assert result["research_learning"]["evidence_verification_status"] == "UNVERIFIED_OUTCOMES_PRESENT"
+    assert len(result["research_learning"]["evidence_lineage"]) == 2
+    assert result["epistemic_assurance"]["status"] == "UNVERIFIED_RESEARCH_OUTCOMES"
+    assert result["epistemic_assurance"]["scientific_truth_established"] is False
+
+
+def test_cycle_complete_flag_cannot_override_incomplete_dossier_set():
+    cycle = complete_cycle()
+    cycle["dossiers"] = cycle["dossiers"][:-1]
+    result = build_research_assurance_dashboard(
+        cycle_assurance=cycle, generated_at=10,
+    )
+    assert result["campaign_assurance"]["cycle_complete"] is False
+    assert result["epistemic_assurance"]["status"] == "CYCLE_ASSURANCE_INCOMPLETE"
+
+
+def test_ci_without_expected_commit_is_not_reported_as_pass():
+    result = build_research_assurance_dashboard(
+        ci_evidence={
+            "commit_sha": "abc123",
+            "checks": [{"name": "pytest", "status": "completed", "conclusion": "success"}],
+        },
+        generated_at=10,
+    )
+    assert result["ci_verification"]["status"] == "UNBOUND_TO_EXPECTED_COMMIT"
