@@ -277,3 +277,38 @@ def test_checkpoint_store_rejects_unsupported_schema(tmp_path):
             "session-1", {"schema": "imia.research-session-checkpoint.v1"},
             created_at=100,
         )
+
+
+
+def test_restore_rejects_missing_durable_evidence_artifact(tmp_path):
+    database = tmp_path / "missing-evidence-artifact.sqlite"
+    with ResearchStateStore(database) as store:
+        engine = make_engine(store, evidence_verifier=lambda _: True)
+        engine.create_session("session-1", ["question"])
+        engine.register_research_forecast(
+            "session-1", forecast_id="forecast-1", candidate_id="candidate-1",
+            question_id="question-1", action="EXPLORE",
+            predicted_success_probability=0.7, baseline_success_probability=0.5,
+            baseline_id="baseline-v1", predicted_cost=1,
+            predicted_information_gain=0.6, predicted_uncertainty_reduction=0.5,
+            predicted_feasibility=0.8, predicted_risk=0.2, forecasted_at=100,
+        )
+        evidence = {"authenticated": True, "reading": 42}
+        engine.record_research_outcome(
+            "session-1", outcome_id="outcome-1", forecast_id="forecast-1",
+            status="SUCCESS", actual_cost=1,
+            actual_information_gain=0.5, actual_uncertainty_reduction=0.4,
+            evidence_ref="artifact://forecast-1", evidence_source_id="source",
+            evidence_payload=evidence, evidence_digest=canonical_digest(evidence),
+            observed_at=200,
+        )
+        engine.checkpoint_session("session-1", created_at=250)
+        store._connection.execute(
+            "DELETE FROM research_artifacts WHERE session_id = ? AND artifact_id = ?",
+            ("session-1", "outcome-evidence:outcome-1"),
+        )
+
+    with ResearchStateStore(database) as reopened:
+        restored = make_engine(reopened, evidence_verifier=lambda _: True)
+        with pytest.raises(ValueError, match="durable evidence artifact is missing"):
+            restored.restore_session("session-1")
