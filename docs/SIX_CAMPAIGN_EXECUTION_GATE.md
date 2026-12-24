@@ -37,3 +37,32 @@ Cross-campaign synthesis is marked ready only when all six dossiers pass. Synthe
 
 ## Validation
 Focused tests cover complete and incomplete cycles, missing formal checks, failed outcomes, reviewer independence, cycle isolation, and non-certification safeguards. CI must be confirmed on the PR; authored tests alone do not establish a passing result.
+
+
+## Authenticated-review CLI mode
+
+The Python gate API and `cycle_assurance.py` CLI support a strict authenticated-review profile. The CLI accepts:
+- `--review-registry`: a signed `IndependentReviewRegistry.snapshot()` JSON file.
+- `--review-attestation-ids`: a JSON object mapping each campaign run ID to its attestation ID.
+- Authenticated review is required by default. `--require-authenticated-reviews` makes the default explicit; `--allow-legacy-declared-reviews` is a compatibility-only opt-out and must not be used to satisfy the autonomous-research acceptance gate.
+- `IMIA_REVIEW_SIGNING_KEY_HEX`: the host-managed signing key, supplied through the process environment and never written into the registry file.
+
+The registry snapshot loader verifies each HMAC signature, the hash-chained event audit, and correspondence between attestation records and audit events before the cycle gate evaluates dossier bindings. Snapshot restoration disables new attestation issuance; only verification is permitted.
+
+Example:
+
+```bash
+export IMIA_REVIEW_SIGNING_KEY_HEX="<host-managed-64-or-more-hex-characters>"
+python -m imia.cycle_assurance \
+  --cycle-id "$CYCLE_ID" \
+  --registry registry.json \
+  --formal-checks formal-checks.json \
+  --adversarial-reviews adversarial-reviews.json \
+  --independent-reviews independent-reviews.json \
+  --review-registry review-registry.json \
+  --review-attestation-ids review-attestation-ids.json \
+  --require-authenticated-reviews \
+  --output assurance.json
+```
+
+By default, the CLI rejects missing review registries or attestations. Only an explicit `--allow-legacy-declared-reviews` flag enables declaration-based compatibility; that mode must not be represented as authenticated independent review. The strict profile still relies on the host's identity authorization and signing-key custody; HMAC is not a public-key non-repudiation scheme.

@@ -535,33 +535,96 @@ Last updated: 2026-12-23
 ~~~
 
 
-## Latest output progress — W3.9 open-ended research independence and evidence-governed discovery boundary
+## Latest output progress — W3.11 research engine integration
 
 ~~~text
-Output ID: W3.9
-Title: Open-ended research independence and evidence-governed discovery boundary
-Implementation: IMPLEMENTED IN BRANCH (typed research requests, separate operational and epistemic decisions, explicit resource/approval policy, fail-closed action registry, regression tests and schema documentation)
-Validation: NOT RUN — PR CI has not yet completed.
-Evidence: src/imia/open_research_policy.py; tests/test_open_research_policy.py; docs/OPEN_RESEARCH_POLICY_V1.md.
-Results: Internal exploration, hypothesis generation, competing theories, experiment design, internal experiments, contradiction investigation, cross-domain search and hypothesis revision are not blocked by UNKNOWN, UNVERIFIED, HYPOTHESIZED or CONTRADICTED_BY_EVIDENCE states. Knowledge promotion has a separate supported-evidence gate. Resource limits and approval requirements for external, sensitive, irreversible and physical-world actions remain independent controls. Unregistered action types fail closed.
-Limitations: This is a policy contract, not a runtime sandbox or enforcement broker. It relies on caller-declared action effects, costs and evidence states; it does not authenticate evidence or establish scientific truth.
-Next action: Run CI, then integrate this policy with campaign planning and execution adapters without making evidence acceptance a prerequisite for exploration.
+Output ID: W3.11
+Title: Research engine integration
+Implementation: IMPLEMENTED IN BRANCH (TGA hypothesis adapter, adaptive queue integration, existing five-role agent runtime adapter, proposal-to-review task conversion)
+Validation: NOT YET RUN — PR CI pending.
+Evidence: src/imia/research_engine_integration.py; tests/test_research_engine_integration.py; docs/RESEARCH_ENGINE_INTEGRATION_V1.md.
+Results: Existing missing-node and missing-edge hypothesis proposals can be queued as investigations. A selected RUNNING task can be passed to the existing multi-role agent runtime. Agent proposals, partial failures and supplied evidence IDs are retained. Proposals can be converted into unverified review tasks with parent lineage; no automatic knowledge promotion occurs.
+Limitations: The existing agent runtime is a fixed five-role proposal sequence. This adapter does not dynamically create agents, autonomously retrieve external data, execute arbitrary experiments, authenticate evidence or establish scientific truth. Follow-up conversion is explicit and caller-triggered.
+Next action: Validate integration and connect reviewed follow-up tasks to reproducible experiment adapters and campaign execution.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+
+## Latest output progress — W3.12 adaptive computational experiment integration
+
+~~~text
+Output ID: W3.12
+Title: Adaptive computational experiment integration
+Implementation: IMPLEMENTED IN BRANCH (declared experiment specifications, adaptive-queue enqueue adapter, bounded integer workflow execution, deterministic experiment record/replay, explicit result classification, budget reconciliation and caller-proposed follow-up lineage)
+Validation: NOT YET RUN — PR CI pending.
+Evidence: src/imia/experiment_research_integration.py; tests/test_experiment_research_integration.py; docs/ADAPTIVE_EXPERIMENT_INTEGRATION_V1.md; existing src/imia/experiment.py and tests/test_experiment_replay.py.
+Results: A RUNNING COMPUTATIONAL_EXPERIMENT task can execute only through the existing bounded integer workflow, create a versioned experiment record and replay it. Feasible candidates and no-feasible-candidate outcomes are separately classified; replay-invalid/divergent and execution failures remain FAILED task outcomes. Caller-proposed follow-ups preserve parent lineage and epistemic status.
+Limitations: This is not arbitrary experiment execution, stochastic simulation, external retrieval, laboratory/physical experimentation or autonomous experiment design. A reproduced no-feasible-candidate result applies only to the encoded finite search space. Replay and arithmetic verification do not validate scientific assumptions, models or real-world truth. Environment metadata and resource-cost units remain caller declarations.
+Next action: Run CI and add adapters for additional explicitly supported computational experiment families only after their execution and replay contracts are specified.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+
+## Latest output progress — W3.13 experiment design and selection
+
+~~~text
+Output ID: W3.13
+Title: Transparent experiment design proposal and selection
+Implementation: IMPLEMENTED IN BRANCH (explicit candidate specifications, hypothesis linkage, assumptions/variables/outcomes/measurement declarations, deterministic weighted ranking, budget and threshold filtering, deterministic tie-breaking, selected-candidate enqueue into adaptive research)
+Validation: NOT YET RUN — PR CI pending.
+Evidence: src/imia/experiment_design.py; tests/test_experiment_design.py; docs/EXPERIMENT_DESIGN_SELECTION_V1.md; W3.12 experiment_research_integration.py.
+Results: Caller-specified computational experiment candidates can be compared with a documented heuristic, and the eligible selected design can be enqueued into the W3.12 adaptive research queue. Candidate proposals preserve declared assumptions, variables, expected outcomes and measured outputs.
+Limitations: The system does not infer valid bounded mathematical models from natural-language hypotheses. Information-gain, relevance, feasibility and risk values are caller-declared heuristics, not calibrated probabilities or empirical measurements. Selection does not execute experiments. Execution remains limited to the W3.12 bounded-integer engine; no arbitrary, stochastic, laboratory or physical-world experiment execution is provided.
+Next action: Validate the selection heuristic against known benchmark outcomes, measure ranking quality and calibration, and add independent review gates before expanding experiment families.
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
 
 
-## Latest output progress — W3.10 autonomous open-ended research orchestration
+## Latest output progress — W3.14 experiment evaluation and learning evidence
 
 ~~~text
-Output ID: W3.10
-Title: Policy-governed adaptive research-question, hypothesis, experiment and follow-up orchestration
-Implementation: IMPLEMENTED IN BRANCH (W3.9-gated adapters, stage-level question expansion, request-specific approvals, strict JSON output snapshots, immutable hash-linked event snapshots, per-session question-limit extension, negative/failure retention)
-Validation: CODE-COMMIT CI PASSED on da1056662905817906b7a8969da45380dcb1791c: full Python suite 1,101 passed, 20 skipped, 24 subtests passed; M51 equivalence checks, ResearchOS assurance integration, Lean identity obligation, polynomial representation equivalence and canonical polynomial coefficient workflows all passed. The branch was then reconstructed directly on main as a0f26dd5b7873d9661caab93afd9d1bed6d09837 to remove stale W3.9 ancestry; latest-head ResearchOS assurance and real-Lean replay workflows were still running at the latest inspection.
-Evidence: src/imia/open_ended_research_orchestrator.py; tests/test_open_ended_research_orchestrator.py; docs/W3_10_AUTONOMOUS_OPEN_ENDED_RESEARCH_ORCHESTRATION.md; PR #460.
-Results: Exploration and hypothesis stages can queue explicit follow-up questions. Contradiction descriptions remain retained findings unless an adapter emits an explicit question field. Exact approval IDs bind authorization to a session, question occurrence and action; action-name-only approval is rejected. Audit events snapshot payloads before digesting. A reached question cap is explicit and can be extended without discarding queued work.
-Limitations: No LLM, literature crawler, external data connector, production experiment engine, runtime sandbox, durable database, authenticated approval service, or independent execution environment is supplied. Adapter outputs are not independently validated. New-evidence references are caller supplied. Hash-linked in-memory history is not durable tamper-proof storage. This is orchestration infrastructure, not proof, scientific truth, or demonstrated autonomous discovery.
-Next action: Inspect latest PR-head CI and resolve any remaining failures before integrating configured model/retrieval/experiment adapters and evaluating adaptive research performance on preregistered benchmarks.
+Output ID: W3.14
+Title: Compare predicted and observed computational experiment outcomes
+Implementation: IMPLEMENTED IN BRANCH (explicit categorical forecast contract, multiclass Brier scoring, observed-outcome surprisal, optional comparable prior/posterior entropy measurement, aggregate evaluation summary, regression tests and schema documentation)
+Validation: NOT RUN — no CI or local test execution evidence is available yet.
+Evidence: src/imia/experiment_evaluation.py; tests/test_experiment_evaluation.py; docs/EXPERIMENT_EVALUATION_V1.md; W3.12 adaptive experiment outcome contract.
+Results: Forecasts are scored only when callers explicitly supply a complete normalized probability distribution over the five W3.12 result classes. Missing forecasts remain NOT_EVALUABLE. Uncertainty reduction is reported only when complete prior/posterior distributions over the same outcome space are supplied. W3.13 ranking heuristics are not treated as probabilities.
+Limitations: Caller-declared distributions are not independently calibrated. Small-sample Brier scores are descriptive. No ranking policy or model is automatically updated; no causal attribution, scientific validation or truth promotion occurs.
+Risks / blockers: Evaluation usefulness depends on prospective forecasts and retained outcomes. A held-out benchmark and independent calibration review are still required before any adaptive policy update.
+Next action: Run the full test suite and collect a predeclared prospective benchmark of forecasted versus observed outcomes before evaluating any ranking-policy changes.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+
+
+## Latest output progress — W3.15 evidence-governed adaptive policy gate
+
+~~~text
+Output ID: W3.15
+Title: Gate adaptive research policy changes on paired benchmark evidence
+Implementation: IMPLEMENTED IN BRANCH (paired baseline/candidate TRAIN and HOLDOUT Brier-score evaluation, sample thresholds, minimum improvement threshold, fail-closed handling of unpaired cases and invalid/duplicate observations, review-only gate result)
+Validation: NOT RUN — tests authored; no local execution or CI evidence available.
+Evidence: src/imia/adaptive_policy_gate.py; tests/test_adaptive_policy_gate.py; docs/ADAPTIVE_POLICY_GATE_V1.md; W3.14 experiment evaluation schema.
+Results: A candidate policy is eligible for independent review only when paired TRAIN and HOLDOUT cases meet caller-declared sample minima and candidate HOLDOUT mean Brier score improves by the declared threshold. Missing or unpaired evidence blocks the proposal.
+Limitations: Benchmark provenance, split integrity, probability validity and leakage are not independently authenticated. The gate does not calculate statistical significance or prove generalization, causality, calibration or scientific truth. A pass is not deployment approval.
+Next action: Run full tests, validate the W3.14-to-W3.15 observation adapter against actual persisted evaluation records, and require independent benchmark/provenance review before any policy activation.
+Owner: IMIA maintainers
+Last updated: 2026-12-23
+~~~
+
+
+## Latest output progress — W3.16 autonomous research campaign controller
+
+~~~text
+Output ID: W3.16
+Title: Compose registered research questions, experiment selection, bounded execution, evaluation and policy review into one campaign cycle
+Implementation: IMPLEMENTED IN BRANCH (caller-registered question and candidates; W3.13 ranking; adaptive queue and budget scheduling; W3.12 execution/replay; W3.14 outcome evaluation; optional W3.15 paired-evidence review gate)
+Validation: NOT RUN — regression tests authored; no local execution or CI evidence available.
+Evidence: src/imia/research_campaign_controller.py; tests/test_research_campaign_controller.py; docs/RESEARCH_CAMPAIGN_CONTROLLER_V1.md.
+Results: One controller call returns an explicit cycle status, ranking, scheduling decision, bounded experiment result/replay, evaluation record and optional policy review. Existing higher-priority work defers execution rather than being bypassed.
+Limitations: Research questions and candidates are caller-supplied; no autonomous hypothesis generation. Execution remains the existing bounded deterministic integer engine. Replay is not independent reproduction. Policy gate eligibility is not activation; no knowledge promotion or scientific truth is inferred.
+Next action: Run targeted and full CI, then add persistent campaign state/provenance and independently evaluated question/hypothesis generation.
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~

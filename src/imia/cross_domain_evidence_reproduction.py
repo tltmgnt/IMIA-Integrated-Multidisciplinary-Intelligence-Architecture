@@ -3,7 +3,8 @@
 This module checks a declared replay of the review-record set. It cannot prove
 that an independent operator or implementation actually executed the replay.
 """
-from __future__ import annotations
+
+from __future__ import annotations  # noqa: I001
 
 from datetime import datetime
 from typing import Any
@@ -44,7 +45,10 @@ def assess_review_reproduction(review_assessment: Any, reproduction: Any) -> dic
         return _blocked(["M66 assessment must be UNDER_REVIEW before replay"])
     if review_assessment.get("evidence_relevance_review_complete") is not True:
         return _blocked(["M66 relevance review must be complete before replay"])
-    if not isinstance(review_assessment.get("reviewed_evidence"), list) or not review_assessment["reviewed_evidence"]:
+    if (
+        not isinstance(review_assessment.get("reviewed_evidence"), list)
+        or not review_assessment["reviewed_evidence"]
+    ):
         return _blocked(["M66 reviewed_evidence must be nonempty"])
     if not isinstance(reproduction, dict):
         return _blocked(["independent reproduction record must be an object"])
@@ -116,10 +120,22 @@ def assess_review_reproduction(review_assessment: Any, reproduction: Any) -> dic
         "equivalence_established": False,
         "theorem_verified": False,
         "limitations": [
-            "The record asserts that a separate execution occurred; this validator cannot observe execution.",
-            "Distinct operator IDs and implementation labels are declared independence boundaries, not authenticated facts.",
-            "Matching review records reproduces the recorded judgments, not the underlying scientific evidence.",
-            "A reproduced relevance judgment does not establish evidence sufficiency, entailment, equivalence, or theorem truth.",
+            (
+                "The record asserts that a separate execution occurred; "
+                "this validator cannot observe execution."
+            ),
+            (
+                "Distinct operator IDs and implementation labels are declared independence "
+                "boundaries, not authenticated facts."
+            ),
+            (
+                "Matching review records reproduces the recorded judgments, "
+                "not the underlying scientific evidence."
+            ),
+            (
+                "A reproduced relevance judgment does not establish evidence sufficiency, "
+                "entailment, equivalence, or theorem truth."
+            ),
         ],
     }
 

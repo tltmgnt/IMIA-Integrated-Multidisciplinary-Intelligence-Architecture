@@ -120,3 +120,9 @@ def test_actual_cost_reconciles_reserved_estimate():
     revised = record_task_outcome(running, "a", outcome="COMPLETED", actual_cost=4)
     assert revised.spent == 4
     assert revised.reserved == 0
+
+
+def test_selected_task_snapshot_reports_running_state():
+    plan = add_research_task(ResearchPlan(), ResearchTask("a", "Question"))
+    result = select_next_task(plan)
+    assert result["selected"]["status"] == "RUNNING"

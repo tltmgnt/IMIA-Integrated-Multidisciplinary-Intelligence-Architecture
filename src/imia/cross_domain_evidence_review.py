@@ -3,7 +3,8 @@
 A review records a domain expert's assessment; it never establishes scientific
 support, equivalence, or theorem validity automatically.
 """
-from __future__ import annotations
+
+from __future__ import annotations  # noqa: I001
 
 from datetime import datetime
 from typing import Any
@@ -139,8 +140,14 @@ def assess_evidence_relevance(mapping_assessment: Any, reviews: Any) -> dict[str
         "equivalence_established": False,
         "theorem_verified": False,
         "limitations": [
-            "Reviewer verdicts are recorded assertions, not independently authenticated identities.",
-            "RELEVANT means the reviewer judged the record pertinent; it does not mean the record supports the mapping.",
+            (
+                "Reviewer verdicts are recorded assertions, "
+                "not independently authenticated identities."
+            ),
+            (
+                "RELEVANT means the reviewer judged the record pertinent; "
+                "it does not mean the record supports the mapping."
+            ),
             "Conflicting, negative, or uncertain reviews require further adjudication.",
             "No scientific claim is promoted and no theorem or equivalence is established.",
         ],
