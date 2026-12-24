@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from hashlib import sha256
 import json
 import math
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Iterable, Mapping
 
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.open_research_policy import (
