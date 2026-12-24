@@ -88,7 +88,7 @@ def test_node_budget_is_reported():
 def test_rejects_invalid_graph_edges_and_duplicate_identifiers():
     with pytest.raises(ValueError, match="endpoint"):
         state(("a",), (("a", "missing"),))
-    with pytest.raises(ValueError, match="duplicate"):
+    with pytest.raises(ValueError, match="unique"):
         state(("a", "a"))
     with pytest.raises(ValueError, match="duplicate gap_id"):
         duplicate_a = GapDefinition("same", "First", state(), state())
