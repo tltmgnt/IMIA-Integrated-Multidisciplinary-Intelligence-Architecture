@@ -224,9 +224,8 @@ def make_authenticated_execution(registry):
     key = b"campaign-execution-test-key-at-least-32-bytes"
     attestations = CampaignExecutionAttestationRegistry(
         signing_key=key,
-        authorize_operator=lambda operator, run_id, role: (
-            operator.startswith("operator-")
-            or operator.startswith("independent-operator-")
+        authorize_operator=lambda operator, run_id, role: operator.startswith(
+            ("operator-", "independent-operator-")
         ),
     )
     ids = {}
