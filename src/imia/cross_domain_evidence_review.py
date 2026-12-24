@@ -4,7 +4,7 @@ A review records a domain expert's assessment; it never establishes scientific
 support, equivalence, or theorem validity automatically.
 """
 
-from __future__ import annotations  # noqa: I001
+# isort: skip_file
 
 from datetime import datetime
 from typing import Any
