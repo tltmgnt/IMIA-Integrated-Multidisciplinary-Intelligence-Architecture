@@ -1,16 +1,17 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from imia.host_challenge import issue_host_challenge, validate_challenge_response
-from imia.independent_verifier_receipt import canonical_receipt_bytes
 from imia.host_trust_store import SQLiteHostTrustStore
+from imia.independent_verifier_receipt import canonical_receipt_bytes
 from imia.verifier_host_agent import (
     VerifierHostAgent, VerifierHostAgentError, serve_stdio_once,
 )
@@ -62,29 +63,39 @@ def setup(tmp_path):
         "method": "method-b", "method_difference": "method-a",
         "private_key_raw": raw_private(receipt_key),
         "receipt_public_key": raw_public(receipt_key),
-        "primary_producer": {"operator_id": "primary-operator", "implementation_id": "impl-a", "environment_id": "env-a"},
+        "primary_producer": {
+            "operator_id": "primary-operator",
+            "implementation_id": "impl-a",
+            "environment_id": "env-a",
+        },
     }
+
     def fake_runner(**kwargs):
         assert kwargs["run_id"] == "run-001"
         receipt = {
-                "schema": "imia.independent-verifier-receipt.v1",
-                "receipt_id": "receipt-b", "run_id": "run-001",
-                "candidate_digest": expected["source_digest"],
-                "theorem_digest": "f" * 64, "output_digest": "1" * 64,
-                "verifier_id": "independent-verifier-b",
-                "verifier_key_id": "receipt-key-b",
-                "implementation_id": "impl-b", "environment_id": "env-b",
-                "toolchain": "python-3.12",
-                "dependency_digest": expected["dependency_digest"],
-                "command": ["python", "verify.py"], "method": "method-b",
-                "method_difference": "method-a", "started_at": now.isoformat(),
-                "completed_at": now.isoformat(), "exit_code": 0,
-                "outcome": "SUCCESS",
-                "runner": {"image": image},
-                "signature": "test-signature",
-            },
+            "schema": "imia.independent-verifier-receipt.v1",
+            "receipt_id": "receipt-b", "run_id": "run-001",
+            "candidate_digest": expected["source_digest"],
+            "theorem_digest": "f" * 64, "output_digest": "1" * 64,
+            "verifier_id": "independent-verifier-b",
+            "verifier_key_id": "receipt-key-b",
+            "implementation_id": "impl-b", "environment_id": "env-b",
+            "toolchain": "python-3.12",
+            "dependency_digest": expected["dependency_digest"],
+            "command": ["python", "verify.py"], "method": "method-b",
+            "method_difference": "method-a", "started_at": now.isoformat(),
+            "completed_at": now.isoformat(), "exit_code": 0,
+            "outcome": "SUCCESS", "runner": {"image": image},
+        }
+        receipt["signature"] = base64.b64encode(
+            receipt_key.sign(canonical_receipt_bytes(receipt))
+        ).decode("ascii")
+        return {
+            "runner_execution_observed": True,
+            "receipt": receipt,
             "stdout": "verified\n", "stderr": "",
         }
+
     agent = VerifierHostAgent(
         host_id="host-b", host_key_id="host-key-b",
         host_private_key=raw_private(host),
@@ -115,7 +126,7 @@ def test_agent_generates_signed_response_and_durable_acceptance(tmp_path, setup)
     assert accepted["nonce_consumed_persistently"] is True
 
 
-def test_agent_rejects_wrong_source_before_runner(setup, tmp_path):
+def test_agent_rejects_wrong_source_before_runner(setup):
     (setup["agent"].run_spec["source_dir"] / "tampered.py").write_text("changed\n")
     with pytest.raises(VerifierHostAgentError, match="source_digest"):
         setup["agent"].handle_challenge(setup["challenge"], now=setup["now"])
@@ -149,21 +160,36 @@ def test_agent_refuses_failed_execution(setup):
         agent.handle_challenge(setup["challenge"], now=setup["now"])
 
 
+def test_agent_rejects_forged_runner_receipt(setup):
+    def forged(**kwargs):
+        result = setup["agent"]._runner(**kwargs)
+        result["receipt"]["output_digest"] = "2" * 64
+        return result
+    agent = VerifierHostAgent(
+        host_id="host-b", host_key_id="host-key-b",
+        host_private_key=raw_private(setup["host"]),
+        coordinator_public_key=raw_public(setup["coordinator"]),
+        runner_id="runner-b", run_spec=setup["agent"].run_spec, runner=forged,
+    )
+    with pytest.raises(VerifierHostAgentError, match="receipt signature"):
+        agent.handle_challenge(setup["challenge"], now=setup["now"])
+
+
 def test_stdio_transport_accepts_one_challenge(setup):
     from io import StringIO
     stdin = StringIO(json.dumps({"challenge": setup["challenge"]}) + "\n")
     stdout = StringIO()
-    status = serve_stdio_once(
-        setup["agent"], stdin=stdin, stdout=stdout,
-    )
+    status = serve_stdio_once(setup["agent"], stdin=stdin, stdout=stdout)
     response = json.loads(stdout.getvalue())
     assert status == 0
     assert response["status"] == "HOST_RESPONSE_READY"
 
 
-def test_stdio_transport_rejects_unbounded_or_extra_request_fields(setup):
+def test_stdio_transport_rejects_extra_request_fields(setup):
     from io import StringIO
-    stdin = StringIO(json.dumps({"challenge": setup["challenge"], "command": ["rm", "-rf", "/"]}) + "\n")
+    stdin = StringIO(json.dumps({
+        "challenge": setup["challenge"], "command": ["rm", "-rf", "/"],
+    }) + "\n")
     stdout = StringIO()
     status = serve_stdio_once(setup["agent"], stdin=stdin, stdout=stdout)
     assert status == 1
