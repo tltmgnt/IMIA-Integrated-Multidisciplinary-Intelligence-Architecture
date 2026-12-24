@@ -3,7 +3,7 @@ name: W8.5 Independent Review Attestation Tests
 on:
   push:
     branches:
-      - "feature/w8-6-closed-loop-research-learning-rebased"
+      - "feature/w8-5-independent-review-attestations"
   pull_request:
     branches:
       - "feature/w8-4-approval-records-governance"
