@@ -1,0 +1,93 @@
+{
+  "gap_id": "research-assurance",
+  "label": "Six-campaign research assurance",
+  "current": {
+    "nodes": ["problem", "bounded_probe", "primary_check", "secondary_check"],
+    "edges": [
+      ["problem", "bounded_probe"],
+      ["bounded_probe", "primary_check"],
+      ["bounded_probe", "secondary_check"]
+    ],
+    "constraints": {
+      "scope": "finite_surrogate_only"
+    },
+    "evidence": {
+      "primary_check": "PASS",
+      "secondary_check": "PASS",
+      "independent_reproduction": "NOT_PERFORMED",
+      "formal_proof": "NOT_PERFORMED",
+      "human_review": "NOT_PERFORMED"
+    }
+  },
+  "target": {
+    "nodes": [
+      "problem",
+      "bounded_probe",
+      "primary_check",
+      "secondary_check",
+      "independent_reproduction",
+      "formal_proof_obligations",
+      "human_review"
+    ],
+    "edges": [
+      ["problem", "bounded_probe"],
+      ["bounded_probe", "primary_check"],
+      ["bounded_probe", "secondary_check"],
+      ["bounded_probe", "independent_reproduction"],
+      ["problem", "formal_proof_obligations"],
+      ["independent_reproduction", "human_review"],
+      ["formal_proof_obligations", "human_review"]
+    ],
+    "constraints": {
+      "scope": "finite_surrogate_only"
+    },
+    "evidence": {
+      "primary_check": "PASS",
+      "secondary_check": "PASS",
+      "independent_reproduction": "REPRODUCED",
+      "formal_proof": "FORMALLY_VERIFIED",
+      "human_review": "ACCEPTED"
+    }
+  },
+  "children": [
+    {
+      "gap_id": "reproduction",
+      "label": "Independent reproduction gap",
+      "current": {
+        "nodes": ["original_implementation"],
+        "edges": [],
+        "evidence": {
+          "independent_reproduction": "NOT_PERFORMED"
+        }
+      },
+      "target": {
+        "nodes": ["original_implementation", "independent_implementation"],
+        "edges": [["original_implementation", "independent_implementation"]],
+        "evidence": {
+          "independent_reproduction": "REPRODUCED"
+        }
+      }
+    },
+    {
+      "gap_id": "proof",
+      "label": "Formal proof obligation gap",
+      "current": {
+        "nodes": ["claim"],
+        "edges": [],
+        "evidence": {
+          "formal_proof": "NOT_PERFORMED"
+        }
+      },
+      "target": {
+        "nodes": ["claim", "proof_obligations", "proof_artifact"],
+        "edges": [
+          ["claim", "proof_obligations"],
+          ["proof_obligations", "proof_artifact"]
+        ],
+        "evidence": {
+          "formal_proof": "FORMALLY_VERIFIED"
+        }
+      }
+    }
+  ]
+}
