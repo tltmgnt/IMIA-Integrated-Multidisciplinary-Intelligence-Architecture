@@ -499,7 +499,10 @@ class ResearchLearningLedger:
             outcome = ResearchOutcome(**{**record, "outcome_digest": supplied_digest})
             if outcome.outcome_id in seen_outcome_ids:
                 raise ValueError("learning snapshot contains duplicate outcome IDs")
-            if outcome.forecast_id not in ledger._forecasts or outcome.forecast_id in ledger._outcomes:
+            if (
+                outcome.forecast_id not in ledger._forecasts
+                or outcome.forecast_id in ledger._outcomes
+            ):
                 raise ValueError("learning outcome references an unknown or completed forecast")
             if outcome.status not in OUTCOME_STATUSES:
                 raise ValueError("learning outcome status is invalid")
@@ -514,7 +517,11 @@ class ResearchLearningLedger:
             seen_outcome_ids.add(outcome.outcome_id)
             ledger._outcomes[outcome.forecast_id] = outcome
         for session_id, actions in overrides.items():
-            if not isinstance(session_id, str) or not session_id.strip() or not isinstance(actions, Mapping):
+            if (
+                not isinstance(session_id, str)
+                or not session_id.strip()
+                or not isinstance(actions, Mapping)
+            ):
                 raise ValueError("learning priority override entry is invalid")
             for action, adjustment in actions.items():
                 if not isinstance(action, str) or not action.strip():
@@ -523,7 +530,11 @@ class ResearchLearningLedger:
                     adjustment, "priority adjustment", minimum=-0.25, maximum=0.25
                 )
         for session_id, records in history.items():
-            if not isinstance(session_id, str) or not session_id.strip() or not isinstance(records, list):
+            if (
+                not isinstance(session_id, str)
+                or not session_id.strip()
+                or not isinstance(records, list)
+            ):
                 raise ValueError("learning priority review history entry is invalid")
             for item in records:
                 if not isinstance(item, Mapping):
