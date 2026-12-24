@@ -530,3 +530,43 @@ def test_assurance_cli_writes_authenticated_cycle_report(tmp_path, monkeypatch):
     assert report["cycle_complete"]
     assert report["review_registry_status"] == "AUTHENTICATED"
     assert report["execution_registry_status"] == "AUTHENTICATED"
+
+
+def test_authenticated_execution_is_required_for_cycle_completion():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    review_registry, review_ids = make_authenticated_reviews(registry, independent)
+    result = evaluate_cycle(
+        registry, cycle_id=CYCLE, formal_checks=formal,
+        adversarial_reviews=adversarial, independent_reviews=independent,
+        review_registry=review_registry, review_attestation_ids=review_ids,
+    )
+    assert not result["cycle_complete"]
+    assert all(
+        any("authenticated campaign execution registry is required" in error
+            for error in dossier["errors"])
+        for dossier in result["dossiers"]
+    )
+
+
+def test_execution_attestation_cannot_be_replayed_for_changed_manifest():
+    registry = make_registry()
+    formal, adversarial, independent = make_reviews(registry)
+    review_registry, review_ids = make_authenticated_reviews(registry, independent)
+    execution_registry, execution_ids, execution_artifacts = (
+        make_authenticated_execution(registry)
+    )
+    execution_artifacts["run-0"]["primary"]["source_revision"] = "substituted-revision"
+    result = evaluate_cycle(
+        registry, cycle_id=CYCLE, formal_checks=formal,
+        adversarial_reviews=adversarial, independent_reviews=independent,
+        review_registry=review_registry, review_attestation_ids=review_ids,
+        execution_registry=execution_registry,
+        execution_attestation_ids=execution_ids,
+        execution_artifacts=execution_artifacts,
+    )
+    assert not result["cycle_complete"]
+    assert any(
+        "primary execution attestation rejected: EXECUTION_ATTESTATION_BINDING_MISMATCH"
+        in error for error in result["errors"]
+    )
