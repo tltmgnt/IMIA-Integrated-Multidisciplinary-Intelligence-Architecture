@@ -315,7 +315,9 @@ class ApprovalRegistry:
                 raise ValueError("approval registry snapshot contains duplicate approval IDs")
             registry._records[record.approval_id] = record
             registry._status[record.approval_id] = status
-        registry.events = [dict(event) if isinstance(event, dict) else event for event in events]
+        if any(not isinstance(event, dict) for event in events):
+            raise ValueError("approval registry snapshot event must be an object")
+        registry.events = [dict(event) for event in events]
         if (
             len(registry.events) != snapshot.get("event_count")
             or snapshot.get("audit_valid") is not True
