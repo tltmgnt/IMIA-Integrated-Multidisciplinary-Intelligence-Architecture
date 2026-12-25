@@ -270,7 +270,8 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         lineage_edges = [
             {
                 "edge": "official_pdf_to_text_extraction",
-                "status": "PASS" if official_sha and isinstance(extraction_data, dict)
+                "status": "PASS" if official_check.get("byte_integrity") == "PASS"
+                    and official_sha and isinstance(extraction_data, dict)
                     and extraction_data.get("source_sha256") == official_sha else "MISSING_OR_DIGEST_MISMATCH",
                 "source_sha256": official_sha,
                 "output_sha256": extraction_sha,
@@ -335,6 +336,12 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         replay_rows = _matching_replays(replay_report, candidate_ids)
         unchecked_ids = set(replay_report.get("unchecked_candidate_ids", [])) if replay_report else set()
         candidates_unchecked = sorted(candidate_ids & unchecked_ids)
+        replay_outcomes = [
+            row.get("replay", {}).get("matches")
+            for row in replay_rows if isinstance(row.get("replay"), dict)
+        ]
+        replay_all_exact = bool(replay_outcomes) and all(value is True for value in replay_outcomes)
+        replay_has_discrepancy = any(value is False for value in replay_outcomes)
         reproduction_path = (
             repo_root / "artifacts/millennium-independent-reproduction"
             / f"{problem_id}.json"
@@ -342,7 +349,9 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         lineage_edges.extend([
             {
                 "edge": "candidate_ledger_to_finite_replay",
-                "status": "MATCHED_BY_CANDIDATE_ID_NO_INPUT_DIGEST" if replay_rows
+                "status": "REPLAY_RESULT_LINKED_WITH_DISCREPANCY" if replay_has_discrepancy
+                    else "REPLAY_RESULT_LINKED_EXACT" if replay_all_exact
+                    else "REPLAY_RESULT_LINKED_OUTCOME_UNKNOWN" if replay_rows
                     else "CANDIDATE_IDS_LISTED_UNCHECKED" if candidates_unchecked
                     else "NO_REPLAY_ENTRY" if candidates else "NO_CANDIDATE_TO_REPLAY",
                 "candidate_ids": sorted(candidate_ids),
@@ -392,6 +401,8 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             blockers.append("NO_PROBLEM_CANDIDATE_DERIVED")
         if not replay_rows:
             blockers.append("NO_MATCHING_FINITE_REPLAY")
+        if replay_has_discrepancy:
+            blockers.append("FINITE_REPLAY_DISCREPANCY")
         if not reproduction_valid:
             blockers.append("INDEPENDENT_REPRODUCTION_NOT_VERIFIED")
         if review_errors:
@@ -472,8 +483,11 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             },
             "finite_replay": {
                 "status": (
-                    "PARTIAL_REPLAY" if replay_rows and candidates_unchecked
-                    else "MATCHED_REPLAY_RECORD" if replay_rows
+                    "PARTIAL_REPLAY_WITH_DISCREPANCY" if replay_rows and candidates_unchecked and replay_has_discrepancy
+                    else "PARTIAL_REPLAY" if replay_rows and candidates_unchecked
+                    else "REPLAY_EXECUTED_WITH_DISCREPANCY" if replay_has_discrepancy
+                    else "REPLAY_EXECUTED_EXACT_MATCH" if replay_all_exact
+                    else "REPLAY_EXECUTED_OUTCOME_UNKNOWN" if replay_rows
                     else "CANDIDATES_LISTED_UNCHECKED" if candidates_unchecked
                     else "NOT_REPLAYED"
                 ),
@@ -556,6 +570,8 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             "workspaces_bound": sum(item["lineage"]["workspace_bound"] for item in dossiers),
             "candidates_bound": sum(item["lineage"]["candidate_bound"] for item in dossiers),
             "replays_bound": sum(item["lineage"]["replay_bound"] for item in dossiers),
+            "replay_exact_campaigns": sum(item["finite_replay"]["status"] == "REPLAY_EXECUTED_EXACT_MATCH" for item in dossiers),
+            "replay_discrepancy_campaigns": sum("DISCREPANCY" in item["finite_replay"]["status"] for item in dossiers),
             "independent_reproduction_receipts": sum(item["lineage"]["independent_reproduction_receipt_present"] for item in dossiers),
             "solutions_claimed": 0,
             "proofs_complete": 0,
