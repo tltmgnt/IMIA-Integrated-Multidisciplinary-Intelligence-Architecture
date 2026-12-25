@@ -90,14 +90,10 @@ class HostRequestGovernor:
             if control_check is not None:
                 reason = control_check()
                 if reason:
-                    semaphore.release()
                     raise AcquisitionInterrupted(reason)
         except BaseException:
-            # If the callback itself raises, never leak the acquired slot.
-            if semaphore._value < self._maximum_concurrent:
-                # The explicit release above is guarded by the exception path
-                # below; this branch is only for callback exceptions.
-                pass
+            # Cancellation and callback failures must not leak a host slot.
+            semaphore.release()
             raise
         released = False
 
