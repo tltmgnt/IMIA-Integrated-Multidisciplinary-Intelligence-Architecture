@@ -85,7 +85,6 @@ def test_retention_digest_and_monotonic_sequence_are_checked():
             project_administration_domain="project-admin.example")
 
 def test_bundle_tampering_is_detected():
-    bundle, *_ = _bundle()
     bundle, _, keys, *_ = _bundle()
     public_keys = {wid: key.public_key() for wid, key in keys.items()}
     tampered = dict(bundle, witnesses=[])
