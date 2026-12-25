@@ -263,6 +263,8 @@ The optional WMC orchestrator runs the current predictive baselines for WMC-01 a
 
 The following guides support education, research planning, mathematical investigation, multidisciplinary work, and institutional evaluation. They are guidance documents; they do not imply that every described workflow is implemented in the software.
 
+- [Researcher Knowledge Navigation System](docs/RESEARCHER_KNOWLEDGE_NAVIGATION.md) — prerequisite graph, method-selection routes, audience pathways, and catalog integrity tests.
+- [Machine-readable Research Knowledge Map](docs/research_knowledge_map.json) — versioned concepts, prerequisites, methods, pathways, and resource links.
 - [525-Question Research Bank](docs/RESEARCH_QUESTION_BANK_500.md) — 21 research domains, 25 questions and answers per domain, covering research design, measurements, methods, assumptions, uncertainty, validation, reproducibility, causal claims, AI use, governance, and reporting.
 - [Researcher, University, Mathematics and Scientific Computing FAQ](docs/RESEARCHER_UNIVERSITY_MATHEMATICS_FAQ.md) — IMIA orientation and common questions.
 - [University Teaching Guide](docs/UNIVERSITY_TEACHING_GUIDE.md) — course formats, lesson plans, assessment, and student research reports.
