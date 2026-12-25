@@ -150,7 +150,8 @@ def test_campaign_specific_general_argument_and_independent_reproduction_are_aud
     }
     (reproduction_dir / "riemann-hypothesis.json").write_text(json.dumps(reproduction), encoding="utf-8")
     reproduced = _audit_independent_reproduction(tmp_path, "riemann-hypothesis", "P1-RH")
-    assert reproduced["independence_established"] is True
+    assert reproduced["record_valid"] is True
+    assert reproduced["independence_claim_declared"] is True
     assert reproduced["status"] == "REPRODUCTION_SUBMITTED_REQUIRES_REVIEW"
 
 
