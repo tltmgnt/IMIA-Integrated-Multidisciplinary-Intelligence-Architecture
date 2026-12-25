@@ -73,7 +73,12 @@ def validate_evidence_acquisition(
                 if isinstance(reference, str) and reference.strip():
                     seen_refs.add(reference)
 
-    valid = not rejected and len(results) == len(acquisition_records)
+    valid = bool(acquisition_records) and not rejected and len(results) == len(acquisition_records)
+    if not acquisition_records:
+        rejected.append({"index": "-1", "reason": "acquisition_records must not be empty"})
+    if not valid:
+        # Batch acceptance is atomic: no bytes escape when any record fails.
+        accepted.clear()
     return {
         "schema": ACQUISITION_POLICY_SCHEMA,
         "valid": valid,
