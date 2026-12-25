@@ -85,6 +85,36 @@
       "url": "https://github.com/openai/math/blob/main/lean/OAI/Computability/VPVNP/ClassSeparation.lean",
       "type": "Lean formalization",
       "scope": "algebraic VP/VNP separation; not Boolean P/NP"
+    },
+    {
+      "campaign": "hodge-conjecture",
+      "url": "https://github.com/openai/math/blob/main/lean/docs/032.md",
+      "type": "formalization scope guide",
+      "scope": "rational Hodge conjecture for CM abelian varieties in all dimensions and codimensions; special case only"
+    },
+    {
+      "campaign": "hodge-conjecture",
+      "url": "https://github.com/openai/math/blob/main/preprints/The-rational-Hodge-conjecture-for-CM-abelian-varieties-October-6-2026/README.md",
+      "type": "research manuscript",
+      "scope": "CM abelian varieties special case"
+    },
+    {
+      "campaign": "birch-swinnerton-dyer",
+      "url": "https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/BSD/WeakBSD.lean",
+      "type": "Lean proof module",
+      "scope": "exact WeakBSD theorem for elliptic curves over Q"
+    },
+    {
+      "campaign": "birch-swinnerton-dyer",
+      "url": "https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/BSD/Statement.lean",
+      "type": "Lean statement module",
+      "scope": "rank identity and unique L-function statement"
+    },
+    {
+      "campaign": "birch-swinnerton-dyer",
+      "url": "https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/BSD/RADCOM.lean",
+      "type": "Lean proof dependency",
+      "scope": "rank identity assembled from lower and upper rank bounds"
     }
   ],
   "git_blob_sha_records": [
@@ -112,6 +142,31 @@
       "repository": "lsernau/grh-lean",
       "path": "README.md",
       "git_blob_sha": "fdca72cbfa3557506543b662317267897e0058a0"
+    },
+    {
+      "repository": "openai/math",
+      "path": "lean/OAI/NumberTheory/BSD/WeakBSD.lean",
+      "git_blob_sha": "b721dd449544af9721b6bc31a0a862203723887d"
+    },
+    {
+      "repository": "openai/math",
+      "path": "lean/OAI/NumberTheory/BSD/Statement.lean",
+      "git_blob_sha": "65f1e89407d3d3c9dd3264d5abd02aafbad492ca"
+    },
+    {
+      "repository": "openai/math",
+      "path": "lean/OAI/NumberTheory/BSD/RADCOM.lean",
+      "git_blob_sha": "352682ec631c9c5c1d89beb052c365dd58f7ad9b"
+    },
+    {
+      "repository": "openai/math",
+      "path": "lean/docs/032.md",
+      "git_blob_sha": "e3d9dc0b863a9a8fecc849f77dcbbe2d194c94ed"
+    },
+    {
+      "repository": "openai/math",
+      "path": "preprints/The-rational-Hodge-conjecture-for-CM-abelian-varieties-October-6-2026/README.md",
+      "git_blob_sha": "64bae604ba32d35fa2ab08b1556659cbc42a1b5c"
     }
   ],
   "hash_policy": "Git blob identifiers are not SHA-256 content hashes. No missing hashes are fabricated. Full content hashes will be added after exact artifacts are materialized and hashed.",
