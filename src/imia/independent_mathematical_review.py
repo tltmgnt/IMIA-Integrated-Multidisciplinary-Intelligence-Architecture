@@ -1,6 +1,8 @@
 """Fail-closed independent mathematical review records; never certify truth."""
 from __future__ import annotations
-import hashlib, json, re
+import hashlib
+import json
+import re
 from collections.abc import Mapping
 from typing import Any
 
