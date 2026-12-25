@@ -45,12 +45,12 @@ class EvidenceProvenanceTests(unittest.TestCase):
         return {**self.payload, "signature": base64.b64encode(self.private.sign(canonical)).decode()}
 
     def verify(self, **kwargs):
-        values = dict(
-            trust_store=self.trust, expected_commit="a" * 40,
-            expected_subject_sha256=self.payload["subject_sha256"],
-            expected_dependency_lock_sha256=self.payload["dependency_lock_sha256"],
-            expected_workflow="proof-check", now=self.now,
-        )
+        values = {
+            "trust_store": self.trust, "expected_commit": "a" * 40,
+            "expected_subject_sha256": self.payload["subject_sha256"],
+            "expected_dependency_lock_sha256": self.payload["dependency_lock_sha256"],
+            "expected_workflow": "proof-check", "now": self.now,
+        }
         values.update(kwargs)
         return verify_evidence_provenance(self.signed(), **values)
 
