@@ -173,7 +173,7 @@ def test_numeric_retry_after_is_honored_within_configured_cap():
         calls.append(pin)
         response = FakeResponse(headers=[
             ("Content-Type", "text/plain"),
-            ("Content-Length", "9"),
+            ("Content-Length", "8"),
             ("Retry-After", "0.5" if len(calls) == 1 else "0"),
         ])
         response.status = 429 if len(calls) == 1 else 200
@@ -196,7 +196,7 @@ def test_retry_after_above_cap_does_not_retry_early():
         calls.append(pin)
         response = FakeResponse(headers=[
             ("Content-Type", "text/plain"),
-            ("Content-Length", "9"),
+            ("Content-Length", "8"),
             ("Retry-After", "5"),
         ])
         response.status = 503
@@ -219,7 +219,7 @@ def test_invalid_or_http_date_retry_after_falls_back_to_bounded_exponential():
         calls.append(pin)
         response = FakeResponse(headers=[
             ("Content-Type", "text/plain"),
-            ("Content-Length", "9"),
+            ("Content-Length", "8"),
             ("Retry-After", "Wed, 21 Oct 2030 07:28:00 GMT" if len(calls) == 1 else "0"),
         ])
         response.status = 503 if len(calls) == 1 else 200
