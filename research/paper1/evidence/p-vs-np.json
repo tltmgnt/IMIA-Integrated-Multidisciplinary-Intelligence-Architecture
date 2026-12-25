@@ -78,7 +78,22 @@
     "decision": null
   },
   "claim_promotion": "PROHIBITED_UNTIL_EXACT_TARGET_PROVED_AND_INDEPENDENTLY_REVIEWED",
-  "notes": "One retained partial-result artifact is now registered with a SHA-256 digest. It is an auxiliary theorem or established special case only; no unrestricted Millennium target proof is claimed, no target proof obligation is discharged, and independent mathematical review and reproduction remain outstanding.",
+  "notes": "One retained partial-result artifact is now registered with a SHA-256 digest. It is an auxiliary theorem or established special case only; no unrestricted Millennium target proof is claimed, no target proof obligation is discharged, and independent mathematical review and reproduction remain outstanding. Added a pinned external VP/VNP arithmetic-complexity result as related evidence only. It does not discharge any Boolean P/NP obligation.",
   "research_program_path": "research/paper1/arguments/p-vs-np.md",
-  "research_program_status": "PRELIMINARY_ARGUMENT_ANALYSIS_NOT_A_PROOF"
+  "research_program_status": "PRELIMINARY_ARGUMENT_ANALYSIS_NOT_A_PROOF",
+  "related_external_results": [
+    {
+      "result_id": "vp-vnp-2026-11-24",
+      "title": "Strict arithmetic hierarchy separation VP ⊊ VNP over every field",
+      "classification": "RELATED_ARITHMETIC_COMPLEXITY_RESULT_NOT_BOOLEAN_P_VS_NP",
+      "repository": "https://github.com/openai/math",
+      "repository_commit": "25d68c071b4859f800ddbe07a3d51f37830104d2",
+      "formalization_path": "lean/OAI/Computability/VPVNP/Separation.lean",
+      "formalization_scope_path": "lean/docs/379.md",
+      "retained_artifact_path": "research/paper1/evidence/partial-results/vp-vnp-related-result.md",
+      "review_status": "EXTERNAL_FORMALIZATION_INSPECTED_NOT_INDEPENDENTLY_REPLAYED_BY_IMIA",
+      "target_obligations_discharged": [],
+      "note": "Arithmetic circuit classes differ from Boolean P/NP. No transfer theorem is supplied; the P-versus-NP target remains open."
+    }
+  ]
 }
