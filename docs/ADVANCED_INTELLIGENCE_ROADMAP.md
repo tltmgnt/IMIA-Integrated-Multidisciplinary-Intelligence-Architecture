@@ -1033,3 +1033,14 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Capability:** Canonical, domain-separated Merkle leaves and nodes; inclusion-proof generation and verification for arbitrary tree sizes; Ed25519-signed tree heads; pinned previous-head continuity; minimum-size rollback rejection; and same-size split-view detection across observer-supplied heads.
 - **Limitations:** No hosted publication, external gossip transport, trusted time, authenticated observer identities, durable pin storage, or Merkle consistency proof between arbitrary tree sizes. A valid proof establishes inclusion only relative to the supplied signed root.
 - **Next gate:** Exact-head CI, then independent publication/gossip adapters and RFC-6962-style consistency proofs.
+
+
+## 2026-12-25 implementation update — W27.13 Merkle append-only consistency proofs
+
+### W27.13 — Compact consistency proofs between witnessed tree heads
+- **Implementation:** IN REVIEW — branch `feat/w27-13-merkle-consistency-proofs`.
+- **Files:** `src/imia/w27_13_merkle_consistency.py`, `tests/test_w27_13_merkle_consistency.py`, and `docs/W27_13_MERKLE_CONSISTENCY_PROOFS.md`.
+- **Capability:** Generate and verify RFC-6962-style audit paths proving that an older non-empty Merkle tree is an exact prefix of a newer tree, without transferring all leaves; reject rollback, malformed paths, altered prefixes, and equal-size root disagreement.
+- **Validation:** Exhaustive property-style tests cover every old/new size pair through 39 leaves, plus adversarial corruption and rollback cases. Exact-head CI pending.
+- **Limitations:** Consistency is relative to supplied roots and the W27.12 hash construction. It does not prove event completeness, trusted time, observer identity, durable pinning, or prevent a signing authority from publishing conflicting histories.
+- **Next gate:** Pass every required check on the exact latest PR head; then integrate proof verification with signed tree-head acceptance and durable external pinning/gossip adapters.
