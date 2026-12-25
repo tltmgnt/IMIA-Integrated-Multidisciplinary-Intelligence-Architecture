@@ -1,0 +1,42 @@
+name: W8.8 Durable Research Event Store
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/imia/research_event_store.py"
+      - "src/imia/open_ended_research_orchestrator.py"
+      - "tests/test_research_event_store.py"
+      - "docs/W8.8_DURABLE_RESEARCH_EVENT_STORE.md"
+      - ".github/workflows/w8-8-durable-event-store.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/imia/research_event_store.py"
+      - "src/imia/open_ended_research_orchestrator.py"
+      - "tests/test_research_event_store.py"
+      - "docs/W8.8_DURABLE_RESEARCH_EVENT_STORE.md"
+      - ".github/workflows/w8-8-durable-event-store.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  durable-event-store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Lint W8.8 implementation and tests
+        run: |
+          ruff check src/imia/research_event_store.py tests/test_research_event_store.py
+          ruff check --select F src/imia/open_ended_research_orchestrator.py
+      - name: Test durable event store
+        run: pytest -q tests/test_research_event_store.py tests/test_open_ended_research_orchestrator.py
