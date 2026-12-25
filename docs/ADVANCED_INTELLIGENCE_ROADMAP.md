@@ -1236,3 +1236,14 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Added deterministic tests for in-cap numeric hints, over-cap no-early-retry behavior, and HTTP-date fallback. Exact-head CI pending.
 - **Limitations:** HTTP-date Retry-After parsing is intentionally unsupported; the cap may result in rejection rather than retry. No source identity, evidence authenticity, relevance, operational independence, or scientific truth is established.
 - **Next gate:** Pass exact-head CI and inspect the final retry path, especially response cleanup when an over-cap hint causes immediate policy rejection.
+
+
+## 2026-12-25 implementation update — W27.31 per-host circuit breaker
+
+### W27.31 — Stop repeated requests to transiently unhealthy hosts
+- **Implementation:** IMPLEMENTED on branch `feat/w27-31-host-circuit-breaker`; exact-head validation pending.
+- **Files:** `src/imia/w27_31_host_circuit_breaker.py`, `tests/test_w27_31_host_circuit_breaker.py`, and `docs/W27_31_HOST_CIRCUIT_BREAKER.md`.
+- **Capability:** Adds a reusable, thread-safe CLOSED/OPEN/HALF_OPEN breaker keyed by normalized host. Consecutive retryable transport failures and HTTP 429/5xx responses open the circuit at a configurable threshold. After a monotonic cooldown, exactly one half-open probe is admitted; HTTP 200 closes/reset the breaker and retryable failure reopens it. Open circuits reject without network activity.
+- **Composition:** Wraps W27.27 without changing W27.23 pin authorization, W27.24 transport policy, W27.28 cancellation controls, or W27.30 Retry-After behavior.
+- **Limitations:** In-memory and process-local; not distributed or durable. Neutral outcomes such as TLS/policy failures release a probe without counting as availability failures. Circuit state is not source authentication, evidence relevance, or scientific truth.
+- **Next gate:** Pass all exact-head checks; then test breaker behavior under concurrent callers and verify the no-network-open-state property with multi-pin destinations.
