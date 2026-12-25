@@ -6,8 +6,8 @@ human mathematical review or a formal proof artifact.
 """
 from __future__ import annotations
 
-from hashlib import sha256
 import json
+from hashlib import sha256
 from typing import Any
 
 from imia.mathematical_assurance import assess_mathematical_claim
