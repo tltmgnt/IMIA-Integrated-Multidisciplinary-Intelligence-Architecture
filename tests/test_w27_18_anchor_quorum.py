@@ -90,7 +90,7 @@ def test_duplicate_key_or_witness_identity_fails_closed(tmp_path):
     )["valid"]
 
 
-def test_conflicting_checkpoint_candidate_cannot_be_majority_selected(tmp_path):
+def test_conflicting_checkpoint_candidate_cannot_satisfy_quorum(tmp_path):
     authority, head, domain, first, second = _fixture(tmp_path)
     other_head = create_signed_tree_head(
         log_id="quorum-lab", leaves=[{"different": True}],
@@ -112,12 +112,14 @@ def test_conflicting_checkpoint_candidate_cannot_be_majority_selected(tmp_path):
     fork = dict(second, receipt_public_key=service.public_key(),
                 anchor_receipts=[anchor.compare_and_swap(request=prepared["request"])])
     result = assess_checkpoint_anchor_quorum(
-        witnesses=[first, fork], threshold=1, candidate_tree_head=head,
+        witnesses=[first, fork], threshold=2, candidate_tree_head=head,
         authority_public_key=authority.public_key(), expected_log_id="quorum-lab",
         expected_anchor_domain_fingerprint=domain,
     )
     assert not result["valid"]
-    assert "conflicting checkpoint states" in result["errors"][0]
+    assert result["valid_witness_count"] == 1
+    assert result["threshold"] == 2
+    assert "insufficient valid independent-key witness histories" in result["errors"][0]
 
 
 def test_threshold_and_witness_inputs_are_validated(tmp_path):
