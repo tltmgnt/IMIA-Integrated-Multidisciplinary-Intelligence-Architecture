@@ -134,6 +134,8 @@ class RecoveredResearchSession:
         This records scheduler start state only. It does not dispatch an adapter,
         invoke a worker, or guarantee that an external effect has begun.
         """
+        if self.policy_state != "RECOVERED_INERT" or not self.requires_explicit_authorization:
+            raise ValueError("session is not awaiting explicit recovery authorization")
         if self.scheduler is None:
             raise ValueError("recovery bundle has no scheduler state")
         if not callable(policy_authorizer) or not callable(approval_validator):
