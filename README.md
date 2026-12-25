@@ -102,6 +102,11 @@ python -m imia.millennium_workspace dashboard
 ## Architecture and implementation docs
 
 - docs/RESEARCHER_UNIVERSITY_MATHEMATICS_FAQ.md — broad Q&A guide for researchers, universities, faculty, students, mathematics, scientific disciplines, reproducibility, AI agents, security, and adoption.
+- docs/UNIVERSITY_TEACHING_GUIDE.md — course formats, six-week teaching sequence, instructor guidance, assessment rubric, report template, and research-group pilot.
+- docs/MATHEMATICS_RESEARCH_CURRICULUM.md — twelve mathematics/formal-reasoning modules, method-selection matrix, proof-obligation ledger, counterexample protocol, and capstone projects.
+- docs/MULTIDISCIPLINARY_DOMAIN_HANDBOOK.md — domain-specific metadata and validation guidance for mathematics, physics, chemistry, biology, medicine, engineering, environment, agriculture, and social science.
+- docs/HANDS_ON_TUTORIALS_AND_VERIFICATION.md — installation, validation, gap analysis, bounded optimization, experiment replay, counterexamples, evidence states, and proof-review tutorials.
+- docs/INSTITUTIONAL_ADOPTION_GUIDE.md — staged pilot, evaluation metrics, security/privacy review, governance, procurement questions, and go/revise/stop criteria.
 - docs/ARCHITECTURE.md
 - docs/SCIENTIFIC_STATE_MODEL.md
 - docs/VERIFICATION_POLICY.md
