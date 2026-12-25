@@ -389,3 +389,9 @@ These resources describe recommended educational and evaluation practices. They 
 ---
 
 **Core principle:** IMIA should make research more understandable and auditable—not make uncertain claims look certain. Preserve the distinction between generation, execution, evidence, verification, independent reproduction, and scientific acceptance.
+
+---
+
+## Additional research planning resource
+
+For a larger discipline-organized question set, see the [525-Question Research Bank](RESEARCH_QUESTION_BANK_500.md). It contains 25 question-and-answer entries in each of 21 domains and can be used to build project-specific research plans, evidence registers, validation checklists, and review agendas. Its answers are starting points, not automated scientific judgments.
