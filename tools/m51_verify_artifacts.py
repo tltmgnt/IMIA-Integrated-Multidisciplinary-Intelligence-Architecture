@@ -56,7 +56,7 @@ def verify_evidence_bundle(root):
         raise ValueError("evidence bundle campaign dossier list mismatch")
     required = expected_dossiers | {
         "README.md", "cross-problem-discovery.md", "unresolved-obligations.md",
-        "results.json", "evidence-manifest.json",
+        "results.json", "evidence-manifest.json", "execution-audit.json",
     }
     missing = sorted(name for name in required if not (root / name).is_file())
     if missing:
@@ -70,6 +70,17 @@ def verify_evidence_bundle(root):
         raise ValueError("initial evidence bundle must not claim solved targets")
     if len(results.get("campaigns", [])) != 6:
         raise ValueError("evidence bundle must contain six campaign summaries")
+    execution = json.loads((root / "execution-audit.json").read_text())
+    if execution.get("schema") != "imia.open-ended-cycle-execution-audit.v1":
+        raise ValueError("unsupported execution-audit schema")
+    if execution.get("counts", {}).get("campaigns_total") != 6:
+        raise ValueError("execution audit campaign count mismatch")
+    if execution.get("assurance") != "BLOCKED_MISSING_PROVENANCE":
+        raise ValueError("execution audit assurance mismatch")
+    if execution.get("solution_claim") is not False or execution.get("proof_claim") is not False:
+        raise ValueError("execution audit contains an unsupported claim")
+    if manifest.get("execution_audit", {}).get("path") != "execution-audit.json":
+        raise ValueError("evidence manifest does not bind execution audit")
 
 
 def verify(root):
