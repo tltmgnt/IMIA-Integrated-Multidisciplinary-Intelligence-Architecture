@@ -612,17 +612,35 @@ mod lean_fixture_tests {
             variable_count: 2,
             clauses: vec![
                 vec![
-                    Literal { variable_index: 0, positive: true },
-                    Literal { variable_index: 1, positive: false },
+                    Literal {
+                        variable_index: 0,
+                        positive: true,
+                    },
+                    Literal {
+                        variable_index: 1,
+                        positive: false,
+                    },
                 ],
-                vec![Literal { variable_index: 1, positive: true }],
+                vec![Literal {
+                    variable_index: 1,
+                    positive: true,
+                }],
             ],
         };
-        let empty_formula = Formula { variable_count: 0, clauses: vec![] };
-        let empty_clause = Formula { variable_count: 0, clauses: vec![vec![]] };
+        let empty_formula = Formula {
+            variable_count: 0,
+            clauses: vec![],
+        };
+        let empty_clause = Formula {
+            variable_count: 0,
+            clauses: vec![vec![]],
+        };
         let zero_variable_unit = Formula {
             variable_count: 1,
-            clauses: vec![vec![Literal { variable_index: 0, positive: false }]],
+            clauses: vec![vec![Literal {
+                variable_index: 0,
+                positive: false,
+            }]],
         };
 
         let mut fixtures = String::from("IMIA-CNF-FIXTURES-V1\n");
