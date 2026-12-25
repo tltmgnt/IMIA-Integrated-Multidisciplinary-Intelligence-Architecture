@@ -257,11 +257,15 @@ class ApprovalRegistry:
     @_synchronized
     def recovery_snapshot(self) -> dict[str, Any]:
         """Export signed records and the complete audit chain; never export the key."""
-        return {
+        payload = {
             "schema": "imia.approval-registry-recovery.v1",
             "records": [self.record_snapshot(key) for key in sorted(self._records)],
             "events": [dict(event) for event in self.events],
         }
+        snapshot_hmac = hmac.new(
+            self._signing_key, _canonical(payload), hashlib.sha256,
+        ).hexdigest()
+        return {**payload, "snapshot_hmac": snapshot_hmac}
 
     @classmethod
     def from_recovery_snapshot(
@@ -277,8 +281,18 @@ class ApprovalRegistry:
         The signing key and identity authorizer are supplied by the host; neither is
         serialized. Restored records retain consumed/revoked/expired status.
         """
-        if not isinstance(snapshot, dict) or set(snapshot) != {"schema", "records", "events"}:
+        if not isinstance(snapshot, dict) or set(snapshot) != {
+            "schema", "records", "events", "snapshot_hmac",
+        }:
             raise ValueError("approval recovery snapshot fields are invalid")
+        payload = {key: snapshot[key] for key in ("schema", "records", "events")}
+        expected_snapshot_hmac = hmac.new(
+            signing_key, _canonical(payload), hashlib.sha256,
+        ).hexdigest()
+        supplied_snapshot_hmac = snapshot["snapshot_hmac"]
+        if (not isinstance(supplied_snapshot_hmac, str)
+                or not hmac.compare_digest(expected_snapshot_hmac, supplied_snapshot_hmac)):
+            raise ValueError("approval recovery snapshot HMAC is invalid")
         if snapshot["schema"] != "imia.approval-registry-recovery.v1":
             raise ValueError("unsupported approval recovery schema")
         if not isinstance(snapshot["records"], list) or not isinstance(snapshot["events"], list):
