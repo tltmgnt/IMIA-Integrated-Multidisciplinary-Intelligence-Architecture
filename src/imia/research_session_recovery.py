@@ -181,8 +181,22 @@ class ResearchSessionRecovery:
         approval_snapshot = approval_registry.recovery_snapshot() if approval_registry is not None else None
         approval_json = canonical_json(approval_snapshot) if approval_snapshot is not None else None
         approval_digest = _digest(approval_snapshot) if approval_snapshot is not None else None
-        with sqlite3.connect(self.event_store.database) as connection:
+        with sqlite3.connect(
+            self.event_store.database, timeout=self.event_store.timeout,
+        ) as connection:
             connection.execute("BEGIN IMMEDIATE")
+            # Snapshot serialization happens before the write transaction. Recheck
+            # the event-store head while holding the write lock so a concurrent
+            # append cannot make this checkpoint appear current when it is stale.
+            head = connection.execute(
+                "SELECT event_count, head_digest FROM session_heads WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()
+            actual_head = (head[0], head[1]) if head is not None else (0, "0" * 64)
+            if actual_head != (event_count, head_digest):
+                raise ResearchEventIntegrityError(
+                    "event-store head changed during checkpoint"
+                )
             connection.execute(
                 """INSERT INTO research_session_checkpoints
                    (session_id, schema, event_count, head_digest, payload_json, payload_digest)
@@ -332,7 +346,13 @@ class ResearchSessionRecovery:
         if session_id in orchestrator.sessions:
             raise ValueError("session already exists in this orchestrator")
         events = self.event_store.read_events(session_id)
-        with sqlite3.connect(self.event_store.database) as connection:
+        with sqlite3.connect(
+            self.event_store.database, timeout=self.event_store.timeout,
+        ) as connection:
+            # Keep all checkpoint components in one SQLite read snapshot. Without
+            # this explicit transaction, a concurrent checkpoint could commit
+            # between SELECTs and produce a mixed-generation recovery bundle.
+            connection.execute("BEGIN")
             row = connection.execute(
                 """SELECT schema, event_count, head_digest, payload_json, payload_digest
                    FROM research_session_checkpoints WHERE session_id = ?""",
