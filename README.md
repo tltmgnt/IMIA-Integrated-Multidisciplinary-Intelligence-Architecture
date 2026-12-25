@@ -101,6 +101,7 @@ python -m imia.millennium_workspace dashboard
 
 ## Architecture and implementation docs
 
+- docs/RESEARCHER_UNIVERSITY_MATHEMATICS_FAQ.md — broad Q&A guide for researchers, universities, faculty, students, mathematics, scientific disciplines, reproducibility, AI agents, security, and adoption.
 - docs/ARCHITECTURE.md
 - docs/SCIENTIFIC_STATE_MODEL.md
 - docs/VERIFICATION_POLICY.md
