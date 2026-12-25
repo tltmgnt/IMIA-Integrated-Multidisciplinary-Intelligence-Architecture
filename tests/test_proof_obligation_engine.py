@@ -1,5 +1,10 @@
 import pytest
-from imia.proof_obligation_engine import evaluate_claim_obligations, verify_claim_obligations_fingerprint
+
+from imia.proof_obligation_engine import (
+    evaluate_claim_obligations,
+    verify_claim_obligations_fingerprint,
+)
+
 
 def e(i,o,k,commit="c1"):
     return {"id":i,"obligation_id":o,"kind":k,"status":"reviewed","artifact_digest":"sha256:"+i,"source_commit":commit}
