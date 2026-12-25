@@ -6,13 +6,21 @@ from pathlib import Path
 from .contracts import ScientificSystem
 from .engine import run_analysis
 from .examples import biology_pair
-from .research_workspace import (\n    add_evidence, add_project, add_question, init_workspace, load_workspace, set_progress,\n)\nfrom .research_navigator import (
+from .research_navigator import (
     get_pathway,
     learning_plan,
     load_catalog,
     recommend_methods,
     resolve_resources,
     search_topics,
+)
+from .research_workspace import (
+    add_evidence,
+    add_project,
+    add_question,
+    init_workspace,
+    load_workspace,
+    set_progress,
 )
 from .tga_omega import GapDefinition, TopologyState, analyze_recursive_gap
 from .workflow import run_problem, save_artifact
@@ -78,7 +86,88 @@ def main():
     methods = research_sub.add_parser("methods", help="rank method routes by keyword overlap")
     methods.add_argument("query")
     methods.add_argument("--limit", type=int, default=5)
+    workspace = sub.add_parser("workspace", help="manage a local researcher workspace")
+    workspace_sub = workspace.add_subparsers(dest="workspace_command", required=True)
+    workspace_init = workspace_sub.add_parser("init", help="create a new workspace")
+    workspace_init.add_argument("path")
+    question = workspace_sub.add_parser("question", help="manage research questions")
+    question_sub = question.add_subparsers(dest="question_command", required=True)
+    question_add = question_sub.add_parser("add")
+    question_add.add_argument("path")
+    question_add.add_argument("--title", required=True)
+    question_add.add_argument("--question", required=True)
+    question_add.add_argument("--domain", required=True)
+    question_add.add_argument("--scope", required=True)
+    question_add.add_argument("--desired-output", required=True)
+    question_add.add_argument("--assumption", action="append", default=[])
+    question_list = question_sub.add_parser("list")
+    question_list.add_argument("path")
+    progress = workspace_sub.add_parser("progress", help="record self-reported learning progress")
+    progress_sub = progress.add_subparsers(dest="progress_command", required=True)
+    progress_set = progress_sub.add_parser("set")
+    progress_set.add_argument("path")
+    progress_set.add_argument("concept_id")
+    progress_set.add_argument("status", choices=("not_started", "in_progress", "completed", "revisit"))
+    progress_set.add_argument("--note", default="")
+    project = workspace_sub.add_parser("project", help="manage research projects")
+    project_sub = project.add_subparsers(dest="project_command", required=True)
+    project_add = project_sub.add_parser("add")
+    project_add.add_argument("path")
+    project_add.add_argument("--title", required=True)
+    project_add.add_argument("--pathway-id", required=True)
+    project_add.add_argument("--question-id")
+    project_list = project_sub.add_parser("list")
+    project_list.add_argument("path")
+    evidence = workspace_sub.add_parser("evidence", help="manage project evidence references")
+    evidence_sub = evidence.add_subparsers(dest="evidence_command", required=True)
+    evidence_add = evidence_sub.add_parser("add")
+    evidence_add.add_argument("path")
+    evidence_add.add_argument("project_id")
+    evidence_add.add_argument("--label", required=True)
+    evidence_add.add_argument("--uri", required=True)
+    evidence_add.add_argument("--kind", choices=("paper", "dataset", "code", "experiment", "formal_check", "other"), default="other")
+    evidence_add.add_argument("--note", default="")
+    evidence_list = evidence_sub.add_parser("list")
+    evidence_list.add_argument("path")
+    evidence_list.add_argument("project_id")
     args = parser.parse_args()
+
+    if args.command == "workspace":
+        if args.workspace_command == "init":
+            result = init_workspace(args.path)
+        elif args.workspace_command == "question":
+            if args.question_command == "add":
+                result = add_question(
+                    args.path, title=args.title, question=args.question,
+                    domain=args.domain, scope=args.scope, desired_output=args.desired_output,
+                    assumptions=args.assumption,
+                )
+            else:
+                result = load_workspace(args.path)["questions"]
+        elif args.workspace_command == "progress":
+            result = set_progress(args.path, args.concept_id, args.status, args.note)
+        elif args.workspace_command == "project":
+            if args.project_command == "add":
+                result = add_project(
+                    args.path, title=args.title, pathway_id=args.pathway_id,
+                    question_id=args.question_id,
+                )
+            else:
+                result = load_workspace(args.path)["projects"]
+        else:
+            data = load_workspace(args.path)
+            if args.evidence_command == "add":
+                result = add_evidence(
+                    args.path, args.project_id, label=args.label, uri=args.uri,
+                    kind=args.kind, note=args.note,
+                )
+            else:
+                projects = [item for item in data["projects"] if item["id"] == args.project_id]
+                if not projects:
+                    raise KeyError(f"unknown project {args.project_id!r}")
+                result = projects[0]["evidence"]
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return
 
     if args.command == "research":
         catalog = load_catalog()
