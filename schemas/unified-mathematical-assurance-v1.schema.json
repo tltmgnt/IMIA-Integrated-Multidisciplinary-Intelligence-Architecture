@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.dev/schemas/unified-mathematical-assurance-v1.schema.json",
+  "title": "IMIA Unified Mathematical Assurance",
+  "type": "object",
+  "required": [
+    "schema",
+    "claim",
+    "source_commit",
+    "gates",
+    "disposition",
+    "blockers",
+    "interpretation",
+    "controller_fingerprint"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.unified-mathematical-assurance.v1"
+    },
+    "claim": {
+      "type": "object",
+      "required": [
+        "id",
+        "statement",
+        "statement_sha256"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "statement_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "source_commit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "gates": {
+      "type": "object",
+      "properties": {
+        "quiver": {
+          "enum": [
+            "PASSED",
+            "BLOCKED",
+            "MISSING",
+            "INVALID"
+          ]
+        },
+        "obligations": {
+          "enum": [
+            "PASSED",
+            "BLOCKED",
+            "REFUTED",
+            "MISSING",
+            "INVALID"
+          ]
+        },
+        "formal": {
+          "enum": [
+            "PASSED",
+            "BLOCKED",
+            "MISSING",
+            "INVALID"
+          ]
+        },
+        "review": {
+          "enum": [
+            "PASSED",
+            "BLOCKED",
+            "REFUTED",
+            "MISSING",
+            "INVALID"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "disposition": {
+      "enum": [
+        "BLOCKED",
+        "BLOCKED_PENDING_ASSURANCE_GATES",
+        "REFUTED",
+        "REVIEW_ACCEPTED_WITHIN_DECLARED_SCOPE"
+      ]
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "interpretation": {
+      "type": "object",
+      "required": [
+        "finite_computational_support_is_not_a_proof",
+        "formal_attestation_authenticity_independently_verified",
+        "reviewer_identity_or_independence_authenticated",
+        "theorem_truth_established_by_controller",
+        "acceptance_limited_to_declared_claim_assumptions_and_review_scope"
+      ],
+      "properties": {
+        "finite_computational_support_is_not_a_proof": {
+          "const": true
+        },
+        "formal_attestation_authenticity_independently_verified": {
+          "const": false
+        },
+        "reviewer_identity_or_independence_authenticated": {
+          "const": false
+        },
+        "theorem_truth_established_by_controller": {
+          "const": false
+        },
+        "acceptance_limited_to_declared_claim_assumptions_and_review_scope": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "controller_fingerprint": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "additionalProperties": false
+}
