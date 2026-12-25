@@ -5,11 +5,12 @@ import pytest
 
 from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
 from imia.open_research_policy import OpenResearchPolicy
-from imia.research_event_store import ResearchEventIntegrityError, ResearchEventStore
+from imia.research_event_store import (
+    ResearchEventIntegrityError, ResearchEventStore, canonical_json,
+)
 from imia.research_session_recovery import (
     CHECKPOINT_SCHEMA, LEGACY_CHECKPOINT_SCHEMA, ResearchSessionRecovery, _digest,
 )
-from imia.research_event_store import canonical_json
 
 
 def test_fresh_process_restore_is_inert_and_resumes_queued_work(tmp_path):
