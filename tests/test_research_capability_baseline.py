@@ -133,6 +133,20 @@ def test_report_fingerprint_detects_mutation():
     assert not verify_baseline_report_fingerprint(changed)
 
 
+def test_malformed_enum_values_are_reported_without_crashing():
+    record = baseline()
+    record["stages"][0] = {
+        "stage_id": STAGES[0], "status": [], "evidence": [
+            {"evidence_id": "bad-kind", "kind": [], "artifact_sha256": "0" * 64,
+             "source_commit": COMMIT}
+        ],
+    }
+    result = evaluate_research_capability_baseline(record)
+    assert result["status"] == "BASELINE_INVALID"
+    assert f"INVALID_STAGE_STATUS:{STAGES[0]}" in result["validation_errors"]
+    assert f"EVIDENCE_KIND_INVALID:{STAGES[0]}:0" in result["validation_errors"]
+
+
 def test_non_mapping_input_is_rejected():
     with pytest.raises(TypeError):
         evaluate_research_capability_baseline([])
