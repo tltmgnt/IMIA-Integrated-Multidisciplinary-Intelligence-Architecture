@@ -1,6 +1,6 @@
 # Campaign 6 — P versus NP
 
-Status: UNVERIFIED — BOOLEAN TARGET OPEN
+Status: ARITHMETIC VP/VNP FORMALIZED; BOOLEAN P/NP TARGET OPEN
 
 ## Exact target
 
