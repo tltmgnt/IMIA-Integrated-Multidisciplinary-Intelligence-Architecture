@@ -6,9 +6,9 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-pytest.importorskip("sympy")
-
 from imia.symbolic_identity_assurance import assess_symbolic_polynomial_identity
+
+pytest.importorskip("sympy")
 
 
 def _term(coefficient, **powers):
