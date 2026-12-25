@@ -246,3 +246,22 @@ def test_invalid_trust_root_version_is_rejected(version):
     )
     assert not result["verified"]
     assert any("trust_root_version" in error for error in result["errors"])
+
+
+def test_invalid_backend_attestation_does_not_resolve_external_key():
+    env = environment()
+    att = BackendAttestation(
+        "att-invalid-backend", "different-backend", env.digest(), "root-1",
+        "TEST-SIG", "2026-12-22T00:00:00Z", "2027-01-01T00:00:00Z",
+        base64.b64encode(b"signature").decode(), trust_root_version=1,
+    )
+    resolved = []
+    result = verify_backend_attestation(
+        att, env, {}, verifier,
+        now=datetime(2026, 12, 23, tzinfo=timezone.utc),
+        trust_root_registry=versioned_registry(),
+        key_resolver=lambda reference: resolved.append(reference) or b"trusted-key",
+    )
+    assert not result["verified"]
+    assert not resolved
+    assert any("backend_id does not match" in error for error in result["errors"])
