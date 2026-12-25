@@ -2,7 +2,8 @@
 
 A checkpoint is a resumable state snapshot bound to the verified event-chain head.
 Restoration is inert: no adapters are invoked and interrupted RUNNING sessions become
-PAUSED. Learning ledgers, approval registries, and scheduler state are not restored here.
+PAUSED. Scheduler, learning-ledger, and approval-registry snapshots are validated before
+the session is installed and are exposed together in a typed recovery bundle.
 """
 from __future__ import annotations
 
