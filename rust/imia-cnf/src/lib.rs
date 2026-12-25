@@ -470,7 +470,6 @@ mod dimacs_tests {
     }
 }
 
-
 /// Parse a fixture bit string. Empty strings are valid only for assignments.
 fn parse_fixture_bits(input: &str, field: &str) -> Result<Vec<bool>, String> {
     input
@@ -507,7 +506,9 @@ pub fn verify_lean_fixtures(input: &str) -> Result<usize, String> {
         let line_number = line_index + 2;
         let line = raw.trim_end_matches('\r');
         if line.is_empty() {
-            return Err(format!("fixture line {line_number}: blank rows are not allowed"));
+            return Err(format!(
+                "fixture line {line_number}: blank rows are not allowed"
+            ));
         }
         let fields: Vec<_> = line.split('\t').collect();
         if fields.len() != 4 {
