@@ -6,7 +6,6 @@ PAUSED. Learning ledgers, approval registries, and scheduler state are not resto
 """
 from __future__ import annotations
 
-from dataclasses import asdict
 import hashlib
 import json
 import math
@@ -39,7 +38,7 @@ def _validate_session_payload(payload: Any, session_id: str) -> dict[str, Any]:
     }
     if set(payload) != required or payload.get("session_id") != session_id:
         raise ResearchEventIntegrityError("checkpoint fields or session identity are invalid")
-    if payload["state"] not in _ALLOWED_STATES:
+    if not isinstance(payload["state"], str) or payload["state"] not in _ALLOWED_STATES:
         raise ResearchEventIntegrityError("checkpoint session state is invalid")
     for field in ("seed_questions", "results", "queue", "processed_questions"):
         if not isinstance(payload[field], list):
