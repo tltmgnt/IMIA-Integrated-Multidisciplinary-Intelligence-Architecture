@@ -13,6 +13,7 @@ from imia.w27_23_dns_destination_safety import authorize_evidence_destination
 
 TRANSPORT_SCHEMA = "imia.w27-24-pinned-evidence-transport.v1"
 DEFAULT_MAXIMUM_ARTIFACT_BYTES = 10_000_000
+DEFAULT_MAXIMUM_BATCH_BYTES = 50_000_000
 DEFAULT_CHUNK_BYTES = 64 * 1024
 DEFAULT_TIMEOUT_SECONDS = 10.0
 DEFAULT_CONTENT_TYPES = ("application/pdf", "application/json", "text/plain")
@@ -39,6 +40,7 @@ def _default_factory(hostname: str, pinned_ip: str, timeout: float):
 def acquire_evidence_batch(
     *, requests: Sequence[Mapping[str, Any]], allowed_hosts: Sequence[str],
     maximum_artifact_bytes: int = DEFAULT_MAXIMUM_ARTIFACT_BYTES,
+    maximum_batch_bytes: int = DEFAULT_MAXIMUM_BATCH_BYTES,
     allowed_content_types: Sequence[str] = DEFAULT_CONTENT_TYPES,
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
     chunk_bytes: int = DEFAULT_CHUNK_BYTES,
@@ -49,6 +51,8 @@ def acquire_evidence_batch(
         return _reject("requests must be a non-empty sequence")
     if isinstance(maximum_artifact_bytes, bool) or not isinstance(maximum_artifact_bytes, int) or maximum_artifact_bytes < 1:
         return _reject("maximum_artifact_bytes must be a positive integer")
+    if isinstance(maximum_batch_bytes, bool) or not isinstance(maximum_batch_bytes, int) or maximum_batch_bytes < 1:
+        return _reject("maximum_batch_bytes must be a positive integer")
     if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)) or timeout_seconds <= 0:
         return _reject("timeout_seconds must be positive")
     if isinstance(chunk_bytes, bool) or not isinstance(chunk_bytes, int) or chunk_bytes < 1:
@@ -61,6 +65,7 @@ def acquire_evidence_batch(
 
     factory = connection_factory or _default_factory
     records, audit, errors, seen = [], [], [], set()
+    total_acquired_bytes = 0
     for index, item in enumerate(requests):
         if not isinstance(item, Mapping):
             errors.append({"index": str(index), "reason": "request must be a mapping"})
@@ -119,7 +124,10 @@ def acquire_evidence_batch(
                         break
                     body.extend(chunk)
                     if len(body) > maximum_artifact_bytes:
-                        last_error = "streamed response exceeds configured byte limit"
+                        last_error = "streamed response exceeds configured per-artifact byte limit"
+                        break
+                    if total_acquired_bytes + len(body) > maximum_batch_bytes:
+                        last_error = "streamed response exceeds configured aggregate batch byte limit"
                         break
                 if len(body) > maximum_artifact_bytes:
                     continue
@@ -158,6 +166,8 @@ def acquire_evidence_batch(
     return {
         "schema": TRANSPORT_SCHEMA, "valid": valid, "accepted": valid,
         "acquisition_records": records, "audit_summary": audit,
+        "aggregate_byte_count": total_acquired_bytes,
+        "maximum_batch_bytes": maximum_batch_bytes,
         "rejected_requests": errors, "network_access_performed": True,
         "dns_lookup_performed": False, "connection_uses_authorized_ip_pin": True,
         "tls_certificate_hostname_validation": "original_url_hostname",
@@ -172,6 +182,7 @@ def _reject(reason: str) -> dict[str, Any]:
     return {
         "schema": TRANSPORT_SCHEMA, "valid": False, "accepted": False,
         "acquisition_records": [], "audit_summary": [],
+        "aggregate_byte_count": 0,
         "rejected_requests": [{"index": "-1", "reason": reason}],
         "network_access_performed": False, "dns_lookup_performed": False,
         "connection_uses_authorized_ip_pin": False,
