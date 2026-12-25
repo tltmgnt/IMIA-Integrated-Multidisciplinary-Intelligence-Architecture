@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Run the IMIA six-track cycle followed by pinned external artifact replays.
+
+A completed run is a research-workflow record, not a mathematical proof.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+
+from imia.six_campaign_cycle import run_cycle, write_cycle
+from run_external_replay import load_manifest, run_campaign
+
+BOUNDARY = "ORCHESTRATED_RESEARCH_AND_SOURCE_REPLAY_NOT_INDEPENDENT_PROOF"
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def canonical_digest(value: Any) -> str:
+    payload = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def execute_cycle(
+    output_dir: Path,
+    manifest_path: Path,
+    campaign_ids: list[str] | None = None,
+    command_timeout: int = 21600,
+    git_timeout: int = 1800,
+    researchos_assurance: bool = True,
+) -> dict[str, Any]:
+    """Execute both IMIA's six-track cycle and pinned source replay phase."""
+    output_dir = output_dir.resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    if any(output_dir.iterdir()):
+        raise ValueError(f"output directory is not empty: {output_dir}")
+    manifest = load_manifest(manifest_path)
+    known = {item["id"] for item in manifest["campaigns"]}
+    selected_ids = set(campaign_ids or known)
+    unknown = selected_ids - known
+    if not selected_ids or unknown:
+        raise ValueError("invalid campaign selection: " + ", ".join(sorted(unknown or selected_ids)))
+
+    run_id = uuid.uuid4().hex
+    started_at = datetime.now(timezone.utc).isoformat()
+    imia_report = run_cycle()
+    if researchos_assurance:
+        try:
+            from imia.researchos_assurance import assess_campaign
+            imia_report["researchos_assessments"] = [
+                assess_campaign(campaign) for campaign in imia_report["campaigns"]
+            ]
+            imia_report.pop("digest", None)
+            imia_report["digest"] = canonical_digest(imia_report)
+        except ImportError as exc:
+            imia_report["researchos_assurance_status"] = "UNAVAILABLE"
+            imia_report["researchos_assurance_error"] = str(exc)
+    imia_directory = write_cycle(imia_report, output_dir / "imia-cycle")
+
+    replay_root = output_dir / "external-replay"
+    replay_root.mkdir()
+    (replay_root / "manifest.json").write_bytes(manifest_path.read_bytes())
+    campaign_results = []
+    for campaign in manifest["campaigns"]:
+        if campaign["id"] not in selected_ids:
+            continue
+        try:
+            result = run_campaign(campaign, replay_root, command_timeout, git_timeout)
+        except Exception as exc:  # preserve a campaign failure and continue others
+            result = {
+                "campaign_id": campaign["id"],
+                "name": campaign["name"],
+                "repository": campaign["repository"],
+                "requested_commit": campaign["commit"],
+                "status": "failed",
+                "failure_reason": f"orchestrator exception: {type(exc).__name__}: {exc}",
+                "commands": [],
+                "result_boundary": "REPLAY_ONLY_NOT_INDEPENDENT_MATHEMATICAL_REPRODUCTION",
+            }
+        campaign_results.append(result)
+        (replay_root / f"{campaign['id']}.result.json").write_text(
+            json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+
+    replay_summary = {
+        "schema": "imia.external-replay-results.v1",
+        "manifest_sha256": sha256(replay_root / "manifest.json"),
+        "selected_campaigns": [item["campaign_id"] for item in campaign_results],
+        "campaign_results": campaign_results,
+        "overall_status": "passed" if all(
+            item["status"] == "passed" for item in campaign_results
+        ) else "incomplete_or_failed",
+        "result_boundary": "REPLAY_ONLY_NOT_INDEPENDENT_MATHEMATICAL_REPRODUCTION",
+        "targets_solved": [],
+        "independent_reproductions_accepted": 0,
+        "expert_reviews_accepted": 0,
+    }
+    (replay_root / "results.json").write_text(
+        json.dumps(replay_summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+
+    finished_at = datetime.now(timezone.utc).isoformat()
+    result = {
+        "schema": "imia.full-research-cycle-results.v1",
+        "run_id": run_id,
+        "started_at": started_at,
+        "finished_at": finished_at,
+        "status": "completed" if replay_summary["overall_status"] == "passed" else "completed_with_replay_failures",
+        "execution_phases": [
+            {"phase": "IMIA_SIX_TRACK_RESEARCH_CYCLE", "status": "completed",
+             "directory": str(imia_directory.relative_to(output_dir)),
+             "campaign_count": len(imia_report["campaigns"]),
+             "solution_claim": False},
+            {"phase": "PINNED_EXTERNAL_SOURCE_REPLAY",
+             "status": replay_summary["overall_status"],
+             "directory": "external-replay",
+             "campaign_count": len(campaign_results)},
+        ],
+        "imia_cycle": {
+            "run_id": imia_report["run_id"],
+            "digest": imia_report["digest"],
+            "counts": imia_report["counts"],
+            "assurance": imia_report["assurance"],
+            "solution_claim": False,
+        },
+        "external_replay": replay_summary,
+        "cross_campaign_discovery": {
+            "status": "PROPOSED_ONLY",
+            "items": imia_report.get("cross_problem", []),
+            "promotion": "REQUIRES_SEPARATE_EVIDENCE_AND_REVIEW",
+        },
+        "result_boundary": BOUNDARY,
+        "mathematical_solution_claims": [],
+        "independent_reproductions_accepted": 0,
+        "formal_proofs_accepted": 0,
+        "expert_reviews_accepted": 0,
+        "next_cycle": {
+            "status": "READY_FOR_RESEARCHER_REVIEW",
+            "automatic_claim_promotion": False,
+            "automatic_recursive_dispatch": False,
+        },
+    }
+    result["digest"] = canonical_digest(result)
+    (output_dir / "results.json").write_text(
+        json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    print(json.dumps({
+        "run_id": run_id,
+        "status": result["status"],
+        "results": str(output_dir / "results.json"),
+        "replay_status": replay_summary["overall_status"],
+        "solution_claim": False,
+    }, indent=2))
+    return result
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--manifest", type=Path,
+                        default=ROOT / "research/external-replay/manifest.v1.json")
+    parser.add_argument("--campaign", action="append", dest="campaigns")
+    parser.add_argument("--timeout-seconds", type=int, default=21600)
+    parser.add_argument("--git-timeout-seconds", type=int, default=1800)
+    parser.add_argument("--skip-researchos-assurance", action="store_true")
+    args = parser.parse_args()
+    if args.timeout_seconds <= 0 or args.git_timeout_seconds <= 0:
+        parser.error("timeouts must be positive")
+    try:
+        result = execute_cycle(
+            args.out, args.manifest, args.campaigns, args.timeout_seconds,
+            args.git_timeout_seconds, not args.skip_researchos_assurance,
+        )
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        parser.error(str(exc))
+    return 0 if result["status"] == "completed" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
