@@ -493,6 +493,14 @@ fn parse_fixture_bits(input: &str, field: &str) -> Result<Vec<bool>, String> {
 /// Rows: name<TAB>formula-bits<TAB>assignment-bits<TAB>lean-expected (0 or 1)
 ///
 /// This is a finite differential check, not a proof of Rust/Lean refinement.
+const REQUIRED_LEAN_FIXTURES: [&str; 5] = [
+    "satisfying_assignment",
+    "rejecting_assignment",
+    "empty_formula",
+    "empty_clause",
+    "zero_variable_unit",
+];
+
 pub fn verify_lean_fixtures(input: &str) -> Result<usize, String> {
     let mut lines = input.lines();
     match lines.next().map(|line| line.trim_end_matches('\r')) {
@@ -522,6 +530,9 @@ pub fn verify_lean_fixtures(input: &str) -> Result<usize, String> {
             return Err(format!(
                 "fixture line {line_number}: fixture name is empty or duplicated"
             ));
+        }
+        if !REQUIRED_LEAN_FIXTURES.contains(&name) {
+            return Err(format!("fixture {name}: unexpected fixture name"));
         }
         let formula_bits = parse_fixture_bits(fields[1], "formula bits")
             .map_err(|error| format!("fixture {name}: {error}"))?;
@@ -562,8 +573,16 @@ pub fn verify_lean_fixtures(input: &str) -> Result<usize, String> {
         verified += 1;
     }
 
-    if verified == 0 {
-        return Err("fixture file contains no cases".into());
+    let missing: Vec<_> = REQUIRED_LEAN_FIXTURES
+        .iter()
+        .copied()
+        .filter(|name| !seen.contains(name))
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!(
+            "fixture set incomplete; missing required fixtures: {}",
+            missing.join(", ")
+        ));
     }
     Ok(verified)
 }
@@ -572,10 +591,72 @@ pub fn verify_lean_fixtures(input: &str) -> Result<usize, String> {
 mod lean_fixture_tests {
     use super::*;
 
+    fn bit_string(bits: &[bool]) -> String {
+        bits.iter()
+            .map(|bit| if *bit { '1' } else { '0' })
+            .collect()
+    }
+
+    fn fixture_row(name: &str, formula: &Formula, assignment: &[bool], expected: bool) -> String {
+        format!(
+            "{}\t{}\t{}\t{}\n",
+            name,
+            bit_string(&encode_formula(formula)),
+            bit_string(assignment),
+            if expected { "1" } else { "0" }
+        )
+    }
+
+    fn complete_fixture_set() -> String {
+        let sample = Formula {
+            variable_count: 2,
+            clauses: vec![
+                vec![
+                    Literal { variable_index: 0, positive: true },
+                    Literal { variable_index: 1, positive: false },
+                ],
+                vec![Literal { variable_index: 1, positive: true }],
+            ],
+        };
+        let empty_formula = Formula { variable_count: 0, clauses: vec![] };
+        let empty_clause = Formula { variable_count: 0, clauses: vec![vec![]] };
+        let zero_variable_unit = Formula {
+            variable_count: 1,
+            clauses: vec![vec![Literal { variable_index: 0, positive: false }]],
+        };
+
+        let mut fixtures = String::from("IMIA-CNF-FIXTURES-V1\n");
+        fixtures.push_str(&fixture_row("satisfying_assignment", &sample, &[true, true], true));
+        fixtures.push_str(&fixture_row("rejecting_assignment", &sample, &[false, false], false));
+        fixtures.push_str(&fixture_row("empty_formula", &empty_formula, &[], true));
+        fixtures.push_str(&fixture_row("empty_clause", &empty_clause, &[], false));
+        fixtures.push_str(&fixture_row("zero_variable_unit", &zero_variable_unit, &[false], true));
+        fixtures
+    }
+
     #[test]
-    fn accepts_minimal_lean_generated_empty_formula_fixture() {
+    fn accepts_exact_complete_lean_fixture_contract() {
+        assert_eq!(verify_lean_fixtures(&complete_fixture_set()), Ok(5));
+    }
+
+    #[test]
+    fn rejects_incomplete_fixture_sets_with_missing_names() {
         let fixtures = "IMIA-CNF-FIXTURES-V1\nempty_formula\t00\t\t1\n";
-        assert_eq!(verify_lean_fixtures(fixtures), Ok(1));
+        let error = verify_lean_fixtures(fixtures).unwrap_err();
+        assert!(error.contains("fixture set incomplete"));
+        assert!(error.contains("satisfying_assignment"));
+        assert!(error.contains("zero_variable_unit"));
+    }
+
+    #[test]
+    fn rejects_unknown_fixture_names() {
+        let fixtures = complete_fixture_set().replace(
+            "empty_formula\t",
+            "unexpected_case\t"
+        );
+        assert!(verify_lean_fixtures(&fixtures)
+            .unwrap_err()
+            .contains("unexpected fixture name"));
     }
 
     #[test]
