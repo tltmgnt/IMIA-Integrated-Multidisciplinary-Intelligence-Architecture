@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import json
 import hashlib
+import base64
 import pytest
 
 pytest.importorskip("cryptography")
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from imia.w27_5_trust_anchor import SQLiteTrustAnchor, create_anchor_update_request
+from imia.w27_5_trust_anchor import SQLiteTrustAnchor, create_anchor_update_request, _canonical
 from imia.w27_7_receipt_archive import (
     ReceiptArchiveError, create_receipt_archive, verify_receipt_archive,
     write_receipt_archive, read_receipt_archive, classify_receipt_recovery,
@@ -77,9 +78,14 @@ def test_archive_rejects_replay_reorder_omission_and_wrong_root(tmp_path, mutati
     elif mutation == "remove":
         receipts = [b]
     elif mutation == "duplicate":
-        receipts = [a, dict(a, next_sequence=2)]
-        # Preserve a valid signature only for the first; second must fail integrity.
-        receipts[1] = a
+        duplicate = dict(b)
+        duplicate["request_id"] = a["request_id"]
+        duplicate.pop("receipt_sha256")
+        duplicate.pop("receipt_signature")
+        duplicate["receipt_sha256"] = hashlib.sha256(_canonical(duplicate)).hexdigest()
+        duplicate["receipt_signature"] = base64.b64encode(
+            service.sign(_canonical(duplicate))).decode("ascii")
+        receipts = [a, duplicate]
     elif mutation == "root":
         archive_root = "f" * 64
     with pytest.raises(ReceiptArchiveError, match=match):
