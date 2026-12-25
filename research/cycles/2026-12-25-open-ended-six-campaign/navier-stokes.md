@@ -1,6 +1,6 @@
 # Campaign 2 — Navier–Stokes Existence and Smoothness
 
-Status: UNDER REVIEW  
+Status: PUBLIC FORMALIZED C/D CLAIM; IMIA REPLAY AND PDE REVIEW OPEN  
 Target: The exact three-dimensional incompressible Navier–Stokes alternatives in Fefferman's official problem description.
 
 Official statement: https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf
