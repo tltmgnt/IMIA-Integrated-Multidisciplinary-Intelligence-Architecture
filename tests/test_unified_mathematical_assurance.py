@@ -25,7 +25,7 @@ class UnifiedAssuranceTests(unittest.TestCase):
         self.assertEqual(result["disposition"], "BLOCKED")
         self.assertEqual(set(result["blockers"]), {
             "QUIVER_SNAPSHOT_MISSING", "OBLIGATIONS_SNAPSHOT_MISSING",
-            "FORMAL_SNAPSHOT_MISSING", "REVIEW_SNAPSHOT_MISSING",
+            "FORMAL_SNAPSHOT_MISSING", "REVIEW_SNAPSHOT_MISSING", "PROVENANCE_SNAPSHOT_MISSING",
         })
 
     def test_result_fingerprint_detects_mutation(self):

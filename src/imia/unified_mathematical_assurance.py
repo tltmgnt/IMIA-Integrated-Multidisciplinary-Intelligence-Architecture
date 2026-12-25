@@ -6,6 +6,7 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
+from imia.evidence_provenance import verify_provenance_result_fingerprint
 from imia.formal_proof_attestation import verify_formal_proof_validation_fingerprint
 from imia.independent_mathematical_review import verify_independent_review_fingerprint
 from imia.proof_obligation_engine import verify_claim_obligations_fingerprint
@@ -35,7 +36,7 @@ def _claim_binding(snapshot: Mapping[str, Any], claim_id: str, statement: str, c
     claim = snapshot.get("claim")
     return isinstance(claim, Mapping) and claim.get("id") == claim_id and claim.get("statement") == statement and snapshot.get("reviewed_commit") == commit
 
-def evaluate_unified_mathematical_assurance(*, claim_id: str, claim_statement: str, source_commit: str, quiver_dossier: Mapping[str, Any] | None, obligation_record: Mapping[str, Any] | None, formal_validation: Mapping[str, Any] | None, independent_review: Mapping[str, Any] | None) -> dict[str, Any]:
+def evaluate_unified_mathematical_assurance(*, claim_id: str, claim_statement: str, source_commit: str, quiver_dossier: Mapping[str, Any] | None, obligation_record: Mapping[str, Any] | None, formal_validation: Mapping[str, Any] | None, independent_review: Mapping[str, Any] | None, provenance_verification: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Evaluate four exact-claim snapshots; hashes detect mutation, not authenticity."""
     claim_id = _text(claim_id, "claim_id")
     claim_statement = _text(claim_statement, "claim_statement")
@@ -46,6 +47,7 @@ def evaluate_unified_mathematical_assurance(*, claim_id: str, claim_statement: s
     snapshots = {
         "quiver": quiver_dossier, "obligations": obligation_record,
         "formal": formal_validation, "review": independent_review,
+        "provenance": provenance_verification,
     }
     for name, snapshot in snapshots.items():
         if snapshot is None:
@@ -58,6 +60,7 @@ def evaluate_unified_mathematical_assurance(*, claim_id: str, claim_statement: s
     o = snapshots["obligations"] if isinstance(snapshots["obligations"], Mapping) else {}
     f = snapshots["formal"] if isinstance(snapshots["formal"], Mapping) else {}
     r = snapshots["review"] if isinstance(snapshots["review"], Mapping) else {}
+    p = snapshots["provenance"] if isinstance(snapshots["provenance"], Mapping) else {}
 
     if quiver_dossier is not None and isinstance(quiver_dossier, Mapping):
         valid = q.get("schema") == "imia.quiver-assurance-dossier.v1" and verify_dossier_fingerprint(q)
@@ -85,6 +88,13 @@ def evaluate_unified_mathematical_assurance(*, claim_id: str, claim_statement: s
         if not valid: blockers.append("FORMAL_FINGERPRINT_OR_SCHEMA_INVALID")
         if not bound: blockers.append("FORMAL_CLAIM_BINDING_MISMATCH")
         if f.get("status") != "FORMAL_ARTIFACT_VALIDATED": blockers.append("FORMAL_ARTIFACT_NOT_VALIDATED")
+    if provenance_verification is not None and isinstance(provenance_verification, Mapping):
+        valid = p.get("schema") == "imia.evidence-provenance-verification.v1" and verify_provenance_result_fingerprint(p)
+        bound = p.get("source_commit") == source_commit
+        gates["provenance"] = "PASSED" if valid and bound and p.get("status") == "VERIFIED" and p.get("signature_verified") is True else "BLOCKED"
+        if not valid: blockers.append("PROVENANCE_FINGERPRINT_OR_SCHEMA_INVALID")
+        if not bound: blockers.append("PROVENANCE_SOURCE_COMMIT_MISMATCH")
+        if p.get("status") != "VERIFIED" or p.get("signature_verified") is not True: blockers.append("EVIDENCE_PROVENANCE_NOT_VERIFIED")
     if independent_review is not None and isinstance(independent_review, Mapping):
         valid = r.get("schema") == "imia.independent-review-assessment.v1" and verify_independent_review_fingerprint(r)
         bound = r.get("claim_id") == claim_id and r.get("statement_sha256") == statement_sha256 and r.get("source_commit") == source_commit
@@ -100,7 +110,7 @@ def evaluate_unified_mathematical_assurance(*, claim_id: str, claim_statement: s
 
     if any(value == "REFUTED" for value in gates.values()):
         disposition = "REFUTED"
-    elif all(gates.get(key) == "PASSED" for key in ("quiver", "obligations", "formal", "review")) and not blockers:
+    elif all(gates.get(key) == "PASSED" for key in ("quiver", "obligations", "formal", "review", "provenance")) and not blockers:
         disposition = "REVIEW_ACCEPTED_WITHIN_DECLARED_SCOPE"
     elif gates.get("quiver") == "PASSED" and gates.get("obligations") in {"PASSED", "BLOCKED"}:
         disposition = "BLOCKED_PENDING_ASSURANCE_GATES"

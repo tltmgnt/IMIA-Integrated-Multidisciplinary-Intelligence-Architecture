@@ -1,0 +1,30 @@
+name: B16 continuous evidence provenance
+on:
+  pull_request:
+    paths:
+      - "src/imia/evidence_provenance.py"
+      - "tests/test_evidence_provenance.py"
+      - "schemas/evidence-provenance-attestation-v1.schema.json"
+      - "docs/B16_CONTINUOUS_EVIDENCE_PROVENANCE.md"
+      - ".github/workflows/b16-continuous-evidence-provenance.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/imia/evidence_provenance.py"
+      - "tests/test_evidence_provenance.py"
+      - "schemas/evidence-provenance-attestation-v1.schema.json"
+      - "docs/B16_CONTINUOUS_EVIDENCE_PROVENANCE.md"
+      - ".github/workflows/b16-continuous-evidence-provenance.yml"
+permissions:
+  contents: read
+jobs:
+  b16:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -e ".[dev,annotation-test]"
+      - run: ruff check src/imia/evidence_provenance.py src/imia/unified_mathematical_assurance.py tests/test_evidence_provenance.py tests/test_unified_mathematical_assurance.py
+      - run: pytest -q tests/test_evidence_provenance.py tests/test_unified_mathematical_assurance.py
