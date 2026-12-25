@@ -1,0 +1,226 @@
+{
+  "schema": "imia.external-replay-manifest.v1",
+  "policy": {
+    "purpose": "Reproduce documented external verification commands at immutable source commits.",
+    "result_boundary": "REPLAY_ONLY_NOT_INDEPENDENT_MATHEMATICAL_REPRODUCTION",
+    "never_promote_to": "INDEPENDENT_REPRODUCED",
+    "preserve_historical_evidence": true
+  },
+  "campaigns": [
+    {
+      "id": "P1-RH",
+      "name": "Riemann Hypothesis",
+      "repository": "https://github.com/lsernau/grh-lean.git",
+      "commit": "72fead102f663d5c7a407964a13dc0cf9d977207",
+      "commands": [
+        {
+          "name": "Lean cache",
+          "argv": [
+            "lake",
+            "exe",
+            "cache",
+            "get"
+          ],
+          "cwd": "grh-compact"
+        },
+        {
+          "name": "Lean build",
+          "argv": [
+            "lake",
+            "build"
+          ],
+          "cwd": "grh-compact"
+        },
+        {
+          "name": "Axiom report",
+          "argv": [
+            "lake",
+            "env",
+            "lean",
+            "scripts/PrintAxioms.lean"
+          ],
+          "cwd": "grh-compact"
+        }
+      ]
+    },
+    {
+      "id": "P1-NS",
+      "name": "Navier-Stokes",
+      "repository": "https://github.com/openai/NavierStokesAndEuler.git",
+      "commit": "f9e8bc5b38b6e212696e8a30e3e91517af887bbd",
+      "commands": [
+        {
+          "name": "Lean cache",
+          "argv": [
+            "lake",
+            "exe",
+            "cache",
+            "get"
+          ],
+          "cwd": "."
+        },
+        {
+          "name": "Lean build",
+          "argv": [
+            "lake",
+            "build"
+          ],
+          "cwd": "."
+        },
+        {
+          "name": "Navier-Stokes Comparator",
+          "argv": [
+            "lake",
+            "exe",
+            "comparator",
+            "ComparatorChallenges/NavierStokes.json"
+          ],
+          "cwd": "."
+        },
+        {
+          "name": "Euler Comparator control",
+          "argv": [
+            "lake",
+            "exe",
+            "comparator",
+            "ComparatorChallenges/Euler.json"
+          ],
+          "cwd": "."
+        }
+      ]
+    },
+    {
+      "id": "P1-YM",
+      "name": "Yang-Mills",
+      "repository": "https://github.com/yang-mills-group/YM.git",
+      "commit": "319ecd5274241200b27bb5b143a59133fd670ea6",
+      "commands": [
+        {
+          "name": "Package integrity",
+          "argv": [
+            "python3",
+            "scripts/verify.py",
+            "integrity"
+          ],
+          "cwd": "submissions/openai-20261028"
+        },
+        {
+          "name": "Full package replay",
+          "argv": [
+            "python3",
+            "scripts/verify.py",
+            "all"
+          ],
+          "cwd": "submissions/openai-20261028"
+        }
+      ]
+    },
+    {
+      "id": "P1-HODGE",
+      "name": "Hodge CM abelian-variety special case",
+      "repository": "https://github.com/openai/math.git",
+      "commit": "25d68c071b4859f800ddbe07a3d51f37830104d2",
+      "commands": [
+        {
+          "name": "Resolve dependencies",
+          "argv": [
+            "lake",
+            "update"
+          ],
+          "cwd": "lean"
+        },
+        {
+          "name": "Lean cache",
+          "argv": [
+            "lake",
+            "exe",
+            "cache",
+            "get"
+          ],
+          "cwd": "lean"
+        },
+        {
+          "name": "CM abelian-variety Comparator",
+          "argv": [
+            "lake",
+            "env",
+            "comparator",
+            "ComparatorChallenges/HodgeConjectureCMAbelianVarieties/main.json"
+          ],
+          "cwd": "lean"
+        }
+      ]
+    },
+    {
+      "id": "P1-BSD",
+      "name": "BSD weak rank equality",
+      "repository": "https://github.com/openai/math.git",
+      "commit": "25d68c071b4859f800ddbe07a3d51f37830104d2",
+      "commands": [
+        {
+          "name": "Resolve dependencies",
+          "argv": [
+            "lake",
+            "update"
+          ],
+          "cwd": "lean"
+        },
+        {
+          "name": "Lean cache",
+          "argv": [
+            "lake",
+            "exe",
+            "cache",
+            "get"
+          ],
+          "cwd": "lean"
+        },
+        {
+          "name": "BSD Comparator",
+          "argv": [
+            "lake",
+            "env",
+            "comparator",
+            "ComparatorChallenges/BSD.json"
+          ],
+          "cwd": "lean"
+        }
+      ]
+    },
+    {
+      "id": "P1-PNP",
+      "name": "Arithmetic VP versus VNP",
+      "repository": "https://github.com/openai/math.git",
+      "commit": "25d68c071b4859f800ddbe07a3d51f37830104d2",
+      "commands": [
+        {
+          "name": "Resolve dependencies",
+          "argv": [
+            "lake",
+            "update"
+          ],
+          "cwd": "lean"
+        },
+        {
+          "name": "Lean cache",
+          "argv": [
+            "lake",
+            "exe",
+            "cache",
+            "get"
+          ],
+          "cwd": "lean"
+        },
+        {
+          "name": "VP/VNP module build",
+          "argv": [
+            "lake",
+            "build",
+            "OAI.Computability.VPVNP.Separation"
+          ],
+          "cwd": "lean"
+        }
+      ]
+    }
+  ]
+}
