@@ -104,7 +104,7 @@ def assess_mathematical_claim(claim: Mapping[str, Any]) -> dict[str, Any]:
         blockers.append("PROVENANCE_ENTRY_INCOMPLETE")
     if not isinstance(claim["limitations"], list):
         blockers.append("LIMITATIONS_MUST_BE_LIST")
-    if search.get("status") == "COUNTEREXAMPLE_FOUND":
+    if isinstance(search, Mapping) and search.get("status") == "COUNTEREXAMPLE_FOUND":
         blockers.append("COUNTEREXAMPLE_FOUND")
     return {
         "schema": "imia.mathematical-assurance-result/1.0",
