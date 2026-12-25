@@ -1097,3 +1097,17 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Adversarial unit tests added for missing/matching/conflicting local pins, receipt tampering, skipped genesis, unanchored candidate substitution, wrong domain and replay. Exact-head CI pending.
 - **Limitations:** Requires the complete receipt history and configured trust keys. It does not restore storage, authenticate key owners, establish trusted time or prove operational independence, event completeness, or scientific truth.
 - **Next gate:** Pass all required checks on the exact latest PR head; then run an independently administered crash/rollback recovery rehearsal with externally retained receipts and documented operator actions.
+
+
+---
+
+## 2026-12-25 implementation update — W27.18 independent-key anchor quorum
+
+### W27.18 — Multi-witness checkpoint corroboration
+- **Implementation:** IN REVIEW — branch `feat/w27-18-independent-anchor-quorum`.
+- **Files:** `src/imia/w27_18_anchor_quorum.py`, `tests/test_w27_18_anchor_quorum.py`, and `docs/W27_18_ANCHOR_QUORUM.md`.
+- **Capability:** Verify each complete witness receipt history through W27.17 and require a configurable threshold of distinct Ed25519 receipt-signing keys to attest the same checkpoint-state digest.
+- **Fail-closed behavior:** Duplicate witness IDs or signing keys are rejected; invalid histories are excluded; conflicting valid checkpoint digests reject the quorum rather than allowing majority selection.
+- **Validation:** Tests added for threshold success/failure, invalid history exclusion, duplicate identities/keys, and conflicting signed checkpoint states. Exact-head CI pending.
+- **Limitations:** Distinct keys do not prove independent ownership, infrastructure, administration, custody, or availability. This module does not contact services or establish trusted time or scientific truth.
+- **Next gate:** Pass exact-head CI, then gather separately auditable operational evidence for witness ownership, administration, infrastructure separation, and key custody.
