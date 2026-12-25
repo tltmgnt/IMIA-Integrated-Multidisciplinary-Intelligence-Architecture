@@ -112,7 +112,7 @@ def test_conflicting_checkpoint_candidate_cannot_be_majority_selected(tmp_path):
     fork = dict(second, receipt_public_key=service.public_key(),
                 anchor_receipts=[anchor.compare_and_swap(request=prepared["request"])])
     result = assess_checkpoint_anchor_quorum(
-        witnesses=[first, fork], threshold=1, candidate_tree_head=head,
+        witnesses=[first, fork], threshold=2, candidate_tree_head=head,
         authority_public_key=authority.public_key(), expected_log_id="quorum-lab",
         expected_anchor_domain_fingerprint=domain,
     )
