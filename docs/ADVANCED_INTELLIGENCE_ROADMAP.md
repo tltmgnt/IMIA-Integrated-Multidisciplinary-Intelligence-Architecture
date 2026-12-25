@@ -1179,3 +1179,14 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Deterministic fake-connection tests cover pinned address selection, original-host binding, redirect rejection, streaming limits, content-type rejection, batch atomicity, private-address rejection and path/query preservation. Exact-head CI pending.
 - **Limitations:** DNS answers remain caller-supplied and unauthenticated; local acquisition timestamps are untrusted. TLS hostname validation does not establish organizational identity, evidence relevance, operational independence or scientific truth. The adapter is not a sandbox; production needs OS/container egress controls and resource quotas.
 - **Next gate:** Pass exact-head CI, inspect transport/security findings, then integrate acquisition records with W27.22 and add bounded aggregate-batch resource accounting.
+
+
+## 2026-12-25 implementation update — W27.25 aggregate-bounded governed evidence acquisition
+
+### W27.25 — Compose pinned transport with signed evidence verification under batch resource limits
+- **Implementation:** IN REVIEW — branch `feat/w27-25-bounded-governed-acquisition`.
+- **Files:** `src/imia/w27_25_bounded_governed_acquisition.py`, `tests/test_w27_25_bounded_governed_acquisition.py`, `docs/W27_25_BOUNDED_GOVERNED_ACQUISITION.md`, and aggregate-byte enforcement in W27.24 transport.
+- **Capability:** Enforce request-count limits before network activity, per-artifact streaming limits and an aggregate batch byte budget during streaming. Compose successful W27.24 acquisition records directly with W27.22 signed-reference verification; no partial batch is verified. Public results expose verification metadata and metadata-only audit summaries, never artifact bytes.
+- **Validation:** Added deterministic tests for preflight request-count rejection, aggregate-budget propagation, W27.22 composition, fail-closed transport rejection, and byte-free public output. Existing W27.24 tests exercise streaming and transport defenses. Exact-head CI pending.
+- **Limitations:** DNS answers remain caller-supplied and unauthenticated; local timestamps are untrusted. TLS hostname validation is not organizational identity. This layer is not a process sandbox, trusted timestamp service, persistent artifact store, or proof of source/reviewer identity, operational independence, evidentiary relevance, or scientific truth.
+- **Next gate:** Pass exact-head CI and inspect security/resource behavior; then add bounded retry policy and explicit per-host concurrency/rate controls without weakening pinning or batch atomicity.
