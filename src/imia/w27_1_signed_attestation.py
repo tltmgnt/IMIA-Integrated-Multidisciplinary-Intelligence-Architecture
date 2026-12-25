@@ -152,11 +152,13 @@ def verify_signed_reproduction_attestation(
             errors.append("Ed25519 signature must be 64 bytes")
         if attestation.get("attestation_sha256") != _sha256(_canonical_bytes(payload) + signature):
             errors.append("attestation digest mismatch")
-        if not errors:
-            try:
-                trusted_public_key.verify(signature, _canonical_bytes(payload))
-            except Exception:
-                errors.append("Ed25519 signature verification failed")
+        # Verify the cryptographic signature even when another binding check
+        # has already failed. This preserves the distinction between a payload
+        # mismatch and a signature failure (for example, a wrong registry key).
+        try:
+            trusted_public_key.verify(signature, _canonical_bytes(payload))
+        except Exception:
+            errors.append("Ed25519 signature verification failed")
     except (ImportError, SignedAttestationError, ValueError, TypeError) as exc:
         errors.append(str(exc))
     return {

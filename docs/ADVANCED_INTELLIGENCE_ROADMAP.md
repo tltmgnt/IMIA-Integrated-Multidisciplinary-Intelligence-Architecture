@@ -837,3 +837,23 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Pending exact-head CI.
 - **Limitations:** A signature proves possession/use of a private key, not the identity or role of its owner. Trusted key distribution, revocation, hardware-backed custody, timestamps, host identity, environment isolation and scientific truth remain external or unestablished.
 - **Next gate:** Pass exact-head CI; then establish an independently governed key registry and execute a real reproduction in an independently administered environment.
+
+
+---
+
+## 2026-12-25 implementation update — W27.1 merged; W27.2 submitted
+
+### W27.1 — Signed reproduction provenance attestations
+- **Implementation:** MERGED — PR #704; merge commit `df2853c12cdf09f938666d13bde79194b0160067`.
+- **Exact tested head:** `a4f079f153f4e4db9fe5c0ad52a285dc628c2a63`.
+- **Validation:** 13/13 check runs and 8/8 workflow runs succeeded on that exact head.
+- **Capability:** Ed25519 signature envelope binds W26.17 environment snapshot and W26.15 execution evidence digests to a signing key.
+- **Limitations:** Signature validity does not establish key-owner identity, trusted time, host identity, independent reproduction or scientific truth.
+
+### W27.2 — Governed reproduction-key trust policy
+- **Implementation:** IN PROGRESS — branch `feat/w27-2-governed-key-trust-policy`.
+- **Files:** `src/imia/w27_2_key_trust_policy.py`, `tests/test_w27_2_key_trust_policy.py`, and `docs/W27_2_KEY_TRUST_POLICY.md`.
+- **Capability:** Resolves exactly one Ed25519 registry entry; enforces key scope, timezone-aware validity interval and revocation at an explicit verification time; delegates cryptographic and record-binding checks to W27.1.
+- **Validation:** NOT RUN on a PR head; exact-head CI is pending.
+- **Limitations:** The trust policy itself is caller-supplied and unauthenticated by this module. Verification time is explicit but not trusted. Key-owner identity, policy publisher identity, hardware custody, host attestation and scientific truth remain unestablished.
+- **Next gate:** Pass exact-head CI; then add independently authenticated policy distribution and auditable key-rotation/revocation history.
