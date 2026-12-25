@@ -31,14 +31,13 @@ No finite computation, CI result, symbolic test suite, or numerical experiment i
 ## Source discovery references
 
 These are discovery pointers, not yet promoted source records:
-- Cook 1971 and Karp 1972 bibliographic entries: https://dl.acm.org/doi/10.1145/800157.805047 and https://doi.org/10.1007/978-1-4684-2001-2_9
-- Leray 1934 bibliographic record: https://doi.org/10.1007/BF025477 fash
-- Osterwalder–Schrader 1973: https://doi.org/10.1007/BF01645738
-- Osterwalder–Schrader 1975: https://doi.org/10.1007/BF016089 br
-- Gross–Zagier 1986: https://doi.org/10.1007/BF01388809
+- Cook 1971, “The Complexity of Theorem-Proving Procedures”: https://doi.org/10.1145/800157.805047
+- Gross–Zagier 1986, “Heegner Points and Derivatives of L-Series”: https://doi.org/10.1007/BF01388809
+- Leray 1934, “Sur le mouvement d'un liquide visqueux emplissant l'espace”: bibliographic lead; DOI/landing-page identifier not verified in this pass.
+- Osterwalder–Schrader 1973 and 1975, “Axioms for Euclidean Green's Functions” (I and II): bibliographic leads; DOI/landing-page identifiers not verified in this pass.
 - CMI/AMS official statement monograph: https://www.claymath.org/library/monographs/MPPc.pdf
 
-**URL hygiene:** DOI strings above are identifiers for discovery. Resolve each identifier and verify the actual landing page and bibliographic metadata before marking a source retrieved. The Leray and Osterwalder–Schrader URL strings above are intentionally not treated as verified links; correct and verify them during retrieval rather than copying a malformed locator into a source register.
+Resolve and verify each bibliographic record against the publisher, journal archive, or author-hosted original before marking it retrieved. Do not use a guessed DOI or malformed URL as evidence.
 
 ## Next required work
 
