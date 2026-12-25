@@ -1121,3 +1121,14 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Limitations:** Signatures authenticate bytes under supplied keys only. The module does not retrieve or hash referenced artifacts, authenticate reviewer identities, verify organizational or infrastructure facts, prove real-world independence, establish trusted time, or establish scientific truth.
 - **Next gate:** Pass exact-head CI; then perform out-of-band reviewer identity, provider, governance, and key-custody audits before any operational-independence claim.
 
+
+## 2026-12-25 implementation update — W27.20 evidence artifact content verification
+
+### W27.20 — Verify bytes behind signed evidence references
+- **Implementation:** IN REVIEW — branch `feat/w27-20-evidence-artifact-content-verification`.
+- **Files:** `src/imia/w27_20_evidence_artifact_verification.py`, tests, W27.20 design note, and the W27.19 accepted-attestation output extension.
+- **Capability:** Require every W27.19-accepted signed evidence reference to resolve to caller-supplied bytes whose SHA-256 digest exactly matches the signed digest.
+- **Fail-closed behavior:** Missing references, digest mismatches, malformed artifact maps, and invalid signed evidence prevent a successful content-verification result.
+- **Validation:** Tests cover matching bytes, missing artifacts, tampering, invalid signatures, non-byte substitutes, and custom dimensions/thresholds. Exact-head CI pending.
+- **Limitations:** The adapter does not fetch files, read paths, authenticate artifact sources or reviewers, establish evidentiary relevance, prove operational independence, or establish scientific truth. The caller controls acquisition and must govern it separately.
+- **Next gate:** Pass exact-head CI; then design a separately reviewed allow-listed acquisition adapter with source provenance and resource limits.
