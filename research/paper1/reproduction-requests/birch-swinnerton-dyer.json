@@ -17,8 +17,8 @@
     "source_argument_sha256": null,
     "submission_status": "NO_ARGUMENT_SUBMITTED"
   },
-  "requested_reconstruction_scope": "FULL_ARGUMENT",
-  "review_task": "Reconstruct both inequalities, hypotheses, normalization factors, and the exact relationship between algebraic rank and analytic order.",
+  "requested_reconstruction_scope": "EXTERNAL_PROOF_RECONSTRUCTION_AND_EXACT_TARGET_AUDIT",
+  "review_task": "Reconstruct both rank inequalities and the RADCOM dependency chain independently; compare WeakBSD's exact meromorphic-continuation and order-of-vanishing statement with Wiles's formulation; keep the refined leading coefficient separate.",
   "required_independent_method": "Reviewer must produce a mathematically independent reconstruction in a separate environment and document all dependencies, assumptions, and divergences. Do not merely replay the candidate author's code or formalization.",
   "required_artifacts": [
     "Reviewer-authored argument or formalization with source and version identifiers",
@@ -26,10 +26,35 @@
     "Exact theorem statement and quantifier comparison",
     "Complete dependency and axiom audit",
     "Reproduction log and reproducible artifact digest",
-    "Signed conflict-of-interest and independence declaration"
+    "Signed conflict-of-interest and independence declaration",
+    "Pinned source archive and commit digest",
+    "Clean-room build log and exact command transcript",
+    "Exact statement/comparator diff against the official target",
+    "Independent axiom/dependency report",
+    "Adversarial counterexample and assumption audit"
   ],
   "comparison_rule": "Compare the independently reconstructed conclusion and every hypothesis to the frozen official target; report exact matches, missing cases, and discrepancies. Partial lemma checks must be labelled partial.",
   "review_decision": "PENDING",
-  "receipt_policy": "Do not convert this request into an independent reproduction receipt until a real independent reviewer completes the work and supplies the artifacts. No reviewer identity, affiliation, signature, execution, or result is prefilled.",
-  "bounded_run_policy": "Finite or bounded computations cannot substitute for full mathematical reconstruction."
+  "receipt_policy": "External public verification is provenance only. Do not convert this request into an IMIA independent reproduction receipt until a named independent reviewer completes the specified work, supplies artifacts and digests, and signs the conflict/independence declaration. No reviewer identity, execution, signature, or result is prefilled.",
+  "bounded_run_policy": "Finite or bounded computations cannot substitute for full mathematical reconstruction.",
+  "external_claim": {
+    "repository": "openai/math",
+    "pinned_commit": "25d68c071b4859f800ddbe07a3d51f37830104d2",
+    "artifacts": [
+      "lean/OAI/NumberTheory/BSD/WeakBSD.lean",
+      "lean/OAI/NumberTheory/BSD.lean",
+      "lean/OAI/NumberTheory/BSD/RADCOM.lean",
+      "lean/ComparatorChallenges/BSD.lean",
+      "lean/ComparatorChallenges/BSD.json"
+    ],
+    "external_verification": "Andrew Sutherland reports 48/48 independent isolated-machine checks, repeated 24 December using fresh machines and byte-identical exports/challenges.",
+    "target_boundary": "Weak rank equality claim only; refined leading-coefficient formula remains open in general.",
+    "imia_replay_status": "NOT_EXECUTED"
+  },
+  "replay_commands": [
+    "cd lean",
+    "lake update",
+    "lake exe cache get",
+    "lake build OAI.NumberTheory.BSD.WeakBSD"
+  ]
 }
