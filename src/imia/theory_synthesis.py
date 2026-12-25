@@ -30,7 +30,9 @@ def synthesize_competing_theories(
     """
     if not isinstance(memory, ScientificMemory):
         raise TypeError("memory must be ScientificMemory")
-    if isinstance(theory_record_ids, (str, bytes)) or not isinstance(theory_record_ids, Sequence):
+    if isinstance(theory_record_ids, (str, bytes)) or not isinstance(
+        theory_record_ids, Sequence
+    ):
         raise ValueError("theory_record_ids must be a sequence of record IDs")
     if not theory_record_ids:
         raise ValueError("at least one theory record is required")
@@ -50,19 +52,30 @@ def synthesize_competing_theories(
         if item["record_type"] not in {"HYPOTHESIS", "THEORY_REVISION"}
     ]
     if invalid:
-        raise ValueError(f"selected records are not hypotheses or theory revisions: {invalid}")
+        raise ValueError(
+            f"selected records are not hypotheses or theory revisions: {invalid}"
+        )
 
     selected_ids = set(theory_record_ids)
     normalized_relations: list[dict[str, str]] = []
     seen_pairs: set[tuple[str, str]] = set()
     for relation in relations:
-        if not isinstance(relation, Mapping) or set(relation) != {"source_id", "target_id", "relation"}:
-            raise ValueError("each relation requires exactly source_id, target_id and relation")
+        if not isinstance(relation, Mapping) or set(relation) != {
+            "source_id", "target_id", "relation"
+        }:
+            raise ValueError(
+                "each relation requires exactly source_id, target_id and relation"
+            )
         source, target, kind = (
             relation["source_id"], relation["target_id"], relation["relation"]
         )
-        if any(not isinstance(value, str) or not value.strip() for value in (source, target, kind)):
-            raise ValueError("relation endpoints and relation type must be non-empty strings")
+        if any(
+            not isinstance(value, str) or not value.strip()
+            for value in (source, target, kind)
+        ):
+            raise ValueError(
+                "relation endpoints and relation type must be non-empty strings"
+            )
         if source not in selected_ids or target not in selected_ids or source == target:
             raise ValueError("relation endpoints must be distinct selected theory IDs")
         if kind not in RELATIONS:
@@ -76,8 +89,7 @@ def synthesize_competing_theories(
         })
 
     evidence_by_theory = {
-        item["record_id"]: sorted(set(item["evidence_refs"])
-        )
+        item["record_id"]: sorted(set(item["evidence_refs"]))
         for item in selected
     }
     evidence_counts = Counter(
