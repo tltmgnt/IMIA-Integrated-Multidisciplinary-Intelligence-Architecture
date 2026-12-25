@@ -106,6 +106,7 @@ class _RetryingPinnedConnection:
         initial_backoff_seconds: float,
         maximum_backoff_seconds: float,
         sleep: Callable[[float], None],
+        control_check: Callable[[], str | None] | None = None,
     ) -> None:
         self.host, self.pinned_ip, self.timeout = host, pinned_ip, timeout
         self._factory, self._governor = connection_factory, governor
@@ -113,6 +114,7 @@ class _RetryingPinnedConnection:
         self._initial_backoff = initial_backoff_seconds
         self._maximum_backoff = maximum_backoff_seconds
         self._sleep = sleep
+        self._control_check = control_check
         self._active = None
         self._release_slot = None
         self._request_args = None
@@ -132,8 +134,8 @@ class _RetryingPinnedConnection:
             self._governor.before_attempt(self.host)
             connection = None
             try:
-                if control_check is not None:
-                reason = control_check()
+                if self._control_check is not None:
+                reason = self._control_check()
                 if reason:
                     raise AcquisitionInterrupted(reason)
             connection = self._factory(self.host, self.pinned_ip, self.timeout)
@@ -226,6 +228,7 @@ def acquire_evidence_batch_with_controls(
             governor=active_governor, maximum_attempts=maximum_attempts,
             initial_backoff_seconds=float(initial_backoff_seconds),
             maximum_backoff_seconds=float(maximum_backoff_seconds), sleep=sleep,
+            control_check=control_check,
         )
 
     result = acquire_evidence_batch(
