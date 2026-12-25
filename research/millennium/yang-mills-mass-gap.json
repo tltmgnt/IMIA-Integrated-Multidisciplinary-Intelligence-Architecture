@@ -1,0 +1,85 @@
+{
+  "schema": "imia.millennium.workspace.v1",
+  "problem": {
+    "id": "yang-mills-mass-gap",
+    "title": "Yang–Mills Existence and Mass Gap",
+    "field": "mathematical physics",
+    "target": "Construct a nontrivial quantum Yang–Mills theory on four-dimensional space-time for a compact simple gauge group and prove a strictly positive mass gap under the Clay formulation.",
+    "core_obligations": [
+      "Specify the gauge group, observables, axioms, and continuum construction.",
+      "Establish existence and nontriviality of the quantum field theory.",
+      "Derive a positive spectral gap with rigorous control of limits."
+    ],
+    "computational_support": [
+      "Lattice gauge calculations as exploratory evidence.",
+      "Renormalization and scaling experiments with explicit finite-size limitations.",
+      "Symbolic checks of identities and candidate bounds."
+    ],
+    "formal_verification_boundary": "Formalize algebraic and analytic components; discretized or perturbative evidence does not establish the continuum theory.",
+    "acceptance_criteria": [
+      "State all definitions, hypotheses, and quantifiers explicitly.",
+      "Separate established theorems, assumptions, conjectures, and computed observations.",
+      "Provide a complete proof whose dependencies are identified.",
+      "Check the proof in an appropriate trusted formal system where feasible.",
+      "Obtain independent expert scrutiny and reproducibility.",
+      "Do not label a result a Millennium solution or prize-eligible without Clay's criteria."
+    ],
+    "status_policy": "revalidate_with_clay_before_campaign"
+  },
+  "created_at": "2026-12-25T19:30:00Z",
+  "updated_at": "2026-12-25T19:30:00Z",
+  "claim_state": "PROPOSED",
+  "solution_claim": false,
+  "obligation_decomposition": "INCOMPLETE_STARTER_SCAFFOLD",
+  "obligations": [
+    {
+      "id": "yang-mills-mass-gap-starter-01",
+      "statement": "Specify the gauge group, observables, axioms, and continuum construction.",
+      "kind": "starter_scaffold",
+      "status": "OPEN",
+      "required": true,
+      "evidence_ids": [],
+      "formal_check_ids": [],
+      "notes": "Researcher-authored starter scaffold; not an exhaustive proof decomposition.",
+      "updated_at": "2026-12-25T19:30:00Z"
+    },
+    {
+      "id": "yang-mills-mass-gap-starter-02",
+      "statement": "Establish existence and nontriviality of the quantum field theory.",
+      "kind": "starter_scaffold",
+      "status": "OPEN",
+      "required": true,
+      "evidence_ids": [],
+      "formal_check_ids": [],
+      "notes": "Researcher-authored starter scaffold; not an exhaustive proof decomposition.",
+      "updated_at": "2026-12-25T19:30:00Z"
+    },
+    {
+      "id": "yang-mills-mass-gap-starter-03",
+      "statement": "Derive a positive spectral gap with rigorous control of limits.",
+      "kind": "starter_scaffold",
+      "status": "OPEN",
+      "required": true,
+      "evidence_ids": [],
+      "formal_check_ids": [],
+      "notes": "Researcher-authored starter scaffold; not an exhaustive proof decomposition.",
+      "updated_at": "2026-12-25T19:30:00Z"
+    }
+  ],
+  "hypotheses": [],
+  "evidence": [],
+  "formal_checks": [],
+  "research_notes": [
+    {
+      "id": "open-ended-cycle-initialization",
+      "type": "governance",
+      "status": "OPEN",
+      "text": "Initialized for the 2026-12-25 open-ended cycle. This workspace contains starter obligations only; no proof, formal verification, or independent reproduction is claimed."
+    }
+  ],
+  "governance": {
+    "automatic_claim_promotion": false,
+    "formal_check_is_sufficient_for_solution": false,
+    "human_review_required": true
+  }
+}
