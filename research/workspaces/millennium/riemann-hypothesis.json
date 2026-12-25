@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "created_at": "2026-12-25T17:15:00Z",
+  "updated_at": "2026-12-25T17:15:00Z",
+  "questions": [
+    {
+      "id": "q-riemann-hypothesis",
+      "title": "Riemann Hypothesis — unrestricted research question",
+      "question": "Can a global analytic, spectral, or arithmetic argument prove that every nontrivial zero of the Riemann zeta function lies on Re(s)=1/2?",
+      "domain": "mathematics",
+      "scope": "Exact official Clay target; unrestricted general argument. Bounded or finite computations are not acceptance evidence.",
+      "desired_output": "General proof, counterexample satisfying the official hypotheses, or rigorously justified inconclusive report.",
+      "assumptions": [
+        "Official statement scope is authoritative and must be checked against the frozen transcription.",
+        "No claim is promoted without complete evidence and independent review."
+      ],
+      "created_at": "2026-12-25T17:15:00Z",
+      "status": "open"
+    }
+  ],
+  "progress": [],
+  "projects": [
+    {
+      "id": "project-riemann-hypothesis",
+      "title": "Riemann Hypothesis — Millennium research workspace",
+      "pathway_id": "mathematics",
+      "question_id": "q-riemann-hypothesis",
+      "created_at": "2026-12-25T17:15:00Z",
+      "evidence": []
+    }
+  ],
+  "interpretation": {
+    "progress": "self-reported workflow status, not an assessment of knowledge or competence",
+    "evidence": "user-supplied references; not source validation or claim verification",
+    "workspace_status": "initialized research scaffold; no proof or independent reproduction implied"
+  }
+}
