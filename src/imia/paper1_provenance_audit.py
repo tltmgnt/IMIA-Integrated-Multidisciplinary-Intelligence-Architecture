@@ -323,9 +323,9 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             {
                 "edge": "strategy_graph_to_candidate_ledger",
                 "status": "PASS_EMPTY_CANDIDATE_SET" if candidate_ledger is not None
-                    and not candidates and candidate_ledger.get("graphs_sha256") == _sha256_file(strategies_path)
+                    and strategies_path.is_file() and drafts_path.is_file() and not candidates and candidate_ledger.get("graphs_sha256") == _sha256_file(strategies_path)
                     and candidate_ledger.get("drafts_sha256") == _sha256_file(drafts_path)
-                    else "PASS_CANDIDATES_PRESENT" if candidates and candidate_ledger.get("graphs_sha256") == _sha256_file(strategies_path)
+                    else "PASS_CANDIDATES_PRESENT" if candidates and strategies_path.is_file() and drafts_path.is_file() and candidate_ledger.get("graphs_sha256") == _sha256_file(strategies_path)
                     and candidate_ledger.get("drafts_sha256") == _sha256_file(drafts_path)
                     else "MISSING_OR_DIGEST_MISMATCH",
                 "source_sha256": _sha256_file(strategies_path),
