@@ -192,6 +192,94 @@ def _problem_files(root: Path, problem_id: str) -> list[Path]:
     return sorted(set(found))
 
 
+
+MATHEMATICAL_EVIDENCE_DIR = Path("research/paper1/evidence")
+INDEPENDENT_REPRODUCTION_DIR = Path("research/paper1/reproductions")
+ALLOWED_ARGUMENT_TYPES = {
+    "GENERAL_THEOREM_ARGUMENT", "EQUIVALENT_FORMULATION",
+    "STRUCTURAL_REDUCTION", "CONDITIONAL_RESULT",
+    "COUNTEREXAMPLE_ANALYSIS", "FORMAL_PROOF",
+    "UNRESOLVED_PROOF_OBLIGATION",
+}
+
+
+def _audit_mathematical_evidence(root: Path, problem_id: str, campaign_id: str) -> dict[str, Any]:
+    """Validate general mathematical arguments without requiring finite runs."""
+    path = root / MATHEMATICAL_EVIDENCE_DIR / f"{problem_id}.json"
+    record, error = _load_json(path)
+    if not isinstance(record, dict):
+        return {"status": "NOT_SUBMITTED" if not path.exists() else "INVALID",
+                "record_path": path.relative_to(root).as_posix() if path.exists() else None,
+                "error": error, "argument_count": 0, "proof_obligations": [],
+                "bounded_run_acceptance": "PROHIBITED"}
+    arguments = record.get("arguments", [])
+    obligations = record.get("proof_obligations", [])
+    errors = []
+    if record.get("schema") != "imia.paper1.general-mathematical-evidence.v1":
+        errors.append("unsupported mathematical evidence schema")
+    if record.get("problem_id") != problem_id or record.get("campaign_id") != campaign_id:
+        errors.append("campaign identity mismatch")
+    if not isinstance(arguments, list) or not isinstance(obligations, list):
+        errors.append("arguments and proof_obligations must be arrays")
+        arguments, obligations = [], []
+    for index, argument in enumerate(arguments):
+        if not isinstance(argument, dict) or argument.get("argument_type") not in ALLOWED_ARGUMENT_TYPES:
+            errors.append(f"argument {index} has an unsupported argument_type")
+        elif argument.get("argument_type") != "UNRESOLVED_PROOF_OBLIGATION":
+            if not argument.get("artifact_path") or not argument.get("artifact_sha256"):
+                errors.append(f"argument {index} lacks a retained artifact path or SHA-256")
+    for index, obligation in enumerate(obligations):
+        if not isinstance(obligation, dict) or not obligation.get("obligation_id") or not obligation.get("status"):
+            errors.append(f"proof obligation {index} lacks an identifier or status")
+    if record.get("target_statement_status") not in {
+        "NOT_FROZEN", "FROZEN_PENDING_SECOND_REVIEW", "FROZEN_AND_REVIEWED"
+    }:
+        errors.append("target_statement_status is invalid")
+    return {"status": "INVALID" if errors else (
+                "ARGUMENTS_SUBMITTED_REQUIRES_REVIEW" if arguments else "OBLIGATIONS_REGISTERED_NO_ARGUMENTS"),
+            "record_path": path.relative_to(root).as_posix(),
+            "record_sha256": _sha256_file(path),
+            "target_statement_status": record.get("target_statement_status"),
+            "argument_count": len(arguments),
+            "argument_types": sorted({item.get("argument_type") for item in arguments if isinstance(item, dict)}),
+            "proof_obligations": obligations, "errors": errors,
+            "bounded_run_acceptance": "PROHIBITED", "mathematical_claim_promotion": "NOT_AUTOMATIC"}
+
+
+def _audit_independent_reproduction(root: Path, problem_id: str, campaign_id: str) -> dict[str, Any]:
+    """Require independent reconstruction, not same-code replay."""
+    path = root / INDEPENDENT_REPRODUCTION_DIR / f"{problem_id}.json"
+    record, error = _load_json(path)
+    if not isinstance(record, dict):
+        return {"status": "NOT_SUBMITTED" if not path.exists() else "INVALID",
+                "receipt_path": path.relative_to(root).as_posix() if path.exists() else None,
+                "error": error, "independence_established": False}
+    required = ("reproducer_id", "reproducer_affiliation", "conflict_declaration",
+                "independent_implementation_description", "source_argument_sha256",
+                "reproduction_artifact_path", "reproduction_artifact_sha256",
+                "comparison_method", "review_decision")
+    errors = []
+    if record.get("schema") != "imia.paper1.independent-proof-reproduction.v1":
+        errors.append("unsupported independent reproduction schema")
+    if record.get("problem_id") != problem_id or record.get("campaign_id") != campaign_id:
+        errors.append("campaign identity mismatch")
+    errors.extend(f"missing {field}" for field in required if not record.get(field))
+    if record.get("same_implementation_as_original") is not False:
+        errors.append("independent implementation must be explicitly distinct")
+    if record.get("same_operator_as_original") is not False:
+        errors.append("independent operator must be explicitly distinct")
+    if record.get("reconstruction_scope") not in {"FULL_ARGUMENT", "NAMED_LEMMAS_ONLY", "FORMAL_PROOF_RECHECK"}:
+        errors.append("reconstruction_scope is invalid")
+    if record.get("review_decision") not in {"PENDING", "ACCEPTED", "REJECTED", "NEEDS_REVISION"}:
+        errors.append("review_decision is invalid")
+    return {"status": "INVALID" if errors else (
+                "INDEPENDENT_REPRODUCTION_ACCEPTED_PENDING_EXTERNAL_CONFIRMATION"
+                if record.get("review_decision") == "ACCEPTED" else "REPRODUCTION_SUBMITTED_REQUIRES_REVIEW"),
+            "receipt_path": path.relative_to(root).as_posix(), "receipt_sha256": _sha256_file(path),
+            "reproducer_id": record.get("reproducer_id"), "reconstruction_scope": record.get("reconstruction_scope"),
+            "review_decision": record.get("review_decision"), "independence_established": not errors,
+            "errors": errors, "mathematical_claim_promotion": "NOT_AUTOMATIC"}
+
 def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
     """Inspect existing repository artifacts and return six bounded dossiers."""
     repo_root = Path(root).resolve()
@@ -382,6 +470,8 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             for path in specific_files
         ]
 
+        mathematical_evidence = _audit_mathematical_evidence(repo_root, problem_id, CAMPAIGN_IDS[problem_id])
+        independent_proof_reproduction = _audit_independent_reproduction(repo_root, problem_id, CAMPAIGN_IDS[problem_id])
         reproduction, reproduction_error = _load_json(reproduction_path)
         reproduction_valid = bool(
             isinstance(reproduction, dict)
@@ -404,10 +494,6 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             blockers.append("WORKSPACE_INVALID")
         if not candidates:
             blockers.append("NO_PROBLEM_CANDIDATE_DERIVED")
-        if not replay_rows:
-            blockers.append("NO_MATCHING_FINITE_REPLAY")
-        if replay_has_discrepancy:
-            blockers.append("FINITE_REPLAY_DISCREPANCY")
         if not reproduction_valid:
             blockers.append("INDEPENDENT_REPRODUCTION_NOT_VERIFIED")
         if review_errors:
@@ -509,6 +595,8 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
                 "manifest_error": replay_error,
             },
             "problem_scoped_artifacts": specific_records,
+            "mathematical_evidence": mathematical_evidence,
+            "independent_proof_reproduction": independent_proof_reproduction,
             "independent_reproduction": {
                 "status": "DECLARED_RECEIPT_PRESENT_UNVERIFIED" if reproduction_valid else "NOT_REPRODUCED",
                 "receipt_path": str(reproduction_path.relative_to(repo_root)) if reproduction_path.is_file() else None,
@@ -533,6 +621,8 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             "claim_boundary": {
                 "campaign_result_claim": "NONE_UNLESS_REVIEWED",
                 "bounded_computation_is_not_target_theorem": True,
+                "bounded_runs_are_not_campaign_acceptance_basis": True,
+                "primary_evidence_mode": "UNRESTRICTED_MATHEMATICAL_ARGUMENT",
                 "solution_claim": False,
                 "proof_complete": False,
                 "millennium_problem_resolution": "NOT_ASSESSED",
@@ -590,7 +680,9 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         "dossiers": dossiers,
         "interpretation": [
             "This is a repository artifact/provenance audit, not a proof checker.",
-            "A replay match establishes only the behavior of the registered finite predicate on its recorded inputs.",
+            "Finite replay is optional diagnostic metadata and is not a campaign acceptance criterion.",
+            "Primary campaign evidence must be unrestricted mathematical arguments tied to explicit proof obligations.",
+            "Independent proof reproduction requires a distinct implementation and operator; same-code replay is insufficient.",
             "A Lean build or formal-check record does not establish fidelity to the official theorem without statement review.",
             "Independent reproduction receipts are declarations until externally reviewed and independently provisioned.",
             "No Millennium problem is marked solved, proof-complete, or prize-eligible.",
