@@ -263,6 +263,8 @@ The optional WMC orchestrator runs the current predictive baselines for WMC-01 a
 
 The following guides support education, research planning, mathematical investigation, multidisciplinary work, and institutional evaluation. They are guidance documents; they do not imply that every described workflow is implemented in the software.
 
+- [Interactive Research Navigator](src/imia/research_navigator.py) — catalog-backed topic search, pathway inspection, prerequisite plans, and transparent method ranking (`imia research`).
+- [Research Navigator Tests](tests/test_research_navigator.py) — focused behavior and CLI tests.
 - [Researcher Knowledge Navigation System](docs/RESEARCHER_KNOWLEDGE_NAVIGATION.md) — prerequisite graph, method-selection routes, audience pathways, and catalog integrity tests.
 - [Machine-readable Research Knowledge Map](docs/research_knowledge_map.json) — versioned concepts, prerequisites, methods, pathways, and resource links.
 - [525-Question Research Bank](docs/RESEARCH_QUESTION_BANK_500.md) — 21 research domains, 25 questions and answers per domain, covering research design, measurements, methods, assumptions, uncertainty, validation, reproducibility, causal claims, AI use, governance, and reporting.
