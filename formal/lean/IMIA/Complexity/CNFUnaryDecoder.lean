@@ -37,11 +37,13 @@ theorem decodeUnaryNatAux_encodeUnaryNat (count n : Nat) :
       simp [encodeUnaryNat, decodeUnaryNatAux]
   | succ n ih =>
       change decodeUnaryNatAux (count + 1)
-          (List.replicate n true ++ [false]) =
+          (encodeUnaryNat n) =
         some (count + (n + 1), [])
       rw [ih]
       congr 1
-      omega
+      calc
+        count + 1 + n = count + (1 + n) := (Nat.add_assoc count 1 n).symm
+        _ = count + (n + 1) := by rw [Nat.add_comm 1 n]
 
 /-- Canonical unary encodings round-trip through the total decoder. -/
 theorem decodeUnaryNat_encodeUnaryNat (n : Nat) :
