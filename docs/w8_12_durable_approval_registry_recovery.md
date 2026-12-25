@@ -2,9 +2,9 @@
 
 ## Contract
 
-`ApprovalRegistry.recovery_snapshot()` exports signed approval records and the complete hash-chained lifecycle event history. It never exports the HMAC signing key.
+`ApprovalRegistry.recovery_snapshot()` exports signed approval records and the complete hash-chained lifecycle event history, authenticated together by a snapshot-level HMAC. It never exports the HMAC signing key.
 
-`ApprovalRegistry.from_recovery_snapshot(...)` requires the host to supply the signing key, approver authorization callback, and optional clock. Restore verifies the snapshot schema, exact fields, event sequence/hash chain, issuance-to-record correspondence, every record HMAC, and lifecycle transitions. The resulting registry preserves ISSUED, CONSUMED, REVOKED, and EXPIRED states. It does not reactivate a terminal approval.
+`ApprovalRegistry.from_recovery_snapshot(...)` requires the host to supply the signing key, approver authorization callback, and optional clock. Restore first verifies the snapshot-level HMAC, then verifies the snapshot schema, exact fields, event sequence/hash chain, issuance-to-record correspondence, every record HMAC, and lifecycle transitions. The keyed snapshot authenticator prevents an attacker from deleting or rewriting lifecycle events and merely recomputing the unkeyed event-chain digests. The resulting registry preserves ISSUED, CONSUMED, REVOKED, and EXPIRED states. It does not reactivate a terminal approval.
 
 ## Security boundary
 
