@@ -397,7 +397,6 @@ def _validate_artifact_manifests(manifests: Any) -> list[dict[str, Any]]:
     if not isinstance(manifests, list):
         raise ResearchEventIntegrityError("checkpoint artifacts must be a list")
     seen_ids: set[str] = set()
-    seen_digests: set[str] = set()
     stable: list[dict[str, Any]] = []
     for manifest in manifests:
         if not isinstance(manifest, dict) or set(manifest) != _ARTIFACT_MANIFEST_FIELDS:
@@ -417,10 +416,9 @@ def _validate_artifact_manifests(manifests: Any) -> list[dict[str, Any]]:
         size = manifest["byte_count"]
         if isinstance(size, bool) or not isinstance(size, int) or size < 0:
             raise ResearchEventIntegrityError("artifact byte_count is invalid")
-        if manifest["artifact_id"] in seen_ids or digest in seen_digests:
-            raise ResearchEventIntegrityError("duplicate artifact identity or digest")
+        if manifest["artifact_id"] in seen_ids:
+            raise ResearchEventIntegrityError("duplicate artifact identity")
         seen_ids.add(manifest["artifact_id"])
-        seen_digests.add(digest)
         stable.append(json.loads(canonical_json(manifest)))
     return stable
 
@@ -670,7 +668,7 @@ class ResearchSessionRecovery:
         if events != session.events or not orchestrator.audit_is_valid(session_id):
             raise ResearchEventIntegrityError("in-memory session does not match verified event history")
         verified_artifacts = _verify_artifact_manifests(
-            artifact_manifests or [], artifact_store_dir,
+            [] if artifact_manifests is None else artifact_manifests, artifact_store_dir,
         )
         payload = {
             "session_id": session.session_id,
