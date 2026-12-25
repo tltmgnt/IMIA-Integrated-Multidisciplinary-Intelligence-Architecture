@@ -13,6 +13,7 @@ import sqlite3
 from typing import Any
 
 from imia.open_ended_research_orchestrator import ResearchSession
+from imia.research_learning import ResearchLearningLedger
 from imia.research_event_store import (
     ResearchEventIntegrityError,
     ResearchEventStore,
@@ -81,10 +82,25 @@ class ResearchSessionRecovery:
                     payload_digest TEXT NOT NULL
                 )"""
             )
+            connection.execute(
+                """CREATE TABLE IF NOT EXISTS research_learning_checkpoints (
+                    session_id TEXT PRIMARY KEY,
+                    schema TEXT NOT NULL,
+                    event_count INTEGER NOT NULL,
+                    head_digest TEXT NOT NULL,
+                    snapshot_json TEXT NOT NULL,
+                    snapshot_digest TEXT NOT NULL
+                )"""
+            )
 
-    def checkpoint(self, orchestrator: Any, session_id: str) -> dict[str, Any]:
+    def checkpoint(
+        self, orchestrator: Any, session_id: str,
+        *, learning_ledger: ResearchLearningLedger | None = None,
+    ) -> dict[str, Any]:
         if getattr(orchestrator, "event_store", None) is not self.event_store:
             raise ValueError("orchestrator must use this recovery store's event store")
+        if learning_ledger is not None and not isinstance(learning_ledger, ResearchLearningLedger):
+            raise TypeError("learning_ledger must be a ResearchLearningLedger or None")
         session = orchestrator._get(session_id)
         events = self.event_store.read_events(session_id)
         if events != session.events or not orchestrator.audit_is_valid(session_id):
@@ -105,7 +121,11 @@ class ResearchSessionRecovery:
         head_digest = events[-1]["event_digest"] if events else "0" * 64
         payload_json = canonical_json(stable_payload)
         payload_digest = _digest(stable_payload)
+        learning_snapshot = learning_ledger.snapshot() if learning_ledger is not None else None
+        learning_json = canonical_json(learning_snapshot) if learning_snapshot is not None else None
+        learning_digest = _digest(learning_snapshot) if learning_snapshot is not None else None
         with sqlite3.connect(self.event_store.database) as connection:
+            connection.execute("BEGIN IMMEDIATE")
             connection.execute(
                 """INSERT INTO research_session_checkpoints
                    (session_id, schema, event_count, head_digest, payload_json, payload_digest)
@@ -117,13 +137,35 @@ class ResearchSessionRecovery:
                 (session_id, CHECKPOINT_SCHEMA, event_count, head_digest,
                  payload_json, payload_digest),
             )
+            if learning_snapshot is None:
+                connection.execute(
+                    "DELETE FROM research_learning_checkpoints WHERE session_id = ?",
+                    (session_id,),
+                )
+            else:
+                connection.execute(
+                    """INSERT INTO research_learning_checkpoints
+                       (session_id, schema, event_count, head_digest, snapshot_json, snapshot_digest)
+                       VALUES (?, ?, ?, ?, ?, ?)
+                       ON CONFLICT(session_id) DO UPDATE SET
+                       schema=excluded.schema, event_count=excluded.event_count,
+                       head_digest=excluded.head_digest, snapshot_json=excluded.snapshot_json,
+                       snapshot_digest=excluded.snapshot_digest""",
+                    (session_id, "imia.research-learning-checkpoint.v1", event_count,
+                     head_digest, learning_json, learning_digest),
+                )
         return {
             "session_id": session_id, "schema": CHECKPOINT_SCHEMA,
             "event_count": event_count, "head_digest": head_digest,
-            "checkpoint_digest": payload_digest, "restored": False,
+            "checkpoint_digest": payload_digest,
+            "learning_ledger_checkpointed": learning_snapshot is not None,
+            "restored": False,
         }
 
-    def restore(self, orchestrator: Any, session_id: str) -> dict[str, Any]:
+    def restore(
+        self, orchestrator: Any, session_id: str, *,
+        evidence_verifier: Any = None, approval_validator: Any = None,
+    ) -> dict[str, Any]:
         if getattr(orchestrator, "event_store", None) is not self.event_store:
             raise ValueError("orchestrator must use this recovery store's event store")
         if session_id in orchestrator.sessions:
