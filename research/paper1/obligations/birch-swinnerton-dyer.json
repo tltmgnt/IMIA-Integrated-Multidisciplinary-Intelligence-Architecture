@@ -1,0 +1,34 @@
+{
+  "schema": "imia.proof_obligation_ledger.v1",
+  "campaign_id": "W27.37-BIRCH_SWINNERTON_DYER",
+  "problem": "Birch and Swinnerton-Dyer",
+  "status": "NOT_A_PROOF",
+  "official_target": "For every elliptic curve E/Q, prove equality of algebraic and analytic ranks and the conjectural leading-term formula with the specified arithmetic factors.",
+  "established_input": {
+    "id": "BSD-EST-001",
+    "statement": "The analytic order ord_{s=1} L(E,s) and algebraic rank rank E(Q) are distinct invariants; the conjecture asserts equality and separately a leading-coefficient formula.",
+    "hypotheses": [
+      "Elliptic curve E/Q",
+      "A fixed L-function and period/regulator/Tamagawa/torsion normalization"
+    ],
+    "licenses": "Analytic and algebraic rank questions can be stated separately; known special-rank theorems apply only under their hypotheses.",
+    "does_not_license": "A one-sided rank inequality or a special-rank result establishes the unrestricted conjecture."
+  },
+  "open_bridge": "Establish both rank inequalities in full generality and separately prove the leading-term identity, including the Tate–Shafarevich contribution.",
+  "proof_obligations": [
+    "Freeze the exact L-series, period, regulator, Tamagawa, torsion, and Sha conventions.",
+    "Prove both rank inequalities without promoting conditional hypotheses.",
+    "Prove the leading coefficient formula and address finiteness of Sha as required by the target."
+  ],
+  "falsification_tests": [
+    "A conditional theorem is stated unconditionally.",
+    "Only one rank inequality is proved.",
+    "A normalization mismatch changes a leading-term factor or Sha is assumed finite without justification."
+  ],
+  "evidence_policy": {
+    "unrestricted_target": true,
+    "bounded_runs_accepted_as_proof": false,
+    "independent_reproduction": "NOT_PERFORMED",
+    "note": "Finite and bounded results may be diagnostic only; no proof claim is made."
+  }
+}
