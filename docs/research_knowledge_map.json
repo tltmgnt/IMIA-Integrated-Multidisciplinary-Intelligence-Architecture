@@ -1,0 +1,509 @@
+{
+  "schema_version": "1.0.0",
+  "title": "IMIA Researcher Knowledge Navigation Catalog",
+  "purpose": "A curated, versioned index of learning concepts, prerequisites, methods, and repository resources. It is navigational metadata, not an ontology of scientific truth.",
+  "status": "curated_reference",
+  "resources": [
+    {
+      "id": "faq",
+      "path": "docs/RESEARCHER_UNIVERSITY_MATHEMATICS_FAQ.md",
+      "type": "orientation"
+    },
+    {
+      "id": "question_bank",
+      "path": "docs/RESEARCH_QUESTION_BANK_500.md",
+      "type": "question_bank"
+    },
+    {
+      "id": "teaching",
+      "path": "docs/UNIVERSITY_TEACHING_GUIDE.md",
+      "type": "teaching"
+    },
+    {
+      "id": "math_curriculum",
+      "path": "docs/MATHEMATICS_RESEARCH_CURRICULUM.md",
+      "type": "curriculum"
+    },
+    {
+      "id": "domain_handbook",
+      "path": "docs/MULTIDISCIPLINARY_DOMAIN_HANDBOOK.md",
+      "type": "domain_reference"
+    },
+    {
+      "id": "tutorials",
+      "path": "docs/HANDS_ON_TUTORIALS_AND_VERIFICATION.md",
+      "type": "tutorial"
+    },
+    {
+      "id": "adoption",
+      "path": "docs/INSTITUTIONAL_ADOPTION_GUIDE.md",
+      "type": "institutional"
+    },
+    {
+      "id": "workflow",
+      "path": "docs/END_TO_END_WORKFLOW.md",
+      "type": "implementation_contract"
+    },
+    {
+      "id": "evidence",
+      "path": "docs/VERIFICATION_POLICY.md",
+      "type": "assurance_policy"
+    },
+    {
+      "id": "uncertainty",
+      "path": "docs/UNCERTAINTY_AND_CALIBRATION.md",
+      "type": "technical_reference"
+    },
+    {
+      "id": "experiments",
+      "path": "docs/COMPUTATIONAL_EXPERIMENTS.md",
+      "type": "technical_reference"
+    },
+    {
+      "id": "knowledge_graph",
+      "path": "docs/SCIENTIFIC_KNOWLEDGE_GRAPH.md",
+      "type": "technical_reference"
+    }
+  ],
+  "concepts": [
+    {
+      "id": "question_formulation",
+      "title": "Research question formulation",
+      "domain": "cross_domain",
+      "level": "foundation",
+      "prerequisites": [],
+      "resources": [
+        "faq",
+        "question_bank",
+        "teaching",
+        "math_curriculum"
+      ]
+    },
+    {
+      "id": "scope_assumptions",
+      "title": "Scope, definitions, and assumptions",
+      "domain": "cross_domain",
+      "level": "foundation",
+      "prerequisites": [
+        "question_formulation"
+      ],
+      "resources": [
+        "math_curriculum",
+        "domain_handbook",
+        "question_bank"
+      ]
+    },
+    {
+      "id": "system_representation",
+      "title": "System representation and typed entities",
+      "domain": "cross_domain",
+      "level": "foundation",
+      "prerequisites": [
+        "question_formulation"
+      ],
+      "resources": [
+        "workflow",
+        "domain_handbook",
+        "tutorials"
+      ]
+    },
+    {
+      "id": "measurement_provenance",
+      "title": "Measurement, units, and provenance",
+      "domain": "empirical_science",
+      "level": "foundation",
+      "prerequisites": [
+        "scope_assumptions",
+        "system_representation"
+      ],
+      "resources": [
+        "domain_handbook",
+        "uncertainty",
+        "question_bank"
+      ]
+    },
+    {
+      "id": "topology_gap",
+      "title": "Dependencies, topology, and gap analysis",
+      "domain": "cross_domain",
+      "level": "intermediate",
+      "prerequisites": [
+        "system_representation",
+        "scope_assumptions"
+      ],
+      "resources": [
+        "workflow",
+        "faq",
+        "question_bank"
+      ]
+    },
+    {
+      "id": "method_selection",
+      "title": "Mathematical and scientific method selection",
+      "domain": "cross_domain",
+      "level": "intermediate",
+      "prerequisites": [
+        "scope_assumptions"
+      ],
+      "resources": [
+        "math_curriculum",
+        "domain_handbook",
+        "question_bank"
+      ]
+    },
+    {
+      "id": "exact_symbolic",
+      "title": "Exact and symbolic reasoning",
+      "domain": "mathematics",
+      "level": "intermediate",
+      "prerequisites": [
+        "method_selection"
+      ],
+      "resources": [
+        "math_curriculum",
+        "tutorials"
+      ]
+    },
+    {
+      "id": "numerical_computation",
+      "title": "Numerical and bounded computation",
+      "domain": "mathematics_computing",
+      "level": "intermediate",
+      "prerequisites": [
+        "method_selection"
+      ],
+      "resources": [
+        "math_curriculum",
+        "tutorials",
+        "workflow"
+      ]
+    },
+    {
+      "id": "statistical_empirical",
+      "title": "Statistical and empirical study design",
+      "domain": "empirical_science",
+      "level": "intermediate",
+      "prerequisites": [
+        "measurement_provenance",
+        "method_selection"
+      ],
+      "resources": [
+        "domain_handbook",
+        "question_bank",
+        "teaching"
+      ]
+    },
+    {
+      "id": "uncertainty_analysis",
+      "title": "Uncertainty, calibration, and sensitivity",
+      "domain": "empirical_science",
+      "level": "intermediate",
+      "prerequisites": [
+        "measurement_provenance",
+        "numerical_computation"
+      ],
+      "resources": [
+        "uncertainty",
+        "domain_handbook",
+        "question_bank"
+      ]
+    },
+    {
+      "id": "hypothesis_competition",
+      "title": "Competing hypotheses and discriminating tests",
+      "domain": "cross_domain",
+      "level": "advanced",
+      "prerequisites": [
+        "topology_gap",
+        "method_selection"
+      ],
+      "resources": [
+        "math_curriculum",
+        "teaching",
+        "question_bank"
+      ]
+    },
+    {
+      "id": "counterexamples_redteam",
+      "title": "Counterexamples, adversarial tests, and failure analysis",
+      "domain": "cross_domain",
+      "level": "advanced",
+      "prerequisites": [
+        "scope_assumptions",
+        "method_selection"
+      ],
+      "resources": [
+        "math_curriculum",
+        "tutorials",
+        "evidence"
+      ]
+    },
+    {
+      "id": "verification_proof",
+      "title": "Verification, proof, and formalization boundaries",
+      "domain": "mathematics_computing",
+      "level": "advanced",
+      "prerequisites": [
+        "exact_symbolic",
+        "numerical_computation",
+        "counterexamples_redteam"
+      ],
+      "resources": [
+        "math_curriculum",
+        "evidence",
+        "tutorials"
+      ]
+    },
+    {
+      "id": "reproducibility",
+      "title": "Reproducibility and computational experiment records",
+      "domain": "cross_domain",
+      "level": "advanced",
+      "prerequisites": [
+        "numerical_computation",
+        "measurement_provenance"
+      ],
+      "resources": [
+        "experiments",
+        "tutorials",
+        "evidence"
+      ]
+    },
+    {
+      "id": "evidence_synthesis",
+      "title": "Evidence synthesis and calibrated conclusions",
+      "domain": "cross_domain",
+      "level": "advanced",
+      "prerequisites": [
+        "uncertainty_analysis",
+        "hypothesis_competition",
+        "verification_proof",
+        "reproducibility"
+      ],
+      "resources": [
+        "evidence",
+        "question_bank",
+        "teaching"
+      ]
+    },
+    {
+      "id": "governance_review",
+      "title": "Human review, governance, and responsible use",
+      "domain": "cross_domain",
+      "level": "advanced",
+      "prerequisites": [
+        "evidence_synthesis"
+      ],
+      "resources": [
+        "adoption",
+        "faq",
+        "evidence"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "id": "deductive_proof",
+      "label": "Deductive proof / formal verification",
+      "use_when": "The target is a precisely stated proposition over explicit definitions and assumptions.",
+      "requires": [
+        "scope_assumptions"
+      ],
+      "limits": "A checker validates the encoded statement under its logic and axioms; statement fidelity and axiom review remain separate obligations."
+    },
+    {
+      "id": "exact_symbolic",
+      "label": "Exact symbolic or algebraic computation",
+      "use_when": "Exact identities, algebraic structure, or rational/integer expressions are central.",
+      "requires": [
+        "scope_assumptions"
+      ],
+      "limits": "Exact manipulation does not by itself establish a theorem outside the encoded transformations or domain."
+    },
+    {
+      "id": "analytic",
+      "label": "Analytic methods",
+      "use_when": "Continuity, limits, asymptotics, inequalities, differential equations, or convergence are central.",
+      "requires": [
+        "scope_assumptions"
+      ],
+      "limits": "State regularity, boundary, convergence, and existence assumptions explicitly."
+    },
+    {
+      "id": "combinatorial",
+      "label": "Combinatorial / structural reasoning",
+      "use_when": "Finite configurations, graph structure, invariants, counting, or discrete dependencies dominate.",
+      "requires": [
+        "system_representation"
+      ],
+      "limits": "Finite examples or enumerations do not establish unrestricted statements."
+    },
+    {
+      "id": "probabilistic",
+      "label": "Probabilistic / statistical methods",
+      "use_when": "Randomness, sampling, uncertainty, population estimates, or stochastic processes are part of the question.",
+      "requires": [
+        "measurement_provenance"
+      ],
+      "limits": "State sampling design, estimand, dependence assumptions, uncertainty, and multiplicity decisions."
+    },
+    {
+      "id": "numerical",
+      "label": "Numerical approximation and simulation",
+      "use_when": "Approximate solutions or model behavior are needed and error can be characterized.",
+      "requires": [
+        "measurement_provenance"
+      ],
+      "limits": "Report discretization, conditioning, stability, convergence, and error bounds; simulation is not proof."
+    },
+    {
+      "id": "optimization",
+      "label": "Optimization and search",
+      "use_when": "A declared objective and feasible set define a decision or extremum problem.",
+      "requires": [
+        "scope_assumptions",
+        "system_representation"
+      ],
+      "limits": "Optimality is scoped to the encoded model, solver contract, feasible domain, and termination evidence."
+    },
+    {
+      "id": "experimental",
+      "label": "Empirical / laboratory experiment",
+      "use_when": "A physical, biological, behavioral, or social claim requires observations under a study design.",
+      "requires": [
+        "measurement_provenance",
+        "statistical_empirical"
+      ],
+      "limits": "Requires domain-specific protocol, controls, ethics/safety review, calibrated measurement, and independent scrutiny."
+    },
+    {
+      "id": "causal",
+      "label": "Causal inference",
+      "use_when": "The question concerns effects of interventions or counterfactual outcomes.",
+      "requires": [
+        "statistical_empirical",
+        "scope_assumptions"
+      ],
+      "limits": "Association or predictive accuracy is not causal identification; justify design and identification assumptions."
+    },
+    {
+      "id": "hybrid",
+      "label": "Hybrid multi-method investigation",
+      "use_when": "Different subclaims require complementary proof, computation, statistics, and empirical tests.",
+      "requires": [
+        "method_selection"
+      ],
+      "limits": "Keep each subclaim's assumptions, scope, evidence type, and acceptance criteria separate."
+    }
+  ],
+  "pathways": [
+    {
+      "id": "new_researcher",
+      "title": "New researcher: question to auditable result",
+      "audience": "Undergraduate, new graduate student, or new research team member",
+      "estimated_effort": "2–4 weeks",
+      "concepts": [
+        "question_formulation",
+        "scope_assumptions",
+        "system_representation",
+        "measurement_provenance",
+        "method_selection",
+        "topology_gap",
+        "numerical_computation",
+        "counterexamples_redteam",
+        "reproducibility",
+        "evidence_synthesis"
+      ],
+      "resources": [
+        "teaching",
+        "question_bank",
+        "tutorials",
+        "faq"
+      ],
+      "deliverable": "A scoped research question, representation, method-selection rationale, reproducible bounded analysis, counterexample review, and calibrated report."
+    },
+    {
+      "id": "mathematics",
+      "title": "Mathematics: conjecture to proof obligations",
+      "audience": "Mathematicians, formal-methods researchers, and mathematical students",
+      "estimated_effort": "3–6 weeks",
+      "concepts": [
+        "question_formulation",
+        "scope_assumptions",
+        "method_selection",
+        "exact_symbolic",
+        "numerical_computation",
+        "counterexamples_redteam",
+        "verification_proof",
+        "evidence_synthesis"
+      ],
+      "resources": [
+        "math_curriculum",
+        "faq",
+        "tutorials",
+        "question_bank"
+      ],
+      "deliverable": "A formal statement, assumption ledger, competing proof routes, bounded exploration where useful, counterexample record, and proof/review status."
+    },
+    {
+      "id": "empirical_science",
+      "title": "Empirical science: model to validated observation",
+      "audience": "Laboratory, field, clinical, engineering, and environmental teams",
+      "estimated_effort": "4–8 weeks",
+      "concepts": [
+        "question_formulation",
+        "scope_assumptions",
+        "system_representation",
+        "measurement_provenance",
+        "statistical_empirical",
+        "uncertainty_analysis",
+        "hypothesis_competition",
+        "counterexamples_redteam",
+        "reproducibility",
+        "evidence_synthesis",
+        "governance_review"
+      ],
+      "resources": [
+        "domain_handbook",
+        "question_bank",
+        "uncertainty",
+        "experiments",
+        "adoption"
+      ],
+      "deliverable": "A domain-reviewed protocol, measurement/provenance register, uncertainty plan, competing hypotheses, retained experiment record, and independent review plan."
+    },
+    {
+      "id": "research_software",
+      "title": "Research software: implementation to verified artifact",
+      "audience": "Research software engineers and computational labs",
+      "estimated_effort": "2–5 weeks",
+      "concepts": [
+        "question_formulation",
+        "scope_assumptions",
+        "system_representation",
+        "method_selection",
+        "exact_symbolic",
+        "numerical_computation",
+        "counterexamples_redteam",
+        "verification_proof",
+        "reproducibility",
+        "evidence_synthesis"
+      ],
+      "resources": [
+        "workflow",
+        "tutorials",
+        "experiments",
+        "evidence",
+        "faq"
+      ],
+      "deliverable": "A reproducible software experiment with explicit input domain, environment, test oracle, failure cases, artifact provenance, and bounded claims."
+    }
+  ],
+  "navigation_rules": [
+    "Prerequisite edges indicate a suggested learning order, not a necessary or sufficient condition for expertise.",
+    "Method selection is question-dependent; compare more than one viable route when feasible.",
+    "Every method must carry its domain, assumptions, computational limits, and failure conditions into the result.",
+    "A generated plan is not an executed experiment; a test pass is not scientific validation; formal checking is not proof of statement fidelity.",
+    "Resource paths are repository-relative and should be checked when the catalog is updated."
+  ]
+}
