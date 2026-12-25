@@ -1214,3 +1214,14 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Deterministic regression tests cover pre-network cancellation, deadline expiry, streaming cancellation, backoff cancellation, callback failure, atomic rejection, and telemetry redaction. Exact-head CI pending.
 - **Limitations:** Cooperative checks cannot interrupt a blocked socket connect/read or semaphore wait. Finite socket timeouts remain necessary; hard I/O interruption requires transport-level cancellation. Deadline is monotonic/process-local, not trusted time. Host governance remains process-local. No source authenticity, evidence relevance, operational independence, or scientific truth is established.
 - **Next gate:** Pass exact-head CI; review cancellation behavior under blocking I/O and ensure telemetry remains metadata-only.
+
+## 2026-12-25 implementation update — W27.29 cancellable host-governance waits
+
+### W27.29 — Cooperative cancellation while queued for per-host capacity
+- **Implementation:** IMPLEMENTED on branch `feat/w27-29-cancellable-host-governance-waits`; PR validation pending.
+- **Files:** `src/imia/w27_27_retry_host_controls.py`, `tests/test_w27_29_cancellable_host_governance_waits.py`, and `docs/W27_29_CANCELLABLE_HOST_GOVERNANCE_WAITS.md`; W27.28 resource-limit documentation clarified.
+- **Capability:** Per-host semaphore acquisition now uses timed polling with cancellation/deadline checkpoints. Minimum-interval rate waits poll in short slices and reuse the deadline-aware sleep callback. Cancellation or callback failure after semaphore acquisition releases the slot.
+- **Fail-closed behavior:** An interrupted governance wait raises the existing acquisition-interruption signal; W27.24 rejects the complete batch and records no acquisition evidence. A cancelled rate-wait reservation consumes one host attempt-budget reservation but does not create a connection or increment observed network-attempt telemetry.
+- **Validation:** Added deterministic tests for cancellation while queued, callback exception slot-release safety, cancellation during rate waits, and final-checkpoint cancellation. Exact-head CI pending.
+- **Limitations:** Cooperative polling is not thread preemption and does not interrupt blocked socket connect/read or a blocking callback. Detection latency is bounded by the polling interval plus scheduler delay. Host governance remains process-local. No source authenticity, evidence relevance, operational independence, or scientific truth is established.
+- **Next gate:** Pass exact-head CI; inspect concurrency/race behavior and verify no semaphore leaks or changes to retry/pinning/batch-atomicity semantics.
