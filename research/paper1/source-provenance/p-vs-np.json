@@ -99,6 +99,38 @@
         "No byte-for-byte local archive is included in this change, so no SHA-256 is asserted.",
         "This is a source review of a foundational complexity theorem, not an independent reproduction and not a resolution of P versus NP."
       ]
+    },
+    {
+      "source_id": "karp-1972-reducibility-among-combinatorial-problems",
+      "source_class": "PRIMARY_RESULT",
+      "verification_status": "REVIEWED_CLAIM_SCOPED",
+      "bibliographic_metadata": {
+        "title": "Reducibility Among Combinatorial Problems",
+        "authors": [
+          "Richard M. Karp"
+        ],
+        "venue_or_publisher": "In Raymond E. Miller and James W. Thatcher (eds.), Complexity of Computer Computations, Plenum Press, 1972, pages 85–103; presented at the IBM symposium in April 1972",
+        "year": 1972,
+        "doi_or_stable_url": "https://doi.org/10.1007/978-1-4684-2001-2_9"
+      },
+      "claim_mapping": {
+        "exact_claim": "Karp defines P as polynomial-time recognizable languages over binary strings, NP as polynomial-time recognizable by nondeterministic one-tape Turing machines, and Π as polynomial-time computable string functions. Definition 3: L ≤_p M iff there is f in Π such that f(x) is in M exactly when x is in L. Definition 5: L is polynomial complete iff L is in NP and SATISFIABILITY ≤_p L. Theorem 2 states that every L in NP reduces to SATISFIABILITY; Karp explicitly notes Cook's 1971 theorem used a weaker reducibility notion, while Cook's proof supports the stronger many-one statement. The Main Theorem states all listed problems are complete and supplies explicit polynomial-time transformations, including SATISFIABILITY ≤_p CLIQUE, CLIQUE ≤_p SET PACKING, CLIQUE ≤_p NODE COVER, and SATISFIABILITY ≤_p 3-literal-per-clause SAT.",
+        "hypotheses_and_domain": "Languages are subsets of Σ* for Σ={0,1}; P and NP use deterministic and nondeterministic one-tape Turing-machine polynomial-time recognition, respectively. Reductions are polynomial-time computable total string mappings preserving yes/no membership. Combinatorial problems are interpreted through standard encodings into Σ*; Karp specifically stipulates binary encoding for positive integers. Domain-to-domain reductions must satisfy the equivalence-preserving map and polynomial-time encoded computation conditions in Lemma 2.",
+        "licensed_conclusion": "Under Karp's polynomial-time many-one reduction framework, SATISFIABILITY is NP-complete and the paper establishes a network of reductions showing the listed combinatorial decision problems are complete. Consequently, if any one of these complete languages is in P, then P=NP; equivalently, if P≠NP, none of the complete languages is in P. The paper explicitly distinguishes its stronger many-one statement from Cook's weaker original oracle reduction formulation.",
+        "does_not_establish": "It does not establish P=NP or P≠NP. Karp describes the results as strongly suggestive but not implying perpetual intractability. Completeness transfers the P-versus-NP question among the listed problems; it does not prove that any complete problem lies outside P. The 21-item list and explicit reductions do not supply a superpolynomial lower bound."
+      },
+      "artifact_integrity": {
+        "retrieval_date_utc": "2026-12-25",
+        "sha256": null,
+        "local_path": null
+      },
+      "limitations": [
+        "Reviewed the 1972 original chapter reproduced in an academic PDF scan hosted by the University of Maryland; the original pagination is pp. 85–103 (the scan's surrounding reprint pagination differs).",
+        "The source defines the reduction as a polynomial-time computable membership-preserving mapping; do not confuse this with Cook's original polynomial-time oracle/query-machine reduction.",
+        "Karp's Theorem 2 explicitly states that Cook's 1971 theorem used a weaker reduction notion, while Cook's proof supports Karp's stronger statement. This historical strengthening must be preserved in summaries.",
+        "The chapter's complete-problem Main Theorem proves reductions and NP membership for the stated encodings; it does not prove any listed problem is outside P.",
+        "No local byte-for-byte archive is included in this change, so no SHA-256 is asserted. This is a source review, not an independent mathematical reproduction or a resolution of P versus NP."
+      ]
     }
   ]
 }
