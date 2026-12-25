@@ -28,6 +28,14 @@ class EvidenceBundleVerifierTests(unittest.TestCase):
                 "status": status,
                 "source_commit": "a" * 40,
                 "campaign_dossiers": dossiers,
+                "execution_audit": {"path": "execution-audit.json"},
+            }))
+            (root / "execution-audit.json").write_text(json.dumps({
+                "schema": "imia.open-ended-cycle-execution-audit.v1",
+                "counts": {"campaigns_total": 6},
+                "assurance": "BLOCKED_MISSING_PROVENANCE",
+                "solution_claim": False,
+                "proof_claim": False,
             }))
             (root / "results.json").write_text(json.dumps({
                 "cycle_id": cycle_id,
