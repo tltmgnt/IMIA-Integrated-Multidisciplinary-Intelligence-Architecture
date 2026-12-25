@@ -5,6 +5,7 @@ It does not infer contradiction, resolve disputes, rank truth, or mutate memory.
 """
 from __future__ import annotations
 
+from collections import Counter
 from copy import deepcopy
 from typing import Any, Mapping, Sequence
 
@@ -25,6 +26,7 @@ def synthesize_competing_theories(
     Relations are explicit caller-supplied judgments. Every selected record is
     retained, including superseded theories and theories with contradictory
     evidence. No relation is inferred from text or overlapping evidence refs.
+    Shared evidence means a reference cited by at least two selected theories.
     """
     if not isinstance(memory, ScientificMemory):
         raise TypeError("memory must be ScientificMemory")
@@ -59,6 +61,8 @@ def synthesize_competing_theories(
         source, target, kind = (
             relation["source_id"], relation["target_id"], relation["relation"]
         )
+        if any(not isinstance(value, str) or not value.strip() for value in (source, target, kind)):
+            raise ValueError("relation endpoints and relation type must be non-empty strings")
         if source not in selected_ids or target not in selected_ids or source == target:
             raise ValueError("relation endpoints must be distinct selected theory IDs")
         if kind not in RELATIONS:
@@ -72,13 +76,18 @@ def synthesize_competing_theories(
         })
 
     evidence_by_theory = {
-        item["record_id"]: sorted(set(item["evidence_refs"]))
+        item["record_id"]: sorted(set(item["evidence_refs"])
+        )
         for item in selected
     }
-    evidence_sets = list(evidence_by_theory.values())
-    shared_evidence = (
-        sorted(set.intersection(*(set(values) for values in evidence_sets)))
-        if evidence_sets else []
+    evidence_counts = Counter(
+        evidence_ref
+        for evidence_refs in evidence_by_theory.values()
+        for evidence_ref in evidence_refs
+    )
+    shared_evidence = sorted(
+        evidence_ref for evidence_ref, theory_count in evidence_counts.items()
+        if theory_count >= 2
     )
     return {
         "schema": RESULT_SCHEMA,
