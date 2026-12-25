@@ -1,0 +1,34 @@
+{
+  "schema": "imia.paper1.unrestricted-candidate-argument.v1",
+  "campaign_id": "P1-HODGE",
+  "problem_id": "hodge-conjecture",
+  "problem": "Hodge Conjecture",
+  "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+  "created_on": "2026-12-25",
+  "research_mode": "UNRESTRICTED_MATHEMATICAL_ARGUMENT",
+  "bounded_computation_policy": "NOT_USED_AS_ACCEPTANCE_EVIDENCE",
+  "target_evidence_register": "research/paper1/evidence/hodge-conjecture.json",
+  "linked_research_program": "research/paper1/arguments/hodge-conjecture.md",
+  "primary_obligation": "HODGE-03",
+  "research_question": "Can every rational Hodge class on every smooth projective complex variety be shown to lie in the rational span of algebraic cycle classes?",
+  "candidate_title": "Motivic/algebraic-cycle generation for arbitrary rational Hodge classes",
+  "proposed_argument_route": "Identify a construction that assigns algebraic cycles to arbitrary rational Hodge classes in arbitrary smooth projective varieties and codimensions. Use known divisor results only as a base case, not as evidence for higher codimension.",
+  "known_gap": "The Lefschetz (1,1) theorem handles divisor classes, but no argument covers arbitrary codimension and arbitrary varieties.",
+  "disqualifying_shortcuts_or_falsifiers": "A proof for divisors, special families, integral classes, or a restricted class of varieties does not establish the full rational conjecture.",
+  "required_deliverables": [
+    "Complete definitions and exact target statement match",
+    "A dependency-complete general mathematical argument with every lemma stated",
+    "Explicit proof of all analytic/algebraic/functional-analytic limiting steps",
+    "Counterexample and adversarial review where applicable",
+    "Formalization plan for independently checkable critical lemmas where feasible",
+    "Independent reconstruction by a reviewer not involved in the candidate"
+  ],
+  "acceptance_state": {
+    "argument_submitted": false,
+    "formal_proof_submitted": false,
+    "independent_reproduction": "NOT_STARTED",
+    "human_review": "NOT_REVIEWED",
+    "claim_promotion": "PROHIBITED"
+  },
+  "notes": "This is a research direction generated from the existing programme, not a theorem, proof, solution, or claim of novelty. The route may be rejected or replaced after mathematical review."
+}
