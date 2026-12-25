@@ -1,5 +1,6 @@
 """Typed evidence-aware proof obligation engine; never infers proof from computation."""
 from __future__ import annotations
+
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
@@ -30,6 +31,15 @@ def _acyclic(graph):
         for dep in graph[node]: visit(dep)
         visiting.remove(node); visited.add(node)
     for node in graph: visit(node)
+
+def _has_reviewed_evidence(items, kind):
+    """Return whether commit-matched reviewed evidence of kind exists."""
+    return any(
+        item["kind"] == kind
+        and item["status"] == "reviewed"
+        and item["commit_matches"]
+        for item in items
+    )
 
 def evaluate_claim_obligations(*,claim_id:str,claim_statement:str,reviewed_commit:str,obligations:Sequence[Mapping[str,Any]],evidence:Sequence[Mapping[str,Any]],review:Mapping[str,Any]|None=None)->dict[str,Any]:
     _str(claim_id,"claim_id"); _str(claim_statement,"claim_statement"); _str(reviewed_commit,"reviewed_commit")
@@ -64,13 +74,12 @@ def evaluate_claim_obligations(*,claim_id:str,claim_statement:str,reviewed_commi
     result={}
     for oid,spec in specs.items():
         items=grouped[oid]
-        good=lambda k:any(x["kind"]==k and x["status"]=="reviewed" and x["commit_matches"] for x in items)
-        if good("counterexample"): state="REFUTED"
-        elif spec["kind"]=="hypothesis": state="ASSUMPTION_RECORDED" if good("assumption") else "OPEN"
-        elif spec["kind"]=="counterexample_search": state="SEARCH_RECORDED" if good("computation") else "OPEN"
-        elif good("formal_proof") and good("human_proof_review"): state="PROOF_REVIEWED"
-        elif good("formal_proof"): state="PROOF_REVIEW_REQUIRED"
-        elif good("computation"): state="COMPUTATIONALLY_SUPPORTED"
+        if _has_reviewed_evidence(items,"counterexample"): state="REFUTED"
+        elif spec["kind"]=="hypothesis": state="ASSUMPTION_RECORDED" if _has_reviewed_evidence(items,"assumption") else "OPEN"
+        elif spec["kind"]=="counterexample_search": state="SEARCH_RECORDED" if _has_reviewed_evidence(items,"computation") else "OPEN"
+        elif _has_reviewed_evidence(items,"formal_proof") and _has_reviewed_evidence(items,"human_proof_review"): state="PROOF_REVIEWED"
+        elif _has_reviewed_evidence(items,"formal_proof"): state="PROOF_REVIEW_REQUIRED"
+        elif _has_reviewed_evidence(items,"computation"): state="COMPUTATIONALLY_SUPPORTED"
         else: state="OPEN"
         result[oid]={"kind":spec["kind"],"status":state,"depends_on":graph[oid],"evidence_ids":[x["id"] for x in items]}
     refuted=any(x["status"]=="REFUTED" for x in result.values())
