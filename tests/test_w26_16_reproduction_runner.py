@@ -67,7 +67,7 @@ def test_runs_allowlisted_argv_without_shell_and_captures_outputs(context, monke
     assert result["output_artifacts"] == {"result.bin": b"result"}
     assert observed["kwargs"]["shell"] is False
     assert observed["kwargs"]["stdin"] is not None
-    assert observed["argv"][0] == str(executable)
+    assert observed["argv"][0] == str(executable.resolve())
 
 
 def test_rejects_non_allowlisted_executable(context):
@@ -111,3 +111,16 @@ def test_requires_positive_timeout_and_verified_package(context, monkeypatch):
     )
     with pytest.raises(ReproductionRunnerError, match="bad package"):
         call_runner(context)
+
+
+
+def test_allowlist_and_invocation_use_canonical_executable_path(context, tmp_path):
+    root, cwd, executable, package = context
+    alias = tmp_path / "python-alias"
+    alias.symlink_to(executable)
+    package["command"][0] = str(alias)
+    result = call_runner(
+        context,
+        allowed_executables=[str(alias)],
+    )
+    assert result["evidence"]["outcome"] == "completed_unassessed"
