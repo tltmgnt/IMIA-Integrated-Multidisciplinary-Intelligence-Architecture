@@ -459,7 +459,7 @@ class ResearchLearningLedger:
         *,
         evidence_verifier: Callable[[dict[str, Any]], bool] | None,
         approval_validator: Callable[[dict[str, Any]], bool] | None = None,
-    ) -> "ResearchLearningLedger":
+    ) -> ResearchLearningLedger:
         """Restore verified evidence; approval activation requires an external authority."""
         if not isinstance(snapshot, dict) or snapshot.get("schema") != SCHEMA:
             raise ValueError("unsupported research-learning snapshot schema")
@@ -470,16 +470,16 @@ class ResearchLearningLedger:
         if set(snapshot) != required:
             raise ValueError("learning snapshot has missing or unknown fields")
         if not isinstance(snapshot["forecasts"], list) or not isinstance(snapshot["outcomes"], list):
-            raise ValueError("learning snapshot forecasts/outcomes must be lists")
+            raise TypeError("learning snapshot forecasts/outcomes must be lists")
         if not isinstance(snapshot["priority_overrides"], dict) or not isinstance(
             snapshot["priority_review_history"], dict
         ):
-            raise ValueError("learning approval state must be mappings")
+            raise TypeError("learning approval state must be mappings")
 
         ledger = cls(evidence_verifier=evidence_verifier)
         for raw in snapshot["forecasts"]:
             if not isinstance(raw, dict):
-                raise ValueError("forecast snapshot entry must be an object")
+                raise TypeError("forecast snapshot entry must be an object")
             fields = set(ResearchForecast.__dataclass_fields__)
             if set(raw) != fields:
                 raise ValueError("forecast snapshot fields do not match schema")
@@ -496,7 +496,7 @@ class ResearchLearningLedger:
         seen_outcome_ids: set[str] = set()
         for raw in snapshot["outcomes"]:
             if not isinstance(raw, dict):
-                raise ValueError("outcome snapshot entry must be an object")
+                raise TypeError("outcome snapshot entry must be an object")
             fields = set(ResearchOutcome.__dataclass_fields__)
             if set(raw) != fields:
                 raise ValueError("outcome snapshot fields do not match schema")
@@ -567,7 +567,7 @@ class ResearchLearningLedger:
             current: dict[str, float] = {}
             for record in records:
                 if not isinstance(record, dict):
-                    raise ValueError("priority review entry must be an object")
+                    raise TypeError("priority review entry must be an object")
                 payload = {key: value for key, value in record.items()
                            if key not in {"adjustment_digest", "priority_changed_automatically"}}
                 if record.get("priority_changed_automatically") is not False:
@@ -585,7 +585,7 @@ class ResearchLearningLedger:
                     raise ValueError("approval authority required to restore priority overrides")
                 try:
                     approved = approval_validator(dict(record))
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:
                     raise ValueError("approval authority validation failed") from exc
                 if approved is not True:
                     raise ValueError("priority approval is stale, consumed, revoked, or invalid")
