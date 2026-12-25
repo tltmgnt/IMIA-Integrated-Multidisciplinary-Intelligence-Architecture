@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IMIA W27.38 Source Provenance Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "problem_id",
+    "status",
+    "source_policy",
+    "records"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.source_provenance_register.v1"
+    },
+    "problem_id": {
+      "type": "string"
+    },
+    "problem_name": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "NO_SOURCE_VERIFIED",
+        "PARTIALLY_SOURCE_VERIFIED",
+        "SOURCE_SET_REVIEWED"
+      ]
+    },
+    "source_policy": {
+      "type": "object",
+      "required": [
+        "primary_sources_preferred",
+        "exact_claim_scope_required",
+        "hash_required_for_local_artifact",
+        "citation_is_not_proof",
+        "bounded_runs_accepted_as_proof"
+      ],
+      "properties": {
+        "primary_sources_preferred": {
+          "const": true
+        },
+        "exact_claim_scope_required": {
+          "const": true
+        },
+        "hash_required_for_local_artifact": {
+          "const": true
+        },
+        "citation_is_not_proof": {
+          "const": true
+        },
+        "bounded_runs_accepted_as_proof": {
+          "const": false
+        }
+      }
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_id",
+          "source_class",
+          "verification_status",
+          "bibliographic_metadata",
+          "claim_mapping",
+          "artifact_integrity",
+          "limitations"
+        ],
+        "properties": {
+          "source_id": {
+            "type": "string"
+          },
+          "source_class": {
+            "enum": [
+              "OFFICIAL_PROBLEM_STATEMENT",
+              "PRIMARY_RESULT",
+              "FOUNDATIONAL_DEFINITION",
+              "SURVEY_OR_TEXTBOOK",
+              "LOCAL_RESEARCH_ARTIFACT"
+            ]
+          },
+          "verification_status": {
+            "enum": [
+              "NOT_YET_RETRIEVED",
+              "RETRIEVED_NOT_REVIEWED",
+              "REVIEWED_CLAIM_SCOPED",
+              "REJECTED"
+            ]
+          },
+          "bibliographic_metadata": {
+            "type": "object",
+            "required": [
+              "title",
+              "authors",
+              "venue_or_publisher",
+              "year",
+              "doi_or_stable_url"
+            ],
+            "properties": {
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "authors": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "venue_or_publisher": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "year": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "doi_or_stable_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "claim_mapping": {
+            "type": "object",
+            "required": [
+              "exact_claim",
+              "hypotheses_and_domain",
+              "licensed_conclusion",
+              "does_not_establish"
+            ],
+            "properties": {
+              "exact_claim": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "hypotheses_and_domain": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "licensed_conclusion": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "does_not_establish": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "artifact_integrity": {
+            "type": "object",
+            "required": [
+              "retrieval_date_utc",
+              "sha256",
+              "local_path"
+            ],
+            "properties": {
+              "retrieval_date_utc": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sha256": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^([a-fA-F0-9]{64})?$"
+              },
+              "local_path": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}
