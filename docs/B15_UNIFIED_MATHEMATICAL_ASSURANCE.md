@@ -11,7 +11,7 @@ The caller supplies one claim identifier, exact statement text, and source commi
 - B11 must be fingerprint-valid and report SUPPORTED_WITHIN_DECLARED_FINITE_SCOPE for the same claim, statement, and commit.
 - B12 must be fingerprint-valid, bound to the same claim and commit, and report PROOF_REVIEWED with no unresolved obligations.
 - B13 must be fingerprint-valid, report FORMAL_ARTIFACT_VALIDATED, and match the exact statement digest and source commit.
-- B14 must be fingerprint-valid, bound to the same claim, statement digest, and commit, and report REVIEW_ACCEPTED_WITHIN_DECLARED_SCOPE.\n- B16 provenance must have a valid verification fingerprint, a verified Ed25519 signature, and the same source commit.
+- B14 must be fingerprint-valid, bound to the same claim, statement digest, and commit, and report REVIEW_ACCEPTED_WITHIN_DECLARED_SCOPE.- B16 provenance must have a valid verification fingerprint, a verified Ed25519 signature, and the same source commit.
 
 Any missing, malformed, stale, mismatched, blocked, or rejected snapshot prevents acceptance. A refuted obligation or rejected independent review yields REFUTED. The controller never promotes computation alone to proof.
 
