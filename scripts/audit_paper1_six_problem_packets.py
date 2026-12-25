@@ -81,7 +81,8 @@ def audit_six_problem_packets(root: str | Path = ".") -> dict[str, Any]:
             errors.append(f"{prefix}: workspace must contain its single canonical project")
         elif questions and projects[0].get("question_id") != questions[0].get("id"):
             errors.append(f"{prefix}: project/question linkage mismatch")
-        if "not a proof" not in workspace.get("interpretation", {}).get("workspace_status", "").lower():
+        workspace_status = workspace.get("interpretation", {}).get("workspace_status", "").lower()
+        if "not a proof" not in workspace_status and "no proof" not in workspace_status:
             errors.append(f"{prefix}: workspace must explicitly disclaim proof status")
         campaigns.append({
             "problem_id": problem_id, "campaign_id": campaign_id,
