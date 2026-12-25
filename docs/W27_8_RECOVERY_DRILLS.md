@@ -26,7 +26,7 @@ A disposition is an auditable data record, not a digital signature, authenticate
 ## Acceptance criteria
 
 - All four crash boundaries represented in the report.
-- A repeated request ID is detected as a replay indicator.
+- Repeated request IDs are reported as replay indicators; an input containing no repeated IDs is a clean replay check, not a failed drill.
 - A restore below the supplied high-water mark is detected as rollback.
 - A restore at or above the high-water mark is not falsely classified as rollback.
 - Local and archive sequence/digest pairs are validated; same-sequence digest disagreement is DIVERGED.
