@@ -203,3 +203,46 @@ def test_versioned_attestation_enforces_algorithm_allowlist():
     assert not result["verified"]
     assert not called
     assert any("algorithm is not allowed" in error for error in result["errors"])
+
+
+def test_versioned_root_version_is_bound_into_signed_payload():
+    env = environment()
+    legacy = attestation(env)
+    versioned = BackendAttestation(
+        "att-v1", env.backend_id, env.digest(), "root-1", "TEST-SIG",
+        "2026-12-22T00:00:00Z", "2027-01-01T00:00:00Z",
+        base64.b64encode(b"signature").decode(), trust_root_version=1,
+    )
+    assert "trust_root_version" not in legacy.payload()
+    assert versioned.payload()["trust_root_version"] == 1
+
+    captured = []
+    def capture_verifier(root, payload, signature, algorithm):
+        import json
+        captured.append(json.loads(payload))
+        return verifier(root, payload, signature, algorithm)
+
+    result = verify_backend_attestation(
+        versioned, env, {}, capture_verifier,
+        now=datetime(2026, 12, 23, tzinfo=timezone.utc),
+        trust_root_registry=versioned_registry(),
+        key_resolver=lambda reference: b"trusted-key",
+    )
+    assert result["verified"]
+    assert captured[0]["trust_root_version"] == 1
+
+
+@pytest.mark.parametrize("version", [0, -1, True, "1"])
+def test_invalid_trust_root_version_is_rejected(version):
+    env = environment()
+    att = BackendAttestation(
+        "att-invalid", env.backend_id, env.digest(), "root-1", "TEST-SIG",
+        "2026-12-22T00:00:00Z", "2027-01-01T00:00:00Z",
+        base64.b64encode(b"signature").decode(), trust_root_version=version,
+    )
+    result = verify_backend_attestation(
+        att, env, {"root-1": b"trusted-key"}, verifier,
+        now=datetime(2026, 12, 23, tzinfo=timezone.utc),
+    )
+    assert not result["verified"]
+    assert any("trust_root_version" in error for error in result["errors"])
