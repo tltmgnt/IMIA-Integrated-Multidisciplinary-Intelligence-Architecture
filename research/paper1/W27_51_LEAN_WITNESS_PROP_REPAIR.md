@@ -1,26 +1,22 @@
 # W27.51 — Repair Lean witness/proposition boundary
 
-## Root cause
+## Root cause confirmed by CI
 
-The Lean build exposed a category error in the complexity interfaces:
-Mathlib's TM2Outputs and TM2OutputsInTime are witness-bearing data types
-(in Type), not propositions (in Prop). They cannot be the direct result
-type of theorem declarations, nor can functions returning them be used
-directly where a proposition is required.
+The canonical-coefficients workflow ran the pinned Lean toolchain and exposed three errors in `BinaryDecision.lean` and one in `FinTM2Execution.lean`.
+
+- A rejection proof attempted to introduce a binder after case-splitting had already reduced the goal to reflexive equality.
+- A `Sigma` field was incorrectly made proposition-valued using `Nonempty`; dependent-pair data requires a Type-valued second component.
+- The halted-step simplification unfolded the finite-machine step projection, so the hypothesis needed to be normalized to the same underlying `TM2.step` expression.
 
 ## Repair
 
-- Keep the time-bounded-to-unbounded output conversion as a definition,
-  since it returns witness data.
-- Lift output witnesses into propositions with Nonempty for universal
-  correctness and runtime predicates.
-- Keep pointwise execution witnesses data-valued and expose proposition-
-  level forms with Nonempty.
-- Simplify terminal option states explicitly.
-- Prove rejection/non-membership by contradiction using the exact iff.
+- Keep `BinaryP` proposition-valued with `Nonempty`.
+- Keep concrete time-bounded output witnesses in `Type`, and package them in the dependent pair without wrapping them in `Nonempty`.
+- Close the false-decision branch by reflexivity after case analysis; retain the exact iff-based contradiction in the true branch.
+- Normalize the halted-step hypothesis to the underlying `Turing.TM2.step tm.m c` expression before simplifying the option default.
 
-## Scope
+## Validation and scope
 
-This is a source-level repair proposal; CI must verify the actual Lean build.
-It does not construct a nontrivial decider, define NP certificate verification,
-or resolve P vs NP. No bounded computation is accepted as proof.
+The prior CI run passed the general CI, ResearchOS assurance, replay, equivalence, identity-obligation, and six-problem packet checks, but the canonical-coefficients workflow failed during the complete Lean build. This commit addresses the exact reported Lean errors; the new exact-head CI run is the validation gate.
+
+This module does not construct a nontrivial decider, define NP certificate verification, prove P vs NP, or resolve any Millennium problem. No bounded computation is accepted as proof.
