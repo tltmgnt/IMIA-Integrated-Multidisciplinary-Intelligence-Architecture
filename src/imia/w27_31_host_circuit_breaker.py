@@ -1,8 +1,6 @@
 """W27.31 process-local per-host circuit breaker for governed evidence retries."""
 from __future__ import annotations
 
-import socket
-import ssl
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
