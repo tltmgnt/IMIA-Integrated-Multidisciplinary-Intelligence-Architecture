@@ -1,5 +1,7 @@
 import copy
+
 import pytest
+
 from imia.independent_mathematical_review import (
     assess_independent_mathematical_review, verify_independent_review_fingerprint,
 )
