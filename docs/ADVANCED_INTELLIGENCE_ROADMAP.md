@@ -719,3 +719,22 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Not yet run on a PR head. Unit tests are proposed; no CI or empirical result claimed.
 - **Limitations:** The declared candidate bundle selects the installed W26.8 evaluator; arbitrary candidate code is not executed. The evaluator does not authenticate source provenance, prove preregistration timing, enforce held-out access controls or establish empirical superiority. Fixture tests are not independent benchmark observations.
 - **Next gate:** Run exact-head CI, repair failures, then assemble and independently review a real benchmark release before interpreting comparative results.
+
+
+---
+
+## 2026-12-25 implementation update — W26.12 merged; W26.13 submitted
+
+### W26.12 — Release-bound empirical evaluation
+- **Implementation:** MERGED — PR #698; merge commit `ec8cadaec331a27103506ffca5cafab7e83d8d9a`.
+- **Exact tested head:** `0e2e3725545e1487527f7d427cacb6df3559e7a1`.
+- **Validation:** 13/13 check runs and 8/8 workflow runs succeeded on that exact head.
+- **Limitations:** No independently curated benchmark data or empirical superiority result is established.
+
+### W26.13 — Independent benchmark review and reproduction evidence
+- **Implementation:** IN PROGRESS — branch `feat/w26-13-independent-benchmark-reproduction`.
+- **Files:** `src/imia/w26_13_independent_benchmark_review.py`, `tests/test_w26_13_independent_benchmark_review.py`, and `docs/W26_13_INDEPENDENT_BENCHMARK_REVIEW.md`.
+- **Capability:** Release-bound review attestations covering source/licensing, split/leakage, preregistration, candidate/baseline fairness, analysis plan and artifact completeness; two-reviewer declaration checks; reproduction receipts bound to release, evaluation and environment-lock digests; explicit exact-reproduction, discrepancy and blocked outcomes.
+- **Validation:** NOT RUN until PR CI completes.
+- **Limitations:** Reviewer identities, affiliations, independence, conflict declarations, actual review work, execution and environment provisioning are not authenticated. Distinct IDs/affiliations are declarations only. No independent benchmark release or reproduction is claimed.
+- **Next gate:** Pass exact-head CI, then obtain real external review and a separately provisioned reproduction using independently sourced data and retained outputs.
