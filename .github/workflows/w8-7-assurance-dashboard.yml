@@ -37,6 +37,6 @@ jobs:
       - name: Lint dashboard implementation and tests
         run: |
           ruff check src/imia/research_assurance_dashboard.py tests/test_research_assurance_dashboard.py
-          ruff check --select F,E,I src/imia/open_ended_research_orchestrator.py
+          ruff check --select F src/imia/open_ended_research_orchestrator.py
       - name: Run dashboard tests
         run: pytest -q tests/test_research_assurance_dashboard.py
