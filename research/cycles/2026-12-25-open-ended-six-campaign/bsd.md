@@ -40,3 +40,17 @@ Sources:
 - Preserve the distinction between rank equality and the refined leading-coefficient formula.
 
 The rank equality is a public proof claim under review; the refined formula is not promoted by it.
+
+
+## Exact Lean theorem inspected
+
+At the pinned OpenAI Math repository commit 25d68c071b4859f800ddbe07a3d51f37830104d2, the file lean/OAI/NumberTheory/BSD/WeakBSD.lean defines WeakBSD as the existence of a meromorphic continuation agreeing with the elliptic-curve L-series in the half-plane of absolute convergence, with meromorphic order at s=1 equal to the Mordell–Weil module rank. Its theorem weakBSD is proved by applying OAI.NumberTheory.BSD.RADCOM.main.
+
+The corresponding statement file defines MainStatement as uniqueness/existence of the elliptic L-function and equality between analytic order at one and the point rank, for every elliptic curve over Q. The ComparatorChallenges/BSD.lean file contains a sorry-based reference challenge, not the submitted solution; the actual proof module is WeakBSD.lean. This distinction must be preserved in the audit.
+
+Pinned artifacts:
+- https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/BSD/WeakBSD.lean
+- https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/BSD/Statement.lean
+- https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/BSD/RADCOM.lean
+
+The Lean scope guide also reports that the formalization proves an elliptic-curve Riemann hypothesis for completed L-functions and finiteness of Tate–Shafarevich groups for abelian varieties over number fields. These are substantial companion claims, not automatic corollaries of the Clay rank statement for review purposes. The proof dependency graph and their exact formal statements must be audited independently.
