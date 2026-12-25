@@ -1,0 +1,33 @@
+# W8.13 — Session Approval-Registry Recovery
+
+## Integration
+
+`ResearchSessionRecovery` can now checkpoint an `ApprovalRegistry` in the same
+SQLite transaction as the session, scheduler, and learning-ledger snapshots.
+The snapshot is bound to the session event-chain count and head digest and also
+retains the registry's own HMAC-protected recovery envelope.
+
+## Trust boundary
+
+The signing key is never serialized. Restoring a session with an approval
+checkpoint requires the host to supply both the original signing key and an
+approver-authorization callback. An optional host clock can be supplied for
+deterministic expiry handling. Missing host trust inputs fail closed before the
+session is installed in the orchestrator.
+
+The registry's lifecycle is restored exactly: consumed, revoked, and expired
+approvals are not reactivated. All recovered components are also grouped in a
+`RecoveredResearchSession` value with the session, scheduler, learning ledger,
+and approval registry. The bundle is explicitly marked `RECOVERED_INERT` and
+requires host authorization before any resumed execution. Legacy individual
+result keys remain available for compatibility. This change does not grant
+approvals or resume external actions.
+
+## Validation
+
+Tests cover successful consumed-approval restoration, refusal without host
+trust inputs, tampered checkpoint rejection, deletion of a prior approval
+snapshot when checkpointing without a registry, and coherent multi-component
+recovery with an interrupted scheduler task remaining inert. Software tests validate
+persistence and lifecycle behavior; they do not prove that an external action
+did or did not occur during a crash.

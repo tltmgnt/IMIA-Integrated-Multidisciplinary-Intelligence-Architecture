@@ -2,7 +2,8 @@
 
 A checkpoint is a resumable state snapshot bound to the verified event-chain head.
 Restoration is inert: no adapters are invoked and interrupted RUNNING sessions become
-PAUSED. Learning ledgers, approval registries, and scheduler state are not restored here.
+PAUSED. Scheduler, learning-ledger, and approval-registry snapshots are validated before
+the session is installed and are exposed together in a typed recovery bundle.
 """
 from __future__ import annotations
 
@@ -10,11 +11,13 @@ import hashlib
 import json
 import math
 import sqlite3
+from dataclasses import dataclass
 from typing import Any
 
 from imia.open_ended_research_orchestrator import ResearchSession
 from imia.research_learning import ResearchLearningLedger
 from imia.research_scheduler import AdaptiveResearchScheduler
+from imia.approval_registry import ApprovalRegistry
 from imia.research_event_store import (
     ResearchEventIntegrityError,
     ResearchEventStore,
@@ -25,6 +28,22 @@ CHECKPOINT_SCHEMA = "imia.research-session-checkpoint.v1"
 _ALLOWED_STATES = frozenset({
     "CREATED", "RUNNING", "PAUSED", "EXHAUSTED", "LIMIT_REACHED",
 })
+
+
+@dataclass(frozen=True)
+class RecoveredResearchSession:
+    """Coherent inert recovery bundle; execution remains host-authorized."""
+
+    session_id: str
+    session: ResearchSession
+    scheduler: AdaptiveResearchScheduler | None
+    learning_ledger: ResearchLearningLedger | None
+    approval_registry: ApprovalRegistry | None
+    policy_state: str = "RECOVERED_INERT"
+    requires_explicit_authorization: bool = True
+    adapters_dispatched: bool = False
+    external_effects_replayed: bool = False
+
 
 
 def _digest(value: Any) -> str:
@@ -94,6 +113,16 @@ class ResearchSessionRecovery:
                 )"""
             )
             connection.execute(
+                """CREATE TABLE IF NOT EXISTS research_approval_checkpoints (
+                    session_id TEXT PRIMARY KEY,
+                    schema TEXT NOT NULL,
+                    event_count INTEGER NOT NULL,
+                    head_digest TEXT NOT NULL,
+                    snapshot_json TEXT NOT NULL,
+                    snapshot_digest TEXT NOT NULL
+                )"""
+            )
+            connection.execute(
                 """CREATE TABLE IF NOT EXISTS research_learning_checkpoints (
                     session_id TEXT PRIMARY KEY,
                     schema TEXT NOT NULL,
@@ -108,6 +137,7 @@ class ResearchSessionRecovery:
         self, orchestrator: Any, session_id: str,
         *, learning_ledger: ResearchLearningLedger | None = None,
         scheduler: AdaptiveResearchScheduler | None = None,
+        approval_registry: ApprovalRegistry | None = None,
     ) -> dict[str, Any]:
         if getattr(orchestrator, "event_store", None) is not self.event_store:
             raise ValueError("orchestrator must use this recovery store's event store")
@@ -117,6 +147,10 @@ class ResearchSessionRecovery:
             raise TypeError("scheduler must be an AdaptiveResearchScheduler or None")
         if scheduler is not None and not scheduler.audit_is_valid():
             raise ResearchEventIntegrityError("scheduler event history is invalid")
+        if approval_registry is not None and not isinstance(approval_registry, ApprovalRegistry):
+            raise TypeError("approval_registry must be an ApprovalRegistry or None")
+        if approval_registry is not None and not approval_registry.audit_is_valid():
+            raise ResearchEventIntegrityError("approval registry event history is invalid")
         session = orchestrator._get(session_id)
         events = self.event_store.read_events(session_id)
         if events != session.events or not orchestrator.audit_is_valid(session_id):
@@ -143,6 +177,9 @@ class ResearchSessionRecovery:
         scheduler_snapshot = scheduler.snapshot() if scheduler is not None else None
         scheduler_json = canonical_json(scheduler_snapshot) if scheduler_snapshot is not None else None
         scheduler_digest = _digest(scheduler_snapshot) if scheduler_snapshot is not None else None
+        approval_snapshot = approval_registry.recovery_snapshot() if approval_registry is not None else None
+        approval_json = canonical_json(approval_snapshot) if approval_snapshot is not None else None
+        approval_digest = _digest(approval_snapshot) if approval_snapshot is not None else None
         with sqlite3.connect(self.event_store.database) as connection:
             connection.execute("BEGIN IMMEDIATE")
             connection.execute(
@@ -173,6 +210,23 @@ class ResearchSessionRecovery:
                     (session_id, "imia.scheduler-checkpoint.v1", event_count,
                      head_digest, scheduler_json, scheduler_digest),
                 )
+            if approval_snapshot is None:
+                connection.execute(
+                    "DELETE FROM research_approval_checkpoints WHERE session_id = ?",
+                    (session_id,),
+                )
+            else:
+                connection.execute(
+                    """INSERT INTO research_approval_checkpoints
+                       (session_id, schema, event_count, head_digest, snapshot_json, snapshot_digest)
+                       VALUES (?, ?, ?, ?, ?, ?)
+                       ON CONFLICT(session_id) DO UPDATE SET
+                       schema=excluded.schema, event_count=excluded.event_count,
+                       head_digest=excluded.head_digest, snapshot_json=excluded.snapshot_json,
+                       snapshot_digest=excluded.snapshot_digest""",
+                    (session_id, "imia.approval-checkpoint.v1", event_count,
+                     head_digest, approval_json, approval_digest),
+                )
             if learning_snapshot is None:
                 connection.execute(
                     "DELETE FROM research_learning_checkpoints WHERE session_id = ?",
@@ -196,12 +250,15 @@ class ResearchSessionRecovery:
             "checkpoint_digest": payload_digest,
             "learning_ledger_checkpointed": learning_snapshot is not None,
             "scheduler_checkpointed": scheduler_snapshot is not None,
+            "approval_registry_checkpointed": approval_snapshot is not None,
             "restored": False,
         }
 
     def restore(
         self, orchestrator: Any, session_id: str, *,
         evidence_verifier: Any = None, approval_validator: Any = None,
+        approval_signing_key: bytes | None = None,
+        authorize_approver: Any = None, approval_clock: Any = None,
     ) -> dict[str, Any]:
         if getattr(orchestrator, "event_store", None) is not self.event_store:
             raise ValueError("orchestrator must use this recovery store's event store")
@@ -217,6 +274,11 @@ class ResearchSessionRecovery:
             scheduler_row = connection.execute(
                 """SELECT schema, event_count, head_digest, snapshot_json, snapshot_digest
                    FROM research_scheduler_checkpoints WHERE session_id = ?""",
+                (session_id,),
+            ).fetchone()
+            approval_row = connection.execute(
+                """SELECT schema, event_count, head_digest, snapshot_json, snapshot_digest
+                   FROM research_approval_checkpoints WHERE session_id = ?""",
                 (session_id,),
             ).fetchone()
             learning_row = connection.execute(
@@ -262,6 +324,40 @@ class ResearchSessionRecovery:
             except (TypeError, ValueError, KeyError) as exc:
                 raise ResearchEventIntegrityError(
                     f"scheduler checkpoint failed validation: {exc}"
+                ) from exc
+        approval_registry = None
+        if approval_row is not None:
+            (approval_schema, approval_event_count, approval_head,
+             approval_json, approval_digest) = approval_row
+            if approval_schema != "imia.approval-checkpoint.v1":
+                raise ResearchEventIntegrityError("unsupported approval-registry checkpoint schema")
+            if approval_event_count != event_count or approval_head != head_digest:
+                raise ResearchEventIntegrityError(
+                    "approval-registry checkpoint is not bound to session checkpoint"
+                )
+            if approval_signing_key is None or not callable(authorize_approver):
+                raise ResearchEventIntegrityError(
+                    "approval-registry restore requires host signing key and approver authorizer"
+                )
+            try:
+                approval_snapshot = json.loads(approval_json)
+            except (TypeError, ValueError) as exc:
+                raise ResearchEventIntegrityError("approval-registry checkpoint JSON is invalid") from exc
+            if _digest(approval_snapshot) != approval_digest:
+                raise ResearchEventIntegrityError("approval-registry checkpoint digest is invalid")
+            try:
+                restore_args = {
+                    "signing_key": approval_signing_key,
+                    "authorize_approver": authorize_approver,
+                }
+                if approval_clock is not None:
+                    restore_args["clock"] = approval_clock
+                approval_registry = ApprovalRegistry.from_recovery_snapshot(
+                    approval_snapshot, **restore_args,
+                )
+            except (TypeError, ValueError, KeyError) as exc:
+                raise ResearchEventIntegrityError(
+                    f"approval-registry checkpoint failed validation: {exc}"
                 ) from exc
         learning_ledger = None
         if learning_row is not None:
@@ -311,15 +407,24 @@ class ResearchSessionRecovery:
             "adapters_dispatched": False,
             "external_effects_replayed": False,
         })
+        recovery_bundle = RecoveredResearchSession(
+            session_id=session_id,
+            session=session,
+            scheduler=restored_scheduler,
+            learning_ledger=learning_ledger,
+            approval_registry=approval_registry,
+        )
         return {
             **orchestrator.snapshot(session_id),
+            "recovery_bundle": recovery_bundle,
             "restored": True,
             "recovery_checkpoint_digest": payload_digest,
             "adapters_dispatched": False,
             "external_effects_replayed": False,
             "learning_ledger_restored": learning_ledger is not None,
             "learning_ledger": learning_ledger,
-            "approval_registry_restored": False,
+            "approval_registry_restored": approval_registry is not None,
+            "approval_registry": approval_registry,
             "scheduler_restored": restored_scheduler is not None,
             "scheduler": restored_scheduler,
         }
