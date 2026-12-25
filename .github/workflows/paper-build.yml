@@ -26,6 +26,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: imia-research-paper-pdf
-          path: research/paper/manuscript/main.pdf
+          path: research/paper/main.pdf
           if-no-files-found: error
           retention-days: 30
