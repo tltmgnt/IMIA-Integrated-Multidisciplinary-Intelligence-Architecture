@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import argparse
-from collections import Counter
 import hashlib
 import json
 import math
-from pathlib import Path
 import time
+from collections import Counter
+from pathlib import Path
 from typing import Any
 
 SCHEMA = "imia.research-assurance-dashboard.v1"
@@ -86,7 +86,7 @@ def build_research_assurance_dashboard(
     processed = orchestrator.get("processed_questions", [])
     results = orchestrator.get("results", [])
     if not isinstance(queue, list) or not isinstance(processed, list):
-        raise ValueError("orchestrator question collections must be lists")
+        raise TypeError("orchestrator question collections must be lists")
     if not isinstance(results, list) or any(not isinstance(item, dict) for item in results):
         raise ValueError("orchestrator results must be a list of objects")
 
@@ -101,7 +101,7 @@ def build_research_assurance_dashboard(
         event_type = event.get("event_type")
         payload = event.get("payload", {})
         if not isinstance(payload, dict):
-            raise ValueError("orchestrator event payloads must be objects")
+            raise TypeError("orchestrator event payloads must be objects")
         action = payload.get("action")
         if event_type == "ACTION_EXECUTED" and isinstance(action, str):
             action_counts[action] += 1
@@ -187,7 +187,7 @@ def build_research_assurance_dashboard(
     )
     learning_metrics = learning.get("metrics", {})
     if not isinstance(learning_metrics, dict):
-        raise ValueError("research_learning.metrics must be an object")
+        raise TypeError("research_learning.metrics must be an object")
 
     missing_sources = [name for name, value in sources.items() if value is None]
     payload = {
