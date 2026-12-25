@@ -162,3 +162,12 @@ A completed calculation means only that the declared mathematical model and assu
 - [ ] Add continuous nonlinear optimization with explicit local/global guarantee classes.
 - [ ] Expand conjecture workbench with formal statement objects, proof-obligation graphs, theorem dependencies, and Lean proof artifacts.
 - [ ] Preserve undecidability boundaries and prohibit promotion from bounded computation to universal proof.
+
+## Advanced intelligence development
+
+- [ ] W25 — Scientific Memory and Knowledge Evolution: append-only scientific records, lineage, theory revisions and durable retrieval. See [ADVANCED_INTELLIGENCE_ROADMAP.md](ADVANCED_INTELLIGENCE_ROADMAP.md).
+- [ ] W26 — Active Learning and Experimental Intelligence: expected-information-gain experiment recommendations under explicit likelihood, cost, risk and approval constraints.
+- [ ] W27 — Adaptive Scientific Reasoning: competing-model evaluation with proper predictive scores, conditional posterior weights, counterexamples and prospective validation.
+
+The first W25–W27 engine/test slice is under implementation review. Do not mark these capabilities complete until exact-head CI and their independent scientific acceptance gates pass.
+
