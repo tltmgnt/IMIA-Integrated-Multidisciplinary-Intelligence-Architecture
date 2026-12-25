@@ -303,6 +303,65 @@ def _digest(value: Any) -> str:
     return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
 
 
+
+
+def _validate_learning_approval_bindings(
+    snapshot: dict[str, Any],
+    approval_registry: ApprovalRegistry | None,
+) -> int:
+    """Require every restored priority adjustment to bind to a consumed approval.
+
+    The learning ledger's callback validates host policy, while this check binds
+    each review record to the separately recovered, signed approval-registry state.
+    A digest or review-history entry alone never recreates an approval.
+    """
+    history = snapshot.get("priority_review_history", {})
+    records = [
+        record
+        for session_records in history.values()
+        for record in session_records
+    ]
+    if not records:
+        return 0
+    if approval_registry is None:
+        raise ResearchEventIntegrityError(
+            "priority review history requires a recovered approval registry"
+        )
+    for review in records:
+        approval_id = review.get("approval_record_id")
+        try:
+            approval = approval_registry.record_snapshot(approval_id)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ResearchEventIntegrityError(
+                "priority review references an unknown approval record"
+            ) from exc
+        if (
+            approval.get("status") != "CONSUMED"
+            or approval.get("request_digest") != review.get("approval_request_digest")
+            or approval.get("approver_id") != review.get("approver_id")
+            or _digest(approval.get("reason")) != review.get("reason_digest")
+        ):
+            raise ResearchEventIntegrityError(
+                "priority review does not match its consumed approval record"
+            )
+        consumed_at = approval.get("consumed_at")
+        approved_at = review.get("approved_at")
+        expires_at = approval.get("expires_at")
+        if (
+            isinstance(consumed_at, bool) or not isinstance(consumed_at, (int, float))
+            or not math.isfinite(consumed_at)
+            or isinstance(approved_at, bool) or not isinstance(approved_at, (int, float))
+            or not math.isfinite(approved_at)
+            or isinstance(expires_at, bool) or not isinstance(expires_at, (int, float))
+            or not math.isfinite(expires_at)
+            or consumed_at > approved_at or approved_at >= expires_at
+        ):
+            raise ResearchEventIntegrityError(
+                "priority review approval consumption time is invalid"
+            )
+    return len(records)
+
+
 def _validate_session_payload(
     payload: Any, session_id: str, *, allow_legacy: bool = False,
 ) -> dict[str, Any]:
@@ -1003,7 +1062,10 @@ class ResearchSessionRecovery:
                     evidence_verifier=evidence_verifier,
                     approval_validator=approval_validator,
                 )
-            except (TypeError, ValueError, KeyError) as exc:
+                _validate_learning_approval_bindings(
+                    learning_snapshot, approval_registry,
+                )
+            except (TypeError, ValueError, KeyError, ResearchEventIntegrityError) as exc:
                 raise ResearchEventIntegrityError(
                     f"learning-ledger checkpoint failed validation: {exc}"
                 ) from exc

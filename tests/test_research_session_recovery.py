@@ -3,6 +3,7 @@ import sqlite3
 
 import pytest
 
+from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.millennium_artifact_store import ingest_artifact_file
 from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
 from imia.open_research_policy import OpenResearchPolicy
@@ -11,6 +12,7 @@ from imia.research_event_store import (
 )
 from imia.research_session_recovery import (
     CHECKPOINT_SCHEMA, LEGACY_CHECKPOINT_SCHEMA, ResearchSessionRecovery, _digest,
+    _validate_learning_approval_bindings,
 )
 
 
@@ -648,3 +650,70 @@ def test_checkpoint_rejects_invalid_artifact_manifest_before_persisting(tmp_path
             (f"invalid-{mutation}",),
         ).fetchone()
     assert row is None
+
+
+
+def _learning_review_with_consumed_approval():
+    registry = ApprovalRegistry(
+        signing_key=b"w8.33-test-signing-key-material-0001",
+        authorize_approver=lambda approver_id, digest: True,
+        clock=lambda: 10.0,
+    )
+    envelope = {"session_id": "learning-session", "action": "EXPLORE", "review": "r1"}
+    request_digest = approval_request_digest(envelope)
+    issued = registry.issue(
+        request_digest=request_digest,
+        approver_id="human-reviewer",
+        reason="approved priority adjustment",
+        issued_at=5.0,
+        expires_at=20.0,
+    )
+    consumed = registry.consume(
+        issued["approval_id"],
+        request_digest=request_digest,
+        consumer_id="research-learning",
+        now=10.0,
+    )
+    assert consumed["allowed"] is True
+    payload = {
+        "session_id": "learning-session",
+        "action": "EXPLORE",
+        "previous_adjustment": 0.0,
+        "new_adjustment": 0.1,
+        "approval_record_id": issued["approval_id"],
+        "approval_request_digest": request_digest,
+        "approver_id": "human-reviewer",
+        "reason_digest": _digest("approved priority adjustment"),
+        "report_digest": "b" * 64,
+        "approved_at": 11.0,
+    }
+    review = {
+        **payload,
+        "adjustment_digest": _digest(payload),
+        "priority_changed_automatically": False,
+    }
+    snapshot = {
+        "priority_review_history": {"learning-session": [review]},
+        "priority_overrides": {"learning-session": {"EXPLORE": 0.1}},
+    }
+    return registry, snapshot
+
+
+def test_priority_review_restore_requires_matching_consumed_registry_record():
+    registry, snapshot = _learning_review_with_consumed_approval()
+    assert _validate_learning_approval_bindings(snapshot, registry) == 1
+
+
+def test_priority_review_restore_rejects_missing_approval_registry():
+    _, snapshot = _learning_review_with_consumed_approval()
+    with pytest.raises(ResearchEventIntegrityError, match="requires a recovered approval registry"):
+        _validate_learning_approval_bindings(snapshot, None)
+
+
+def test_priority_review_restore_rejects_mismatched_approval_binding():
+    registry, snapshot = _learning_review_with_consumed_approval()
+    snapshot["priority_review_history"]["learning-session"][0][
+        "approval_request_digest"
+    ] = "c" * 64
+    with pytest.raises(ResearchEventIntegrityError, match="does not match its consumed approval"):
+        _validate_learning_approval_bindings(snapshot, registry)
