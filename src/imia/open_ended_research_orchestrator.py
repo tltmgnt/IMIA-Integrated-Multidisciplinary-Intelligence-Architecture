@@ -5,18 +5,21 @@ are reported, not simulated. Exploration remains independent of evidence promoti
 """
 from __future__ import annotations
 
+import json
+import math
 from copy import deepcopy
 from dataclasses import dataclass, field
 from hashlib import sha256
-import json
-import math
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Iterable, Mapping
 
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.open_research_policy import (
-    EXPLORATORY_ACTIONS, OpenResearchPolicy, ResearchRequest,
+    EXPLORATORY_ACTIONS,
+    OpenResearchPolicy,
+    ResearchRequest,
     evaluate_research_request,
 )
+from imia.research_assurance_dashboard import build_research_assurance_dashboard
 from imia.research_learning import ResearchLearningLedger, canonical_digest
 from imia.research_planner import ResearchCandidate, plan_research_actions
 from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
@@ -1148,8 +1151,78 @@ class OpenEndedResearchOrchestrator:
         })
         return {"task": result, "session": self.snapshot(session_id)}
 
+    def assurance_dashboard(
+        self,
+        session_id: str,
+        *,
+        cycle_assurance: Mapping[str, Any] | None = None,
+        approval_registry_snapshot: Mapping[str, Any] | None = None,
+        independent_review_snapshot: Mapping[str, Any] | None = None,
+        m66_review_assessment: Mapping[str, Any] | None = None,
+        m67_reproduction_assessment: Mapping[str, Any] | None = None,
+        ci_evidence: Mapping[str, Any] | None = None,
+        expected_commit_sha: str | None = None,
+        generated_at: float | None = None,
+    ) -> dict[str, Any]:
+        """Build a read-only, multi-layer assurance view for one research session."""
+        self._get(session_id)
+        approval_snapshot = approval_registry_snapshot
+        if approval_snapshot is None and self.approval_registry is not None:
+            approval_snapshot = self.approval_registry.snapshot()
+        return build_research_assurance_dashboard(
+            orchestrator_snapshot=self.snapshot(session_id),
+            cycle_assurance=dict(cycle_assurance) if cycle_assurance is not None else None,
+            approval_registry_snapshot=(
+                dict(approval_snapshot) if approval_snapshot is not None else None
+            ),
+            independent_review_snapshot=(
+                dict(independent_review_snapshot)
+                if independent_review_snapshot is not None else None
+            ),
+            m66_review_assessment=(
+                dict(m66_review_assessment) if m66_review_assessment is not None else None
+            ),
+            m67_reproduction_assessment=(
+                dict(m67_reproduction_assessment)
+                if m67_reproduction_assessment is not None else None
+            ),
+            ci_evidence=dict(ci_evidence) if ci_evidence is not None else None,
+            expected_commit_sha=expected_commit_sha,
+            generated_at=generated_at,
+        )
+
     def snapshot(self, session_id: str) -> dict[str, Any]:
         session = self._get(session_id)
+
+        def counts(values: Iterable[Any]) -> dict[str, int]:
+            totals: dict[str, int] = {}
+            for value in values:
+                key = str(value or "UNKNOWN")
+                totals[key] = totals.get(key, 0) + 1
+            return dict(sorted(totals.items()))
+
+        event_type_counts = counts(event.get("event_type") for event in session.events)
+        executed_action_counts = counts(
+            event.get("payload", {}).get("action")
+            for event in session.events
+            if event.get("event_type") == "ACTION_EXECUTED"
+            and isinstance(event.get("payload"), dict)
+        )
+        blocked_action_decision_counts = counts(
+            event.get("payload", {}).get("decision")
+            for event in session.events
+            if event.get("event_type") == "ACTION_BLOCKED"
+            and isinstance(event.get("payload"), dict)
+        )
+        failed_action_counts = counts(
+            event.get("payload", {}).get("action")
+            for event in session.events
+            if event.get("event_type") in {"ADAPTER_FAILED", "TOOL_ADAPTER_FAILED"}
+            and isinstance(event.get("payload"), dict)
+        )
+        result_record_counts = counts(
+            record.get("record_type") for record in session.results
+        )
         return {
             "schema": SCHEMA, "session_id": session.session_id, "state": session.state,
             "processed_questions": list(session.processed_questions),
@@ -1160,6 +1233,13 @@ class OpenEndedResearchOrchestrator:
             "reserved_cost": session.scheduler.reserved_cost if session.scheduler else 0.0,
             "research_learning": self.learning_ledger.report(session_id),
             "event_count": len(session.events), "audit_valid": self.audit_is_valid(session_id),
+            "event_summary": {
+                "event_type_counts": event_type_counts,
+                "executed_action_counts": executed_action_counts,
+                "blocked_action_decision_counts": blocked_action_decision_counts,
+                "failed_action_counts": failed_action_counts,
+            },
+            "result_record_counts": result_record_counts,
             "research_discovery_claimed": False, "knowledge_promoted": False,
         }
 
