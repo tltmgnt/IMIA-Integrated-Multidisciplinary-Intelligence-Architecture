@@ -38,7 +38,8 @@ theorem finTM2Advance_of_halted (tm : Turing.FinTM2) (c : tm.Cfg)
     finTM2Advance tm c = c := by
   change (Turing.TM2.step tm.m c).getD c = c
   change Turing.TM2.step tm.m c = none at h
-  simp [h]
+  rw [h]
+  rfl
 
 theorem finTM2RunN_stable (tm : Turing.FinTM2) (c : tm.Cfg)
     (h : tm.step c = none) (n : ℕ) :
