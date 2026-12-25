@@ -1,4 +1,4 @@
-"""Verify M50/M51 artifacts against their manifest and assurance boundaries."""
+"""Verify generated cycle artifacts and separately versioned research dossiers."""
 import hashlib
 import json
 from pathlib import Path
@@ -6,11 +6,11 @@ import sys
 from imia.six_campaign_cycle import IDS, digest
 
 
-def verify(root):
+def verify_generated_cycle(root):
     manifest = json.loads((root / "manifest.json").read_text())
     expected = {"results.json", "cross-problem.json"} | {p + ".json" for p in IDS}
     if set(manifest) != expected:
-        raise ValueError("unexpected manifest entries")
+        raise ValueError("unexpected generated-cycle manifest entries")
     for name, sha in manifest.items():
         if hashlib.sha256((root / name).read_bytes()).hexdigest() != sha:
             raise ValueError("artifact digest mismatch: " + name)
@@ -41,10 +41,54 @@ def verify(root):
         raise ValueError("cross-problem mismatch")
 
 
+def verify_evidence_bundle(root):
+    """Validate a human-authored dossier bundle without treating it as a run manifest."""
+    manifest = json.loads((root / "evidence-manifest.json").read_text())
+    if manifest.get("schema") != "imia.evidence-manifest.v1":
+        raise ValueError("unsupported evidence-manifest schema")
+    if not manifest.get("cycle_id") or not manifest.get("source_commit"):
+        raise ValueError("evidence bundle missing cycle or source commit")
+    expected_dossiers = {
+        "riemann-hypothesis.md", "navier-stokes.md", "yang-mills.md",
+        "hodge.md", "bsd.md", "p-vs-np.md",
+    }
+    if set(manifest.get("campaign_dossiers", [])) != expected_dossiers:
+        raise ValueError("evidence bundle campaign dossier list mismatch")
+    required = expected_dossiers | {
+        "README.md", "cross-problem-discovery.md", "unresolved-obligations.md",
+        "results.json", "evidence-manifest.json",
+    }
+    missing = sorted(name for name in required if not (root / name).is_file())
+    if missing:
+        raise ValueError("evidence bundle files missing: " + ", ".join(missing))
+    results = json.loads((root / "results.json").read_text())
+    if results.get("cycle_id") != manifest["cycle_id"]:
+        raise ValueError("evidence bundle cycle ID mismatch")
+    if results.get("status") != manifest.get("status"):
+        raise ValueError("evidence bundle status mismatch")
+    if results.get("targets_solved") != []:
+        raise ValueError("initial evidence bundle must not claim solved targets")
+    if len(results.get("campaigns", [])) != 6:
+        raise ValueError("evidence bundle must contain six campaign summaries")
+
+
+def verify(root):
+    generated = root / "manifest.json"
+    evidence = root / "evidence-manifest.json"
+    if generated.is_file() and evidence.is_file():
+        raise ValueError("ambiguous cycle directory has two manifest types")
+    if generated.is_file():
+        verify_generated_cycle(root)
+    elif evidence.is_file():
+        verify_evidence_bundle(root)
+    else:
+        raise ValueError("unrecognized cycle directory: " + str(root))
+
+
 if __name__ == "__main__":
     roots = sorted(p for p in Path(sys.argv[1]).iterdir() if p.is_dir())
     if not roots:
         raise SystemExit("no research cycles found")
     for root in roots:
         verify(root)
-    print(f"Verified {len(roots)} cycle(s); integrity only, not authenticity or proof")
+    print(f"Verified {len(roots)} cycle directory(ies); generated digests and dossier schemas checked, not proof")
