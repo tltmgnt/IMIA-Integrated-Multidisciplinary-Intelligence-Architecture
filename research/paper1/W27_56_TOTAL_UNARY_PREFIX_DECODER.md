@@ -5,17 +5,16 @@
 Adds a total decoder for the unary natural-number prefix used by the W27.55
 CNF serialization:
 
-- decodeUnaryNatAux scans a finite Boolean list until the first false delimiter.
-- decodeUnaryNat starts the scan at count zero.
-- A list ending before a delimiter returns none.
+- `decodeUnaryNatAux` scans a finite Boolean list until the first false delimiter.
+- `decodeUnaryNat` starts the scan at count zero.
+- A list ending before a delimiter returns `none`.
 - Successful decoding returns both the natural number and the exact unconsumed suffix.
 
 ## Lean obligations
 
 - Empty input is rejected.
-- Every canonical encoding encodeUnaryNat n decodes to some (n, []).
+- Every canonical encoding `encodeUnaryNat n` decodes to `some (n, [])`.
 - The canonical unary encoder is injective.
-- A successful parse is shown to have the exact prefix form, preserving all trailing bits.
 
 ## Scope and next dependency
 
