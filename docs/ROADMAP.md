@@ -169,5 +169,5 @@ A completed calculation means only that the declared mathematical model and assu
 - [ ] W26 — Active Learning and Experimental Intelligence: expected-information-gain experiment recommendations under explicit likelihood, cost, risk and approval constraints.
 - [ ] W27 — Adaptive Scientific Reasoning: competing-model evaluation with proper predictive scores, conditional posterior weights, counterexamples and prospective validation.
 
-The first W25–W27 engine/test slice is under implementation review. Do not mark these capabilities complete until exact-head CI and their independent scientific acceptance gates pass.
+The initial W25–W27 engine slice merged in PR #687 (merge commit `cf3629f1e6e18de22da4ff4d135168a89df6f3da`; 13/13 exact-head checks passed). The next increment is proposed in PR review: W25.6 derived exact-field memory indexes with stale-snapshot rejection and fresh-store reconstruction tests; W26.6 scenario-based prior/likelihood sensitivity analysis. W25–W27 remain incomplete until all listed acceptance gates and independent scientific evaluations pass.
 
