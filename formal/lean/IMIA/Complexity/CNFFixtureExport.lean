@@ -51,4 +51,3 @@ end IMIA.Complexity
 
 def main : IO Unit := IMIA.Complexity.emitCNFFixtures
 
-#eval main
