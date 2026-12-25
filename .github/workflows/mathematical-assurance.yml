@@ -4,7 +4,9 @@ on:
     branches: [main]
     paths:
       - "src/imia/mathematical_assurance.py"
+      - "src/imia/polynomial.py"
       - "tests/test_mathematical_assurance.py"
+      - "tests/test_polynomial.py"
       - "schemas/mathematical_claim.schema.json"
       - "docs/MATHEMATICAL_ASSURANCE_GATE.md"
       - ".github/workflows/mathematical-assurance.yml"
@@ -34,6 +36,6 @@ jobs:
       - name: Lint assurance gate
         run: ruff check src/imia/mathematical_assurance.py tests/test_mathematical_assurance.py
       - name: Test mathematical assurance gate
-        run: pytest -q tests/test_mathematical_assurance.py
+        run: pytest -q tests/test_mathematical_assurance.py tests/test_polynomial.py
       - name: Validate JSON Schema syntax
         run: python -m json.tool schemas/mathematical_claim.schema.json > /dev/null

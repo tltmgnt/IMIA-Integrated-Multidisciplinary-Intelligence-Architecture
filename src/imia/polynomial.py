@@ -203,6 +203,7 @@ def solve_polynomial_problem(problem: dict[str, Any], *,
         ],
     }
     result["artifact_digest"] = _digest(result)
+    result["mathematical_assurance"] = _assess_polynomial_result(result, "COMPUTATIONAL_OBSERVATION")
     return result
 
 
@@ -245,7 +246,7 @@ def search_polynomial_conjecture(problem: dict[str, Any], *,
         if not _satisfies(value, claim["sense"], claim["rhs"]):
             counterexample = {"assignment": point, "expression_value": value}
             break
-    return {
+    result = {
         "schema": "imia.finite-conjecture-search/1.0",
         "claim": claim,
         "domain": variables,
@@ -258,3 +259,63 @@ def search_polynomial_conjecture(problem: dict[str, Any], *,
         "claim_promotion_authorized": False,
         "scope_warning": "No counterexample in a finite box is not a proof of the universal claim.",
     }
+    result["artifact_digest"] = _digest(result)
+    result["mathematical_assurance"] = _assess_polynomial_result(result, "CONJECTURE")
+    return result
+
+
+def _assess_polynomial_result(result: dict[str, Any], claim_type: str) -> dict[str, Any]:
+    """Attach a fail-closed dossier; same-code replay is not independent verification."""
+    from imia.mathematical_assurance import assess_mathematical_claim
+
+    digest = result["artifact_digest"]
+    is_conjecture = claim_type == "CONJECTURE"
+    checked = result.get("checked_assignments")
+    if checked is None:
+        checked = result.get("method_selection", {}).get("estimated_states", 0)
+    scope = f"Declared finite integer domain; {checked} total assignments enumerated."
+    ce_status = (
+        "COUNTEREXAMPLE_FOUND" if result.get("status") == "COUNTEREXAMPLE_FOUND"
+        else "NO_COUNTEREXAMPLE_FOUND_WITHIN_SCOPE"
+    )
+    dossier = {
+        "schema": "imia.mathematical-claim/1.0",
+        "claim_id": f"finite-polynomial:{digest}",
+        "claim_type": claim_type,
+        "statement": (
+            "Finite-domain polynomial computation returned the recorded result."
+            if not is_conjecture else
+            "The declared polynomial relation holds on the finite searched domain; outside it this remains a conjecture."
+        ),
+        "domain": scope,
+        "assumptions": [
+            "The encoded polynomial and bounds represent the intended finite problem.",
+            "Conclusions are restricted to the declared finite integer domain.",
+        ],
+        "derivation": {"method": "exact integer evaluation and exhaustive finite-domain enumeration",
+                       "artifact_sha256": digest},
+        "proof_obligations": [{"id": "FINITE-DOMAIN-COVERAGE",
+                               "description": "Enumerate every point in the declared finite integer domain.",
+                               "status": "DISCHARGED"}],
+        "counterexample_search": {"method": "exhaustive finite-domain enumeration", "scope": scope,
+                                  "status": ce_status, "artifact_sha256": digest},
+        "independent_check": {
+            "method": "No separate implementation or reviewer is invoked; same-code replay is not independent.",
+            "status": "NOT_PERFORMED"},
+        "validation": {"software_tests": "NOT_PERFORMED", "mathematical_review": "NOT_PERFORMED",
+                       "formal_proof": "NOT_APPLICABLE"},
+        "provenance": [
+            {"kind": "input_problem", "reference": "sha256:" + result.get("problem_digest", digest)},
+            {"kind": "computed_output", "reference": "sha256:" + digest}],
+        "limitations": [
+            "Only the declared finite integer domain is covered.",
+            "Same-implementation re-enumeration is not independent verification.",
+            "No formal proof or unrestricted mathematical conclusion is established."],
+        "class_evidence": (
+            {"supporting_evidence": "Finite-domain computational search only.", "disposition": "CONJECTURE"}
+            if is_conjecture else
+            {"protocol_sha256": _digest(result.get("method_selection", {})),
+             "input_sha256": result.get("problem_digest", digest),
+             "output_sha256": digest, "execution_reproducible": False}),
+    }
+    return {"dossier": dossier, "assessment": assess_mathematical_claim(dossier)}

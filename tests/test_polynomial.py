@@ -125,3 +125,27 @@ def test_model_is_not_mutated():
     before = deepcopy(problem)
     solve_polynomial_problem(problem)
     assert problem == before
+
+
+def test_polynomial_solver_emits_fail_closed_mathematical_assurance():
+    result = solve_polynomial_problem(_problem())
+    assurance = result["mathematical_assurance"]
+    assert assurance["dossier"]["claim_type"] == "COMPUTATIONAL_OBSERVATION"
+    assert assurance["assessment"]["eligible_for_review"] is False
+    assert "INDEPENDENT_CHECK_NOT_PASSED" in assurance["assessment"]["blockers"]
+    assert "EXECUTION_NOT_REPRODUCIBLE" in assurance["assessment"]["blockers"]
+    assert assurance["dossier"]["class_evidence"]["execution_reproducible"] is False
+    assert assurance["assessment"]["scientific_truth_asserted"] is False
+
+
+def test_finite_conjecture_search_emits_conjecture_not_theorem():
+    result = search_polynomial_conjecture({
+        "variables": {"n": {"min": 1, "max": 5}},
+        "claim": {"terms": [{"coefficient": 1, "powers": {"n": 2}}],
+                  "sense": ">=", "rhs": 1},
+    })
+    assurance = result["mathematical_assurance"]
+    assert assurance["dossier"]["claim_type"] == "CONJECTURE"
+    assert assurance["dossier"]["class_evidence"]["disposition"] == "CONJECTURE"
+    assert assurance["assessment"]["theorem_certified"] is False
+    assert assurance["assessment"]["eligible_for_review"] is False
