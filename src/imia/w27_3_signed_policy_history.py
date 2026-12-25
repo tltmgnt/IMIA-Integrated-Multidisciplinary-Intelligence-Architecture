@@ -183,6 +183,9 @@ def verify_signed_policy_history(
     previous_policy = None
     expected_sequence = minimum_sequence
     for index, snapshot in enumerate(snapshots):
+        if not isinstance(snapshot, Mapping) or snapshot.get("sequence") != expected_sequence:
+            errors.append(f"snapshot[{index}]: sequence must be exactly {expected_sequence}")
+            break
         result = verify_signed_policy_snapshot(
             snapshot=snapshot, trusted_root_public_key=trusted_root_public_key,
             verification_time=verification_time,
@@ -193,9 +196,13 @@ def verify_signed_policy_history(
             errors.extend(f"snapshot[{index}]: {item}" for item in result["errors"])
             break
         policy = snapshot["policy"]
-        current = {entry["key_id"]: entry for entry in policy.get("keys", [])
+        entries = policy.get("keys")
+        if not isinstance(entries, list):
+            errors.append(f"snapshot[{index}]: policy keys must be a list")
+            break
+        current = {entry["key_id"]: entry for entry in entries
                    if isinstance(entry, Mapping) and isinstance(entry.get("key_id"), str)}
-        if len(current) != len(policy.get("keys", [])):
+        if len(current) != len(entries):
             errors.append(f"snapshot[{index}]: malformed or duplicate key entries")
             break
         if previous_policy is not None:
