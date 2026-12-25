@@ -535,6 +535,35 @@ class OpenEndedResearchOrchestrator:
             "research_discovery_claimed": False, "knowledge_promoted": False,
         }
 
+    def assurance_dashboard(
+        self,
+        session_id: str,
+        *,
+        cycle_assurance: dict[str, Any] | None = None,
+        approval_registry_snapshot: dict[str, Any] | None = None,
+        independent_review_snapshot: dict[str, Any] | None = None,
+        scheduler_snapshot: dict[str, Any] | None = None,
+        generated_at: float | None = None,
+    ) -> dict[str, Any]:
+        """Build a read-only assurance report for one session; no controls are changed."""
+        from imia.research_assurance_dashboard import build_research_assurance_dashboard
+
+        session = self._get(session_id)
+        snapshot = self.snapshot(session_id)
+        snapshot["events"] = _json_copy(session.events)
+        learning_snapshot = None
+        if self._research_learning_adapter is not None:
+            learning_snapshot = self._research_learning_adapter.report(session_id)
+        return build_research_assurance_dashboard(
+            orchestrator_snapshot=snapshot,
+            cycle_assurance=cycle_assurance,
+            approval_registry_snapshot=approval_registry_snapshot,
+            independent_review_snapshot=independent_review_snapshot,
+            scheduler_snapshot=scheduler_snapshot,
+            research_learning_snapshot=learning_snapshot,
+            generated_at=generated_at,
+        )
+
     def audit_is_valid(self, session_id: str) -> bool:
         previous = "0" * 64
         for index, event in enumerate(self._get(session_id).events):
