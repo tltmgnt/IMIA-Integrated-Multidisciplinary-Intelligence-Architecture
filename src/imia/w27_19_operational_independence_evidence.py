@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import base64
 import binascii
-import hashlib
 import json
 import re
 from collections.abc import Mapping, Sequence
@@ -121,7 +120,7 @@ def assess_witness_independence_evidence(
                 record.get("reviewer_id"),
                 record.get("reviewer_domain"),
             )
-            if dimension not in verified:
+            if not isinstance(dimension, str) or dimension not in verified:
                 invalid_records.append({"record": str(record_index), "reason": "unsupported dimension"})
                 continue
             if any(not isinstance(value, str) or not value.strip() for value in fields):
