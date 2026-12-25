@@ -81,9 +81,12 @@ def compare_reasoning_models(models: Sequence[Mapping[str, Any]]) -> dict[str, A
         if len(observed_values) != 1:
             raise ValueError(f"models disagree on observed outcome for case {case_id}")
         observed = next(iter(observed_values))
-        labels = sorted(set().union(*(
+        label_sets = [
             set(item["predictions"][case_id]["probabilities"]) for item in normalized
-        )))
+        ]
+        if any(labels != label_sets[0] for labels in label_sets[1:]):
+            raise ValueError(f"models use different outcome labels for case {case_id}")
+        labels = sorted(label_sets[0])
         outcomes_by_case[case_id] = (observed, labels)
 
     scored = []
