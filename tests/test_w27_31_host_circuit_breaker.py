@@ -65,7 +65,7 @@ def test_opens_after_consecutive_transient_failures_and_blocks_network():
     assert first["circuit_breaker"]["hosts"]["evidence.example.org"]["state"] == "OPEN"
 
     second = acquire_evidence_batch_with_circuit_breaker(
-        requests=[request()], allowed_hosts=["evidence.example.org"],
+        requests=[{**request(), "resolved_addresses": ["8.8.8.8", "1.1.1.1"]}], allowed_hosts=["evidence.example.org"],
         connection_factory=failing_factory, circuit_breaker=breaker,
         maximum_attempts=2, sleep=lambda _: None,
     )
