@@ -1,0 +1,85 @@
+{
+  "schema": "imia.millennium.workspace.v1",
+  "problem": {
+    "id": "riemann-hypothesis",
+    "title": "Riemann Hypothesis",
+    "field": "analytic number theory",
+    "target": "Prove that every nontrivial zero rho of the analytically continued Riemann zeta function has Re(rho) = 1/2.",
+    "core_obligations": [
+      "Specify the analytic continuation and functional equation being used.",
+      "Control all nontrivial zeros, not merely a finite computed range.",
+      "Bridge any computational evidence to a uniform theorem."
+    ],
+    "computational_support": [
+      "High-precision zero computations for falsification and exploration.",
+      "Interval-arithmetic checks with explicit error bounds.",
+      "Symbolic exploration of equivalent criteria and explicit formulas."
+    ],
+    "formal_verification_boundary": "Formalize definitions, cited lemmas, and proof steps; finite zero checks cannot establish the universal statement.",
+    "acceptance_criteria": [
+      "State all definitions, hypotheses, and quantifiers explicitly.",
+      "Separate established theorems, assumptions, conjectures, and computed observations.",
+      "Provide a complete proof whose dependencies are identified.",
+      "Check the proof in an appropriate trusted formal system where feasible.",
+      "Obtain independent expert scrutiny and reproducibility.",
+      "Do not label a result a Millennium solution or prize-eligible without Clay's criteria."
+    ],
+    "status_policy": "revalidate_with_clay_before_campaign"
+  },
+  "created_at": "2026-12-25T19:30:00Z",
+  "updated_at": "2026-12-25T19:30:00Z",
+  "claim_state": "PROPOSED",
+  "solution_claim": false,
+  "obligation_decomposition": "INCOMPLETE_STARTER_SCAFFOLD",
+  "obligations": [
+    {
+      "id": "riemann-hypothesis-starter-01",
+      "statement": "Specify the analytic continuation and functional equation being used.",
+      "kind": "starter_scaffold",
+      "status": "OPEN",
+      "required": true,
+      "evidence_ids": [],
+      "formal_check_ids": [],
+      "notes": "Researcher-authored starter scaffold; not an exhaustive proof decomposition.",
+      "updated_at": "2026-12-25T19:30:00Z"
+    },
+    {
+      "id": "riemann-hypothesis-starter-02",
+      "statement": "Control all nontrivial zeros, not merely a finite computed range.",
+      "kind": "starter_scaffold",
+      "status": "OPEN",
+      "required": true,
+      "evidence_ids": [],
+      "formal_check_ids": [],
+      "notes": "Researcher-authored starter scaffold; not an exhaustive proof decomposition.",
+      "updated_at": "2026-12-25T19:30:00Z"
+    },
+    {
+      "id": "riemann-hypothesis-starter-03",
+      "statement": "Bridge any computational evidence to a uniform theorem.",
+      "kind": "starter_scaffold",
+      "status": "OPEN",
+      "required": true,
+      "evidence_ids": [],
+      "formal_check_ids": [],
+      "notes": "Researcher-authored starter scaffold; not an exhaustive proof decomposition.",
+      "updated_at": "2026-12-25T19:30:00Z"
+    }
+  ],
+  "hypotheses": [],
+  "evidence": [],
+  "formal_checks": [],
+  "research_notes": [
+    {
+      "id": "open-ended-cycle-initialization",
+      "type": "governance",
+      "status": "OPEN",
+      "text": "Initialized for the 2026-12-25 open-ended cycle. This workspace contains starter obligations only; no proof, formal verification, or independent reproduction is claimed."
+    }
+  ],
+  "governance": {
+    "automatic_claim_promotion": false,
+    "formal_check_is_sufficient_for_solution": false,
+    "human_review_required": true
+  }
+}
