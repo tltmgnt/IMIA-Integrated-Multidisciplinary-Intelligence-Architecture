@@ -137,7 +137,7 @@ def test_checkpoint_rejects_event_chain_advance_before_commit(tmp_path, monkeypa
     assert checkpoint_count == 0
 
 
-def test_uncheckpointed_authorized_start_is_interrupted_on_next_process_restore(tmp_path):
+def test_durable_authorized_start_restores_as_interrupted_on_next_process(tmp_path):
     from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
 
     database = tmp_path / "volatile-start.sqlite3"
@@ -182,16 +182,17 @@ def test_uncheckpointed_authorized_start_is_interrupted_on_next_process_restore(
     )
     assert started["task"]["status"] == "RUNNING"
 
-    # A fresh process sees only the durable pre-start snapshot. Restore must
-    # convert that active reservation into explicit-recovery-required state,
-    # never silently resume a worker or claim the volatile start was durable.
+    # The authorized start and its audit/checkpoint bindings are durable.
+    # Restore retains RUNNING but requires explicit reconciliation; it never
+    # silently resumes a worker or replays an external effect.
     third = OpenEndedResearchOrchestrator(
         {}, event_store=ResearchEventStore(database),
     )
     third_recovery = ResearchSessionRecovery(third.event_store)
     restored_again = third_recovery.restore(third, "volatile-start")
     task = restored_again["scheduler"].task_snapshot("volatile-task")
-    assert task["status"] == "SCHEDULED"
+    assert task["status"] == "RUNNING"
+    assert task["attempts"] == 1
     assert task["recovery_required"] is True
     assert restored_again["adapters_dispatched"] is False
     assert restored_again["external_effects_replayed"] is False
