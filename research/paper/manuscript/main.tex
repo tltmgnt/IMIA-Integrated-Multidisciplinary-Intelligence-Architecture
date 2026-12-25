@@ -1,0 +1,161 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,shapes.geometric,calc}
+\usepackage[numbers,sort&compress]{natbib}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\setlist{nosep}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\title{IMIA $\Omega$: An Evidence-Governed Architecture for Reproducible Multidisciplinary Computational Research}
+\author{[Author name]\thanks{[Affiliation and corresponding-author details to be completed.]}}
+\date{Version 1.0 --- submission-development manuscript}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Computational research combines data, mathematical models, software, automated reasoning, and human judgment. A successful computation does not, by itself, establish that a problem was represented correctly, that the selected method was appropriate, or that the resulting conclusion is scientifically valid. We present IMIA $\Omega$ (Integrated Multidisciplinary Intelligence Architecture), an evidence-aware architecture intended to connect problem registration, structured representation, target-relative analysis, method selection, candidate generation, verification, evidence preservation, and human review. The architecture distinguishes correctness relative to an encoded problem from fidelity of that problem to its scientific target. We describe its state representation, bounded end-to-end integer-optimization workflow, experiment-record and replay mechanism, and pathway for retaining formal-check evidence. The current executable optimization workflow is restricted to finite bounded integer variables and linear integer objectives and constraints; replay is restricted to this workflow. These capabilities do not establish general scientific validity. We formulate a surrogate-to-target fidelity gate and a preregistered evaluation program focused on traceability, error detection, audit reconstruction, and claim-scope discipline. Six major mathematical problem areas are treated only as exploratory planning examples, not as solved problems or evidence of theorem discovery. The paper contributes an architecture and testable evaluation hypotheses; empirical effectiveness and comparative novelty remain to be established.
+\end{abstract}
+
+\noindent\textbf{Keywords:} scientific workflow; research software; provenance; reproducibility; formal verification; evidence governance; multidisciplinary computation.
+
+\section{Introduction}
+Research results emerge from a chain of decisions: defining a question, representing a system, declaring assumptions, selecting a method, generating a candidate, checking it, preserving evidence, and deciding what conclusions are warranted. These steps are frequently distributed across scripts, notebooks, solvers, proof assistants, data stores, and human review. Fragmentation can make it difficult to reconstruct why a method was selected, which assumptions were active, what a test established, and whether a result applies beyond the computation that produced it.
+
+AI-assisted research makes this distinction especially important. A plausible hypothesis is not a finding; a passing software test is not a mathematical proof; and reproducing a computation does not validate its model or interpretation. IMIA $\Omega$ is designed to make these boundaries explicit.
+
+\paragraph{Research question.} How can a multidisciplinary computational research system preserve the relationship between a research question, its formal representation, the method used, the computation produced, the verification performed, and the evidence supporting a conclusion?
+
+\paragraph{Scope.} This is an architecture and research-software paper. It does not claim general-purpose autonomous scientific discovery, nor does it claim solutions to open mathematical conjectures. Implementation claims are restricted to documented repository capabilities.
+
+\paragraph{Contributions.} We (i) describe an integrated research workflow; (ii) distinguish encoded-problem verification from target validity; (iii) formalize a target-relative gap representation with explicit metric caveats; (iv) propose a claim/evidence lifecycle; and (v) specify an empirical evaluation protocol. The contribution/evidence matrix is provided in the accompanying contributions.md.
+
+\section{Related Work}
+\subsection{Provenance and scientific workflows}
+The W3C PROV family models entities, activities, agents, and derivations to support provenance exchange and assessment \citep{w3cprov,w3cprovdm}. IMIA shares the goal of connecting results to their generating activities and inputs. Its research-specific emphasis is on linking provenance to problem contracts, verification obligations, claim states, and limitations. It should be viewed as complementary to, and potentially mappable onto, PROV rather than a replacement.
+
+\subsection{Reproducible computation}
+Reproducibility requires more than retaining a scalar output. Relevant materials include source, input data, dependency versions, execution parameters, environment declarations, and analysis procedures. IMIA's replay mechanism is deliberately narrower: it validates a retained experiment record and re-executes the supported bounded integer workflow. It does not reproduce arbitrary programs, external services, or laboratory procedures.
+
+\subsection{Formal verification}
+Lean provides a proof-checking environment in which formal propositions and proof terms can be checked relative to a trusted foundation and imported assumptions \citep{leanref}. A successful check establishes the encoded proposition, not automatically the fidelity of that proposition to an informal research claim. Statement fidelity and assumption review remain necessary.
+
+\section{Architecture}
+\subsection{Research workflow}
+The architecture organizes research as:
+\[
+\text{Observe}\rightarrow\text{Represent}\rightarrow\text{Validate}\rightarrow
+\text{Analyze}\rightarrow\text{Generate}\rightarrow\text{Verify}\rightarrow\text{Preserve}.
+\]
+The executable bounded vertical slice is:
+\[
+\text{Register}\rightarrow\text{Represent}\rightarrow\text{Select method}
+\rightarrow\text{Generate candidate}\rightarrow\text{Recheck}\rightarrow\text{Record}.
+\]
+Figure~\ref{fig:architecture} shows the conceptual components and evidence flow.
+
+\begin{figure}[ht]
+\centering
+\input{figures/architecture.tex}
+\caption{IMIA architecture. Solid arrows represent the intended research workflow; the evidence record links inputs, methods, candidates, checks, and review. Human/domain review is not replaced by automated execution.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Research-state representation}
+A research state is represented abstractly as
+\[
+S_t=(V_t,E_t,X_t,I_t,C_t,O_t,M_t,U_t,\mathcal{E}_t),
+\]
+where $V_t$ denotes entities or variables, $E_t$ relationships, $X_t$ attributes, $I_t$ interactions, $C_t$ constraints, $O_t$ observations, $M_t$ models/methods, $U_t$ uncertainty information, and $\mathcal{E}_t$ evidence references. A target state $S^*$ is declared separately. This is a schema-level abstraction, not a universal scientific ontology; domain-specific semantics and types remain necessary.
+
+\subsection{Target-relative gap analysis}
+A target-relative discrepancy may be written
+\[
+\Delta S=d(S_t,S^*).
+\]
+For analysis, one may decompose it conceptually:
+\[
+\Delta_\Omega =
+D_{\rm struct}+D_{\rm constraint}+D_{\rm transition}
++D_{\rm uncertainty}+D_{\rm evidence}.
+\]
+These terms represent structural, constraint, transition, uncertainty, and evidence deficiencies. They are not automatically commensurable, and their sum is not a universal metric. A numerical score requires domain-specific definitions, normalization, weights, and validation. Graph adjacency alone does not establish causality.
+
+\subsection{Method selection and candidate generation}
+Method selection is conditional on problem class, assumptions, and computational budget. Exhaustive enumeration is appropriate only when the state space is finite and small enough for the declared budget. Candidate generation creates an object to be checked; it does not accept a claim.
+
+\subsection{Verification and evidence preservation}
+Verification may include bound checks, constraint re-evaluation, objective recomputation, invariant checks, formal proof checking, differential tests, or empirical comparisons. Every verification record must identify what was checked and under which assumptions. Evidence records should retain problem definitions, data/source identities, method parameters, software/environment declarations, candidate outputs, verification results, review decisions, and limitations.
+
+A cryptographic digest can detect changes relative to a trusted retained digest. It does not by itself authenticate an author, establish source authenticity, or prove truth.
+
+\section{Bounded End-to-End Implementation}
+\subsection{Supported problem class}
+The reference end-to-end workflow supports finite bounded integer variables, integer linear objective coefficients, and linear integer constraints. The workflow validates a problem contract, represents variables and constraints, selects exhaustive enumeration when the finite state count fits the configured budget, generates a best feasible candidate, independently re-evaluates encoded bounds/constraints/objective, and preserves a JSON run artifact.
+
+\subsection{Acceptance boundary}
+The reported status \texttt{VERIFIED\_CANDIDATE\_REQUIRES\_HUMAN\_REVIEW} means that the candidate passed checks against the encoded problem and that the objective was recomputed. It does not establish that the formulation is appropriate, inputs are accurate, constraints represent reality, or the result is scientifically valid. Optimality is only over the finite search space actually encoded. This bounded implementation is not a general optimizer.
+
+\subsection{Experiment record and replay}
+The experiment mechanism preserves a versioned problem, execution budget, caller-supplied software/environment metadata, run artifact, digests, and event sequence. Replay checks retained digests and the event chain, then re-executes the supported bounded workflow. Caller-supplied environment fields are declarations, not independently attested runtime facts. Replay does not execute arbitrary code or reproduce external/laboratory experiments.
+
+\section{Claim Governance}
+A claim lifecycle can be represented as
+\[
+\texttt{PROPOSED}\rightarrow\texttt{UNDER\_REVIEW}
+\rightarrow\texttt{SUPPORTED}\rightarrow\texttt{REPRODUCED},
+\]
+with alternative outcomes such as rejected, inconclusive, or further testing required. These labels require operational definitions. A claim record should contain exact text, domain/scope, assumptions, supporting and contradicting evidence, persistent source locators, verification method, reviewer rationale, counterexamples, and transition history.
+
+Claim promotion must not follow merely from successful execution. Formal, empirical, computational, and expert evidence are distinct and should not be collapsed into one undifferentiated confidence score. Figure~\ref{fig:lifecycle} depicts the proposed governance loop.
+
+\begin{figure}[ht]
+\centering
+\input{figures/evidence_lifecycle.tex}
+\caption{Proposed claim lifecycle. Evidence and review can support, reject, or leave a claim unresolved; a reproducible computation is not automatically a true scientific claim.}
+\label{fig:lifecycle}
+\end{figure}
+
+\section{Surrogate-to-Target Fidelity}
+Let $T$ be an intended target problem and $S$ a computational surrogate, with mapping $R:T\to S$. Let $P_T$ be a target property and $P_S$ its surrogate analogue. In general,
+\[
+P_S(S)\not\Rightarrow P_T(T).
+\]
+A target-level conclusion requires a justified relationship between the surrogate and target, including the assumptions and properties preserved by $R$.
+
+We propose a fidelity gate requiring: (1) a precise target statement; (2) a precise surrogate definition; (3) an explicit mapping; (4) declared assumptions; (5) properties intended to be preserved; (6) a proof, bound, or justified empirical argument for the relationship; (7) independent checks of the surrogate implementation; and (8) an explicit account of what remains unproved.
+
+\paragraph{Hypothesis H1.} Explicit surrogate-to-target fidelity requirements reduce unsupported generalization from bounded computational experiments to broader scientific or mathematical conclusions. This is a testable hypothesis, not an established result.
+
+\section{Exploratory Mathematical Portfolio}
+The repository organizes research planning for six major open mathematical problem areas: the Riemann Hypothesis, P versus NP, Navier--Stokes existence and smoothness, Yang--Mills existence and mass gap, Birch--Swinnerton-Dyer, and the Hodge conjecture. These are heterogeneous targets with different mathematical objects and proof obligations.
+
+Finite zeta evaluations do not establish the global zero statement; finite SAT instances do not establish a complexity separation; truncated fluid simulations do not establish continuum regularity; finite lattice calculations do not construct the continuum quantum field theory or prove a mass gap; selected prime point counts do not establish the BSD rank formula; and examples of algebraic cycles do not prove the general Hodge conjecture. The six tracks are research-planning examples only. Previously reported bounded outputs must be independently traced to source, inputs, environment, and replay artifacts before they can be cited as verified campaign results. No theorem discovery or solution claim is made.
+
+\section{Evaluation Protocol}
+The accompanying evaluation/protocol.md defines a preregistered comparison between an IMIA-assisted workflow and a conventional script/notebook workflow. The primary outcomes are artifact completeness, seeded-error detection, audit reconstruction time, and expert-rated claim-scope fidelity. The protocol requires independent assessors, fixed task sets, blinding where feasible, and reporting of all exclusions and negative results.
+
+\section{Limitations}
+The executable optimizer is limited to bounded finite integer linear problems. Gap scores are heuristic unless domain-calibrated. Evidence references and digests do not establish truth or authenticity. Formal checks establish only encoded propositions under their assumptions. Replay is restricted to the supported workflow. The six mathematical portfolio items are not solved by the architecture. Domain experts remain necessary to assess models, assumptions, and scientific meaning.
+
+\section{Conclusion}
+IMIA $\Omega$ is an evidence-aware architecture for organizing multidisciplinary computational research. Its central design principle is to separate representation, candidate generation, verification, evidence preservation, and claim acceptance. The current implementation demonstrates a bounded computational workflow and a constrained replay mechanism; these capabilities do not establish general scientific validity. The next research step is controlled comparative evaluation, independent reproduction, formal statement review, and domain-expert assessment.
+
+\section*{Availability and declarations}
+\textbf{Software:} \url{https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture}. Cite a frozen release/commit in the final submission.\\
+\textbf{Data and artifacts:} To be completed after the evaluation is run and the supplementary package is archived.\\
+\textbf{Funding, conflicts, ethics, author contributions:} [Complete before submission.]\\
+\textbf{Acknowledgments:} [Complete or state none.]
+
+\bibliographystyle{plainnat}
+\bibliography{manuscript/references}
+\end{document}

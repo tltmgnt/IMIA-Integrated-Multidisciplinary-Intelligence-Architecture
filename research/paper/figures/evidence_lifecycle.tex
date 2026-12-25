@@ -1,0 +1,21 @@
+\begin{tikzpicture}[
+  node distance=12mm and 15mm,
+  state/.style={draw,rounded corners,minimum width=32mm,minimum height=11mm,align=center,font=\small,fill=blue!5},
+  outcome/.style={draw,rounded corners,minimum width=30mm,minimum height=10mm,align=center,font=\small,fill=orange!8},
+  arr/.style={-{Stealth[length=2mm]},thick}
+]
+\node[state] (p) {PROPOSED};
+\node[state,right=of p] (r) {UNDER REVIEW};
+\node[state,right=of r] (s) {SUPPORTED};
+\node[state,right=of s] (rep) {REPRODUCED};
+\node[outcome,below=of r] (rej) {REJECTED};
+\node[outcome,below=of s] (inc) {INCONCLUSIVE /\\FURTHER TESTING};
+\draw[arr] (p)--(r);
+\draw[arr] (r)--(s);
+\draw[arr] (s)--(rep);
+\draw[arr] (r)--(rej);
+\draw[arr] (r)--(inc);
+\draw[arr] (inc.west) -| (r.south);
+\draw[arr] (rep.south) |- node[pos=.25,right,font=\scriptsize]{new evidence / new scope} (r.north);
+\node[align=center,font=\small,below=17mm of rej] (note) {Every transition records the claim, evidence, assumptions, reviewer,\\decision rationale, and unresolved objections.};
+\end{tikzpicture}

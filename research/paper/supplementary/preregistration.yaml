@@ -1,0 +1,73 @@
+protocol:
+  title: "IMIA evidence-governed research workflow comparative evaluation"
+  version: "0.1.0"
+  status: "template_not_preregistered"
+  registration_timestamp_utc: null
+  registration_url: null
+  principal_investigator: "[complete]"
+  ethics_review:
+    status: "pending_determination"
+    reference: null
+study:
+  design: "[randomized_parallel_or_counterbalanced_within_subject]"
+  research_question: "Does IMIA improve traceability, seeded-error detection, audit reconstruction, and claim-scope fidelity?"
+  hypotheses:
+    - id: H1
+      outcome: evidence_envelope_completeness
+      direction: improvement
+    - id: H2
+      outcome: seeded_defect_detection
+      direction: improvement
+    - id: H3
+      outcome: audit_reconstruction_time
+      direction: reduction
+    - id: H4
+      outcome: claim_scope_fidelity
+      direction: improvement
+participants:
+  target_population: "[define]"
+  inclusion_criteria: []
+  exclusion_criteria: []
+  recruitment_target: null
+  sample_size_rationale: "[complete_before_confirmatory_data_collection]"
+tasks:
+  classes:
+    - bounded_integer_optimization
+    - evidence_reconstruction
+    - surrogate_fidelity_judgment
+  task_catalog_digest: null
+randomization:
+  method: "[define]"
+  seed: null
+defects:
+  categories:
+    - stale_digest
+    - missing_source_locator
+    - altered_constraint
+    - incorrect_candidate_objective
+    - missing_execution_budget
+    - omitted_formal_assumption
+    - overbroad_claim_scope
+outcomes:
+  primary:
+    - evidence_envelope_completeness
+    - seeded_defect_detection
+    - audit_reconstruction_time
+    - claim_scope_fidelity
+  secondary:
+    - false_promotion_rate
+    - workflow_overhead
+    - inter_rater_agreement
+analysis:
+  plan_uri: "evaluation/protocol.md"
+  minimum_practically_important_differences: "[set_before_data_collection]"
+  missing_data_policy: "[define]"
+  exclusion_policy: "[define]"
+  multiplicity_policy: "[define]"
+artifacts:
+  source_commit: null
+  release_tag: null
+  environment_lock_digest: null
+  raw_data_archive_uri: null
+  analysis_code_commit: null
+  sha256_manifest_uri: null

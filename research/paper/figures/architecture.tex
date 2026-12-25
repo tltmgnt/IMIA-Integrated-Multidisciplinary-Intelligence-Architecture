@@ -1,0 +1,30 @@
+\begin{tikzpicture}[
+  node distance=7mm and 8mm,
+  stage/.style={draw,rounded corners,align=center,minimum width=27mm,minimum height=11mm,font=\small,fill=blue!5},
+  evidence/.style={draw,rounded corners,align=center,minimum width=34mm,minimum height=12mm,font=\small,fill=green!6},
+  review/.style={draw,rounded corners,align=center,minimum width=31mm,minimum height=12mm,font=\small,fill=orange!10},
+  arr/.style={-{Stealth[length=2mm]},thick},
+  darr/.style={-{Stealth[length=2mm]},thick,dashed}
+]
+\node[stage] (q) {Research question\\and target};
+\node[stage,right=of q] (rep) {Structured\\representation};
+\node[stage,right=of rep] (gap) {Gap and\\assumption analysis};
+\node[stage,right=of gap] (method) {Method\\selection};
+\node[stage,below=of method] (candidate) {Candidate\\generation};
+\node[stage,left=of candidate] (verify) {Independent\\rechecking};
+\node[stage,left=of verify] (claim) {Claim and\\scope decision};
+\node[evidence,below=of verify] (record) {Evidence envelope\\inputs, versions, logs, hashes};
+\node[review,below=of claim] (human) {Human / domain\\expert review};
+\draw[arr] (q)--(rep);
+\draw[arr] (rep)--(gap);
+\draw[arr] (gap)--(method);
+\draw[arr] (method)--(candidate);
+\draw[arr] (candidate)--(verify);
+\draw[arr] (verify)--(claim);
+\draw[arr] (claim)--(human);
+\draw[arr] (verify)--(record);
+\draw[darr] (rep.south) |- (record.west);
+\draw[darr] (method.south) |- (record.east);
+\draw[darr] (record.west) -| (human.south);
+\node[draw,dashed,rounded corners,fit=(q)(rep)(gap)(method)(candidate)(verify)(claim),inner sep=5mm,label=above:{\small Research execution path}] {};
+\end{tikzpicture}
