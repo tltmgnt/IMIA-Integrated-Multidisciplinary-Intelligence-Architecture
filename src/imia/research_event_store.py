@@ -4,11 +4,12 @@ Storage integrity is not scientific validation, source authentication, or proof.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 import hashlib
 import json
 import sqlite3
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Iterator, Mapping
 
 SCHEMA_VERSION = 1
 ZERO_DIGEST = "0" * 64
@@ -61,8 +62,17 @@ class ResearchEventStore:
         connection.execute("PRAGMA busy_timeout = 5000")
         return connection
 
+    @contextmanager
+    def _connection(self) -> Iterator[sqlite3.Connection]:
+        connection = self._connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
     def _initialize(self) -> None:
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute("PRAGMA journal_mode = WAL")
             connection.execute("PRAGMA synchronous = FULL")
             version = connection.execute("PRAGMA user_version").fetchone()[0]
@@ -109,7 +119,7 @@ class ResearchEventStore:
         if stable["event_digest"] != event_digest(stable):
             raise ResearchEventIntegrityError("event digest does not match its payload")
 
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute("PRAGMA synchronous = FULL")
             connection.execute("BEGIN IMMEDIATE")
             head = connection.execute(
@@ -144,7 +154,7 @@ class ResearchEventStore:
 
     def read_events(self, session_id: str) -> list[dict[str, Any]]:
         """Read and fully verify a session history; inconsistent data raises."""
-        with self._connect() as connection:
+        with self._connection() as connection:
             head = connection.execute(
                 "SELECT event_count, head_digest FROM session_heads WHERE session_id = ?",
                 (session_id,),
@@ -179,7 +189,7 @@ class ResearchEventStore:
     def verify(self, session_id: str) -> dict[str, Any]:
         """Return integrity evidence without interpreting scientific content."""
         events = self.read_events(session_id)
-        with self._connect() as connection:
+        with self._connection() as connection:
             check = connection.execute("PRAGMA quick_check").fetchone()[0]
         if check != "ok":
             raise ResearchEventIntegrityError(f"SQLite quick_check failed: {check}")
@@ -195,7 +205,7 @@ class ResearchEventStore:
 
     def list_sessions(self) -> list[str]:
         """List sessions with durable event history."""
-        with self._connect() as connection:
+        with self._connection() as connection:
             rows = connection.execute(
                 "SELECT session_id FROM session_heads ORDER BY session_id"
             ).fetchall()
