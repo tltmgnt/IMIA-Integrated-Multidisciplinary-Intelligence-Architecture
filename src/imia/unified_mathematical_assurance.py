@@ -6,10 +6,10 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
-from imia.quiver_assurance import verify_dossier_fingerprint
-from imia.proof_obligation_engine import verify_claim_obligations_fingerprint
 from imia.formal_proof_attestation import verify_formal_proof_validation_fingerprint
 from imia.independent_mathematical_review import verify_independent_review_fingerprint
+from imia.proof_obligation_engine import verify_claim_obligations_fingerprint
+from imia.quiver_assurance import verify_dossier_fingerprint
 
 _SCHEMA = "imia.unified-mathematical-assurance.v1"
 _HEX = set("0123456789abcdef")
