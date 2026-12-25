@@ -48,6 +48,7 @@ theorem length_encodeCNFClause (clause : CNFClause) :
     (encodeCNFClause clause).length =
       clause.length + 1 + (clause.flatMap encodeCNFLiteral).length := by
   simp [encodeCNFClause, encodeUnaryNat]
+  all_goals omega
   omega
 
 /-- Formula encoding length is the two unary headers plus the encoded
