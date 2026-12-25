@@ -1,0 +1,202 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at_utc": "2026-12-25T03:44:54Z",
+  "purpose": "Freeze the exact Git tree inputs used for W8.6-W8.9 integration planning; this is a reconciliation inventory, not an instruction to overwrite either branch.",
+  "repository": "tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture",
+  "target": {
+    "branch": "main",
+    "commit_sha": "b3b1603b7ffb7586927a407f65b524523ff3fabc",
+    "tree_sha": "7578f08cb2faf433c4c739785bfe3387b76905a6",
+    "tracked_blob_count": 815
+  },
+  "source": {
+    "branch": "feature/w8-9-durable-session-recovery-rebased",
+    "commit_sha": "f325e0886548544c699e55981fcd74ee559cfb74",
+    "tree_sha": "222b995ba676976801e488445b86111db0df8292",
+    "tracked_blob_count": 736
+  },
+  "comparison": {
+    "feature_only_count": 86,
+    "main_only_count": 165,
+    "shared_path_count": 650,
+    "identical_shared_path_count": 622,
+    "changed_shared_path_count": 28,
+    "changed_shared_paths": [
+      {
+        "path": ".github/workflows/ci.yml",
+        "main_blob_sha": "50c70f4ab01056ef315d01b5a0dac0e207e6e2dc",
+        "feature_blob_sha": "5bb4cc48f6ae8359a9c861a6e7a156cca2329642",
+        "status": "different"
+      },
+      {
+        "path": ".github/workflows/lean-identity-obligation.yml",
+        "main_blob_sha": "9b335b9f513bf89e02d3b7afc9a0edafa4543779",
+        "feature_blob_sha": "a482da94bb8a1398864928218398510f2090d438",
+        "status": "different"
+      },
+      {
+        "path": ".github/workflows/m50-native-retry.yml",
+        "main_blob_sha": "484238f2366b9bafdd0de1c1b35a4d9c86ea12c9",
+        "feature_blob_sha": "db08136a87a03e5520cd20c80da338524308506d",
+        "status": "different"
+      },
+      {
+        "path": ".github/workflows/polynomial-equivalence.yml",
+        "main_blob_sha": "a0b3143dfd09a2390f6cbed30d2109f02f9e7a12",
+        "feature_blob_sha": "45dedd1ee3cd0dc613d87f7c4c88baf541ae7164",
+        "status": "different"
+      },
+      {
+        "path": ".github/workflows/real-lean.yml",
+        "main_blob_sha": "02c772b9ce074ce5edbb67c91da066ed5c3812c3",
+        "feature_blob_sha": "18b2f03125d3963df5b5bb7509f9b82f6403f9a5",
+        "status": "different"
+      },
+      {
+        "path": ".github/workflows/w8-6-research-learning.yml",
+        "main_blob_sha": "fd7564b2868ad595d95c61470f25cb40ccf7d8c0",
+        "feature_blob_sha": "358831f5b0e663578879ee6eea4ac81427de8db3",
+        "status": "different"
+      },
+      {
+        "path": "EXCLUDED_CAPABILITIES.md",
+        "main_blob_sha": "572fc1e69c8f5068a8745d22af2ce5138e3d9e1d",
+        "feature_blob_sha": "19e6681381bc5c2b4e76b529d772e2edd39937a6",
+        "status": "different"
+      },
+      {
+        "path": "README.md",
+        "main_blob_sha": "c1da60ae4a685c1546a55cc8ebb2c412102570d8",
+        "feature_blob_sha": "4da236511dc80d770ae28a8d446c739cd02d4f2c",
+        "status": "different"
+      },
+      {
+        "path": "docs/ADVANCED_INTELLIGENCE_ROADMAP.md",
+        "main_blob_sha": "61883a12919a4fabcd3a0ef3f357103d83ed15f8",
+        "feature_blob_sha": "41270f3cf4eb617d19499724b7b6b3d6b38352d0",
+        "status": "different"
+      },
+      {
+        "path": "docs/ROADMAP.md",
+        "main_blob_sha": "6deab55ac84b739bf86ceae8a9fac4979460c0c4",
+        "feature_blob_sha": "735938dc50193e68bbb1f27a811ceb7e1fb7db34",
+        "status": "different"
+      },
+      {
+        "path": "pyproject.toml",
+        "main_blob_sha": "f97217c5a22e33c7c648d51d9d7ae208795e6e47",
+        "feature_blob_sha": "438c9d00f53f34f996458acf9a9f01f225fcfbbf",
+        "status": "different"
+      },
+      {
+        "path": "src/imia/adaptive_research.py",
+        "main_blob_sha": "5154feda3132da10aaee6ef3642a607f323e51eb",
+        "feature_blob_sha": "5d13b9a0b48d580e09bf2d93e2f4640e3286b6f7",
+        "status": "different"
+      },
+      {
+        "path": "src/imia/approval_registry.py",
+        "main_blob_sha": "a2d5403150e0052be23fb0ce1f00b8e1896c0016",
+        "feature_blob_sha": "e3d6d2b36601187be6b8b7b92b1706ac6a07e2ab",
+        "status": "different"
+      },
+      {
+        "path": "src/imia/cli.py",
+        "main_blob_sha": "f5030122031527f6d04cf2e7006507f922f0e20d",
+        "feature_blob_sha": "0a49af7db7c5d20e5f7404eca8d1cac0e7daee2e",
+        "status": "different"
+      },
+      {
+        "path": "src/imia/cross_domain_evidence_reproduction.py",
+        "main_blob_sha": "fc1a4528e704ad40cfe36b8acd00e550a19f6f99",
+        "feature_blob_sha": "c22ce1c33e50a82bb2a16c821e4a78d7fd9ed22d",
+        "status": "different"
+      },
+      {
+        "path": "src/imia/cross_domain_evidence_review.py",
+        "main_blob_sha": "02d5d062b4d24278d493a2cd674af6f55a569edc",
+        "feature_blob_sha": "1f1c8b854534259b002a09c345b592c0f2969544",
+        "status": "different"
+      },
+      {
+        "path": "src/imia/cycle_assurance.py",
+        "main_blob_sha": "8372c646d2d94a900d6ababa66bf9274b2147d94",
+        "feature_blob_sha": "1b60a0b4abd33b10b092d4930d9ae53d50fc4ceb",
+        "status": "different"
+      },
+      {
+        "path": "src/imia/open_ended_research_orchestrator.py",
+        "main_blob_sha": "7d1b0426f8c7cff60bfe671196a00135abd30f6a",
+        "feature_blob_sha": "74117ad22c3962c4f0876d003c37e5aef7b89623",
+        "status": "different"
+      },
+      {
+        "path": "src/imia/open_research_policy.py",
+        "main_blob_sha": "27d0855c625ca2f18d1ea9c0ec24ae2f425a0c5d",
+        "feature_blob_sha": "5bac3628be5b415b5a3ed8cd704ba7a013071bb1",
+        "status": "different"
+      },
+      {
+        "path": "src/imia/research_learning.py",
+        "main_blob_sha": "6c11445836b92131ea460f2c09c8e2178b5ae96e",
+        "feature_blob_sha": "fc357ead167f8221fbd4208775b08e53529176ca",
+        "status": "different"
+      },
+      {
+        "path": "src/imia/research_planner.py",
+        "main_blob_sha": "1ec138c64b1753fc05c702849aeb8b9d2d196978",
+        "feature_blob_sha": "2fc490923965e36abf6af9c4fdb0cdbb5913727a",
+        "status": "different"
+      },
+      {
+        "path": "src/imia/six_campaign_cycle.py",
+        "main_blob_sha": "4c54a813f3f50c4b171426d311d9c732ce6ab8b3",
+        "feature_blob_sha": "b008bc66e9f698eaf1d109d9cff9a6ad666a75eb",
+        "status": "different"
+      },
+      {
+        "path": "src/imia/six_campaign_execution_gate.py",
+        "main_blob_sha": "ceb4e87505ad9618f772b42926ccf8b86b28bfa4",
+        "feature_blob_sha": "e4452d980f0b649c89c93dfd97519f8700b80f46",
+        "status": "different"
+      },
+      {
+        "path": "tests/test_adaptive_research.py",
+        "main_blob_sha": "f5e580173753636fc4bcb102c064024b2808ca24",
+        "feature_blob_sha": "5b415cdc244b99fc1a70b92681c569d1c952f211",
+        "status": "different"
+      },
+      {
+        "path": "tests/test_open_ended_research_orchestrator.py",
+        "main_blob_sha": "9233652200b1a5a72cf8965a8d4c17f0d8e6edfd",
+        "feature_blob_sha": "dc0fa22371ecef3d0d85eca00a5dbea4617b4e77",
+        "status": "different"
+      },
+      {
+        "path": "tests/test_open_research_policy.py",
+        "main_blob_sha": "8ff590a944d6332ddde57be89587a822aa61b9b5",
+        "feature_blob_sha": "dc5b879ba562c02b4c4b46413c757e48b0f708f7",
+        "status": "different"
+      },
+      {
+        "path": "tests/test_research_planner.py",
+        "main_blob_sha": "858a8528521b8c8217177dd2013becd70da75c9e",
+        "feature_blob_sha": "87f846a707082f74ab319fff94cdbe19bb7840d3",
+        "status": "different"
+      },
+      {
+        "path": "tests/test_six_campaign_execution_gate.py",
+        "main_blob_sha": "3e71a12bd5eb25d04ad2742274e7b3170ebc5fbb",
+        "feature_blob_sha": "4b8d4a010d79536f6f1af4aa57727b65791fc2b5",
+        "status": "different"
+      }
+    ]
+  },
+  "safeguards": [
+    "Do not copy source-branch files over target-branch files solely because they are newer.",
+    "Review each changed shared path for behavior and tests before porting.",
+    "Port W8.7, W8.8 and W8.9 in separate dependency-ordered changes.",
+    "Preserve all target-branch mathematical assurance, quiver, and six-campaign capabilities.",
+    "Re-run all acceptance checks on the exact integration head."
+  ]
+}
