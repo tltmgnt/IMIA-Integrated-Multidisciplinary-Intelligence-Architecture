@@ -44,3 +44,24 @@ The paper describes a concentrating axisymmetric vortex core, a transition annul
 - Weak/strong solution uniqueness and the role of suitable weak solutions.
 
 No route is silently substituted for another. The public claim is a serious candidate for C/D, not yet an IMIA-accepted theorem.
+
+
+## Updated exact formalization audit — 25 December 2026
+
+**Disposition: FORMALIZED PUBLIC CLAIM FOR FEFFERMAN ALTERNATIVES C AND D; IMIA REPLAY AND PDE SPECIALIST REVIEW OPEN.**
+
+Pinned repository: `openai/NavierStokesAndEuler` commit `f9e8bc5b38b6e212696e8a30e3e91517af887bbd`.
+
+The inspected solution entry point `NavierStokes/ComparatorSolution.lean` exposes:
+- `navier_stokes_breakdown_R3` for alternative C;
+- `navier_stokes_breakdown_periodic` for alternative D.
+
+The first delegates to `NavierStokesR3.theorem_1_1`; the second delegates to `PeriodicPaper.periodic_corollary`. The repository's `formalization.yaml` reports zero `sorry` declarations for these results and only `propext`, `Classical.choice`, and `Quot.sound`. It labels its review status `self-assessed`. The Comparator reference module is distinct from the solution module; the reference theorem placeholders are not imported into the proof entry point.
+
+Pinned artifacts:
+- https://github.com/openai/NavierStokesAndEuler/blob/f9e8bc5b38b6e212696e8a30e3e91517af887bbd/NavierStokes/ComparatorSolution.lean
+- https://github.com/openai/NavierStokesAndEuler/blob/f9e8bc5b38b6e212696e8a30e3e91517af887bbd/NavierStokes/ComparatorR3Theorem.lean
+- https://github.com/openai/NavierStokesAndEuler/blob/f9e8bc5b38b6e212696e8a30e3e91517af887bbd/NavierStokes/ComparatorTheorem.lean
+- https://github.com/openai/NavierStokesAndEuler/blob/f9e8bc5b38b6e212696e8a30e3e91517af887bbd/formalization.yaml
+
+IMIA has inspected these files but has not run the external Lean/Comparator build. The highest-value independent mathematical audit remains the core all-order PDE estimates, annular cancellation, smooth force extension, localization, and uniqueness argument. The theorem is forced breakdown for some data, not arbitrary unforced blow-up.
