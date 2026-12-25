@@ -1,0 +1,34 @@
+{
+  "schema": "imia.proof_obligation_ledger.v1",
+  "campaign_id": "W27.37-YANG_MILLS_MASS_GAP",
+  "problem": "Yang–Mills existence and mass gap",
+  "status": "NOT_A_PROOF",
+  "official_target": "Construct a nontrivial four-dimensional quantum Yang–Mills theory satisfying the required axioms and prove a strictly positive mass gap.",
+  "established_input": {
+    "id": "YM-EST-001",
+    "statement": "A finite-regulator or finite-volume spectral gap is a statement about that regulated model only.",
+    "hypotheses": [
+      "Specified regulator and finite-volume Hilbert/observable setup"
+    ],
+    "licenses": "A gap can be reported for the specified regulated theory.",
+    "does_not_license": "Existence of the required continuum theory or a positive gap after continuum and infinite-volume limits."
+  },
+  "open_bridge": "Construct the continuum theory with uniform estimates that survive required limits and preserve a positive spectral lower bound.",
+  "proof_obligations": [
+    "Specify gauge group, spacetime, observables, axioms, and normalization.",
+    "Prove regulator-uniform estimates and compatibility/order of limits.",
+    "Establish the continuum theory and axioms.",
+    "Prove a strictly positive spectral gap in the continuum theory."
+  ],
+  "falsification_tests": [
+    "The gap constant depends on regulator or volume and may vanish in the limit.",
+    "The limiting theory is trivial or fails a required axiom.",
+    "Gauge fixing or truncation artifacts are treated as physical spectral statements."
+  ],
+  "evidence_policy": {
+    "unrestricted_target": true,
+    "bounded_runs_accepted_as_proof": false,
+    "independent_reproduction": "NOT_PERFORMED",
+    "note": "Finite and bounded results may be diagnostic only; no proof claim is made."
+  }
+}
