@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+import jsonschema
 import pytest
 
-sp = pytest.importorskip("sympy")
+pytest.importorskip("sympy")
 
 from imia.symbolic_identity_assurance import assess_symbolic_polynomial_identity
 
@@ -80,3 +84,15 @@ def test_polynomial_inputs_reject_negative_exponents():
             [{"coefficient": 1, "powers": {"x": -1}}],
             [_term(1, x=1)],
         )
+
+
+
+def test_claim_dossier_conforms_to_shared_json_schema():
+    result = assess_symbolic_polynomial_identity(
+        [_term(1, x=2), _term(2, x=1), _term(1)],
+        [_term(1, x=2), _term(2, x=1), _term(1)],
+    )
+    schema_path = Path(__file__).parents[1] / "schemas" / "mathematical_claim.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+
+    jsonschema.validate(result["claim_dossier"], schema)
