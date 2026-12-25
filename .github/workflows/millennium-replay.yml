@@ -9,6 +9,10 @@ on:
       - 'src/imia/candidate_finite_review.py'
       - 'scripts/build_millennium_replay.py'
       - 'tests/test_millennium_replay.py'
+      - 'src/imia/paper1_provenance_audit.py'
+      - 'scripts/audit_paper1_campaigns.py'
+      - 'tests/test_paper1_provenance_audit.py'
+      - 'research/paper1/**'
       - '.github/workflows/millennium-replay.yml'
   push:
     branches: [main]
@@ -44,9 +48,19 @@ jobs:
           python scripts/build_millennium_lemma_ledger.py
           python scripts/build_millennium_candidates.py
           python scripts/build_millennium_replay.py
+      - name: Audit six campaign provenance dossiers
+        run: python scripts/audit_paper1_campaigns.py
+      - name: Test paper provenance audit
+        run: python -m pytest -q tests/test_paper1_provenance_audit.py
       - uses: actions/upload-artifact@v4
         with:
           name: millennium-replay-report
           path: artifacts/millennium-replay/
           if-no-files-found: error
           retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper1-six-campaign-provenance-audit
+          path: artifacts/paper1-provenance-audit/
+          if-no-files-found: error
+          retention-days: 90
