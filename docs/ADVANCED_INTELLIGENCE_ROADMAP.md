@@ -919,3 +919,22 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Pending exact-head CI.
 - **Limitations:** SQLite is a reference backend. A truly independent anchor requires separate administration, key custody, backups and deployment; administrator tampering, trusted time, identity authentication, distributed consensus and scientific truth are not established.
 - **Next gate:** Pass exact-head CI; deploy and independently operate the anchor service, then conduct crash/recovery and rollback drills.
+
+
+---
+
+## 2026-12-25 implementation update — W27.5 merged; W27.6 submitted
+
+### W27.5 — Independent append-only trust-anchor reference adapter
+- **Implementation:** MERGED — PR #708; merge commit `43af723c7882fb7e773bfa68c5b22bfc2ec5ad62`.
+- **Validation:** 13/13 check runs and 8/8 workflow runs passed on exact tested head `b6cda6eed6837c689ddfee0861a0f288439a6412`.
+- **Capability:** Signed update requests, exact-head CAS, append-only event log, idempotent retries, signed receipts, and receipt-to-pin conversion.
+- **Limitations:** SQLite backend is a reference service; independent administration remains a deployment requirement.
+
+### W27.6 — Remote authenticated trust-anchor API and recovery reconciliation
+- **Implementation:** IMPLEMENTED — PR pending; branch `feat/w27-6-remote-anchor-recovery`.
+- **Files:** `src/imia/w27_6_remote_anchor.py`, `tests/test_w27_6_remote_anchor.py`, `docs/W27_6_REMOTE_ANCHOR_RECOVERY.md`.
+- **Capability:** JSON WSGI head/CAS API, HTTPS-only client with default certificate verification and redirect rejection, signed head/receipt verification, request-size bounds, and non-mutating local/remote reconciliation classifier.
+- **Validation:** Pending exact-head CI.
+- **Limitations:** TLS termination, service-key provisioning/rotation, human identity, remote backups, and operational crash drills remain external.
+- **Next gate:** Pass exact-head CI, deploy behind independently administered TLS termination, and complete crash/recovery acceptance drills.
