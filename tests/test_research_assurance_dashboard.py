@@ -134,7 +134,7 @@ def test_dashboard_rejects_invalid_timestamp(bad):
 
 
 def test_dashboard_rejects_malformed_collections():
-    with pytest.raises(ValueError, match="question collections"):
+    with pytest.raises(TypeError, match="question collections"):
         build_research_assurance_dashboard(
             orchestrator_snapshot={"queued_questions": "not-a-list"}
         )
@@ -175,7 +175,7 @@ def test_orchestrator_exposes_integrated_read_only_dashboard():
 
 
 def test_dashboard_rejects_invalid_event_payloads_and_budget():
-    with pytest.raises(ValueError, match="event payloads"):
+    with pytest.raises(TypeError, match="event payloads"):
         build_research_assurance_dashboard(
             orchestrator_snapshot={"events": [{"event_type": "X", "payload": []}]}
         )
