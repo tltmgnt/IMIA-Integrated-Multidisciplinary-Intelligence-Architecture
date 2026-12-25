@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "run_full_research_cycle.py"
+SPEC = importlib.util.spec_from_file_location("imia_full_cycle_test_target", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(MODULE)
+
+
+class FullCycleOrchestratorTests(unittest.TestCase):
+    def test_replay_failure_is_recorded_and_other_campaigns_continue(self):
+        manifest = {
+            "schema": "imia.external-replay-manifest.v1",
+            "campaigns": [
+                {"id": "P1-A", "name": "A", "repository": "https://github.com/a/a.git",
+                 "commit": "a" * 40, "commands": []},
+                {"id": "P1-B", "name": "B", "repository": "https://github.com/b/b.git",
+                 "commit": "b" * 40, "commands": []},
+            ],
+        }
+        imia_report = {
+            "run_id": "unit-test-run", "campaigns": [{"problem_id": "test"}],
+            "counts": {"campaigns": 1}, "assurance": "BLOCKED",
+            "cross_problem": [], "digest": "d" * 64,
+        }
+
+        def fake_run_campaign(campaign, root, timeout, git_timeout):
+            if campaign["id"] == "P1-A":
+                raise RuntimeError("simulated failure")
+            return {"campaign_id": "P1-B", "status": "passed", "commands": []}
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            output = root / "out"
+            with patch.object(MODULE, "run_cycle", return_value=imia_report), \
+                 patch.object(MODULE, "write_cycle", side_effect=lambda report, directory: Path(directory) / "unit-test-run"), \
+                 patch.object(MODULE, "run_campaign", side_effect=fake_run_campaign):
+                result = MODULE.execute_cycle(
+                    output, manifest_path, researchos_assurance=False
+                )
+            self.assertEqual(result["external_replay"]["campaign_results"][0]["status"], "failed")
+            self.assertEqual(result["external_replay"]["campaign_results"][1]["status"], "passed")
+            self.assertEqual(result["status"], "completed_with_replay_failures")
+            self.assertFalse(result["mathematical_solution_claims"])
+            self.assertEqual(result["independent_reproductions_accepted"], 0)
+            saved = json.loads((output / "results.json").read_text(encoding="utf-8"))
+            self.assertEqual(saved["digest"], result["digest"])
+
+    def test_rejects_unknown_campaign_before_execution(self):
+        manifest = {
+            "schema": "imia.external-replay-manifest.v1",
+            "campaigns": [{"id": "P1-A", "name": "A",
+                           "repository": "https://github.com/a/a.git",
+                           "commit": "a" * 40, "commands": []}],
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = root / "manifest.json"
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "P1-UNKNOWN"):
+                MODULE.execute_cycle(root / "out", path, ["P1-UNKNOWN"],
+                                     researchos_assurance=False)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
