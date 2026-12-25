@@ -33,3 +33,8 @@ The schema and JSON files are data contracts, not evidence that any campaign has
 ## Publication rule
 
 Report only measured outcomes with denominators, raw artifacts, protocol versions, source revisions, and uncertainty. If an execution or reproduction has not occurred, report it as pending or blocked. Never convert missing evidence into a zero-error result.
+
+
+## Open-ended six-campaign discovery policy
+
+The governing policy for the 2026-12-25 cycle is [OPEN_ENDED_MATHEMATICAL_RESEARCH_POLICY_V2.md](../../docs/OPEN_ENDED_MATHEMATICAL_RESEARCH_POLICY_V2.md). The cycle request is [2026-12-25-open-ended-six-campaign-cycle.json](../cycle_requests/2026-12-25-open-ended-six-campaign-cycle.json). This registration does not alter the six campaign claim states or assert that unrestricted research has completed. The existing replay and packet-audit workflows are expected to validate source ingestion, dossier integrity, and repository evidence on the PR head; these checks do not prove the six target theorems.
