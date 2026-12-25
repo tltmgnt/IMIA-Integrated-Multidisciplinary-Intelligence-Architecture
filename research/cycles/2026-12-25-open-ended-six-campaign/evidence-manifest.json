@@ -209,5 +209,14 @@
       "url": "https://github.com/yang-mills-group/OpenAI-YM-20261028/commit/3456e5e75cf8d4cd558955a5c7638fba2d68f464"
     }
   ],
-  "pin_policy": "Repository default-branch commit SHAs are captured as of the audit. All later replays must use these exact commits or create a new manifest version."
+  "pin_policy": "Repository default-branch commit SHAs are captured as of the audit. All later replays must use these exact commits or create a new manifest version.",
+  "execution_audit": {
+    "path": "execution-audit.json",
+    "schema": "imia.open-ended-cycle-execution-audit.v1",
+    "workflow_run_id": 51835569302,
+    "artifact_id": 17867913062,
+    "artifact_archive_sha256": "211821ddf26f3982c946355e66eaa7fdea43e44634a614ce1471aa9b896278af",
+    "audit_report_sha256": "bfe9425daf5eb1b34018324b2f89f6a187e3ef1156ca804232d523e0d927d2b2",
+    "status": "BLOCKED_MISSING_PROVENANCE"
+  }
 }
