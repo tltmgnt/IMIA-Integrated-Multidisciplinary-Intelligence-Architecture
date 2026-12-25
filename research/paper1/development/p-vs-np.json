@@ -1,0 +1,59 @@
+{
+  "schema": "imia.candidate_development.v1",
+  "campaign_id": "imia-six-millennium",
+  "problem_id": "p-vs-np",
+  "problem": "P versus NP",
+  "status": "DEVELOPMENT_PLAN_NOT_PROOF",
+  "target_statement": "Determine whether every language in NP is decidable in deterministic polynomial time.",
+  "development_focus": "Develop either a uniform polynomial-time algorithm for an NP-complete language or a lower-bound argument sufficient to exclude all such algorithms; preserve uniformity and model details.",
+  "scope_policy": {
+    "unrestricted": true,
+    "bounded_computation_as_acceptance_evidence": false,
+    "finite_examples_are_diagnostic_only": true
+  },
+  "mathematical_work_program": [
+    "Freeze the machine model, encoding, input length, and polynomial-time uniformity conventions.",
+    "Use the standard polynomial-time many-one reduction SAT≤p L to make the target precise: a polynomial-time SAT algorithm implies P=NP; do not mistake this equivalence for an algorithm.",
+    "Separate circuit lower bounds from uniform algorithmic lower bounds. State circuit size, depth, gate basis, and whether advice is permitted.",
+    "Map relativization, natural-proofs, and algebrization barriers to the exact proposed proof step; a barrier is not an impossibility theorem for every method.",
+    "Develop candidate routes in parallel: (i) structural lower bounds exploiting properties not preserved by known relativizations; (ii) proof-complexity lower bounds with an explicit bridge to deterministic time; (iii) a constructive SAT algorithm with a proved worst-case polynomial bound."
+  ],
+  "proof_obligations": [
+    "A lower bound must apply to the correct uniform model and be strong enough to imply P≠NP; restricted circuit lower bounds alone may not suffice.",
+    "A proposed SAT algorithm must handle every input, not only random, average-case, or promise instances.",
+    "All reductions must preserve polynomial size and be explicitly composed.",
+    "The argument must not infer worst-case complexity from empirical runtime or finite instance families."
+  ],
+  "falsification_conditions": [
+    "Nonuniform advice silently replaces P with a nonuniform class.",
+    "A lower bound for a restricted circuit class is presented as a general circuit lower bound.",
+    "A heuristic SAT solver is called polynomial without a worst-case proof."
+  ],
+  "required_deliverables": [
+    "Formal reduction ledger and machine-model statement.",
+    "A theorem-to-complexity bridge for every lower-bound lemma.",
+    "Proof-complexity or circuit argument with explicit uniformity conditions.",
+    "Adversarial families and counterexample search protocol, with no bounded run accepted as proof."
+  ],
+  "evidence_binding": {
+    "authoritative_register": "research/paper1/evidence/p-vs-np.json",
+    "candidate_record": "research/paper1/candidates/p-vs-np.json",
+    "workspace": "research/workspaces/millennium/p-vs-np.json",
+    "source_digests": [],
+    "argument_digest": null,
+    "proof_artifact": null,
+    "formalization_artifact": null,
+    "independent_reproduction_receipt": null,
+    "status": "NOT_SUBMITTED"
+  },
+  "promotion_rules": [
+    "No claim is promoted without a complete argument and explicit assumptions.",
+    "Formal kernel acceptance validates only the formalized proposition and dependencies.",
+    "Independent reproduction requires a separate reconstruction, not a replay of the same derivation or code.",
+    "No solution status unless the exact official statement is proved."
+  ],
+  "known_limitations": [
+    "This file is a research development plan, not a proof or accepted candidate solution.",
+    "No independent reviewer or reproduction is asserted."
+  ]
+}
