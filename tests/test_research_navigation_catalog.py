@@ -63,13 +63,17 @@ def test_prerequisite_graph_is_acyclic():
         visit(node)
 
 
-def test_pathways_are_ordered_and_include_assurance_topics():
-    catalog = load_catalog()
-    concepts = {item["id"]: item for item in catalog["concepts"]}
-    for pathway in catalog["pathways"]:
-        positions = {concept_id: index for index, concept_id in enumerate(pathway["concepts"])}
-        for concept_id in pathway["concepts"]:
+def test_pathways_include_prerequisites_in_learning_order():
+    concepts = {item["id"]: item for item in load_catalog()["concepts"]}
+    for pathway in load_catalog()["pathways"]:
+        sequence = pathway["concepts"]
+        positions = {concept_id: index for index, concept_id in enumerate(sequence)}
+        assert len(sequence) == len(positions)
+        for concept_id in sequence:
             for prerequisite in concepts[concept_id]["prerequisites"]:
-                if prerequisite in positions:
-                    assert positions[prerequisite] < positions[concept_id]
-        assert "evidence_synthesis" in pathway["concepts"]
+                assert prerequisite in positions, (
+                    f"{pathway['id']} omits prerequisite {prerequisite} "
+                    f"for {concept_id}"
+                )
+                assert positions[prerequisite] < positions[concept_id]
+        assert "evidence_synthesis" in sequence
