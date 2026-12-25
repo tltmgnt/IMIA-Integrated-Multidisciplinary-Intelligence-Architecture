@@ -37,7 +37,7 @@ theorem decodeUnaryNatAux_encodeUnaryNat (count n : Nat) :
       simp [encodeUnaryNat, decodeUnaryNatAux]
   | succ n ih =>
       change decodeUnaryNatAux (count + 1)
-          (List.replicate n true ++ [false]) =
+          (encodeUnaryNat n) =
         some (count + (n + 1), [])
       rw [ih]
       congr 1
