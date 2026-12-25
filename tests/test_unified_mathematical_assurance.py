@@ -1,3 +1,5 @@
+import hashlib
+import json
 import unittest
 
 from imia.unified_mathematical_assurance import (
