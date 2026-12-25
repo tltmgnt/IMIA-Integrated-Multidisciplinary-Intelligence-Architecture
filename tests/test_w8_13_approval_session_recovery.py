@@ -1,0 +1,117 @@
+"""W8.13 approval-registry session recovery integration tests."""
+
+import sqlite3
+
+import pytest
+
+from imia.approval_registry import ApprovalRegistry, approval_request_digest
+from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
+from imia.research_event_store import ResearchEventIntegrityError, ResearchEventStore
+from imia.research_session_recovery import ResearchSessionRecovery
+
+
+KEY = b"session-recovery-approval-key-at-least-32-bytes"
+
+
+def _registry():
+    return ApprovalRegistry(
+        signing_key=KEY,
+        authorize_approver=lambda approver, digest: True,
+        clock=lambda: 125.0,
+    )
+
+
+def _issued(registry):
+    return registry.issue(
+        request_digest=approval_request_digest({"operation": "external-action"}),
+        approver_id="reviewer",
+        reason="approved by test fixture",
+        issued_at=100.0,
+        expires_at=200.0,
+    )
+
+
+def _session(database, session_id):
+    store = ResearchEventStore(database)
+    engine = OpenEndedResearchOrchestrator({}, event_store=store)
+    engine.create_session(session_id, ["question"])
+    return store, engine
+
+
+def test_session_restore_preserves_consumed_approval_and_requires_host_trust(tmp_path):
+    database = tmp_path / "approval-session.sqlite3"
+    store, engine = _session(database, "approval-session")
+    registry = _registry()
+    approval = _issued(registry)
+    registry.consume(
+        approval["approval_id"], request_digest=approval["request_digest"], now=120.0,
+    )
+    recovery = ResearchSessionRecovery(store)
+    checkpoint = recovery.checkpoint(
+        engine, "approval-session", approval_registry=registry,
+    )
+    assert checkpoint["approval_registry_checkpointed"] is True
+
+    restored_engine = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    with pytest.raises(ResearchEventIntegrityError, match="requires host"):
+        ResearchSessionRecovery(restored_engine.event_store).restore(
+            restored_engine, "approval-session",
+        )
+    assert "approval-session" not in restored_engine.sessions
+
+    restored = ResearchSessionRecovery(restored_engine.event_store).restore(
+        restored_engine, "approval-session",
+        approval_signing_key=KEY,
+        authorize_approver=lambda approver, digest: True,
+        approval_clock=lambda: 125.0,
+    )
+    assert restored["approval_registry_restored"] is True
+    restored_registry = restored["approval_registry"]
+    assert restored_registry.snapshot()["records"] == registry.snapshot()["records"]
+    denied = restored_registry.consume(
+        approval["approval_id"], request_digest=approval["request_digest"], now=125.0,
+    )
+    assert denied["allowed"] is False
+
+
+def test_approval_checkpoint_tampering_fails_closed(tmp_path):
+    database = tmp_path / "approval-tampered.sqlite3"
+    store, engine = _session(database, "approval-tampered")
+    registry = _registry()
+    _issued(registry)
+    ResearchSessionRecovery(store).checkpoint(
+        engine, "approval-tampered", approval_registry=registry,
+    )
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "UPDATE research_approval_checkpoints SET snapshot_json = ? WHERE session_id = ?",
+            ('{"schema":"tampered"}', "approval-tampered"),
+        )
+
+    restored_engine = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    with pytest.raises(ResearchEventIntegrityError, match="digest"):
+        ResearchSessionRecovery(restored_engine.event_store).restore(
+            restored_engine, "approval-tampered",
+            approval_signing_key=KEY,
+            authorize_approver=lambda *_: True,
+        )
+    assert "approval-tampered" not in restored_engine.sessions
+
+
+def test_checkpoint_without_approval_registry_removes_prior_snapshot(tmp_path):
+    database = tmp_path / "approval-cleared.sqlite3"
+    store, engine = _session(database, "approval-cleared")
+    recovery = ResearchSessionRecovery(store)
+    recovery.checkpoint(engine, "approval-cleared", approval_registry=_registry())
+    result = recovery.checkpoint(engine, "approval-cleared")
+    assert result["approval_registry_checkpointed"] is False
+    with sqlite3.connect(database) as connection:
+        count = connection.execute(
+            "SELECT COUNT(*) FROM research_approval_checkpoints WHERE session_id = ?",
+            ("approval-cleared",),
+        ).fetchone()[0]
+    assert count == 0
