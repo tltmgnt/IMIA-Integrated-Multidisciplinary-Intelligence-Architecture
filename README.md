@@ -274,3 +274,18 @@ The following guides support education, research planning, mathematical investig
 - [Multidisciplinary Domain Handbook](docs/MULTIDISCIPLINARY_DOMAIN_HANDBOOK.md) — domain-specific metadata and validation.
 - [Hands-on Tutorials and Verification](docs/HANDS_ON_TUTORIALS_AND_VERIFICATION.md) — documented commands, bounded computation, replay, and evidence boundaries.
 - [Institutional Pilot and Adoption Guide](docs/INSTITUTIONAL_ADOPTION_GUIDE.md) — staged evaluation, governance, security, and adoption criteria.
+
+
+## Persistent researcher workspaces
+
+The local workspace layer records structured research-question intake, researcher-declared learning progress, project links to curated pathways, and references to project evidence. Records are versioned JSON with atomic file replacement. Progress is not competence certification, and evidence links begin unassessed; no claim is automatically promoted.
+
+See [docs/PERSISTENT_RESEARCHER_WORKSPACES.md](docs/PERSISTENT_RESEARCHER_WORKSPACES.md) and `tests/test_research_workspace.py`.
+
+```bash
+imia workspace init research-workspace.json
+imia workspace question add research-workspace.json --title "Research question" --question "What is being investigated?" --domain mathematics --scope "Declared domain" --desired-output "Proof or counterexample"
+imia workspace progress set research-workspace.json question_formulation completed
+imia workspace project add research-workspace.json --title "Investigation" --pathway mathematics
+imia workspace evidence research-workspace.json PROJECT_ID --label "Candidate source" --uri "https://example.org/source" --kind paper
+```
