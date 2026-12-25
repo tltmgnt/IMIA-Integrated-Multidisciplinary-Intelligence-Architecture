@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: external-replay-\${{ github.ref }}
+  group: external-replay-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -44,7 +44,7 @@ jobs:
       - name: Validate campaign selection
         id: selection
         env:
-          CAMPAIGN_INPUT: \${{ inputs.campaigns }}
+          CAMPAIGN_INPUT: ${{ inputs.campaigns }}
         run: |
           if [ -z "$CAMPAIGN_INPUT" ] || [ "$CAMPAIGN_INPUT" = "all" ]; then
             echo "args=" >> "$GITHUB_OUTPUT"
@@ -65,13 +65,13 @@ jobs:
           python3 scripts/run_external_replay.py \
             --manifest research/external-replay/manifest.v1.json \
             --output-dir "$RUNNER_TEMP/imia-external-replay" \
-            \${{ steps.selection.outputs.args }}
+            ${{ steps.selection.outputs.args }}
 
       - name: Retain logs and machine-readable results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: imia-external-replay-\${{ github.sha }}
-          path: \${{ runner.temp }}/imia-external-replay
+          name: imia-external-replay-${{ github.sha }}
+          path: ${{ runner.temp }}/imia-external-replay
           if-no-files-found: warn
           retention-days: 90
