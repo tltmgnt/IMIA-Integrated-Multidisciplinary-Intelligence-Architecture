@@ -14,6 +14,7 @@ from typing import Any
 
 from imia.open_ended_research_orchestrator import ResearchSession
 from imia.research_learning import ResearchLearningLedger
+from imia.research_scheduler import AdaptiveResearchScheduler
 from imia.research_event_store import (
     ResearchEventIntegrityError,
     ResearchEventStore,
@@ -83,6 +84,16 @@ class ResearchSessionRecovery:
                 )"""
             )
             connection.execute(
+                """CREATE TABLE IF NOT EXISTS research_scheduler_checkpoints (
+                    session_id TEXT PRIMARY KEY,
+                    schema TEXT NOT NULL,
+                    event_count INTEGER NOT NULL,
+                    head_digest TEXT NOT NULL,
+                    snapshot_json TEXT NOT NULL,
+                    snapshot_digest TEXT NOT NULL
+                )"""
+            )
+            connection.execute(
                 """CREATE TABLE IF NOT EXISTS research_learning_checkpoints (
                     session_id TEXT PRIMARY KEY,
                     schema TEXT NOT NULL,
@@ -96,11 +107,16 @@ class ResearchSessionRecovery:
     def checkpoint(
         self, orchestrator: Any, session_id: str,
         *, learning_ledger: ResearchLearningLedger | None = None,
+        scheduler: AdaptiveResearchScheduler | None = None,
     ) -> dict[str, Any]:
         if getattr(orchestrator, "event_store", None) is not self.event_store:
             raise ValueError("orchestrator must use this recovery store's event store")
         if learning_ledger is not None and not isinstance(learning_ledger, ResearchLearningLedger):
             raise TypeError("learning_ledger must be a ResearchLearningLedger or None")
+        if scheduler is not None and not isinstance(scheduler, AdaptiveResearchScheduler):
+            raise TypeError("scheduler must be an AdaptiveResearchScheduler or None")
+        if scheduler is not None and not scheduler.audit_is_valid():
+            raise ResearchEventIntegrityError("scheduler event history is invalid")
         session = orchestrator._get(session_id)
         events = self.event_store.read_events(session_id)
         if events != session.events or not orchestrator.audit_is_valid(session_id):
@@ -124,6 +140,9 @@ class ResearchSessionRecovery:
         learning_snapshot = learning_ledger.snapshot() if learning_ledger is not None else None
         learning_json = canonical_json(learning_snapshot) if learning_snapshot is not None else None
         learning_digest = _digest(learning_snapshot) if learning_snapshot is not None else None
+        scheduler_snapshot = scheduler.snapshot() if scheduler is not None else None
+        scheduler_json = canonical_json(scheduler_snapshot) if scheduler_snapshot is not None else None
+        scheduler_digest = _digest(scheduler_snapshot) if scheduler_snapshot is not None else None
         with sqlite3.connect(self.event_store.database) as connection:
             connection.execute("BEGIN IMMEDIATE")
             connection.execute(
@@ -137,6 +156,23 @@ class ResearchSessionRecovery:
                 (session_id, CHECKPOINT_SCHEMA, event_count, head_digest,
                  payload_json, payload_digest),
             )
+            if scheduler_snapshot is None:
+                connection.execute(
+                    "DELETE FROM research_scheduler_checkpoints WHERE session_id = ?",
+                    (session_id,),
+                )
+            else:
+                connection.execute(
+                    """INSERT INTO research_scheduler_checkpoints
+                       (session_id, schema, event_count, head_digest, snapshot_json, snapshot_digest)
+                       VALUES (?, ?, ?, ?, ?, ?)
+                       ON CONFLICT(session_id) DO UPDATE SET
+                       schema=excluded.schema, event_count=excluded.event_count,
+                       head_digest=excluded.head_digest, snapshot_json=excluded.snapshot_json,
+                       snapshot_digest=excluded.snapshot_digest""",
+                    (session_id, "imia.scheduler-checkpoint.v1", event_count,
+                     head_digest, scheduler_json, scheduler_digest),
+                )
             if learning_snapshot is None:
                 connection.execute(
                     "DELETE FROM research_learning_checkpoints WHERE session_id = ?",
@@ -159,6 +195,7 @@ class ResearchSessionRecovery:
             "event_count": event_count, "head_digest": head_digest,
             "checkpoint_digest": payload_digest,
             "learning_ledger_checkpointed": learning_snapshot is not None,
+            "scheduler_checkpointed": scheduler_snapshot is not None,
             "restored": False,
         }
 
@@ -175,6 +212,11 @@ class ResearchSessionRecovery:
             row = connection.execute(
                 """SELECT schema, event_count, head_digest, payload_json, payload_digest
                    FROM research_session_checkpoints WHERE session_id = ?""",
+                (session_id,),
+            ).fetchone()
+            scheduler_row = connection.execute(
+                """SELECT schema, event_count, head_digest, snapshot_json, snapshot_digest
+                   FROM research_scheduler_checkpoints WHERE session_id = ?""",
                 (session_id,),
             ).fetchone()
             learning_row = connection.execute(
@@ -197,6 +239,30 @@ class ResearchSessionRecovery:
         _validate_session_payload(payload, session_id)
         if _digest(payload) != payload_digest:
             raise ResearchEventIntegrityError("checkpoint payload digest is invalid")
+        restored_scheduler = None
+        if scheduler_row is not None:
+            (scheduler_schema, scheduler_event_count, scheduler_head,
+             scheduler_json, scheduler_digest) = scheduler_row
+            if scheduler_schema != "imia.scheduler-checkpoint.v1":
+                raise ResearchEventIntegrityError("unsupported scheduler checkpoint schema")
+            if scheduler_event_count != event_count or scheduler_head != head_digest:
+                raise ResearchEventIntegrityError(
+                    "scheduler checkpoint is not bound to session checkpoint"
+                )
+            try:
+                scheduler_snapshot = json.loads(scheduler_json)
+            except (TypeError, ValueError) as exc:
+                raise ResearchEventIntegrityError("scheduler checkpoint JSON is invalid") from exc
+            if _digest(scheduler_snapshot) != scheduler_digest:
+                raise ResearchEventIntegrityError("scheduler checkpoint digest is invalid")
+            try:
+                restored_scheduler = AdaptiveResearchScheduler.from_snapshot(
+                    scheduler_snapshot, mark_interrupted=True,
+                )
+            except (TypeError, ValueError, KeyError) as exc:
+                raise ResearchEventIntegrityError(
+                    f"scheduler checkpoint failed validation: {exc}"
+                ) from exc
         learning_ledger = None
         if learning_row is not None:
             (learning_schema, learning_event_count, learning_head,
@@ -254,5 +320,6 @@ class ResearchSessionRecovery:
             "learning_ledger_restored": learning_ledger is not None,
             "learning_ledger": learning_ledger,
             "approval_registry_restored": False,
-            "scheduler_restored": False,
+            "scheduler_restored": restored_scheduler is not None,
+            "scheduler": restored_scheduler,
         }
