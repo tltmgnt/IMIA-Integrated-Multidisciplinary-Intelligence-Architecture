@@ -133,3 +133,33 @@ def test_invalid_snapshot_is_fail_closed():
     result = evaluate_validation_failure_points({"schema": "wrong"})
     assert result["snapshot_errors"]
     assert result["acceptance"] == "BLOCKED"
+
+
+def test_action_required_exact_head_is_not_green():
+    item = pr(12, workflow_runs=[{
+        "name": "manual approval",
+        "head_sha": SHA_HEAD,
+        "status": "completed",
+        "conclusion": "action_required",
+    }])
+    result = evaluate_validation_failure_points(snapshot([item]))
+    assert result["findings"][0]["category"] == "EXACT_HEAD_CI_NOT_GREEN"
+    assert result["acceptance"] == "BLOCKED"
+
+
+def test_repository_snapshot_flags_observed_failure_points():
+    from pathlib import Path
+    import json
+
+    fixture = Path(__file__).parent / "fixtures" / "validation_failure_snapshot_2026-12-24.json"
+    data = json.loads(fixture.read_text(encoding="utf-8"))
+    result = evaluate_validation_failure_points(data)
+    categories = {finding["category"] for finding in result["findings"]}
+    assert "EXACT_HEAD_CI_FAILURE" in categories
+    assert "EXACT_HEAD_CI_NOT_GREEN" in categories
+    assert "EXACT_HEAD_CI_MISSING" in categories
+    assert "DUPLICATE_WORKSTREAM_CANDIDATES" in categories
+    assert "CHANGESET_SCOPE_EXCEEDED" in categories
+    assert "BASE_BRANCH_MOVED" in categories
+    assert "CAPABILITY_NOT_IN_TARGET_BRANCH" in categories
+    assert result["acceptance"] == "BLOCKED"
