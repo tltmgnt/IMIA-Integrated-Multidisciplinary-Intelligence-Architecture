@@ -797,3 +797,23 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Pending exact-head CI.
 - **Limitations:** This is not a sandbox or trusted execution environment. It does not isolate OS resources, authenticate host/operator/timestamps, provision dependencies or independently validate scientific results. The current runner records completion as unassessed unless a separately validated result digest is supplied.
 - **Next gate:** Pass exact-head CI; run only in a disposable, separately provisioned least-privilege environment and retain raw outputs plus independent review evidence.
+
+
+---
+
+## 2026-12-25 implementation update — W26.16 merged; W26.17 submitted
+
+### W26.16 — Opt-in controlled local reproduction runner
+- **Implementation:** MERGED — PR #702; merge commit 5ed0e3cdcd5c96e30e15e1186e62dae715ecabc4.
+- **Exact tested head:** cf0952a412f9b9abeddd86c44c32077ed08f8cbe.
+- **Validation:** 13/13 check runs and 8/8 workflow runs passed on that exact head.
+- **Capability:** Verifies the reproduction package, runs an allowlisted argv without a shell, constrains working/output paths, and captures execution outputs and process-failure evidence.
+- **Limitations:** A controlled local runner is not an OS-level sandbox, trusted execution environment or independent reproduction.
+
+### W26.17 — Content-addressed reproduction environment snapshots
+- **Implementation:** IN PROGRESS — branch feat/w26-17-reproduction-environment-snapshot.
+- **Files:** src/imia/w26_17_environment_snapshot.py, tests/test_w26_17_environment_snapshot.py, and docs/W26_17_ENVIRONMENT_SNAPSHOT.md.
+- **Capability:** Captures process-observed Python/runtime and platform fields, the resolved executable byte digest, and exact dependency-lock artifact digests; verification re-captures and compares the current environment.
+- **Validation:** Pending exact-head CI.
+- **Limitations:** A matching snapshot does not prove that lock files were installed, authenticate the host or operator, provide a trusted timestamp, or establish isolation. No independent external reproduction is claimed.
+- **Next gate:** Pass exact-head CI, then execute a real preregistered reproduction in an independently administered disposable least-privilege environment and retain raw inputs, outputs and reviewer-verifiable records.
