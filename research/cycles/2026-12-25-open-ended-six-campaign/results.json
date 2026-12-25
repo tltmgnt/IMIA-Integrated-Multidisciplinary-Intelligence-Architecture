@@ -500,5 +500,22 @@
     "tested_commit": "036ae20971db03cfa0f2698b38ad6a17d7b6c34d",
     "status": "QUEUED_AT_LAST_CHECK",
     "note": "No pass/fail result claimed until the workflow completes."
+  },
+  "latest_validation": {
+    "tested_commit": "329abf56f2bc3546121d9ec1e0874d77d2cc12c7",
+    "status": "QUEUED_AT_LAST_CHECK",
+    "runs": [
+      51837662653,
+      51837662685,
+      51837662858,
+      51837662643,
+      51837662676,
+      51837662621,
+      51837662634,
+      51837662706,
+      51837662761,
+      51837662670
+    ],
+    "note": "No latest-head CI, Lean, SageMath, replay, or packet-audit conclusion is claimed until these runs complete."
   }
 }
