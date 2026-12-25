@@ -40,3 +40,18 @@ session is published in the orchestrator's live session map. If the durable appe
 fails, restore propagates the storage error and leaves no partially installed
 session visible. The regression test injects an event-store write failure and
 checks both the in-memory session map and durable event history remain unchanged.
+
+
+## W8.14 — Repeatable restore and crash consistency
+
+A successful restore appends `SESSION_RECOVERED_INERT`. The append and advancement
+of the session, scheduler, learning-ledger, and approval checkpoint event-head
+bindings now occur in one SQLite `BEGIN IMMEDIATE` transaction. This prevents
+the first restore from making the checkpoint stale for a subsequent process
+restart. The recovered in-memory session is updated only after the transaction
+commits.
+
+A regression test performs two sequential restores using newly constructed
+stores and orchestrators. A failure-injection test verifies that a failed
+recovery-event transaction does not publish a partial session or alter the
+event history.
