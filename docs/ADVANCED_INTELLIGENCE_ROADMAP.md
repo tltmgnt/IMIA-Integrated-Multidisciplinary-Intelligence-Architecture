@@ -1056,3 +1056,16 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Adversarial tests cover valid extension, wrong pin/log/authority, tampering, corrupt proof, rollback floor, and broken previous-head linkage. Exact-head CI pending.
 - **Limitations:** Does not provide durable pin storage, public publication, gossip, trusted time, identity authentication, or event-completeness guarantees.
 - **Next gate:** All required CI checks must pass on the exact latest PR head before merge.
+
+
+---
+
+## 2026-12-25 implementation update — W27.15 durable checkpoint pin store
+
+### W27.15 — Transactional durable pins and compare-and-swap advancement
+- **Implementation:** IN REVIEW — branch `feat/w27-15-durable-checkpoint-pin-store`.
+- **Files:** `src/imia/w27_15_durable_checkpoint_pin_store.py`, `tests/test_w27_15_durable_checkpoint_pin_store.py`, and `docs/W27_15_DURABLE_CHECKPOINT_PIN_STORE.md`.
+- **Capability:** Namespaced SQLite pin records bind log ID, pinned Ed25519 authority fingerprint, signed tree-head digest, tree size and root. Insert-only initialization, W27.14 extension verification, transactional compare-and-swap advancement, replay/stale-writer rejection and external-pin reconciliation.
+- **Validation:** Regression tests added for valid extension, initialization overwrite, stale digest, wrong log, replay, authority namespace separation, malformed input and database deletion.
+- **Limitations:** SQLite transactions provide local atomicity, not intrinsic rollback resistance or hardware-backed immutability. The external monotonic pin requires separate administrative protection. Trusted time, authenticated operator identity, public gossip, event completeness and scientific truth remain unestablished.
+- **Next gate:** Pass all required checks on the exact latest PR head; then conduct platform-specific crash/recovery and independently witnessed rollback drills.
