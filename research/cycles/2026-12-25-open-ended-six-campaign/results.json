@@ -304,52 +304,64 @@
   "latest_pr_validation": {
     "pull_request": 782,
     "branch": "research/open-ended-six-campaign-cycle-2026-12-25",
-    "validation_snapshot_commit": "5681da57da060e8c819cb6960b20665c2ae2f435",
-    "observed_at": "2026-12-25T19:44:51Z",
+    "validation_snapshot_commit": "4d33a2951a4a2ea073ee34c50e5eca597e322f4a",
+    "observed_at": "2026-12-25T19:46:00Z",
     "workflows": [
       {
-        "name": "Canonical polynomial coefficients",
-        "run_id": 51838459474,
-        "status": "queued"
-      },
-      {
-        "name": "Lean identity obligation",
-        "run_id": 51838459490,
-        "status": "queued"
-      },
-      {
-        "name": "M51 ResearchOS assurance",
-        "run_id": 51838459509,
-        "status": "queued"
-      },
-      {
-        "name": "Paper 1 six-problem packet integrity",
-        "run_id": 51838459477,
-        "status": "queued"
-      },
-      {
-        "name": "M51 equivalence checks",
-        "run_id": 51838459505,
+        "name": "Independent SageMath Jordan-quiver reference",
+        "run_id": 51838719676,
         "status": "queued"
       },
       {
         "name": "Real Lean replay integration",
-        "run_id": 51838459501,
+        "run_id": 51838719658,
+        "status": "queued"
+      },
+      {
+        "name": "Lean identity obligation",
+        "run_id": 51838719884,
+        "status": "queued"
+      },
+      {
+        "name": "Paper 1 six-problem packet integrity",
+        "run_id": 51838719678,
+        "status": "queued"
+      },
+      {
+        "name": "M51 equivalence checks",
+        "run_id": 51838719667,
+        "status": "queued"
+      },
+      {
+        "name": "Canonical polynomial coefficients",
+        "run_id": 51838719645,
         "status": "queued"
       },
       {
         "name": "CI",
-        "run_id": 51838459525,
+        "run_id": 51838719671,
+        "status": "queued"
+      },
+      {
+        "name": "Millennium replay artifacts",
+        "run_id": 51838719702,
+        "status": "queued"
+      },
+      {
+        "name": "M51 ResearchOS assurance",
+        "run_id": 51838719732,
         "status": "queued"
       },
       {
         "name": "Polynomial representation equivalence",
-        "run_id": 51838459532,
+        "run_id": 51838719687,
         "status": "queued"
       }
     ],
-    "exact_head_ci": "PENDING_ALL_EIGHT_WORKFLOWS_QUEUED",
-    "note": "These workflow runs are tied to the exact snapshot commit above. They are not passes. The evidence update commit created after this snapshot requires its own exact-head validation."
+    "mergeable": true,
+    "mergeable_state": "unstable",
+    "exact_head_ci": "PENDING_ALL_TEN_WORKFLOWS_QUEUED",
+    "note": "All listed runs target the exact snapshot commit above. No conclusion was available. The next evidence-index commit requires its own exact-head CI."
   },
   "campaign_record_coverage": {
     "primary_research_workspaces": 6,
@@ -432,7 +444,7 @@
       },
       "reproduction_request": {
         "path": "research/paper1/reproduction-requests/navier-stokes.json",
-        "git_blob_sha": "d8aae43f34ca6f030934ccaa657f96c2520cf542",
+        "git_blob_sha": "f967b790e5d94b80ae1e2a36c437ec413e78e449",
         "status": "AWAITING_INDEPENDENT_REVIEWER"
       }
     },
@@ -467,7 +479,7 @@
       },
       "reproduction_request": {
         "path": "research/paper1/reproduction-requests/yang-mills-mass-gap.json",
-        "git_blob_sha": "b482a1a2a5bd0d2dcfe95169996ddec9edeba4e3",
+        "git_blob_sha": "76843ecca3967543a52b521138da91884551aeb5",
         "status": "AWAITING_INDEPENDENT_REVIEWER"
       }
     },
@@ -502,7 +514,7 @@
       },
       "reproduction_request": {
         "path": "research/paper1/reproduction-requests/hodge-conjecture.json",
-        "git_blob_sha": "afaab9baa15171473923967194a09a05fcbfbdf6",
+        "git_blob_sha": "b769fadc659bd6bacc420499bb72594ccc076a70",
         "status": "AWAITING_INDEPENDENT_REVIEWER"
       }
     },
@@ -537,7 +549,7 @@
       },
       "reproduction_request": {
         "path": "research/paper1/reproduction-requests/birch-swinnerton-dyer.json",
-        "git_blob_sha": "e6103c40a154b3087d3424f2aca50c705de380fe",
+        "git_blob_sha": "7352629aa5830eececab926caae138ff27bb47f8",
         "status": "AWAITING_INDEPENDENT_REVIEWER"
       }
     },

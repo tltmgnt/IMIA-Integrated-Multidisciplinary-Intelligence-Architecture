@@ -166,3 +166,10 @@ At commit `5681da57da060e8c819cb6960b20665c2ae2f435`, GitHub had queued eight wo
 - Polynomial representation equivalence — run 51838459532
 
 All eight were queued when inspected; none had a conclusion. The evidence-lineage update made after this snapshot must itself receive exact-head CI. The PR is open and unmerged. A mergeable flag does not override pending checks.
+
+
+## 17. Reproduction packet refresh and latest validation snapshot
+
+The six independent reproduction request packets have been refreshed with pinned source commits and commands checked against upstream instructions. The Navier–Stokes request uses the upstream Comparator README commands; the Yang–Mills request uses the package's own `scripts/verify.py integrity` and `scripts/verify.py all` runner; the RH request follows the upstream compact-project build instructions; the BSD and Hodge requests use their pinned Comparator challenge files. All six requests remain awaiting independent reviewers.
+
+At exact PR head `4d33a2951a4a2ea073ee34c50e5eca597e322f4a`, ten workflows were queued: SageMath Jordan-quiver reference, Real Lean replay, Lean identity obligation, Paper 1 packet integrity, M51 equivalence, canonical polynomial coefficients, CI, Millennium replay artifacts, M51 ResearchOS, and polynomial representation equivalence. None had a conclusion. PR #782 was open and unmerged, with `mergeable=true` and `mergeable_state=unstable`. The next evidence-index commit requires its own exact-head checks.
