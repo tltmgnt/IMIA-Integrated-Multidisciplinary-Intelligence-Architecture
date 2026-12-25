@@ -43,8 +43,10 @@ def _sequence(value: Any, label: str) -> int:
 
 
 def _snapshot_digest(value: Any, sequence: int, label: str) -> str | None:
-    if sequence == 0 and value is None:
-        return None
+    if sequence == 0:
+        if value is None:
+            return None
+        raise RecoveryDrillError(f"{label} must be None when sequence is zero")
     if (
         not isinstance(value, str)
         or len(value) != 64
