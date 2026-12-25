@@ -1,0 +1,427 @@
+"""Executable, non-certifying provenance audit for the six IMIA Millennium campaigns.
+
+This audit joins the existing source register, statement-review registry,
+research workspaces, candidate ledger, finite replay report, formalization
+artifacts, and optional independent-reproduction receipts. It never runs a
+Millennium proof, mutates a workspace, or promotes a mathematical claim.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from .millennium import list_problems
+from .millennium_audit_report import build_millennium_audit_report
+from .millennium_artifact_store import verify_stored_artifact
+from .millennium_review_registry import (
+    build_millennium_review_registry,
+    validate_millennium_review_registry,
+)
+from .millennium_sources import list_sources, validate_source_register
+
+SCHEMA = "imia.paper1.six-campaign-provenance-audit.v1"
+DEFAULT_ROOT = Path(".")
+DEFAULT_OUTPUT = Path("artifacts/paper1-provenance-audit")
+REPLAY_PATH = Path("artifacts/millennium-replay/report.json")
+CANDIDATE_PATH = Path("artifacts/millennium-candidates/candidates.json")
+OFFICIAL_MANIFEST = Path("research/millennium/official_pdf_ingestion_manifest.json")
+ARTIFACT_STORE = Path("artifacts/millennium")
+
+
+def _sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _file_record(path: Path, root: Path, role: str) -> dict[str, Any]:
+    raw = path.read_bytes()
+    try:
+        display_path = path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        display_path = str(path)
+    return {
+        "artifact_id": f"{role}:{_sha256_bytes(raw)[:16]}",
+        "role": role,
+        "path": display_path,
+        "byte_count": len(raw),
+        "sha256": _sha256_bytes(raw),
+    }
+
+
+def _load_json(path: Path) -> tuple[dict[str, Any] | list[Any] | None, str | None]:
+    if not path.is_file():
+        return None, None
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return None, str(exc)
+    if not isinstance(value, (dict, list)):
+        return None, "JSON root must be an object or array"
+    return value, None
+
+
+def _git_commit(root: Path) -> str | None:
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=root, check=True,
+            capture_output=True, text=True, timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    value = result.stdout.strip()
+    return value if len(value) == 40 else None
+
+
+def _find_problem_candidate(ledger: dict[str, Any] | None, problem_id: str) -> dict[str, Any] | None:
+    if not ledger or ledger.get("schema") != "imia.millennium.candidates.v1":
+        return None
+    matches = [
+        row for row in ledger.get("candidates", [])
+        if row.get("problem_id") == problem_id
+        or problem_id in str(row.get("candidate_id", ""))
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _official_artifact(
+    manifest: dict[str, Any] | None, problem_id: str, root: Path,
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    if not manifest or manifest.get("schema") != "imia.millennium.official-pdf-ingestion.v1":
+        return None, {"status": "NOT_INGESTED", "byte_integrity": "NOT_CHECKED"}
+    rows = [row for row in manifest.get("records", []) if row.get("problem_id") == problem_id]
+    if len(rows) != 1:
+        return None, {"status": "MISSING_OR_AMBIGUOUS_MANIFEST_ENTRY", "byte_integrity": "NOT_CHECKED"}
+    artifact = rows[0].get("artifact", {})
+    store = root / ARTIFACT_STORE
+    try:
+        check = verify_stored_artifact(artifact, store_dir=store)
+    except (OSError, ValueError, FileNotFoundError) as exc:
+        return artifact, {"status": "ARTIFACT_UNAVAILABLE", "byte_integrity": "FAILED_OR_UNAVAILABLE", "detail": str(exc)}
+    return artifact, {
+        "status": "INGESTED",
+        "byte_integrity": "PASS" if check.get("valid") else "FAIL",
+        "verification": check,
+        "retrieved_at_utc": manifest.get("retrieved_at_utc"),
+    }
+
+
+def _matching_replay(replay: dict[str, Any] | None, candidate_id: str | None) -> dict[str, Any] | None:
+    if not replay or not candidate_id:
+        return None
+    matches = [
+        row for row in replay.get("results", [])
+        if row.get("candidate_id") == candidate_id
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _problem_files(root: Path, problem_id: str) -> list[Path]:
+    """Find explicit problem-keyed artifacts; generic shared Lean files are not attributed."""
+    search_roots = (
+        root / "artifacts/millennium-formalization",
+        root / "artifacts/millennium-candidates",
+        root / "artifacts/millennium-replay",
+        root / "artifacts/millennium-independent-reproduction",
+    )
+    found: list[Path] = []
+    for folder in search_roots:
+        if not folder.is_dir():
+            continue
+        for path in folder.rglob("*"):
+            if path.is_file() and problem_id in path.name:
+                found.append(path)
+    return sorted(set(found))
+
+
+def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
+    """Inspect existing repository artifacts and return six bounded dossiers."""
+    repo_root = Path(root).resolve()
+    commit = _git_commit(repo_root)
+    sources = {item.problem_id: item for item in list_sources()}
+    source_errors = validate_source_register()
+    review = build_millennium_review_registry()
+    review_errors = validate_millennium_review_registry(review)
+    workspace_report = build_millennium_audit_report(repo_root / "research/millennium")
+
+    official_manifest, official_manifest_error = _load_json(repo_root / OFFICIAL_MANIFEST)
+    candidate_ledger, candidate_error = _load_json(repo_root / CANDIDATE_PATH)
+    replay_report, replay_error = _load_json(repo_root / REPLAY_PATH)
+    if not isinstance(official_manifest, dict):
+        official_manifest = None
+    if not isinstance(candidate_ledger, dict):
+        candidate_ledger = None
+    if not isinstance(replay_report, dict):
+        replay_report = None
+
+    review_by_id = {row["problem_id"]: row for row in review["records"]}
+    workspace_by_id = {row["problem_id"]: row for row in workspace_report["tracks"]}
+    dossiers: list[dict[str, Any]] = []
+
+    for problem in list_problems():
+        problem_id = problem.id
+        source = sources[problem_id]
+        workspace_path = repo_root / "research/millennium" / f"{problem_id}.json"
+        workspace_exists = workspace_path.is_file()
+        workspace_record = (
+            _file_record(workspace_path, repo_root, "research_workspace")
+            if workspace_exists else None
+        )
+        workspace_audit = workspace_by_id[problem_id]
+        official, official_check = _official_artifact(official_manifest, problem_id, repo_root)
+        candidate = _find_problem_candidate(candidate_ledger, problem_id)
+        candidate_id = candidate.get("candidate_id") if candidate else None
+        replay_row = _matching_replay(replay_report, candidate_id)
+        replay_file = repo_root / REPLAY_PATH
+        replay_record = (
+            _file_record(replay_file, repo_root, "finite_replay_report")
+            if replay_row and replay_file.is_file() else None
+        )
+        specific_files = _problem_files(repo_root, problem_id)
+        specific_records = [
+            _file_record(path, repo_root, "problem_scoped_artifact")
+            for path in specific_files
+        ]
+
+        reproduction_path = (
+            repo_root / "artifacts/millennium-independent-reproduction"
+            / f"{problem_id}.json"
+        )
+        reproduction, reproduction_error = _load_json(reproduction_path)
+        reproduction_valid = bool(
+            isinstance(reproduction, dict)
+            and reproduction.get("schema") == "imia.millennium.independent-reproduction.v1"
+            and reproduction.get("status") == "REPRODUCED"
+            and reproduction.get("independent_environment") is True
+            and reproduction.get("output_sha256")
+        )
+
+        blockers: list[str] = []
+        if source_errors:
+            blockers.append("SOURCE_REGISTER_INVALID")
+        if not official or official_check["byte_integrity"] != "PASS":
+            blockers.append("OFFICIAL_SOURCE_BYTES_NOT_VERIFIED")
+        if not workspace_exists:
+            blockers.append("WORKSPACE_NOT_INITIALIZED")
+        elif workspace_audit["workspace_status"] != "AUDITED":
+            blockers.append("WORKSPACE_INVALID")
+        if candidate is None:
+            blockers.append("NO_UNAMBIGUOUS_PROBLEM_CANDIDATE")
+        if replay_row is None:
+            blockers.append("NO_MATCHING_FINITE_REPLAY")
+        if not reproduction_valid:
+            blockers.append("INDEPENDENT_REPRODUCTION_NOT_VERIFIED")
+        if review_errors:
+            blockers.append("STATEMENT_REVIEW_REGISTRY_INVALID")
+
+        inputs: list[dict[str, Any]] = []
+        if official and official.get("sha256"):
+            inputs.append({
+                "artifact_id": official.get("artifact_id", f"clay-pdf:{problem_id}"),
+                "role": "official_clay_statement_pdf",
+                "path": official.get("storage_path"),
+                "byte_count": official.get("byte_count"),
+                "sha256": official.get("sha256"),
+                "source_reference": official.get("source_url"),
+            })
+        if workspace_record:
+            inputs.append({**workspace_record, "source_reference": "repository workspace"})
+        if candidate_ledger and (repo_root / CANDIDATE_PATH).is_file():
+            inputs.append(_file_record(repo_root / CANDIDATE_PATH, repo_root, "candidate_ledger"))
+
+        outputs: list[dict[str, Any]] = []
+        if replay_record:
+            outputs.append(replay_record)
+        outputs.extend(specific_records)
+
+        dossier = {
+            "schema": "imia.paper1.campaign-audit-dossier.v1",
+            "campaign_id": f"P1-{problem_id.upper().replace('-', '-')}",
+            "problem_id": problem_id,
+            "problem_title": problem.title,
+            "audit_status": "BLOCKED_MISSING_PROVENANCE" if blockers else "EVIDENCE_CHAIN_PRESENT_REQUIRES_REVIEW",
+            "repository": {
+                "url": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture",
+                "commit": commit,
+                "working_tree_clean": None,
+            },
+            "official_source": {
+                "problem_page": source.clay_problem_page,
+                "statement_pdf_url": source.official_description_url,
+                "source_register_status": source.source_status,
+                "artifact_status": official_check,
+            },
+            "statement_review": {
+                "registry_schema": review.get("schema"),
+                "status_as_of": review.get("status_as_of"),
+                "transcription_state": review_by_id[problem_id]["transcription_state"],
+                "structural_status": review_by_id[problem_id]["comparison"]["structural_status"],
+                "outstanding_items": review_by_id[problem_id]["outstanding_items"],
+                "semantic_equivalence": "NOT_ASSESSED",
+                "proof_validity": "NOT_ASSESSED",
+            },
+            "workspace": {
+                "status": workspace_audit["workspace_status"],
+                "artifact": workspace_record,
+                "obligations_total": workspace_audit["obligations_total"],
+                "evidence_links": workspace_audit["evidence_links"],
+                "formal_checks_by_status": workspace_audit["formal_checks_by_status"],
+                "structurally_valid": workspace_audit["structurally_valid"],
+                "audit_errors": workspace_audit["audit_errors"],
+            },
+            "candidate": {
+                "status": "LINKED" if candidate else "NOT_LINKED",
+                "candidate_id": candidate_id,
+                "proof_validity": candidate_ledger.get("proof_validity", "NOT_ASSESSED") if candidate_ledger else "NOT_ASSESSED",
+            },
+            "finite_replay": {
+                "status": "MATCHED_REPLAY_RECORD" if replay_row else "NOT_REPLAYED",
+                "report_artifact": replay_record,
+                "result": replay_row,
+                "proof_validity": "NOT_ASSESSED",
+                "manifest_error": replay_error,
+            },
+            "problem_scoped_artifacts": specific_records,
+            "independent_reproduction": {
+                "status": "DECLARED_RECEIPT_PRESENT_UNVERIFIED" if reproduction_valid else "NOT_REPRODUCED",
+                "receipt_path": str(reproduction_path.relative_to(repo_root)) if reproduction_path.is_file() else None,
+                "receipt_error": reproduction_error,
+                "independent_environment": reproduction.get("independent_environment") if isinstance(reproduction, dict) else None,
+                "output_sha256": reproduction.get("output_sha256") if isinstance(reproduction, dict) else None,
+                "external_review_required": True,
+            },
+            "inputs": inputs,
+            "outputs": outputs,
+            "lineage": {
+                "official_source_bytes_verified": official_check["byte_integrity"] == "PASS",
+                "pinned_repository_commit_available": commit is not None,
+                "workspace_bound": workspace_record is not None,
+                "candidate_bound": candidate is not None,
+                "replay_bound": replay_row is not None,
+                "independent_reproduction_receipt_present": reproduction_valid,
+                "end_to_end_chain_complete": not blockers,
+            },
+            "blockers": sorted(set(blockers)),
+            "claim_boundary": {
+                "campaign_result_claim": "NONE_UNLESS_REVIEWED",
+                "bounded_computation_is_not_target_theorem": True,
+                "solution_claim": False,
+                "proof_complete": False,
+                "millennium_problem_resolution": "NOT_ASSESSED",
+            },
+        }
+        dossier["dossier_sha256"] = _sha256_bytes(
+            json.dumps(dossier, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        )
+        dossiers.append(dossier)
+
+    report = {
+        "schema": SCHEMA,
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "repository_commit": commit,
+        "source_register_errors": source_errors,
+        "statement_review_errors": review_errors,
+        "workspace_report_sha256": workspace_report["report_sha256"],
+        "input_errors": {
+            "official_manifest": official_manifest_error,
+            "candidate_ledger": candidate_error,
+            "replay_report": replay_error,
+        },
+        "summary": {
+            "campaigns_total": len(dossiers),
+            "campaigns_blocked": sum(item["audit_status"] == "BLOCKED_MISSING_PROVENANCE" for item in dossiers),
+            "official_sources_byte_verified": sum(item["lineage"]["official_source_bytes_verified"] for item in dossiers),
+            "workspaces_bound": sum(item["lineage"]["workspace_bound"] for item in dossiers),
+            "candidates_bound": sum(item["lineage"]["candidate_bound"] for item in dossiers),
+            "replays_bound": sum(item["lineage"]["replay_bound"] for item in dossiers),
+            "independent_reproduction_receipts": sum(item["lineage"]["independent_reproduction_receipt_present"] for item in dossiers),
+            "solutions_claimed": 0,
+            "proofs_complete": 0,
+        },
+        "dossiers": dossiers,
+        "interpretation": [
+            "This is a repository artifact/provenance audit, not a proof checker.",
+            "A replay match establishes only the behavior of the registered finite predicate on its recorded inputs.",
+            "A Lean build or formal-check record does not establish fidelity to the official theorem without statement review.",
+            "Independent reproduction receipts are declarations until externally reviewed and independently provisioned.",
+            "No Millennium problem is marked solved, proof-complete, or prize-eligible.",
+        ],
+    }
+    report["report_sha256"] = _sha256_bytes(
+        json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    )
+    return report
+
+
+def render_markdown(report: dict[str, Any]) -> str:
+    summary = report["summary"]
+    lines = [
+        "# IMIA Paper 1.0 — Six-Campaign Provenance Audit", "",
+        f"Report SHA-256: `{report['report_sha256']}`",
+        f"Repository commit: `{report.get('repository_commit') or 'UNAVAILABLE'}`", "",
+        "## Portfolio summary", "",
+        f"- Campaigns: {summary['campaigns_total']}",
+        f"- Blocked: {summary['campaigns_blocked']}",
+        f"- Official source PDFs byte-verified: {summary['official_sources_byte_verified']}/6",
+        f"- Workspaces bound: {summary['workspaces_bound']}/6",
+        f"- Candidate records bound: {summary['candidates_bound']}/6",
+        f"- Finite replay records bound: {summary['replays_bound']}/6",
+        f"- Independent reproduction receipts: {summary['independent_reproduction_receipts']}/6",
+        "- Solutions claimed: 0",
+        "- Complete proofs: 0", "",
+        "## Per-campaign audit", "",
+        "| Campaign | Source bytes | Workspace | Candidate | Replay | Reproduction | Audit status |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for row in report["dossiers"]:
+        lines.append(
+            f"| {row['problem_title']} | {'PASS' if row['lineage']['official_source_bytes_verified'] else 'MISSING'} "
+            f"| {row['workspace']['status']} | {row['candidate']['status']} "
+            f"| {row['finite_replay']['status']} | {row['independent_reproduction']['status']} "
+            f"| {row['audit_status']} |"
+        )
+    lines.extend(["", "## Blockers", ""])
+    for row in report["dossiers"]:
+        lines.append(f"### {row['problem_title']}")
+        lines.extend(f"- {item}" for item in row["blockers"] or ["No mechanical blockers; human review still required."])
+        lines.append("")
+    lines.extend(["## Interpretation", ""])
+    lines.extend(f"- {item}" for item in report["interpretation"])
+    return "\n".join(lines) + "\n"
+
+
+def write_audit(
+    root: str | Path = DEFAULT_ROOT,
+    output_dir: str | Path = DEFAULT_OUTPUT,
+) -> dict[str, Any]:
+    repo_root = Path(root).resolve()
+    out = Path(output_dir)
+    if not out.is_absolute():
+        out = repo_root / out
+    report = build_six_campaign_audit(repo_root)
+    dossier_dir = out / "dossiers"
+    dossier_dir.mkdir(parents=True, exist_ok=True)
+    for dossier in report["dossiers"]:
+        path = dossier_dir / f"{dossier['problem_id']}.json"
+        path.write_text(json.dumps(dossier, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (out / "audit.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (out / "audit.md").write_text(render_markdown(report), encoding="utf-8")
+    return report
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    args = parser.parse_args()
+    report = write_audit(args.root, args.output_dir)
+    print(json.dumps({"report_sha256": report["report_sha256"], "summary": report["summary"],
+                      "output_dir": str(args.output_dir)}, indent=2, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
