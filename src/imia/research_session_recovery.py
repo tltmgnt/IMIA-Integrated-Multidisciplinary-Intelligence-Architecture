@@ -1,0 +1,183 @@
+"""Fail-closed recovery of mainline research sessions from durable event history.
+
+A checkpoint is a resumable state snapshot bound to the verified event-chain head.
+Restoration is inert: no adapters are invoked and interrupted RUNNING sessions become
+PAUSED. Learning ledgers, approval registries, and scheduler state are not restored here.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict
+import hashlib
+import json
+import math
+import sqlite3
+from typing import Any
+
+from imia.open_ended_research_orchestrator import ResearchSession
+from imia.research_event_store import (
+    ResearchEventIntegrityError,
+    ResearchEventStore,
+    canonical_json,
+)
+
+CHECKPOINT_SCHEMA = "imia.research-session-checkpoint.v1"
+_ALLOWED_STATES = frozenset({
+    "CREATED", "RUNNING", "PAUSED", "EXHAUSTED", "LIMIT_REACHED",
+})
+
+
+def _digest(value: Any) -> str:
+    return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
+
+
+def _validate_session_payload(payload: Any, session_id: str) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise ResearchEventIntegrityError("checkpoint payload must be an object")
+    required = {
+        "session_id", "seed_questions", "state", "results", "queue",
+        "processed_questions", "spent", "remaining", "question_limit",
+    }
+    if set(payload) != required or payload.get("session_id") != session_id:
+        raise ResearchEventIntegrityError("checkpoint fields or session identity are invalid")
+    if payload["state"] not in _ALLOWED_STATES:
+        raise ResearchEventIntegrityError("checkpoint session state is invalid")
+    for field in ("seed_questions", "results", "queue", "processed_questions"):
+        if not isinstance(payload[field], list):
+            raise ResearchEventIntegrityError(f"checkpoint {field} must be a list")
+    if not payload["seed_questions"] or any(
+        not isinstance(item, str) or not item.strip() for item in payload["seed_questions"]
+    ):
+        raise ResearchEventIntegrityError("checkpoint seed questions are invalid")
+    if any(not isinstance(item, dict) or not isinstance(item.get("question"), str)
+           or not item["question"].strip() for item in payload["queue"]):
+        raise ResearchEventIntegrityError("checkpoint queue contains an invalid item")
+    if any(not isinstance(item, str) or not item.strip()
+           for item in payload["processed_questions"]):
+        raise ResearchEventIntegrityError("checkpoint processed questions are invalid")
+    for field in ("spent", "remaining"):
+        value = payload[field]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+            raise ResearchEventIntegrityError(f"checkpoint {field} must be finite and non-negative")
+    limit = payload["question_limit"]
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+        raise ResearchEventIntegrityError("checkpoint question_limit is invalid")
+    return payload
+
+
+class ResearchSessionRecovery:
+    """Persist and restore orchestrator session state against a verified event chain."""
+
+    def __init__(self, event_store: ResearchEventStore) -> None:
+        if not isinstance(event_store, ResearchEventStore):
+            raise TypeError("event_store must be a ResearchEventStore")
+        self.event_store = event_store
+        with sqlite3.connect(event_store.database) as connection:
+            connection.execute(
+                """CREATE TABLE IF NOT EXISTS research_session_checkpoints (
+                    session_id TEXT PRIMARY KEY,
+                    schema TEXT NOT NULL,
+                    event_count INTEGER NOT NULL,
+                    head_digest TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    payload_digest TEXT NOT NULL
+                )"""
+            )
+
+    def checkpoint(self, orchestrator: Any, session_id: str) -> dict[str, Any]:
+        if getattr(orchestrator, "event_store", None) is not self.event_store:
+            raise ValueError("orchestrator must use this recovery store's event store")
+        session = orchestrator._get(session_id)
+        events = self.event_store.read_events(session_id)
+        if events != session.events or not orchestrator.audit_is_valid(session_id):
+            raise ResearchEventIntegrityError("in-memory session does not match verified event history")
+        payload = {
+            "session_id": session.session_id,
+            "seed_questions": list(session.seed_questions),
+            "state": session.state,
+            "results": session.results,
+            "queue": session.queue,
+            "processed_questions": session.processed_questions,
+            "spent": session.spent,
+            "remaining": session.remaining,
+            "question_limit": session.question_limit,
+        }
+        stable_payload = json.loads(canonical_json(payload))
+        event_count = len(events)
+        head_digest = events[-1]["event_digest"] if events else "0" * 64
+        payload_json = canonical_json(stable_payload)
+        payload_digest = _digest(stable_payload)
+        with sqlite3.connect(self.event_store.database) as connection:
+            connection.execute(
+                """INSERT INTO research_session_checkpoints
+                   (session_id, schema, event_count, head_digest, payload_json, payload_digest)
+                   VALUES (?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(session_id) DO UPDATE SET
+                   schema=excluded.schema, event_count=excluded.event_count,
+                   head_digest=excluded.head_digest, payload_json=excluded.payload_json,
+                   payload_digest=excluded.payload_digest""",
+                (session_id, CHECKPOINT_SCHEMA, event_count, head_digest,
+                 payload_json, payload_digest),
+            )
+        return {
+            "session_id": session_id, "schema": CHECKPOINT_SCHEMA,
+            "event_count": event_count, "head_digest": head_digest,
+            "checkpoint_digest": payload_digest, "restored": False,
+        }
+
+    def restore(self, orchestrator: Any, session_id: str) -> dict[str, Any]:
+        if getattr(orchestrator, "event_store", None) is not self.event_store:
+            raise ValueError("orchestrator must use this recovery store's event store")
+        if session_id in orchestrator.sessions:
+            raise ValueError("session already exists in this orchestrator")
+        events = self.event_store.read_events(session_id)
+        with sqlite3.connect(self.event_store.database) as connection:
+            row = connection.execute(
+                """SELECT schema, event_count, head_digest, payload_json, payload_digest
+                   FROM research_session_checkpoints WHERE session_id = ?""",
+                (session_id,),
+            ).fetchone()
+        if row is None:
+            raise KeyError(f"no checkpoint for session: {session_id}")
+        schema, event_count, head_digest, payload_json, payload_digest = row
+        if schema != CHECKPOINT_SCHEMA:
+            raise ResearchEventIntegrityError("unsupported checkpoint schema")
+        actual_head = events[-1]["event_digest"] if events else "0" * 64
+        if event_count != len(events) or head_digest != actual_head:
+            raise ResearchEventIntegrityError("checkpoint is stale relative to the event chain")
+        try:
+            payload = json.loads(payload_json)
+        except (TypeError, ValueError) as exc:
+            raise ResearchEventIntegrityError("checkpoint JSON is invalid") from exc
+        _validate_session_payload(payload, session_id)
+        if _digest(payload) != payload_digest:
+            raise ResearchEventIntegrityError("checkpoint payload digest is invalid")
+        session = ResearchSession(
+            session_id=session_id,
+            seed_questions=payload["seed_questions"],
+            state="PAUSED" if payload["state"] == "RUNNING" else payload["state"],
+            results=payload["results"],
+            queue=payload["queue"],
+            processed_questions=payload["processed_questions"],
+            events=events,
+            spent=float(payload["spent"]),
+            remaining=float(payload["remaining"]),
+            question_limit=payload["question_limit"],
+        )
+        orchestrator.sessions[session_id] = session
+        orchestrator._record(session, "SESSION_RECOVERED_INERT", {
+            "checkpoint_digest": payload_digest,
+            "interrupted_state": payload["state"],
+            "restored_state": session.state,
+            "adapters_dispatched": False,
+            "external_effects_replayed": False,
+        })
+        return {
+            **orchestrator.snapshot(session_id),
+            "restored": True,
+            "recovery_checkpoint_digest": payload_digest,
+            "adapters_dispatched": False,
+            "external_effects_replayed": False,
+            "learning_ledger_restored": False,
+            "approval_registry_restored": False,
+            "scheduler_restored": False,
+        }
