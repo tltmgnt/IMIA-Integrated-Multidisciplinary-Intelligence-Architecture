@@ -233,33 +233,151 @@ class WorkerKeyRegistry:
             "registry_version": next_version,
         }
 
+    def _verify_history_connection(self, connection: sqlite3.Connection) -> dict[str, Any]:
+        """Verify the event chain and reconstruct the live key-table projection.
+
+        The caller owns a read transaction so history, metadata, and projection
+        are observed from one SQLite snapshot.
+        """
+        rows = connection.execute(
+            "SELECT sequence, event_json, event_digest FROM worker_key_registry_events ORDER BY sequence"
+        ).fetchall()
+        meta = connection.execute(
+            "SELECT version, head_digest FROM worker_key_registry_meta WHERE singleton=1"
+        ).fetchone()
+        if meta is None:
+            raise WorkerKeyRegistryError("worker key registry metadata is missing")
+        version, head = meta
+        previous = "0" * 64
+        projection: dict[str, dict[str, Any]] = {}
+
+        for index, (sequence, raw, stored_digest) in enumerate(rows):
+            try:
+                event = json.loads(raw)
+                if not isinstance(event, dict) or set(event) != {
+                    "sequence", "event_type", "payload", "previous_digest", "event_digest"
+                }:
+                    raise ValueError("invalid event shape")
+                calculated = _digest({
+                    key: value for key, value in event.items() if key != "event_digest"
+                })
+                if (
+                    sequence != index or event["sequence"] != index
+                    or event["previous_digest"] != previous
+                    or event["event_digest"] != calculated or stored_digest != calculated
+                ):
+                    raise ValueError("invalid event digest chain")
+                payload = event["payload"]
+                if not isinstance(payload, dict):
+                    raise ValueError("invalid event payload")
+
+                event_type = event["event_type"]
+                if event_type == "KEY_ENROLLED":
+                    if set(payload) != {"key_id", "public_key_digest", "actor", "reason"}:
+                        raise ValueError("invalid enrollment payload")
+                    key_id = payload["key_id"]
+                    if not isinstance(key_id, str) or not key_id or key_id in projection:
+                        raise ValueError("duplicate or invalid enrolled key ID")
+                    if not all(isinstance(payload[name], str) and payload[name] for name in (
+                        "public_key_digest", "actor", "reason"
+                    )):
+                        raise ValueError("invalid enrollment metadata")
+                    if len(payload["public_key_digest"]) != 64:
+                        raise ValueError("invalid public-key digest")
+                    projection[key_id] = {
+                        "public_key_digest": payload["public_key_digest"],
+                        "status": "ACTIVE",
+                        "enrolled_by": payload["actor"],
+                        "enrollment_reason": payload["reason"],
+                        "revoked_by": None,
+                        "revocation_reason": None,
+                    }
+                elif event_type == "KEY_REVOKED":
+                    if set(payload) != {"key_id", "actor", "reason"}:
+                        raise ValueError("invalid revocation payload")
+                    key_id = payload["key_id"]
+                    current = projection.get(key_id)
+                    if current is None or current["status"] != "ACTIVE":
+                        raise ValueError("revocation does not follow an active enrollment")
+                    if not all(isinstance(payload[name], str) and payload[name] for name in (
+                        "actor", "reason"
+                    )):
+                        raise ValueError("invalid revocation metadata")
+                    current["status"] = "REVOKED"
+                    current["revoked_by"] = payload["actor"]
+                    current["revocation_reason"] = payload["reason"]
+                elif event_type == "KEY_ROTATED":
+                    if set(payload) != {
+                        "old_key_id", "new_key_id", "new_public_key_digest", "actor", "reason"
+                    }:
+                        raise ValueError("invalid rotation payload")
+                    old_id, new_id = payload["old_key_id"], payload["new_key_id"]
+                    old = projection.get(old_id)
+                    if old is None or old["status"] != "ACTIVE" or new_id in projection:
+                        raise ValueError("invalid rotation transition")
+                    if not all(isinstance(payload[name], str) and payload[name] for name in (
+                        "new_public_key_digest", "actor", "reason"
+                    )) or len(payload["new_public_key_digest"]) != 64:
+                        raise ValueError("invalid rotation metadata")
+                    old["status"] = "REVOKED"
+                    old["revoked_by"] = payload["actor"]
+                    old["revocation_reason"] = payload["reason"]
+                    projection[new_id] = {
+                        "public_key_digest": payload["new_public_key_digest"],
+                        "status": "ACTIVE",
+                        "enrolled_by": payload["actor"],
+                        "enrollment_reason": payload["reason"],
+                        "revoked_by": None,
+                        "revocation_reason": None,
+                    }
+                else:
+                    raise ValueError("unknown worker key event type")
+                previous = calculated
+            except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+                raise WorkerKeyRegistryError(
+                    f"worker key registry event history is invalid at sequence {index}"
+                ) from exc
+
+        if version != len(rows) or head != previous:
+            raise WorkerKeyRegistryError("worker key registry head does not match its history")
+
+        actual_rows = connection.execute(
+            """SELECT key_id, public_key, status, enrolled_by, enrollment_reason,
+                      revoked_by, revocation_reason, revoked_at
+               FROM worker_key_registry"""
+        ).fetchall()
+        actual = {row[0]: row[1:] for row in actual_rows}
+        if set(actual) != set(projection):
+            raise WorkerKeyRegistryError("worker key registry projection key IDs do not match history")
+        for key_id, expected in projection.items():
+            public_key, status, enrolled_by, enrollment_reason, revoked_by, revocation_reason, revoked_at = actual[key_id]
+            if (
+                hashlib.sha256(bytes(public_key)).hexdigest() != expected["public_key_digest"]
+                or status != expected["status"]
+                or enrolled_by != expected["enrolled_by"]
+                or enrollment_reason != expected["enrollment_reason"]
+                or revoked_by != expected["revoked_by"]
+                or revocation_reason != expected["revocation_reason"]
+                or (status == "REVOKED" and not revoked_at)
+                or (status == "ACTIVE" and revoked_at is not None)
+            ):
+                raise WorkerKeyRegistryError(
+                    f"worker key registry projection does not match history for {key_id}"
+                )
+        return {"valid": True, "version": version, "head_digest": head}
+
     def trusted_public_keys(self) -> dict[str, bytes]:
-        """Return only currently active keys for receipt validation."""
+        """Return active keys only after validating history and projection."""
         with self._connect() as connection:
+            connection.execute("BEGIN")
+            self._verify_history_connection(connection)
             rows = connection.execute(
                 "SELECT key_id, public_key FROM worker_key_registry WHERE status='ACTIVE'"
             ).fetchall()
         return {key_id: bytes(public_key) for key_id, public_key in rows}
 
     def verify_history(self) -> dict[str, Any]:
+        """Verify the audit chain and ensure the live key table matches its replay."""
         with self._connect() as connection:
-            rows = connection.execute(
-                "SELECT sequence, event_json, event_digest FROM worker_key_registry_events ORDER BY sequence"
-            ).fetchall()
-            version, head = connection.execute(
-                "SELECT version, head_digest FROM worker_key_registry_meta WHERE singleton=1"
-            ).fetchone()
-        previous = "0" * 64
-        for index, (sequence, raw, stored_digest) in enumerate(rows):
-            event = json.loads(raw)
-            calculated = _digest({key: value for key, value in event.items() if key != "event_digest"})
-            if (
-                sequence != index or event.get("sequence") != index
-                or event.get("previous_digest") != previous
-                or event.get("event_digest") != calculated or stored_digest != calculated
-            ):
-                raise WorkerKeyRegistryError("worker key registry event chain is invalid")
-            previous = calculated
-        if version != len(rows) or head != previous:
-            raise WorkerKeyRegistryError("worker key registry head does not match its history")
-        return {"valid": True, "version": version, "head_digest": head}
+            connection.execute("BEGIN")
+            return self._verify_history_connection(connection)
