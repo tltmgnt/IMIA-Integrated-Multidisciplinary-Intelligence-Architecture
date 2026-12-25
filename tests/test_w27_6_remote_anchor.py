@@ -117,7 +117,7 @@ def _signed_receipt(service, request, *, overrides=None, payload_digest=None):
     "overrides,payload_digest,error",
     [
         ({"root_fingerprint": "f" * 64}, None, "root_fingerprint mismatch"),
-        ({"expected_sequence": 7}, None, "expected_sequence mismatch"),
+        ({"expected_sequence": 1, "next_sequence": 2}, None, "expected_sequence mismatch"),
         ({"next_snapshot_sha256": "e" * 64}, None, "next_snapshot_sha256 mismatch"),
         ({}, "0" * 64, "payload digest mismatch"),
     ],
