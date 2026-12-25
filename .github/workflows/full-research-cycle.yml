@@ -1,0 +1,116 @@
+name: Full IMIA research cycle
+
+on:
+  workflow_dispatch:
+    inputs:
+      campaigns:
+        description: "External replay campaigns: all or comma-separated IDs"
+        required: false
+        default: "all"
+        type: string
+      command_timeout_seconds:
+        description: "Maximum duration of each external command"
+        required: true
+        default: "21600"
+        type: string
+      git_timeout_seconds:
+        description: "Maximum duration of each Git operation"
+        required: true
+        default: "1800"
+        type: string
+      researchos_assurance:
+        description: "Run the ResearchOS assurance adapter on six campaign dossiers"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: imia-full-research-cycle-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  full-cycle:
+    name: IMIA discovery cycle and external replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out IMIA
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install IMIA research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,annotation-test]"
+
+      - name: Install external replay prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl git pkg-config libgmp-dev libssl-dev
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Record environment
+        run: |
+          python --version
+          git --version
+          "$HOME/.elan/bin/elan" --version
+
+      - name: Validate campaign selection
+        id: selection
+        env:
+          CAMPAIGN_INPUT: ${{ inputs.campaigns }}
+        run: |
+          if [ -z "$CAMPAIGN_INPUT" ] || [ "$CAMPAIGN_INPUT" = "all" ]; then
+            echo "args=" >> "$GITHUB_OUTPUT"
+          else
+            python - "$CAMPAIGN_INPUT" >> "$GITHUB_OUTPUT" <<'PY'
+          import sys
+          ids = [part.strip() for part in sys.argv[1].split(",") if part.strip()]
+          allowed = {"P1-RH", "P1-NS", "P1-YM", "P1-HODGE", "P1-BSD", "P1-PNP"}
+          unknown = sorted(set(ids) - allowed)
+          if not ids or unknown:
+              raise SystemExit("Invalid campaign selection: " + ", ".join(unknown))
+          print("args=" + " ".join("--campaign " + item for item in ids))
+          PY
+          fi
+
+      - name: Execute full IMIA research cycle
+        env:
+          COMMAND_TIMEOUT: ${{ inputs.command_timeout_seconds }}
+          GIT_TIMEOUT: ${{ inputs.git_timeout_seconds }}
+          RESEARCHOS_ASSURANCE: ${{ inputs.researchos_assurance }}
+        run: |
+          args=()
+          if [ -n "${{ steps.selection.outputs.args }}" ]; then
+            read -r -a args <<< "${{ steps.selection.outputs.args }}"
+          fi
+          assurance=()
+          if [ "$RESEARCHOS_ASSURANCE" != "true" ]; then
+            assurance+=(--skip-researchos-assurance)
+          fi
+          python scripts/run_full_research_cycle.py \
+            --out "$RUNNER_TEMP/imia-full-cycle" \
+            --timeout-seconds "$COMMAND_TIMEOUT" \
+            --git-timeout-seconds "$GIT_TIMEOUT" \
+            "${args[@]}" "${assurance[@]}"
+
+      - name: Retain complete cycle, campaign dossiers, logs, and JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: imia-full-research-cycle-${{ github.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/imia-full-cycle
+          if-no-files-found: warn
+          retention-days: 90
