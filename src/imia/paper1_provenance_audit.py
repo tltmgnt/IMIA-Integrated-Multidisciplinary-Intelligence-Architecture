@@ -492,10 +492,12 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             blockers.append("WORKSPACE_NOT_INITIALIZED")
         elif workspace_audit["workspace_status"] != "AUDITED":
             blockers.append("WORKSPACE_INVALID")
-        if not candidates:
-            blockers.append("NO_PROBLEM_CANDIDATE_DERIVED")
-        if not reproduction_valid:
-            blockers.append("INDEPENDENT_REPRODUCTION_NOT_VERIFIED")
+        if mathematical_evidence["status"] in {"NOT_SUBMITTED", "INVALID"} or mathematical_evidence["argument_count"] == 0:
+            blockers.append("NO_GENERAL_MATHEMATICAL_ARGUMENT_SUBMITTED")
+        if not independent_proof_reproduction["independence_established"]:
+            blockers.append("INDEPENDENT_PROOF_REPRODUCTION_NOT_ESTABLISHED")
+        if any(item.get("status") not in {"DISCHARGED", "NOT_APPLICABLE_WITH_JUSTIFICATION"} for item in mathematical_evidence.get("proof_obligations", [])):
+            blockers.append("UNRESOLVED_MATHEMATICAL_PROOF_OBLIGATIONS")
         if review_errors:
             blockers.append("STATEMENT_REVIEW_REGISTRY_INVALID")
 
