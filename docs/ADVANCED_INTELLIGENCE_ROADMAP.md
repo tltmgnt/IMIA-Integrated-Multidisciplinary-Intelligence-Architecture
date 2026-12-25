@@ -1202,3 +1202,15 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Deterministic tests cover transient retries, pin reuse, TLS/redirect non-retry, attempt exhaustion, shared per-host attempt budgets, and pre-network configuration rejection. Exact-head CI pending.
 - **Limitations:** Per-host governance is process-local when the same governor instance is shared. No distributed limiter, cross-process guarantee, retry-after parsing, circuit breaker, authenticated DNS, trusted time, source identity, evidence relevance, or scientific truth is established.
 - **Next gate:** Pass all required exact-head checks; then add cancellation/deadline propagation and observable retry telemetry without exposing artifact bytes.
+
+
+## 2026-12-25 implementation update — W27.28 cancellation, deadlines, and retry telemetry
+
+### W27.28 — Cooperative stop controls and metadata-only retry observability
+- **Implementation:** IMPLEMENTED on branch `feat/w27-28-cancellation-deadline-telemetry`; PR validation pending.
+- **Files:** `src/imia/w27_28_cancellation_deadline_telemetry.py`, `tests/test_w27_28_cancellation_deadline_telemetry.py`, `docs/W27_28_CANCELLATION_DEADLINE_TELEMETRY.md`; W27.24 and W27.27 transport/retry layers now accept internal cancellation checkpoints.
+- **Capability:** Adds caller cancellation callback and absolute monotonic deadline. Checks occur before artifacts/pins and attempts, between streamed chunks, and during bounded retry backoff. Telemetry reports per-host attempts, retryable HTTP/transport errors, elapsed/backoff time, and stop flags.
+- **Fail-closed behavior:** Cancellation, deadline expiry, or cancellation-callback failure rejects the complete batch with no acquisition records or artifact audit rows. Existing pin reuse, TLS hostname validation, retry classification, host governance, and byte ceilings remain composed.
+- **Validation:** Deterministic regression tests cover pre-network cancellation, deadline expiry, streaming cancellation, backoff cancellation, callback failure, atomic rejection, and telemetry redaction. Exact-head CI pending.
+- **Limitations:** Cooperative checks cannot interrupt a blocked socket connect/read or semaphore wait. Finite socket timeouts remain necessary; hard I/O interruption requires transport-level cancellation. Deadline is monotonic/process-local, not trusted time. Host governance remains process-local. No source authenticity, evidence relevance, operational independence, or scientific truth is established.
+- **Next gate:** Pass exact-head CI; review cancellation behavior under blocking I/O and ensure telemetry remains metadata-only.

@@ -14,7 +14,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from imia.w27_24_pinned_evidence_transport import acquire_evidence_batch
+from imia.w27_24_pinned_evidence_transport import AcquisitionInterrupted, acquire_evidence_batch
 
 RETRYABLE_HTTP_STATUSES = frozenset({429, 500, 502, 503, 504})
 _RETRYABLE_EXCEPTIONS = (
@@ -106,6 +106,7 @@ class _RetryingPinnedConnection:
         initial_backoff_seconds: float,
         maximum_backoff_seconds: float,
         sleep: Callable[[float], None],
+        control_check: Callable[[], str | None] | None = None,
     ) -> None:
         self.host, self.pinned_ip, self.timeout = host, pinned_ip, timeout
         self._factory, self._governor = connection_factory, governor
@@ -113,6 +114,7 @@ class _RetryingPinnedConnection:
         self._initial_backoff = initial_backoff_seconds
         self._maximum_backoff = maximum_backoff_seconds
         self._sleep = sleep
+        self._control_check = control_check
         self._active = None
         self._release_slot = None
         self._request_args = None
@@ -132,6 +134,10 @@ class _RetryingPinnedConnection:
             self._governor.before_attempt(self.host)
             connection = None
             try:
+                if self._control_check is not None:
+                    reason = self._control_check()
+                    if reason:
+                        raise AcquisitionInterrupted(reason)
                 connection = self._factory(self.host, self.pinned_ip, self.timeout)
                 self._active = connection
                 connection.request(*self._request_args)
@@ -192,6 +198,7 @@ def acquire_evidence_batch_with_controls(
     maximum_backoff_seconds: float = 2.0,
     governor: HostRequestGovernor | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    control_check: Callable[[], str | None] | None = None,
     **transport_options: Any,
 ) -> dict[str, Any]:
     """Run W27.24 with bounded retry and shared per-host governance controls."""
@@ -221,11 +228,12 @@ def acquire_evidence_batch_with_controls(
             governor=active_governor, maximum_attempts=maximum_attempts,
             initial_backoff_seconds=float(initial_backoff_seconds),
             maximum_backoff_seconds=float(maximum_backoff_seconds), sleep=sleep,
+            control_check=control_check,
         )
 
     result = acquire_evidence_batch(
         requests=requests, allowed_hosts=allowed_hosts,
-        connection_factory=factory, **transport_options,
+        connection_factory=factory, control_check=control_check, **transport_options,
     )
     result["retry_policy"] = {
         "maximum_attempts_per_pin": maximum_attempts,

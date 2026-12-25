@@ -18,6 +18,9 @@ DEFAULT_CHUNK_BYTES = 64 * 1024
 DEFAULT_TIMEOUT_SECONDS = 10.0
 DEFAULT_CONTENT_TYPES = ("application/pdf", "application/json", "text/plain")
 
+class AcquisitionInterrupted(Exception):
+    """Internal fail-closed cancellation/deadline signal."""
+
 class _PinnedHTTPSConnection(http.client.HTTPSConnection):
     """Dial a literal pin while validating TLS for the original hostname."""
     def __init__(self, hostname: str, pinned_ip: str, timeout: float):
@@ -45,6 +48,7 @@ def acquire_evidence_batch(
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
     chunk_bytes: int = DEFAULT_CHUNK_BYTES,
     connection_factory: Callable[[str, str, float], Any] | None = None,
+    control_check: Callable[[], str | None] | None = None,
 ) -> dict[str, Any]:
     """Fetch a batch using W27.23-authorized pins; any failure rejects all."""
     if not isinstance(requests, Sequence) or isinstance(requests, (str, bytes)) or not requests:
@@ -66,7 +70,14 @@ def acquire_evidence_batch(
     factory = connection_factory or _default_factory
     records, audit, errors, seen = [], [], [], set()
     total_acquired_bytes = 0
+    interrupted = False
     for index, item in enumerate(requests):
+        if control_check is not None:
+            reason = control_check()
+            if reason:
+                errors.append({"index": str(index), "reason": reason})
+                interrupted = True
+                break
         if not isinstance(item, Mapping):
             errors.append({"index": str(index), "reason": "request must be a mapping"})
             continue
@@ -90,6 +101,10 @@ def acquire_evidence_batch(
             connection = None
             response_received = False
             try:
+                if control_check is not None:
+                    reason = control_check()
+                    if reason:
+                        raise AcquisitionInterrupted(reason)
                 ipaddress.ip_address(pin)
                 connection = factory(host, pin, float(timeout_seconds))
                 connection.request("GET", target, headers={
@@ -123,6 +138,10 @@ def acquire_evidence_batch(
                         break
                 body = bytearray()
                 while True:
+                    if control_check is not None:
+                        reason = control_check()
+                        if reason:
+                            raise AcquisitionInterrupted(reason)
                     chunk = response.read(chunk_bytes)
                     if not chunk:
                         break
@@ -158,6 +177,10 @@ def acquire_evidence_batch(
                     "redirects_followed": 0, "timestamp_source": "local_system_clock_untrusted",
                 })
                 break
+            except AcquisitionInterrupted as exc:
+                last_error = str(exc)
+                interrupted = True
+                break
             except ssl.SSLError:
                 last_error = "TLS verification or handshake failure"
                 break
@@ -175,6 +198,8 @@ def acquire_evidence_batch(
                     connection.close()
         if success is None:
             errors.append({"index": str(index), "reason": last_error})
+        if interrupted:
+            break
         else:
             records.append(success)
 
@@ -194,6 +219,7 @@ def acquire_evidence_batch(
         "dns_answer_authenticity_established": False, "source_identity_established": False,
         "trusted_time_established": False, "evidence_relevance_established": False,
         "scientific_truth_established": False,
+        "interrupted": interrupted,
     }
 
 def _reject(reason: str) -> dict[str, Any]:
