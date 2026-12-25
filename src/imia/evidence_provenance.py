@@ -125,6 +125,7 @@ def verify_evidence_provenance(
     signature_ok = False
     if isinstance(trust, Mapping):
         try:
+            from cryptography.exceptions import InvalidSignature
             from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
             public_key = Ed25519PublicKey.from_public_bytes(_decode(trust.get("public_key_b64"), "public_key_b64", 32))
             signature = _decode(signature_text, "signature", 64)
@@ -133,7 +134,7 @@ def verify_evidence_provenance(
             signature_ok = True
         except ImportError:
             blockers.append("CRYPTOGRAPHY_DEPENDENCY_UNAVAILABLE")
-        except Exception:
+        except (InvalidSignature, ValueError, TypeError):
             blockers.append("SIGNATURE_INVALID")
     if not signature_ok and "SIGNATURE_INVALID" not in blockers and "CRYPTOGRAPHY_DEPENDENCY_UNAVAILABLE" not in blockers:
         blockers.append("SIGNATURE_NOT_VERIFIED")
