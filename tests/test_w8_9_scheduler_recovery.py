@@ -165,3 +165,16 @@ def test_scheduler_public_state_views_cannot_mutate_internal_state():
     detached_events[0]["event_type"] = "TAMPERED"
     assert scheduler.audit_is_valid()
     assert scheduler.snapshot()["events"] == before["events"]
+
+def test_scheduler_snapshot_rejects_duplicate_task_ids():
+    snapshot = _scheduler_with_interrupted_task().snapshot()
+    snapshot["tasks"][1]["task_id"] = snapshot["tasks"][0]["task_id"]
+    with pytest.raises(ValueError, match="duplicate task IDs"):
+        AdaptiveResearchScheduler.from_snapshot(snapshot)
+
+
+def test_scheduler_snapshot_rejects_forged_reserved_resource_summary():
+    snapshot = _scheduler_with_interrupted_task().snapshot()
+    snapshot["reserved"]["cost"] += 1.0
+    with pytest.raises(ValueError, match="resource summary does not match"):
+        AdaptiveResearchScheduler.from_snapshot(snapshot)
