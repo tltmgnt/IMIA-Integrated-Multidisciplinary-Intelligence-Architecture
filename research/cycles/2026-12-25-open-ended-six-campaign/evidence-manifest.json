@@ -218,5 +218,24 @@
     "artifact_archive_sha256": "211821ddf26f3982c946355e66eaa7fdea43e44634a614ce1471aa9b896278af",
     "audit_report_sha256": "bfe9425daf5eb1b34018324b2f89f6a187e3ef1156ca804232d523e0d927d2b2",
     "status": "BLOCKED_MISSING_PROVENANCE"
-  }
+  },
+  "executed_workflow_artifacts": [
+    {
+      "workflow": "M51 ResearchOS assurance",
+      "run_id": 51836403958,
+      "tested_commit": "6a6e2329b99a18692601732cc7cac5ac5e80a318",
+      "artifact_id": 17867049388,
+      "artifact_name": "m51-researchos-dossiers",
+      "size_bytes": 41208,
+      "zip_sha256": "341ae7fab48cda88d6dea08591a11f23c4dcc14b2480aa29570e53669c6978c0",
+      "internal_cycle_run_id": "6628ec1f02d24302ba9e45f022097c2f",
+      "internal_results_digest": "fdd5af1e8715337def88869ae8e35a1e68b80de4e1af73b06677b6b348e90604",
+      "manifest_entries": 8,
+      "manifest_hashes_validated": 8,
+      "formal_verifications": 0,
+      "independent_reproductions": 0,
+      "expert_reviews": 0,
+      "accepted_dossiers": 0
+    }
+  ]
 }
