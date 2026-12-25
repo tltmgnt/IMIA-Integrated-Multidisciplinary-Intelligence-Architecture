@@ -1011,3 +1011,15 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Pending pull-request exact-head CI.
 - **Limitations:** Keys, evidence references, timestamps, and administration-domain labels are caller-supplied. Signature verification does not authenticate witness identity, cloud-provider retention, source administration, trusted time, or actual rehearsal execution. No state is mutated.
 - **Next gate:** Pass exact-head CI; then verify provider retention and monotonic-source records out of band during an independently administered, witnessed recovery rehearsal.
+
+
+## Latest output progress — W27.11 witness-registry transparency checkpoints
+
+**Output ID:** W27.11  
+**Title:** Hash-linked witness-registry checkpoint history and anti-rollback verification  
+**Implementation:** IMPLEMENTED IN PR; review and CI pending  
+**Validation:** NOT YET RUN on the submitted head  
+**Evidence:** `src/imia/w27_11_witness_registry_checkpoints.py`, `tests/test_w27_11_witness_registry_checkpoints.py`, `docs/W27_11_WITNESS_REGISTRY_CHECKPOINTS.md`.  
+**Capability:** Each signed checkpoint binds one registry generation to its digest and the preceding checkpoint digest. Verification requires a complete ordered genesis-to-head sequence, contiguous generations, valid authority signatures, and exact registry/head agreement before evidence verification. Tests cover omission, reordering, duplication/replay, forked links, tampering, wrong authority, stale minimum generation, and registry substitution.  
+**Limitations:** The supplied chain is not a public transparency log. A self-consistent older chain cannot reveal a newer chain unless the verifier retains a trusted minimum generation or checkpoint digest. Trusted time, real-world authority identity, external publication, independent witnesses, and operational key custody remain unestablished.  
+**Next action:** Run exact-head CI, repair any failures, and require all checks to pass before merge.
