@@ -1,0 +1,39 @@
+name: Mathematical assurance gate
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/imia/mathematical_assurance.py"
+      - "tests/test_mathematical_assurance.py"
+      - "schemas/mathematical_claim.schema.json"
+      - "docs/MATHEMATICAL_ASSURANCE_GATE.md"
+      - ".github/workflows/mathematical-assurance.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/imia/mathematical_assurance.py"
+      - "tests/test_mathematical_assurance.py"
+      - "schemas/mathematical_claim.schema.json"
+      - "docs/MATHEMATICAL_ASSURANCE_GATE.md"
+      - ".github/workflows/mathematical-assurance.yml"
+permissions:
+  contents: read
+jobs:
+  mathematical-assurance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,annotation-test]"
+      - name: Lint assurance gate
+        run: ruff check src/imia/mathematical_assurance.py tests/test_mathematical_assurance.py
+      - name: Test mathematical assurance gate
+        run: pytest -q tests/test_mathematical_assurance.py
+      - name: Validate JSON Schema syntax
+        run: python -m json.tool schemas/mathematical_claim.schema.json > /dev/null
