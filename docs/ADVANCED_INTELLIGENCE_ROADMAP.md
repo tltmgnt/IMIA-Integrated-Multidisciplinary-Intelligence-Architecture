@@ -738,3 +738,22 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** NOT RUN until PR CI completes.
 - **Limitations:** Reviewer identities, affiliations, independence, conflict declarations, actual review work, execution and environment provisioning are not authenticated. Distinct IDs/affiliations are declarations only. No independent benchmark release or reproduction is claimed.
 - **Next gate:** Pass exact-head CI, then obtain real external review and a separately provisioned reproduction using independently sourced data and retained outputs.
+
+
+---
+
+## 2026-12-25 implementation update — W26.13 merged; W26.14 submitted
+
+### W26.13 — Independent benchmark review and reproduction evidence
+- **Implementation:** MERGED — PR #699; merge commit `ccfb785b2d50c08e4599ddd59364f7faee7117d0`.
+- **Exact tested head:** `4e6dc9b6767e5aaf80c84b1c154628da9cef0e5f`.
+- **Validation:** 13/13 check runs and 8/8 workflow runs passed on that exact head.
+- **Limitations:** Attestations do not authenticate identity, reviewer independence, conflict declarations, actual review work or execution. No external review or independent reproduction is claimed.
+
+### W26.14 — Content-verifiable evaluation and reproduction packages
+- **Implementation:** IN PROGRESS — branch `feat/w26-14-reproduction-package-integrity`.
+- **Files:** `src/imia/w26_14_reproduction_package.py`, `tests/test_w26_14_reproduction_package.py`, and `docs/W26_14_REPRODUCTION_PACKAGE_INTEGRITY.md`.
+- **Capability:** Recompute W26.12 evaluation-report digest; verify exact W26.11 release, manifest and per-role artifact bindings; create a reproducibility package recording argument-vector command, working directory, Python/platform declaration and environment-lock digest; require report/package verification before issuing a W26.13 receipt.
+- **Validation:** Pending exact-head CI.
+- **Limitations:** Package creation does not execute commands or provision an isolated environment. Machine identity, actual execution, retained outputs and external reviewer independence remain unauthenticated.
+- **Next gate:** Pass exact-head CI, then use a separately provisioned environment to run a real independently reviewed benchmark release and preserve raw outputs.
