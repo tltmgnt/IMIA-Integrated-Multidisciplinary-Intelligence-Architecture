@@ -53,7 +53,6 @@
   },
   "replay_commands": [
     "lake exe cache get",
-    "lake build",
     "lake exe comparator ComparatorChallenges/NavierStokes.json",
     "lake exe comparator ComparatorChallenges/Euler.json"
   ]
