@@ -42,6 +42,30 @@ def _sequence(value: Any, label: str) -> int:
     return value
 
 
+def _snapshot_digest(value: Any, sequence: int, label: str) -> str | None:
+    if sequence == 0 and value is None:
+        return None
+    if (
+        not isinstance(value, str)
+        or len(value) != 64
+        or any(character not in "0123456789abcdef" for character in value)
+    ):
+        raise RecoveryDrillError(
+            f"{label} must be lowercase SHA-256 when sequence is positive"
+        )
+    return value
+
+
+def _archive_digest(value: Any) -> str:
+    if (
+        not isinstance(value, str)
+        or len(value) != 64
+        or any(character not in "0123456789abcdef" for character in value)
+    ):
+        raise RecoveryDrillError("verified archive must include a lowercase SHA-256 digest")
+    return value
+
+
 def run_recovery_drill(*, archive_verification: Mapping[str, Any],
                        local_sequence: int, local_snapshot_sha256: str | None,
                        observed_high_watermark: int,
@@ -53,7 +77,16 @@ def run_recovery_drill(*, archive_verification: Mapping[str, Any],
         raise RecoveryDrillError("a successfully verified receipt archive is required")
     local_sequence = _sequence(local_sequence, "local_sequence")
     high = _sequence(observed_high_watermark, "observed_high_watermark")
+    local_digest = _snapshot_digest(
+        local_snapshot_sha256, local_sequence, "local_snapshot_sha256"
+    )
     archive_sequence = _sequence(archive_verification.get("head_sequence"), "archive sequence")
+    archive_snapshot = _snapshot_digest(
+        archive_verification.get("head_snapshot_sha256"),
+        archive_sequence,
+        "archive head_snapshot_sha256",
+    )
+    archive_sha256 = _archive_digest(archive_verification.get("archive_sha256"))
     if high < local_sequence or high < archive_sequence:
         raise RecoveryDrillError("observed high-water mark cannot be below a known sequence")
     points = list(crash_points)
@@ -72,11 +105,21 @@ def run_recovery_drill(*, archive_verification: Mapping[str, Any],
         committed = point != "before_anchor_commit"
         copied = point in ("after_archive_copy_before_restore", "after_restore_before_reconciliation")
         recovered_sequence = archive_sequence if copied else local_sequence
+        recovered_digest = archive_snapshot if copied else local_digest
         observed_sequence = max(local_sequence, archive_sequence) if committed else local_sequence
         if committed and not copied:
-            recovery_state = "LOCAL_AHEAD_ONE" if observed_sequence == recovered_sequence + 1 else "SYNCHRONIZED"
+            if observed_sequence == recovered_sequence + 1:
+                recovery_state = "LOCAL_AHEAD_ONE"
+            elif observed_sequence == recovered_sequence and local_digest != archive_snapshot:
+                recovery_state = "DIVERGED"
+            else:
+                recovery_state = "SYNCHRONIZED"
         elif copied and recovered_sequence < observed_sequence:
             recovery_state = "ARCHIVE_AHEAD_ONE" if recovered_sequence == observed_sequence - 1 else "DIVERGED"
+        elif recovered_sequence == observed_sequence and recovered_digest != (
+            local_digest if observed_sequence == local_sequence else archive_snapshot
+        ):
+            recovery_state = "DIVERGED"
         else:
             recovery_state = "SYNCHRONIZED" if recovered_sequence == observed_sequence else "DIVERGED"
         scenarios.append({
@@ -95,15 +138,19 @@ def run_recovery_drill(*, archive_verification: Mapping[str, Any],
         "replay_attempt_detected": bool(duplicate_ids),
         "replay_detection_passed": not replayed_request_ids or bool(duplicate_ids),
         "rollback_below_high_watermark_detected": (
-            attempted_restore_sequence is None or rollback_detected
+            attempted_restore_sequence is None
+            or attempted_restore_sequence >= high
+            or rollback_detected
         ),
         "no_automatic_state_mutation": all(not item["automatic_mutation"] for item in scenarios),
     }
     body = {
         "schema": DRILL_SCHEMA,
-        "archive_sha256": archive_verification.get("archive_sha256"),
+        "archive_sha256": archive_sha256,
         "archive_head_sequence": archive_sequence,
+        "archive_head_snapshot_sha256": archive_snapshot,
         "initial_local_sequence": local_sequence,
+        "initial_local_snapshot_sha256": local_digest,
         "observed_high_watermark": high,
         "crash_scenarios": scenarios,
         "replay_request_ids": list(replayed_request_ids),
