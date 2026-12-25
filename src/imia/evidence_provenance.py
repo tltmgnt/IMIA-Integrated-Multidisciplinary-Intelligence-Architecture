@@ -67,6 +67,9 @@ def verify_evidence_provenance(
     if not _COMMIT.fullmatch(expected_commit):
         raise ValueError("expected_commit must be a 40- or 64-character lowercase commit hash")
     item = dict(attestation)
+    allowed_fields = set(_PAYLOAD_FIELDS) | {"signature"}
+    if set(item) != allowed_fields:
+        raise ValueError("attestation fields do not match the declared schema")
     if item.get("schema") != _SCHEMA:
         raise ValueError(f"schema must equal {_SCHEMA}")
     missing = [field for field in _PAYLOAD_FIELDS if field not in item]
