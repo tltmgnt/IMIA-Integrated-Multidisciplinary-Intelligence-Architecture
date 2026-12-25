@@ -135,6 +135,11 @@ class ResearchSessionRecovery:
                    FROM research_session_checkpoints WHERE session_id = ?""",
                 (session_id,),
             ).fetchone()
+            learning_row = connection.execute(
+                """SELECT schema, event_count, head_digest, snapshot_json, snapshot_digest
+                   FROM research_learning_checkpoints WHERE session_id = ?""",
+                (session_id,),
+            ).fetchone()
         if row is None:
             raise KeyError(f"no checkpoint for session: {session_id}")
         schema, event_count, head_digest, payload_json, payload_digest = row
@@ -150,6 +155,34 @@ class ResearchSessionRecovery:
         _validate_session_payload(payload, session_id)
         if _digest(payload) != payload_digest:
             raise ResearchEventIntegrityError("checkpoint payload digest is invalid")
+        learning_ledger = None
+        if learning_row is not None:
+            (learning_schema, learning_event_count, learning_head,
+             learning_json, learning_digest) = learning_row
+            if learning_schema != "imia.research-learning-checkpoint.v1":
+                raise ResearchEventIntegrityError("unsupported learning-ledger checkpoint schema")
+            if learning_event_count != event_count or learning_head != head_digest:
+                raise ResearchEventIntegrityError(
+                    "learning-ledger checkpoint is not bound to session checkpoint"
+                )
+            try:
+                learning_snapshot = json.loads(learning_json)
+            except (TypeError, ValueError) as exc:
+                raise ResearchEventIntegrityError(
+                    "learning-ledger checkpoint JSON is invalid"
+                ) from exc
+            if _digest(learning_snapshot) != learning_digest:
+                raise ResearchEventIntegrityError("learning-ledger checkpoint digest is invalid")
+            try:
+                learning_ledger = ResearchLearningLedger.from_snapshot(
+                    learning_snapshot,
+                    evidence_verifier=evidence_verifier,
+                    approval_validator=approval_validator,
+                )
+            except (TypeError, ValueError, KeyError) as exc:
+                raise ResearchEventIntegrityError(
+                    f"learning-ledger checkpoint failed validation: {exc}"
+                ) from exc
         session = ResearchSession(
             session_id=session_id,
             seed_questions=payload["seed_questions"],
@@ -176,7 +209,8 @@ class ResearchSessionRecovery:
             "recovery_checkpoint_digest": payload_digest,
             "adapters_dispatched": False,
             "external_effects_replayed": False,
-            "learning_ledger_restored": False,
+            "learning_ledger_restored": learning_ledger is not None,
+            "learning_ledger": learning_ledger,
             "approval_registry_restored": False,
             "scheduler_restored": False,
         }
