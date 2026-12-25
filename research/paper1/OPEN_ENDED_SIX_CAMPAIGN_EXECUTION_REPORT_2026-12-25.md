@@ -126,3 +126,8 @@ The committed `execution-audit.json` remains the historical baseline generated b
 ### Updated assurance conclusion
 
 The cycle has now executed source/claim audits, bounded domain models, same-runtime replay, six partial mathematical results, six candidate records, six proof-dependency workspaces, and a provenance-audit implementation improvement. It has not completed independent proof reproduction, expert review, unrestricted proof construction, or theorem acceptance. All six Millennium targets remain unresolved by this IMIA cycle.
+
+
+### Latest PR-head validation snapshot
+
+After the evidence-manifest and results records were updated, PR #782 advanced to head `329abf56f2bc3546121d9ec1e0874d77d2cc12c7`. Ten workflow runs were created for that exact head, including CI, Millennium replay, Real Lean replay, ResearchOS, and six-problem packet integrity. All ten were QUEUED at the last status check. No latest-head pass or failure is asserted. The previously completed M51 run on `6a6e2329` remains valid only for that earlier tested commit.
