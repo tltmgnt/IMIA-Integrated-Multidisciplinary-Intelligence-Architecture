@@ -58,7 +58,9 @@ theorem decodeCNFLiterals_encode_append
       rfl
   | cons literal rest ih =>
       simp only [List.length_cons, List.flatMap_cons]
-      rw [decodeCNFLiterals, decodeCNFLiteral_encode_append]
+      rw [decodeCNFLiterals]
+      rw [← List.append_assoc]
+      rw [decodeCNFLiteral_encode_append]
       simpa using ih
 
 /-- A clause parser consumes its count prefix and all encoded literals. -/
