@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-
 from imia.w27_12_witnessed_transparency_log import _root, leaf_hash
 from imia.w27_13_merkle_consistency import (
     MerkleConsistencyError,
