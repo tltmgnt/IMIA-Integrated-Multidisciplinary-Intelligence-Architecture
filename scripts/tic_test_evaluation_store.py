@@ -6,7 +6,7 @@ database. Deploy on a supported local filesystem; do not treat a copied DB,
 network-filesystem replica, or independent database as globally authoritative.
 """
 from __future__ import annotations
-import argparse, base64, hashlib, importlib.util, json, sqlite3, sys
+import argparse, base64, hashlib, importlib.util, json, sqlite3, sys, time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -27,9 +27,22 @@ def _digest(raw):
 
 def _connect(path):
     db=sqlite3.connect(str(path),timeout=30,isolation_level=None)
+    db.execute("PRAGMA busy_timeout=30000")
     db.execute("PRAGMA foreign_keys=ON")
     db.execute("PRAGMA synchronous=FULL")
-    db.execute("PRAGMA journal_mode=WAL")
+    # Multiple first-time callers can race while SQLite changes the database
+    # journal mode.  busy_timeout does not reliably cover this PRAGMA, so retry
+    # only the transient SQLITE_BUSY/LOCKED case within a bounded deadline.
+    deadline=time.monotonic()+30
+    while True:
+        try:
+            db.execute("PRAGMA journal_mode=WAL")
+            break
+        except sqlite3.OperationalError as exc:
+            if not any(token in str(exc).lower() for token in ("locked","busy")) or time.monotonic()>=deadline:
+                db.close()
+                raise
+            time.sleep(0.01)
     db.executescript("""
       CREATE TABLE IF NOT EXISTS registry_meta (
         singleton INTEGER PRIMARY KEY CHECK(singleton=1),

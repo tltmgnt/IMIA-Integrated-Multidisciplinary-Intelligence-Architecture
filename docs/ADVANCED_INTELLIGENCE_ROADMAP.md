@@ -1044,3 +1044,15 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Exhaustive property-style tests cover every old/new size pair through 39 leaves, plus adversarial corruption and rollback cases. Exact-head CI pending.
 - **Limitations:** Consistency is relative to supplied roots and the W27.12 hash construction. It does not prove event completeness, trusted time, observer identity, durable pinning, or prevent a signing authority from publishing conflicting histories.
 - **Next gate:** Pass every required check on the exact latest PR head; then integrate proof verification with signed tree-head acceptance and durable external pinning/gossip adapters.
+
+
+## 2026-12-25 implementation update — W27.14 pinned signed tree-head extension
+
+### W27.14 — Integrated signed-head and Merkle consistency acceptance
+- **Implementation:** IN REVIEW — branch `feat/w27-14-pinned-tree-head-extension`.
+- **Files:** `src/imia/w27_14_pinned_tree_head_extension.py`, `tests/test_w27_14_pinned_tree_head_extension.py`, and `docs/W27_14_PINNED_TREE_HEAD_EXTENSION.md`.
+- **Capability:** Compose W27.12 Ed25519 tree-head verification and W27.13 append-only consistency proofs; enforce expected log ID, exact durable prior-head pin, authority-key pin, direct previous-head linkage, minimum tree size, and strict tree growth.
+- **State handling:** Verification is non-mutating and returns the accepted digest/size with an explicit pin-update requirement. Durable atomic pin advancement remains the caller's responsibility.
+- **Validation:** Adversarial tests cover valid extension, wrong pin/log/authority, tampering, corrupt proof, rollback floor, and broken previous-head linkage. Exact-head CI pending.
+- **Limitations:** Does not provide durable pin storage, public publication, gossip, trusted time, identity authentication, or event-completeness guarantees.
+- **Next gate:** All required CI checks must pass on the exact latest PR head before merge.
