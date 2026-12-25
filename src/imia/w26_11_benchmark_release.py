@@ -109,7 +109,7 @@ def build_benchmark_release_manifest(
             "source_reference": source_reference,
             "license_id": license_id,
             "sha256": _sha256(content),
-            "byte_count": str(len(content)),
+            "byte_count": len(content),
         })
 
     missing = REQUIRED_ROLES - seen_roles
@@ -182,11 +182,13 @@ def verify_benchmark_release_manifest(
             continue
         if _sha256(raw) != record.get("sha256"):
             errors.append(f"artifact digest mismatch for {artifact_id!r}")
-        if str(len(raw)) != record.get("byte_count"):
+        if len(raw) != record.get("byte_count"):
             errors.append(f"artifact byte count mismatch for {artifact_id!r}")
 
     supplied_ids = set(artifact_bytes)
-    for extra in sorted(supplied_ids - expected_ids):
+    if any(not isinstance(item, str) for item in supplied_ids):
+        errors.append("artifact_bytes keys must be strings")
+    for extra in sorted(item for item in supplied_ids - expected_ids if isinstance(item, str)):
         errors.append(f"unexpected artifact bytes supplied for {extra!r}")
     roles = {
         record.get("role") for record in records if isinstance(record, Mapping)
