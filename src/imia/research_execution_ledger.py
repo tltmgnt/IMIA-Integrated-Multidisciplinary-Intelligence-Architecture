@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -70,8 +71,17 @@ class ResearchExecutionLedger:
         connection.execute("PRAGMA busy_timeout = 5000")
         return connection
 
+    @contextmanager
+    def _connection(self):
+        connection = self._connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
     def _initialize(self) -> None:
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute("PRAGMA journal_mode = WAL")
             connection.execute("PRAGMA synchronous = FULL")
             connection.execute(
@@ -111,25 +121,49 @@ class ResearchExecutionLedger:
     def _authorized_start_digest(
         self, connection: sqlite3.Connection, session_id: str, task_id: str, attempt: int,
     ) -> str:
+        head = connection.execute(
+            "SELECT event_count, head_digest FROM session_heads WHERE session_id = ?",
+            (session_id,),
+        ).fetchone()
         rows = connection.execute(
             "SELECT event_json, event_digest FROM research_events WHERE session_id = ? ORDER BY sequence",
             (session_id,),
         ).fetchall()
-        for event_json, digest in rows:
+        previous = ZERO_DIGEST
+        matched_digest = None
+        for index, (event_json, digest) in enumerate(rows):
             try:
                 event = json.loads(event_json)
             except (TypeError, ValueError) as exc:
                 raise ResearchExecutionIntegrityError("session event JSON is invalid") from exc
             payload = event.get("payload", {})
+            calculated = _digest({
+                key: value for key, value in event.items() if key != "event_digest"
+            })
+            if (
+                event.get("sequence") != index
+                or event.get("previous_digest") != previous
+                or event.get("event_digest") != calculated
+                or digest != calculated
+            ):
+                raise ResearchExecutionIntegrityError("session event chain is invalid")
+            previous = calculated
             if (
                 event.get("event_type") == "TASK_START_AUTHORIZED"
+                and isinstance(payload, dict)
                 and payload.get("task_id") == task_id
                 and payload.get("attempt") == attempt
                 and payload.get("adapter_dispatched") is False
                 and payload.get("external_effect_started") is False
-                and event.get("event_digest") == digest
             ):
-                return digest
+                matched_digest = digest
+        if (
+            (head is None and rows)
+            or (head is not None and (head[0] != len(rows) or head[1] != previous))
+        ):
+            raise ResearchExecutionIntegrityError("session event head does not match its history")
+        if matched_digest is not None:
+            return matched_digest
         raise ResearchExecutionIntegrityError(
             "dispatch intent requires a matching durable TASK_START_AUTHORIZED event"
         )
@@ -178,7 +212,7 @@ class ResearchExecutionLedger:
         payload_json = _canonical(payload)
         payload_digest = _digest(payload)
         now = _now()
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute("PRAGMA synchronous = FULL")
             connection.execute("BEGIN IMMEDIATE")
             start_digest = self._authorized_start_digest(connection, session_id, task_id, attempt)
@@ -214,7 +248,7 @@ class ResearchExecutionLedger:
         expected: str, target: str, event_type: str, updates: dict[str, Any],
         idempotency_check: dict[str, Any],
     ) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute("PRAGMA synchronous = FULL")
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
@@ -228,7 +262,7 @@ class ResearchExecutionLedger:
             status, worker_id, effect_digest, receipt_digest, key = row
             if key != idempotency_check["idempotency_key"]:
                 raise ResearchExecutionIntegrityError("idempotency key does not match dispatch intent")
-            if status == target:
+            if _STATES.index(status) >= _STATES.index(target):
                 for field, expected_value in idempotency_check.items():
                     if field == "idempotency_key":
                         continue
@@ -344,7 +378,7 @@ class ResearchExecutionLedger:
 
     def reconciliation_required(self) -> list[dict[str, Any]]:
         """List ambiguous/incomplete dispatches; never resubmit them automatically."""
-        with self._connect() as connection:
+        with self._connection() as connection:
             rows = connection.execute(
                 """SELECT session_id, task_id, attempt FROM research_task_dispatches
                    WHERE status != 'RECEIPT_RECORDED'
@@ -353,7 +387,7 @@ class ResearchExecutionLedger:
         return [self.get_dispatch(*row) for row in rows]
 
     def verify_dispatch(self, session_id: str, task_id: str, attempt: int) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._connection() as connection:
             rows = connection.execute(
                 """SELECT sequence, event_json, event_digest
                    FROM research_task_dispatch_events
@@ -376,10 +410,13 @@ class ResearchExecutionLedger:
                 raise ResearchExecutionIntegrityError("dispatch event chain is invalid")
             previous = digest
         current = self.get_dispatch(session_id, task_id, attempt)
-        expected_events = _STATES[:_STATES.index(current["status"]) + 1]
+        expected_events = (
+            "DISPATCH_INTENT_RECORDED", "WORKER_ACCEPTED",
+            "EFFECT_COMMITTED", "WORKER_RECEIPT_RECORDED",
+        )[:_STATES.index(current["status"]) + 1]
         observed_events = [json.loads(row[1]).get("event_type") for row in rows]
-        if len(rows) != len(expected_events):
-            raise ResearchExecutionIntegrityError("dispatch state and event count disagree")
+        if tuple(observed_events) != expected_events:
+            raise ResearchExecutionIntegrityError("dispatch state and event history disagree")
         return {
             "valid": True, "status": current["status"],
             "event_count": len(rows), "head_digest": previous,
