@@ -2,7 +2,7 @@
   "schema": "imia.paper1.general-mathematical-evidence.v1",
   "campaign_id": "P1-BSD",
   "problem_id": "birch-swinnerton-dyer",
-  "status": "NOT_SUBMITTED",
+  "status": "ARGUMENTS_SUBMITTED_REQUIRES_REVIEW",
   "target_statement": {
     "source_url": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf",
     "source_snapshot_sha256": "c25dc966dd0051a60ac04593aef344d8aa89a51abedccbedadc5dc42099ddc6a",
@@ -27,7 +27,19 @@
     "primary_mode": "UNRESTRICTED_MATHEMATICAL_ARGUMENT",
     "bounded_runs": "OPTIONAL_DIAGNOSTICS_ONLY_NOT_ACCEPTANCE_EVIDENCE"
   },
-  "arguments": [],
+  "arguments": [
+    {
+      "argument_id": "birch-swinnerton-dyer-partial-result-01",
+      "argument_type": "GENERAL_THEOREM_ARGUMENT",
+      "title": "Analytic rank zero and one special cases",
+      "scope": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_MILLENNIUM_TARGET",
+      "artifact_path": "research/paper1/evidence/partial-results/birch-swinnerton-dyer.md",
+      "artifact_sha256": "2bcade464c99b5d16149d57ba3d2e5da8d6e06fc0f395f36987b93e249c9557c",
+      "review_status": "NOT_INDEPENDENTLY_REVIEWED",
+      "target_obligations_discharged": [],
+      "note": "This retained artifact states an established auxiliary theorem or special case, identifies imported dependencies, and explicitly records what it does not prove. No target proof obligation is marked discharged."
+    }
+  ],
   "proof_obligations": [
     {
       "obligation_id": "BSD-01",
@@ -66,7 +78,7 @@
     "decision": null
   },
   "claim_promotion": "PROHIBITED_UNTIL_EXACT_TARGET_PROVED_AND_INDEPENDENTLY_REVIEWED",
-  "notes": "This is an empty, campaign-specific evidence register. It contains no claimed result, proof, execution, or reproduction. Populate only with retained mathematical arguments and verified artifact digests. The target transcription is provisionally frozen in STATEMENT_FREEZE_AND_REVIEW.md. Official PDF byte SHA-256 and independent human countersignature remain outstanding. The linked research programme records reductions and proof routes but is not a submitted proof.",
+  "notes": "One retained partial-result artifact is now registered with a SHA-256 digest. It is an auxiliary theorem or established special case only; no unrestricted Millennium target proof is claimed, no target proof obligation is discharged, and independent mathematical review and reproduction remain outstanding.",
   "research_program_path": "research/paper1/arguments/birch-swinnerton-dyer.md",
   "research_program_status": "PRELIMINARY_ARGUMENT_ANALYSIS_NOT_A_PROOF"
 }
