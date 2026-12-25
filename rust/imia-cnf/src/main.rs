@@ -18,8 +18,8 @@ fn run() -> Result<i32, String> {
         );
     }
 
-    let input =
-        fs::read_to_string(&args[2]).map_err(|error| format!("cannot read {}: {error}", args[2]))?;
+    let input = fs::read_to_string(&args[2])
+        .map_err(|error| format!("cannot read {}: {error}", args[2]))?;
     let formula = parse_dimacs(&input).map_err(|error| error.to_string())?;
     let assignment = parse_assignment(&args[4], formula.variable_count)?;
     if !imia_cnf::is_well_formed(&formula) {
