@@ -304,64 +304,64 @@
   "latest_pr_validation": {
     "pull_request": 782,
     "branch": "research/open-ended-six-campaign-cycle-2026-12-25",
-    "validation_snapshot_commit": "4d33a2951a4a2ea073ee34c50e5eca597e322f4a",
-    "observed_at": "2026-12-25T19:46:00Z",
+    "validation_snapshot_commit": "d07b8e2da13bc38fef24d3637845cf1e363caf49",
+    "observed_at": "2026-12-25T19:47:30Z",
     "workflows": [
       {
         "name": "Independent SageMath Jordan-quiver reference",
-        "run_id": 51838719676,
-        "status": "queued"
-      },
-      {
-        "name": "Real Lean replay integration",
-        "run_id": 51838719658,
-        "status": "queued"
-      },
-      {
-        "name": "Lean identity obligation",
-        "run_id": 51838719884,
-        "status": "queued"
-      },
-      {
-        "name": "Paper 1 six-problem packet integrity",
-        "run_id": 51838719678,
-        "status": "queued"
-      },
-      {
-        "name": "M51 equivalence checks",
-        "run_id": 51838719667,
-        "status": "queued"
-      },
-      {
-        "name": "Canonical polynomial coefficients",
-        "run_id": 51838719645,
-        "status": "queued"
-      },
-      {
-        "name": "CI",
-        "run_id": 51838719671,
-        "status": "queued"
-      },
-      {
-        "name": "Millennium replay artifacts",
-        "run_id": 51838719702,
+        "run_id": 51838777347,
         "status": "queued"
       },
       {
         "name": "M51 ResearchOS assurance",
-        "run_id": 51838719732,
+        "run_id": 51838777329,
+        "status": "queued"
+      },
+      {
+        "name": "CI",
+        "run_id": 51838777235,
         "status": "queued"
       },
       {
         "name": "Polynomial representation equivalence",
-        "run_id": 51838719687,
+        "run_id": 51838777299,
+        "status": "queued"
+      },
+      {
+        "name": "Canonical polynomial coefficients",
+        "run_id": 51838777271,
+        "status": "queued"
+      },
+      {
+        "name": "Real Lean replay integration",
+        "run_id": 51838777280,
+        "status": "queued"
+      },
+      {
+        "name": "M51 equivalence checks",
+        "run_id": 51838777311,
+        "status": "queued"
+      },
+      {
+        "name": "Paper 1 six-problem packet integrity",
+        "run_id": 51838777274,
+        "status": "queued"
+      },
+      {
+        "name": "Lean identity obligation",
+        "run_id": 51838777256,
+        "status": "queued"
+      },
+      {
+        "name": "Millennium replay artifacts",
+        "run_id": 51838777297,
         "status": "queued"
       }
     ],
     "mergeable": true,
-    "mergeable_state": "unstable",
+    "mergeable_state": "clean",
     "exact_head_ci": "PENDING_ALL_TEN_WORKFLOWS_QUEUED",
-    "note": "All listed runs target the exact snapshot commit above. No conclusion was available. The next evidence-index commit requires its own exact-head CI."
+    "note": "These workflows were checked against the exact snapshot commit above. No workflow had completed. The subsequent manifest hash correction requires its own exact-head checks."
   },
   "campaign_record_coverage": {
     "primary_research_workspaces": 6,
