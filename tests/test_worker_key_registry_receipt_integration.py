@@ -1,4 +1,5 @@
 import base64
+import sqlite3
 
 import pytest
 
@@ -13,7 +14,7 @@ from imia.research_worker_receipt import (
     WorkerReceiptAuthenticationError,
     canonical_worker_receipt_bytes,
 )
-from imia.worker_key_registry import WorkerKeyRegistry
+from imia.worker_key_registry import WorkerKeyRegistry, WorkerKeyRegistryError
 
 
 def _authorized_start(database):
@@ -134,14 +135,14 @@ def test_registry_projection_corruption_blocks_receipt_authentication(tmp_path):
         actor="host-admin", reason="approved worker enrollment",
         expected_version=0,
     )
-    with __import__("sqlite3").connect(database) as connection:
+    with sqlite3.connect(database) as connection:
         connection.execute(
             "UPDATE worker_key_registry SET status='REVOKED' WHERE key_id=?",
             ("worker-key-1",),
         )
     receipt = _signed_receipt(ledger, key, private_key)
 
-    with pytest.raises(Exception, match="projection"):
+    with pytest.raises(WorkerKeyRegistryError, match="projection"):
         ledger.record_authenticated_receipt_from_registry(
             "session-1", "task-1", 1,
             idempotency_key=key, receipt=receipt,
