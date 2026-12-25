@@ -304,64 +304,29 @@
   "latest_pr_validation": {
     "pull_request": 782,
     "branch": "research/open-ended-six-campaign-cycle-2026-12-25",
-    "validation_snapshot_commit": "d07b8e2da13bc38fef24d3637845cf1e363caf49",
-    "observed_at": "2026-12-25T19:47:30Z",
+    "validation_snapshot_commit": "1f8e61a45c31c334a24116895c4f08a8f358b8d0",
+    "observed_at": "2026-12-25T19:48:30Z",
     "workflows": [
       {
-        "name": "Independent SageMath Jordan-quiver reference",
-        "run_id": 51838777347,
+        "name": "Real Lean replay integration",
+        "run_id": 51838834644,
         "status": "queued"
       },
       {
         "name": "M51 ResearchOS assurance",
-        "run_id": 51838777329,
-        "status": "queued"
-      },
-      {
-        "name": "CI",
-        "run_id": 51838777235,
-        "status": "queued"
-      },
-      {
-        "name": "Polynomial representation equivalence",
-        "run_id": 51838777299,
+        "run_id": 51838834596,
         "status": "queued"
       },
       {
         "name": "Canonical polynomial coefficients",
-        "run_id": 51838777271,
-        "status": "queued"
-      },
-      {
-        "name": "Real Lean replay integration",
-        "run_id": 51838777280,
-        "status": "queued"
-      },
-      {
-        "name": "M51 equivalence checks",
-        "run_id": 51838777311,
-        "status": "queued"
-      },
-      {
-        "name": "Paper 1 six-problem packet integrity",
-        "run_id": 51838777274,
-        "status": "queued"
-      },
-      {
-        "name": "Lean identity obligation",
-        "run_id": 51838777256,
-        "status": "queued"
-      },
-      {
-        "name": "Millennium replay artifacts",
-        "run_id": 51838777297,
+        "run_id": 51838834742,
         "status": "queued"
       }
     ],
     "mergeable": true,
-    "mergeable_state": "clean",
-    "exact_head_ci": "PENDING_ALL_TEN_WORKFLOWS_QUEUED",
-    "note": "These workflows were checked against the exact snapshot commit above. No workflow had completed. The subsequent manifest hash correction requires its own exact-head checks."
+    "mergeable_state": "unstable",
+    "exact_head_ci": "PENDING_THREE_WORKFLOWS_QUEUED",
+    "note": "The exact results.json update triggered three workflows on the snapshot commit. No conclusion was available. The next blob-lineage correction commit requires its own exact-head checks."
   },
   "campaign_record_coverage": {
     "primary_research_workspaces": 6,
@@ -460,7 +425,7 @@
       },
       "candidate_argument": {
         "path": "research/paper1/candidates/yang-mills-mass-gap.json",
-        "git_blob_sha": "9c28d7f89ba6c95c2c87449ed86d34c45658a52",
+        "git_blob_sha": "9c28d7f89ba6c95c2c87449ed86d34c45658a52b",
         "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
         "candidate_title": "Continuum-limit plus spectral-gap construction",
         "argument_submitted": false
@@ -543,7 +508,7 @@
       },
       "partial_result": {
         "path": "research/paper1/evidence/partial-results/birch-swinnerton-dyer.md",
-        "git_blob_sha": "e4612a512d7e88788cd32ef7759d14434514c52",
+        "git_blob_sha": "e4612a512d7e88788cd32ef7759d14434514c52e",
         "title": "Analytic rank zero and one special cases",
         "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
       },
