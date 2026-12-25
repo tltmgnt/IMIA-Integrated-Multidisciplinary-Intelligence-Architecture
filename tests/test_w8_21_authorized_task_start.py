@@ -97,3 +97,35 @@ def test_reserved_task_start_rejects_unreserved_or_interrupted_task():
             policy_authorizer=lambda context: True,
             approval_validator=lambda context: True,
         )
+
+
+@pytest.mark.parametrize(
+    ("policy_state", "requires_authorization"),
+    [
+        ("ACTIVE", True),
+        ("RECOVERED_INERT", False),
+    ],
+)
+def test_reserved_task_start_requires_inert_recovery_bundle(
+    policy_state, requires_authorization,
+):
+    from dataclasses import replace
+
+    bundle = _reserved_recovered_bundle()
+    invalid_bundle = replace(
+        bundle,
+        policy_state=policy_state,
+        requires_explicit_authorization=requires_authorization,
+    )
+    before = invalid_bundle.scheduler.snapshot()
+    calls = []
+
+    with pytest.raises(ValueError, match="not awaiting explicit recovery authorization"):
+        invalid_bundle.authorize_reserved_task_start(
+            "resume-start",
+            policy_authorizer=lambda context: calls.append("policy") or True,
+            approval_validator=lambda context: calls.append("approval") or True,
+        )
+
+    assert calls == []
+    assert invalid_bundle.scheduler.snapshot() == before
