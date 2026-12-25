@@ -1132,3 +1132,15 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Tests cover matching bytes, missing artifacts, tampering, invalid signatures, non-byte substitutes, and custom dimensions/thresholds. Exact-head CI pending.
 - **Limitations:** The adapter does not fetch files, read paths, authenticate artifact sources or reviewers, establish evidentiary relevance, prove operational independence, or establish scientific truth. The caller controls acquisition and must govern it separately.
 - **Next gate:** Pass exact-head CI; then design a separately reviewed allow-listed acquisition adapter with source provenance and resource limits.
+
+
+## 2026-12-25 implementation update — W27.21 allow-listed evidence acquisition policy
+
+### W27.21 — Deterministic policy gate for externally acquired evidence
+- **Implementation:** IN REVIEW — branch `feat/w27-21-allowlisted-evidence-acquisition-policy`.
+- **Files:** `src/imia/w27_21_evidence_acquisition_policy.py`, `tests/test_w27_21_evidence_acquisition_policy.py`, and `docs/W27_21_EVIDENCE_ACQUISITION_POLICY.md`.
+- **Capability:** Validate caller-supplied acquisition receipts against exact HTTPS host allow-lists, redirect prohibition, HTTP status, declared TLS status, content-type allow-lists, byte-length and maximum-size limits, SHA-256 digest, and unique evidence references. Returns accepted bytes for subsequent W27.20 signed-reference verification.
+- **Fail-closed behavior:** Rejects unapproved hosts, non-HTTPS URLs, credentials, fragments, nonstandard ports, redirects, non-200 responses, unapproved content types, missing/malformed fields, size/length/digest mismatches, and duplicate references.
+- **Validation:** Adversarial unit tests cover each policy boundary. Exact-head CI pending.
+- **Limitations:** This is not a downloader and performs no DNS, HTTP, TLS, filesystem, or URL access. TLS and acquisition timestamps are caller assertions, not independently verified facts. Source authenticity, trusted time, evidence relevance, organizational identity, operational independence, and scientific truth remain unestablished.
+- **Next gate:** Pass exact-head CI; then implement a separately reviewed sandboxed downloader with DNS/IP rebinding defenses, redirect controls, response streaming limits, and auditable acquisition logs.
