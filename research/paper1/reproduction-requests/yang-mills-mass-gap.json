@@ -43,10 +43,16 @@
     "artifacts": [
       "docs/assessment-1.pdf",
       "submissions/openai-20261028/docs/checks.md",
-      "combined_acceptance/"
+      "submissions/openai-20261028/docs/rerun.md",
+      "submissions/openai-20261028/scripts/verify.py"
     ],
     "external_verification": "Working group positively assessed scoped continuum existence; it explicitly did not establish a positive physical mass gap or unique infinite-volume limit.",
     "target_boundary": "A positive physical mass gap remains the decisive open target.",
     "imia_replay_status": "NOT_EXECUTED"
-  }
+  },
+  "replay_commands": [
+    "cd submissions/openai-20261028",
+    "python3 scripts/verify.py integrity",
+    "python3 scripts/verify.py all"
+  ]
 }
