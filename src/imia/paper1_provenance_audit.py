@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -260,7 +261,6 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         drafts_path = repo_root / PIPELINE_STAGES["formalization_drafts"][0]
         strategies_path = repo_root / PIPELINE_STAGES["strategy_graphs"][0]
         ledger_path = repo_root / PIPELINE_STAGES["lemma_ledger"][0]
-        review_tasks_data, _ = _load_json(review_tasks_path)
         obligations_data, _ = _load_json(obligations_path)
         drafts_data, _ = _load_json(drafts_path)
         strategies_data, _ = _load_json(strategies_path)
@@ -335,6 +335,23 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         replay_rows = _matching_replays(replay_report, candidate_ids)
         unchecked_ids = set(replay_report.get("unchecked_candidate_ids", [])) if replay_report else set()
         candidates_unchecked = sorted(candidate_ids & unchecked_ids)
+        lineage_edges.extend([
+            {
+                "edge": "candidate_ledger_to_finite_replay",
+                "status": "MATCHED_BY_CANDIDATE_ID_NO_INPUT_DIGEST" if replay_rows
+                    else "CANDIDATE_IDS_LISTED_UNCHECKED" if candidates_unchecked
+                    else "NO_REPLAY_ENTRY" if candidates else "NO_CANDIDATE_TO_REPLAY",
+                "candidate_ids": sorted(candidate_ids),
+                "replay_result_count": len(replay_rows),
+                "unchecked_candidate_ids": candidates_unchecked,
+            },
+            {
+                "edge": "finite_replay_to_independent_reproduction",
+                "status": "REPRODUCTION_RECEIPT_PRESENT_REQUIRES_EXTERNAL_REVIEW"
+                    if reproduction_path.is_file() else "NOT_REPRODUCED",
+                "reproduction_receipt_present": reproduction_path.is_file(),
+            },
+        ])
         replay_file = repo_root / REPLAY_PATH
         replay_report_bound = bool((replay_rows or candidates_unchecked) and replay_file.is_file())
         replay_record = (
@@ -509,13 +526,13 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             "command": "python scripts/audit_paper1_campaigns.py",
             "python_version": sys.version.split()[0],
             "platform": platform.platform(),
-            "ci": bool(__import__("os").environ.get("GITHUB_ACTIONS")),
-            "workflow": __import__("os").environ.get("GITHUB_WORKFLOW"),
-            "run_id": __import__("os").environ.get("GITHUB_RUN_ID"),
-            "run_attempt": __import__("os").environ.get("GITHUB_RUN_ATTEMPT"),
+            "ci": bool(os.environ.get("GITHUB_ACTIONS")),
+            "workflow": os.environ.get("GITHUB_WORKFLOW"),
+            "run_id": os.environ.get("GITHUB_RUN_ID"),
+            "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
             "workflow_run_url": (
-                f"https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/actions/runs/{__import__('os').environ.get('GITHUB_RUN_ID')}"
-                if __import__("os").environ.get("GITHUB_RUN_ID") else None
+                f"https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/actions/runs/{os.environ.get('GITHUB_RUN_ID')}"
+                if os.environ.get("GITHUB_RUN_ID") else None
             ),
             "working_tree_clean": worktree_clean,
         },
