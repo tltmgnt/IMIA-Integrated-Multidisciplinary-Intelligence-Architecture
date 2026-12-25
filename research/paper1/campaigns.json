@@ -171,5 +171,30 @@
     ],
     "independent_reproduction": "DISTINCT_IMPLEMENTATION_AND_OPERATOR_REQUIRED",
     "claim_promotion": "EXPLICIT_HUMAN_AND_MATHEMATICAL_REVIEW_REQUIRED"
+  },
+  "target_statement_freeze": {
+    "status": "FROZEN_PENDING_SECOND_REVIEW",
+    "transcription_path": "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md",
+    "freeze_date_utc": "2026-12-25",
+    "source_byte_hashes": "PENDING_OFFICIAL_PDF_BYTE_INGESTION",
+    "independent_human_review": "PENDING_FOR_ALL_SIX",
+    "note": "Exact mathematical scope transcribed from the six official CMI PDFs. No PDF SHA-256 is claimed until the original bytes are ingested; assistant first-pass review is not independent human review."
+  },
+  "claim_status_context": {
+    "source": "https://www.claymath.org/news/millennium-prize-problems-update-2/",
+    "source_date": "2026-12-23",
+    "note": "CMI reports RH and BSD solution announcements and Navier-Stokes settlement claims under scrutiny. The individual pages currently label RH, BSD and Navier-Stokes Active, and Yang-Mills/Hodge Unsolved. Announcements are not treated as accepted solutions."
+  },
+  "research_programs": {
+    "status": "PRELIMINARY_UNRESTRICTED_ANALYSIS_NOT_PROOFS",
+    "paths": [
+      "research/paper1/arguments/riemann-hypothesis.md",
+      "research/paper1/arguments/p-vs-np.md",
+      "research/paper1/arguments/navier-stokes.md",
+      "research/paper1/arguments/yang-mills-mass-gap.md",
+      "research/paper1/arguments/birch-swinnerton-dyer.md",
+      "research/paper1/arguments/hodge-conjecture.md"
+    ],
+    "note": "These documents establish exact reductions, known structural facts, and unrestricted proof routes. They do not claim any Millennium problem is solved."
   }
 }
