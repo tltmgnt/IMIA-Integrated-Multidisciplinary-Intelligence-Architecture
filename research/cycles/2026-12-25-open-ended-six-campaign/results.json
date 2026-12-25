@@ -95,5 +95,108 @@
     "Initial source audit only; no complete independent mathematical reproduction has been performed.",
     "PR CI validates repository software and evidence packet integrity, not any target theorem.",
     "External sources and proof artifacts still require pinned clean-room replay and expert mathematical review."
-  ]
+  ],
+  "researchos_execution": {
+    "workflow_name": "M51 ResearchOS assurance",
+    "workflow_run_id": 51836403958,
+    "workflow_run_url": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/actions/runs/51836403958",
+    "tested_commit": "6a6e2329b99a18692601732cc7cac5ac5e80a318",
+    "job": "researchos-integration",
+    "job_status": "completed",
+    "job_conclusion": "success",
+    "artifact": {
+      "id": 17867049388,
+      "name": "m51-researchos-dossiers",
+      "size_bytes": 41208,
+      "zip_sha256": "341ae7fab48cda88d6dea08591a11f23c4dcc14b2480aa29570e53669c6978c0",
+      "container_path": "/mnt/data/imia-cycle-artifacts/m51-researchos-dossiers.zip"
+    },
+    "internal_cycle_run_id": "6628ec1f02d24302ba9e45f022097c2f",
+    "internal_results_digest": "fdd5af1e8715337def88869ae8e35a1e68b80de4e1af73b06677b6b348e90604",
+    "internal_counts": {
+      "campaigns": 6,
+      "domain_faithful_bounded_experiments": 6,
+      "smoke_tests": 6,
+      "formal_verifications": 0,
+      "independent_reproductions": 0,
+      "expert_reviews": 0,
+      "accepted_dossiers": 0
+    },
+    "per_campaign_execution": [
+      {
+        "id": "riemann-hypothesis",
+        "model": "DOMAIN_FAITHFUL_BOUNDED",
+        "status": "PASS",
+        "scope": "Dirichlet eta representation of zeta on Re(s)>0; binary64 samples at t=10 and t=20; successive-difference diagnostic only",
+        "limitations": [
+          "No rigorous truncation error bound",
+          "No zero certified or excluded"
+        ]
+      },
+      {
+        "id": "navier-stokes",
+        "model": "DOMAIN_FAITHFUL_BOUNDED",
+        "status": "PASS",
+        "scope": "3D incompressible Fourier-Galerkin ODE on periodic T3, modes {-1,0,1}^3 excluding zero, one explicit step, zero forcing",
+        "limitations": [
+          "No validated PDE error bound",
+          "No convergence-to-PDE theorem, global regularity proof, or singularity construction"
+        ]
+      },
+      {
+        "id": "yang-mills-mass-gap",
+        "model": "DOMAIN_FAITHFUL_BOUNDED",
+        "status": "PASS",
+        "scope": "SU(2) Wilson plaquette action on periodic 2^4 lattice; one deterministic finite-lattice configuration",
+        "limitations": [
+          "No continuum limit",
+          "No quantum measure construction or positive mass-gap proof"
+        ]
+      },
+      {
+        "id": "hodge-conjecture",
+        "model": "DOMAIN_FAITHFUL_BOUNDED",
+        "status": "PASS",
+        "scope": "Exact rational cycle-class span on smooth projective P1 x P1, codimension one",
+        "limitations": [
+          "One concrete surface and codimension only",
+          "No arbitrary variety or codimension result"
+        ]
+      },
+      {
+        "id": "birch-swinnerton-dyer",
+        "model": "DOMAIN_FAITHFUL_BOUNDED",
+        "status": "PASS",
+        "scope": "Exact good-prime point counts and local coefficients for y^2=x^3-x over Q; p=2 excluded",
+        "limitations": [
+          "No rank method",
+          "No L-function evaluation, descent, Sha computation, or leading-term verification"
+        ]
+      },
+      {
+        "id": "p-vs-np",
+        "model": "DOMAIN_FAITHFUL_BOUNDED",
+        "status": "PASS",
+        "scope": "Finite exhaustive 3-CNF enumeration and witness verification",
+        "limitations": [
+          "Finite formula family only",
+          "No general polynomial algorithm or lower bound"
+        ]
+      }
+    ],
+    "replay": {
+      "mode": "same-runtime deterministic re-execution",
+      "valid": true,
+      "reproduced": true,
+      "independent": false,
+      "errors": []
+    },
+    "artifact_manifest": {
+      "entries": 8,
+      "sha256_validated": 8,
+      "sha256_failed": 0
+    },
+    "assurance": "BLOCKED",
+    "interpretation": "The bounded domain models and smoke probes executed and passed their declared in-scope checks. They do not prove or refute any unrestricted target. Same-runtime replay is not independent reproduction."
+  }
 }
