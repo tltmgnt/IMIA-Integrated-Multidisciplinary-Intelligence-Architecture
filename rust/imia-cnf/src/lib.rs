@@ -298,7 +298,10 @@ mod tests {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DimacsError { pub line: usize, pub message: String }
+pub struct DimacsError {
+    pub line: usize,
+    pub message: String,
+}
 impl std::fmt::Display for DimacsError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "DIMACS line {}: {}", self.line, self.message)
@@ -314,67 +317,127 @@ pub fn parse_dimacs(input: &str) -> Result<Formula, DimacsError> {
     for (line_index, raw) in input.lines().enumerate() {
         let line_no = line_index + 1;
         let line = raw.trim();
-        if line.is_empty() || line.starts_with('c') { continue; }
+        if line.is_empty() || line.starts_with('c') {
+            continue;
+        }
         if line.starts_with('p') {
             if header.is_some() || !clauses.is_empty() || !current.is_empty() {
-                return Err(DimacsError { line: line_no, message: "duplicate or misplaced header".into() });
+                return Err(DimacsError {
+                    line: line_no,
+                    message: "duplicate or misplaced header".into(),
+                });
             }
             let fields: Vec<_> = line.split_whitespace().collect();
             if fields.len() != 4 || fields[0] != "p" || fields[1] != "cnf" {
-                return Err(DimacsError { line: line_no, message: "expected p cnf <variables> <clauses>".into() });
+                return Err(DimacsError {
+                    line: line_no,
+                    message: "expected p cnf <variables> <clauses>".into(),
+                });
             }
-            let vars = fields[2].parse::<usize>().map_err(|_| DimacsError { line: line_no, message: "invalid variable count".into() })?;
-            let count = fields[3].parse::<usize>().map_err(|_| DimacsError { line: line_no, message: "invalid clause count".into() })?;
+            let vars = fields[2].parse::<usize>().map_err(|_| DimacsError {
+                line: line_no,
+                message: "invalid variable count".into(),
+            })?;
+            let count = fields[3].parse::<usize>().map_err(|_| DimacsError {
+                line: line_no,
+                message: "invalid clause count".into(),
+            })?;
             header = Some((vars, count));
             continue;
         }
-        let (vars, expected) = header.ok_or_else(|| DimacsError { line: line_no, message: "content before problem header".into() })?;
+        let (vars, expected) = header.ok_or_else(|| DimacsError {
+            line: line_no,
+            message: "content before problem header".into(),
+        })?;
         for token in line.split_whitespace() {
-            let value = token.parse::<i64>().map_err(|_| DimacsError { line: line_no, message: format!("invalid literal token {token}") })?;
+            let value = token.parse::<i64>().map_err(|_| DimacsError {
+                line: line_no,
+                message: format!("invalid literal token {token}"),
+            })?;
             if value == 0 {
                 clauses.push(std::mem::take(&mut current));
                 if clauses.len() > expected {
-                    return Err(DimacsError { line: line_no, message: "more clauses than declared".into() });
+                    return Err(DimacsError {
+                        line: line_no,
+                        message: "more clauses than declared".into(),
+                    });
                 }
             } else {
                 let index = value.unsigned_abs();
                 if index > vars as u64 {
-                    return Err(DimacsError { line: line_no, message: format!("literal {value} outside declared variable range") });
+                    return Err(DimacsError {
+                        line: line_no,
+                        message: format!("literal {value} outside declared variable range"),
+                    });
                 }
-                current.push(Literal { variable_index: (index - 1) as usize, positive: value > 0 });
+                current.push(Literal {
+                    variable_index: (index - 1) as usize,
+                    positive: value > 0,
+                });
             }
         }
     }
-    let (variable_count, expected) = header.ok_or_else(|| DimacsError { line: 1, message: "missing problem header".into() })?;
+    let (variable_count, expected) = header.ok_or_else(|| DimacsError {
+        line: 1,
+        message: "missing problem header".into(),
+    })?;
     if !current.is_empty() {
-        return Err(DimacsError { line: input.lines().count().max(1), message: "last clause missing terminating zero".into() });
+        return Err(DimacsError {
+            line: input.lines().count().max(1),
+            message: "last clause missing terminating zero".into(),
+        });
     }
     if clauses.len() != expected {
-        return Err(DimacsError { line: input.lines().count().max(1), message: format!("header declares {expected} clauses but parsed {}", clauses.len()) });
+        return Err(DimacsError {
+            line: input.lines().count().max(1),
+            message: format!(
+                "header declares {expected} clauses but parsed {}",
+                clauses.len()
+            ),
+        });
     }
-    Ok(Formula { variable_count, clauses })
+    Ok(Formula {
+        variable_count,
+        clauses,
+    })
 }
 
 /// Parse signed assignment literals; each declared variable must occur exactly once.
 pub fn parse_assignment(input: &str, variable_count: usize) -> Result<Vec<bool>, String> {
     let text = input.trim();
-    if variable_count == 0 && text.is_empty() { return Ok(Vec::new()); }
+    if variable_count == 0 && text.is_empty() {
+        return Ok(Vec::new());
+    }
     let mut values = vec![None; variable_count];
     for token in text.split(',') {
-        let value = token.trim().parse::<i64>().map_err(|_| format!("invalid assignment literal {}", token.trim()))?;
-        if value == 0 { return Err("assignment literals cannot be zero".into()); }
+        let value = token
+            .trim()
+            .parse::<i64>()
+            .map_err(|_| format!("invalid assignment literal {}", token.trim()))?;
+        if value == 0 {
+            return Err("assignment literals cannot be zero".into());
+        }
         let index = value.unsigned_abs();
-        if index > variable_count as u64 { return Err(format!("assignment literal {value} out of range")); }
+        if index > variable_count as u64 {
+            return Err(format!("assignment literal {value} out of range"));
+        }
         let slot = &mut values[(index - 1) as usize];
-        if slot.is_some() { return Err(format!("variable {index} occurs more than once")); }
+        if slot.is_some() {
+            return Err(format!("variable {index} occurs more than once"));
+        }
         *slot = Some(value > 0);
     }
-    values.into_iter().enumerate().map(|(i, v)| v.ok_or_else(|| format!("variable {} is missing", i + 1))).collect()
+    values
+        .into_iter()
+        .enumerate()
+        .map(|(i, v)| v.ok_or_else(|| format!("variable {} is missing", i + 1)))
+        .collect()
 }
 
 #[cfg(test)]
 mod dimacs_tests {
     use super::*;
+
     #[test]
     fn parses_multiline_dimacs_and_empty_clause() {
         let f = parse_dimacs("c example\np cnf 3 2\n1 -2\n3 0\n0\n").unwrap();
@@ -384,6 +447,7 @@ mod dimacs_tests {
         assert!(f.clauses[1].is_empty());
         assert!(is_well_formed(&f));
     }
+
     #[test]
     fn rejects_malformed_counts_terminators_and_ranges() {
         assert!(parse_dimacs("p cnf 1 1\n1\n").is_err());
@@ -391,6 +455,7 @@ mod dimacs_tests {
         assert!(parse_dimacs("p cnf 1 1\n2 0\n").is_err());
         assert!(parse_dimacs("p cnf 1 1\n-2 0\n").is_err());
     }
+
     #[test]
     fn parses_exact_assignment_and_checks_it() {
         let f = parse_dimacs("p cnf 2 2\n1 -2 0\n2 0\n").unwrap();
