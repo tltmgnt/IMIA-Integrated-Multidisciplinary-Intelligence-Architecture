@@ -63,3 +63,8 @@ A separate receipt belongs at `research/paper1/reproductions/{problem-id}.json`.
 ## Campaign acceptance
 
 A campaign is no longer blocked merely because no finite replay exists or a finite replay disagrees. It is blocked by missing general mathematical arguments, unresolved proof obligations, absent independent proof reproduction, or the existing source/workspace/provenance requirements. No evidence record automatically promotes a mathematical claim or marks a Millennium problem solved.
+
+
+### Argument and obligation linkage
+
+Each substantive argument record must have a unique `argument_id`, an allowed `argument_type`, a repository-relative `artifact_path`, and the SHA-256 of the actual retained bytes. The audit verifies that the file exists inside the checkout and that its digest matches. A proof obligation may be marked `DISCHARGED` only when its `argument_refs` identify submitted argument IDs. A `NOT_APPLICABLE_WITH_JUSTIFICATION` obligation must include a written justification. Merely registering an unresolved obligation does not count as a submitted general argument.
