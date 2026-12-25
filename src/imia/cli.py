@@ -14,7 +14,7 @@ from .research_navigator import (
     resolve_resources,
     search_topics,
 )
-from .research_workspace import (
+from .research_workspace_registry import link_workspace_evidence\nfrom .research_workspace import (
     add_evidence,
     add_project,
     add_question,
@@ -149,10 +149,17 @@ def main():
                 )
             else:
                 result = load_workspace(args.path)["projects"]
-        else:
+        elif args.workspace_command == "evidence":
             result = add_evidence(
                 args.path, args.project_id, label=args.label, uri=args.uri,
                 kind=args.kind, note=args.note,
+            )
+        else:
+            result = link_workspace_evidence(
+                args.path, args.project_id, args.evidence_id,
+                claim_registry_path=args.claim_registry,
+                evidence_registry_path=args.evidence_registry,
+                claim_id=args.claim_id,
             )
         print(json.dumps(result, indent=2, sort_keys=True))
         return
