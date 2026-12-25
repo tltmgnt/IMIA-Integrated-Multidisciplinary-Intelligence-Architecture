@@ -1,0 +1,85 @@
+{
+  "schema": "imia.millennium.workspace.v1",
+  "problem": {
+    "id": "hodge-conjecture",
+    "title": "Hodge Conjecture",
+    "field": "algebraic geometry",
+    "target": "For a smooth projective complex variety, prove that every rational cohomology class of type (p,p) is a rational linear combination of classes of algebraic cycles of codimension p.",
+    "core_obligations": [
+      "Make smoothness, projectivity, coefficients, and codimension explicit.",
+      "Distinguish rational Hodge classes from integral or other coefficient variants.",
+      "Construct algebraic cycles or prove the required span statement."
+    ],
+    "computational_support": [
+      "Exact computations in cohomology rings for bounded examples.",
+      "Computer algebra exploration of cycle classes and intersection pairings.",
+      "Search for counterexamples to proposed stronger variants."
+    ],
+    "formal_verification_boundary": "Formalize definitions and algebraic-geometric lemmas; examples and dimension-specific results do not prove the general conjecture.",
+    "acceptance_criteria": [
+      "State all definitions, hypotheses, and quantifiers explicitly.",
+      "Separate established theorems, assumptions, conjectures, and computed observations.",
+      "Provide a complete proof whose dependencies are identified.",
+      "Check the proof in an appropriate trusted formal system where feasible.",
+      "Obtain independent expert scrutiny and reproducibility.",
+      "Do not label a result a Millennium solution or prize-eligible without Clay's criteria."
+    ],
+    "status_policy": "revalidate_with_clay_before_campaign"
+  },
+  "created_at": "2026-12-25T19:30:00Z",
+  "updated_at": "2026-12-25T19:30:00Z",
+  "claim_state": "PROPOSED",
+  "solution_claim": false,
+  "obligation_decomposition": "INCOMPLETE_STARTER_SCAFFOLD",
+  "obligations": [
+    {
+      "id": "hodge-conjecture-starter-01",
+      "statement": "Make smoothness, projectivity, coefficients, and codimension explicit.",
+      "kind": "starter_scaffold",
+      "status": "OPEN",
+      "required": true,
+      "evidence_ids": [],
+      "formal_check_ids": [],
+      "notes": "Researcher-authored starter scaffold; not an exhaustive proof decomposition.",
+      "updated_at": "2026-12-25T19:30:00Z"
+    },
+    {
+      "id": "hodge-conjecture-starter-02",
+      "statement": "Distinguish rational Hodge classes from integral or other coefficient variants.",
+      "kind": "starter_scaffold",
+      "status": "OPEN",
+      "required": true,
+      "evidence_ids": [],
+      "formal_check_ids": [],
+      "notes": "Researcher-authored starter scaffold; not an exhaustive proof decomposition.",
+      "updated_at": "2026-12-25T19:30:00Z"
+    },
+    {
+      "id": "hodge-conjecture-starter-03",
+      "statement": "Construct algebraic cycles or prove the required span statement.",
+      "kind": "starter_scaffold",
+      "status": "OPEN",
+      "required": true,
+      "evidence_ids": [],
+      "formal_check_ids": [],
+      "notes": "Researcher-authored starter scaffold; not an exhaustive proof decomposition.",
+      "updated_at": "2026-12-25T19:30:00Z"
+    }
+  ],
+  "hypotheses": [],
+  "evidence": [],
+  "formal_checks": [],
+  "research_notes": [
+    {
+      "id": "open-ended-cycle-initialization",
+      "type": "governance",
+      "status": "OPEN",
+      "text": "Initialized for the 2026-12-25 open-ended cycle. This workspace contains starter obligations only; no proof, formal verification, or independent reproduction is claimed."
+    }
+  ],
+  "governance": {
+    "automatic_claim_promotion": false,
+    "formal_check_is_sufficient_for_solution": false,
+    "human_review_required": true
+  }
+}
