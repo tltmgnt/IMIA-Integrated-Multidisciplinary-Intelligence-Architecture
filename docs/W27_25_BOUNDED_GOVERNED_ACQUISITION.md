@@ -19,3 +19,10 @@ Tests verify request-count rejection before transport, aggregate-budget propagat
 
 ## Assurance limits
 Caller-supplied DNS answers remain unauthenticated. TLS validates the requested hostname but does not establish organizational identity. Local time is untrusted. This layer does not prove source identity, reviewer identity, operational independence, evidentiary relevance or scientific truth. It does not provide process-level isolation, an OS sandbox, persistent artifact storage, trusted timestamping, or global egress policy.
+
+
+## W27.26 — Aggregate accounting regression correction
+
+The W27.25 transport initialized and checked a cumulative byte budget but did not increment the committed aggregate counter after an artifact passed all checks. This could leave the public aggregate count at zero and allow later artifacts to be checked against an incorrect remaining budget. W27.26 commits each artifact's byte count only after its complete response passes per-artifact and Content-Length validation. A failed batch still returns no artifact records or audit entries. Regression tests cover cumulative accounting and rejection when a later artifact would exceed the aggregate ceiling.
+
+This correction does not add retry behavior or cross-process concurrency enforcement. Those remain separate controls and must not be inferred from this fix.
