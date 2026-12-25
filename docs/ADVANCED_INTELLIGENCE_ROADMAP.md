@@ -580,7 +580,9 @@ These workstreams extend the existing W1–W8 scientific discovery roadmap. They
 - [x] W25.4 Reject duplicate IDs, unknown parent records and unknown supersession targets.
 - [x] W25.5 Verify stored event history and report record counts without interpreting scientific truth.
 - [x] W25.6 Add derived exact-field retrieval indexes for record type, evidence dependency, parent lineage and supersession; reject stale index snapshots by checking the current verified event-chain head. Concept/domain semantic retrieval remains outstanding.
-- [ ] W25.7 Add controlled import/export, schema migration and independent backup/restore validation.
+- [x] W25.7 Add deterministic controlled export/import bundles with schema-version checks, record-count and SHA-256 integrity validation, ordered lineage validation, empty-target import, and post-import event-chain verification. This is a v1 bundle contract; no historical format migration is claimed until a prior bundle version exists.
+- [ ] W25.7a Add explicit migration adapters when a subsequent bundle/record schema version is introduced; preserve immutable source events and migrate through a versioned projection rather than rewriting history.
+- [ ] W25.7b Complete an isolated operational backup/restore drill using an independently retained SQLite backup and verify restored session heads, event counts, indexes, and lineage in a fresh environment. The code-level import/export test is not that drill.
 - [ ] W25.8 Add conflict-preserving synthesis across competing theories; never overwrite contradictory records.
 
 **Acceptance gate:** fresh-process reconstruction yields the same ordered memory and verified lineage; tampering, truncation, duplicate IDs and invalid references fail closed; contradictions and negative results remain retrievable. Storage integrity does not authenticate evidence or establish truth.
