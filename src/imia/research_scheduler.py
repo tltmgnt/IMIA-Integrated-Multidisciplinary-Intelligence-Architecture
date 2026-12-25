@@ -534,7 +534,7 @@ class AdaptiveResearchScheduler:
             errors = spec.validate()
             if errors:
                 raise ValueError(f"invalid restored task {spec.task_id!r}: {'; '.join(errors)}")
-            if spec.task_id in scheduler.tasks:
+            if spec.task_id in scheduler._tasks:
                 raise ValueError("scheduler snapshot contains duplicate task IDs")
             sequence = raw.get("sequence")
             queued_epoch = raw.get("queued_epoch")
@@ -578,7 +578,7 @@ class AdaptiveResearchScheduler:
                     or reservation.get("memory_mb") != spec.memory_mb
                 ):
                     raise ValueError("scheduler reservation does not match task specification")
-                scheduler.reservations[spec.task_id] = dict(reservation)
+                scheduler._reservations[spec.task_id] = dict(reservation)
             elif reservation:
                 raise ValueError("inactive scheduler task must not retain a reservation")
             recovery_required = raw.get("recovery_required", False)
@@ -590,13 +590,13 @@ class AdaptiveResearchScheduler:
                 last_error=last_error, cancellation_reason=cancellation_reason,
                 recovery_required=recovery_required,
             )
-            scheduler.tasks[spec.task_id] = task
+            scheduler._tasks[spec.task_id] = task
         if sequences != set(range(len(raw_tasks))):
             raise ValueError("scheduler task sequence values must be contiguous")
-        for task in scheduler.tasks.values():
-            if any(dep not in scheduler.tasks for dep in task.spec.dependencies):
+        for task in scheduler._tasks.values():
+            if any(dep not in scheduler._tasks for dep in task.spec.dependencies):
                 raise ValueError("scheduler task references an unknown dependency")
-        graph = {key: task.spec.dependencies for key, task in scheduler.tasks.items()}
+        graph = {key: task.spec.dependencies for key, task in scheduler._tasks.items()}
         visiting: set[str] = set()
         visited: set[str] = set()
 
@@ -615,8 +615,8 @@ class AdaptiveResearchScheduler:
             visit(task_id)
         if any(not isinstance(event, dict) for event in raw_events):
             raise TypeError("scheduler snapshot event must be an object")
-        scheduler.events = [dict(event) for event in raw_events]
-        if len(scheduler.events) != snapshot.get("event_count") or not scheduler.audit_is_valid():
+        scheduler._events = [dict(event) for event in raw_events]
+        if len(scheduler._events) != snapshot.get("event_count") or not scheduler.audit_is_valid():
             raise ValueError("scheduler event audit is invalid")
         reserved = snapshot.get("reserved")
         actual_reserved = {
@@ -639,7 +639,7 @@ class AdaptiveResearchScheduler:
         ):
             raise ValueError("scheduler reservations exceed configured capacity")
         if mark_interrupted:
-            for task in scheduler.tasks.values():
+            for task in scheduler._tasks.values():
                 if (
                     task.status in {"SCHEDULED", "RUNNING", "CANCELLATION_REQUESTED"}
                     and not task.recovery_required
