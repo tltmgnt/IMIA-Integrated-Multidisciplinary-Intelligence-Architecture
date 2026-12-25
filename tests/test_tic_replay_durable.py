@@ -217,6 +217,7 @@ def test_versioned_root_version_is_bound_into_signed_payload():
     assert versioned.payload()["trust_root_version"] == 1
 
     captured = []
+
     def capture_verifier(root, payload, signature, algorithm):
         import json
         captured.append(json.loads(payload))
