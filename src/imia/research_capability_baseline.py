@@ -108,7 +108,7 @@ def evaluate_research_capability_baseline(record: Mapping[str, Any]) -> dict[str
                 errors.append(f"EVIDENCE_COMMIT_MISMATCH:{stage_id}:{evidence_index}")
         if status == "PASSED" and not evidence:
             errors.append(f"PASSED_STAGE_WITHOUT_EVIDENCE:{stage_id}")
-        if status in {"FAILED", "BLOCKED"} and not _is_text(item.get("reason")):
+        if isinstance(status, str) and status in {"FAILED", "BLOCKED"} and not _is_text(item.get("reason")):
             errors.append(f"STAGE_REASON_REQUIRED:{stage_id}")
 
     stage_results = []
