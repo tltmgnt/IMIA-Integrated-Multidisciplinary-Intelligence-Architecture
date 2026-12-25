@@ -255,6 +255,154 @@ class ApprovalRegistry:
         }
 
     @_synchronized
+    def recovery_snapshot(self) -> dict[str, Any]:
+        """Export signed records and the complete audit chain; never export the key."""
+        payload = {
+            "schema": "imia.approval-registry-recovery.v1",
+            "records": [self.record_snapshot(key) for key in sorted(self._records)],
+            "events": [dict(event) for event in self.events],
+        }
+        snapshot_hmac = hmac.new(
+            self._signing_key, _canonical(payload), hashlib.sha256,
+        ).hexdigest()
+        return {**payload, "snapshot_hmac": snapshot_hmac}
+
+    @classmethod
+    def from_recovery_snapshot(
+        cls,
+        snapshot: dict[str, Any],
+        *,
+        signing_key: bytes,
+        authorize_approver: Callable[[str, str], bool],
+        clock: Callable[[], float] = time.time,
+    ) -> ApprovalRegistry:
+        """Restore only after validating HMACs, event-chain integrity and lifecycle state.
+
+        The signing key and identity authorizer are supplied by the host; neither is
+        serialized. Restored records retain consumed/revoked/expired status.
+        """
+        if not isinstance(snapshot, dict) or set(snapshot) != {
+            "schema", "records", "events", "snapshot_hmac",
+        }:
+            raise ValueError("approval recovery snapshot fields are invalid")
+        payload = {key: snapshot[key] for key in ("schema", "records", "events")}
+        expected_snapshot_hmac = hmac.new(
+            signing_key, _canonical(payload), hashlib.sha256,
+        ).hexdigest()
+        supplied_snapshot_hmac = snapshot["snapshot_hmac"]
+        if (not isinstance(supplied_snapshot_hmac, str)
+                or not hmac.compare_digest(expected_snapshot_hmac, supplied_snapshot_hmac)):
+            raise ValueError("approval recovery snapshot HMAC is invalid")
+        if snapshot["schema"] != "imia.approval-registry-recovery.v1":
+            raise ValueError("unsupported approval recovery schema")
+        if not isinstance(snapshot["records"], list) or not isinstance(snapshot["events"], list):
+            raise TypeError("approval recovery records and events must be lists")
+
+        registry = cls(
+            signing_key=signing_key,
+            authorize_approver=authorize_approver,
+            clock=clock,
+        )
+        previous = "0" * 64
+        issued_events: dict[str, dict[str, Any]] = {}
+        terminal_events: dict[str, tuple[str, dict[str, Any]]] = {}
+        for index, event in enumerate(snapshot["events"]):
+            if not isinstance(event, dict) or set(event) != {
+                "sequence", "event_type", "payload", "previous_digest", "event_digest",
+            }:
+                raise ValueError("approval audit event fields are invalid")
+            payload = {key: value for key, value in event.items() if key != "event_digest"}
+            if (event["sequence"] != index or event["previous_digest"] != previous
+                    or not hmac.compare_digest(event["event_digest"], _digest(payload))):
+                raise ValueError("approval audit chain is invalid")
+            event_type = event["event_type"]
+            body = event["payload"]
+            if not isinstance(body, dict) or not isinstance(body.get("approval_id"), str):
+                raise TypeError("approval audit payload is invalid")
+            approval_id = body["approval_id"]
+            if event_type == "APPROVAL_ISSUED":
+                if approval_id in issued_events or approval_id in terminal_events:
+                    raise ValueError("duplicate approval issuance event")
+                issued_events[approval_id] = body
+            elif event_type in {"APPROVAL_CONSUMED", "APPROVAL_REVOKED", "APPROVAL_EXPIRED"}:
+                if approval_id not in issued_events or approval_id in terminal_events:
+                    raise ValueError("invalid or duplicate approval lifecycle transition")
+                terminal_events[approval_id] = (event_type, body)
+            else:
+                raise ValueError("unsupported approval audit event")
+            previous = event["event_digest"]
+
+        seen: set[str] = set()
+        for raw in snapshot["records"]:
+            if not isinstance(raw, dict) or set(raw) != {
+                "approval_id", "request_digest", "approver_id", "reason",
+                "issued_at", "expires_at", "signature", "status", "consumed_at",
+            }:
+                raise ValueError("approval record fields are invalid")
+            record = ApprovalRecord(
+                approval_id=raw["approval_id"],
+                request_digest=raw["request_digest"],
+                approver_id=raw["approver_id"],
+                reason=raw["reason"],
+                issued_at=raw["issued_at"],
+                expires_at=raw["expires_at"],
+                signature=raw["signature"],
+            )
+            if not record.approval_id or record.approval_id in seen:
+                raise ValueError("duplicate or empty approval id")
+            seen.add(record.approval_id)
+            expected = hmac.new(
+                signing_key, _canonical(record.signed_payload()), hashlib.sha256,
+            ).hexdigest()
+            if not hmac.compare_digest(expected, record.signature):
+                raise ValueError("approval record HMAC is invalid")
+            issued = issued_events.get(record.approval_id)
+            if issued is None or issued != {
+                "approval_id": record.approval_id,
+                "request_digest": record.request_digest,
+                "approver_id": record.approver_id,
+                "reason_digest": _digest(record.reason),
+                "issued_at": record.issued_at,
+                "expires_at": record.expires_at,
+            }:
+                raise ValueError("approval record does not match issuance audit")
+            terminal = terminal_events.get(record.approval_id)
+            status = "ISSUED"
+            consumed_at = None
+            if terminal is not None:
+                event_type, body = terminal
+                status = {
+                    "APPROVAL_CONSUMED": "CONSUMED",
+                    "APPROVAL_REVOKED": "REVOKED",
+                    "APPROVAL_EXPIRED": "EXPIRED",
+                }[event_type]
+                if event_type == "APPROVAL_CONSUMED":
+                    if body.get("request_digest") != record.request_digest:
+                        raise ValueError("consumption request does not match approval")
+                    consumed_at = body.get("consumed_at")
+                    if (isinstance(consumed_at, bool) or not isinstance(consumed_at, (int, float))
+                            or not math.isfinite(consumed_at)):
+                        raise ValueError("consumption timestamp is invalid")
+                elif event_type == "APPROVAL_EXPIRED":
+                    observed_at = body.get("observed_at")
+                    if (isinstance(observed_at, bool) or not isinstance(observed_at, (int, float))
+                            or not math.isfinite(observed_at) or observed_at < record.expires_at):
+                        raise ValueError("expiration event is invalid")
+            if raw["status"] != status or raw["consumed_at"] != consumed_at:
+                raise ValueError("approval snapshot status disagrees with audit history")
+            registry._records[record.approval_id] = record
+            registry._status[record.approval_id] = status
+            if consumed_at is not None:
+                registry._consumed_at[record.approval_id] = float(consumed_at)
+
+        if seen != set(issued_events) or set(terminal_events) - seen:
+            raise ValueError("approval records and audit events do not correspond")
+        registry.events = [dict(event) for event in snapshot["events"]]
+        if not registry.audit_is_valid():
+            raise ValueError("restored approval audit failed verification")
+        return registry
+
+    @_synchronized
     def audit_is_valid(self) -> bool:
         previous = "0" * 64
         for index, event in enumerate(self.events):
