@@ -1198,7 +1198,7 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Implementation:** IN REVIEW — branch `feat/w27-27-bounded-retry-host-limits`.
 - **Files:** `src/imia/w27_27_retry_host_controls.py`, `tests/test_w27_27_retry_host_controls.py`, and `docs/W27_27_RETRY_HOST_CONTROLS.md`.
 - **Capability:** Wrap W27.24 with bounded retries for idempotent GET connection timeout/reset/abort/broken-pipe failures and selected HTTP 429/5xx statuses. Retries retain the exact authorized IP pin and original hostname. A reusable per-host governor supplies an attempt budget, concurrency semaphore, and minimum interval between attempts.
-- **Fail-closed behavior:** TLS errors, redirects, content/policy failures, and response-body streaming failures are not retried. W27.24 retains batch atomicity and artifact/aggregate byte limits.
+- **Fail-closed behavior:** TLS errors, redirects, content/policy failures, and response-body streaming failures are not retried or failed over to alternate pins. W27.24 retains batch atomicity and artifact/aggregate byte limits.
 - **Validation:** Deterministic tests cover transient retries, pin reuse, TLS/redirect non-retry, attempt exhaustion, shared per-host attempt budgets, and pre-network configuration rejection. Exact-head CI pending.
 - **Limitations:** Per-host governance is process-local when the same governor instance is shared. No distributed limiter, cross-process guarantee, retry-after parsing, circuit breaker, authenticated DNS, trusted time, source identity, evidence relevance, or scientific truth is established.
 - **Next gate:** Pass all required exact-head checks; then add cancellation/deadline propagation and observable retry telemetry without exposing artifact bytes.
