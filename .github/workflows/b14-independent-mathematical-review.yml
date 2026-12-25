@@ -1,0 +1,30 @@
+name: B14 independent mathematical review
+on:
+  pull_request:
+    paths:
+      - "src/imia/independent_mathematical_review.py"
+      - "tests/test_independent_mathematical_review.py"
+      - "schemas/independent-mathematical-review-v1.schema.json"
+      - "docs/B14_INDEPENDENT_MATHEMATICAL_REVIEW.md"
+      - ".github/workflows/b14-independent-mathematical-review.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/imia/independent_mathematical_review.py"
+      - "tests/test_independent_mathematical_review.py"
+      - "schemas/independent-mathematical-review-v1.schema.json"
+      - "docs/B14_INDEPENDENT_MATHEMATICAL_REVIEW.md"
+      - ".github/workflows/b14-independent-mathematical-review.yml"
+permissions:
+  contents: read
+jobs:
+  b14:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -e ".[dev]"
+      - run: ruff check src/imia/independent_mathematical_review.py tests/test_independent_mathematical_review.py
+      - run: pytest -q tests/test_independent_mathematical_review.py
