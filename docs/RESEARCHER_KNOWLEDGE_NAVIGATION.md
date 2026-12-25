@@ -60,6 +60,28 @@ The catalog organizes competencies across this progression:
 
 Concept prerequisites are a suggested learning graph, not a rigid linear curriculum. A researcher may revisit earlier concepts when evidence reveals a missing assumption or an inadequate representation.
 
+## Use the navigator from the CLI
+
+After installing the project (for example, `pip install -e .`), use the `imia research` commands:
+
+```bash
+# Search competency topics; optionally filter by exact catalog domain
+imia research topics "formal proof"
+imia research topics "uncertainty" --domain empirical_science
+
+# Inspect available pathways or one pathway with its resolved resources
+imia research pathways
+imia research pathway mathematics
+
+# Build a prerequisite-aware learning plan for a target competency
+imia research plan verification_proof
+
+# Rank method descriptions by transparent keyword overlap
+imia research methods "statistical sampling and uncertainty" --limit 5
+```
+
+The topic search and method ranking are lexical retrieval over curated catalog text, not semantic search or expert judgment. Method rankings expose matched terms, scores, and limitations so researchers can review the basis. The plan command returns the transitive prerequisite closure in topological order. It does not record learner progress or certify competence.
+
 ## Catalog structure and integrity
 
 `research_knowledge_map.json` is the canonical data artifact. It includes:
