@@ -117,6 +117,7 @@
     "require_external_independence_for_reproduction": true
   },
   "execution_steps": [
+    "audit newly published RH, Navier-Stokes, and BSD claims against official target formulations before generating competing candidates; treat formal verification, paper validity, and human review as separate assurance dimensions",
     "reconcile the exact official target statements and existing records without overwriting prior cycle evidence",
     "audit all six existing workspaces, candidate records, proof obligations, evidence registers, and reproduction packets",
     "perform independent campaign-specific theorem/literature and structural-gap analysis",
@@ -129,7 +130,7 @@
     "perform cross-problem analysis only after separate campaign records are frozen",
     "validate dossiers, manifests, generated artifacts, CI runs, and unresolved-obligation records"
   ],
-  "assurance_boundary": "No target may be marked ACCEPTED unless its exact unrestricted proposition is proved, the formal or mathematical proof is reviewed, and independent mathematical review is complete. Existing blocked statuses remain until requirements are met.",
+  "assurance_boundary": "No target may be marked ACCEPTED unless its exact unrestricted proposition is proved, the formal or mathematical proof is reviewed, and independent mathematical review is complete. Existing blocked statuses remain until requirements are met. Public proof announcements are never auto-accepted. Record external formal verification as provenance, not as IMIA's own reproduction or human review.",
   "output_contract": [
     "six campaign dossiers",
     "six candidate-argument registers",
@@ -147,5 +148,113 @@
     "unresolved-obligations report"
   ],
   "prior_cycle_reference": "research/cycle_requests/2026-12-24-new-six-campaign-cycle.json",
-  "prior_outputs_must_remain_immutable": true
+  "prior_outputs_must_remain_immutable": true,
+  "public_claim_audit": {
+    "audit_date": "2026-12-25",
+    "policy": "New public proof claims are evidence inputs, not automatic theorem acceptance. Preserve the original campaign targets and independently audit statement fidelity, derivation, assumptions, proof dependencies, formal artifacts, and external review.",
+    "claims": [
+      {
+        "campaign": "riemann-hypothesis",
+        "source_claim": "Levent Alpöge announced an RH and Dirichlet GRH proof formalized in Lean on 2026-11-20; a shorter Lean development followed 2026-11-25.",
+        "sources": [
+          "https://www.claymath.org/news/millennium-prize-problems-update-2/",
+          "https://leanprover-community.github.io/blog/2026/11/21/lean-verification-of-the-riemann-hypothesis/",
+          "https://www.math.uwaterloo.ca/~mrubinst/alpoge_claude_grh/",
+          "https://github.com/lsernau/grh-lean",
+          "https://github.com/mrubinst/grh-lean-verification",
+          "https://www.preprints.org/manuscript/202611.2463"
+        ],
+        "externally_reported_evidence": [
+          "Lean/Mathlib community joint statement reports statement comparison, full compilation, kernel acceptance, and additional independent proof-checker runs.",
+          "The independent verification repository reports source provenance, statement review, static audit, full compile, axiom audit, and kernel replay.",
+          "Rubinstein's expository page reports a 61-page outline and a 265-page working guide; the latter reduces the main analytic inequality to thirteen numbered hypotheses and explicitly identifies remaining write-up work."
+        ],
+        "counterevidence_and_review": [
+          "A 2026-11-24 non-peer-reviewed preprint disputes the mathematical interpretation of the formal derivation and argues for a foundational consistency premise; treat as an objection to analyze, not as a refutation.",
+          "The compact proof repository README says no mathematician has read the entire proof through; machine verification and complete human mathematical understanding are separate review dimensions."
+        ],
+        "internal_cycle_state": "UNDER REVIEW",
+        "external_formal_status": "COMMUNITY-REPORTED FORMAL VERIFICATION",
+        "human_mathematical_review": "INCOMPLETE / CONTINUING",
+        "next_obligations": [
+          "Freeze exact Mathlib RiemannHypothesis target and compare with the official Clay statement.",
+          "Pin exact Lean repository commits, toolchains, dependencies, theorem names, and axiom outputs.",
+          "Independently replay the compact proof from a clean environment and reproduce statement comparison and kernel checks.",
+          "Reconstruct the proof's mathematical dependency graph and main analytic inequality in ordinary mathematics.",
+          "Evaluate the non-peer-reviewed foundational critique line by line, including its account of Lean axioms, consistency, and standard-model interpretation.",
+          "Record which hypotheses in the human-readable reduction are proved in source versus only imported from the Lean development."
+        ]
+      },
+      {
+        "campaign": "navier-stokes",
+        "source_claim": "OpenAI released a 166-page paper and Lean formalization on 2026-09-08 claiming alternatives (C) and (D) of the official Fefferman formulation.",
+        "sources": [
+          "https://openai.com/index/navier-stokes-solution/",
+          "https://cdn.openai.com/pdf/32d9f210-8b73-45e0-91bc-82a30aef8a9a/navier-stokes.pdf",
+          "https://github.com/openai/NavierStokesAndEuler",
+          "https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf",
+          "https://www.claymath.org/news/navier-stokes-announcement/"
+        ],
+        "exact_claim_scope": {
+          "theorem": "Paper Theorem 1.1",
+          "statement": "For every positive viscosity, construct a smooth compactly supported space-time force, zero initial velocity, and smooth incompressible solution on R^3 x [0,1) with compact spatial support at each pre-singular time, uniformly bounded L2 kinetic energy, and limsup of the L-infinity velocity norm diverging as t approaches 1. The paper derives nonexistence of a global smooth uniformly bounded-energy solution for the same data, and claims the periodic torus alternative as Corollary 10.6.",
+          "clay_alignment": "The official Fefferman alternative (C) allows smooth divergence-free initial data and smooth force satisfying rapid decay conditions, and excludes global smooth bounded-energy solutions. Compactly supported smooth data/force are stronger decay conditions. Alternative (D) is the periodic analogue.",
+          "scope_boundary": "This is a forced breakdown result. It is not the assertion that every unforced smooth initial datum blows up, and it is not a proof of universal regularity failure for arbitrary data."
+        },
+        "externally_reported_evidence": [
+          "The paper explicitly states alternatives (C) and (D), and its Theorem 1.1 gives the whole-space construction.",
+          "The public Lean repository formalizes the two breakdown theorems, lists zero sorry counts, and reports only propext, Classical.choice, and Quot.sound as axioms.",
+          "The formalization metadata labels its review status self-assessed; this is not independent mathematical review."
+        ],
+        "internal_cycle_state": "UNDER REVIEW",
+        "external_formal_status": "PUBLISHED FORMALIZATION; INDEPENDENT REPLAY REQUIRED",
+        "human_mathematical_review": "OPEN",
+        "next_obligations": [
+          "Reproduce the Lean build, comparator challenge, exact theorem statements, and axiom audit from pinned commits.",
+          "Independently compare the Lean statements to Fefferman alternatives (C) and (D), including pressure periodicity errata and decay conditions.",
+          "Audit the analytic construction: singular self-similar core, annular stress cancellation, oscillatory pulse realization, all-order residual corrections, heat exterior, spatial localization, and force smooth extension.",
+          "Verify the uniqueness argument that transfers the constructed pre-singular solution to nonexistence of any global smooth solution with the same data.",
+          "Check all derivative bounds, support claims, energy bounds, and viscosity rescaling without replacing proof with simulation.",
+          "Obtain independent PDE specialist review; keep self-assessed metadata separate from external reproduction."
+        ]
+      },
+      {
+        "campaign": "birch-swinnerton-dyer",
+        "source_claim": "OpenAI released a December 19, 2026 manuscript and Lean formalization claiming rank equality for every elliptic curve over Q.",
+        "sources": [
+          "https://www.claymath.org/news/millennium-prize-problems-update-2/",
+          "https://github.com/openai/math/tree/main/preprints/On-the-Birch-and-Swinnerton-Dyer-Conjecture-for-elliptic-curves-over-Q-December-19-2026",
+          "https://github.com/openai/math/blob/main/preprints/On-the-Birch-and-Swinnerton-Dyer-Conjecture-for-elliptic-curves-over-Q-December-19-2026/README.md",
+          "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf"
+        ],
+        "exact_claim_scope": {
+          "theorem": "Manuscript Theorem 1.1",
+          "statement": "For every elliptic curve E/Q, rank E(Q) equals ord at s=1 of L(E,s).",
+          "official_scope": "This is the rank-equality conjecture stated in the official Wiles problem description.",
+          "excluded_refinement": "The manuscript README explicitly says the leading coefficient remains undetermined in general. The refined BSD formula involving the Tate-Shafarevich group, regulator, periods, torsion, and local factors is a distinct stronger statement."
+        },
+        "externally_reported_evidence": [
+          "The manuscript states two inequalities separately: independent rational points force initial Taylor coefficients to vanish; conversely, vanishing of initial coefficients yields independent rational points.",
+          "The README identifies dependencies on companion symmetric-power and Tate-Shafarevich-group papers.",
+          "The README says the rank equality leaves the leading coefficient undetermined in general and points to special low-Selmer-corank and function-field results for refined formulas."
+        ],
+        "internal_cycle_state": "UNDER REVIEW",
+        "external_formal_status": "LEAN FORMALIZATION REPORTED; TARGET BRIDGE MUST BE AUDITED",
+        "human_mathematical_review": "OPEN",
+        "next_obligations": [
+          "Freeze the exact Clay rank-equality statement and distinguish it from the refined leading-coefficient formula.",
+          "Audit the Lean guide and exact theorem declaration, imports, axioms, statement equivalence, and proof dependencies.",
+          "Reconstruct the two inequalities separately and inspect all uses of symmetric-power analytic continuation, Selmer groups, Tate-Shafarevich finiteness, and rank bounds.",
+          "Check the manuscript's explicit RH-for-elliptic-L-functions dependency in its partial-product discussion and determine whether any assumption is used circularly or only as a conditional comparison.",
+          "Independently reproduce the proof and obtain specialist arithmetic-geometric review.",
+          "Do not label the refined leading-coefficient formula proved by the rank-equality result."
+        ]
+      }
+    ],
+    "cross_problem_observation": {
+      "relation": "Riemann zeta/L-function zero distribution and BSD central orders of vanishing share analytic L-function architecture, but the conjectures concern different arithmetic objects and different zero properties.",
+      "justified_implication": "The BSD manuscript's discussion relates an elliptic-curve L-function partial-product asymptotic to both analytic rank equality and an RH statement for that elliptic-curve L-function; this is not an implication between classical RH for zeta and BSD.",
+      "unresolved": "No reduction or equivalence between classical RH and BSD is established by this shared L-function framework."
+    }
+  }
 }
