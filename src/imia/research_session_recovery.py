@@ -25,7 +25,8 @@ from imia.research_event_store import (
     event_digest,
 )
 
-CHECKPOINT_SCHEMA = "imia.research-session-checkpoint.v1"
+LEGACY_CHECKPOINT_SCHEMA = "imia.research-session-checkpoint.v1"
+CHECKPOINT_SCHEMA = "imia.research-session-checkpoint.v2"
 _ALLOWED_STATES = frozenset({
     "CREATED", "RUNNING", "PAUSED", "EXHAUSTED", "LIMIT_REACHED",
 })
@@ -300,14 +301,21 @@ def _digest(value: Any) -> str:
     return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
 
 
-def _validate_session_payload(payload: Any, session_id: str) -> dict[str, Any]:
+def _validate_session_payload(
+    payload: Any, session_id: str, *, allow_legacy: bool = False,
+) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ResearchEventIntegrityError("checkpoint payload must be an object")
     required = {
         "session_id", "seed_questions", "state", "results", "queue",
         "processed_questions", "spent", "remaining", "question_limit",
-        "orchestrator_config",
     }
+    if "orchestrator_config" in payload:
+        required.add("orchestrator_config")
+    elif not allow_legacy:
+        raise ResearchEventIntegrityError(
+            "legacy checkpoint requires explicit migration before restore"
+        )
     if set(payload) != required or payload.get("session_id") != session_id:
         raise ResearchEventIntegrityError("checkpoint fields or session identity are invalid")
     if not isinstance(payload["state"], str) or payload["state"] not in _ALLOWED_STATES:
@@ -332,40 +340,41 @@ def _validate_session_payload(payload: Any, session_id: str) -> dict[str, Any]:
     limit = payload["question_limit"]
     if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
         raise ResearchEventIntegrityError("checkpoint question_limit is invalid")
-    config = payload["orchestrator_config"]
-    if not isinstance(config, dict) or set(config) != {
-        "total_budget", "max_questions", "policy",
-    }:
-        raise ResearchEventIntegrityError("checkpoint orchestrator configuration is invalid")
-    total_budget = config["total_budget"]
-    max_questions = config["max_questions"]
-    policy = config["policy"]
-    if (isinstance(total_budget, bool) or not isinstance(total_budget, (int, float))
-            or not math.isfinite(total_budget) or total_budget < 0):
-        raise ResearchEventIntegrityError("checkpoint total_budget is invalid")
-    if isinstance(max_questions, bool) or not isinstance(max_questions, int) or max_questions < 1:
-        raise ResearchEventIntegrityError("checkpoint max_questions is invalid")
-    if max_questions != limit:
-        raise ResearchEventIntegrityError("checkpoint question limits disagree")
-    if not isinstance(policy, dict) or set(policy) != {
-        "max_estimated_cost", "require_approval_for_external_effects",
-        "require_approval_for_sensitive_actions",
-        "require_approval_for_irreversible_actions",
-        "require_approval_for_physical_world_actions", "schema",
-    }:
-        raise ResearchEventIntegrityError("checkpoint research policy configuration is invalid")
-    if (policy.get("schema") != "imia.open-research-policy.v1"
-            or isinstance(policy.get("max_estimated_cost"), bool)
-            or not isinstance(policy.get("max_estimated_cost"), (int, float))
-            or not math.isfinite(policy["max_estimated_cost"])
-            or policy["max_estimated_cost"] < 0
-            or any(type(policy.get(name)) is not bool for name in (
-                "require_approval_for_external_effects",
-                "require_approval_for_sensitive_actions",
-                "require_approval_for_irreversible_actions",
-                "require_approval_for_physical_world_actions",
-            ))):
-        raise ResearchEventIntegrityError("checkpoint research policy values are invalid")
+    if "orchestrator_config" in payload:
+        config = payload["orchestrator_config"]
+        if not isinstance(config, dict) or set(config) != {
+            "total_budget", "max_questions", "policy",
+        }:
+            raise ResearchEventIntegrityError("checkpoint orchestrator configuration is invalid")
+        total_budget = config["total_budget"]
+        max_questions = config["max_questions"]
+        policy = config["policy"]
+        if (isinstance(total_budget, bool) or not isinstance(total_budget, (int, float))
+                or not math.isfinite(total_budget) or total_budget < 0):
+            raise ResearchEventIntegrityError("checkpoint total_budget is invalid")
+        if isinstance(max_questions, bool) or not isinstance(max_questions, int) or max_questions < 1:
+            raise ResearchEventIntegrityError("checkpoint max_questions is invalid")
+        if max_questions != limit:
+            raise ResearchEventIntegrityError("checkpoint question limits disagree")
+        if not isinstance(policy, dict) or set(policy) != {
+            "max_estimated_cost", "require_approval_for_external_effects",
+            "require_approval_for_sensitive_actions",
+            "require_approval_for_irreversible_actions",
+            "require_approval_for_physical_world_actions", "schema",
+        }:
+            raise ResearchEventIntegrityError("checkpoint research policy configuration is invalid")
+        if (policy.get("schema") != "imia.open-research-policy.v1"
+                or isinstance(policy.get("max_estimated_cost"), bool)
+                or not isinstance(policy.get("max_estimated_cost"), (int, float))
+                or not math.isfinite(policy["max_estimated_cost"])
+                or policy["max_estimated_cost"] < 0
+                or any(type(policy.get(name)) is not bool for name in (
+                    "require_approval_for_external_effects",
+                    "require_approval_for_sensitive_actions",
+                    "require_approval_for_irreversible_actions",
+                    "require_approval_for_physical_world_actions",
+                ))):
+            raise ResearchEventIntegrityError("checkpoint research policy values are invalid")
     return payload
 
 
@@ -417,6 +426,140 @@ class ResearchSessionRecovery:
                     snapshot_digest TEXT NOT NULL
                 )"""
             )
+
+    def migrate_legacy_checkpoint(
+        self, orchestrator: Any, session_id: str, *, actor: str, reason: str,
+    ) -> dict[str, Any]:
+        """Explicitly bind a v1 checkpoint to host-supplied runtime policy and upgrade it."""
+        if getattr(orchestrator, "event_store", None) is not self.event_store:
+            raise ValueError("orchestrator must use this recovery store's event store")
+        if not isinstance(actor, str) or not actor.strip():
+            raise ValueError("migration actor must be a non-empty string")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("migration reason must be a non-empty string")
+        runtime_config = {
+            "total_budget": orchestrator.total_budget,
+            "max_questions": orchestrator.max_questions,
+            "policy": orchestrator.policy.to_dict(),
+        }
+        events = self.event_store.read_events(session_id)
+        with sqlite3.connect(
+            self.event_store.database, timeout=self.event_store.timeout,
+        ) as connection:
+            connection.execute("PRAGMA synchronous = FULL")
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                """SELECT schema, event_count, head_digest, payload_json, payload_digest
+                   FROM research_session_checkpoints WHERE session_id = ?""",
+                (session_id,),
+            ).fetchone()
+            if row is None:
+                raise KeyError(f"no checkpoint for session: {session_id}")
+            schema, count, head, payload_json, payload_digest = row
+            if schema == CHECKPOINT_SCHEMA:
+                try:
+                    current_payload = json.loads(payload_json)
+                except (TypeError, ValueError) as exc:
+                    raise ResearchEventIntegrityError("checkpoint JSON is invalid") from exc
+                _validate_session_payload(current_payload, session_id)
+                if _digest(current_payload) != payload_digest:
+                    raise ResearchEventIntegrityError("checkpoint payload digest is invalid")
+                if canonical_json(current_payload["orchestrator_config"]) != canonical_json(runtime_config):
+                    raise ResearchEventIntegrityError(
+                        "runtime orchestrator budget, limits, or policy differ from checkpoint"
+                    )
+                return {
+                    "session_id": session_id, "schema": CHECKPOINT_SCHEMA,
+                    "already_migrated": True, "migrated": False,
+                    "event_count": count, "head_digest": head,
+                }
+            if schema != LEGACY_CHECKPOINT_SCHEMA:
+                raise ResearchEventIntegrityError("unsupported checkpoint schema for migration")
+            actual_head = events[-1]["event_digest"] if events else "0" * 64
+            if count != len(events) or head != actual_head:
+                raise ResearchEventIntegrityError(
+                    "legacy checkpoint is stale relative to the event chain"
+                )
+            try:
+                payload = json.loads(payload_json)
+            except (TypeError, ValueError) as exc:
+                raise ResearchEventIntegrityError("legacy checkpoint JSON is invalid") from exc
+            if _digest(payload) != payload_digest:
+                raise ResearchEventIntegrityError("legacy checkpoint payload digest is invalid")
+            _validate_session_payload(payload, session_id, allow_legacy=True)
+            if "orchestrator_config" in payload and (
+                canonical_json(payload["orchestrator_config"]) != canonical_json(runtime_config)
+            ):
+                raise ResearchEventIntegrityError(
+                    "runtime orchestrator budget, limits, or policy differ from legacy checkpoint"
+                )
+            payload["orchestrator_config"] = runtime_config
+            _validate_session_payload(payload, session_id)
+            component_tables = (
+                "research_scheduler_checkpoints",
+                "research_learning_checkpoints",
+                "research_approval_checkpoints",
+            )
+            for table in component_tables:
+                component = connection.execute(
+                    f"SELECT event_count, head_digest FROM {table} WHERE session_id = ?",
+                    (session_id,),
+                ).fetchone()
+                if component is not None and component != (count, head):
+                    raise ResearchEventIntegrityError(
+                        f"{table} is not bound to the legacy checkpoint head"
+                    )
+            new_digest = _digest(payload)
+            migration_event = {
+                "sequence": len(events),
+                "event_type": "CHECKPOINT_SCHEMA_MIGRATED",
+                "payload": {
+                    "from_schema": LEGACY_CHECKPOINT_SCHEMA,
+                    "to_schema": CHECKPOINT_SCHEMA,
+                    "legacy_payload_digest": payload_digest,
+                    "new_payload_digest": new_digest,
+                    "orchestrator_config_digest": _digest(runtime_config),
+                    "actor": actor.strip(),
+                    "reason": reason.strip(),
+                    "adapters_dispatched": False,
+                    "external_effects_replayed": False,
+                },
+                "previous_digest": head,
+            }
+            migration_event["event_digest"] = event_digest(migration_event)
+            new_json = canonical_json(payload)
+            new_count = count + 1
+            new_head = migration_event["event_digest"]
+            connection.execute(
+                """INSERT INTO research_events
+                   (session_id, sequence, event_json, event_digest)
+                   VALUES (?, ?, ?, ?)""",
+                (session_id, migration_event["sequence"],
+                 canonical_json(migration_event), new_head),
+            )
+            connection.execute(
+                """UPDATE session_heads SET event_count = ?, head_digest = ?
+                   WHERE session_id = ?""",
+                (new_count, new_head, session_id),
+            )
+            connection.execute(
+                """UPDATE research_session_checkpoints
+                   SET schema = ?, event_count = ?, head_digest = ?,
+                       payload_json = ?, payload_digest = ?
+                   WHERE session_id = ?""",
+                (CHECKPOINT_SCHEMA, new_count, new_head, new_json, new_digest, session_id),
+            )
+            for table in component_tables:
+                connection.execute(
+                    f"UPDATE {table} SET event_count = ?, head_digest = ? WHERE session_id = ?",
+                    (new_count, new_head, session_id),
+                )
+        return {
+            "session_id": session_id, "schema": CHECKPOINT_SCHEMA,
+            "migrated": True, "already_migrated": False,
+            "event_count": new_count, "head_digest": new_head,
+            "checkpoint_digest": new_digest,
+        }
 
     def checkpoint(
         self, orchestrator: Any, session_id: str,
