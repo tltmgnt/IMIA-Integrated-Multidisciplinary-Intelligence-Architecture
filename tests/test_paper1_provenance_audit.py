@@ -114,11 +114,12 @@ def test_campaign_specific_general_argument_and_independent_reproduction_are_aud
         "target_statement_status": "FROZEN_AND_REVIEWED",
         "target_statement": {"source_snapshot_sha256": "c" * 64, "statement_transcription_path": "statement.md", "second_reviewer": "reviewer-2"},
         "arguments": [{
+            "argument_id": "arg-1",
             "argument_type": "GENERAL_THEOREM_ARGUMENT",
             "artifact_path": "proof_argument.md",
             "artifact_sha256": digest,
         }],
-        "proof_obligations": [{"obligation_id": "RH-01", "status": "DISCHARGED"}],
+        "proof_obligations": [{"obligation_id": "RH-01", "status": "DISCHARGED", "argument_refs": ["arg-1"]}],
     }
     (evidence_dir / "riemann-hypothesis.json").write_text(json.dumps(evidence), encoding="utf-8")
     audited = _audit_mathematical_evidence(tmp_path, "riemann-hypothesis", "P1-RH")
