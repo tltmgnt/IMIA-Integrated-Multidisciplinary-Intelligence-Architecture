@@ -1144,3 +1144,14 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Adversarial unit tests cover each policy boundary. Exact-head CI pending.
 - **Limitations:** This is not a downloader and performs no DNS, HTTP, TLS, filesystem, or URL access. TLS and acquisition timestamps are caller assertions, not independently verified facts. Source authenticity, trusted time, evidence relevance, organizational identity, operational independence, and scientific truth remain unestablished.
 - **Next gate:** Pass exact-head CI; then implement a separately reviewed sandboxed downloader with DNS/IP rebinding defenses, redirect controls, response streaming limits, and auditable acquisition logs.
+
+
+## 2026-12-25 implementation update — W27.22 governed evidence acquisition and verification pipeline
+
+### W27.22 — Compose acquisition policy with signed-reference verification
+- **Implementation:** IN REVIEW — branch `feat/w27-22-governed-evidence-acquisition-verification-pipeline`.
+- **Files:** `src/imia/w27_22_governed_evidence_pipeline.py`, `tests/test_w27_22_governed_evidence_pipeline.py`, and `docs/W27_22_GOVERNED_EVIDENCE_PIPELINE.md`.
+- **Capability:** Compose W27.21 receipt policy validation with W27.20 Ed25519-attestation and signed SHA-256 artifact verification. Require exact equality between acquired and signed evidence-reference sets; reject missing and unreferenced artifacts. Stop before signed verification if any acquisition record fails. Public result never returns artifact bytes.
+- **Validation:** Adversarial tests cover successful composition, policy rejection, receipt-versus-signed digest disagreement, missing and extra references, and invalid signatures. Exact-head CI pending.
+- **Limitations:** No downloader, DNS, network, TLS, filesystem, or URL access. TLS and timestamps remain caller assertions. Does not authenticate sources/reviewers/domains, establish trusted time or evidentiary relevance, or prove scientific truth.
+- **Next gate:** Pass exact-head CI; then design a separately sandboxed acquisition adapter with DNS/IP rebinding defenses and independent transport evidence.
