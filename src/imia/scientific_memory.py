@@ -5,7 +5,7 @@ The memory layer does not infer truth, authenticate external evidence, or promot
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from typing import Any, Mapping
 
 from imia.research_event_store import ResearchEventStore, event_digest
