@@ -30,6 +30,10 @@ def _fingerprint(value: Mapping[str, Any], field: str) -> bool:
     digest = value.get(field)
     return isinstance(digest, str) and len(digest) == 64 and all(c in _HEX for c in digest)
 
+def _claim_binding(snapshot: Mapping[str, Any], claim_id: str, statement: str, commit: str) -> bool:
+    claim = snapshot.get("claim")
+    return isinstance(claim, Mapping) and claim.get("id") == claim_id and claim.get("statement") == statement and snapshot.get("reviewed_commit") == commit
+
 def evaluate_unified_mathematical_assurance(*, claim_id: str, claim_statement: str, source_commit: str, quiver_dossier: Mapping[str, Any] | None, obligation_record: Mapping[str, Any] | None, formal_validation: Mapping[str, Any] | None, independent_review: Mapping[str, Any] | None) -> dict[str, Any]:
     """Evaluate four exact-claim snapshots; hashes detect mutation, not authenticity."""
     claim_id = _text(claim_id, "claim_id")
@@ -56,14 +60,14 @@ def evaluate_unified_mathematical_assurance(*, claim_id: str, claim_statement: s
 
     if q:
         valid = q.get("schema") == "imia.quiver-assurance-dossier.v1" and verify_dossier_fingerprint(q)
-        bound = q.get("claim", {}).get("id") == claim_id and q.get("claim", {}).get("statement") == claim_statement and q.get("reviewed_commit") == source_commit
+        bound = _claim_binding(q, claim_id, claim_statement, source_commit)
         gates["quiver"] = "PASSED" if valid and bound and q.get("claim_state") == "SUPPORTED_WITHIN_DECLARED_FINITE_SCOPE" else "BLOCKED"
         if not valid: blockers.append("QUIVER_FINGERPRINT_OR_SCHEMA_INVALID")
         if not bound: blockers.append("QUIVER_CLAIM_BINDING_MISMATCH")
         if q.get("claim_state") != "SUPPORTED_WITHIN_DECLARED_FINITE_SCOPE": blockers.append("QUIVER_FINITE_SCOPE_GATE_NOT_PASSED")
     if o:
         valid = o.get("schema") == "imia.claim-obligations.v1" and verify_claim_obligations_fingerprint(o)
-        bound = o.get("claim", {}).get("id") == claim_id and o.get("claim", {}).get("statement") == claim_statement and o.get("reviewed_commit") == source_commit
+        bound = _claim_binding(o, claim_id, claim_statement, source_commit)
         gates["obligations"] = "PASSED" if valid and bound and o.get("claim_state") == "PROOF_REVIEWED" and not o.get("unresolved_obligations") else ("REFUTED" if o.get("claim_state") == "REFUTED" else "BLOCKED")
         if not valid: blockers.append("OBLIGATION_FINGERPRINT_OR_SCHEMA_INVALID")
         if not bound: blockers.append("OBLIGATION_CLAIM_BINDING_MISMATCH")
