@@ -7,8 +7,8 @@ import pytest
 from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
 from imia.research_event_store import (
     ResearchEventIntegrityError,
-    ResearchEventStoreError,
     ResearchEventStore,
+    ResearchEventStoreError,
     event_digest,
 )
 
