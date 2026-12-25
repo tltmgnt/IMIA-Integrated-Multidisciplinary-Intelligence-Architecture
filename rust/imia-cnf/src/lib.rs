@@ -496,7 +496,7 @@ fn parse_fixture_bits(input: &str, field: &str) -> Result<Vec<bool>, String> {
 /// This is a finite differential check, not a proof of Rust/Lean refinement.
 pub fn verify_lean_fixtures(input: &str) -> Result<usize, String> {
     let mut lines = input.lines();
-    match lines.next().map(str::trim_end_matches) {
+    match lines.next().map(|line| line.trim_end_matches('\r')) {
         Some("IMIA-CNF-FIXTURES-V1") => {}
         _ => return Err("missing IMIA-CNF-FIXTURES-V1 header".into()),
     }
