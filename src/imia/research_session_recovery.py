@@ -399,7 +399,10 @@ class ResearchSessionRecovery:
             remaining=float(payload["remaining"]),
             question_limit=payload["question_limit"],
         )
-        orchestrator.sessions[session_id] = session
+        # Commit the recovery event before publishing the session in the live
+        # orchestrator. If durable append fails, no partially restored session is
+        # visible to callers. _record appends to this local session only after the
+        # event store confirms its durable write.
         orchestrator._record(session, "SESSION_RECOVERED_INERT", {
             "checkpoint_digest": payload_digest,
             "interrupted_state": payload["state"],
@@ -414,6 +417,9 @@ class ResearchSessionRecovery:
             learning_ledger=learning_ledger,
             approval_registry=approval_registry,
         )
+        # Publish only after every component has validated and the durable
+        # SESSION_RECOVERED_INERT event has committed successfully.
+        orchestrator.sessions[session_id] = session
         return {
             **orchestrator.snapshot(session_id),
             "recovery_bundle": recovery_bundle,
