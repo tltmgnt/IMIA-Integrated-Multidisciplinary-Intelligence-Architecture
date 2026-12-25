@@ -1,0 +1,203 @@
+"""Rank repository validation and integration risks from an explicit GitHub snapshot.
+
+This module consumes caller-supplied metadata. It does not query GitHub, infer
+mathematical validity, or authenticate workflow evidence.
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Mapping
+from typing import Any
+
+SCHEMA = "imia.validation-failure-snapshot.v1"
+PRIORITY_ORDER = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
+
+
+def _valid_sha(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) in {40, 64}
+        and all(character in "0123456789abcdef" for character in value)
+    )
+
+
+def evaluate_validation_failure_points(snapshot: Mapping[str, Any]) -> dict[str, Any]:
+    """Return a deterministic, severity-ranked list of repository failure points.
+
+    Workflow evidence is current only when its head_sha exactly matches the PR head.
+    A clean check on another commit is not accepted as current-head CI.
+    """
+    if not isinstance(snapshot, Mapping):
+        raise TypeError("snapshot must be a mapping")
+
+    errors: list[str] = []
+    if snapshot.get("schema") != SCHEMA:
+        errors.append("SNAPSHOT_SCHEMA_INVALID")
+    repository = snapshot.get("repository")
+    default_branch = snapshot.get("default_branch")
+    default_sha = snapshot.get("default_branch_sha")
+    if not isinstance(repository, str) or not repository.strip():
+        errors.append("REPOSITORY_MISSING")
+    if not isinstance(default_branch, str) or not default_branch.strip():
+        errors.append("DEFAULT_BRANCH_MISSING")
+    if not _valid_sha(default_sha):
+        errors.append("DEFAULT_BRANCH_SHA_INVALID")
+
+    branch_heads = snapshot.get("branch_heads", {})
+    if not isinstance(branch_heads, Mapping):
+        errors.append("BRANCH_HEADS_INVALID")
+        branch_heads = {}
+    prs = snapshot.get("pull_requests", [])
+    if not isinstance(prs, list):
+        errors.append("PULL_REQUESTS_INVALID")
+        prs = []
+    integrations = snapshot.get("integration_gaps", [])
+    if not isinstance(integrations, list):
+        errors.append("INTEGRATION_GAPS_INVALID")
+        integrations = []
+
+    findings: list[dict[str, Any]] = []
+    workstreams: dict[str, list[int]] = defaultdict(list)
+
+    for index, pr in enumerate(prs):
+        if not isinstance(pr, Mapping):
+            errors.append(f"PULL_REQUEST_{index}_INVALID")
+            continue
+        number = pr.get("number")
+        if isinstance(number, bool) or not isinstance(number, int) or number < 1:
+            errors.append(f"PULL_REQUEST_{index}_NUMBER_INVALID")
+            continue
+        if pr.get("state") != "open":
+            continue
+        workstream = pr.get("workstream_key")
+        if isinstance(workstream, str) and workstream.strip():
+            workstreams[workstream].append(number)
+
+        head_sha = pr.get("head_sha")
+        if not _valid_sha(head_sha):
+            errors.append(f"PR_{number}_HEAD_SHA_INVALID")
+            continue
+        runs = pr.get("workflow_runs", [])
+        if not isinstance(runs, list):
+            errors.append(f"PR_{number}_WORKFLOW_RUNS_INVALID")
+            runs = []
+        exact_runs = [
+            run for run in runs
+            if isinstance(run, Mapping) and run.get("head_sha") == head_sha
+        ]
+        failed = [
+            run for run in exact_runs
+            if run.get("status") == "completed" and run.get("conclusion") == "failure"
+        ]
+        if failed:
+            names = sorted(str(run.get("name", "unnamed workflow")) for run in failed)
+            findings.append({
+                "priority": "P0",
+                "category": "EXACT_HEAD_CI_FAILURE",
+                "target": f"PR #{number}",
+                "evidence": f"Failed exact-head workflows: {', '.join(names)}",
+                "recommended_action": "Fix the first failing step, rerun CI on the new exact head, and keep dependent work blocked.",
+            })
+        elif not exact_runs:
+            findings.append({
+                "priority": "P1",
+                "category": "EXACT_HEAD_CI_MISSING",
+                "target": f"PR #{number}",
+                "evidence": "No workflow run in the supplied snapshot is bound to the current PR head SHA.",
+                "recommended_action": "Trigger or repair workflow coverage and validate the exact current head before acceptance.",
+            })
+        elif any(run.get("status") != "completed" for run in exact_runs):
+            findings.append({
+                "priority": "P1",
+                "category": "EXACT_HEAD_CI_PENDING",
+                "target": f"PR #{number}",
+                "evidence": "At least one exact-head workflow is still pending or in progress.",
+                "recommended_action": "Wait for completion; do not treat pending checks as acceptance.",
+            })
+
+        if pr.get("mergeable") is False or pr.get("mergeable_state") == "dirty":
+            findings.append({
+                "priority": "P1",
+                "category": "BRANCH_CONFLICT",
+                "target": f"PR #{number}",
+                "evidence": "GitHub reports the PR as non-mergeable or dirty.",
+                "recommended_action": "Resolve the branch conflict on the intended dependency base and rerun all affected checks.",
+            })
+
+        base_branch = pr.get("base_branch")
+        base_sha = pr.get("base_sha")
+        current_base_sha = branch_heads.get(base_branch) if isinstance(base_branch, str) else None
+        if _valid_sha(base_sha) and _valid_sha(current_base_sha) and base_sha != current_base_sha:
+            findings.append({
+                "priority": "P1",
+                "category": "BASE_BRANCH_MOVED",
+                "target": f"PR #{number}",
+                "evidence": f"PR base was {base_sha}; observed {base_branch} head is {current_base_sha}.",
+                "recommended_action": "Refresh the PR against the current intended base and rerun exact-head validation.",
+            })
+
+        changed_files = pr.get("changed_files")
+        expected_max = pr.get("expected_changed_files_max")
+        if (
+            isinstance(changed_files, int) and not isinstance(changed_files, bool)
+            and isinstance(expected_max, int) and not isinstance(expected_max, bool)
+            and expected_max >= 0 and changed_files > expected_max
+        ):
+            findings.append({
+                "priority": "P1",
+                "category": "CHANGESET_SCOPE_EXCEEDED",
+                "target": f"PR #{number}",
+                "evidence": f"{changed_files} changed files exceed the declared maximum of {expected_max}.",
+                "recommended_action": "Split unrelated history or changes into correctly based, reviewable PRs.",
+            })
+
+    for workstream, numbers in workstreams.items():
+        if len(numbers) > 1:
+            ordered = sorted(numbers)
+            findings.append({
+                "priority": "P1",
+                "category": "DUPLICATE_WORKSTREAM_CANDIDATES",
+                "target": workstream,
+                "evidence": f"Multiple open PRs claim the same workstream: {', '.join(f'#{n}' for n in ordered)}.",
+                "recommended_action": "Select one canonical candidate, mark alternatives superseded, and stop parallel edits to duplicate branches.",
+            })
+
+    for index, gap in enumerate(integrations):
+        if not isinstance(gap, Mapping):
+            errors.append(f"INTEGRATION_GAP_{index}_INVALID")
+            continue
+        if gap.get("integrated") is False:
+            capability = gap.get("capability")
+            source_branch = gap.get("source_branch")
+            target_branch = gap.get("target_branch")
+            findings.append({
+                "priority": "P1",
+                "category": "CAPABILITY_NOT_IN_TARGET_BRANCH",
+                "target": str(capability or f"integration gap {index}"),
+                "evidence": f"Recorded as merged into {source_branch}, but not integrated into {target_branch}.",
+                "recommended_action": "Plan a dependency-aware integration PR into the target branch and validate the combined tree.",
+            })
+
+    findings.sort(
+        key=lambda item: (
+            PRIORITY_ORDER[item["priority"]],
+            item["category"],
+            item["target"],
+        )
+    )
+    return {
+        "schema": "imia.validation-failure-triage-report.v1",
+        "repository": repository,
+        "default_branch": default_branch,
+        "default_branch_sha": default_sha,
+        "finding_count": len(findings),
+        "findings": findings,
+        "snapshot_errors": sorted(set(errors)),
+        "acceptance": "BLOCKED" if findings or errors else "NO_RECORDED_FAILURE_POINTS",
+        "interpretation": {
+            "ci_is_commit_scoped": True,
+            "github_metadata_is_not_mathematical_proof": True,
+            "software_test_success_is_not_empirical_replication": True,
+            "triage_does_not_authenticate_evidence": True,
+        },
+    }
