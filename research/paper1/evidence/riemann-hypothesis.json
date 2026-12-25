@@ -1,0 +1,57 @@
+{
+  "schema": "imia.paper1.general-mathematical-evidence.v1",
+  "campaign_id": "P1-RH",
+  "problem_id": "riemann-hypothesis",
+  "status": "NOT_SUBMITTED",
+  "target_statement": {
+    "source_url": "https://www.claymath.org/wp-content/uploads/2022/05/riemann.pdf",
+    "source_snapshot_sha256": null,
+    "statement_transcription_path": null,
+    "second_reviewer": null
+  },
+  "target_statement_status": "NOT_FROZEN",
+  "primary_research_directions": [
+    "Analytic number theory",
+    "Equivalent analytic criteria",
+    "Explicit formulas and zero distributions",
+    "Spectral and operator-theoretic approaches"
+  ],
+  "evidence_policy": {
+    "primary_mode": "UNRESTRICTED_MATHEMATICAL_ARGUMENT",
+    "bounded_runs": "OPTIONAL_DIAGNOSTICS_ONLY_NOT_ACCEPTANCE_EVIDENCE"
+  },
+  "arguments": [],
+  "proof_obligations": [
+    {
+      "obligation_id": "RH-01",
+      "description": "Freeze the exact official statement, including the domain and meaning of nontrivial zeros.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "RH-02",
+      "description": "Establish fidelity of each equivalent formulation to the registered statement.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "RH-03",
+      "description": "Develop a global argument covering every nontrivial zero; finite zero computations cannot discharge this obligation.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "RH-04",
+      "description": "Audit all analytic continuation, functional equation, convergence, and growth assumptions used.",
+      "status": "OPEN",
+      "argument_refs": []
+    }
+  ],
+  "review": {
+    "mathematical_review_status": "NOT_REQUESTED",
+    "reviewers": [],
+    "decision": null
+  },
+  "claim_promotion": "PROHIBITED_UNTIL_EXACT_TARGET_PROVED_AND_INDEPENDENTLY_REVIEWED",
+  "notes": "This is an empty, campaign-specific evidence register. It contains no claimed result, proof, execution, or reproduction. Populate only with retained mathematical arguments and verified artifact digests."
+}

@@ -2,55 +2,174 @@
   "schema_version": "imia.paper1.campaign-registry.v1",
   "publication_status": "NOT_READY_FOR_CAMPAIGN_RESULTS",
   "repository_snapshot_used_for_manuscript_draft": "2542c482992c0138cbbee6b19077c4cf64bc7e9a",
-  "note": "The repository main branch has advanced since the manuscript snapshot. Each campaign must record its actual execution commit; the snapshot above is historical manuscript context, not evidence that campaigns ran at that revision.",
+  "note": "The repository main branch has advanced since the manuscript snapshot. Each campaign must record its actual execution commit; the snapshot above is historical manuscript context, not evidence that campaigns ran at that revision. The executable audit writes one dossier per campaign at the dossier_path listed here; generated artifacts are retained by the Millennium replay CI workflow.",
   "campaigns": [
     {
       "campaign_id": "P1-RH",
       "problem": "Riemann Hypothesis",
       "status": "BLOCKED_MISSING_PROVENANCE",
       "target_statement": "Exact official statement and scope must be frozen before execution.",
-      "campaign_scope": "Exploratory numerical or analytic subproblem only; no global theorem claim.",
-      "required_specialist_checks": ["certified arithmetic or interval/error bounds for numerical claims", "explicit region and zero-counting method", "global quantifiers remain unproved unless a general proof is supplied"]
+      "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
+      "dossier_path": "artifacts/paper1-provenance-audit/dossiers/riemann-hypothesis.json",
+      "primary_research_directions": [
+        "Analytic number theory",
+        "Equivalent analytic criteria",
+        "Explicit formulas and zero distributions",
+        "Spectral and operator-theoretic approaches",
+        "Global control of all nontrivial zeros"
+      ],
+      "required_evidence_types": [
+        "GENERAL_THEOREM_ARGUMENT",
+        "EQUIVALENT_FORMULATION",
+        "STRUCTURAL_REDUCTION",
+        "CONDITIONAL_RESULT",
+        "COUNTEREXAMPLE_ANALYSIS",
+        "FORMAL_PROOF",
+        "UNRESOLVED_PROOF_OBLIGATION"
+      ],
+      "mathematical_evidence_path": "research/paper1/evidence/riemann-hypothesis.json",
+      "independent_reproduction_path": "research/paper1/reproductions/riemann-hypothesis.json"
     },
     {
       "campaign_id": "P1-PNP",
       "problem": "P versus NP",
       "status": "BLOCKED_MISSING_PROVENANCE",
       "target_statement": "Exact computational model, reductions, and quantifiers must be frozen before execution.",
-      "campaign_scope": "Finite instances or restricted lower-bound experiments only; no general separation claim.",
-      "required_specialist_checks": ["complexity model and reduction definitions", "proof covers all objects in the target class", "finite SAT/circuit samples not generalized"]
+      "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
+      "dossier_path": "artifacts/paper1-provenance-audit/dossiers/p-vs-np.json",
+      "primary_research_directions": [
+        "Circuit complexity and unrestricted lower bounds",
+        "Proof complexity and reduction structure",
+        "Relativization, natural-proofs, and algebrization barriers",
+        "General quantifier and computational-model analysis"
+      ],
+      "required_evidence_types": [
+        "GENERAL_THEOREM_ARGUMENT",
+        "EQUIVALENT_FORMULATION",
+        "STRUCTURAL_REDUCTION",
+        "CONDITIONAL_RESULT",
+        "COUNTEREXAMPLE_ANALYSIS",
+        "FORMAL_PROOF",
+        "UNRESOLVED_PROOF_OBLIGATION"
+      ],
+      "mathematical_evidence_path": "research/paper1/evidence/p-vs-np.json",
+      "independent_reproduction_path": "research/paper1/reproductions/p-vs-np.json"
     },
     {
       "campaign_id": "P1-NS",
       "problem": "Navier–Stokes Existence and Smoothness",
       "status": "BLOCKED_MISSING_PROVENANCE",
       "target_statement": "Exact domain, forcing, initial-data class, and solution concept must be frozen.",
-      "campaign_scope": "Finite-dimensional or numerical surrogate only unless continuum estimates are proved.",
-      "required_specialist_checks": ["discretization and convergence/error analysis", "regularity assumptions and boundary conditions", "surrogate-to-continuum argument"]
+      "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
+      "dossier_path": "artifacts/paper1-provenance-audit/dossiers/navier-stokes.json",
+      "primary_research_directions": [
+        "Three-dimensional incompressible PDE analysis",
+        "Energy inequalities and regularity criteria",
+        "Weak/strong solution structure",
+        "Global regularity or singularity construction"
+      ],
+      "required_evidence_types": [
+        "GENERAL_THEOREM_ARGUMENT",
+        "EQUIVALENT_FORMULATION",
+        "STRUCTURAL_REDUCTION",
+        "CONDITIONAL_RESULT",
+        "COUNTEREXAMPLE_ANALYSIS",
+        "FORMAL_PROOF",
+        "UNRESOLVED_PROOF_OBLIGATION"
+      ],
+      "mathematical_evidence_path": "research/paper1/evidence/navier-stokes.json",
+      "independent_reproduction_path": "research/paper1/reproductions/navier-stokes.json"
     },
     {
       "campaign_id": "P1-YM",
       "problem": "Yang–Mills Existence and Mass Gap",
       "status": "BLOCKED_MISSING_PROVENANCE",
       "target_statement": "Gauge group, dimension, axioms, continuum construction, and spectral claim must be frozen.",
-      "campaign_scope": "Finite lattice or finite-volume exploration only; no continuum mass-gap claim.",
-      "required_specialist_checks": ["lattice/continuum distinction", "limit and construction obligations", "spectral statement and positivity conditions"]
+      "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
+      "dossier_path": "artifacts/paper1-provenance-audit/dossiers/yang-mills-mass-gap.json",
+      "primary_research_directions": [
+        "Constructive quantum field theory",
+        "Nonabelian gauge theory and representation theory",
+        "Renormalization and continuum construction",
+        "Axiomatic foundations and positive mass gap"
+      ],
+      "required_evidence_types": [
+        "GENERAL_THEOREM_ARGUMENT",
+        "EQUIVALENT_FORMULATION",
+        "STRUCTURAL_REDUCTION",
+        "CONDITIONAL_RESULT",
+        "COUNTEREXAMPLE_ANALYSIS",
+        "FORMAL_PROOF",
+        "UNRESOLVED_PROOF_OBLIGATION"
+      ],
+      "mathematical_evidence_path": "research/paper1/evidence/yang-mills-mass-gap.json",
+      "independent_reproduction_path": "research/paper1/reproductions/yang-mills-mass-gap.json"
     },
     {
       "campaign_id": "P1-BSD",
       "problem": "Birch and Swinnerton-Dyer Conjecture",
       "status": "BLOCKED_MISSING_PROVENANCE",
       "target_statement": "Curve, field, hypotheses, rank statement, analytic order, and any leading-term formula must be specified.",
-      "campaign_scope": "Exact arithmetic for named curves and finite datasets only.",
-      "required_specialist_checks": ["exact curve/model identifiers", "algebraic versus analytic rank distinction", "hypotheses and leading coefficient scope"]
+      "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
+      "dossier_path": "artifacts/paper1-provenance-audit/dossiers/birch-swinnerton-dyer.json",
+      "primary_research_directions": [
+        "Arithmetic geometry of elliptic curves",
+        "Selmer groups, heights, and Euler systems",
+        "Analytic rank and L-function identities",
+        "Rank/order-of-vanishing and leading-term formulations"
+      ],
+      "required_evidence_types": [
+        "GENERAL_THEOREM_ARGUMENT",
+        "EQUIVALENT_FORMULATION",
+        "STRUCTURAL_REDUCTION",
+        "CONDITIONAL_RESULT",
+        "COUNTEREXAMPLE_ANALYSIS",
+        "FORMAL_PROOF",
+        "UNRESOLVED_PROOF_OBLIGATION"
+      ],
+      "mathematical_evidence_path": "research/paper1/evidence/birch-swinnerton-dyer.json",
+      "independent_reproduction_path": "research/paper1/reproductions/birch-swinnerton-dyer.json"
     },
     {
       "campaign_id": "P1-HODGE",
       "problem": "Hodge Conjecture",
       "status": "BLOCKED_MISSING_PROVENANCE",
       "target_statement": "Smooth projective variety, coefficient field, codimension, and target Hodge class must be specified.",
-      "campaign_scope": "Specific varieties/classes only; no universal algebraicity claim.",
-      "required_specialist_checks": ["rational versus integral Hodge distinction", "class and cycle-class map definition", "scope limited to computed examples"]
+      "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
+      "dossier_path": "artifacts/paper1-provenance-audit/dossiers/hodge-conjecture.json",
+      "primary_research_directions": [
+        "Hodge theory and rational cohomology",
+        "Algebraic cycles and cycle-class maps",
+        "Motivic and algebraic-geometric structure",
+        "Rational Hodge-class algebraicity"
+      ],
+      "required_evidence_types": [
+        "GENERAL_THEOREM_ARGUMENT",
+        "EQUIVALENT_FORMULATION",
+        "STRUCTURAL_REDUCTION",
+        "CONDITIONAL_RESULT",
+        "COUNTEREXAMPLE_ANALYSIS",
+        "FORMAL_PROOF",
+        "UNRESOLVED_PROOF_OBLIGATION"
+      ],
+      "mathematical_evidence_path": "research/paper1/evidence/hodge-conjecture.json",
+      "independent_reproduction_path": "research/paper1/reproductions/hodge-conjecture.json"
     }
-  ]
+  ],
+  "policy_version": "UNRESTRICTED_MATHEMATICAL_ARGUMENTS_V1",
+  "evidence_policy": {
+    "primary_mode": "UNRESTRICTED_MATHEMATICAL_ARGUMENT",
+    "bounded_runs": "OPTIONAL_DIAGNOSTICS_ONLY_NOT_ACCEPTANCE_EVIDENCE",
+    "required_argument_types": [
+      "GENERAL_THEOREM_ARGUMENT",
+      "EQUIVALENT_FORMULATION",
+      "STRUCTURAL_REDUCTION",
+      "CONDITIONAL_RESULT",
+      "COUNTEREXAMPLE_ANALYSIS",
+      "FORMAL_PROOF",
+      "UNRESOLVED_PROOF_OBLIGATION"
+    ],
+    "independent_reproduction": "DISTINCT_IMPLEMENTATION_AND_OPERATOR_REQUIRED",
+    "claim_promotion": "EXPLICIT_HUMAN_AND_MATHEMATICAL_REVIEW_REQUIRED"
+  }
 }

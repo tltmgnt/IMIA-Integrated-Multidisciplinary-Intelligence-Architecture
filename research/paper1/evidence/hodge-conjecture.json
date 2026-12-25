@@ -1,0 +1,57 @@
+{
+  "schema": "imia.paper1.general-mathematical-evidence.v1",
+  "campaign_id": "P1-HODGE",
+  "problem_id": "hodge-conjecture",
+  "status": "NOT_SUBMITTED",
+  "target_statement": {
+    "source_url": "https://www.claymath.org/wp-content/uploads/2022/06/hodge.pdf",
+    "source_snapshot_sha256": null,
+    "statement_transcription_path": null,
+    "second_reviewer": null
+  },
+  "target_statement_status": "NOT_FROZEN",
+  "primary_research_directions": [
+    "Hodge theory and rational cohomology",
+    "Algebraic cycles and cycle-class maps",
+    "Motivic and algebraic-geometric structure",
+    "Rational Hodge-class algebraicity"
+  ],
+  "evidence_policy": {
+    "primary_mode": "UNRESTRICTED_MATHEMATICAL_ARGUMENT",
+    "bounded_runs": "OPTIONAL_DIAGNOSTICS_ONLY_NOT_ACCEPTANCE_EVIDENCE"
+  },
+  "arguments": [],
+  "proof_obligations": [
+    {
+      "obligation_id": "HODGE-01",
+      "description": "Freeze the smooth projective variety, dimension, codimension, and rational coefficient conventions.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "HODGE-02",
+      "description": "Define the relevant rational Hodge classes and cycle-class map without changing the target.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "HODGE-03",
+      "description": "Establish algebraicity for every class in the exact universal statement.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "HODGE-04",
+      "description": "Audit any use of integral, numerical, or alternative cycle equivalence against the rational Hodge target.",
+      "status": "OPEN",
+      "argument_refs": []
+    }
+  ],
+  "review": {
+    "mathematical_review_status": "NOT_REQUESTED",
+    "reviewers": [],
+    "decision": null
+  },
+  "claim_promotion": "PROHIBITED_UNTIL_EXACT_TARGET_PROVED_AND_INDEPENDENTLY_REVIEWED",
+  "notes": "This is an empty, campaign-specific evidence register. It contains no claimed result, proof, execution, or reproduction. Populate only with retained mathematical arguments and verified artifact digests."
+}

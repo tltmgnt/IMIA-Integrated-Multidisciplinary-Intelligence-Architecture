@@ -1,0 +1,57 @@
+{
+  "schema": "imia.paper1.general-mathematical-evidence.v1",
+  "campaign_id": "P1-BSD",
+  "problem_id": "birch-swinnerton-dyer",
+  "status": "NOT_SUBMITTED",
+  "target_statement": {
+    "source_url": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf",
+    "source_snapshot_sha256": null,
+    "statement_transcription_path": null,
+    "second_reviewer": null
+  },
+  "target_statement_status": "NOT_FROZEN",
+  "primary_research_directions": [
+    "Arithmetic geometry of elliptic curves",
+    "Selmer groups, heights, and Euler systems",
+    "Analytic rank and L-function identities",
+    "Rank/order-of-vanishing and leading-term formulations"
+  ],
+  "evidence_policy": {
+    "primary_mode": "UNRESTRICTED_MATHEMATICAL_ARGUMENT",
+    "bounded_runs": "OPTIONAL_DIAGNOSTICS_ONLY_NOT_ACCEPTANCE_EVIDENCE"
+  },
+  "arguments": [],
+  "proof_obligations": [
+    {
+      "obligation_id": "BSD-01",
+      "description": "Freeze the exact rank/order-of-vanishing assertion and distinguish it from any leading-term formula.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "BSD-02",
+      "description": "State the elliptic-curve, field, normalization, and analytic hypotheses precisely.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "BSD-03",
+      "description": "Establish the algebraic-rank and analytic-order relationship in the full claimed scope.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "BSD-04",
+      "description": "If claimed, prove the leading coefficient formula with all normalization factors and hypotheses.",
+      "status": "OPEN",
+      "argument_refs": []
+    }
+  ],
+  "review": {
+    "mathematical_review_status": "NOT_REQUESTED",
+    "reviewers": [],
+    "decision": null
+  },
+  "claim_promotion": "PROHIBITED_UNTIL_EXACT_TARGET_PROVED_AND_INDEPENDENTLY_REVIEWED",
+  "notes": "This is an empty, campaign-specific evidence register. It contains no claimed result, proof, execution, or reproduction. Populate only with retained mathematical arguments and verified artifact digests."
+}

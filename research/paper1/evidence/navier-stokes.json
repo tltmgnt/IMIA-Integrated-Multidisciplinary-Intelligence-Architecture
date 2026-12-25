@@ -1,0 +1,57 @@
+{
+  "schema": "imia.paper1.general-mathematical-evidence.v1",
+  "campaign_id": "P1-NS",
+  "problem_id": "navier-stokes",
+  "status": "NOT_SUBMITTED",
+  "target_statement": {
+    "source_url": "https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf",
+    "source_snapshot_sha256": null,
+    "statement_transcription_path": null,
+    "second_reviewer": null
+  },
+  "target_statement_status": "NOT_FROZEN",
+  "primary_research_directions": [
+    "Three-dimensional incompressible PDE analysis",
+    "Energy inequalities and regularity criteria",
+    "Weak/strong solution structure",
+    "Global regularity or singularity construction"
+  ],
+  "evidence_policy": {
+    "primary_mode": "UNRESTRICTED_MATHEMATICAL_ARGUMENT",
+    "bounded_runs": "OPTIONAL_DIAGNOSTICS_ONLY_NOT_ACCEPTANCE_EVIDENCE"
+  },
+  "arguments": [],
+  "proof_obligations": [
+    {
+      "obligation_id": "NS-01",
+      "description": "Freeze the exact dimension, domain, forcing, initial-data class, and solution alternatives.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "NS-02",
+      "description": "Establish the precise solution concept and all regularity assumptions.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "NS-03",
+      "description": "Derive estimates that control the full three-dimensional continuum problem.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "NS-04",
+      "description": "Close the global regularity argument or construct a singularity satisfying the exact target hypotheses.",
+      "status": "OPEN",
+      "argument_refs": []
+    }
+  ],
+  "review": {
+    "mathematical_review_status": "NOT_REQUESTED",
+    "reviewers": [],
+    "decision": null
+  },
+  "claim_promotion": "PROHIBITED_UNTIL_EXACT_TARGET_PROVED_AND_INDEPENDENTLY_REVIEWED",
+  "notes": "This is an empty, campaign-specific evidence register. It contains no claimed result, proof, execution, or reproduction. Populate only with retained mathematical arguments and verified artifact digests."
+}

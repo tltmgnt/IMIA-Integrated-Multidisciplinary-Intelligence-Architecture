@@ -1,0 +1,57 @@
+{
+  "schema": "imia.paper1.general-mathematical-evidence.v1",
+  "campaign_id": "P1-PNP",
+  "problem_id": "p-vs-np",
+  "status": "NOT_SUBMITTED",
+  "target_statement": {
+    "source_url": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf",
+    "source_snapshot_sha256": null,
+    "statement_transcription_path": null,
+    "second_reviewer": null
+  },
+  "target_statement_status": "NOT_FROZEN",
+  "primary_research_directions": [
+    "Circuit complexity and unrestricted lower bounds",
+    "Proof complexity and reduction structure",
+    "Relativization, natural-proofs, and algebrization barriers",
+    "General computational-model and quantifier analysis"
+  ],
+  "evidence_policy": {
+    "primary_mode": "UNRESTRICTED_MATHEMATICAL_ARGUMENT",
+    "bounded_runs": "OPTIONAL_DIAGNOSTICS_ONLY_NOT_ACCEPTANCE_EVIDENCE"
+  },
+  "arguments": [],
+  "proof_obligations": [
+    {
+      "obligation_id": "PNP-01",
+      "description": "Freeze the exact language, machine model, resource convention, and quantifiers.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "PNP-02",
+      "description": "State and prove the required reduction properties for the selected formulation.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "PNP-03",
+      "description": "Any lower-bound argument must cover the full target model class, not a finite family of instances.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "PNP-04",
+      "description": "Audit known barrier assumptions and demonstrate why the proposed argument is not invalidated by them.",
+      "status": "OPEN",
+      "argument_refs": []
+    }
+  ],
+  "review": {
+    "mathematical_review_status": "NOT_REQUESTED",
+    "reviewers": [],
+    "decision": null
+  },
+  "claim_promotion": "PROHIBITED_UNTIL_EXACT_TARGET_PROVED_AND_INDEPENDENTLY_REVIEWED",
+  "notes": "This is an empty, campaign-specific evidence register. It contains no claimed result, proof, execution, or reproduction. Populate only with retained mathematical arguments and verified artifact digests."
+}
