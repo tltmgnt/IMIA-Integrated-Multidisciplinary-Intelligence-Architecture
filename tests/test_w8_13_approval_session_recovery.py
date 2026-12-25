@@ -165,6 +165,34 @@ def test_restore_returns_one_inert_bundle_for_all_recovered_components(tmp_path)
         approval["approval_id"], request_digest=approval["request_digest"], now=125.0,
     )["allowed"] is False
 
+    # A second process must recover every component from the same checkpoint
+    # after the first restore has durably appended its inert-recovery event.
+    first_restore_event_count = len(
+        restored_engine.event_store.read_events("complete-session")
+    )
+    second_store = ResearchEventStore(database)
+    second_engine = OpenEndedResearchOrchestrator({}, event_store=second_store)
+    second_result = ResearchSessionRecovery(second_store).restore(
+        second_engine, "complete-session",
+        approval_signing_key=KEY,
+        authorize_approver=lambda approver, digest: True,
+        approval_clock=lambda: 125.0,
+    )
+    second_bundle = second_result["recovery_bundle"]
+    second_events = second_store.read_events("complete-session")
+    assert second_result["restored"] is True
+    assert len(second_events) == first_restore_event_count + 1
+    assert second_bundle.scheduler is not None
+    assert second_bundle.scheduler.tasks["task-1"].recovery_required is True
+    assert second_bundle.learning_ledger is not None
+    assert second_bundle.learning_ledger.snapshot() == ledger.snapshot()
+    assert second_bundle.approval_registry is not None
+    assert second_bundle.approval_registry.consume(
+        approval["approval_id"], request_digest=approval["request_digest"], now=125.0,
+    )["allowed"] is False
+    assert second_bundle.adapters_dispatched is False
+    assert second_bundle.external_effects_replayed is False
+
 
 def test_recovery_event_write_failure_does_not_publish_partial_session(tmp_path, monkeypatch):
     database = tmp_path / "recovery-event-failure.sqlite3"

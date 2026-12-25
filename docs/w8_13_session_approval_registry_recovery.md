@@ -55,3 +55,14 @@ A regression test performs two sequential restores using newly constructed
 stores and orchestrators. A failure-injection test verifies that a failed
 recovery-event transaction does not publish a partial session or alter the
 event history.
+
+
+## W8.15 — Repeat restore of the complete recovery bundle
+
+The repeated fresh-process restore regression now checkpoints a session together
+with scheduler state, the learning ledger, and the approval registry, then restores
+the complete bundle in two successive new orchestrators. The second restore must
+preserve the scheduler's explicit-recovery requirement, learning-ledger snapshot,
+and consumed approval lifecycle. Both restores remain inert: no adapter dispatch
+or external-effect replay is permitted. This is a persistence/recovery software
+invariant, not evidence of scientific validity or proof about external events.
