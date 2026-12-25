@@ -10,6 +10,7 @@ import hashlib
 import json
 import math
 import sqlite3
+from dataclasses import dataclass
 from typing import Any
 
 from imia.open_ended_research_orchestrator import ResearchSession
@@ -26,6 +27,22 @@ CHECKPOINT_SCHEMA = "imia.research-session-checkpoint.v1"
 _ALLOWED_STATES = frozenset({
     "CREATED", "RUNNING", "PAUSED", "EXHAUSTED", "LIMIT_REACHED",
 })
+
+
+@dataclass(frozen=True)
+class RecoveredResearchSession:
+    """Coherent inert recovery bundle; execution remains host-authorized."""
+
+    session_id: str
+    session: ResearchSession
+    scheduler: AdaptiveResearchScheduler | None
+    learning_ledger: ResearchLearningLedger | None
+    approval_registry: ApprovalRegistry | None
+    policy_state: str = "RECOVERED_INERT"
+    requires_explicit_authorization: bool = True
+    adapters_dispatched: bool = False
+    external_effects_replayed: bool = False
+
 
 
 def _digest(value: Any) -> str:
@@ -389,8 +406,16 @@ class ResearchSessionRecovery:
             "adapters_dispatched": False,
             "external_effects_replayed": False,
         })
+        recovery_bundle = RecoveredResearchSession(
+            session_id=session_id,
+            session=session,
+            scheduler=restored_scheduler,
+            learning_ledger=learning_ledger,
+            approval_registry=approval_registry,
+        )
         return {
             **orchestrator.snapshot(session_id),
+            "recovery_bundle": recovery_bundle,
             "restored": True,
             "recovery_checkpoint_digest": payload_digest,
             "adapters_dispatched": False,
