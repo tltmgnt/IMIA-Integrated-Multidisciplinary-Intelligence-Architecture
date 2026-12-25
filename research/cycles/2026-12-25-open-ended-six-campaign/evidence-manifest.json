@@ -429,9 +429,62 @@
     "scope": "Initial execution and claim-audit report; not a final unrestricted research report."
   },
   "latest_provenance_audit": {
-    "status": "PENDING_EXACT_HEAD_WORKFLOW",
-    "code_test_commit": "036ae20971db03cfa0f2698b38ad6a17d7b6c34d",
-    "workflow_run_id": 51837229470,
-    "note": "Queued at last inspection; no conclusion asserted."
-  }
+    "status": "QUEUED_AT_LAST_CHECK",
+    "workflow_run_id": 51837662676,
+    "tested_commit": "329abf56f2bc3546121d9ec1e0874d77d2cc12c7",
+    "url": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/actions/runs/51837662676",
+    "note": "Latest packet-integrity/provenance audit queued; no conclusion asserted."
+  },
+  "latest_validation_runs": [
+    {
+      "name": "CI",
+      "run_id": 51837662653,
+      "status": "QUEUED"
+    },
+    {
+      "name": "Millennium replay artifacts",
+      "run_id": 51837662685,
+      "status": "QUEUED"
+    },
+    {
+      "name": "Real Lean replay integration",
+      "run_id": 51837662858,
+      "status": "QUEUED"
+    },
+    {
+      "name": "M51 equivalence checks",
+      "run_id": 51837662643,
+      "status": "QUEUED"
+    },
+    {
+      "name": "Paper 1 six-problem packet integrity",
+      "run_id": 51837662676,
+      "status": "QUEUED"
+    },
+    {
+      "name": "M51 ResearchOS assurance",
+      "run_id": 51837662621,
+      "status": "QUEUED"
+    },
+    {
+      "name": "Lean identity obligation",
+      "run_id": 51837662634,
+      "status": "QUEUED"
+    },
+    {
+      "name": "Polynomial representation equivalence",
+      "run_id": 51837662706,
+      "status": "QUEUED"
+    },
+    {
+      "name": "Canonical polynomial coefficients",
+      "run_id": 51837662761,
+      "status": "QUEUED"
+    },
+    {
+      "name": "Independent SageMath Jordan-quiver reference",
+      "run_id": 51837662670,
+      "status": "QUEUED"
+    }
+  ]
 }
