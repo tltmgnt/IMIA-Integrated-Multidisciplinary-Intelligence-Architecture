@@ -22,6 +22,7 @@ from imia.research_event_store import (
     ResearchEventIntegrityError,
     ResearchEventStore,
     canonical_json,
+    event_digest,
 )
 
 CHECKPOINT_SCHEMA = "imia.research-session-checkpoint.v1"
@@ -254,6 +255,70 @@ class ResearchSessionRecovery:
             "restored": False,
         }
 
+
+    def _append_recovery_event_and_advance_checkpoints(
+        self,
+        session: ResearchSession,
+        *,
+        checkpoint_digest: str,
+        interrupted_state: str,
+    ) -> None:
+        """Atomically append inert-recovery evidence and advance checkpoint heads."""
+        events = session.events
+        previous = events[-1]["event_digest"] if events else "0" * 64
+        event = {
+            "sequence": len(events),
+            "event_type": "SESSION_RECOVERED_INERT",
+            "payload": {
+                "checkpoint_digest": checkpoint_digest,
+                "interrupted_state": interrupted_state,
+                "restored_state": session.state,
+                "adapters_dispatched": False,
+                "external_effects_replayed": False,
+            },
+            "previous_digest": previous,
+        }
+        event["event_digest"] = event_digest(event)
+        with sqlite3.connect(self.event_store.database, timeout=self.event_store.timeout) as connection:
+            connection.execute("PRAGMA synchronous = FULL")
+            connection.execute("BEGIN IMMEDIATE")
+            head = connection.execute(
+                "SELECT event_count, head_digest FROM session_heads WHERE session_id = ?",
+                (session.session_id,),
+            ).fetchone()
+            expected = (len(events), previous)
+            if head is None:
+                actual = (0, "0" * 64)
+            else:
+                actual = (head[0], head[1])
+            if actual != expected:
+                raise ResearchEventIntegrityError(
+                    "event-store head changed during session recovery"
+                )
+            connection.execute(
+                """INSERT INTO research_events
+                   (session_id, sequence, event_json, event_digest)
+                   VALUES (?, ?, ?, ?)""",
+                (session.session_id, event["sequence"], canonical_json(event),
+                 event["event_digest"]),
+            )
+            connection.execute(
+                """UPDATE session_heads SET event_count = ?, head_digest = ?
+                   WHERE session_id = ?""",
+                (len(events) + 1, event["event_digest"], session.session_id),
+            )
+            for table in (
+                "research_session_checkpoints",
+                "research_scheduler_checkpoints",
+                "research_learning_checkpoints",
+                "research_approval_checkpoints",
+            ):
+                connection.execute(
+                    f"UPDATE {table} SET event_count = ?, head_digest = ? WHERE session_id = ?",
+                    (len(events) + 1, event["event_digest"], session.session_id),
+                )
+        events.append(event)
+
     def restore(
         self, orchestrator: Any, session_id: str, *,
         evidence_verifier: Any = None, approval_validator: Any = None,
@@ -399,17 +464,15 @@ class ResearchSessionRecovery:
             remaining=float(payload["remaining"]),
             question_limit=payload["question_limit"],
         )
-        # Commit the recovery event before publishing the session in the live
-        # orchestrator. If durable append fails, no partially restored session is
-        # visible to callers. _record appends to this local session only after the
-        # event store confirms its durable write.
-        orchestrator._record(session, "SESSION_RECOVERED_INERT", {
-            "checkpoint_digest": payload_digest,
-            "interrupted_state": payload["state"],
-            "restored_state": session.state,
-            "adapters_dispatched": False,
-            "external_effects_replayed": False,
-        })
+        # Append the recovery event and advance every component checkpoint's
+        # event-chain binding in one SQLite transaction. Otherwise the first
+        # successful restore would make the unchanged checkpoint stale, preventing
+        # a second process restart from recovering the same session.
+        self._append_recovery_event_and_advance_checkpoints(
+            session,
+            checkpoint_digest=payload_digest,
+            interrupted_state=payload["state"],
+        )
         recovery_bundle = RecoveredResearchSession(
             session_id=session_id,
             session=session,
