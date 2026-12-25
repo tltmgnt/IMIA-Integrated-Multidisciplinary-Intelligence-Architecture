@@ -54,3 +54,16 @@ Pinned artifacts:
 - https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/BSD/RADCOM.lean
 
 The Lean scope guide also reports that the formalization proves an elliptic-curve Riemann hypothesis for completed L-functions and finiteness of Tate–Shafarevich groups for abelian varieties over number fields. These are substantial companion claims, not automatic corollaries of the Clay rank statement for review purposes. The proof dependency graph and their exact formal statements must be audited independently.
+
+
+## Updated independent formal-check audit — 25 December 2026
+
+**Disposition: WEAK BSD RANK EQUALITY FORMALLY REPLAYED EXTERNALLY; HUMAN UNDERSTANDING ONGOING; REFINED LEADING-COEFFICIENT FORMULA OPEN.**
+
+At OpenAI Math commit `25d68c071b4859f800ddbe07a3d51f37830104d2`, `lean/OAI/NumberTheory/BSD/WeakBSD.lean` proves the weak rank statement by applying `OAI.NumberTheory.BSD.RADCOM.main`. The result states that for every elliptic curve over ℚ, the order of vanishing at one of the meromorphic continuation of its L-series equals the Mordell–Weil rank.
+
+Andrew Sutherland (MIT) reports 48 of 48 checks passed across six challenges, including BSD, using Comparator, two statement-comparison tools, and four additional kernels. The same checks were repeated on 24 December on fresh isolated machines in different AWS zones, using byte-identical solution exports and challenge sources.
+
+Source: https://math.mit.edu/~drew/openai-bsd/index.html
+
+This is independent external machine verification, not an IMIA reproduction receipt or a human-readable reconstruction. The refined leading-coefficient formula remains a separate unsolved claim in the public manuscript. IMIA has not itself reproduced the 19,775-module build or 48-check protocol.
