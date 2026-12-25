@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IMIA Quiver Assurance Dossier v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "claim",
+    "reviewed_commit",
+    "scope",
+    "benchmark_runs",
+    "reference_implementations",
+    "reproducibility",
+    "independent_review",
+    "gates",
+    "claim_state",
+    "unresolved_obligations",
+    "theorem_boundary",
+    "evidence_fingerprint"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.quiver-assurance-dossier.v1"
+    },
+    "claim": {
+      "type": "object",
+      "required": [
+        "id",
+        "statement"
+      ]
+    },
+    "reviewed_commit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "quiver_type",
+        "base_field",
+        "coefficient_domain",
+        "dimension_vectors",
+        "stability_convention",
+        "moment_map_convention"
+      ]
+    },
+    "benchmark_runs": {
+      "type": "array",
+      "minItems": 1
+    },
+    "reference_implementations": {
+      "type": "array"
+    },
+    "reproducibility": {
+      "type": "object"
+    },
+    "independent_review": {
+      "type": "object"
+    },
+    "gates": {
+      "type": "object"
+    },
+    "claim_state": {
+      "enum": [
+        "BLOCKED",
+        "SUPPORTED_WITHIN_DECLARED_FINITE_SCOPE"
+      ]
+    },
+    "unresolved_obligations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "theorem_boundary": {
+      "type": "object"
+    },
+    "evidence_fingerprint": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}\n
