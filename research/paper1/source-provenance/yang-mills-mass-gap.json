@@ -2,7 +2,7 @@
   "schema": "imia.source_provenance_register.v1",
   "problem_id": "yang-mills-mass-gap",
   "problem_name": "Yang–Mills existence and mass gap",
-  "status": "NO_SOURCE_VERIFIED",
+  "status": "PARTIALLY_SOURCE_VERIFIED",
   "source_policy": {
     "primary_sources_preferred": true,
     "exact_claim_scope_required": true,
@@ -12,30 +12,33 @@
   },
   "records": [
     {
-      "source_id": "official-problem-statement",
+      "source_id": "cmi-official-millennium-monograph",
       "source_class": "OFFICIAL_PROBLEM_STATEMENT",
-      "verification_status": "NOT_YET_RETRIEVED",
+      "verification_status": "REVIEWED_CLAIM_SCOPED",
       "bibliographic_metadata": {
-        "title": null,
-        "authors": [],
-        "venue_or_publisher": "Clay Mathematics Institute",
-        "year": null,
-        "doi_or_stable_url": null
+        "title": "The Millennium Prize Problems",
+        "authors": [
+          "Arthur Jaffe and Edward Witten"
+        ],
+        "venue_or_publisher": "Clay Mathematics Institute, jointly published with the American Mathematical Society",
+        "year": 2006,
+        "doi_or_stable_url": "https://www.claymath.org/library/monographs/MPPc.pdf"
       },
       "claim_mapping": {
-        "exact_claim": null,
-        "hypotheses_and_domain": null,
-        "licensed_conclusion": null,
-        "does_not_establish": "An official problem statement defines the target; it is not evidence that a proposed solution is correct."
+        "exact_claim": "For any compact simple gauge group G, prove that a non-trivial quantum Yang–Mills theory exists on R^4 and has a mass gap Delta>0; existence includes axiomatic properties at least as strong as those cited in the chapter. Source chapter: Quantum Yang–Mills Theory, pp. 129–151.",
+        "hypotheses_and_domain": "Four-dimensional Euclidean space R^4, compact simple gauge group, non-trivial quantum theory, and the axiomatic requirements specified in the official chapter.",
+        "licensed_conclusion": "Defines the joint construction-and-positive-gap target and the minimum axiomatic standard.",
+        "does_not_establish": "A lattice model, perturbative expansion, finite-volume gap, or physical heuristic alone does not establish the required continuum quantum field theory and positive mass gap."
       },
       "artifact_integrity": {
-        "retrieval_date_utc": null,
+        "retrieval_date_utc": "2026-12-25",
         "sha256": null,
         "local_path": null
       },
       "limitations": [
-        "Official Clay Mathematics Institute problem description and primary mathematical-physics sources specifying gauge group, axioms, continuum construction, and spectral gap.",
-        "Do not infer theorem hypotheses or accepted proof status from a secondary summary."
+        "The online institutional PDF was retrieved and its chapter and relevant statement passage reviewed; no local byte-for-byte archive is included in this commit, so no SHA-256 is asserted.",
+        "The monograph is the official target-definition source, not a proof source for a proposed solution.",
+        "For a complete proof dossier, attach theorem-level primary literature and independently review every mapped inference."
       ]
     },
     {
@@ -62,7 +65,8 @@
       },
       "limitations": [
         "Select literature only after identifying the precise proof obligation it supports.",
-        "Record theorem number/page and exact assumptions; distinguish cited result from the new inference."
+        "Record theorem number/page and exact assumptions; distinguish cited result from the new inference.",
+        "Reserved for primary mathematical literature supporting an individual intermediate lemma; not yet sourced."
       ]
     }
   ]
