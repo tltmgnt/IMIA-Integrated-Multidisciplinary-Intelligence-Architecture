@@ -272,8 +272,8 @@ def _assess_polynomial_result(result: dict[str, Any], claim_type: str) -> dict[s
     is_conjecture = claim_type == "CONJECTURE"
     checked = result.get("checked_assignments")
     if checked is None:
-        checked = result.get("candidate", {}).get("feasible_assignments_examined", 0)
-    scope = f"Declared finite integer domain; {checked} assignments evaluated."
+        checked = result.get("method_selection", {}).get("estimated_states", 0)
+    scope = f"Declared finite integer domain; {checked} total assignments enumerated."
     ce_status = (
         "COUNTEREXAMPLE_FOUND" if result.get("status") == "COUNTEREXAMPLE_FOUND"
         else "NO_COUNTEREXAMPLE_FOUND_WITHIN_SCOPE"
@@ -314,7 +314,8 @@ def _assess_polynomial_result(result: dict[str, Any], claim_type: str) -> dict[s
         "class_evidence": (
             {"supporting_evidence": "Finite-domain computational search only.", "disposition": "CONJECTURE"}
             if is_conjecture else
-            {"protocol_sha256": digest, "input_sha256": result.get("problem_digest", digest),
-             "output_sha256": digest, "execution_reproducible": True}),
+            {"protocol_sha256": _digest(result.get("method_selection", {})),
+             "input_sha256": result.get("problem_digest", digest),
+             "output_sha256": digest, "execution_reproducible": False}),
     }
     return {"dossier": dossier, "assessment": assess_mathematical_claim(dossier)}
