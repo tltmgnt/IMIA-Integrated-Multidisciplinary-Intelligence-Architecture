@@ -7,6 +7,7 @@ import pytest
 from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
 from imia.research_event_store import (
     ResearchEventIntegrityError,
+    ResearchEventStoreError,
     ResearchEventStore,
     event_digest,
 )
@@ -113,5 +114,5 @@ def test_existing_event_store_schema_version_is_not_silently_downgraded(tmp_path
     database = tmp_path / "future.sqlite3"
     with sqlite3.connect(database) as connection:
         connection.execute("PRAGMA user_version = 99")
-    with pytest.raises(Exception, match="unsupported event-store schema version"):
+    with pytest.raises(ResearchEventStoreError, match="unsupported event-store schema version"):
         ResearchEventStore(database)
