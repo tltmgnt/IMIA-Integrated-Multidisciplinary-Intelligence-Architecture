@@ -201,7 +201,7 @@ def assess_vietoris_rips_persistence(
             "positive persistence intervals agree with GUDHI within the declared tolerance."
         ),
         "domain": (
-            f"Finite point cloud in R^{ours.get('coordinate_dimension')}; "
+            f"Finite point cloud in R^{len(points[0])}; "
             f"edge threshold {float(max_edge_length)}; GF(2); "
             f"simplex dimension <= {effective_max_dimension}."
         ),
