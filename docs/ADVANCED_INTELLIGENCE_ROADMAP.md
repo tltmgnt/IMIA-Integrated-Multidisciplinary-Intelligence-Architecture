@@ -857,3 +857,27 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** NOT RUN on a PR head; exact-head CI is pending.
 - **Limitations:** The trust policy itself is caller-supplied and unauthenticated by this module. Verification time is explicit but not trusted. Key-owner identity, policy publisher identity, hardware custody, host attestation and scientific truth remain unestablished.
 - **Next gate:** Pass exact-head CI; then add independently authenticated policy distribution and auditable key-rotation/revocation history.
+
+
+---
+
+## 2026-12-25 implementation update — W27.1 and W27.2 merged; W27.3 submitted
+
+### W27.1 — Signed reproduction provenance attestations
+- **Implementation:** MERGED — PR #704; merge commit `df2853c12cdf09f938666d13bde79194b0160067`.
+- **Validation:** 13/13 check runs and 8/8 workflows passed on exact tested head `a4f079f153f4e4db9fe5c0ad52a285dc628c2a63`.
+- **Limitations:** Signature validity does not authenticate key-owner identity, trusted time, host identity, independent reproduction or scientific truth.
+
+### W27.2 — Governed reproduction-key trust policy
+- **Implementation:** MERGED — PR #705; exact merged head `98858df451e4a4e7dc2291d2682dd3c2cd99ec63`.
+- **Validation:** 13/13 check runs and 8/8 workflows passed on that exact head.
+- **Capability:** Enforces unique key resolution, Ed25519 algorithm, scope, timezone-aware validity and revocation before delegating signature/evidence verification to W27.1.
+- **Limitations:** The registry and verification time are caller-supplied; policy publisher and key-owner identity are not authenticated.
+
+### W27.3 — Signed trust-policy snapshots and auditable revocation history
+- **Implementation:** IN PROGRESS — branch `feat/w27-3-signed-trust-policy-history`.
+- **Files:** `src/imia/w27_3_signed_policy_history.py`, `tests/test_w27_3_signed_policy_history.py`, and `docs/W27_3_SIGNED_POLICY_HISTORY.md`.
+- **Capability:** Root-signed canonical snapshots bind W27.2 policies to sequence numbers, validity windows and predecessor digests. History verification checks signatures, sequence continuity, hash links, key retention, immutable key material and monotonic revocation.
+- **Validation:** Pending exact-head CI.
+- **Limitations:** Root trust provisioning, root-owner identity, trusted time, transparency gossip and durable anti-rollback state remain external. A caller must persist and pin the latest accepted sequence/digest. No host identity, independent reproduction or scientific truth is established.
+- **Next gate:** Pass exact-head CI; then add durable pinned-head storage and independent root-governance/recovery procedures.
