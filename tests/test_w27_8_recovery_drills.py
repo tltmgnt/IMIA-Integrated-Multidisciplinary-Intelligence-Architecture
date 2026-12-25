@@ -52,6 +52,7 @@ def test_operator_disposition_is_bound_to_exact_report_and_non_mutating():
     report = run_recovery_drill(archive_verification=_archive(), local_sequence=1,
         local_snapshot_sha256="a" * 64, observed_high_watermark=1,
         attempted_restore_sequence=1)
+    assert report["passed"]
     record = approve_recovery_reconciliation(report=report,
         expected_report_sha256=report["report_sha256"], operator_id="operator-17",
         decision="APPROVE_RECONCILIATION",
@@ -89,3 +90,52 @@ def test_invalid_archive_and_high_watermark_regression_fail_closed():
     with pytest.raises(RecoveryDrillError, match="below a known sequence"):
         run_recovery_drill(archive_verification=verified, local_sequence=1,
             local_snapshot_sha256="a" * 64, observed_high_watermark=0)
+
+
+
+@pytest.mark.parametrize(
+    ("attempted_restore_sequence", "expected_rollback"),
+    [(None, False), (1, False), (2, False), (0, True)],
+)
+def test_restore_at_or_above_high_watermark_is_not_misclassified_as_rollback(
+    attempted_restore_sequence, expected_rollback
+):
+    report = run_recovery_drill(
+        archive_verification=_archive(),
+        local_sequence=1,
+        local_snapshot_sha256="a" * 64,
+        observed_high_watermark=1,
+        attempted_restore_sequence=attempted_restore_sequence,
+    )
+    assert report["rollback_detected"] is expected_rollback
+    assert report["checks"]["rollback_below_high_watermark_detected"]
+    assert report["passed"]
+
+
+@pytest.mark.parametrize(
+    ("sequence", "digest"),
+    [(0, "a" * 64), (1, None), (1, "not-a-digest")],
+)
+def test_local_sequence_and_snapshot_digest_must_be_consistent(sequence, digest):
+    with pytest.raises(RecoveryDrillError, match="local_snapshot_sha256"):
+        run_recovery_drill(
+            archive_verification=_archive(),
+            local_sequence=sequence,
+            local_snapshot_sha256=digest,
+            observed_high_watermark=1,
+        )
+
+
+def test_same_sequence_with_different_snapshot_digests_is_diverged():
+    report = run_recovery_drill(
+        archive_verification=_archive(),
+        local_sequence=1,
+        local_snapshot_sha256="b" * 64,
+        observed_high_watermark=1,
+    )
+    assert report["archive_head_snapshot_sha256"] == "a" * 64
+    assert report["initial_local_snapshot_sha256"] == "b" * 64
+    assert all(
+        item["recovery_state"] == "DIVERGED"
+        for item in report["crash_scenarios"]
+    )
