@@ -1,6 +1,6 @@
 # Campaign 4 — Hodge Conjecture
 
-Status: UNVERIFIED — GENERAL TARGET OPEN
+Status: CM ABELIAN-VARIETY SPECIAL CASE SUPPORTED; GENERAL TARGET OPEN
 
 ## Exact target
 
