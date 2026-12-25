@@ -115,3 +115,52 @@ def test_checkpoint_without_approval_registry_removes_prior_snapshot(tmp_path):
             ("approval-cleared",),
         ).fetchone()[0]
     assert count == 0
+
+
+def test_restore_returns_one_inert_bundle_for_all_recovered_components(tmp_path):
+    from imia.research_learning import ResearchLearningLedger
+    from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
+
+    database = tmp_path / "complete-session.sqlite3"
+    store, engine = _session(database, "complete-session")
+    scheduler = AdaptiveResearchScheduler()
+    scheduler.submit_many([ResearchTaskSpec(
+        task_id="task-1", question_id="question", priority=0.8, estimated_cost=1.0,
+    )])
+    scheduler.schedule(available_budget=2.0)
+    scheduler.start("task-1")
+    ledger = ResearchLearningLedger()
+    registry = _registry()
+    approval = _issued(registry)
+    registry.consume(
+        approval["approval_id"], request_digest=approval["request_digest"], now=120.0,
+    )
+    ResearchSessionRecovery(store).checkpoint(
+        engine, "complete-session", scheduler=scheduler,
+        learning_ledger=ledger, approval_registry=registry,
+    )
+
+    restored_engine = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    result = ResearchSessionRecovery(restored_engine.event_store).restore(
+        restored_engine, "complete-session",
+        approval_signing_key=KEY,
+        authorize_approver=lambda approver, digest: True,
+        approval_clock=lambda: 125.0,
+    )
+    bundle = result["recovery_bundle"]
+    assert bundle.session is restored_engine.sessions["complete-session"]
+    assert bundle.scheduler is result["scheduler"]
+    assert bundle.learning_ledger is result["learning_ledger"]
+    assert bundle.approval_registry is result["approval_registry"]
+    assert bundle.policy_state == "RECOVERED_INERT"
+    assert bundle.requires_explicit_authorization is True
+    assert bundle.adapters_dispatched is False
+    assert bundle.external_effects_replayed is False
+    assert bundle.scheduler.tasks["task-1"].recovery_required is True
+    with pytest.raises(ValueError, match="explicit recovery"):
+        bundle.scheduler.start("task-1")
+    assert bundle.approval_registry.consume(
+        approval["approval_id"], request_digest=approval["request_digest"], now=125.0,
+    )["allowed"] is False
