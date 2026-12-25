@@ -1,0 +1,59 @@
+{
+  "schema": "imia.candidate_development.v1",
+  "campaign_id": "imia-six-millennium",
+  "problem_id": "navier-stokes",
+  "problem": "Navier–Stokes Existence and Smoothness",
+  "status": "DEVELOPMENT_PLAN_NOT_PROOF",
+  "target_statement": "For the official three-dimensional incompressible Navier–Stokes problem and specified data class, establish global smooth existence or a valid finite-time breakdown example.",
+  "development_focus": "Control the critical three-dimensional nonlinear transfer globally, or construct a singularity satisfying the exact official forcing/data conditions.",
+  "scope_policy": {
+    "unrestricted": true,
+    "bounded_computation_as_acceptance_evidence": false,
+    "finite_examples_are_diagnostic_only": true
+  },
+  "mathematical_work_program": [
+    "Freeze the official domain, forcing assumptions, initial-data regularity, pressure normalization, and solution concept.",
+    "Derive the energy identity for smooth decaying or periodic solutions: (1/2)d||u||_2^2/dt + nu||∇u||_2^2 = (f,u); state boundary and integrability assumptions explicitly.",
+    "Track the vorticity equation and vortex-stretching term (ω·∇)u. Identify the exact norm whose time-integrability closes a continuation criterion.",
+    "Develop a scale-critical route using suitable Serrin/BKM-type criteria, frequency-localized estimates, or a new depletion-of-nonlinearity inequality. Every interpolation and endpoint estimate must be written with exponents.",
+    "Alternative route: construct a singularity candidate and prove persistence under the exact equation and admissible data; numerical blow-up evidence alone is not a singularity proof."
+  ],
+  "proof_obligations": [
+    "Close the global estimate without assuming the regularity being proved.",
+    "Control vortex stretching in the critical norm across all times.",
+    "Justify pressure recovery, boundary terms, and limiting procedures.",
+    "For a breakdown route, prove an actual solution with the official admissibility and blow-up criterion."
+  ],
+  "falsification_conditions": [
+    "An estimate loses a scale-critical exponent or depends on an uncontrolled endpoint.",
+    "A forced-flow result is transferred to an unforced problem without preserving hypotheses.",
+    "A numerical high-gradient event is treated as finite-time singularity."
+  ],
+  "required_deliverables": [
+    "Complete energy/vorticity derivation and function-space ledger.",
+    "A proved continuation lemma with exact hypotheses.",
+    "Frequency or nonlinear estimate with constants and endpoint cases.",
+    "If singularity pursued, a rigorous construction and stability/error proof."
+  ],
+  "evidence_binding": {
+    "authoritative_register": "research/paper1/evidence/navier-stokes.json",
+    "candidate_record": "research/paper1/candidates/navier-stokes.json",
+    "workspace": "research/workspaces/millennium/navier-stokes.json",
+    "source_digests": [],
+    "argument_digest": null,
+    "proof_artifact": null,
+    "formalization_artifact": null,
+    "independent_reproduction_receipt": null,
+    "status": "NOT_SUBMITTED"
+  },
+  "promotion_rules": [
+    "No claim is promoted without a complete argument and explicit assumptions.",
+    "Formal kernel acceptance validates only the formalized proposition and dependencies.",
+    "Independent reproduction requires a separate reconstruction, not a replay of the same derivation or code.",
+    "No solution status unless the exact official statement is proved."
+  ],
+  "known_limitations": [
+    "This file is a research development plan, not a proof or accepted candidate solution.",
+    "No independent reviewer or reproduction is asserted."
+  ]
+}
