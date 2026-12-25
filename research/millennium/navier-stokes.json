@@ -1,0 +1,85 @@
+{
+  "schema": "imia.millennium.workspace.v1",
+  "problem": {
+    "id": "navier-stokes",
+    "title": "Navier–Stokes Existence and Smoothness",
+    "field": "nonlinear partial differential equations",
+    "target": "Resolve the Clay formulation for three-dimensional incompressible Navier–Stokes on the specified domain and data class: establish global existence and smoothness, or provide a qualifying breakdown example.",
+    "core_obligations": [
+      "Freeze the exact Clay problem statement, domain, forcing, and initial-data class.",
+      "Track energy inequalities and regularity assumptions without circularity.",
+      "Prove global regularity or construct a valid finite-time singularity."
+    ],
+    "computational_support": [
+      "Numerical PDE experiments for conjecture generation only.",
+      "Validated numerics and rigorous a posteriori bounds where applicable.",
+      "Scaling, blow-up scenario, and stability analysis."
+    ],
+    "formal_verification_boundary": "Formalize functional-analytic lemmas and estimates; numerical simulations alone cannot prove global regularity or singularity.",
+    "acceptance_criteria": [
+      "State all definitions, hypotheses, and quantifiers explicitly.",
+      "Separate established theorems, assumptions, conjectures, and computed observations.",
+      "Provide a complete proof whose dependencies are identified.",
+      "Check the proof in an appropriate trusted formal system where feasible.",
+      "Obtain independent expert scrutiny and reproducibility.",
+      "Do not label a result a Millennium solution or prize-eligible without Clay's criteria."
+    ],
+    "status_policy": "revalidate_with_clay_before_campaign"
+  },
+  "created_at": "2026-12-25T19:30:00Z",
+  "updated_at": "2026-12-25T19:30:00Z",
+  "claim_state": "PROPOSED",
+  "solution_claim": false,
+  "obligation_decomposition": "INCOMPLETE_STARTER_SCAFFOLD",
+  "obligations": [
+    {
+      "id": "navier-stokes-starter-01",
+      "statement": "Freeze the exact Clay problem statement, domain, forcing, and initial-data class.",
+      "kind": "starter_scaffold",
+      "status": "OPEN",
+      "required": true,
+      "evidence_ids": [],
+      "formal_check_ids": [],
+      "notes": "Researcher-authored starter scaffold; not an exhaustive proof decomposition.",
+      "updated_at": "2026-12-25T19:30:00Z"
+    },
+    {
+      "id": "navier-stokes-starter-02",
+      "statement": "Track energy inequalities and regularity assumptions without circularity.",
+      "kind": "starter_scaffold",
+      "status": "OPEN",
+      "required": true,
+      "evidence_ids": [],
+      "formal_check_ids": [],
+      "notes": "Researcher-authored starter scaffold; not an exhaustive proof decomposition.",
+      "updated_at": "2026-12-25T19:30:00Z"
+    },
+    {
+      "id": "navier-stokes-starter-03",
+      "statement": "Prove global regularity or construct a valid finite-time singularity.",
+      "kind": "starter_scaffold",
+      "status": "OPEN",
+      "required": true,
+      "evidence_ids": [],
+      "formal_check_ids": [],
+      "notes": "Researcher-authored starter scaffold; not an exhaustive proof decomposition.",
+      "updated_at": "2026-12-25T19:30:00Z"
+    }
+  ],
+  "hypotheses": [],
+  "evidence": [],
+  "formal_checks": [],
+  "research_notes": [
+    {
+      "id": "open-ended-cycle-initialization",
+      "type": "governance",
+      "status": "OPEN",
+      "text": "Initialized for the 2026-12-25 open-ended cycle. This workspace contains starter obligations only; no proof, formal verification, or independent reproduction is claimed."
+    }
+  ],
+  "governance": {
+    "automatic_claim_promotion": false,
+    "formal_check_is_sufficient_for_solution": false,
+    "human_review_required": true
+  }
+}
