@@ -257,3 +257,16 @@ An initial trainable latent predictor is available as an optional PyTorch extra.
 ## Six-campaign World Model Challenge orchestration
 
 The optional WMC orchestrator runs the current predictive baselines for WMC-01 and WMC-02 across multiple seeds, records validation/test metrics and action ablations, and emits per-seed model artifacts plus protocol/dataset digests. WMC-03 through WMC-06 remain explicitly blocked until their distinct causal, planning, continual-learning, and scientific-discovery protocols are implemented. See [docs/WMC_ORCHESTRATOR.md](docs/WMC_ORCHESTRATOR.md). Install with `pip install -e ".[world-model]"`.
+
+
+## Researcher and university knowledge resources
+
+The following guides support education, research planning, mathematical investigation, multidisciplinary work, and institutional evaluation. They are guidance documents; they do not imply that every described workflow is implemented in the software.
+
+- [525-Question Research Bank](docs/RESEARCH_QUESTION_BANK_500.md) — 21 research domains, 25 questions and answers per domain, covering research design, measurements, methods, assumptions, uncertainty, validation, reproducibility, causal claims, AI use, governance, and reporting.
+- [Researcher, University, Mathematics and Scientific Computing FAQ](docs/RESEARCHER_UNIVERSITY_MATHEMATICS_FAQ.md) — IMIA orientation and common questions.
+- [University Teaching Guide](docs/UNIVERSITY_TEACHING_GUIDE.md) — course formats, lesson plans, assessment, and student research reports.
+- [Mathematics Research Curriculum](docs/MATHEMATICS_RESEARCH_CURRICULUM.md) — mathematical methods, proof obligations, formal reasoning, and counterexamples.
+- [Multidisciplinary Domain Handbook](docs/MULTIDISCIPLINARY_DOMAIN_HANDBOOK.md) — domain-specific metadata and validation.
+- [Hands-on Tutorials and Verification](docs/HANDS_ON_TUTORIALS_AND_VERIFICATION.md) — documented commands, bounded computation, replay, and evidence boundaries.
+- [Institutional Pilot and Adoption Guide](docs/INSTITUTIONAL_ADOPTION_GUIDE.md) — staged evaluation, governance, security, and adoption criteria.
