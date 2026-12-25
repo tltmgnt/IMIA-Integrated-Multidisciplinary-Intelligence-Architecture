@@ -59,7 +59,11 @@ def validate_bundle(bundle: Mapping[str, Any]) -> list[dict[str, Any]]:
     if not isinstance(digest, str) or digest != _records_digest(records):
         raise ValueError("bundle records digest mismatch")
     head = bundle.get("source_head_digest")
-    if not isinstance(head, str) or len(head) != 64:
+    if (
+        not isinstance(head, str)
+        or len(head) != 64
+        or any(character not in "0123456789abcdef" for character in head)
+    ):
         raise ValueError("bundle source_head_digest is invalid")
 
     known_ids: set[str] = set()
@@ -67,12 +71,22 @@ def validate_bundle(bundle: Mapping[str, Any]) -> list[dict[str, Any]]:
     for position, item in enumerate(records):
         if not isinstance(item, Mapping) or item.get("schema") != "imia.scientific-memory-record.v1":
             raise ValueError(f"unsupported record schema at position {position}")
+        expected_record_fields = {
+            "schema", "record_id", "record_type", "content", "evidence_refs",
+            "parent_record_ids", "supersedes_record_id", "metadata",
+        }
+        if set(item) != expected_record_fields:
+            raise ValueError(f"record fields do not match schema at position {position}")
+        evidence_refs = item.get("evidence_refs")
+        parent_record_ids = item.get("parent_record_ids")
+        if not isinstance(evidence_refs, list) or not isinstance(parent_record_ids, list):
+            raise ValueError(f"record references must be arrays at position {position}")
         record = ScientificMemoryRecord(
             record_id=item.get("record_id"),
             record_type=item.get("record_type"),
             content=item.get("content"),
-            evidence_refs=tuple(item.get("evidence_refs", ())),
-            parent_record_ids=tuple(item.get("parent_record_ids", ())),
+            evidence_refs=tuple(evidence_refs),
+            parent_record_ids=tuple(parent_record_ids),
             supersedes_record_id=item.get("supersedes_record_id"),
             metadata=item.get("metadata", {}),
         )
