@@ -1,8 +1,10 @@
 import copy
+import hashlib
+import hmac
 
 import pytest
 
-from imia.approval_registry import ApprovalRegistry, approval_request_digest
+from imia.approval_registry import ApprovalRegistry, _canonical, approval_request_digest
 
 
 KEY = b"test-signing-key-that-is-at-least-32-bytes-long"
@@ -83,10 +85,14 @@ def test_recovery_rejects_tampered_event_chain():
 
 def test_recovery_rejects_snapshot_status_that_disagrees_with_events():
     registry = _registry()
-    issued = _issued(registry)
+    _issued(registry)
     snapshot = copy.deepcopy(registry.recovery_snapshot())
     snapshot["records"][0]["status"] = "CONSUMED"
     snapshot["records"][0]["consumed_at"] = 120.0
+    payload = {key: snapshot[key] for key in ("schema", "records", "events")}
+    snapshot["snapshot_hmac"] = hmac.new(
+        KEY, _canonical(payload), hashlib.sha256,
+    ).hexdigest()
     with pytest.raises(ValueError, match="status disagrees"):
         ApprovalRegistry.from_recovery_snapshot(
             snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
