@@ -140,7 +140,14 @@ theorem compose_has_poly_time_bound
       n₂ ≤ u (M.inputSize x + t (M.inputSize x)) :=
     hn₂.trans (hu.mono hnextInputSize)
   rw [hcost]
-  omega
+  calc
+    n₁ + n₂ + M.composition_overhead ≤
+        t (M.inputSize x) + u (M.inputSize x + t (M.inputSize x)) +
+          M.composition_overhead :=
+      Nat.add_le_add_right (Nat.add_le_add hn₁ hn₂')
+        M.composition_overhead
+    _ = u (M.inputSize x + t (M.inputSize x)) +
+          t (M.inputSize x) + M.composition_overhead := by omega
 
 end ProgramCostModel
 end IMIA.Complexity
