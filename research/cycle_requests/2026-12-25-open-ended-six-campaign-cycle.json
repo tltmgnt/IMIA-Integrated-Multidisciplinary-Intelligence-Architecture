@@ -5,7 +5,7 @@
   "source_commit": "b28f832299714beea80e7b7449b95c34a9ed6042",
   "policy": "docs/OPEN_ENDED_MATHEMATICAL_RESEARCH_POLICY_V2.md",
   "policy_version": "imia.open-ended-mathematical-research-policy.v2",
-  "status": "REQUESTED_NOT_YET_EXECUTED",
+  "status": "INITIAL_CLAIM_AUDIT_IN_PROGRESS",
   "campaigns": [
     {
       "id": "riemann-hypothesis",
@@ -117,6 +117,7 @@
     "require_external_independence_for_reproduction": true
   },
   "execution_steps": [
+    "audit newly published RH, Navier-Stokes, BSD and Yang-Mills claims, and algebraic-complexity results, against exact official target formulations before generating competing candidates; treat formal verification, paper validity, and human review as separate assurance dimensions",
     "audit newly published RH, Navier-Stokes, and BSD claims against official target formulations before generating competing candidates; treat formal verification, paper validity, and human review as separate assurance dimensions",
     "reconcile the exact official target statements and existing records without overwriting prior cycle evidence",
     "audit all six existing workspaces, candidate records, proof obligations, evidence registers, and reproduction packets",
@@ -249,12 +250,115 @@
           "Independently reproduce the proof and obtain specialist arithmetic-geometric review.",
           "Do not label the refined leading-coefficient formula proved by the rank-equality result."
         ]
+      },
+      {
+        "campaign": "yang-mills-mass-gap",
+        "source_claim": "OpenAI submitted a four-dimensional Wilson-lattice continuum construction in October 2026. The Yang-Mills working group issued a positive, scoped existence assessment on 2026-11-10.",
+        "sources": [
+          "https://github.com/yang-mills-group/YM",
+          "https://github.com/yang-mills-group/YM/blob/main/submissions/openai-20261028/docs/checks.md",
+          "https://github.com/yang-mills-group/YM/blob/main/docs/assessment-1.pdf",
+          "https://www.claymath.org/millennium/yang-mills-the-maths-gap/",
+          "https://yangmills.qft.org/research/status/"
+        ],
+        "externally_reported_evidence": [
+          "The working group reports a construction of a relativistic quantum field theory from four-dimensional Wilson lattice gauge theory under its stated existence criterion, for compact simple gauge groups, using a fixed-volume ultraviolet limit and an extracted common infinite-volume subsequence with component theories.",
+          "The formal review records selected checks for lattice/scale limits, OS axioms for a selected scalar family, translation Ward identities, operator content, leading short-distance behavior, and a combined witness.",
+          "The review records a clean rebuild, axiom audit, Comparator checks, and human review of definitions; the group explicitly says it does not yet fully understand the proof.",
+          "The formal review expressly does not establish a positive physical mass gap, uniqueness of the infinite-volume limit, regulator universality, or a Wilson-loop area law.",
+          "Clay continues to list the full Yang-Mills existence-and-mass-gap problem as unsolved."
+        ],
+        "internal_cycle_state": "UNDER REVIEW",
+        "external_formal_status": "SCOPED POSITIVE WORKING-GROUP ASSESSMENT FOR EXISTENCE CONSTRUCTION",
+        "human_mathematical_review": "PARTIAL; WORKING GROUP REPORTS INCOMPLETE UNDERSTANDING",
+        "next_obligations": [
+          "Rebuild the exact pinned Lean submission and reproduce the group's declared checks independently.",
+          "Compare the submitted formal statement, the group's accepted CombinedAcceptance predicate, and the Jaffe-Witten target line by line.",
+          "Audit the order of limits: fixed physical volume UV limit, common subsequential infinite-volume extraction, component selection, and the existence of a single theory satisfying all required axioms.",
+          "Audit gauge-invariant physical Hilbert space, observable algebra, operator content, OS reconstruction, stress tensor normalization, and nontriviality.",
+          "Keep uniqueness of the infinite-volume limit separate from uniqueness of a selected-phase vacuum.",
+          "Develop an unrestricted positive mass-gap proof on the same constructed family: establish a uniform positive lower bound on the spectrum of the physical Hamiltonian above the vacuum, or a mathematically equivalent exponential clustering/correlation estimate with all hypotheses justified.",
+          "Attempt counterexamples or hidden-phase constructions that would defeat a uniform gap while preserving the existence theorem.",
+          "Do not mark the Millennium target accepted until both the required theory construction and a positive physical mass gap are established."
+        ]
+      },
+      {
+        "campaign": "hodge-conjecture",
+        "source_claim": "No new unrestricted Hodge proof was identified in the initial source audit. The official target remains the rational Hodge-class statement.",
+        "sources": [
+          "https://www.claymath.org/millennium/hodge-conjecture/",
+          "https://www.claymath.org/wp-content/uploads/2022/06/hodge.pdf",
+          "https://publications.ias.edu/sites/default/files/variationsofhodge.pdf"
+        ],
+        "exact_claim_scope": {
+          "statement": "For every smooth projective complex variety X and every codimension-p rational Hodge class in H^(2p)(X,Q) intersect H^(p,p)(X), the class is a rational linear combination of cycle classes of codimension-p algebraic cycles.",
+          "known_case": "The Lefschetz (1,1) theorem proves the codimension-one case; Clay notes known cases in dimensions below four.",
+          "scope_boundary": "Integral Hodge is false in general and is not the target. Results for Tate classes over finite fields or positive characteristic do not directly imply the complex Hodge conjecture."
+        },
+        "internal_cycle_state": "UNVERIFIED",
+        "next_obligations": [
+          "Freeze the official rational statement and cycle-class map with exact cohomological grading and codimension.",
+          "Map known cases, especially Lefschetz (1,1), low-dimensional cases, abelian varieties, and cubic fourfold results, with hypotheses.",
+          "Separate Hodge, Tate, absolute Hodge, motivated cycles, and algebraic cycles; identify precisely which comparison or standard conjecture is needed for each proposed bridge.",
+          "Investigate deformation/variation of Hodge structures and the obstruction from intermediate Jacobians and Griffiths groups.",
+          "Test proposed induction on dimension against Deligne's intermediate-Jacobian obstruction and known non-finitely-generated Griffiths groups.",
+          "Audit any proposed use of the December 2026 positive-characteristic Tate results as a possible analogue only; no implication to the complex Hodge statement is assumed."
+        ]
+      },
+      {
+        "campaign": "p-vs-np",
+        "source_claim": "An OpenAI Math Release preprint dated 2026-11-23 claimed VP != VNP over every field, with a Lean formalization; the repository history says the November 24 hierarchy/circuit papers subsume the result. A third-party mirror labels the November 23 item withdrawn, so publication-history status requires reconciliation.",
+        "sources": [
+          "https://www.claymath.org/millennium/p-vs-np/",
+          "https://github.com/openai/math/blob/main/history.md",
+          "https://github.com/openai/math/blob/main/preprints/VP-and-VNP-are-different-November-23-2026/README.md",
+          "https://github.com/openai/math/blob/main/preprints/Paths-trees-and-grids-separate-Valiants-hierarchy-November-24-2026/paper.pdf",
+          "https://github.com/openai/math/blob/main/lean/OAI/Computability/VPVNP/ClassSeparation.lean",
+          "https://aixiv.online/abs/2611.02782"
+        ],
+        "exact_claim_scope": {
+          "statement": "The public algebraic-complexity claim concerns Valiant's arithmetic circuit classes VP and VNP, not the standard deterministic Turing-machine classes P and NP.",
+          "reported_result": "The November 23 README states an exponential-in-(log n)^(5/4) border arithmetic circuit size lower bound for an explicit VNP family, with consequences for the directed Hamiltonian cycle polynomial and the permanent outside characteristic two.",
+          "scope_boundary": "VP != VNP is not P != NP. No Boolean-complexity reduction or transfer establishing P != NP is supplied merely by the class analogy.",
+          "publication_note": "The current OpenAI repository history says later November 24 papers subsume the November 23 result and retain the original manuscript; a third-party mirror marks it withdrawn. Preserve this discrepancy rather than silently choosing one status."
+        },
+        "internal_cycle_state": "UNDER REVIEW",
+        "external_formal_status": "LEAN CLAIM REPORTED; REPOSITORY HISTORY AND STATEMENT REQUIRE AUDIT",
+        "human_mathematical_review": "OPEN",
+        "next_obligations": [
+          "Inspect the November 24 successor papers and exact Lean theorem statement, including field characteristic and border-circuit model.",
+          "Reproduce the arithmetic circuit lower bound and the Lean formalization from pinned commits.",
+          "Check the reduction from the explicit VNP family to Hamiltonian cycle and permanent and all field restrictions.",
+          "Establish the precise relationship between VP/VNP and Boolean P/NP; identify any additional transfer theorem required and do not infer one from analogy.",
+          "Reconcile the OpenAI repository history with the third-party mirror's withdrawal metadata.",
+          "Continue direct P versus NP approaches including circuit lower bounds, proof complexity, communication complexity, relativization, natural proofs, algebrization, and model-theoretic characterizations."
+        ]
       }
     ],
     "cross_problem_observation": {
       "relation": "Riemann zeta/L-function zero distribution and BSD central orders of vanishing share analytic L-function architecture, but the conjectures concern different arithmetic objects and different zero properties.",
       "justified_implication": "The BSD manuscript's discussion relates an elliptic-curve L-function partial-product asymptotic to both analytic rank equality and an RH statement for that elliptic-curve L-function; this is not an implication between classical RH for zeta and BSD.",
-      "unresolved": "No reduction or equivalence between classical RH and BSD is established by this shared L-function framework."
+      "unresolved": "No reduction or equivalence between classical RH and BSD is established by this shared L-function framework.",
+      "additional_relations": [
+        {
+          "relation": "BSD/Tate and Hodge/Tate cycle maps",
+          "exact_domains": "BSD claims concern elliptic curves over Q and Tate-Shafarevich/Selmer groups; Hodge concerns rational Hodge classes on smooth projective complex varieties; Tate concerns Galois/Frobenius-invariant l-adic classes over arithmetic fields.",
+          "justified_implication": "The shared language of algebraic cycles, cohomology, motives, and special values provides a structural comparison program.",
+          "not_established": "No direct implication from the claimed BSD rank theorem or finite-field Tate theorem to the complex Hodge conjecture is established."
+        },
+        {
+          "relation": "P versus NP and VP versus VNP",
+          "exact_domains": "Boolean decision complexity over standard discrete computation models versus arithmetic circuit complexity over a field.",
+          "justified_implication": "Arithmetic circuit lower-bound techniques can inform complexity methodology and may motivate transfer questions.",
+          "not_established": "A separation of VP and VNP does not by itself separate P and NP."
+        },
+        {
+          "relation": "Yang-Mills existence and mass gap",
+          "exact_domains": "Continuum construction/axiomatic QFT versus spectral lower bound for physical gauge-invariant excitations.",
+          "justified_implication": "The existence construction supplies a candidate theory on which a gap theorem may be attempted.",
+          "not_established": "Existence, a selected-phase unique vacuum, uniqueness of a thermodynamic limit, confinement, and a positive mass gap are distinct statements."
+        }
+      ]
     }
   }
 }
