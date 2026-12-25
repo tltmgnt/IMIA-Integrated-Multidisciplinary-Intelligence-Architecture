@@ -184,7 +184,7 @@ def test_numeric_retry_after_is_honored_within_configured_cap():
         connection_factory=factory, initial_backoff_seconds=0.1,
         maximum_backoff_seconds=1.0, sleep=sleeps.append,
     )
-    assert result["valid"] is True
+    assert result["valid"] is True, result["rejected_requests"]
     assert len(calls) == 2
     assert sleeps == [0.5]
 
@@ -230,6 +230,6 @@ def test_invalid_or_http_date_retry_after_falls_back_to_bounded_exponential():
         connection_factory=factory, initial_backoff_seconds=0.2,
         maximum_backoff_seconds=0.5, sleep=sleeps.append,
     )
-    assert result["valid"] is True
+    assert result["valid"] is True, result["rejected_requests"]
     assert len(calls) == 2
     assert sleeps == [0.2]
