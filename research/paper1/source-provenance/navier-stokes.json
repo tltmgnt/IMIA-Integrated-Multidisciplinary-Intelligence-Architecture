@@ -68,6 +68,38 @@
         "Record theorem number/page and exact assumptions; distinguish cited result from the new inference.",
         "Reserved for primary mathematical literature supporting an individual intermediate lemma; not yet sourced."
       ]
+    },
+    {
+      "source_id": "caffarelli-kohn-nirenberg-1982-partial-regularity",
+      "source_class": "PRIMARY_RESULT",
+      "verification_status": "REVIEWED_CLAIM_SCOPED",
+      "bibliographic_metadata": {
+        "title": "Partial regularity of suitable weak solutions of the Navier-Stokes equations",
+        "authors": [
+          "Luis A. Caffarelli",
+          "Robert Kohn",
+          "Louis Nirenberg"
+        ],
+        "venue_or_publisher": "Communications on Pure and Applied Mathematics, volume 35, issue 6, pages 771–831",
+        "year": 1982,
+        "doi_or_stable_url": "https://doi.org/10.1002/cpa.3160350604"
+      },
+      "claim_mapping": {
+        "exact_claim": "Theorem B: for any suitable weak solution of the three-dimensional Navier–Stokes system on an open space-time set, the associated singular set S has parabolic measure P^1(S)=0. Suitability is defined by the paper's distributional solution conditions, integrability hypotheses, and generalized/local energy inequality.",
+        "hypotheses_and_domain": "Three spatial dimensions; unit viscosity in the paper's displayed normalization; suitable weak solution on an open subset of space-time, with the paper's integrability and generalized local energy inequality conditions. The paper allows a divergence-free force under its stated integrability assumptions.",
+        "licensed_conclusion": "Partial regularity: the singular set has zero one-dimensional parabolic measure (and thus parabolic Hausdorff dimension at most one under the paper's measure comparison).",
+        "does_not_establish": "It does not prove the singular set is empty, global smoothness for all smooth initial data, uniqueness of weak solutions, or the full Clay existence-and-smoothness alternatives."
+      },
+      "artifact_integrity": {
+        "retrieval_date_utc": "2026-12-25",
+        "sha256": null,
+        "local_path": null
+      },
+      "limitations": [
+        "The original article's Theorem B and opening formulation were inspected in an institutional PDF reproducing the article text; bibliographic identity and DOI were cross-checked against the journal record.",
+        "No byte-for-byte local archive is included in this change, so no SHA-256 is asserted.",
+        "This source review is not an independent reproduction and does not resolve the Navier–Stokes Millennium problem."
+      ]
     }
   ]
 }
