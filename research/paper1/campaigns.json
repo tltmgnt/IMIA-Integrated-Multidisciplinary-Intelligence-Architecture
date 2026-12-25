@@ -10,11 +10,6 @@
       "status": "BLOCKED_MISSING_PROVENANCE",
       "target_statement": "Exact official statement and scope must be frozen before execution.",
       "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
-      "required_specialist_checks": [
-        "certified arithmetic or interval/error bounds for numerical claims",
-        "explicit region and zero-counting method",
-        "global quantifiers remain unproved unless a general proof is supplied"
-      ],
       "dossier_path": "artifacts/paper1-provenance-audit/dossiers/riemann-hypothesis.json",
       "primary_research_directions": [
         "Analytic number theory",
@@ -41,11 +36,6 @@
       "status": "BLOCKED_MISSING_PROVENANCE",
       "target_statement": "Exact computational model, reductions, and quantifiers must be frozen before execution.",
       "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
-      "required_specialist_checks": [
-        "complexity model and reduction definitions",
-        "proof covers all objects in the target class",
-        "finite SAT/circuit samples not generalized"
-      ],
       "dossier_path": "artifacts/paper1-provenance-audit/dossiers/p-vs-np.json",
       "primary_research_directions": [
         "Circuit complexity and unrestricted lower bounds",
@@ -71,11 +61,6 @@
       "status": "BLOCKED_MISSING_PROVENANCE",
       "target_statement": "Exact domain, forcing, initial-data class, and solution concept must be frozen.",
       "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
-      "required_specialist_checks": [
-        "discretization and convergence/error analysis",
-        "regularity assumptions and boundary conditions",
-        "surrogate-to-continuum argument"
-      ],
       "dossier_path": "artifacts/paper1-provenance-audit/dossiers/navier-stokes.json",
       "primary_research_directions": [
         "Three-dimensional incompressible PDE analysis",
@@ -101,11 +86,6 @@
       "status": "BLOCKED_MISSING_PROVENANCE",
       "target_statement": "Gauge group, dimension, axioms, continuum construction, and spectral claim must be frozen.",
       "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
-      "required_specialist_checks": [
-        "lattice/continuum distinction",
-        "limit and construction obligations",
-        "spectral statement and positivity conditions"
-      ],
       "dossier_path": "artifacts/paper1-provenance-audit/dossiers/yang-mills-mass-gap.json",
       "primary_research_directions": [
         "Constructive quantum field theory",
@@ -131,11 +111,6 @@
       "status": "BLOCKED_MISSING_PROVENANCE",
       "target_statement": "Curve, field, hypotheses, rank statement, analytic order, and any leading-term formula must be specified.",
       "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
-      "required_specialist_checks": [
-        "exact curve/model identifiers",
-        "algebraic versus analytic rank distinction",
-        "hypotheses and leading coefficient scope"
-      ],
       "dossier_path": "artifacts/paper1-provenance-audit/dossiers/birch-swinnerton-dyer.json",
       "primary_research_directions": [
         "Arithmetic geometry of elliptic curves",
@@ -161,11 +136,6 @@
       "status": "BLOCKED_MISSING_PROVENANCE",
       "target_statement": "Smooth projective variety, coefficient field, codimension, and target Hodge class must be specified.",
       "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
-      "required_specialist_checks": [
-        "rational versus integral Hodge distinction",
-        "class and cycle-class map definition",
-        "scope limited to computed examples"
-      ],
       "dossier_path": "artifacts/paper1-provenance-audit/dossiers/hodge-conjecture.json",
       "primary_research_directions": [
         "Hodge theory and rational cohomology",
