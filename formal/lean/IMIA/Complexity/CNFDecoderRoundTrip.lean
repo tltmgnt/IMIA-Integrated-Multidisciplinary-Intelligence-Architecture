@@ -26,8 +26,10 @@ theorem decodeUnaryNatAux_encodeUnaryNat_append
           (encodeUnaryNat n ++ suffix) =
         some (count + (n + 1), suffix)
       rw [ih]
-      congr 1
-      omega
+      apply congrArg (fun k : Nat => some (k, suffix))
+      calc
+        count + 1 + n = count + (1 + n) := Nat.add_assoc count 1 n
+        _ = count + (n + 1) := by rw [Nat.add_comm 1 n]
 
 /-- Unary decoding preserves an arbitrary suffix. -/
 theorem decodeUnaryNat_encodeUnaryNat_append
@@ -55,8 +57,12 @@ theorem decodeCNFLiterals_encode_append
   | nil =>
       rfl
   | cons literal rest ih =>
-      simp [decodeCNFLiterals, List.flatMap,
-        decodeCNFLiteral_encode_append, ih]
+      change decodeCNFLiterals (rest.length + 1)
+        (encodeCNFLiteral literal ++
+          (rest.flatMap encodeCNFLiteral ++ suffix)) =
+        some (literal :: rest, suffix)
+      rw [decodeCNFLiterals, decodeCNFLiteral_encode_append]
+      simp only [ih]
 
 /-- A clause parser consumes its count prefix and all encoded literals. -/
 theorem decodeCNFClause_encode_append
