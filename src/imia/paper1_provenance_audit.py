@@ -296,7 +296,7 @@ def _audit_independent_reproduction(root: Path, problem_id: str, campaign_id: st
     if not isinstance(record, dict):
         return {"status": "NOT_SUBMITTED" if not path.exists() else "INVALID",
                 "receipt_path": path.relative_to(root).as_posix() if path.exists() else None,
-                "error": error, "independence_established": False}
+                "error": error, "record_valid": False, "independence_claim_declared": False}
     required = ("reproducer_id", "reproducer_affiliation", "conflict_declaration",
                 "independent_implementation_description", "source_argument_sha256",
                 "reproduction_artifact_path", "reproduction_artifact_sha256",
@@ -336,7 +336,7 @@ def _audit_independent_reproduction(root: Path, problem_id: str, campaign_id: st
                 if record.get("review_decision") == "ACCEPTED" else "REPRODUCTION_SUBMITTED_REQUIRES_REVIEW"),
             "receipt_path": path.relative_to(root).as_posix(), "receipt_sha256": _sha256_file(path),
             "reproducer_id": record.get("reproducer_id"), "reconstruction_scope": record.get("reconstruction_scope"),
-            "review_decision": record.get("review_decision"), "independence_established": not errors,
+            "review_decision": record.get("review_decision"), "record_valid": not errors, "independence_claim_declared": not errors,
             "errors": errors, "mathematical_claim_promotion": "NOT_AUTOMATIC"}
 
 def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
@@ -553,8 +553,8 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             blockers.append("WORKSPACE_INVALID")
         if mathematical_evidence["status"] in {"NOT_SUBMITTED", "INVALID"} or mathematical_evidence["argument_count"] == 0:
             blockers.append("NO_GENERAL_MATHEMATICAL_ARGUMENT_SUBMITTED")
-        if not independent_proof_reproduction["independence_established"]:
-            blockers.append("INDEPENDENT_PROOF_REPRODUCTION_NOT_ESTABLISHED")
+        if not independent_proof_reproduction["record_valid"] or independent_proof_reproduction.get("review_decision") != "ACCEPTED":
+            blockers.append("INDEPENDENT_PROOF_REPRODUCTION_NOT_ACCEPTED")
         if any(item.get("status") not in {"DISCHARGED", "NOT_APPLICABLE_WITH_JUSTIFICATION"} for item in mathematical_evidence.get("proof_obligations", [])):
             blockers.append("UNRESOLVED_MATHEMATICAL_PROOF_OBLIGATIONS")
         if review_errors:
