@@ -29,6 +29,9 @@ def build_sequential_experiment_policy(*, priors: Mapping[str, float],
     if len(ids)!=len(set(ids)): raise ValueError("experiment IDs must be unique")
     unknown=set(approval_ids)-set(ids)
     if unknown: raise ValueError(f"approval IDs reference unknown experiments: {sorted(unknown)}")
+    # Validate every candidate and the prior/model contract before filtering by approval or budget.
+    rank_experiments(priors, candidates, cost_weight=cost_weight, risk_weight=risk_weight,
+        max_cost=budget, max_risk=max_risk)
     nodes=0
     selected=set()
     def build(posterior, remaining, funds, depth):
