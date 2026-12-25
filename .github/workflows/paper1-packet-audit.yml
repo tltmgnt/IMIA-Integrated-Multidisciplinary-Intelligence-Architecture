@@ -1,0 +1,50 @@
+name: Paper 1 six-problem packet integrity
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'research/paper1/**'
+      - 'research/workspaces/millennium/**'
+      - 'scripts/audit_paper1_six_problem_packets.py'
+      - 'tests/test_paper1_six_problem_packet_audit.py'
+      - 'docs/PAPER1_SIX_PROBLEM_PACKET_INTEGRITY_AUDIT.md'
+      - '.github/workflows/paper1-packet-audit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'research/paper1/**'
+      - 'research/workspaces/millennium/**'
+      - 'scripts/audit_paper1_six_problem_packets.py'
+      - 'tests/test_paper1_six_problem_packet_audit.py'
+      - 'docs/PAPER1_SIX_PROBLEM_PACKET_INTEGRITY_AUDIT.md'
+      - '.github/workflows/paper1-packet-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install project test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e '.[dev]'
+      - name: Test packet audit adversarial fixtures
+        run: pytest -q tests/test_paper1_six_problem_packet_audit.py
+      - name: Audit the six committed candidate, reproduction, and workspace packets
+        run: |
+          mkdir -p artifacts/paper1-six-problem-packet-audit
+          python scripts/audit_paper1_six_problem_packets.py \
+            --root . \
+            --output artifacts/paper1-six-problem-packet-audit/report.json
+      - name: Retain actual repository packet audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper1-six-problem-packet-integrity-${{ github.sha }}
+          path: artifacts/paper1-six-problem-packet-audit/report.json
+          if-no-files-found: error
+          retention-days: 90
