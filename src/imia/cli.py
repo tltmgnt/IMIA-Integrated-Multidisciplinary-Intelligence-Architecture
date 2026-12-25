@@ -8,6 +8,14 @@ from .engine import run_analysis
 from .examples import biology_pair
 from .tga_omega import GapDefinition, TopologyState, analyze_recursive_gap
 from .workflow import run_problem, save_artifact
+from .research_navigator import (
+    get_pathway,
+    learning_plan,
+    load_catalog,
+    recommend_methods,
+    resolve_resources,
+    search_topics,
+)
 
 
 def load_gap_definition(data):
@@ -57,7 +65,43 @@ def main():
     tga.add_argument("--out", default="-")
     tga.add_argument("--max-depth", type=int, default=8)
     tga.add_argument("--max-nodes", type=int, default=256)
+    research = sub.add_parser("research", help="navigate the curated researcher knowledge catalog")
+    research_sub = research.add_subparsers(dest="research_command", required=True)
+    topics = research_sub.add_parser("topics", help="search research competencies")
+    topics.add_argument("query", nargs="?", default="")
+    topics.add_argument("--domain")
+    pathways = research_sub.add_parser("pathways", help="list available learning pathways")
+    pathway = research_sub.add_parser("pathway", help="show one learning pathway")
+    pathway.add_argument("pathway_id")
+    plan = research_sub.add_parser("plan", help="build a prerequisite-aware learning plan")
+    plan.add_argument("concept_id")
+    methods = research_sub.add_parser("methods", help="rank method routes by keyword overlap")
+    methods.add_argument("query")
+    methods.add_argument("--limit", type=int, default=5)
     args = parser.parse_args()
+
+    if args.command == "research":
+        catalog = load_catalog()
+        if args.research_command == "topics":
+            result = search_topics(args.query, domain=args.domain, catalog=catalog)
+        elif args.research_command == "pathways":
+            result = catalog["pathways"]
+        elif args.research_command == "pathway":
+            result = get_pathway(args.pathway_id, catalog=catalog)
+            result = {**result, "resolved_resources": resolve_resources(result["resources"], catalog=catalog)}
+        elif args.research_command == "plan":
+            result = {
+                "target": args.concept_id,
+                "learning_order": learning_plan(args.concept_id, catalog=catalog),
+                "note": "Curated prerequisites are advisory; completing this plan does not certify competence or validate claims.",
+            }
+        else:
+            result = {
+                "ranking_basis": "transparent lexical overlap with curated method descriptions; review assumptions and limits before selection",
+                "methods": recommend_methods(args.query, catalog=catalog, limit=args.limit),
+            }
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return
 
     if args.command == "tga":
         gap = load_gap_definition(json.loads(Path(args.gap).read_text(encoding="utf-8")))
