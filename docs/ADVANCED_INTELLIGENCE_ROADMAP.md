@@ -1103,11 +1103,21 @@ This dated addendum supersedes earlier pending status statements for these incre
 ## 2026-12-25 implementation update — W27.18 independent-key anchor quorum
 
 ### W27.18 — Multi-witness checkpoint corroboration
-- **Implementation:** IN REVIEW — branch `feat/w27-18-independent-anchor-quorum`.
-- **Files:** `src/imia/w27_18_anchor_quorum.py`, `tests/test_w27_18_anchor_quorum.py`, and `docs/W27_18_ANCHOR_QUORUM.md`.
+- **Implementation:** MERGED — PR #726; merge commit `900a074bbd0e4842fe46d53ce6329a6c02412ca6`.
+- **Exact tested head:** `0e6c35644c12fbc8c68ee0c453ddcba797747910`.
+- **Validation:** 13/13 check runs and 8/8 workflow runs passed on the exact merged head.
 - **Capability:** Verify each complete witness receipt history through W27.17 and require a configurable threshold of distinct Ed25519 receipt-signing keys to attest the same checkpoint-state digest.
-- **Fail-closed behavior:** Duplicate witness IDs or signing keys are rejected; invalid histories are excluded; conflicting valid checkpoint digests reject the quorum rather than allowing majority selection.
-- **Validation:** Tests added for threshold success/failure, invalid history exclusion, duplicate identities/keys, and conflicting signed checkpoint states. Exact-head CI pending.
 - **Limitations:** Distinct keys do not prove independent ownership, infrastructure, administration, custody, or availability. This module does not contact services or establish trusted time or scientific truth.
-- **Next gate:** Pass exact-head CI, then gather separately auditable operational evidence for witness ownership, administration, infrastructure separation, and key custody.
+- **Next gate:** Add signed, reviewable operational evidence coverage for witness ownership, administration, hosting, key custody, and retention; preserve the distinction between signed assertions and verified real-world independence.
+
+## 2026-12-25 implementation update — W27.19 operational-independence evidence
+
+### W27.19 — Signed operational-independence evidence coverage
+- **Implementation:** IN REVIEW — branch `feat/w27-19-operational-witness-independence-evidence`.
+- **Files:** `src/imia/w27_19_operational_independence_evidence.py`, `tests/test_w27_19_operational_independence_evidence.py`, and `docs/W27_19_OPERATIONAL_INDEPENDENCE_EVIDENCE.md`.
+- **Capability:** Verify Ed25519 signatures over canonical evidence-reference records binding each witness, claimed operational domain, evidence dimension, SHA-256 reference digest, reviewer ID, and reviewer domain. Require complete evidence-reference coverage for ownership, administration, hosting, key custody, and retention, plus a configurable count of distinct claimed operational domains.
+- **Fail-closed behavior:** Missing dimensions, malformed digests, invalid signatures, duplicate witness IDs, and insufficient distinct claimed domains do not count toward readiness.
+- **Validation:** Adversarial tests cover complete coverage, missing dimensions, payload substitution, duplicate IDs, same-domain insufficiency, malformed digests, threshold validation, and custom dimensions. Exact-head CI pending.
+- **Limitations:** Signatures authenticate bytes under supplied keys only. The module does not retrieve or hash referenced artifacts, authenticate reviewer identities, verify organizational or infrastructure facts, prove real-world independence, establish trusted time, or establish scientific truth.
+- **Next gate:** Pass exact-head CI; then perform out-of-band reviewer identity, provider, governance, and key-custody audits before any operational-independence claim.
 
