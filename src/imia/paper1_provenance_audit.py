@@ -219,6 +219,22 @@ def _verified_relative_artifact(root: Path, artifact_path: Any, expected_sha256:
         return False, "artifact SHA-256 mismatch"
     return True, None
 
+
+def _verified_relative_artifact(root: Path, artifact_path: Any, expected_sha256: Any) -> tuple[bool, str | None]:
+    if not isinstance(artifact_path, str) or not artifact_path or not isinstance(expected_sha256, str):
+        return False, "artifact path or digest is missing"
+    candidate = (root / artifact_path).resolve()
+    try:
+        candidate.relative_to(root.resolve())
+    except ValueError:
+        return False, "artifact path escapes the repository root"
+    actual = _sha256_file(candidate)
+    if actual is None:
+        return False, "artifact file is missing"
+    if actual != expected_sha256:
+        return False, "artifact SHA-256 mismatch"
+    return True, None
+
 def _audit_mathematical_evidence(root: Path, problem_id: str, campaign_id: str) -> dict[str, Any]:
     """Validate general mathematical arguments without requiring finite runs."""
     path = root / MATHEMATICAL_EVIDENCE_DIR / f"{problem_id}.json"
@@ -257,6 +273,11 @@ def _audit_mathematical_evidence(root: Path, problem_id: str, campaign_id: str) 
         for field in ("source_snapshot_sha256", "statement_transcription_path", "second_reviewer"):
             if not statement.get(field):
                 errors.append(f"frozen target statement missing {field}")
+    if record.get("target_statement_status") == "FROZEN_AND_REVIEWED":
+        statement = record.get("target_statement", {})
+        for field in ("source_snapshot_sha256", "statement_transcription_path", "second_reviewer"):
+            if not statement.get(field):
+                errors.append(f"frozen target statement missing {field}")
     return {"status": "INVALID" if errors else (
                 "ARGUMENTS_SUBMITTED_REQUIRES_REVIEW" if arguments else "OBLIGATIONS_REGISTERED_NO_ARGUMENTS"),
             "record_path": path.relative_to(root).as_posix(),
@@ -290,6 +311,14 @@ def _audit_independent_reproduction(root: Path, problem_id: str, campaign_id: st
         errors.append("independent implementation must be explicitly distinct")
     if record.get("same_operator_as_original") is not False:
         errors.append("independent operator must be explicitly distinct")
+    artifact_ok, artifact_error = _verified_relative_artifact(root, record.get("reproduction_artifact_path"), record.get("reproduction_artifact_sha256"))
+    if not artifact_ok:
+        errors.append(f"reproduction artifact: {artifact_error}")
+    evidence_path = root / MATHEMATICAL_EVIDENCE_DIR / f"{problem_id}.json"
+    evidence_record, _ = _load_json(evidence_path)
+    source_digests = {item.get("artifact_sha256") for item in evidence_record.get("arguments", []) if isinstance(item, dict)} if isinstance(evidence_record, dict) else set()
+    if record.get("source_argument_sha256") not in source_digests:
+        errors.append("source argument digest does not match a submitted campaign argument")
     artifact_ok, artifact_error = _verified_relative_artifact(root, record.get("reproduction_artifact_path"), record.get("reproduction_artifact_sha256"))
     if not artifact_ok:
         errors.append(f"reproduction artifact: {artifact_error}")
