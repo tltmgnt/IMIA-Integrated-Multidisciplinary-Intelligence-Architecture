@@ -50,7 +50,7 @@ if phase == "create":
     session.state = "RUNNING"
     session.processed_questions.append("Q1")
     session.queue = [{"question": "Q2", "origin": "FOLLOW_UP"}]
-    session.results = {"Q1": {"candidate": "candidate-1", "score": 0.7}}
+    session.results = [{"question": "Q1", "candidate": "candidate-1", "score": 0.7}]
     session.spent = 1.25
     session.remaining = 8.75
     engine._record(session, "SESSION_PROGRESS_RECORDED", {
