@@ -99,13 +99,15 @@ def acquire_evidence_batch(
                 response = connection.getresponse()
                 if response.status != 200:
                     last_error = f"HTTP status {response.status} is not accepted"
-                    continue
+                    # A received HTTP response is authoritative for this request.
+                    # Never fail over to another pin for redirects or policy statuses.
+                    break
                 headers = {k.lower(): v for k, v in response.getheaders()}
                 content_type = headers.get("content-type", "")
                 media = content_type.split(";", 1)[0].strip().lower()
                 if media not in media_types:
                     last_error = "response content type is not allow-listed"
-                    continue
+                    break
                 declared_text = headers.get("content-length")
                 declared = None
                 if declared_text is not None:
@@ -113,10 +115,10 @@ def acquire_evidence_batch(
                         declared = int(declared_text)
                     except (TypeError, ValueError):
                         last_error = "invalid Content-Length"
-                        continue
+                        break
                     if declared < 0 or declared > maximum_artifact_bytes:
                         last_error = "declared response size exceeds configured limit"
-                        continue
+                        break
                 body = bytearray()
                 while True:
                     chunk = response.read(chunk_bytes)
@@ -130,12 +132,12 @@ def acquire_evidence_batch(
                         last_error = "streamed response exceeds configured aggregate batch byte limit"
                         break
                 if len(body) > maximum_artifact_bytes:
-                    continue
+                    break
                 if total_acquired_bytes + len(body) > maximum_batch_bytes:
-                    continue
+                    break
                 if declared is not None and len(body) != declared:
                     last_error = "streamed byte count differs from Content-Length"
-                    continue
+                    break
                 # Commit bytes only after the complete response passes all checks.
                 content = bytes(body)
                 digest = hashlib.sha256(content).hexdigest()
@@ -154,7 +156,13 @@ def acquire_evidence_batch(
                     "redirects_followed": 0, "timestamp_source": "local_system_clock_untrusted",
                 })
                 break
-            except (OSError, ssl.SSLError, http.client.HTTPException, ValueError) as exc:
+            except ssl.SSLError:
+                last_error = "TLS verification or handshake failure"
+                break
+            except (http.client.HTTPException, ValueError) as exc:
+                last_error = f"protocol or response validation failure: {type(exc).__name__}"
+                break
+            except OSError as exc:
                 last_error = f"transport failure: {type(exc).__name__}"
             finally:
                 if connection is not None:
