@@ -5,6 +5,7 @@ environment; callers must provision and isolate the workspace independently.
 """
 from __future__ import annotations
 
+import math
 import os
 import subprocess
 import time
@@ -14,7 +15,6 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from imia.w26_14_reproduction_package import (
-    ReproductionPackageError,
     verify_reproduction_package,
 )
 from imia.w26_15_execution_evidence import create_execution_evidence
@@ -64,8 +64,8 @@ def run_verified_reproduction(
     if not checked["valid"]:
         raise ReproductionRunnerError("; ".join(checked["errors"]))
     if not isinstance(timeout_seconds, (int, float)) or isinstance(timeout_seconds, bool):
-        raise ReproductionRunnerError("timeout_seconds must be a positive number")
-    if timeout_seconds <= 0:
+        raise ReproductionRunnerError("timeout_seconds must be a finite positive number")
+    if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
         raise ReproductionRunnerError("timeout_seconds must be a positive number")
     root = Path(workspace_root).resolve(strict=True)
     if not root.is_dir():
