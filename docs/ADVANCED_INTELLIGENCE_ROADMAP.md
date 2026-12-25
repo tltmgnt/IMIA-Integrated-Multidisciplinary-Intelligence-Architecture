@@ -1258,3 +1258,14 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Scope:** No runtime behavior change; deterministic in-process tests only, with no live network.
 - **Limitations:** Does not establish cross-process or distributed coordination, restart durability, real-network concurrency, source identity, evidence relevance, operational independence, or scientific truth.
 - **Next gate:** Run focused W27.31/W27.32 tests and all required exact-head CI; merge only if every required check passes on the unchanged head.
+
+
+## 2026-12-25 implementation update — Paper 1 six-problem packet integrity audit
+
+### Cross-check persistent workspace, candidate, and independent-reproduction request records
+- **Implementation:** IMPLEMENTED on branch `research/paper1-six-problem-packet-audit`; exact-head CI pending.
+- **Files:** `scripts/audit_paper1_six_problem_packets.py`, `tests/test_paper1_six_problem_packet_audit.py`, and `docs/PAPER1_SIX_PROBLEM_PACKET_INTEGRITY_AUDIT.md`.
+- **Capability:** Audits all six campaign triples for canonical IDs, candidate/request/workspace links, unrestricted-research status, explicit known gaps and falsifiers, no-premature-claim-promotion state, unassigned reviewer identity, pending external independence confirmation, and no argument digest for an unsubmitted argument.
+- **Validation:** Adds tests for a complete six-campaign fixture, cross-campaign link corruption, fabricated reviewer identity, and premature claim promotion. No mathematical proof or reproduction is fabricated.
+- **Limitations:** Structural repository consistency only; does not validate mathematical arguments, official statement fidelity, reviewer identity, conflicts, or organizational independence.
+- **Next gate:** Run the audit against the actual six committed packet sets, resolve any inconsistencies, then pass exact-head CI before merge.
