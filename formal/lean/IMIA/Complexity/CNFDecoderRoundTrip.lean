@@ -57,10 +57,7 @@ theorem decodeCNFLiterals_encode_append
   | nil =>
       rfl
   | cons literal rest ih =>
-      change decodeCNFLiterals (rest.length + 1)
-        (encodeCNFLiteral literal ++
-          (List.flatten (List.map encodeCNFLiteral rest) ++ suffix)) =
-        some (literal :: rest, suffix)
+      simp only [List.length_cons, List.flatMap]
       rw [decodeCNFLiterals, decodeCNFLiteral_encode_append]
       simpa only [List.flatMap] using ih
 
