@@ -178,7 +178,7 @@
     "The Hodge result applies to complex CM abelian varieties, not arbitrary smooth projective complex varieties.",
     "VP versus VNP is arithmetic circuit complexity and does not prove Boolean P versus NP.",
     "The exact-head workflows are queued and not passed; the current branch must be rechecked after the final evidence update.",
-    "The latest recorded CI snapshot has 15 checks queued and no conclusions; the snapshot commit is not the final branch head after the record update."
+    "The latest validation snapshot had eight workflows queued and no conclusions; the subsequent evidence update requires a fresh exact-head check."
   ],
   "researchos_execution": {
     "workflow_name": "M51 ResearchOS assurance",
@@ -304,87 +304,52 @@
   "latest_pr_validation": {
     "pull_request": 782,
     "branch": "research/open-ended-six-campaign-cycle-2026-12-25",
-    "validation_snapshot_commit": "059eafe5a9bba5c863d40f1cc493d01eacf757c6",
-    "observed_at": "2026-12-25T19:42:13Z",
-    "check_runs": [
+    "validation_snapshot_commit": "5681da57da060e8c819cb6960b20665c2ae2f435",
+    "observed_at": "2026-12-25T19:44:51Z",
+    "workflows": [
       {
-        "name": "annotation-governance",
-        "run_id": 51838375575,
+        "name": "Canonical polynomial coefficients",
+        "run_id": 51838459474,
         "status": "queued"
       },
       {
-        "name": "independent-gudhi-reference",
-        "run_id": 51838375575,
+        "name": "Lean identity obligation",
+        "run_id": 51838459490,
         "status": "queued"
       },
       {
-        "name": "lean-formal-check",
-        "run_id": 51838375575,
+        "name": "M51 ResearchOS assurance",
+        "run_id": 51838459509,
         "status": "queued"
       },
       {
-        "name": "test",
-        "run_id": 51838375575,
+        "name": "Paper 1 six-problem packet integrity",
+        "run_id": 51838459477,
         "status": "queued"
       },
       {
-        "name": "audit",
-        "run_id": 51838375654,
+        "name": "M51 equivalence checks",
+        "run_id": 51838459505,
         "status": "queued"
       },
       {
-        "name": "lean-equivalence",
-        "run_id": 51838375631,
+        "name": "Real Lean replay integration",
+        "run_id": 51838459501,
         "status": "queued"
       },
       {
-        "name": "independent-sympy-quiver-reference",
-        "run_id": 51838375575,
+        "name": "CI",
+        "run_id": 51838459525,
         "status": "queued"
       },
       {
-        "name": "independent-sympy-reference",
-        "run_id": 51838375575,
-        "status": "queued"
-      },
-      {
-        "name": "researchos-integration",
-        "run_id": 51838375607,
-        "status": "queued"
-      },
-      {
-        "name": "real-lean",
-        "run_id": 51838375585,
-        "status": "queued"
-      },
-      {
-        "name": "finite-bridge",
-        "run_id": 51838375593,
-        "status": "queued"
-      },
-      {
-        "name": "independent-sagemath-quiver-reference",
-        "run_id": 51838375596,
-        "status": "queued"
-      },
-      {
-        "name": "check",
-        "run_id": 51838375562,
-        "status": "queued"
-      },
-      {
-        "name": "canonical-coefficients",
-        "run_id": 51838375565,
-        "status": "queued"
-      },
-      {
-        "name": "replay",
-        "run_id": 51838375557,
+        "name": "Polynomial representation equivalence",
+        "run_id": 51838459532,
         "status": "queued"
       }
     ],
-    "exact_head_ci": "PENDING_ALL_CHECKS_QUEUED",
-    "note": "This is a validation snapshot for the exact commit listed above. Subsequent commits must receive their own exact-head checks; queued is not a pass."
+    "exact_head_ci": "PENDING_ALL_EIGHT_WORKFLOWS_QUEUED",
+    "note": "These workflow runs are tied to the exact snapshot commit above. They are not passes. The evidence update commit created after this snapshot requires its own exact-head validation."
   },
   "campaign_record_coverage": {
     "primary_research_workspaces": 6,
@@ -566,7 +531,7 @@
       },
       "partial_result": {
         "path": "research/paper1/evidence/partial-results/birch-swinnerton-dyer.md",
-        "git_blob_sha": "e4612a512d7e88788cd32ef7759d14434514c52e",
+        "git_blob_sha": "e4612a512d7e88788cd32ef7759d14434514c52",
         "title": "Analytic rank zero and one special cases",
         "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
       },

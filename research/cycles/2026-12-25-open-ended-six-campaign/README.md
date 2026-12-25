@@ -90,3 +90,23 @@ The pinned audit is recorded in [external-claim-audit-2026-12-25.md](external-cl
 The earlier six auxiliary notes remain valid. A new related VP/VNP note has also been retained. These results do not make IMIA the independent reproducer: no external Lean repository has been clean-room replayed by IMIA in this cycle.
 
 See [external claim audit](external-claim-audit-2026-12-25.md) and [updated machine-readable results](results.json).
+
+
+## Independent reproduction packets
+
+All six reproduction requests have been refreshed with pinned external repositories, exact commit identifiers, artifact paths, reproduction commands where available, external-check status, and campaign-specific target boundaries:
+
+- `research/paper1/reproduction-requests/riemann-hypothesis.json`
+- `research/paper1/reproduction-requests/navier-stokes.json`
+- `research/paper1/reproduction-requests/yang-mills-mass-gap.json`
+- `research/paper1/reproduction-requests/hodge-conjecture.json`
+- `research/paper1/reproduction-requests/birch-swinnerton-dyer.json`
+- `research/paper1/reproduction-requests/p-vs-np.json`
+
+Each remains `AWAITING_INDEPENDENT_REVIEWER`. Public external verification is not counted as an IMIA reproduction receipt.
+
+Related arithmetic-complexity result: [VP versus VNP note](../../paper1/evidence/partial-results/vp-vnp-related-result.md). It is not a Boolean P-versus-NP result.
+
+## Latest validation snapshot
+
+The exact PR head `5681da57da060e8c819cb6960b20665c2ae2f435` had eight workflows queued (Canonical polynomial coefficients, Lean identity obligation, M51 ResearchOS, Paper 1 packet integrity, M51 equivalence, Real Lean replay, CI, and polynomial representation equivalence). No conclusion was available. The subsequent evidence-lineage update requires a new exact-head validation.

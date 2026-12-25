@@ -151,3 +151,18 @@ This section supersedes the earlier table's description of the unresolved fronti
 The cycle has six initialized workspaces, six retained auxiliary mathematical notes, six campaign dossiers, a cross-problem synthesis, a pinned external claim audit, a machine-readable results register, and an additional VP/VNP related-result note. IMIA has accepted no external proof claim, completed no clean-room replay of the external proof repositories, and discharged no new unrestricted target obligation. The previous bounded ResearchOS checks passed only within their declared finite diagnostic scope.
 
 The live PR head and queued workflow statuses must be refreshed after the last documentation/evidence commits. Queue status is not a CI pass. This report is not a claim that all six Millennium targets have been solved.
+
+
+## 16. Latest exact-head validation snapshot
+
+At commit `5681da57da060e8c819cb6960b20665c2ae2f435`, GitHub had queued eight workflows:
+- Canonical polynomial coefficients — run 51838459474
+- Lean identity obligation — run 51838459490
+- M51 ResearchOS assurance — run 51838459509
+- Paper 1 six-problem packet integrity — run 51838459477
+- M51 equivalence checks — run 51838459505
+- Real Lean replay integration — run 51838459501
+- CI — run 51838459525
+- Polynomial representation equivalence — run 51838459532
+
+All eight were queued when inspected; none had a conclusion. The evidence-lineage update made after this snapshot must itself receive exact-head CI. The PR is open and unmerged. A mergeable flag does not override pending checks.
