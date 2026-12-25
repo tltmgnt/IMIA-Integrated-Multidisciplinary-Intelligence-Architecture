@@ -63,6 +63,7 @@ def test_workspace_and_replay_are_bound_to_matching_campaign(tmp_path):
     assert row["pipeline"]["stages"]["formalization_drafts"]["status"] == "PRESENT_AND_LINKED"
     assert row["candidate"]["candidate_count"] == 2
     assert row["finite_replay"]["status"] == "PARTIAL_REPLAY"
+    assert row["finite_replay"]["candidate_semantic_correspondence"] == "NOT_ESTABLISHED"
     assert row["lineage"]["workspace_bound"] is True
     assert row["lineage"]["replay_bound"] is True
     assert row["claim_boundary"]["proof_complete"] is False
