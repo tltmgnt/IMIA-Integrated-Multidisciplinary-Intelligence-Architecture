@@ -881,3 +881,22 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Pending exact-head CI.
 - **Limitations:** Root trust provisioning, root-owner identity, trusted time, transparency gossip and durable anti-rollback state remain external. A caller must persist and pin the latest accepted sequence/digest. No host identity, independent reproduction or scientific truth is established.
 - **Next gate:** Pass exact-head CI; then add durable pinned-head storage and independent root-governance/recovery procedures.
+
+
+---
+
+## 2026-12-25 implementation update — W27.3 merged; W27.4 submitted
+
+### W27.3 — Signed trust-policy snapshots and revocation history
+- **Implementation:** MERGED — PR #706; exact tested head `5d98990a3da676311a2e770f655318e970744f5b`.
+- **Validation:** 13/13 check runs and 8/8 workflow runs passed; PR closed and merged.
+- **Capability:** Root-signed policy snapshots bind canonical W27.2 policy bytes to validity windows, sequence numbers and predecessor digests; history checks key retention and monotonic revocation.
+- **Limitations:** Root trust provisioning, trusted time and durable anti-rollback state remain external.
+
+### W27.4 — Durable trust-state and anti-rollback enforcement
+- **Implementation:** IN PROGRESS — branch `feat/w27-4-durable-trust-state-anti-rollback`.
+- **Files:** `src/imia/w27_4_durable_trust_state.py`, `tests/test_w27_4_durable_trust_state.py`, and `docs/W27_4_DURABLE_TRUST_STATE.md`.
+- **Capability:** Transactional SQLite trust-head persistence, root-key namespacing, exact-next-sequence and predecessor checks, plus comparison against an independently retained sequence/digest pin.
+- **Validation:** Pending exact-head CI.
+- **Limitations:** SQLite is not intrinsically rollback-proof. The independent pin must be stored outside the database in a separately protected system; this increment does not implement that external anchor.
+- **Next gate:** Pass exact-head CI; then implement an independently administered append-only anchor adapter and recovery/reconciliation protocol.
