@@ -13,7 +13,7 @@ from threading import RLock
 from types import MappingProxyType
 from typing import Any
 
-SCHEMA = "imia.research-learning-ledger.v2"
+SCHEMA = "imia.research-learning-ledger.v3"
 OUTCOME_STATUSES = frozenset({"SUCCESS", "FAILURE", "ABANDONED", "INCONCLUSIVE"})
 SCORED_OUTCOMES = frozenset({"SUCCESS", "FAILURE"})
 
