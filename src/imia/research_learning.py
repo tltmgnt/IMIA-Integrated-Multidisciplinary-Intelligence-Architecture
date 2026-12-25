@@ -13,7 +13,7 @@ from threading import RLock
 from types import MappingProxyType
 from typing import Any
 
-SCHEMA = "imia.research-learning-ledger.v2"
+SCHEMA = "imia.research-learning-ledger.v3"
 OUTCOME_STATUSES = frozenset({"SUCCESS", "FAILURE", "ABANDONED", "INCONCLUSIVE"})
 SCORED_OUTCOMES = frozenset({"SUCCESS", "FAILURE"})
 
@@ -76,6 +76,7 @@ class ResearchOutcome:
     evidence_ref: str
     evidence_source_id: str
     evidence_digest: str
+    evidence_payload: Any
     evidence_verified: bool
     evidence_verification_status: str
     observed_at: float
@@ -224,14 +225,17 @@ class ResearchLearningLedger:
             "actual_information_gain": info,
             "actual_uncertainty_reduction": uncertainty,
             "evidence_ref": evidence_ref, "evidence_source_id": evidence_source_id,
-            "evidence_digest": evidence_digest, "observed_at": timestamp,
+            "evidence_digest": evidence_digest,
+            "evidence_payload": json.loads(_canonical(evidence_payload)),
+            "observed_at": timestamp,
         }
         verification_status = "NO_VERIFIER"
         if self._evidence_verifier is not None:
             verification_request = {
                 "schema": "imia.research-outcome-evidence-verification.v1",
                 "forecast": asdict(forecast),
-                "outcome": outcome_payload,
+                "outcome": {key: value for key, value in outcome_payload.items()
+                            if key != "evidence_payload"},
                 "evidence_payload": json.loads(_canonical(evidence_payload)),
             }
             try:
@@ -246,7 +250,7 @@ class ResearchLearningLedger:
             "evidence_verification_status": verification_status,
         }
         record = ResearchOutcome(
-            **payload, outcome_digest=canonical_digest(payload),
+            **payload, outcome_digest=canonical_digest(outcome_payload),
         )
         self._outcomes[forecast_id] = record
         return asdict(record)
@@ -447,6 +451,158 @@ class ResearchLearningLedger:
         self._priority_overrides[session_id][action] = value
         self._priority_review_history[session_id].append(record)
         return dict(record)
+
+
+    @classmethod
+    def from_snapshot(
+        cls,
+        snapshot: dict[str, Any],
+        *,
+        evidence_verifier: Callable[[dict[str, Any]], bool] | None,
+        approval_validator: Callable[[dict[str, Any]], bool] | None = None,
+    ) -> ResearchLearningLedger:
+        """Restore verified evidence; approval activation requires an external authority."""
+        if not isinstance(snapshot, dict) or snapshot.get("schema") != SCHEMA:
+            raise ValueError("unsupported research-learning snapshot schema")
+        required = {
+            "schema", "forecasts", "outcomes", "priority_overrides",
+            "priority_review_history",
+        }
+        if set(snapshot) != required:
+            raise ValueError("learning snapshot has missing or unknown fields")
+        if not isinstance(snapshot["forecasts"], list) or not isinstance(snapshot["outcomes"], list):
+            raise TypeError("learning snapshot forecasts/outcomes must be lists")
+        if not isinstance(snapshot["priority_overrides"], dict) or not isinstance(
+            snapshot["priority_review_history"], dict
+        ):
+            raise TypeError("learning approval state must be mappings")
+
+        ledger = cls(evidence_verifier=evidence_verifier)
+        for raw in snapshot["forecasts"]:
+            if not isinstance(raw, dict):
+                raise TypeError("forecast snapshot entry must be an object")
+            fields = set(ResearchForecast.__dataclass_fields__)
+            if set(raw) != fields:
+                raise ValueError("forecast snapshot fields do not match schema")
+            payload = {key: value for key, value in raw.items() if key != "forecast_digest"}
+            if raw["forecast_id"] in ledger._forecasts:
+                raise ValueError("duplicate forecast id in snapshot")
+            if not hmac.compare_digest(canonical_digest(payload), raw["forecast_digest"]):
+                raise ValueError("forecast digest mismatch during restore")
+            # Reuse registration validation, then require byte-for-byte canonical equality.
+            registered = ledger.register_forecast(**payload)
+            if canonical_digest(registered) != canonical_digest(raw):
+                raise ValueError("forecast normalization mismatch during restore")
+
+        seen_outcome_ids: set[str] = set()
+        for raw in snapshot["outcomes"]:
+            if not isinstance(raw, dict):
+                raise TypeError("outcome snapshot entry must be an object")
+            fields = set(ResearchOutcome.__dataclass_fields__)
+            if set(raw) != fields:
+                raise ValueError("outcome snapshot fields do not match schema")
+            if raw["outcome_id"] in seen_outcome_ids:
+                raise ValueError("duplicate outcome id in snapshot")
+            seen_outcome_ids.add(raw["outcome_id"])
+            forecast = ledger._forecasts.get(raw["forecast_id"])
+            if forecast is None or raw["forecast_id"] in ledger._outcomes:
+                raise ValueError("outcome has missing or duplicate forecast")
+            for name in ("outcome_id", "evidence_ref", "evidence_source_id"):
+                if not isinstance(raw.get(name), str) or not raw[name].strip():
+                    raise ValueError(f"invalid {name} in outcome snapshot")
+            _finite_number(raw["actual_cost"], "actual_cost")
+            _finite_number(raw["observed_at"], "observed_at")
+            for name in ("actual_information_gain", "actual_uncertainty_reduction"):
+                if raw[name] is not None:
+                    _finite_number(raw[name], name, maximum=1.0)
+            evidence_payload = raw["evidence_payload"]
+            evidence_digest = canonical_digest(evidence_payload)
+            if not hmac.compare_digest(evidence_digest, raw["evidence_digest"]):
+                raise ValueError("retained evidence digest mismatch during restore")
+            if raw["observed_at"] < forecast.forecasted_at:
+                raise ValueError("outcome timestamp precedes forecast during restore")
+            if raw["status"] in SCORED_OUTCOMES and (
+                raw["actual_information_gain"] is None
+                or raw["actual_uncertainty_reduction"] is None
+            ):
+                raise ValueError("scored outcome lacks measured information fields")
+            if raw["status"] not in OUTCOME_STATUSES:
+                raise ValueError("unsupported outcome status during restore")
+            outcome_payload = {
+                key: value for key, value in raw.items()
+                if key not in {"outcome_digest", "evidence_verified", "evidence_verification_status"}
+            }
+            outcome_payload["evidence_payload"] = json.loads(_canonical(evidence_payload))
+            verification_status = "NO_VERIFIER"
+            if evidence_verifier is not None:
+                request = {
+                    "schema": "imia.research-outcome-evidence-verification.v1",
+                    "forecast": asdict(forecast),
+                    "outcome": {key: value for key, value in outcome_payload.items()
+                                if key != "evidence_payload"},
+                    "evidence_payload": json.loads(_canonical(evidence_payload)),
+                }
+                try:
+                    verified = evidence_verifier(request)
+                except Exception:  # noqa: BLE001 - verifier failure is fail-closed
+                    verification_status = "VERIFIER_ERROR"
+                else:
+                    verification_status = "VERIFIED" if verified is True else "REJECTED"
+            if not hmac.compare_digest(canonical_digest(outcome_payload), raw["outcome_digest"]):
+                raise ValueError("outcome digest mismatch during restore")
+            normalized = {
+                **outcome_payload,
+                "evidence_verified": verification_status == "VERIFIED",
+                "evidence_verification_status": verification_status,
+            }
+            restored = ResearchOutcome(**normalized, outcome_digest=raw["outcome_digest"])
+            ledger._outcomes[restored.forecast_id] = restored
+
+        history = snapshot["priority_review_history"]
+        overrides = snapshot["priority_overrides"]
+        if set(history) != set(overrides):
+            raise ValueError("priority override/history session sets differ")
+        for session_id, records in history.items():
+            if not isinstance(session_id, str) or not session_id.strip() or not isinstance(records, list):
+                raise ValueError("invalid priority review history")
+            current: dict[str, float] = {}
+            for record in records:
+                if not isinstance(record, dict):
+                    raise TypeError("priority review entry must be an object")
+                payload = {key: value for key, value in record.items()
+                           if key not in {"adjustment_digest", "priority_changed_automatically"}}
+                if record.get("priority_changed_automatically") is not False:
+                    raise ValueError("automatic priority changes are not restorable")
+                if not hmac.compare_digest(canonical_digest(payload), record.get("adjustment_digest", "")):
+                    raise ValueError("priority adjustment digest mismatch")
+                action = payload.get("action")
+                previous = _finite_number(payload.get("previous_adjustment"), "previous_adjustment",
+                                          minimum=-0.25, maximum=0.25)
+                value = _finite_number(payload.get("new_adjustment"), "new_adjustment",
+                                       minimum=-0.25, maximum=0.25)
+                if not isinstance(action, str) or not action.strip() or current.get(action, 0.0) != previous:
+                    raise ValueError("priority review history is discontinuous")
+                if approval_validator is None:
+                    raise ValueError("approval authority required to restore priority overrides")
+                try:
+                    approved = approval_validator(dict(record))
+                except Exception as exc:
+                    raise ValueError("approval authority validation failed") from exc
+                if approved is not True:
+                    raise ValueError("priority approval is stale, consumed, revoked, or invalid")
+                current[action] = value
+                ledger._priority_review_history[session_id].append(dict(record))
+            raw_overrides = overrides[session_id]
+            if not isinstance(raw_overrides, dict) or set(raw_overrides) != set(current):
+                raise ValueError("priority overrides do not match approved review history")
+            normalized_overrides = {
+                action: _finite_number(value, "priority_override", minimum=-0.25, maximum=0.25)
+                for action, value in raw_overrides.items()
+            }
+            if normalized_overrides != current:
+                raise ValueError("priority overrides disagree with approved review history")
+            ledger._priority_overrides[session_id].update(normalized_overrides)
+        return ledger
 
     @_synchronized
     def snapshot(self) -> dict[str, Any]:
