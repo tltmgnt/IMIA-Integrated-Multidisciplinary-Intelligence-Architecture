@@ -14,7 +14,8 @@ from .research_navigator import (
     resolve_resources,
     search_topics,
 )
-from .research_workspace_registry import link_workspace_evidence\nfrom .research_workspace import (
+from .research_workspace_registry import link_workspace_evidence
+from .research_workspace import (
     add_evidence,
     add_project,
     add_question,
@@ -125,6 +126,15 @@ def main():
     evidence.add_argument("--uri", required=True)
     evidence.add_argument("--kind", choices=("paper", "dataset", "code", "experiment", "formal_check", "other"), default="other")
     evidence.add_argument("--note", default="")
+    link_evidence = workspace_sub.add_parser(
+        "link-evidence", help="link a workspace evidence reference to an existing claim"
+    )
+    link_evidence.add_argument("path")
+    link_evidence.add_argument("project_id")
+    link_evidence.add_argument("evidence_id")
+    link_evidence.add_argument("--claim-id", required=True)
+    link_evidence.add_argument("--claim-registry", required=True)
+    link_evidence.add_argument("--evidence-registry", required=True)
     args = parser.parse_args()
 
     if args.command == "workspace":
