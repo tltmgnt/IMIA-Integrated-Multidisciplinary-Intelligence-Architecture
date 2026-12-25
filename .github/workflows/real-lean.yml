@@ -15,11 +15,26 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install pinned Lean toolchain
+        shell: bash
         run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.37.1
+          set -euo pipefail
+          installer="$RUNNER_TEMP/elan-init.sh"
+          curl --fail --show-error --location \
+            --retry 6 \
+            --retry-all-errors \
+            --retry-delay 2 \
+            --retry-max-time 120 \
+            https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            --output "$installer"
+          sh "$installer" -y --default-toolchain leanprover/lean4:v4.37.1
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain list
       - name: Verify Lean version
-        run: lean --version
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean --version
+          lake --version
       - name: Build bounded six-campaign Lean certificates
         working-directory: formal/lean
         run: |
