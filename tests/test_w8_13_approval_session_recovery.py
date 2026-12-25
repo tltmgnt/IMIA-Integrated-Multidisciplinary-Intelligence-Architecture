@@ -301,7 +301,7 @@ def test_interrupted_task_resume_requires_policy_and_approval_then_reserves_reso
     result = bundle.authorize_interrupted_task_resume(
         "task-resume", actual_cost=0.25, reason="host confirmed safe retry",
         available_budget=2.0,
-        policy_authorizer=lambda context: context["session_state"] == "PAUSED",
+        policy_authorizer=lambda context: context["session_state"] == "CREATED",
         approval_validator=lambda context: context["approval_registry_available"] is True,
     )
     assert result["authorized"] is True
