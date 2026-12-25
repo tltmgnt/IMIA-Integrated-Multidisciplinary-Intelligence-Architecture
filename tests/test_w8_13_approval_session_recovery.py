@@ -216,4 +216,6 @@ def test_repeated_fresh_process_restore_keeps_checkpoint_current(tmp_path):
     assert second["restored"] is True
     assert len(second_events) == first_count + 1
     assert second_events[-1]["event_type"] == "SESSION_RECOVERED_INERT"
-    assert second_engine.sessions["repeat-recovery"].state == "PAUSED"
+    # The checkpoint captured a CREATED session; only an interrupted RUNNING
+    # session is downgraded to PAUSED during inert recovery.
+    assert second_engine.sessions["repeat-recovery"].state == "CREATED"
