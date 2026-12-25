@@ -955,6 +955,16 @@ This dated addendum supersedes earlier pending status statements for these incre
 
 ---
 
+## 2026-12-25 implementation update — W27.8 recovery drills submitted
+
+### W27.8 — Recovery drills and rollback detection
+- **Implementation:** IN REVIEW — branch feat/w27-8-recovery-drills-rollback-detection.
+- **Files:** src/imia/w27_8_recovery_drills.py, tests/test_w27_8_recovery_drills.py, docs/W27_8_RECOVERY_DRILLS.md.
+- **Capability:** Deterministic crash-boundary scenarios, duplicate request-ID replay detection, rollback detection against a supplied monotonic high-water mark, digest-bound operator disposition, and non-mutating report verification.
+- **Validation:** Pending exact-head CI.
+- **Limitations:** Simulated crash boundaries are not actual process/host/database crash injection. A caller-supplied high-water mark is not tamper-resistant; disposition records do not authenticate operator identity; no restore or trust-state mutation is performed.
+- **Next gate:** Pass exact-head CI, then execute an independently witnessed recovery rehearsal using separately administered retention and a tamper-resistant monotonic state source.
+
 ## 2026-12-25 implementation update — W27.7 receipt archive submitted
 
 ### W27.7 — Independently retainable trust-anchor receipt archives and recovery comparison
