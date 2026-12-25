@@ -14,7 +14,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from imia.w27_24_pinned_evidence_transport import acquire_evidence_batch
+from imia.w27_24_pinned_evidence_transport import AcquisitionInterrupted, acquire_evidence_batch
 
 RETRYABLE_HTTP_STATUSES = frozenset({429, 500, 502, 503, 504})
 _RETRYABLE_EXCEPTIONS = (
@@ -132,7 +132,11 @@ class _RetryingPinnedConnection:
             self._governor.before_attempt(self.host)
             connection = None
             try:
-                connection = self._factory(self.host, self.pinned_ip, self.timeout)
+                if control_check is not None:
+                reason = control_check()
+                if reason:
+                    raise AcquisitionInterrupted(reason)
+            connection = self._factory(self.host, self.pinned_ip, self.timeout)
                 self._active = connection
                 connection.request(*self._request_args)
                 response = connection.getresponse()
@@ -192,6 +196,7 @@ def acquire_evidence_batch_with_controls(
     maximum_backoff_seconds: float = 2.0,
     governor: HostRequestGovernor | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    control_check: Callable[[], str | None] | None = None,
     **transport_options: Any,
 ) -> dict[str, Any]:
     """Run W27.24 with bounded retry and shared per-host governance controls."""
@@ -225,7 +230,7 @@ def acquire_evidence_batch_with_controls(
 
     result = acquire_evidence_batch(
         requests=requests, allowed_hosts=allowed_hosts,
-        connection_factory=factory, **transport_options,
+        connection_factory=factory, control_check=control_check, **transport_options,
     )
     result["retry_policy"] = {
         "maximum_attempts_per_pin": maximum_attempts,
