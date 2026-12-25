@@ -30,7 +30,7 @@ structure CNFFormula where
 Accepted certificates below have exactly the declared variable count,
 and the formula well-formedness predicate rules out out-of-range indices. -/
 def evalCNFLiteral (assignment : List Bool) (literal : CNFLiteral) : Bool :=
-  let value := assignment.getD literal.variableIndex false
+  let value := assignment.getD literal.variableIndexIndex false
   if literal.positive then value else !value
 
 /-- Evaluate a clause by disjunction. The empty clause is false. -/
@@ -44,7 +44,7 @@ def evalCNF (formula : CNFFormula) (assignment : List Bool) : Bool :=
 /-- Every literal index is within the formula's declared variable range. -/
 def CNFWellFormed (formula : CNFFormula) : Prop :=
   ∀ clause ∈ formula.clauses, ∀ literal ∈ clause,
-    literal.variableIndex < formula.variableCount
+    literal.variableIndexIndex < formula.variableCount
 
 /-- Satisfiability with an explicit finite assignment of the declared size. -/
 def CNFSatisfiable (formula : CNFFormula) : Prop :=
@@ -109,7 +109,7 @@ theorem literal_index_lt_assignment_length
     (hwell : CNFWellFormed formula)
     (clause : CNFClause) (hclause : clause ∈ formula.clauses)
     (literal : CNFLiteral) (hliteral : literal ∈ clause) :
-    literal.variableIndex < assignment.length := by
+    literal.variableIndexIndex < assignment.length := by
   have hlength :=
     (cnfAssignmentVerifier_correct formula assignment).1 haccepted |>.1
   exact lt_of_lt_of_eq (hwell clause hclause literal hliteral) hlength.symm
