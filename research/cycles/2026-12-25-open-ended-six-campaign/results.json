@@ -1,0 +1,93 @@
+{
+  "schema": "imia.six-campaign-cycle-results.v1",
+  "cycle_id": "imia-six-campaign-open-ended-2026-12-25",
+  "status": "INITIAL_CLAIM_AUDIT_IN_PROGRESS",
+  "targets_solved": [],
+  "campaigns": [
+    {
+      "id": "riemann-hypothesis",
+      "target_status": "UNDER_REVIEW",
+      "public_claim": "Lean formal proof externally reported and checked; human reconstruction and independent IMIA replay open",
+      "scope": "unrestricted RH",
+      "next": "reconstruct main analytic inequality; audit formal proof and objections"
+    },
+    {
+      "id": "navier-stokes",
+      "target_status": "UNDER_REVIEW",
+      "public_claim": "paper and Lean formalization claim Fefferman alternatives C and D",
+      "scope": "forced breakdown on R3 and T3; not unforced all-data blowup",
+      "next": "audit estimates, force smoothness, uniqueness, and formal statement equivalence"
+    },
+    {
+      "id": "yang-mills-mass-gap",
+      "target_status": "UNDER_REVIEW",
+      "public_claim": "working group positively assessed scoped continuum existence construction",
+      "scope": "existence only; positive physical mass gap not established",
+      "next": "derive uniform positive spectral threshold on same theory"
+    },
+    {
+      "id": "hodge-conjecture",
+      "target_status": "UNVERIFIED",
+      "public_claim": "no new unrestricted proof identified",
+      "scope": "rational Hodge classes on smooth projective complex varieties",
+      "next": "investigate algebraic cycles, motives, intermediate Jacobians and higher codimension"
+    },
+    {
+      "id": "birch-swinnerton-dyer",
+      "target_status": "UNDER_REVIEW",
+      "public_claim": "rank equality claimed for every elliptic curve over Q",
+      "scope": "rank equality; refined leading coefficient remains separate",
+      "next": "audit both inequalities, formal scope, Sha/Selmer dependencies, and refinements"
+    },
+    {
+      "id": "p-vs-np",
+      "target_status": "UNVERIFIED",
+      "public_claim": "VP versus VNP algebraic-complexity separation claim is relevant but distinct",
+      "scope": "standard Boolean P versus NP remains the target",
+      "next": "audit VP/VNP result and determine whether any valid transfer exists"
+    }
+  ],
+  "cross_problem_discoveries": [
+    {
+      "relation": "RH/BSD",
+      "status": "structural analogy only",
+      "implication_proved": false
+    },
+    {
+      "relation": "Hodge/Tate/BSD",
+      "status": "shared arithmetic geometry and cycle-map architecture",
+      "implication_proved": false
+    },
+    {
+      "relation": "Navier-Stokes/Yang-Mills",
+      "status": "shared continuum-limit and uniform-estimate challenges",
+      "implication_proved": false
+    },
+    {
+      "relation": "VP/VNP and P/NP",
+      "status": "algebraic versus Boolean complexity models",
+      "implication_proved": false
+    }
+  ],
+  "formalization": {
+    "imia_cycle_policy_formalized": false,
+    "external_lean_artifacts_replayed_by_imia": false,
+    "new_unrestricted_lean_theorems_proved": 0
+  },
+  "reproduction": {
+    "independent_external_reproduction_completed": 0,
+    "public_external_verification_reports_catalogued": 4,
+    "notes": "Catalogued external reports are not counted as IMIA reproduction."
+  },
+  "assurance": {
+    "accepted_claims": 0,
+    "verified_claims": 0,
+    "under_review_claims": 4,
+    "unverified_campaigns": 2
+  },
+  "limitations": [
+    "Initial source audit only; no complete independent mathematical reproduction has been performed.",
+    "PR CI validates repository software and evidence packet integrity, not any target theorem.",
+    "External sources and proof artifacts still require pinned clean-room replay and expert mathematical review."
+  ]
+}
