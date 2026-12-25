@@ -93,6 +93,7 @@ def run_recovery_drill(*, archive_verification: Mapping[str, Any],
     checks = {
         "all_crash_points_exercised": set(points) == set(CRASH_POINTS),
         "replay_attempt_detected": bool(duplicate_ids),
+        "replay_detection_passed": not replayed_request_ids or bool(duplicate_ids),
         "rollback_below_high_watermark_detected": (
             attempted_restore_sequence is None or rollback_detected
         ),
