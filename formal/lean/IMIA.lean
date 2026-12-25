@@ -9,6 +9,7 @@ import IMIA.Complexity.FinTM2Execution
 import IMIA.Complexity.BinaryDecision
 import IMIA.Complexity.BinaryCertificate
 import IMIA.Complexity.BinaryCertificateRuntime
+import IMIA.Complexity.CNFCertificate
 
 /-!
 Aggregate import target for the IMIA formal library.
