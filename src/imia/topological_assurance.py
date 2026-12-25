@@ -156,8 +156,12 @@ def assess_vietoris_rips_persistence(
         interval for interval in ours_persistence
         if interval[0] < realized_dimension
     ]
+    gudhi_comparable = [
+        interval for interval in gudhi_persistence
+        if interval[0] < realized_dimension
+    ]
     persistence_match = _same_intervals(
-        ours_comparable, gudhi_persistence, float(tolerance)
+        ours_comparable, gudhi_comparable, float(tolerance)
     )
     independent_match = filtration_match and persistence_match
 
@@ -176,9 +180,9 @@ def assess_vietoris_rips_persistence(
         "imia_simplex_count": len(ours_filtration),
         "gudhi_simplex_count": len(gudhi_filtration),
         "imia_comparable_bar_count": len(ours_comparable),
-        "gudhi_positive_bar_count": len(gudhi_persistence),
+        "gudhi_comparable_bar_count": len(gudhi_comparable),
         "imia_persistence": ours_comparable,
-        "gudhi_persistence": gudhi_persistence,
+        "gudhi_persistence": gudhi_comparable,
         "independent_match": independent_match,
     }
     evidence_sha256 = _digest(evidence)
