@@ -5,6 +5,7 @@ The memory layer does not infer truth, authenticate external evidence, or promot
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, Mapping
 
@@ -58,6 +59,19 @@ class ScientificMemoryRecord:
         return errors
 
 
+@dataclass(frozen=True)
+class ScientificMemoryIndex:
+    """Verified, immutable-in-order index snapshot for exact-field retrieval."""
+
+    session_id: str
+    head_digest: str
+    records: tuple[dict[str, Any], ...]
+    by_record_type: Mapping[str, tuple[int, ...]]
+    by_evidence_ref: Mapping[str, tuple[int, ...]]
+    by_parent_record_id: Mapping[str, tuple[int, ...]]
+    by_superseded_record_id: Mapping[str, tuple[int, ...]]
+
+
 class ScientificMemory:
     """Domain layer over ResearchEventStore; append-only and hash-chain verified."""
 
@@ -80,6 +94,80 @@ class ScientificMemory:
                     raise ValueError("unsupported scientific-memory record schema")
                 result.append(payload["record"])
         return result
+
+    def build_index(self) -> ScientificMemoryIndex:
+        """Build a retrieval index from a fully verified immutable event snapshot."""
+        events = self.store.read_events(self.session_id)
+        records = []
+        for event in events:
+            if event["event_type"] != EVENT_TYPE:
+                continue
+            payload = event["payload"]
+            if payload.get("schema") != SCHEMA:
+                raise ValueError("unsupported scientific-memory record schema")
+            records.append(deepcopy(payload["record"]))
+
+        def freeze_index(values: dict[str, list[int]]) -> dict[str, tuple[int, ...]]:
+            return {key: tuple(indices) for key, indices in values.items()}
+
+        by_type: dict[str, list[int]] = {}
+        by_evidence: dict[str, list[int]] = {}
+        by_parent: dict[str, list[int]] = {}
+        by_superseded: dict[str, list[int]] = {}
+        for position, item in enumerate(records):
+            by_type.setdefault(item["record_type"], []).append(position)
+            for evidence_ref in item["evidence_refs"]:
+                by_evidence.setdefault(evidence_ref, []).append(position)
+            for parent_id in item["parent_record_ids"]:
+                by_parent.setdefault(parent_id, []).append(position)
+            superseded_id = item.get("supersedes_record_id")
+            if superseded_id is not None:
+                by_superseded.setdefault(superseded_id, []).append(position)
+
+        storage = self.store.verify(self.session_id)
+        return ScientificMemoryIndex(
+            session_id=self.session_id,
+            head_digest=storage["head_digest"],
+            records=tuple(records),
+            by_record_type=freeze_index(by_type),
+            by_evidence_ref=freeze_index(by_evidence),
+            by_parent_record_id=freeze_index(by_parent),
+            by_superseded_record_id=freeze_index(by_superseded),
+        )
+
+    def search(
+        self,
+        index: ScientificMemoryIndex,
+        *,
+        record_type: str | None = None,
+        evidence_ref: str | None = None,
+        parent_record_id: str | None = None,
+        superseded_record_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Retrieve records by indexed exact fields; reject stale or foreign snapshots."""
+        if not isinstance(index, ScientificMemoryIndex):
+            raise TypeError("index must be a ScientificMemoryIndex")
+        if index.session_id != self.session_id:
+            raise ValueError("index belongs to a different research session")
+        current = self.store.verify(self.session_id)
+        if current["head_digest"] != index.head_digest:
+            raise ValueError("scientific-memory index is stale; rebuild it")
+        filters = []
+        for value, mapping, label in (
+            (record_type, index.by_record_type, "record_type"),
+            (evidence_ref, index.by_evidence_ref, "evidence_ref"),
+            (parent_record_id, index.by_parent_record_id, "parent_record_id"),
+            (superseded_record_id, index.by_superseded_record_id, "superseded_record_id"),
+        ):
+            if value is not None:
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(f"{label} filter must be a non-empty string")
+                filters.append(set(mapping.get(value, ())))
+        if not filters:
+            positions = range(len(index.records))
+        else:
+            positions = sorted(set.intersection(*filters))
+        return [deepcopy(index.records[position]) for position in positions]
 
     def append(self, record: ScientificMemoryRecord) -> dict[str, Any]:
         """Append a new immutable record; revisions are new records, never edits."""
