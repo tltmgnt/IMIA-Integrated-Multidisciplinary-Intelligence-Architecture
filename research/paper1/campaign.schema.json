@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/research/paper1/campaign.schema.json",
+  "title": "IMIA Research Paper 1.0 Campaign Dossier",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "campaign_id", "problem", "status", "target_statement",
+    "repository", "inputs", "execution", "outputs", "verification",
+    "independent_reproduction", "claim_scope"
+  ],
+  "properties": {
+    "schema_version": { "const": "imia.paper1.campaign.v1" },
+    "campaign_id": { "type": "string", "minLength": 1 },
+    "problem": { "type": "string", "minLength": 1 },
+    "status": {
+      "enum": [
+        "BLOCKED_MISSING_PROVENANCE",
+        "READY_TO_EXECUTE",
+        "REPOSITORY_EXECUTED",
+        "INDEPENDENTLY_REPRODUCED",
+        "MATHEMATICALLY_SUPPORTED",
+        "REJECTED",
+        "INCONCLUSIVE"
+      ]
+    },
+    "target_statement": {
+      "type": "object",
+      "required": ["authoritative_source", "source_version_or_date", "statement_digest", "scope"],
+      "properties": {
+        "authoritative_source": { "type": "string", "format": "uri" },
+        "source_version_or_date": { "type": "string", "minLength": 1 },
+        "statement_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "scope": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "repository": {
+      "type": "object",
+      "required": ["url", "commit", "working_tree_clean", "source_paths"],
+      "properties": {
+        "url": { "type": "string", "format": "uri" },
+        "commit": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+        "working_tree_clean": { "type": "boolean" },
+        "source_paths": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "inputs": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/artifact" }
+    },
+    "execution": {
+      "type": "object",
+      "required": ["run_id", "command", "arguments", "environment_artifact_id", "started_utc", "exit_code", "execution_receipt_id"],
+      "properties": {
+        "run_id": { "type": "string" },
+        "command": { "type": "string" },
+        "arguments": { "type": "array", "items": { "type": "string" } },
+        "environment_artifact_id": { "type": "string" },
+        "started_utc": { "type": "string", "format": "date-time" },
+        "finished_utc": { "type": "string", "format": "date-time" },
+        "exit_code": { "type": "integer" },
+        "execution_receipt_id": { "type": "string" },
+        "stdout_artifact_id": { "type": "string" },
+        "stderr_artifact_id": { "type": "string" },
+        "resource_limits": { "type": "object" }
+      },
+      "additionalProperties": false
+    },
+    "outputs": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/artifact" }
+    },
+    "verification": {
+      "type": "object",
+      "required": ["method", "verifier_revision", "checks", "result", "limitations"],
+      "properties": {
+        "method": { "type": "string" },
+        "verifier_revision": { "type": "string" },
+        "checks": { "type": "array", "items": { "type": "string" } },
+        "result": { "enum": ["pass", "fail", "partial", "not_run"] },
+        "limitations": { "type": "array", "items": { "type": "string" } },
+        "verification_artifact_ids": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "independent_reproduction": {
+      "type": "object",
+      "required": ["status", "reproducer_id", "affiliation", "independent_environment", "receipt_id", "comparison_rule", "discrepancies"],
+      "properties": {
+        "status": { "enum": ["not_started", "blocked", "exact", "discrepancy"] },
+        "reproducer_id": { "type": "string" },
+        "affiliation": { "type": "string" },
+        "independent_environment": { "type": "boolean" },
+        "receipt_id": { "type": "string" },
+        "comparison_rule": { "type": "string" },
+        "discrepancies": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "claim_scope": {
+      "type": "object",
+      "required": ["manuscript_claim", "evidence_scope", "unsupported_inferences", "human_review_status"],
+      "properties": {
+        "manuscript_claim": { "type": "string" },
+        "evidence_scope": { "type": "string" },
+        "unsupported_inferences": { "type": "array", "items": { "type": "string" } },
+        "human_review_status": { "enum": ["not_reviewed", "under_review", "accepted_within_scope", "rejected"] }
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "artifact": {
+      "type": "object",
+      "required": ["artifact_id", "role", "path", "source_reference", "byte_count", "sha256"],
+      "properties": {
+        "artifact_id": { "type": "string", "minLength": 1 },
+        "role": { "type": "string", "minLength": 1 },
+        "path": { "type": "string", "minLength": 1 },
+        "source_reference": { "type": "string", "minLength": 1 },
+        "byte_count": { "type": "integer", "minimum": 1 },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      },
+      "additionalProperties": false
+    }
+  }
+}
