@@ -53,6 +53,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,annotation-test]"
 
+      - name: Lint and test full-cycle orchestrator
+        run: |
+          ruff check scripts/run_full_research_cycle.py tests/test_full_research_cycle.py
+          python -m pytest tests/test_full_research_cycle.py
+
       - name: Install external replay prerequisites
         run: |
           sudo apt-get update
