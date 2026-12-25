@@ -86,4 +86,9 @@ def test_retention_digest_and_monotonic_sequence_are_checked():
 
 def test_bundle_tampering_is_detected():
     bundle, *_ = _bundle()
-    _, _, keys, *_ = _bundle()\n    assert not verify_witnessed_recovery_evidence(bundle=dict(bundle, witnesses=[]), witness_public_keys={wid: key.public_key() for wid, key in keys.items()})["valid"]
+    bundle, _, keys, *_ = _bundle()
+    public_keys = {wid: key.public_key() for wid, key in keys.items()}
+    tampered = dict(bundle, witnesses=[])
+    assert not verify_witnessed_recovery_evidence(
+        bundle=tampered, witness_public_keys=public_keys
+    )["valid"]
