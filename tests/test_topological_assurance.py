@@ -104,3 +104,12 @@ def test_resource_limits_are_enforced_without_partial_assurance():
         assess_vietoris_rips_persistence(
             _square(), max_edge_length=2.0, max_dimension=2, max_points=3
         )
+
+
+
+@pytest.mark.parametrize("tolerance", [0.0, -1.0, float("inf"), float("nan")])
+def test_non_positive_or_non_finite_tolerance_is_rejected(tolerance):
+    with pytest.raises(ValueError, match="finite positive"):
+        assess_vietoris_rips_persistence(
+            _square(), max_edge_length=2.0, tolerance=tolerance
+        )
