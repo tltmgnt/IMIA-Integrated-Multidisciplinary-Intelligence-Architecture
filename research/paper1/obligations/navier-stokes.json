@@ -1,0 +1,36 @@
+{
+  "schema": "imia.proof_obligation_ledger.v1",
+  "campaign_id": "W27.37-NAVIER_STOKES",
+  "problem": "Navier–Stokes existence and smoothness",
+  "status": "NOT_A_PROOF",
+  "official_target": "Establish the official global existence and smoothness assertion for every admissible initial datum, or produce an admissible singularity counterexample.",
+  "established_input": {
+    "id": "NS-EST-001",
+    "statement": "For sufficiently smooth periodic divergence-free unforced solutions, the L2 energy identity is (1/2)d/dt ||u||_2^2 + nu ||grad u||_2^2 = 0.",
+    "hypotheses": [
+      "Three-dimensional periodic domain",
+      "Divergence-free velocity",
+      "Sufficient smoothness to justify integration by parts",
+      "No forcing; forcing adds inner product <f,u>"
+    ],
+    "licenses": "Kinetic energy is nonincreasing and time-integrated squared gradient is controlled on the smooth interval.",
+    "does_not_license": "Global smoothness or a uniform scale-critical norm bound."
+  },
+  "open_bridge": "Derive an a priori estimate that prevents loss of regularity for all admissible data, or a valid singularity construction.",
+  "proof_obligations": [
+    "Freeze domain, forcing, initial-data regularity, and solution concept.",
+    "Prove the continuation criterion used and establish its controlling norm globally.",
+    "Track scaling and close all nonlinear estimates, including vortex stretching."
+  ],
+  "falsification_tests": [
+    "The estimate is supercritical or loses derivatives without compensation.",
+    "A bound assumes the regularity it is meant to prove.",
+    "A weak-solution statement is substituted for the required smooth solution statement."
+  ],
+  "evidence_policy": {
+    "unrestricted_target": true,
+    "bounded_runs_accepted_as_proof": false,
+    "independent_reproduction": "NOT_PERFORMED",
+    "note": "Finite and bounded results may be diagnostic only; no proof claim is made."
+  }
+}
