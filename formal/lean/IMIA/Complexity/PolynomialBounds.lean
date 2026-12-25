@@ -90,6 +90,8 @@ structure PolyTime (t : ℕ → ℕ) : Prop where
 
 namespace PolyTime
 
+variable {t u : ℕ → ℕ}
+
 theorem add (ht : PolyTime t) (hu : PolyTime u) :
     PolyTime (fun n => t n + u n) :=
   ⟨ht.poly.add hu.poly, fun _ _ h =>
