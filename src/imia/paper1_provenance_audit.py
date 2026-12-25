@@ -26,6 +26,14 @@ from .millennium_review_registry import (
 from .millennium_sources import list_sources, validate_source_register
 
 SCHEMA = "imia.paper1.six-campaign-provenance-audit.v1"
+CAMPAIGN_IDS = {
+    "riemann-hypothesis": "P1-RH",
+    "p-vs-np": "P1-PNP",
+    "navier-stokes": "P1-NS",
+    "yang-mills-mass-gap": "P1-YM",
+    "birch-swinnerton-dyer": "P1-BSD",
+    "hodge-conjecture": "P1-HODGE",
+}
 DEFAULT_ROOT = Path(".")
 DEFAULT_OUTPUT = Path("artifacts/paper1-provenance-audit")
 REPLAY_PATH = Path("artifacts/millennium-replay/report.json")
@@ -77,15 +85,14 @@ def _git_commit(root: Path) -> str | None:
     return value if len(value) == 40 else None
 
 
-def _find_problem_candidate(ledger: dict[str, Any] | None, problem_id: str) -> dict[str, Any] | None:
+def _find_problem_candidates(ledger: dict[str, Any] | None, problem_id: str) -> list[dict[str, Any]]:
     if not ledger or ledger.get("schema") != "imia.millennium.candidates.v1":
-        return None
-    matches = [
+        return []
+    return [
         row for row in ledger.get("candidates", [])
         if row.get("problem_id") == problem_id
         or problem_id in str(row.get("candidate_id", ""))
     ]
-    return matches[0] if len(matches) == 1 else None
 
 
 def _official_artifact(
@@ -110,14 +117,13 @@ def _official_artifact(
     }
 
 
-def _matching_replay(replay: dict[str, Any] | None, candidate_id: str | None) -> dict[str, Any] | None:
-    if not replay or not candidate_id:
-        return None
-    matches = [
+def _matching_replays(replay: dict[str, Any] | None, candidate_ids: set[str]) -> list[dict[str, Any]]:
+    if not replay or not candidate_ids:
+        return []
+    return [
         row for row in replay.get("results", [])
-        if row.get("candidate_id") == candidate_id
+        if row.get("candidate_id") in candidate_ids
     ]
-    return matches[0] if len(matches) == 1 else None
 
 
 def _problem_files(root: Path, problem_id: str) -> list[Path]:
@@ -173,13 +179,16 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         )
         workspace_audit = workspace_by_id[problem_id]
         official, official_check = _official_artifact(official_manifest, problem_id, repo_root)
-        candidate = _find_problem_candidate(candidate_ledger, problem_id)
-        candidate_id = candidate.get("candidate_id") if candidate else None
-        replay_row = _matching_replay(replay_report, candidate_id)
+        candidates = _find_problem_candidates(candidate_ledger, problem_id)
+        candidate_ids = {str(row["candidate_id"]) for row in candidates if row.get("candidate_id")}
+        replay_rows = _matching_replays(replay_report, candidate_ids)
+        unchecked_ids = set(replay_report.get("unchecked_candidate_ids", [])) if replay_report else set()
+        candidates_unchecked = sorted(candidate_ids & unchecked_ids)
         replay_file = repo_root / REPLAY_PATH
+        replay_report_bound = bool((replay_rows or candidates_unchecked) and replay_file.is_file())
         replay_record = (
             _file_record(replay_file, repo_root, "finite_replay_report")
-            if replay_row and replay_file.is_file() else None
+            if replay_report_bound else None
         )
         specific_files = _problem_files(repo_root, problem_id)
         specific_records = [
@@ -209,9 +218,9 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             blockers.append("WORKSPACE_NOT_INITIALIZED")
         elif workspace_audit["workspace_status"] != "AUDITED":
             blockers.append("WORKSPACE_INVALID")
-        if candidate is None:
-            blockers.append("NO_UNAMBIGUOUS_PROBLEM_CANDIDATE")
-        if replay_row is None:
+        if not candidates:
+            blockers.append("NO_PROBLEM_CANDIDATE")
+        if not replay_rows:
             blockers.append("NO_MATCHING_FINITE_REPLAY")
         if not reproduction_valid:
             blockers.append("INDEPENDENT_REPRODUCTION_NOT_VERIFIED")
@@ -240,7 +249,7 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
 
         dossier = {
             "schema": "imia.paper1.campaign-audit-dossier.v1",
-            "campaign_id": f"P1-{problem_id.upper().replace('-', '-')}",
+            "campaign_id": CAMPAIGN_IDS[problem_id],
             "problem_id": problem_id,
             "problem_title": problem.title,
             "audit_status": "BLOCKED_MISSING_PROVENANCE" if blockers else "EVIDENCE_CHAIN_PRESENT_REQUIRES_REVIEW",
@@ -274,14 +283,20 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
                 "audit_errors": workspace_audit["audit_errors"],
             },
             "candidate": {
-                "status": "LINKED" if candidate else "NOT_LINKED",
-                "candidate_id": candidate_id,
+                "status": "LINKED" if candidates else "NOT_LINKED",
+                "candidate_count": len(candidates),
+                "candidate_ids": sorted(candidate_ids),
                 "proof_validity": candidate_ledger.get("proof_validity", "NOT_ASSESSED") if candidate_ledger else "NOT_ASSESSED",
             },
             "finite_replay": {
-                "status": "MATCHED_REPLAY_RECORD" if replay_row else "NOT_REPLAYED",
+                "status": (
+                    "MATCHED_REPLAY_RECORD" if replay_rows
+                    else "CANDIDATES_LISTED_UNCHECKED" if candidates_unchecked
+                    else "NOT_REPLAYED"
+                ),
                 "report_artifact": replay_record,
-                "result": replay_row,
+                "results": replay_rows,
+                "unchecked_candidate_ids": candidates_unchecked,
                 "proof_validity": "NOT_ASSESSED",
                 "manifest_error": replay_error,
             },
@@ -300,8 +315,9 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
                 "official_source_bytes_verified": official_check["byte_integrity"] == "PASS",
                 "pinned_repository_commit_available": commit is not None,
                 "workspace_bound": workspace_record is not None,
-                "candidate_bound": candidate is not None,
-                "replay_bound": replay_row is not None,
+                "candidate_bound": bool(candidates),
+                "replay_report_bound": replay_report_bound,
+                "replay_bound": bool(replay_rows),
                 "independent_reproduction_receipt_present": reproduction_valid,
                 "end_to_end_chain_complete": not blockers,
             },
