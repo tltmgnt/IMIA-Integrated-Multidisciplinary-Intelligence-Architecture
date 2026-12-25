@@ -86,3 +86,84 @@ def test_no_workspace_is_fabricated_when_missing(tmp_path):
     assert row["workspace"]["status"] == "NOT_INITIALIZED"
     assert row["workspace"]["artifact"] is None
     assert "WORKSPACE_NOT_INITIALIZED" in row["blockers"]
+
+
+
+def test_finite_replay_is_optional_and_not_a_campaign_blocker(tmp_path):
+    report = build_six_campaign_audit(tmp_path)
+    row = next(item for item in report["dossiers"] if item["problem_id"] == "riemann-hypothesis")
+    assert "NO_MATCHING_FINITE_REPLAY" not in row["blockers"]
+    assert "FINITE_REPLAY_DISCREPANCY" not in row["blockers"]
+    assert row["claim_boundary"]["bounded_runs_are_not_campaign_acceptance_basis"] is True
+    assert row["finite_replay"]["campaign_mathematical_verification"] == "NOT_PERFORMED"
+
+
+def test_campaign_specific_general_argument_and_independent_reproduction_are_audited(tmp_path):
+    from imia.paper1_provenance_audit import _audit_mathematical_evidence, _audit_independent_reproduction
+
+    evidence_dir = tmp_path / "research/paper1/evidence"
+    evidence_dir.mkdir(parents=True)
+    artifact = tmp_path / "proof_argument.md"
+    artifact.write_text("A retained general mathematical argument.", encoding="utf-8")
+    import hashlib
+    digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+    evidence = {
+        "schema": "imia.paper1.general-mathematical-evidence.v1",
+        "campaign_id": "P1-RH",
+        "problem_id": "riemann-hypothesis",
+        "target_statement_status": "FROZEN_AND_REVIEWED",
+        "arguments": [{
+            "argument_type": "GENERAL_THEOREM_ARGUMENT",
+            "artifact_path": "proof_argument.md",
+            "artifact_sha256": digest,
+        }],
+        "proof_obligations": [{"obligation_id": "RH-01", "status": "DISCHARGED"}],
+    }
+    (evidence_dir / "riemann-hypothesis.json").write_text(json.dumps(evidence), encoding="utf-8")
+    audited = _audit_mathematical_evidence(tmp_path, "riemann-hypothesis", "P1-RH")
+    assert audited["status"] == "ARGUMENTS_SUBMITTED_REQUIRES_REVIEW"
+    assert audited["argument_count"] == 1
+    assert audited["bounded_run_acceptance"] == "PROHIBITED"
+
+    reproduction_dir = tmp_path / "research/paper1/reproductions"
+    reproduction_dir.mkdir(parents=True)
+    reproduction = {
+        "schema": "imia.paper1.independent-proof-reproduction.v1",
+        "campaign_id": "P1-RH",
+        "problem_id": "riemann-hypothesis",
+        "reproducer_id": "external-reviewer-1",
+        "reproducer_affiliation": "Independent institution",
+        "conflict_declaration": "No known conflict declared",
+        "independent_implementation_description": "Separately reconstructed proof argument",
+        "source_argument_sha256": digest,
+        "reproduction_artifact_path": "reproduction.md",
+        "reproduction_artifact_sha256": "a" * 64,
+        "comparison_method": "Line-by-line lemma and dependency comparison",
+        "same_implementation_as_original": False,
+        "same_operator_as_original": False,
+        "reconstruction_scope": "FULL_ARGUMENT",
+        "review_decision": "PENDING",
+    }
+    (reproduction_dir / "riemann-hypothesis.json").write_text(json.dumps(reproduction), encoding="utf-8")
+    reproduced = _audit_independent_reproduction(tmp_path, "riemann-hypothesis", "P1-RH")
+    assert reproduced["independence_established"] is True
+    assert reproduced["status"] == "REPRODUCTION_SUBMITTED_REQUIRES_REVIEW"
+
+
+def test_bounded_run_cannot_be_submitted_as_general_argument(tmp_path):
+    from imia.paper1_provenance_audit import _audit_mathematical_evidence
+
+    evidence_dir = tmp_path / "research/paper1/evidence"
+    evidence_dir.mkdir(parents=True)
+    record = {
+        "schema": "imia.paper1.general-mathematical-evidence.v1",
+        "campaign_id": "P1-RH",
+        "problem_id": "riemann-hypothesis",
+        "target_statement_status": "NOT_FROZEN",
+        "arguments": [{"argument_type": "BOUNDED_RUN", "artifact_path": "run.json", "artifact_sha256": "b" * 64}],
+        "proof_obligations": [],
+    }
+    (evidence_dir / "riemann-hypothesis.json").write_text(json.dumps(record), encoding="utf-8")
+    audited = _audit_mathematical_evidence(tmp_path, "riemann-hypothesis", "P1-RH")
+    assert audited["status"] == "INVALID"
+    assert audited["bounded_run_acceptance"] == "PROHIBITED"
