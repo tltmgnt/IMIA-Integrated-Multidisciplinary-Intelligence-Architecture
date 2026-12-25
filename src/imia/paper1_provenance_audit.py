@@ -663,10 +663,32 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument(
+        "--strict-integrity",
+        action="store_true",
+        help="exit nonzero when a declared source-to-output digest edge fails",
+    )
     args = parser.parse_args()
     report = write_audit(args.root, args.output_dir)
     print(json.dumps({"report_sha256": report["report_sha256"], "summary": report["summary"],
                       "output_dir": str(args.output_dir)}, indent=2, sort_keys=True))
+    if args.strict_integrity:
+        failures = [
+            f"{dossier['problem_id']}:{edge['edge']}"
+            for dossier in report["dossiers"]
+            for edge in dossier["pipeline"]["lineage_edges"]
+            if edge["status"] == "MISSING_OR_DIGEST_MISMATCH"
+        ]
+        registry_errors = (
+            report["source_register_errors"]
+            + report["paper_campaign_registry_errors"]
+            + report["statement_review_errors"]
+        )
+        if failures or registry_errors:
+            raise SystemExit(
+                "provenance integrity gate failed: "
+                + "; ".join(failures + registry_errors)
+            )
 
 
 if __name__ == "__main__":
