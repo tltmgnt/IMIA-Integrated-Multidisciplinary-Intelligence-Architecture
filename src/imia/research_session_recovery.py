@@ -66,6 +66,26 @@ class RecoveredResearchSession:
             raise ValueError("session is not awaiting explicit recovery authorization")
         if self.scheduler is None:
             raise ValueError("recovery bundle has no scheduler state")
+        # Validate every caller-controlled scheduler input before invoking host
+        # callbacks or mutating the recovered task. In particular, schedule()
+        # validates its budget, so defer that validation here would allow
+        # recover_interrupted() to commit an in-memory transition first.
+        if (
+            isinstance(actual_cost, bool)
+            or not isinstance(actual_cost, (int, float))
+            or not math.isfinite(actual_cost)
+            or actual_cost < 0
+        ):
+            raise ValueError("actual_cost must be finite and non-negative")
+        if (
+            isinstance(available_budget, bool)
+            or not isinstance(available_budget, (int, float))
+            or not math.isfinite(available_budget)
+            or available_budget < 0
+        ):
+            raise ValueError("available_budget must be finite and non-negative")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("reason must be a non-empty string")
         if not callable(policy_authorizer) or not callable(approval_validator):
             raise TypeError("host policy and approval validators must be callable")
         task = self.scheduler.task_snapshot(task_id)
