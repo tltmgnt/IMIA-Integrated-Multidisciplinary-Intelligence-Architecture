@@ -951,3 +951,16 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Pending exact-head CI.
 - **Limitations:** This binds a receipt to request bytes but does not authenticate the service operator, provide trusted time, establish independent deployment or prove scientific truth.
 - **Next gate:** Pass exact-head CI before merge; then proceed to W27.7 independently retained receipts, recovery evidence and adversarial rollback/replay drills.
+
+
+---
+
+## 2026-12-25 implementation update — W27.7 receipt archive submitted
+
+### W27.7 — Independently retainable trust-anchor receipt archives and recovery comparison
+- **Implementation:** IN REVIEW — PR pending; branch `feat/w27-7-independent-receipt-archive-recovery`.
+- **Files:** `src/imia/w27_7_receipt_archive.py`, `tests/test_w27_7_receipt_archive.py`, `docs/W27_7_RECEIPT_ARCHIVE_RECOVERY.md`.
+- **Capability:** Canonical portable archive of a complete Ed25519-signed receipt chain; validates root, service key, request IDs, sequence transitions, predecessor snapshot and receipt digests; bounded JSON import rejects duplicate keys; exclusive create refuses overwrite; non-mutating local/archive recovery classifier.
+- **Validation:** Pending exact-head CI.
+- **Limitations:** A file written successfully is not proof of independent administration, immutable retention, trusted time, or disaster-recovery readiness. External retention and witnessed restore drills remain deployment requirements.
+- **Next gate:** Exact-head CI; then a controlled external-retention and recovery drill.
