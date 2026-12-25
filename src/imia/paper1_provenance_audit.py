@@ -261,9 +261,16 @@ def _audit_mathematical_evidence(root: Path, problem_id: str, campaign_id: str) 
             valid_artifact, artifact_error = _verified_relative_artifact(root, argument.get("artifact_path"), argument.get("artifact_sha256"))
             if not valid_artifact:
                 errors.append(f"argument {index}: {artifact_error}")
+    argument_ids = {item.get("argument_id") for item in arguments if isinstance(item, dict) and item.get("argument_id")}
     for index, obligation in enumerate(obligations):
         if not isinstance(obligation, dict) or not obligation.get("obligation_id") or not obligation.get("status"):
             errors.append(f"proof obligation {index} lacks an identifier or status")
+        elif obligation.get("status") == "DISCHARGED":
+            refs = obligation.get("argument_refs", [])
+            if not isinstance(refs, list) or not refs or any(ref not in argument_ids for ref in refs):
+                errors.append(f"proof obligation {index} is discharged without linked argument evidence")
+        elif obligation.get("status") == "NOT_APPLICABLE_WITH_JUSTIFICATION" and not obligation.get("justification"):
+            errors.append(f"proof obligation {index} lacks a not-applicable justification")
     if record.get("target_statement_status") not in {
         "NOT_FROZEN", "FROZEN_PENDING_SECOND_REVIEW", "FROZEN_AND_REVIEWED"
     }:
@@ -283,7 +290,7 @@ def _audit_mathematical_evidence(root: Path, problem_id: str, campaign_id: str) 
             "record_path": path.relative_to(root).as_posix(),
             "record_sha256": _sha256_file(path),
             "target_statement_status": record.get("target_statement_status"),
-            "argument_count": len(arguments),
+            "argument_count": sum(1 for item in arguments if isinstance(item, dict) and item.get("argument_type") != "UNRESOLVED_PROOF_OBLIGATION"),
             "argument_types": sorted({item.get("argument_type") for item in arguments if isinstance(item, dict)}),
             "proof_obligations": obligations, "errors": errors,
             "bounded_run_acceptance": "PROHIBITED", "mathematical_claim_promotion": "NOT_AUTOMATIC"}
