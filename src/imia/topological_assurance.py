@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 from hashlib import sha256
-from math import inf, isclose, isinf
+from math import inf, isclose, isfinite, isinf
 from typing import Any
 
 from imia.mathematical_assurance import assess_mathematical_claim
@@ -90,7 +90,7 @@ def assess_vietoris_rips_persistence(
     """
     if not isinstance(tolerance, (int, float)) or isinstance(tolerance, bool):
         raise ValueError("tolerance must be a finite positive number")
-    if tolerance <= 0:
+    if not isfinite(float(tolerance)) or tolerance <= 0:
         raise ValueError("tolerance must be a finite positive number")
 
     ours = vietoris_rips_filtration(
