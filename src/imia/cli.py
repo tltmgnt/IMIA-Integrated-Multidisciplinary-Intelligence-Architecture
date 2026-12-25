@@ -14,7 +14,6 @@ from .research_navigator import (
     resolve_resources,
     search_topics,
 )
-from .research_workspace_registry import link_workspace_evidence
 from .research_workspace import (
     add_evidence,
     add_project,
@@ -23,6 +22,7 @@ from .research_workspace import (
     load_workspace,
     set_progress,
 )
+from .research_workspace_registry import link_workspace_evidence
 from .tga_omega import GapDefinition, TopologyState, analyze_recursive_gap
 from .workflow import run_problem, save_artifact
 
