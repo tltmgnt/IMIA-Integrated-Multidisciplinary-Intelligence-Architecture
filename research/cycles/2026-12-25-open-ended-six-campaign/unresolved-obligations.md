@@ -22,3 +22,10 @@ Cycle status: INITIAL_CLAIM_AUDIT_IN_PROGRESS
 7. Consolidated machine-readable results, hashes, and a final PDF after execution evidence is complete.
 
 No target is marked solved or accepted.
+
+
+## Executed bounded-model evidence
+
+The ResearchOS integration artifact confirms six populated, domain-specific bounded models passed their in-scope checks. It also confirms zero formal verifications, zero independent reproductions, zero expert reviews, and zero accepted dossiers. The exact run, artifact ID, SHA-256, model scopes, and limitations are recorded in results.json and evidence-manifest.json.
+
+The next cycle stage is not to multiply smoke tests. It is to independently replay external proof artifacts, reconstruct the relevant mathematical arguments, and create general proof obligations beyond the bounded models.
