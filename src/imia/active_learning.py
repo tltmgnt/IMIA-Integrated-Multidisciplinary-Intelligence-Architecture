@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 SCHEMA = "imia.active-learning-recommendation.v1"
@@ -169,3 +169,101 @@ def rank_experiments(
         "causal_effect_established": False,
         "scientific_truth_established": False,
     }
+
+def analyze_experiment_sensitivity(
+    scenarios: Sequence[Mapping[str, Any]],
+    candidates: Sequence[ExperimentCandidate],
+    *,
+    cost_weight: float = 0.0,
+    risk_weight: float = 0.0,
+    max_cost: float = math.inf,
+    max_risk: float = 1.0,
+) -> dict[str, Any]:
+    """Re-rank experiments across caller-declared prior/likelihood scenarios.
+
+    Each scenario contains a unique scenario_id and a normalized priors mapping.
+    Optional likelihoods maps experiment_id -> hypothesis_id -> outcome -> probability.
+    Scenarios are sensitivity cases, not random samples or confidence intervals.
+    """
+    if not isinstance(scenarios, Sequence) or not scenarios:
+        raise ValueError("scenarios must be a non-empty sequence")
+    if not isinstance(candidates, Sequence) or not candidates:
+        raise ValueError("candidates must be a non-empty sequence")
+    candidate_ids = [item.experiment_id for item in candidates
+                     if isinstance(item, ExperimentCandidate)]
+    if len(candidate_ids) != len(candidates):
+        raise TypeError("candidates must contain ExperimentCandidate values")
+    if len(candidate_ids) != len(set(candidate_ids)):
+        raise ValueError("experiment IDs must be unique")
+
+    scenario_ids = set()
+    results = []
+    for scenario in scenarios:
+        if not isinstance(scenario, Mapping):
+            raise TypeError("each scenario must be a mapping")
+        scenario_id = scenario.get("scenario_id")
+        priors = scenario.get("priors")
+        overrides = scenario.get("likelihoods", {})
+        if not isinstance(scenario_id, str) or not scenario_id.strip() or scenario_id in scenario_ids:
+            raise ValueError("scenario_id values must be unique non-empty strings")
+        scenario_ids.add(scenario_id)
+        if not isinstance(overrides, Mapping):
+            raise ValueError(f"{scenario_id}: likelihoods must be a mapping")
+        unknown = set(overrides) - set(candidate_ids)
+        if unknown:
+            raise ValueError(f"{scenario_id}: likelihood overrides reference unknown experiments: {sorted(unknown)}")
+        scenario_candidates = [
+            replace(candidate, likelihoods=overrides.get(candidate.experiment_id, candidate.likelihoods))
+            for candidate in candidates
+        ]
+        ranked = rank_experiments(
+            priors, scenario_candidates,
+            cost_weight=cost_weight, risk_weight=risk_weight,
+            max_cost=max_cost, max_risk=max_risk,
+        )
+        results.append({
+            "scenario_id": scenario_id,
+            "selected_experiment_id": ranked["selected_experiment_id"],
+            "recommendations": ranked["recommendations"],
+            "rejected": ranked["rejected"],
+        })
+
+    rank_positions: dict[str, list[int]] = {item: [] for item in candidate_ids}
+    information_gains: dict[str, list[float]] = {item: [] for item in candidate_ids}
+    winner_counts = {item: 0 for item in candidate_ids}
+    for result in results:
+        for position, recommendation in enumerate(result["recommendations"], start=1):
+            experiment_id = recommendation["experiment_id"]
+            rank_positions[experiment_id].append(position)
+            information_gains[experiment_id].append(
+                recommendation["expected_information_gain_bits"]
+            )
+        if result["selected_experiment_id"] is not None:
+            winner_counts[result["selected_experiment_id"]] += 1
+
+    summary = {}
+    for experiment_id in candidate_ids:
+        ranks = rank_positions[experiment_id]
+        gains = information_gains[experiment_id]
+        summary[experiment_id] = {
+            "recommendation_frequency": len(ranks) / len(results),
+            "selection_frequency": winner_counts[experiment_id] / len(results),
+            "mean_rank_when_feasible": sum(ranks) / len(ranks) if ranks else None,
+            "expected_information_gain_range_bits": (
+                {"minimum": min(gains), "maximum": max(gains)} if gains else None
+            ),
+            "feasible_scenario_count": len(ranks),
+        }
+    return {
+        "schema": "imia.active-learning-sensitivity.v1",
+        "scenario_count": len(results),
+        "scenarios": results,
+        "summary": summary,
+        "interpretation": (
+            "Sensitivity across declared scenarios only; not a probability distribution, "
+            "confidence interval, or guarantee of realized information gain."
+        ),
+        "experiment_executed": False,
+        "scientific_truth_established": False,
+    }
+
