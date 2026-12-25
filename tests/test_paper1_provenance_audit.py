@@ -39,6 +39,13 @@ def test_workspace_and_replay_are_bound_to_matching_campaign(tmp_path):
     }
     (ledger_dir / "candidates.json").write_text(json.dumps(ledger), encoding="utf-8")
 
+    formal_dir = tmp_path / "artifacts/millennium-formalization"
+    formal_dir.mkdir(parents=True)
+    (formal_dir / "drafts.json").write_text(json.dumps({
+        "schema": "imia.millennium.formalization-drafts.v1",
+        "specifications": [{"problem_id": "p-vs-np", "status": "DRAFT"}],
+    }), encoding="utf-8")
+
     replay_dir = tmp_path / "artifacts/millennium-replay"
     replay_dir.mkdir(parents=True)
     replay = {
@@ -53,6 +60,7 @@ def test_workspace_and_replay_are_bound_to_matching_campaign(tmp_path):
     row = next(item for item in report["dossiers"] if item["problem_id"] == "p-vs-np")
     assert row["workspace"]["status"] == "AUDITED"
     assert row["candidate"]["status"] == "LINKED"
+    assert row["pipeline"]["stages"]["formalization_drafts"]["status"] == "PRESENT_AND_LINKED"
     assert row["candidate"]["candidate_count"] == 2
     assert row["finite_replay"]["status"] == "PARTIAL_REPLAY"
     assert row["lineage"]["workspace_bound"] is True
