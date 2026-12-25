@@ -149,7 +149,7 @@ def build_witnessed_recovery_evidence(*, drill_report: Mapping[str, Any], retent
         except (ValueError, TypeError, InvalidSignature) as exc:
             raise WitnessedRecoveryEvidenceError(f"invalid witness signature for {wid}") from exc
         seen_ids.add(wid); seen_domains.add(domain)
-        accepted.append({"witness_id": wid, "role": role, "observed_at": observed_at, "administration_domain": domain})
+        accepted.append({"witness_id": wid, "role": role, "observed_at": observed_at, "administration_domain": domain, "signature": base64.b64encode(signature).decode("ascii")})
     if len(accepted) < required_witnesses:
         raise WitnessedRecoveryEvidenceError("independent witness quorum not met")
     result = dict(core)
@@ -159,15 +159,41 @@ def build_witnessed_recovery_evidence(*, drill_report: Mapping[str, Any], retent
     result["bundle_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()
     return result
 
-def verify_witnessed_recovery_evidence(*, bundle: Mapping[str, Any]) -> dict[str, Any]:
-    """Verify the bundle's canonical digest and declared evidence boundary."""
+def verify_witnessed_recovery_evidence(*, bundle: Mapping[str, Any],
+        witness_public_keys: Mapping[str, Any]) -> dict[str, Any]:
+    """Recompute the bundle digest and independently re-verify every signature."""
     if not isinstance(bundle, Mapping) or bundle.get("schema") != BUNDLE_SCHEMA:
         return {"valid": False, "errors": ["unsupported evidence bundle"], "real_world_rehearsal_execution_proven": False}
     supplied = dict(bundle); claimed = supplied.pop("bundle_sha256", None)
     actual = hashlib.sha256(_canonical(supplied)).hexdigest()
     errors = []
     if claimed != actual: errors.append("bundle digest mismatch")
-    if bundle.get("signature_verification_passed") is not True: errors.append("witness signatures not verified")
     if bundle.get("evidence_completeness_passed") is not True: errors.append("evidence completeness not established")
     if bundle.get("real_world_rehearsal_execution_proven") is not False: errors.append("invalid operational-claim boundary")
-    return {"valid": not errors, "errors": errors, "bundle_sha256": actual, "real_world_rehearsal_execution_proven": False}
+    core = {key: bundle.get(key) for key in ("schema", "drill_report_sha256", "retention_evidence",
+        "monotonic_evidence", "project_administration_domain", "limitations")}
+    core_digest = hashlib.sha256(_canonical(core)).hexdigest()
+    witnesses = bundle.get("witnesses")
+    if not isinstance(witnesses, list) or len(witnesses) < bundle.get("witness_quorum", 2):
+        errors.append("witness quorum missing")
+    else:
+        seen_ids, seen_domains = set(), {bundle.get("project_administration_domain"),
+            bundle.get("retention_evidence", {}).get("administration_domain"),
+            bundle.get("monotonic_evidence", {}).get("administration_domain")}
+        for witness in witnesses:
+            try:
+                wid, role = _nonempty(witness.get("witness_id"), "witness_id"), witness.get("role")
+                domain, observed_at = _nonempty(witness.get("administration_domain"), "administration_domain"), witness.get("observed_at")
+                _instant(observed_at, "witness observed_at")
+                if wid in seen_ids or domain in seen_domains or role != "independent_observer":
+                    raise WitnessedRecoveryEvidenceError("duplicate or non-independent witness")
+                key = witness_public_keys.get(wid)
+                if key is None: raise WitnessedRecoveryEvidenceError("witness public key missing")
+                signature = base64.b64decode(witness.get("signature", ""), validate=True)
+                key.verify(signature, _witness_message(core_digest, wid, role, observed_at, domain))
+                seen_ids.add(wid); seen_domains.add(domain)
+            except (ValueError, TypeError, InvalidSignature, AttributeError) as exc:
+                errors.append(f"witness signature/identity verification failed: {exc}")
+    return {"valid": not errors, "errors": errors, "bundle_sha256": actual,
+            "signature_verification_passed": not any("witness" in item for item in errors),
+            "real_world_rehearsal_execution_proven": False}
