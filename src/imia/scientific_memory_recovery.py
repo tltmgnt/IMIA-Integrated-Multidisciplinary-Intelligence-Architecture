@@ -46,6 +46,8 @@ def create_sqlite_backup(source: str | Path, destination: str | Path) -> dict[st
 
 def _snapshot(database: Path, session_id: str) -> dict[str, Any]:
     store = ResearchEventStore(database)
+    if session_id not in store.list_sessions():
+        raise ValueError(f"session does not exist in database: {session_id}")
     memory = ScientificMemory(store, session_id)
     verification = memory.verify()
     index = memory.build_index()
