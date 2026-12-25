@@ -5,7 +5,7 @@ TLS at a separately administered reverse proxy/service mesh. The client only
 accepts HTTPS and verifies the service's Ed25519-signed head and receipts.
 """
 from __future__ import annotations
-import base64, json, re, ssl
+import base64, hashlib, json, re, ssl
 from collections.abc import Mapping
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -111,19 +111,33 @@ class RemoteTrustAnchorClient:
             raise RemoteAnchorError(f"remote request failed: {exc}") from exc
 
     def read_head(self, *, root_fingerprint: str) -> dict[str, Any]:
+        if not isinstance(root_fingerprint, str) or not _HEX.fullmatch(root_fingerprint):
+            raise RemoteAnchorError("root_fingerprint must be lowercase SHA-256")
         response = self._request("GET", "/v1/head/" + root_fingerprint)
         return verify_signed_head(response=response, service_public_key=self.service_public_key,
                                   expected_root_fingerprint=root_fingerprint)
 
     def compare_and_swap(self, *, request: Mapping[str, Any]) -> dict[str, Any]:
-        receipt = self._request("POST", "/v1/compare-and-swap", request)
+        if not isinstance(request, Mapping):
+            raise RemoteAnchorError("request must be a mapping")
+        request_payload = dict(request)
+        receipt = self._request("POST", "/v1/compare-and-swap", request_payload)
         result = verify_anchor_receipt(receipt=receipt, receipt_public_key=self.service_public_key)
         if not result["valid"]:
             raise RemoteAnchorError("remote receipt invalid: " + "; ".join(result["errors"]))
-        if receipt.get("request_id") != request.get("request_id"):
-            raise RemoteAnchorError("remote receipt request ID mismatch")
-        if receipt.get("request_payload_sha256") is None:
-            raise RemoteAnchorError("remote receipt lacks request binding")
+
+        # A valid service signature is not sufficient: bind every security-relevant
+        # receipt field to the exact request this client submitted.
+        expected_fields = (
+            "request_id", "root_fingerprint", "expected_sequence",
+            "expected_snapshot_sha256", "next_sequence", "next_snapshot_sha256",
+        )
+        for field in expected_fields:
+            if receipt.get(field) != request_payload.get(field):
+                raise RemoteAnchorError(f"remote receipt {field} mismatch")
+        expected_payload_digest = hashlib.sha256(_canonical(request_payload)).hexdigest()
+        if receipt.get("request_payload_sha256") != expected_payload_digest:
+            raise RemoteAnchorError("remote receipt request payload digest mismatch")
         return receipt
 
 
