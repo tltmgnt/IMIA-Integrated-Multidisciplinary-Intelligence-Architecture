@@ -23,7 +23,7 @@ def test_valid_registry_entry_authorizes_signature():
     assert result["valid"] and result["key_authorized_by_supplied_policy"]
     assert result["trust_policy_publisher_authenticated"] is False
     assert result["scientific_truth_established"] is False
-@pytest.mark.parametrize("field,value,phrase", [("revoked_at","2026-12-25T11:00:00Z","revoked"), ("not_before","2027-01-01T00:00:00Z","not yet valid"), ("not_after","2026-12-25T12:00:00Z","expired"), ("scopes",["other"],"not authorized")])
+@pytest.mark.parametrize("field,value,phrase", [("revoked_at","2026-12-25T11:00:00Z","revoked"), ("not_before","2026-12-26T00:00:00Z","not yet valid"), ("not_after","2026-12-25T12:00:00Z","expired"), ("scopes",["other"],"not authorized")])
 def test_policy_constraints_fail_closed(field, value, phrase):
     att, snap, ev, policy = fixtures(); policy = copy.deepcopy(policy); policy["keys"][0][field] = value
     result = verify(att, snap, ev, policy)
