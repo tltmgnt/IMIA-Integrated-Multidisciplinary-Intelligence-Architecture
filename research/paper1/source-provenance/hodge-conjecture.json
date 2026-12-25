@@ -68,6 +68,36 @@
         "Record theorem number/page and exact assumptions; distinguish cited result from the new inference.",
         "Reserved for primary mathematical literature supporting an individual intermediate lemma; not yet sourced."
       ]
+    },
+    {
+      "source_id": "voisin-2016-hodge-conjecture-lefschetz-1-1",
+      "source_class": "SURVEY_OR_TEXTBOOK",
+      "verification_status": "REVIEWED_CLAIM_SCOPED",
+      "bibliographic_metadata": {
+        "title": "The Hodge Conjecture",
+        "authors": [
+          "Claire Voisin"
+        ],
+        "venue_or_publisher": "In John Forbes Nash Jr. and Michael Th. Rassias (eds.), Open Problems in Mathematics, Springer, pp. 521–543",
+        "year": 2016,
+        "doi_or_stable_url": "https://doi.org/10.1007/978-3-319-32162-2_17"
+      },
+      "claim_mapping": {
+        "exact_claim": "Theorem 2 (Degree 2): for a complex projective manifold X, every integral Hodge class α in Hdg^2(X,Z) is an integral linear combination of classes [D] of hypersurfaces D contained in X. The modern proof uses the exponential exact sequence, Hodge decomposition, Serre GAGA, and the divisor of a meromorphic section.",
+        "hypotheses_and_domain": "Smooth complex projective manifold; integral degree-two Hodge class, equivalently an integral class of type (1,1). The compact Kähler step identifies such classes with first Chern classes of holomorphic line bundles; projectivity and GAGA identify these with algebraic line bundles and divisors.",
+        "licensed_conclusion": "The codimension-one case of the Hodge conjecture is established, including integral degree-two classes; it therefore also establishes the rational codimension-one case.",
+        "does_not_establish": "It does not establish the Hodge conjecture in arbitrary codimension. Voisin's Corollary 2 separately gives the rational curve-class case in degree 2n−2 using hard Lefschetz; neither result supplies the missing general higher-codimension cycle construction. Integral Hodge classes in general degrees are not the conjecture's rational target."
+      },
+      "artifact_integrity": {
+        "retrieval_date_utc": "2026-12-25",
+        "sha256": null,
+        "local_path": null
+      },
+      "limitations": [
+        "The author-hosted full-text PDF was retrieved and Theorem 2 plus its proof discussion were reviewed at printed pp. 9–11; no local byte-for-byte archive is included, so no SHA-256 is asserted.",
+        "This is an expository chapter, not the original 1924 Lefschetz publication. The chapter points to a description of Lefschetz's original proof; the original source remains a separate archival task.",
+        "The source review validates the stated codimension-one theorem and its hypotheses; it is not an independent reconstruction or proof of the unrestricted Hodge conjecture."
+      ]
     }
   ]
 }
