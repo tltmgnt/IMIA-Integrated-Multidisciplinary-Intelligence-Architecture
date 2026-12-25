@@ -1,5 +1,13 @@
+import importlib.util
 import json
-from scripts.audit_paper1_six_problem_packets import audit_six_problem_packets
+from pathlib import Path
+
+_AUDIT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "audit_paper1_six_problem_packets.py"
+_SPEC = importlib.util.spec_from_file_location("paper1_packet_audit", _AUDIT_PATH)
+assert _SPEC is not None and _SPEC.loader is not None
+audit_module = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(audit_module)
+audit_six_problem_packets = audit_module.audit_six_problem_packets
 
 IDS = {
     "riemann-hypothesis": "P1-RH", "p-vs-np": "P1-PNP",
