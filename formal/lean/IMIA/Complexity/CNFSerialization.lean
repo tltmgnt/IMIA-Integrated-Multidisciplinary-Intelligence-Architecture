@@ -41,7 +41,6 @@ theorem length_encodeUnaryNat (n : Nat) :
 theorem length_encodeCNFLiteral (literal : CNFLiteral) :
     (encodeCNFLiteral literal).length = literal.variableIndex + 2 := by
   simp [encodeCNFLiteral, encodeUnaryNat]
-  omega
 
 /-- Clause encoding length is its unary count prefix plus all
 literal-encoding lengths. -/
