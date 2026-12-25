@@ -15,7 +15,8 @@ from pathlib import Path
 import sqlite3
 from typing import Any, Callable, Mapping
 
-from imia.trust_roots import TrustRootRegistry\nfrom imia.tic_finding import canonical_finding_digest
+from imia.trust_roots import TrustRootRegistry
+from imia.tic_finding import canonical_finding_digest
 from imia.tic_replay_governance import (
     BackendEnvironment, ReplayAuditRecord, TICBackendRegistry,
     TICReplayAuditLedger, run_governed_tic_replay,
@@ -48,9 +49,10 @@ class BackendAttestation:
     expires_at: str
     signature_b64: str
     schema: str = ATTESTATION_SCHEMA
+    trust_root_version: int | None = None
 
     def payload(self) -> dict[str, Any]:
-        return {
+        payload = {
             "schema": self.schema,
             "attestation_id": self.attestation_id,
             "backend_id": self.backend_id,
@@ -60,6 +62,10 @@ class BackendAttestation:
             "issued_at": self.issued_at,
             "expires_at": self.expires_at,
         }
+        # Preserve the exact legacy v1 signed payload when the version is omitted.
+        if self.trust_root_version is not None:
+            payload["trust_root_version"] = self.trust_root_version
+        return payload
 
     def validate(self) -> list[str]:
         errors = []
@@ -71,6 +77,12 @@ class BackendAttestation:
                 errors.append(f"{name} must be a non-empty string")
         if self.schema != ATTESTATION_SCHEMA:
             errors.append("unsupported attestation schema")
+        if self.trust_root_version is not None and (
+            isinstance(self.trust_root_version, bool)
+            or not isinstance(self.trust_root_version, int)
+            or self.trust_root_version < 1
+        ):
+            errors.append("trust_root_version must be a positive integer when supplied")
         try:
             if len(self.backend_sha256) != 64 or any(
                 c not in "0123456789abcdef" for c in self.backend_sha256
@@ -310,10 +322,13 @@ def run_attested_durable_tic_replay(
     attestation: BackendAttestation, trusted_roots: Mapping[str, Any],
     signature_verifier: Callable[[Any, bytes, bytes, str], bool],
     *, replay_id: str, started_at: str, completed_at: str,
+    trust_root_registry: TrustRootRegistry | None = None,
+    key_resolver: Callable[[str], Any] | None = None,
 ) -> dict[str, Any]:
     environment = backend_registry.resolve(backend_id)
     verification = verify_backend_attestation(
-        attestation, environment, trusted_roots, signature_verifier)
+        attestation, environment, trusted_roots, signature_verifier,
+        trust_root_registry=trust_root_registry, key_resolver=key_resolver)
     if not verification["verified"]:
         raise ValueError("backend attestation rejected: " + "; ".join(verification["errors"]))
     result = run_governed_tic_replay(
