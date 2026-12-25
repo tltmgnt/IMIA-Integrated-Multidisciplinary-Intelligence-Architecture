@@ -80,7 +80,7 @@ def evaluate_research_capability_baseline(record: Mapping[str, Any]) -> dict[str
             continue
         by_stage[stage_id] = item
         status = item.get("status")
-        if status not in STAGE_STATUSES:
+        if not isinstance(status, str) or status not in STAGE_STATUSES:
             errors.append(f"INVALID_STAGE_STATUS:{stage_id}")
         evidence = item.get("evidence", [])
         if not isinstance(evidence, list):
@@ -100,7 +100,7 @@ def evaluate_research_capability_baseline(record: Mapping[str, Any]) -> dict[str
                 errors.append(f"DUPLICATE_EVIDENCE_ID:{evidence_id}")
             else:
                 evidence_ids.add(evidence_id)
-            if kind not in EVIDENCE_KINDS:
+            if not isinstance(kind, str) or kind not in EVIDENCE_KINDS:
                 errors.append(f"EVIDENCE_KIND_INVALID:{stage_id}:{evidence_index}")
             if not isinstance(digest, str) or not _HEX64.fullmatch(digest):
                 errors.append(f"EVIDENCE_DIGEST_INVALID:{stage_id}:{evidence_index}")
@@ -121,12 +121,13 @@ def evaluate_research_capability_baseline(record: Mapping[str, Any]) -> dict[str
             evidence = []
             reason = "STAGE_RECORD_MISSING"
         else:
-            status = item.get("status") if item.get("status") in STAGE_STATUSES else "BLOCKED"
+            status_value = item.get("status")
+            status = status_value if isinstance(status_value, str) and status_value in STAGE_STATUSES else "BLOCKED"
             evidence = item.get("evidence", []) if isinstance(item.get("evidence", []), list) else []
             reason = item.get("reason")
         counts[status] += 1
         for entry in evidence:
-            if isinstance(entry, Mapping) and entry.get("kind") in EVIDENCE_KINDS:
+            if isinstance(entry, Mapping) and isinstance(entry.get("kind"), str) and entry.get("kind") in EVIDENCE_KINDS:
                 evidence_counts[entry["kind"]] += 1
         stage_results.append({
             "stage_id": stage_id, "status": status,
