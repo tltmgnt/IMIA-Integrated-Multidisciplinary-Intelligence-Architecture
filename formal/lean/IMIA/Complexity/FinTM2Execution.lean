@@ -42,7 +42,7 @@ def FinTM2HaltsWithin (tm : Turing.FinTM2) (initial : tm.Cfg) (bound : ℕ) : Pr
 theorem finTM2RunN_add (tm : Turing.FinTM2) (m n : ℕ) (c : tm.Cfg) :
     finTM2RunN tm (m + n) c =
       finTM2RunN tm n (finTM2RunN tm m c) := by
-  induction m with
+  induction m generalizing c with
   | zero => simp [finTM2RunN]
   | succ m ih =>
       calc
@@ -58,12 +58,14 @@ theorem finTM2RunN_add (tm : Turing.FinTM2) (m n : ℕ) (c : tm.Cfg) :
 theorem finTM2Advance_of_halted (tm : Turing.FinTM2) (c : tm.Cfg)
     (h : tm.step c = none) :
     finTM2Advance tm c = c := by
+  change Turing.TM2.step tm.m c = none at h
   simp [finTM2Advance, h]
 
 /-- Once a machine has halted, every later iterator state is unchanged. -/
 theorem finTM2RunN_stable (tm : Turing.FinTM2) (c : tm.Cfg)
     (h : tm.step c = none) (n : ℕ) :
     finTM2RunN tm n c = c := by
+  change Turing.TM2.step tm.m c = none at h
   induction n with
   | zero => rfl
   | succ n ih =>
@@ -82,15 +84,15 @@ output witness. This keeps correctness and time evidence distinct. -/
 theorem finTM2_output_of_output_in_time
     (tm : Turing.FinTM2) (input : List (tm.Γ tm.k₀))
     (output : Option (List (tm.Γ tm.k₁))) (bound : ℕ)
-    (h : tm.TM2OutputsInTime input output bound) :
-    tm.TM2Outputs input output :=
+    (h : Turing.TM2OutputsInTime tm input output bound) :
+    Turing.TM2Outputs tm input output :=
   Turing.TM2OutputsInTime.toTM2Outputs h
 
 /-- The machine-output correctness predicate for a fixed finite TM2. -/
 def FinTM2Computes
     (tm : Turing.FinTM2)
     (f : List (tm.Γ tm.k₀) → Option (List (tm.Γ tm.k₁))) : Prop :=
-  ∀ input, tm.TM2Outputs input (f input)
+  ∀ input, Turing.TM2Outputs tm input (f input)
 
 /-- A uniform natural-number time bound for the fixed TM2 machine.
 This is deliberately separate from FinTM2Computes. -/
@@ -98,7 +100,7 @@ def FinTM2RunsWithin
     (tm : Turing.FinTM2)
     (f : List (tm.Γ tm.k₀) → Option (List (tm.Γ tm.k₁)))
     (time : ℕ → ℕ) : Prop :=
-  ∀ input, tm.TM2OutputsInTime input (f input) (time input.length)
+  ∀ input, Turing.TM2OutputsInTime tm input (f input) (time input.length)
 
 /-- A time-bounded implementation includes both output correctness and
 a uniform bound. It does not by itself assert that time is polynomial. -/
