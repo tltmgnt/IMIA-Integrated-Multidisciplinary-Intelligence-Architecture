@@ -1,0 +1,165 @@
+{
+  "schema": "imia.open-ended-cycle-execution-audit.v1",
+  "cycle_id": "imia-six-campaign-open-ended-2026-12-25",
+  "status": "INITIAL_EXECUTION_AUDIT_COMPLETE_RESEARCH_INCOMPLETE",
+  "audit_time_utc": "2026-12-25T19:20:50.741504Z",
+  "audited_source_commit": "0ba1a35d37121f442d7bc7d4c59a6fb4d88ee4d6",
+  "audit_workflow": {
+    "name": "Millennium replay artifacts",
+    "run_id": 51835569302,
+    "url": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/actions/runs/51835569302",
+    "job_id": 160254129278,
+    "conclusion": "success",
+    "command": "python scripts/audit_paper1_campaigns.py"
+  },
+  "artifact": {
+    "name": "paper1-six-campaign-provenance-audit",
+    "artifact_id": 17867913062,
+    "archive_sha256": "211821ddf26f3982c946355e66eaa7fdea43e44634a614ce1471aa9b896278af",
+    "audit_report_sha256": "bfe9425daf5eb1b34018324b2f89f6a187e3ef1156ca804232d523e0d927d2b2",
+    "workspace_report_sha256": "478a476bfe7d50fa741049b0871d35db8fc3da1b6b70c74db5ca8ab3d4fbf60b"
+  },
+  "counts": {
+    "campaigns_total": 6,
+    "campaigns_blocked": 6,
+    "official_sources_byte_verified": 6,
+    "statement_extractions_present": 6,
+    "formalization_drafts_linked": 6,
+    "strategy_graphs_linked": 6,
+    "lemma_ledger_problem_summaries_linked": 6,
+    "candidates_bound": 0,
+    "workspaces_bound": 0,
+    "replays_bound": 0,
+    "independent_reproduction_receipts": 0,
+    "proofs_complete": 0,
+    "solutions_claimed": 0
+  },
+  "common_blockers": [
+    "INDEPENDENT_PROOF_REPRODUCTION_NOT_ACCEPTED",
+    "NO_GENERAL_MATHEMATICAL_ARGUMENT_SUBMITTED",
+    "UNRESOLVED_MATHEMATICAL_PROOF_OBLIGATIONS",
+    "WORKSPACE_NOT_INITIALIZED"
+  ],
+  "per_campaign": [
+    {
+      "id": "riemann-hypothesis",
+      "campaign_id": "P1-RH",
+      "dossier_sha256": "c0740f2e9864b221174a6f77277fdddfb7808e0b458f7462d7ef4859235b3fa8",
+      "evidence_register_sha256": "627ca5733f7eba6130ac807182debb7151f2ad9ec32e6e0a8c8bec8e862beb5a",
+      "candidate_count": 0,
+      "argument_count": 0,
+      "proof_obligations": [
+        "RH-01",
+        "RH-02",
+        "RH-03",
+        "RH-04"
+      ],
+      "workspace_status": "NOT_INITIALIZED",
+      "statement_transcription": "NOT_TRANSCRIBED",
+      "reproduction": "NOT_SUBMITTED"
+    },
+    {
+      "id": "navier-stokes",
+      "campaign_id": "P1-NS",
+      "dossier_sha256": "f46ca7ae5f2d89dcf47c711489f0170d58607dff3cbbc8153741e09d0677e98b",
+      "evidence_register_sha256": "dc1b2b54f2c2a8c3a765d5bcff3862014111cf680f2765a0ddb98cb3e67f970c",
+      "candidate_count": 0,
+      "argument_count": 0,
+      "proof_obligations": [
+        "NS-01",
+        "NS-02",
+        "NS-03",
+        "NS-04"
+      ],
+      "workspace_status": "NOT_INITIALIZED",
+      "statement_transcription": "NOT_TRANSCRIBED",
+      "reproduction": "NOT_SUBMITTED"
+    },
+    {
+      "id": "yang-mills-mass-gap",
+      "campaign_id": "P1-YM",
+      "dossier_sha256": "0a834df607f84a92954bba73849a4ccda02d698683fd16bcff318a4e6cd0edb7",
+      "evidence_register_sha256": "f216713b91260b7f5cc8f6c29fc2868a9ccb5bd81a6a11dce8db3a3a9c5069a5",
+      "candidate_count": 0,
+      "argument_count": 0,
+      "proof_obligations": [
+        "YM-01",
+        "YM-02",
+        "YM-03",
+        "YM-04"
+      ],
+      "workspace_status": "NOT_INITIALIZED",
+      "statement_transcription": "NOT_TRANSCRIBED",
+      "reproduction": "NOT_SUBMITTED"
+    },
+    {
+      "id": "hodge-conjecture",
+      "campaign_id": "P1-HODGE",
+      "dossier_sha256": "f444936b4b4dcf95b927f99327b61d00c00f1486bb4f244aeadabfe417cc4431",
+      "evidence_register_sha256": "1e554c742b7f417daeb6d26d41618fc6612dc4cb01f0879f8a98963d80b6d95b",
+      "candidate_count": 0,
+      "argument_count": 0,
+      "proof_obligations": [
+        "HODGE-01",
+        "HODGE-02",
+        "HODGE-03",
+        "HODGE-04"
+      ],
+      "workspace_status": "NOT_INITIALIZED",
+      "statement_transcription": "NOT_TRANSCRIBED",
+      "reproduction": "NOT_SUBMITTED"
+    },
+    {
+      "id": "birch-swinnerton-dyer",
+      "campaign_id": "P1-BSD",
+      "dossier_sha256": "bac5372e91b6dcef058e9ab5cfec7aac5509cac345e8dd6c9c85582d23f425a0",
+      "evidence_register_sha256": "d6dad681bd1c25f66656815f66265f2316bcb136ef1e50af722c962ab35ae887",
+      "candidate_count": 0,
+      "argument_count": 0,
+      "proof_obligations": [
+        "BSD-01",
+        "BSD-02",
+        "BSD-03",
+        "BSD-04"
+      ],
+      "workspace_status": "NOT_INITIALIZED",
+      "statement_transcription": "NOT_TRANSCRIBED",
+      "reproduction": "NOT_SUBMITTED"
+    },
+    {
+      "id": "p-vs-np",
+      "campaign_id": "P1-PNP",
+      "dossier_sha256": "97336dfc0d26998349f7d00a8902047093b104e922650c1ef6206b91c61d6b0f",
+      "evidence_register_sha256": "474c3d76363559789f7239056de1b96b7637fc2804e341f1d97a0d643002a414",
+      "candidate_count": 0,
+      "argument_count": 0,
+      "proof_obligations": [
+        "PNP-01",
+        "PNP-02",
+        "PNP-03",
+        "PNP-04"
+      ],
+      "workspace_status": "NOT_INITIALIZED",
+      "statement_transcription": "NOT_TRANSCRIBED",
+      "reproduction": "NOT_SUBMITTED"
+    }
+  ],
+  "interpretation": {
+    "candidate_files_exist_in_repository": true,
+    "candidate_ledger_binding": "AUDIT FOUND NO MATCHING CAMPAIGN ROW; ZERO CANDIDATES BOUND",
+    "workspace_files_exist_in_repository": true,
+    "workspace_binding": "AUDIT FOUND NO VALID PROBLEM-SPECIFIC WORKSPACE ARTIFACT; ZERO WORKSPACES BOUND",
+    "note": "The zero counts describe the audit pipeline's bound records, not the absence of every similarly named source file. Existing files are not considered accepted evidence until their schema, exact statement, lineage, and campaign binding pass the audit."
+  },
+  "next_actions": [
+    "Repair campaign-to-candidate ledger binding for all six exact campaign IDs.",
+    "Repair campaign-to-workspace binding and validate each workspace schema.",
+    "Complete official statement transcription fields and second review for all six campaigns.",
+    "Populate argument records with actual mathematical derivations, not route titles or generated summaries.",
+    "Link each argument to exact open proof obligations and adversarial tests.",
+    "Do not create reproduction receipts until independent reviewers actually execute and sign their work."
+  ],
+  "assurance": "BLOCKED_MISSING_PROVENANCE",
+  "solution_claim": false,
+  "proof_claim": false
+}
