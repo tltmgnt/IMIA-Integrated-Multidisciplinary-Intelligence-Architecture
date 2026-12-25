@@ -50,3 +50,17 @@ A selected unique vacuum does not imply a positive gap. A finite-volume lattice 
 - Prove a positive mass gap on the same constructed theory; do not borrow a gap from a different lattice model, dimension, compactification, or phase.
 
 The existence construction is a significant scoped development. It does not solve the full Millennium problem without the positive physical mass gap.
+
+
+## Updated status determination — 25 December 2026
+
+**Disposition: SCOPED CONTINUUM EXISTENCE POSITIVELY ASSESSED; POSITIVE PHYSICAL MASS GAP OPEN.**
+
+The 23 December status review reports that the Clay Mathematics Institute still lists the full problem as unsolved. The 10 November working-group assessment positively evaluates a continuum QFT construction under its stated existence criterion, but does not establish a positive physical mass gap, uniqueness of the infinite-volume limit, regulator universality, or a Wilson-loop area law. It also says the working group does not yet fully understand the proof.
+
+Sources:
+- https://yangmills.qft.org/research/status/
+- https://alexisdpc.github.io/yang-mills/references/assessment-1-2026-11-10.pdf
+- https://github.com/yang-mills-group/YM/tree/319ecd5274241200b27bb5b143a59133fd670ea6
+
+The principal research objective is now precise: prove a strictly positive spectral threshold above the vacuum in the gauge-invariant physical Hilbert space of the same continuum theory that satisfies the target axioms. Do not substitute finite-lattice gaps, uniqueness of a selected vacuum, or a different phase/model for this statement.
