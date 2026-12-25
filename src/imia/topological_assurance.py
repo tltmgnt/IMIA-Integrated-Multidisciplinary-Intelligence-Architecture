@@ -91,7 +91,7 @@ def assess_vietoris_rips_persistence(
     if not isinstance(tolerance, (int, float)) or isinstance(tolerance, bool):
         raise TypeError("tolerance must be a finite positive number")
     if not isfinite(float(tolerance)) or tolerance <= 0:
-        raise TypeError("tolerance must be a finite positive number")
+        raise ValueError("tolerance must be a finite positive number")
 
     ours = vietoris_rips_filtration(
         points,
