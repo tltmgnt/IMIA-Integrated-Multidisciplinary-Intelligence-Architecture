@@ -32,8 +32,13 @@ pub struct Formula {
 pub enum DecodeError {
     MissingUnaryDelimiter,
     MissingLiteralPolarity,
-    InsufficientClausePayload { declared: usize, available_minimum: usize },
-    InsufficientFormulaPayload { declared: usize },
+    InsufficientClausePayload {
+        declared: usize,
+        available_minimum: usize,
+    },
+    InsufficientFormulaPayload {
+        declared: usize,
+    },
     TrailingBits,
     LengthOverflow,
 }
@@ -66,7 +71,13 @@ pub fn decode_literal_prefix(bits: &[bool]) -> Result<(Literal, &[bool]), Decode
     let (&positive, rest) = suffix
         .split_first()
         .ok_or(DecodeError::MissingLiteralPolarity)?;
-    Ok((Literal { variable_index, positive }, rest))
+    Ok((
+        Literal {
+            variable_index,
+            positive,
+        },
+        rest,
+    ))
 }
 
 pub fn encode_clause(clause: &Clause) -> Vec<bool> {
@@ -111,7 +122,9 @@ pub fn decode_formula_prefix(bits: &[bool]) -> Result<(Formula, &[bool]), Decode
     let (clause_count, mut rest) = decode_unary_nat_prefix(rest)?;
     // Every clause requires at least its unary count delimiter.
     if rest.len() < clause_count {
-        return Err(DecodeError::InsufficientFormulaPayload { declared: clause_count });
+        return Err(DecodeError::InsufficientFormulaPayload {
+            declared: clause_count,
+        });
     }
     let mut clauses = Vec::with_capacity(clause_count);
     for _ in 0..clause_count {
@@ -119,7 +132,13 @@ pub fn decode_formula_prefix(bits: &[bool]) -> Result<(Formula, &[bool]), Decode
         clauses.push(clause);
         rest = suffix;
     }
-    Ok((Formula { variable_count, clauses }, rest))
+    Ok((
+        Formula {
+            variable_count,
+            clauses,
+        },
+        rest,
+    ))
 }
 
 /// Decode exactly one formula and reject any trailing bits.
@@ -138,11 +157,17 @@ pub fn eval_literal(assignment: &[bool], literal: &Literal) -> bool {
         .get(literal.variable_index)
         .copied()
         .unwrap_or(false);
-    if literal.positive { value } else { !value }
+    if literal.positive {
+        value
+    } else {
+        !value
+    }
 }
 
 pub fn eval_clause(assignment: &[bool], clause: &Clause) -> bool {
-    clause.iter().any(|literal| eval_literal(assignment, literal))
+    clause
+        .iter()
+        .any(|literal| eval_literal(assignment, literal))
 }
 
 /// Empty conjunction (the empty formula) evaluates to true.
@@ -154,9 +179,11 @@ pub fn eval_formula(formula: &Formula, assignment: &[bool]) -> bool {
 }
 
 pub fn is_well_formed(formula: &Formula) -> bool {
-    formula.clauses.iter().flatten().all(|literal| {
-        literal.variable_index < formula.variable_count
-    })
+    formula
+        .clauses
+        .iter()
+        .flatten()
+        .all(|literal| literal.variable_index < formula.variable_count)
 }
 
 /// Accept exactly assignments of the declared length that satisfy the formula.
@@ -169,7 +196,10 @@ mod tests {
     use super::*;
 
     fn lit(variable_index: usize, positive: bool) -> Literal {
-        Literal { variable_index, positive }
+        Literal {
+            variable_index,
+            positive,
+        }
     }
 
     #[test]
@@ -189,17 +219,17 @@ mod tests {
             decode_unary_nat_prefix(&[true, true]),
             Err(DecodeError::MissingUnaryDelimiter)
         );
-        assert_eq!(decode_unary_nat_prefix(&[]), Err(DecodeError::MissingUnaryDelimiter));
+        assert_eq!(
+            decode_unary_nat_prefix(&[]),
+            Err(DecodeError::MissingUnaryDelimiter)
+        );
     }
 
     #[test]
     fn literal_clause_and_formula_round_trip() {
         let formula = Formula {
             variable_count: 3,
-            clauses: vec![
-                vec![lit(0, true), lit(2, false)],
-                vec![lit(1, true)],
-            ],
+            clauses: vec![vec![lit(0, true), lit(2, false)], vec![lit(1, true)]],
         };
         let encoded = encode_formula(&formula);
         assert_eq!(decode_formula(&encoded), Ok(formula));
@@ -207,7 +237,10 @@ mod tests {
 
     #[test]
     fn prefix_decoder_preserves_following_data() {
-        let formula = Formula { variable_count: 0, clauses: vec![] };
+        let formula = Formula {
+            variable_count: 0,
+            clauses: vec![],
+        };
         let mut bits = encode_formula(&formula);
         bits.extend([true, false]);
         let (decoded, suffix) = decode_formula_prefix(&bits).unwrap();
@@ -218,9 +251,15 @@ mod tests {
 
     #[test]
     fn empty_formula_is_true_and_empty_clause_is_false() {
-        let empty_formula = Formula { variable_count: 0, clauses: vec![] };
+        let empty_formula = Formula {
+            variable_count: 0,
+            clauses: vec![],
+        };
         assert!(verify_assignment(&empty_formula, &[]));
-        let contradiction = Formula { variable_count: 0, clauses: vec![vec![]] };
+        let contradiction = Formula {
+            variable_count: 0,
+            clauses: vec![vec![]],
+        };
         assert!(!verify_assignment(&contradiction, &[]));
     }
 
@@ -228,10 +267,7 @@ mod tests {
     fn assignment_checker_enforces_length_and_clause_truth() {
         let formula = Formula {
             variable_count: 2,
-            clauses: vec![
-                vec![lit(0, true), lit(1, false)],
-                vec![lit(1, true)],
-            ],
+            clauses: vec![vec![lit(0, true), lit(1, false)], vec![lit(1, true)]],
         };
         assert!(is_well_formed(&formula));
         assert!(verify_assignment(&formula, &[false, true]));
