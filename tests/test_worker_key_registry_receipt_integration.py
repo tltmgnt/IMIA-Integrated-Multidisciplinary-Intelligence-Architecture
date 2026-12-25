@@ -8,13 +8,16 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 from imia.research_event_store import ResearchEventStore, event_digest
-from imia.research_execution_ledger import ResearchExecutionIntegrityError, ResearchExecutionLedger
+from imia.research_execution_ledger import ResearchExecutionLedger
 from imia.research_worker_receipt import (
     WORKER_RECEIPT_SCHEMA,
     WorkerReceiptAuthenticationError,
     canonical_worker_receipt_bytes,
 )
-from imia.worker_key_registry import WorkerKeyRegistry, WorkerKeyRegistryError
+from imia.worker_key_registry import (
+    WorkerKeyRegistry,
+    WorkerKeyRegistryError,
+)
 
 
 def _authorized_start(database):
