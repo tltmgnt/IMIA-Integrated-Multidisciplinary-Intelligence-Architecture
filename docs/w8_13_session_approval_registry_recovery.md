@@ -31,3 +31,12 @@ snapshot when checkpointing without a registry, and coherent multi-component
 recovery with an interrupted scheduler task remaining inert. Software tests validate
 persistence and lifecycle behavior; they do not prove that an external action
 did or did not occur during a crash.
+
+
+## W8.14 — Atomic recovery publication
+
+The recovery event is durably appended to the event store before the reconstructed
+session is published in the orchestrator's live session map. If the durable append
+fails, restore propagates the storage error and leaves no partially installed
+session visible. The regression test injects an event-store write failure and
+checks both the in-memory session map and durable event history remain unchanged.
