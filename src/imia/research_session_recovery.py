@@ -456,6 +456,15 @@ class ResearchSessionRecovery:
             if row is None:
                 raise KeyError(f"no checkpoint for session: {session_id}")
             schema, count, head, payload_json, payload_digest = row
+            durable_head = connection.execute(
+                "SELECT event_count, head_digest FROM session_heads WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()
+            expected_head = (count, head)
+            if durable_head != expected_head:
+                raise ResearchEventIntegrityError(
+                    "event-store head changed before checkpoint schema migration"
+                )
             if schema == CHECKPOINT_SCHEMA:
                 try:
                     current_payload = json.loads(payload_json)
