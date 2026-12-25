@@ -3,7 +3,8 @@ import copy
 import pytest
 
 from imia.independent_mathematical_review import (
-    assess_independent_mathematical_review, verify_independent_review_fingerprint,
+    assess_independent_mathematical_review,
+    verify_independent_review_fingerprint,
 )
 
 CLAIM, STATEMENT, COMMIT = "quiver.moment-map.example", "a" * 64, "abc123def456"
