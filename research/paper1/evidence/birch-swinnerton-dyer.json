@@ -6,10 +6,13 @@
   "target_statement": {
     "source_url": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf",
     "source_snapshot_sha256": null,
-    "statement_transcription_path": null,
-    "second_reviewer": null
+    "statement_transcription_path": "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md",
+    "second_reviewer": null,
+    "transcription_section": "P1-BSD — birch-swinnerton-dyer",
+    "freeze_date_utc": "2026-12-25",
+    "byte_integrity_status": "OFFICIAL_PDF_BYTES_NOT_YET_INGESTED"
   },
-  "target_statement_status": "NOT_FROZEN",
+  "target_statement_status": "FROZEN_PENDING_SECOND_REVIEW",
   "primary_research_directions": [
     "Arithmetic geometry of elliptic curves",
     "Selmer groups, heights, and Euler systems",
@@ -48,10 +51,18 @@
     }
   ],
   "review": {
-    "mathematical_review_status": "NOT_REQUESTED",
-    "reviewers": [],
+    "mathematical_review_status": "PRELIMINARY_SCOPE_AUDIT_ONLY",
+    "reviewers": [
+      {
+        "role": "assistant_first_pass",
+        "independent": false,
+        "decision": "NOT_A_HUMAN_INDEPENDENT_REVIEW"
+      }
+    ],
     "decision": null
   },
   "claim_promotion": "PROHIBITED_UNTIL_EXACT_TARGET_PROVED_AND_INDEPENDENTLY_REVIEWED",
-  "notes": "This is an empty, campaign-specific evidence register. It contains no claimed result, proof, execution, or reproduction. Populate only with retained mathematical arguments and verified artifact digests."
+  "notes": "This is an empty, campaign-specific evidence register. It contains no claimed result, proof, execution, or reproduction. Populate only with retained mathematical arguments and verified artifact digests. The target transcription is provisionally frozen in STATEMENT_FREEZE_AND_REVIEW.md. Official PDF byte SHA-256 and independent human countersignature remain outstanding. The linked research programme records reductions and proof routes but is not a submitted proof.",
+  "research_program_path": "research/paper1/arguments/birch-swinnerton-dyer.md",
+  "research_program_status": "PRELIMINARY_ARGUMENT_ANALYSIS_NOT_A_PROOF"
 }
