@@ -1,15 +1,16 @@
 """Unified fail-closed controller for claim-scoped mathematical assurance."""
 from __future__ import annotations
+
 import hashlib
 import json
 from collections.abc import Mapping
 from typing import Any
 
-from imia.quiver_assurance import verify_dossier_fingerprint
-from imia.proof_obligation_engine import verify_claim_obligations_fingerprint
 from imia.evidence_provenance import verify_provenance_result_fingerprint
 from imia.formal_proof_attestation import verify_formal_proof_validation_fingerprint
 from imia.independent_mathematical_review import verify_independent_review_fingerprint
+from imia.proof_obligation_engine import verify_claim_obligations_fingerprint
+from imia.quiver_assurance import verify_dossier_fingerprint
 
 _SCHEMA = "imia.unified-mathematical-assurance.v1"
 _HEX = set("0123456789abcdef")
@@ -71,7 +72,11 @@ def evaluate_unified_mathematical_assurance(*, claim_id: str, claim_statement: s
     if obligation_record is not None and isinstance(obligation_record, Mapping):
         valid = o.get("schema") == "imia.claim-obligations.v1" and verify_claim_obligations_fingerprint(o)
         bound = _claim_binding(o, claim_id, claim_statement, source_commit)
-        gates["obligations"] = "PASSED" if valid and bound and o.get("claim_state") == "PROOF_REVIEWED" and not o.get("unresolved_obligations") else ("REFUTED" if o.get("claim_state") == "REFUTED" else "BLOCKED")
+        gates["obligations"] = (
+            "REFUTED" if valid and bound and o.get("claim_state") == "REFUTED"
+            else "PASSED" if valid and bound and o.get("claim_state") == "PROOF_REVIEWED" and not o.get("unresolved_obligations")
+            else "BLOCKED"
+        )
         if not valid: blockers.append("OBLIGATION_FINGERPRINT_OR_SCHEMA_INVALID")
         if not bound: blockers.append("OBLIGATION_CLAIM_BINDING_MISMATCH")
         if o.get("claim_state") == "REFUTED": blockers.append("CLAIM_REFUTED_BY_OBLIGATION_EVIDENCE")
@@ -93,7 +98,11 @@ def evaluate_unified_mathematical_assurance(*, claim_id: str, claim_statement: s
     if independent_review is not None and isinstance(independent_review, Mapping):
         valid = r.get("schema") == "imia.independent-review-assessment.v1" and verify_independent_review_fingerprint(r)
         bound = r.get("claim_id") == claim_id and r.get("statement_sha256") == statement_sha256 and r.get("source_commit") == source_commit
-        gates["review"] = "PASSED" if valid and bound and r.get("status") == "REVIEW_ACCEPTED_WITHIN_DECLARED_SCOPE" else ("REFUTED" if r.get("status") == "REVIEW_REJECTED" else "BLOCKED")
+        gates["review"] = (
+            "REFUTED" if valid and bound and r.get("status") == "REVIEW_REJECTED"
+            else "PASSED" if valid and bound and r.get("status") == "REVIEW_ACCEPTED_WITHIN_DECLARED_SCOPE"
+            else "BLOCKED"
+        )
         if not valid: blockers.append("REVIEW_FINGERPRINT_OR_SCHEMA_INVALID")
         if not bound: blockers.append("REVIEW_CLAIM_BINDING_MISMATCH")
         if r.get("status") == "REVIEW_REJECTED": blockers.append("INDEPENDENT_REVIEW_REJECTED_CLAIM")

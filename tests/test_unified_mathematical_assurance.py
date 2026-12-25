@@ -8,15 +8,15 @@ from imia.unified_mathematical_assurance import (
 
 class UnifiedAssuranceTests(unittest.TestCase):
     def evaluate(self, **overrides):
-        values = dict(
-            claim_id="claim-1",
-            claim_statement="For all x in D, P(x).",
-            source_commit="a" * 40,
-            quiver_dossier=None,
-            obligation_record=None,
-            formal_validation=None,
-            independent_review=None,
-        )
+        values = {
+            "claim_id": "claim-1",
+            "claim_statement": "For all x in D, P(x).",
+            "source_commit": "a" * 40,
+            "quiver_dossier": None,
+            "obligation_record": None,
+            "formal_validation": None,
+            "independent_review": None,
+        }
         values.update(overrides)
         return evaluate_unified_mathematical_assurance(**values)
 
