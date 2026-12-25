@@ -363,7 +363,17 @@
 6. Read [Millennium Research Program](MILLENNIUM_RESEARCH_PROGRAM.md) for the mathematical research registry and its limitations.
 7. Review the tests and exact commit history before relying on a capability.
 
-## 13. Questions that every IMIA-assisted research report should answer
+## 13. Practical learning and adoption resources
+
+- [University Teaching Guide](UNIVERSITY_TEACHING_GUIDE.md) — course design, lesson plans, assessment, student reports, and pilot protocol.
+- [Mathematics Research Curriculum](MATHEMATICS_RESEARCH_CURRICULUM.md) — proof literacy, exact and numerical methods, formal verification, counterexamples, and research capstones.
+- [Multidisciplinary Domain Handbook](MULTIDISCIPLINARY_DOMAIN_HANDBOOK.md) — domain-specific metadata, validation questions, and adapter acceptance criteria.
+- [Hands-on Tutorials and Verification Examples](HANDS_ON_TUTORIALS_AND_VERIFICATION.md) — practical commands, bounded computation, replay, evidence bundles, and verification boundaries.
+- [Institutional Pilot and Adoption Guide](INSTITUTIONAL_ADOPTION_GUIDE.md) — staged evaluation, governance, security, privacy, and deployment review.
+
+These resources describe recommended educational and evaluation practices. They do not imply that every described integration or institutional control is implemented in the repository.
+
+## 14. Questions that every IMIA-assisted research report should answer
 
 1. What exact question and domain were investigated?
 2. What assumptions, definitions, and constraints were used?
