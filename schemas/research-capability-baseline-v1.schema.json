@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.dev/schemas/research-capability-baseline-v1.schema.json",
+  "title": "IMIA Research Capability Baseline",
+  "type": "object",
+  "required": ["schema", "baseline_id", "objective", "started_at", "source_commit", "stages"],
+  "properties": {
+    "schema": {"const": "imia.research-capability-baseline.v1"},
+    "baseline_id": {"type": "string", "minLength": 1},
+    "objective": {"type": "string", "minLength": 1},
+    "started_at": {"type": "string", "format": "date-time"},
+    "source_commit": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["stage_id", "status", "evidence"],
+        "properties": {
+          "stage_id": {"enum": [
+            "problem_intake", "mathematical_representation", "tga_gap_analysis",
+            "method_planning", "hypothesis_generation", "experiment_design",
+            "experiment_execution", "result_analysis", "counterexample_search",
+            "formal_verification", "independent_reproduction", "assurance_review",
+            "research_dossier"
+          ]},
+          "status": {"enum": ["PASSED", "FAILED", "BLOCKED", "NOT_RUN"]},
+          "reason": {"type": "string"},
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["evidence_id", "kind", "artifact_sha256", "source_commit"],
+              "properties": {
+                "evidence_id": {"type": "string", "minLength": 1},
+                "kind": {"enum": [
+                  "SOFTWARE_TEST", "COMPUTATIONAL_RESULT", "FORMAL_PROOF_ARTIFACT",
+                  "INDEPENDENT_COMPUTATIONAL_REPRODUCTION", "EMPIRICAL_REPLICATION",
+                  "HUMAN_REVIEW", "PROVENANCE_ATTESTATION"
+                ]},
+                "artifact_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                "source_commit": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
