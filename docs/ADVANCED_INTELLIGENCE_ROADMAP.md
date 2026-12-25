@@ -632,3 +632,33 @@ These workstreams extend the existing W1–W8 scientific discovery roadmap. They
 
 **Implementation status:** first engine/test slice implemented on the W25–W27 feature branch; CI validation not yet run on the proposed PR head. The unchecked items above remain outstanding and the advanced-intelligence release remains HOLD until their acceptance evidence exists.
 
+
+
+
+## Latest output progress — W26.8 and W26.9
+
+~~~text
+Output ID: W26.8
+Title: Held-out active-learning evaluation harness
+Implementation: MERGED — PR #694
+Validation: CI WORKFLOWS SUCCESSFUL — 8 of 8 workflow runs completed successfully on exact tested head 74cb6a258a1f36c30aac26e0b616a58ecc484910; merge commit 6a3777a48eb5456b0465a51e9b520da64160dc18.
+Evidence: src/imia/w26_8_evaluation.py; tests/test_w26_8_evaluation.py; docs/W26_8_HELD_OUT_ACTIVE_LEARNING_EVALUATION.md; PR https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/694.
+Results: Paired per-case active-learning/baseline realized information-gain comparisons, prediction error, domain strata, overlap guards and negative pointwise gain retention are implemented.
+Limitations: No independently curated benchmark dataset or empirical superiority result. Outcomes, priors and likelihoods remain caller supplied; no authenticated execution or measurement validation.
+Next action: Add uncertainty summaries for paired held-out deltas, then evaluate on independently curated and predeclared cases.
+Owner: IMIA maintainers
+Last updated: 2026-12-25
+~~~
+
+~~~text
+Output ID: W26.9
+Title: Paired held-out evaluation uncertainty summaries
+Implementation: IN PROGRESS — deterministic paired-case percentile bootstrap and exact sign-test utility proposed in PR.
+Validation: NOT RUN until PR CI completes.
+Evidence: src/imia/w26_9_uncertainty.py; tests/test_w26_9_uncertainty.py; docs/W26_9_PAIRED_EVALUATION_UNCERTAINTY.md.
+Results: Reports mean/median paired delta, case-level direction/ties, seeded bootstrap interval and exact two-sided sign-test p-value.
+Limitations: Statistical assumptions are not authenticated; no multiplicity correction; no independent dataset or scientific-superiority claim.
+Next action: Run exact-head CI and then predeclare an independent benchmark protocol.
+Owner: IMIA maintainers
+Last updated: 2026-12-25
+~~~
