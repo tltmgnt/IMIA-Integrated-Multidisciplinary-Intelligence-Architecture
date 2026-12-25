@@ -2,7 +2,7 @@
   "schema": "imia.source_provenance_register.v1",
   "problem_id": "birch-swinnerton-dyer",
   "problem_name": "Birch and Swinnerton-Dyer conjecture",
-  "status": "NO_SOURCE_VERIFIED",
+  "status": "PARTIALLY_SOURCE_VERIFIED",
   "source_policy": {
     "primary_sources_preferred": true,
     "exact_claim_scope_required": true,
@@ -12,30 +12,33 @@
   },
   "records": [
     {
-      "source_id": "official-problem-statement",
+      "source_id": "cmi-official-millennium-monograph",
       "source_class": "OFFICIAL_PROBLEM_STATEMENT",
-      "verification_status": "NOT_YET_RETRIEVED",
+      "verification_status": "REVIEWED_CLAIM_SCOPED",
       "bibliographic_metadata": {
-        "title": null,
-        "authors": [],
-        "venue_or_publisher": "Clay Mathematics Institute",
-        "year": null,
-        "doi_or_stable_url": null
+        "title": "The Millennium Prize Problems",
+        "authors": [
+          "Andrew Wiles"
+        ],
+        "venue_or_publisher": "Clay Mathematics Institute, jointly published with the American Mathematical Society",
+        "year": 2006,
+        "doi_or_stable_url": "https://www.claymath.org/library/monographs/MPPc.pdf"
       },
       "claim_mapping": {
-        "exact_claim": null,
-        "hypotheses_and_domain": null,
-        "licensed_conclusion": null,
-        "does_not_establish": "An official problem statement defines the target; it is not evidence that a proposed solution is correct."
+        "exact_claim": "For an elliptic curve C over Q, the order r of vanishing at s=1 of the chapter's defined L-series equals rank(C(Q)); the chapter separately states a refined leading-coefficient formula. Source chapter: The Birch and Swinnerton-Dyer Conjecture, pp. 31–43.",
+        "hypotheses_and_domain": "Elliptic curve over Q with a chosen Weierstrass model and the incomplete Euler product L(C,s) omitting factors at primes dividing 2Delta, as defined in the chapter.",
+        "licensed_conclusion": "Separates the rank/order-of-vanishing statement from the stronger refined leading-coefficient formula, with the exact L-series normalization stated.",
+        "does_not_establish": "A result for a special rank, a different completed L-function normalization, or the rank equality alone does not establish the full refined leading-coefficient formula."
       },
       "artifact_integrity": {
-        "retrieval_date_utc": null,
+        "retrieval_date_utc": "2026-12-25",
         "sha256": null,
         "local_path": null
       },
       "limitations": [
-        "Official Clay Mathematics Institute problem description and primary arithmetic-geometry sources specifying the elliptic curve, L-function normalization, rank, and leading coefficient.",
-        "Do not infer theorem hypotheses or accepted proof status from a secondary summary."
+        "The online institutional PDF was retrieved and its chapter and relevant statement passage reviewed; no local byte-for-byte archive is included in this commit, so no SHA-256 is asserted.",
+        "The monograph is the official target-definition source, not a proof source for a proposed solution.",
+        "For a complete proof dossier, attach theorem-level primary literature and independently review every mapped inference."
       ]
     },
     {
@@ -62,7 +65,8 @@
       },
       "limitations": [
         "Select literature only after identifying the precise proof obligation it supports.",
-        "Record theorem number/page and exact assumptions; distinguish cited result from the new inference."
+        "Record theorem number/page and exact assumptions; distinguish cited result from the new inference.",
+        "Reserved for primary mathematical literature supporting an individual intermediate lemma; not yet sourced."
       ]
     }
   ]
