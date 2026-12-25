@@ -1,15 +1,15 @@
 {
   "schema": "imia.six-campaign-cycle-results.v1",
   "cycle_id": "imia-six-campaign-open-ended-2026-12-25",
-  "status": "PARTIAL_RESEARCH_EXECUTED_AWAITING_REVIEW_AND_EXACT_HEAD_CI",
+  "status": "PARTIAL_RESEARCH_EXECUTED_WITH_UPDATED_EXTERNAL_CLAIM_AUDIT; IMIA_REPLAY_AND_EXACT_HEAD_CI_OPEN",
   "targets_solved": [],
   "campaigns": [
     {
       "id": "riemann-hypothesis",
-      "target_status": "UNDER_REVIEW",
-      "public_claim": "Lean formal proof externally reported and checked; human reconstruction and independent IMIA replay open",
+      "target_status": "FORMALLY_VERIFIED_PUBLIC_PROOF_CLAIM_HUMAN_EXPOSITION_ONGOING",
+      "public_claim": "Lean FRO/Mathlib Initiative certified the RH statement and proof; independent Waterloo replay of compact proof reported all checks passed. CMI says rigorous human understanding remains to be established.",
       "scope": "unrestricted RH",
-      "next": "reconstruct main analytic inequality; audit formal proof and objections",
+      "next": "Reconstruct the shortened proof's main inequality and three core theorems from primary literature; independently replay pinned Lean v4.35.0/Mathlib commit and audit proof dependencies.",
       "partial_results": [
         {
           "title": "Symmetry orbit of completed zeta zeros",
@@ -23,10 +23,10 @@
     },
     {
       "id": "navier-stokes",
-      "target_status": "UNDER_REVIEW",
-      "public_claim": "paper and Lean formalization claim Fefferman alternatives C and D",
+      "target_status": "FORMALIZED_PUBLIC_PROOF_CLAIM_PENDING_IMIA_CLEAN_ROOM_REPLAY_AND_SPECIALIST_REVIEW",
+      "public_claim": "OpenAI paper Theorem 1.1 and Lean repository claim Fefferman alternatives C and D for forced breakdown on R3 and periodic T3; formalization metadata self-reports zero sorry and standard axioms.",
       "scope": "forced breakdown on R3 and T3; not unforced all-data blowup",
-      "next": "audit estimates, force smoothness, uniqueness, and formal statement equivalence",
+      "next": "Run pinned Lean build and Comparator challenge independently; audit all-order estimates, force smooth extension, localization, bounded energy, L-infinity blowup, and uniqueness.",
       "partial_results": [
         {
           "title": "Unforced smooth-solution energy identity",
@@ -40,10 +40,10 @@
     },
     {
       "id": "yang-mills-mass-gap",
-      "target_status": "UNDER_REVIEW",
-      "public_claim": "working group positively assessed scoped continuum existence construction",
+      "target_status": "SCOPED_CONTINUUM_EXISTENCE_POSITIVELY_ASSESSED_MASS_GAP_OPEN",
+      "public_claim": "Yang-Mills working group positively assessed the October continuum QFT construction under its stated existence criterion; it does not establish a positive physical mass gap or unique infinite-volume limit.",
       "scope": "existence only; positive physical mass gap not established",
-      "next": "derive uniform positive spectral threshold on same theory",
+      "next": "Prove a strictly positive spectral threshold above vacuum in the gauge-invariant physical Hilbert space of the same constructed continuum theory.",
       "partial_results": [
         {
           "title": "Finite-lattice Wilson partition-function positivity",
@@ -57,10 +57,10 @@
     },
     {
       "id": "hodge-conjecture",
-      "target_status": "UNVERIFIED",
-      "public_claim": "no new unrestricted proof identified",
+      "target_status": "CM_ABELIAN_VARIETY_SPECIAL_CASE_SUPPORTED_GENERAL_HODGE_TARGET_OPEN",
+      "public_claim": "OpenAI Math claims the rational Hodge conjecture for complex CM abelian varieties in all dimensions/codimensions; James Milne provides mathematical context. The general smooth-projective target remains open.",
       "scope": "rational Hodge classes on smooth projective complex varieties",
-      "next": "investigate algebraic cycles, motives, intermediate Jacobians and higher codimension",
+      "next": "Audit CM hypotheses and cycle construction against prose and Lean; obtain independent replay of Comparator and determine whether any valid extension beyond CM abelian varieties follows.",
       "special_case_claim": "Rational Hodge classes on every complex CM abelian variety are claimed algebraic in every dimension and codimension; the general smooth-projective complex variety target remains unresolved.",
       "special_case_formalization": "OpenAI Math lean/docs/032.md at commit 25d68c071b4859f800ddbe07a3d51f37830104d2.",
       "partial_results": [
@@ -76,10 +76,10 @@
     },
     {
       "id": "birch-swinnerton-dyer",
-      "target_status": "UNDER_REVIEW",
-      "public_claim": "rank equality claimed for every elliptic curve over Q",
+      "target_status": "WEAK_BSD_RANK_EQUALITY_EXTERNALLY_REPLAYED_48_OF_48_HUMAN_UNDERSTANDING_ONGOING_REFINED_FORMULA_OPEN",
+      "public_claim": "OpenAI Math claims weak BSD rank equality for all elliptic curves over Q. Andrew Sutherland reports 48/48 independent isolated-machine checks, repeated 24 December. The refined leading coefficient remains undetermined in general.",
       "scope": "rank equality; refined leading coefficient remains separate",
-      "next": "audit both inequalities, formal scope, Sha/Selmer dependencies, and refinements",
+      "next": "Reconstruct both rank inequalities, audit RADCOM dependency graph and L-series normalization, and study the refined leading-coefficient formula separately.",
       "formal_proof_artifact": "OAI.NumberTheory.BSD.WeakBSD.weakBSD in lean/OAI/NumberTheory/BSD/WeakBSD.lean at openai/math commit 25d68c071b4859f800ddbe07a3d51f37830104d2; uses RADCOM.main.",
       "statement": "WeakBSD: meromorphic continuation matching E.LSeries for Re(s)>3/2 and meromorphic order at 1 equal to Module.finrank Z E.Point.",
       "reference_challenge_note": "ComparatorChallenges/BSD.lean is a sorry-based reference spec, not the solution module.",
@@ -97,10 +97,10 @@
     },
     {
       "id": "p-vs-np",
-      "target_status": "UNVERIFIED",
-      "public_claim": "VP versus VNP algebraic-complexity separation claim is relevant but distinct",
+      "target_status": "ARITHMETIC_VP_VNP_SEPARATION_FORMALIZED_BOOLEAN_P_NP_OPEN",
+      "public_claim": "OpenAI Math claims and formalizes arithmetic VP != VNP over every field; this is not Boolean P != NP and no transfer theorem is established.",
       "scope": "standard Boolean P versus NP remains the target",
-      "next": "audit VP/VNP result and determine whether any valid transfer exists",
+      "next": "Audit exact arithmetic class definitions and lower bounds; investigate whether any transfer to uniform Boolean computation is possible without changing the target model.",
       "partial_results": [
         {
           "title": "Cook–Levin reduction to SAT",
@@ -108,6 +108,18 @@
           "artifact": "research/paper1/evidence/partial-results/p-vs-np.md",
           "sha256": "d562ad17ea895a72d275137f861758616cc56781088722c5ea853bc961b51852",
           "review": "NOT_INDEPENDENTLY_REVIEWED",
+          "target_obligations_discharged": []
+        }
+      ],
+      "related_external_results": [
+        {
+          "title": "VP versus VNP strict separation over every field",
+          "artifact": "research/paper1/evidence/partial-results/vp-vnp-related-result.md",
+          "repository": "https://github.com/openai/math",
+          "commit": "25d68c071b4859f800ddbe07a3d51f37830104d2",
+          "formalization": "lean/OAI/Computability/VPVNP/Separation.lean",
+          "scope": "arithmetic circuit classes only; not Boolean P versus NP",
+          "review": "EXTERNAL_FORMALIZATION_INSPECTED_NOT_INDEPENDENTLY_REPLAYED_BY_IMIA",
           "target_obligations_discharged": []
         }
       ]
@@ -142,14 +154,16 @@
   },
   "reproduction": {
     "independent_external_reproduction_completed": 0,
-    "public_external_verification_reports_catalogued": 4,
-    "notes": "Catalogued external reports are not counted as IMIA reproduction."
+    "public_external_verification_reports_catalogued": 5,
+    "notes": "RH, BSD, Yang-Mills, Hodge and VP/VNP external verification/assessment sources are catalogued. They remain external evidence, not IMIA reproduction receipts. IMIA has not clean-room replayed any of these external proof repositories in this cycle.",
+    "imia_independent_external_reproduction_completed": 0
   },
   "assurance": {
     "accepted_claims": 0,
     "verified_claims": 0,
-    "under_review_claims": 4,
-    "unverified_campaigns": 2
+    "under_review_claims": 6,
+    "unverified_campaigns": 0,
+    "interpretation": "All six campaigns now have a current external-claim disposition; this does not mean all six Millennium targets are solved. IMIA has accepted no external proof claim and has completed no independent clean-room replay."
   },
   "limitations": [
     "Initial source audit only; no complete independent mathematical reproduction has been performed.",
@@ -157,7 +171,13 @@
     "External sources and proof artifacts still require pinned clean-room replay and expert mathematical review.",
     "Six retained partial-result notes have been added; none discharges an unrestricted target obligation.",
     "The latest exact-head workflows were queued at the time of this update; their conclusions must be checked before claiming CI success.",
-    "The 23 December 2026 CMI update describes proof announcements and ongoing scrutiny, not accepted prize solutions."
+    "The 23 December 2026 CMI update describes proof announcements and ongoing scrutiny, not accepted prize solutions.",
+    "External RH and BSD proof artifacts now have strong independent machine-check reports; this cycle has not independently reproduced them.",
+    "Navier-Stokes alternatives C/D are publicly formalized, but the project metadata is self-assessed and IMIA has not run the external Comparator build.",
+    "Yang-Mills continuum existence is positively assessed under a scoped criterion; the positive physical mass gap remains open.",
+    "The Hodge result applies to complex CM abelian varieties, not arbitrary smooth projective complex varieties.",
+    "VP versus VNP is arithmetic circuit complexity and does not prove Boolean P versus NP.",
+    "The exact-head workflows are queued and not passed; the current branch must be rechecked after the final evidence update."
   ],
   "researchos_execution": {
     "workflow_name": "M51 ResearchOS assurance",
@@ -283,15 +303,20 @@
   "latest_pr_validation": {
     "pull_request": 782,
     "branch": "research/open-ended-six-campaign-cycle-2026-12-25",
-    "tested_head": "b18dc4545c2bccbfccc1872158eb5a7e6e2188ba",
+    "tested_head": "1ea0d4d12ae805ea5e47bbf1de3dd66427dbb181",
     "latest_workflows_queued": [
-      51837222281,
-      51837222229,
-      51837222210,
-      51837222320,
-      51837222313
+      51837527379,
+      51837527355,
+      51837527324,
+      51837527353,
+      51837527365,
+      51837527376,
+      51837527404,
+      51837527390,
+      51837527385,
+      51837527346
     ],
-    "exact_head_ci": "QUEUED_NOT_YET_CONFIRMED"
+    "exact_head_ci": "QUEUED_NOT_YET_CONFIRMED; STALE AFTER SUBSEQUENT AUDIT COMMITS"
   },
   "campaign_record_coverage": {
     "primary_research_workspaces": 6,
@@ -517,5 +542,42 @@
       51837662670
     ],
     "note": "No latest-head CI, Lean, SageMath, replay, or packet-audit conclusion is claimed until these runs complete."
+  },
+  "external_claim_audit": {
+    "path": "research/cycles/2026-12-25-open-ended-six-campaign/external-claim-audit-2026-12-25.md",
+    "audit_date": "2026-12-25",
+    "official_context": "https://www.claymath.org/year_type/2026/",
+    "pinned_repositories": [
+      {
+        "repository": "lsernau/grh-lean",
+        "commit": "72fead102f663d5c7a407964a13dc0cf9d977207",
+        "scope": "RH/GRH compact Lean formalization"
+      },
+      {
+        "repository": "openai/NavierStokesAndEuler",
+        "commit": "f9e8bc5b38b6e212696e8a30e3e91517af887bbd",
+        "scope": "Navier-Stokes alternatives C and D and Euler formalization"
+      },
+      {
+        "repository": "openai/math",
+        "commit": "25d68c071b4859f800ddbe07a3d51f37830104d2",
+        "scope": "BSD rank equality, CM Hodge special case, VP/VNP formalization"
+      },
+      {
+        "repository": "yang-mills-group/YM",
+        "commit": "319ecd5274241200b27bb5b143a59133fd670ea6",
+        "scope": "Yang-Mills working-group assessment sources"
+      }
+    ],
+    "findings": {
+      "rh": "FORMALLY_VERIFIED_PUBLIC_PROOF_CLAIM_HUMAN_EXPOSITION_ONGOING",
+      "navier_stokes": "FORMALIZED_PUBLIC_PROOF_CLAIM_PENDING_IMIA_CLEAN_ROOM_REPLAY_AND_SPECIALIST_REVIEW",
+      "yang_mills": "SCOPED_CONTINUUM_EXISTENCE_POSITIVELY_ASSESSED_MASS_GAP_OPEN",
+      "hodge": "CM_ABELIAN_VARIETY_SPECIAL_CASE_SUPPORTED_GENERAL_HODGE_TARGET_OPEN",
+      "bsd": "WEAK_BSD_RANK_EQUALITY_EXTERNALLY_REPLAYED_48_OF_48_HUMAN_UNDERSTANDING_ONGOING_REFINED_FORMULA_OPEN",
+      "p_vs_np": "ARITHMETIC_VP_VNP_SEPARATION_FORMALIZED_BOOLEAN_P_NP_OPEN"
+    },
+    "imia_independent_external_replays": 0,
+    "note": "External verification reports are attributed and catalogued; none is counted as an IMIA clean-room reproduction or independent IMIA review."
   }
 }
