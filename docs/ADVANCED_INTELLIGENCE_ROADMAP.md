@@ -757,3 +757,23 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Pending exact-head CI.
 - **Limitations:** Package creation does not execute commands or provision an isolated environment. Machine identity, actual execution, retained outputs and external reviewer independence remain unauthenticated.
 - **Next gate:** Pass exact-head CI, then use a separately provisioned environment to run a real independently reviewed benchmark release and preserve raw outputs.
+
+
+---
+
+## 2026-12-25 implementation update — W26.14 merged; W26.15 submitted
+
+### W26.14 — Content-verifiable evaluation and reproduction packages
+- **Implementation:** MERGED — PR #700; merge commit `a65f6e6e8e87d7aee832237b94ed5c958a359440`.
+- **Exact tested head:** `3efe748be8b60e817683df27cdae6cb12b4a730c`.
+- **Validation:** 13/13 check runs and 8/8 workflow runs passed on that exact head.
+- **Capability:** Recomputes W26.12 report digest, checks W26.11 release/artifact bindings, creates a digest-bound rerun package and gates W26.13 receipt creation on report/package verification.
+- **Limitations:** The package does not execute commands or provision an environment; execution, machine identity and external reviewer independence remain unauthenticated.
+
+### W26.15 — Content-addressed reproduction execution evidence
+- **Implementation:** IN PROGRESS — branch `feat/w26-15-execution-evidence-bundle`.
+- **Files:** `src/imia/w26_15_execution_evidence.py`, `tests/test_w26_15_execution_evidence.py`, and `docs/W26_15_EXECUTION_EVIDENCE.md`.
+- **Capability:** Binds caller-captured exit status, timestamps, stdout/stderr and named raw output artifact digests to the W26.14 package; preserves failed runs; distinguishes exact digest match, discrepancy, process failure and completed-but-unassessed outcomes.
+- **Validation:** Pending exact-head CI.
+- **Limitations:** This is an evidence-record contract, not an execution runner. It does not sandbox or launch processes, provision environments, authenticate machine/person identity or timestamps, or establish independent reproduction or scientific truth. Raw payload bytes must be retained separately and supplied to the verifier.
+- **Next gate:** Pass exact-head CI; then integrate with an independently managed runner and retain a real external reproduction bundle.
