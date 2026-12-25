@@ -32,7 +32,10 @@ def test_workspace_and_replay_are_bound_to_matching_campaign(tmp_path):
     ledger = {
         "schema": "imia.millennium.candidates.v1",
         "proof_validity": "NOT_ASSESSED",
-        "candidates": [{"candidate_id": "candidate-p-vs-np-001", "problem_id": "p-vs-np"}],
+        "candidates": [
+            {"candidate_id": "candidate-p-vs-np-001", "problem_id": "p-vs-np"},
+            {"candidate_id": "candidate-p-vs-np-002", "problem_id": "p-vs-np"},
+        ],
     }
     (ledger_dir / "candidates.json").write_text(json.dumps(ledger), encoding="utf-8")
 
@@ -42,6 +45,7 @@ def test_workspace_and_replay_are_bound_to_matching_campaign(tmp_path):
         "schema": "imia.millennium.replay.v1",
         "proof_validity": "NOT_ASSESSED",
         "results": [{"candidate_id": "candidate-p-vs-np-001", "replay": {"matches": True}}],
+        "unchecked_candidate_ids": ["candidate-p-vs-np-002"],
     }
     (replay_dir / "report.json").write_text(json.dumps(replay), encoding="utf-8")
 
@@ -49,7 +53,8 @@ def test_workspace_and_replay_are_bound_to_matching_campaign(tmp_path):
     row = next(item for item in report["dossiers"] if item["problem_id"] == "p-vs-np")
     assert row["workspace"]["status"] == "AUDITED"
     assert row["candidate"]["status"] == "LINKED"
-    assert row["finite_replay"]["status"] == "MATCHED_REPLAY_RECORD"
+    assert row["candidate"]["candidate_count"] == 2
+    assert row["finite_replay"]["status"] == "PARTIAL_REPLAY"
     assert row["lineage"]["workspace_bound"] is True
     assert row["lineage"]["replay_bound"] is True
     assert row["claim_boundary"]["proof_complete"] is False
