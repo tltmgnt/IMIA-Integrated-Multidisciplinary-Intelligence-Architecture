@@ -160,7 +160,6 @@ def test_stale_failure_cannot_extend_a_newer_open_cooldown():
     old_generation = breaker.before_attempt(host)
     breaker.record_failure(host, old_generation)
     clock.now += 3
-    current_generation = breaker.before_attempt(host) if False else None
     # A late failure from the old request must not reset the cooldown start.
     breaker.record_failure(host, old_generation)
     assert breaker.snapshot()["hosts"][host]["state"] == "OPEN"
