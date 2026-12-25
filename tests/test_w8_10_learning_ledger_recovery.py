@@ -40,10 +40,11 @@ def test_fresh_ledger_restore_revalidates_retained_evidence_and_preserves_report
     assert restored.report("s1")["scientific_truth_established"] is False
 
 
-def test_restore_fails_closed_without_verifier_for_previously_verified_outcome():
+def test_restore_without_verifier_downgrades_previously_verified_outcome():
     ledger, _ = _populated()
-    with pytest.raises(ValueError, match="outcome digest mismatch"):
-        ResearchLearningLedger.from_snapshot(ledger.snapshot(), evidence_verifier=None)
+    restored = ResearchLearningLedger.from_snapshot(ledger.snapshot(), evidence_verifier=None)
+    assert restored.report("s1")["metrics"]["verified_outcome_count"] == 0
+    assert restored.report("s1")["metrics"]["unverified_outcome_count"] == 1
 
 
 def test_restore_rejects_tampered_retained_evidence():
