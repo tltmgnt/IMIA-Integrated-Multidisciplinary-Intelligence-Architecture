@@ -164,3 +164,27 @@ def test_restore_returns_one_inert_bundle_for_all_recovered_components(tmp_path)
     assert bundle.approval_registry.consume(
         approval["approval_id"], request_digest=approval["request_digest"], now=125.0,
     )["allowed"] is False
+
+
+def test_recovery_event_write_failure_does_not_publish_partial_session(tmp_path, monkeypatch):
+    database = tmp_path / "recovery-event-failure.sqlite3"
+    store, engine = _session(database, "event-failure")
+    ResearchSessionRecovery(store).checkpoint(engine, "event-failure")
+
+    restored_store = ResearchEventStore(database)
+    restored_engine = OpenEndedResearchOrchestrator(
+        {}, event_store=restored_store,
+    )
+    before_events = restored_store.read_events("event-failure")
+
+    def fail_append(session_id, event):
+        raise OSError("simulated durable event-store failure")
+
+    monkeypatch.setattr(restored_store, "append_event", fail_append)
+    with pytest.raises(OSError, match="durable event-store failure"):
+        ResearchSessionRecovery(restored_store).restore(
+            restored_engine, "event-failure",
+        )
+
+    assert "event-failure" not in restored_engine.sessions
+    assert restored_store.read_events("event-failure") == before_events
