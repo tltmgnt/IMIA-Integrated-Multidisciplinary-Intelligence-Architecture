@@ -1,0 +1,151 @@
+{
+  "schema": "imia.open-ended-six-campaign-cycle-request.v2",
+  "cycle_id": "imia-six-campaign-open-ended-2026-12-25",
+  "requested_at": "2026-12-25",
+  "source_commit": "b28f832299714beea80e7b7449b95c34a9ed6042",
+  "policy": "docs/OPEN_ENDED_MATHEMATICAL_RESEARCH_POLICY_V2.md",
+  "policy_version": "imia.open-ended-mathematical-research-policy.v2",
+  "status": "REQUESTED_NOT_YET_EXECUTED",
+  "campaigns": [
+    {
+      "id": "riemann-hypothesis",
+      "label": "Riemann Hypothesis",
+      "workspace": "research/workspaces/millennium/riemann-hypothesis.json",
+      "candidate": "research/paper1/candidates/riemann-hypothesis.json",
+      "obligations": "research/paper1/obligations/riemann-hypothesis.json",
+      "evidence": "research/paper1/evidence/riemann-hypothesis.json",
+      "reproduction_request": "research/paper1/reproduction-requests/riemann-hypothesis.json",
+      "focus": [
+        "analytic continuation and functional equation",
+        "explicit formulae and global zero distribution",
+        "equivalent criteria and prime connections",
+        "spectral/operator-theoretic and Hilbert–Pólya routes",
+        "counterexamples to proposed criteria and hidden analytic assumptions"
+      ]
+    },
+    {
+      "id": "navier-stokes",
+      "label": "Navier–Stokes existence and smoothness",
+      "workspace": "research/workspaces/millennium/navier-stokes.json",
+      "candidate": "research/paper1/candidates/navier-stokes.json",
+      "obligations": "research/paper1/obligations/navier-stokes.json",
+      "evidence": "research/paper1/evidence/navier-stokes.json",
+      "reproduction_request": "research/paper1/reproduction-requests/navier-stokes.json",
+      "focus": [
+        "precise Clay formulation and solution concepts",
+        "critical spaces, scaling, and regularity criteria",
+        "vorticity stretching and possible regularity mechanisms",
+        "weak/strong solution relations and partial regularity",
+        "blow-up scenarios and obstruction analysis"
+      ]
+    },
+    {
+      "id": "yang-mills-mass-gap",
+      "label": "Yang–Mills existence and mass gap",
+      "workspace": "research/workspaces/millennium/yang-mills-mass-gap.json",
+      "candidate": "research/paper1/candidates/yang-mills-mass-gap.json",
+      "obligations": "research/paper1/obligations/yang-mills-mass-gap.json",
+      "evidence": "research/paper1/evidence/yang-mills-mass-gap.json",
+      "reproduction_request": "research/paper1/reproduction-requests/yang-mills-mass-gap.json",
+      "focus": [
+        "axiomatic target and nontrivial continuum construction",
+        "gauge symmetry and representation-theoretic structure",
+        "constructive QFT and renormalization",
+        "reflection positivity and continuum limits",
+        "spectral derivation of a positive gap"
+      ]
+    },
+    {
+      "id": "hodge-conjecture",
+      "label": "Hodge Conjecture",
+      "workspace": "research/workspaces/millennium/hodge-conjecture.json",
+      "candidate": "research/paper1/candidates/hodge-conjecture.json",
+      "obligations": "research/paper1/obligations/hodge-conjecture.json",
+      "evidence": "research/paper1/evidence/hodge-conjecture.json",
+      "reproduction_request": "research/paper1/reproduction-requests/hodge-conjecture.json",
+      "focus": [
+        "rational Hodge classes and cycle-class maps",
+        "algebraic cycles, correspondences, and motives",
+        "deformation and variation of Hodge structure",
+        "known cases and obstructions",
+        "candidate structural characterizations and counterexamples to stronger variants"
+      ]
+    },
+    {
+      "id": "birch-swinnerton-dyer",
+      "label": "Birch and Swinnerton-Dyer",
+      "workspace": "research/workspaces/millennium/birch-swinnerton-dyer.json",
+      "candidate": "research/paper1/candidates/birch-swinnerton-dyer.json",
+      "obligations": "research/paper1/obligations/birch-swinnerton-dyer.json",
+      "evidence": "research/paper1/evidence/birch-swinnerton-dyer.json",
+      "reproduction_request": "research/paper1/reproduction-requests/birch-swinnerton-dyer.json",
+      "focus": [
+        "algebraic rank and analytic order of vanishing",
+        "Selmer groups and Tate–Shafarevich group",
+        "Euler systems and Iwasawa theory",
+        "heights, regulators, and leading coefficients",
+        "conditional versus unconditional rank and formula results"
+      ]
+    },
+    {
+      "id": "p-vs-np",
+      "label": "P versus NP",
+      "workspace": "research/workspaces/millennium/p-vs-np.json",
+      "candidate": "research/paper1/candidates/p-vs-np.json",
+      "obligations": "research/paper1/obligations/p-vs-np.json",
+      "evidence": "research/paper1/evidence/p-vs-np.json",
+      "reproduction_request": "research/paper1/reproduction-requests/p-vs-np.json",
+      "focus": [
+        "unrestricted circuit lower bounds",
+        "proof and communication complexity",
+        "relativization, natural-proofs, and algebrization barriers",
+        "algebraic and descriptive complexity",
+        "structural approaches and proof strategies avoiding known barriers"
+      ]
+    }
+  ],
+  "execution_policy": {
+    "primary_mode": "OPEN_ENDED_MATHEMATICAL_INVESTIGATION",
+    "mathematical_scope": "UNRESTRICTED_TARGET_STATEMENTS",
+    "bounded_computation": "OPTIONAL_SUPPORTING_EVIDENCE_ONLY",
+    "no_early_stop_on_bounded_success": true,
+    "research_budget_is_not_a_theorem_hypothesis": true,
+    "preserve_failed_candidates": true,
+    "require_explicit_assumptions": true,
+    "require_counterexample_attack": true,
+    "require_formal_statement_fidelity": true,
+    "require_external_independence_for_reproduction": true
+  },
+  "execution_steps": [
+    "reconcile the exact official target statements and existing records without overwriting prior cycle evidence",
+    "audit all six existing workspaces, candidate records, proof obligations, evidence registers, and reproduction packets",
+    "perform independent campaign-specific theorem/literature and structural-gap analysis",
+    "generate materially distinct candidate approaches and alternative formulations",
+    "derive exact lemmas or conditional propositions where justified and expose missing obligations",
+    "run only mathematically relevant symbolic/computational experiments with exact scope and error metadata",
+    "formalize suitable exact intermediate propositions in the pinned Lean environment without weakening the target",
+    "attack candidates with boundary cases, counterexamples, dependency review, and assumption audits",
+    "seek independent reproduction and record unavailable external reviewers honestly",
+    "perform cross-problem analysis only after separate campaign records are frozen",
+    "validate dossiers, manifests, generated artifacts, CI runs, and unresolved-obligation records"
+  ],
+  "assurance_boundary": "No target may be marked ACCEPTED unless its exact unrestricted proposition is proved, the formal or mathematical proof is reviewed, and independent mathematical review is complete. Existing blocked statuses remain until requirements are met.",
+  "output_contract": [
+    "six campaign dossiers",
+    "six candidate-argument registers",
+    "six alternative-formulation registers",
+    "six proof-obligation registers",
+    "six counterexample/adversarial registers",
+    "six computational/symbolic evidence registers",
+    "six formalization status reports",
+    "six independent reproduction packets",
+    "cross-problem discovery dossier",
+    "complete evidence manifest",
+    "machine-readable JSON results",
+    "consolidated PDF report",
+    "repository implementation and CI report",
+    "unresolved-obligations report"
+  ],
+  "prior_cycle_reference": "research/cycle_requests/2026-12-24-new-six-campaign-cycle.json",
+  "prior_outputs_must_remain_immutable": true
+}
