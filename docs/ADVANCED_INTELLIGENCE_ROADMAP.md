@@ -597,7 +597,7 @@ These workstreams extend the existing W1–W8 scientific discovery roadmap. They
 - [x] W26.4 Enforce feasibility, cost and risk filters; preserve per-outcome posterior calculations.
 - [x] W26.5 Label recommendations as not executed and preserve caller-supplied model assumptions.
 - [x] W26.6 Add scenario-based prior and likelihood sensitivity analysis with recommendation/selection frequency, rank stability and information-gain ranges. Scenarios are declared sensitivity cases, not probabilistic confidence intervals.
-- [ ] W26.7 Connect recommendations to preregistered protocols, experiment receipts and blinded outcome custody.
+- [ ] W26.7 Implementation added on branch `feat/w26-7-preregistered-experiment-custody`: content-digested protocol contracts, recommendation-bound execution receipts, blinded outcome commitments, payload verification and an append-only in-memory custody chain. CI and independent custody evaluation pending. Durable custody, trusted timestamps, authenticated executor identity, enforced analyst/custodian separation and measurement validation remain out of scope. Evidence: `src/imia/experiment_custody.py`, `tests/test_experiment_custody.py`, `docs/W26_7_PREREGISTERED_EXPERIMENT_CUSTODY.md`.
 - [ ] W26.8 Evaluate expected versus realized information gain on held-out known-truth and domain-stratified datasets.
 - [ ] W26.9 Add sequential budget-aware experiment portfolios with explicit stopping rules and human authorization.
 
