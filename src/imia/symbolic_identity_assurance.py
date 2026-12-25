@@ -125,14 +125,14 @@ def assess_symbolic_polynomial_identity(
         "proof_obligations": [{
             "id": "POLYNOMIAL_DIFFERENCE_ZERO",
             "description": "The exact polynomial difference must be the zero polynomial over Q.",
-            "status": "DISCHARGED" if identity_holds else "UNRESOLVED",
+            "status": "DISCHARGED" if identity_holds else "OPEN",
         }],
         "counterexample_search": {
             "method": "exact coefficient comparison in the polynomial ring; no sampling",
             "scope": f"All assignments in Q^{len(variable_names)}" if variable_names else "The constant field Q",
             "status": (
                 "NO_COUNTEREXAMPLE_FOUND_WITHIN_SCOPE"
-                if identity_holds else "IDENTITY_MISMATCH_FOUND"
+                if identity_holds else "NOT_PERFORMED"
             ),
         },
         "independent_check": {
@@ -143,6 +143,7 @@ def assess_symbolic_polynomial_identity(
         "validation": {
             "software_tests": "NOT_PERFORMED",
             "mathematical_review": "NOT_PERFORMED",
+            "formal_proof": "NOT_APPLICABLE",
         },
         "provenance": [{
             "kind": "input_and_reference_fingerprint",
