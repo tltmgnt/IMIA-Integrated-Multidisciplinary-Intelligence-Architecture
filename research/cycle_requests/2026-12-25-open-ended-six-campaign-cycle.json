@@ -248,8 +248,24 @@
           "Reconstruct the two inequalities separately and inspect all uses of symmetric-power analytic continuation, Selmer groups, Tate-Shafarevich finiteness, and rank bounds.",
           "Check the manuscript's explicit RH-for-elliptic-L-functions dependency in its partial-product discussion and determine whether any assumption is used circularly or only as a conditional comparison.",
           "Independently reproduce the proof and obtain specialist arithmetic-geometric review.",
-          "Do not label the refined leading-coefficient formula proved by the rank-equality result."
-        ]
+          "Do not label the refined leading-coefficient formula proved by the rank-equality result.",
+          "Reproduce the exact WeakBSD.lean proof at the pinned commit; inspect RADCOM.main, MainStatement, upper/lower rank bounds, and all transitive axioms/imports. Treat the ComparatorChallenges/BSD.lean sorry as a reference placeholder, not as the submitted proof."
+        ],
+        "exact_lean_artifact": {
+          "repository": "openai/math",
+          "commit": "25d68c071b4859f800ddbe07a3d51f37830104d2",
+          "solution_module": "lean/OAI/NumberTheory/BSD/WeakBSD.lean",
+          "solution_blob_sha": "b721dd449544af9721b6bc31a0a862203723887d",
+          "statement_module": "lean/OAI/NumberTheory/BSD/Statement.lean",
+          "statement_blob_sha": "65f1e89407d3d3c9dd3264d5abd02aafbad492ca",
+          "dependency_entry": "lean/OAI/NumberTheory/BSD/RADCOM.lean",
+          "dependency_blob_sha": "352682ec631c9c5c1d89beb052c365dd58f7ad9b",
+          "declaration": "WeierstrassCurve.Affine.Rat.weakBSD",
+          "formal_scope": "Existence of a unique meromorphic continuation matching the L-series in Re(s)>3/2 and equality of meromorphic order at 1 with the Mordell-Weil point rank.",
+          "proof_entry": "Theorem weakBSD applies OAI.NumberTheory.BSD.RADCOM.main; the MainStatement is assembled from upper and lower rank bounds.",
+          "reference_challenge_note": "ComparatorChallenges/BSD.lean contains a sorry-based reference specification. It is not the solution proof; the solution entry point is WeakBSD.lean.",
+          "audit_note": "This source inspection establishes the existence and shape of the formal proof artifact, not independent validation of its mathematical dependencies."
+        }
       },
       {
         "campaign": "yang-mills-mass-gap",
@@ -295,15 +311,22 @@
           "known_case": "The Lefschetz (1,1) theorem proves the codimension-one case; Clay notes known cases in dimensions below four.",
           "scope_boundary": "Integral Hodge is false in general and is not the target. Results for Tate classes over finite fields or positive characteristic do not directly imply the complex Hodge conjecture."
         },
-        "internal_cycle_state": "UNVERIFIED",
+        "internal_cycle_state": "SPECIAL_CASE_UNDER_REVIEW; GENERAL_TARGET_UNRESOLVED",
         "next_obligations": [
           "Freeze the official rational statement and cycle-class map with exact cohomological grading and codimension.",
           "Map known cases, especially Lefschetz (1,1), low-dimensional cases, abelian varieties, and cubic fourfold results, with hypotheses.",
           "Separate Hodge, Tate, absolute Hodge, motivated cycles, and algebraic cycles; identify precisely which comparison or standard conjecture is needed for each proposed bridge.",
           "Investigate deformation/variation of Hodge structures and the obstruction from intermediate Jacobians and Griffiths groups.",
           "Test proposed induction on dimension against Deligne's intermediate-Jacobian obstruction and known non-finitely-generated Griffiths groups.",
-          "Audit any proposed use of the December 2026 positive-characteristic Tate results as a possible analogue only; no implication to the complex Hodge statement is assumed."
-        ]
+          "Audit any proposed use of the December 2026 positive-characteristic Tate results as a possible analogue only; no implication to the complex Hodge statement is assumed.",
+          "Replay and audit the CM abelian-variety special case, including the CM H1 hypothesis, period lattice, Riemann form, projectivity, algebraization, and cycle-class surjectivity."
+        ],
+        "special_case_claim": "OpenAI's 2026-10-06 manuscript and Lean formalization claim the rational Hodge conjecture for every complex CM abelian variety, in all dimensions and codimensions; this is a special case, not the general conjecture.",
+        "special_case_sources": [
+          "https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/docs/032.md",
+          "https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/The-rational-Hodge-conjecture-for-CM-abelian-varieties-October-6-2026/README.md"
+        ],
+        "special_case_scope": "For complex CM abelian varieties, every rational Hodge class in every codimension is claimed algebraic. The selected Lean statement uses CM data on geometric rational H1; its stated consequences for the Tate conjecture over finite fields and Hodge standard conjecture are outside that selected formal statement."
       },
       {
         "campaign": "p-vs-np",
