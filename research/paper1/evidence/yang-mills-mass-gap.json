@@ -2,7 +2,7 @@
   "schema": "imia.paper1.general-mathematical-evidence.v1",
   "campaign_id": "P1-YM",
   "problem_id": "yang-mills-mass-gap",
-  "status": "NOT_SUBMITTED",
+  "status": "ARGUMENTS_SUBMITTED_REQUIRES_REVIEW",
   "target_statement": {
     "source_url": "https://www.claymath.org/wp-content/uploads/2022/06/yangmills.pdf",
     "source_snapshot_sha256": "3558403ca14c11e382f73a09e548222708540bfdf478cf96aa11c52d43e23e09",
@@ -27,7 +27,19 @@
     "primary_mode": "UNRESTRICTED_MATHEMATICAL_ARGUMENT",
     "bounded_runs": "OPTIONAL_DIAGNOSTICS_ONLY_NOT_ACCEPTANCE_EVIDENCE"
   },
-  "arguments": [],
+  "arguments": [
+    {
+      "argument_id": "yang-mills-mass-gap-partial-result-01",
+      "argument_type": "GENERAL_THEOREM_ARGUMENT",
+      "title": "Finite-lattice Wilson partition-function positivity",
+      "scope": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_MILLENNIUM_TARGET",
+      "artifact_path": "research/paper1/evidence/partial-results/yang-mills-mass-gap.md",
+      "artifact_sha256": "6eef32da80fb96421dc0ee7fc83fff6eec1d06ecb99818e08add426c3971e169",
+      "review_status": "NOT_INDEPENDENTLY_REVIEWED",
+      "target_obligations_discharged": [],
+      "note": "This retained artifact states an established auxiliary theorem or special case, identifies imported dependencies, and explicitly records what it does not prove. No target proof obligation is marked discharged."
+    }
+  ],
   "proof_obligations": [
     {
       "obligation_id": "YM-01",
@@ -66,7 +78,7 @@
     "decision": null
   },
   "claim_promotion": "PROHIBITED_UNTIL_EXACT_TARGET_PROVED_AND_INDEPENDENTLY_REVIEWED",
-  "notes": "This is an empty, campaign-specific evidence register. It contains no claimed result, proof, execution, or reproduction. Populate only with retained mathematical arguments and verified artifact digests. The target transcription is provisionally frozen in STATEMENT_FREEZE_AND_REVIEW.md. Official PDF byte SHA-256 and independent human countersignature remain outstanding. The linked research programme records reductions and proof routes but is not a submitted proof.",
+  "notes": "One retained partial-result artifact is now registered with a SHA-256 digest. It is an auxiliary theorem or established special case only; no unrestricted Millennium target proof is claimed, no target proof obligation is discharged, and independent mathematical review and reproduction remain outstanding.",
   "research_program_path": "research/paper1/arguments/yang-mills-mass-gap.md",
   "research_program_status": "PRELIMINARY_ARGUMENT_ANALYSIS_NOT_A_PROOF"
 }

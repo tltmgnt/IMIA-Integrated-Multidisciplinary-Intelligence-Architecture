@@ -1,0 +1,560 @@
+{
+  "schema": "imia.evidence-manifest.v1",
+  "cycle_id": "imia-six-campaign-open-ended-2026-12-25",
+  "status": "PARTIAL_RESEARCH_EXECUTED_WITH_UPDATED_EXTERNAL_CLAIM_AUDIT; IMIA_REPLAY_AND_EXACT_HEAD_CI_OPEN",
+  "source_repository": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture",
+  "source_commit": "b28f832299714beea80e7b7449b95c34a9ed6042",
+  "policy": "docs/OPEN_ENDED_MATHEMATICAL_RESEARCH_POLICY_V2.md",
+  "campaign_dossiers": [
+    "riemann-hypothesis.md",
+    "navier-stokes.md",
+    "yang-mills.md",
+    "hodge.md",
+    "bsd.md",
+    "p-vs-np.md"
+  ],
+  "sources": [
+    {
+      "campaign": "riemann-hypothesis",
+      "url": "https://leanprover-community.github.io/blog/2026/11/21/lean-verification-of-the-riemann-hypothesis/",
+      "type": "community formal-verification statement",
+      "scope": "statement comparison, compilation, kernel and checker verification"
+    },
+    {
+      "campaign": "riemann-hypothesis",
+      "url": "https://github.com/mrubinst/grh-lean-verification",
+      "type": "independent replay repository",
+      "scope": "provenance, static audit, compilation, axiom audit and kernel replay"
+    },
+    {
+      "campaign": "riemann-hypothesis",
+      "url": "https://www.preprints.org/manuscript/202611.2463",
+      "type": "non-peer-reviewed objection",
+      "scope": "foundational and mathematical interpretation critique; not accepted as refutation"
+    },
+    {
+      "campaign": "navier-stokes",
+      "url": "https://cdn.openai.com/pdf/32d9f210-8b73-45e0-91bc-82a30aef8a9a/navier-stokes.pdf",
+      "type": "research manuscript",
+      "scope": "Theorem 1.1 and Corollary 10.6 claiming alternatives C and D"
+    },
+    {
+      "campaign": "navier-stokes",
+      "url": "https://github.com/openai/NavierStokesAndEuler",
+      "type": "Lean formalization",
+      "scope": "formalized breakdown results and Comparator challenges"
+    },
+    {
+      "campaign": "yang-mills",
+      "url": "https://github.com/yang-mills-group/YM/blob/main/docs/assessment-1.pdf",
+      "type": "working-group assessment",
+      "scope": "scoped existence construction; mass gap and infinite-volume uniqueness remain open"
+    },
+    {
+      "campaign": "yang-mills",
+      "url": "https://github.com/yang-mills-group/YM/blob/main/submissions/openai-20261028/docs/checks.md",
+      "type": "formal-check documentation",
+      "scope": "selected formal checks and their limits"
+    },
+    {
+      "campaign": "hodge",
+      "url": "https://www.claymath.org/wp-content/uploads/2022/06/hodge.pdf",
+      "type": "official problem statement",
+      "scope": "rational Hodge classes and algebraic cycle classes"
+    },
+    {
+      "campaign": "bsd",
+      "url": "https://github.com/openai/math/blob/main/lean/docs/386.md",
+      "type": "formalization scope guide",
+      "scope": "rank equality, Sha finiteness, elliptic RH and function-field BSD claims"
+    },
+    {
+      "campaign": "bsd",
+      "url": "https://github.com/openai/math/blob/main/preprints/On-the-Birch-and-Swinnerton-Dyer-Conjecture-for-elliptic-curves-over-Q-December-19-2026/README.md",
+      "type": "manuscript README",
+      "scope": "rank equality claim and explicit leading-coefficient boundary"
+    },
+    {
+      "campaign": "p-vs-np",
+      "url": "https://github.com/openai/math/blob/main/history.md",
+      "type": "repository publication history",
+      "scope": "VP/VNP follow-up and supersession record"
+    },
+    {
+      "campaign": "p-vs-np",
+      "url": "https://github.com/openai/math/blob/main/lean/OAI/Computability/VPVNP/ClassSeparation.lean",
+      "type": "Lean formalization",
+      "scope": "algebraic VP/VNP separation; not Boolean P/NP"
+    },
+    {
+      "campaign": "hodge-conjecture",
+      "url": "https://github.com/openai/math/blob/main/lean/docs/032.md",
+      "type": "formalization scope guide",
+      "scope": "rational Hodge conjecture for CM abelian varieties in all dimensions and codimensions; special case only"
+    },
+    {
+      "campaign": "hodge-conjecture",
+      "url": "https://github.com/openai/math/blob/main/preprints/The-rational-Hodge-conjecture-for-CM-abelian-varieties-October-6-2026/README.md",
+      "type": "research manuscript",
+      "scope": "CM abelian varieties special case"
+    },
+    {
+      "campaign": "birch-swinnerton-dyer",
+      "url": "https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/BSD/WeakBSD.lean",
+      "type": "Lean proof module",
+      "scope": "exact WeakBSD theorem for elliptic curves over Q"
+    },
+    {
+      "campaign": "birch-swinnerton-dyer",
+      "url": "https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/BSD/Statement.lean",
+      "type": "Lean statement module",
+      "scope": "rank identity and unique L-function statement"
+    },
+    {
+      "campaign": "birch-swinnerton-dyer",
+      "url": "https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/BSD/RADCOM.lean",
+      "type": "Lean proof dependency",
+      "scope": "rank identity assembled from lower and upper rank bounds"
+    },
+    {
+      "campaign": "all",
+      "url": "external-claim-audit-2026-12-25.md",
+      "type": "pinned external claim audit",
+      "scope": "current status and assurance boundary for all six campaigns"
+    },
+    {
+      "campaign": "p-vs-np",
+      "url": "https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/Computability/VPVNP/Separation.lean",
+      "type": "Lean formalization",
+      "scope": "arithmetic VP/VNP separation, not Boolean P/NP"
+    }
+  ],
+  "git_blob_sha_records": [
+    {
+      "repository": "openai/math",
+      "path": "lean/docs/386.md",
+      "git_blob_sha": "413018b513cba89e2d555365ed70c4092174e718"
+    },
+    {
+      "repository": "openai/math",
+      "path": "preprints/On-the-Birch-and-Swinnerton-Dyer-Conjecture-for-elliptic-curves-over-Q-December-19-2026/README.md",
+      "git_blob_sha": "1de37e1f17363342170423a2863dcf59ef80efb1"
+    },
+    {
+      "repository": "openai/math",
+      "path": "preprints/VP-and-VNP-are-different-November-23-2026/README.md",
+      "git_blob_sha": "76809e9ffb2028089857a49607475615476b6bfe"
+    },
+    {
+      "repository": "openai/NavierStokesAndEuler",
+      "path": "formalization.yaml",
+      "git_blob_sha": "6ec2d2dce2c8f634220c7d3709430e8c7bfc6a0c"
+    },
+    {
+      "repository": "lsernau/grh-lean",
+      "path": "README.md",
+      "git_blob_sha": "fdca72cbfa3557506543b662317267897e0058a0"
+    },
+    {
+      "repository": "openai/math",
+      "path": "lean/OAI/NumberTheory/BSD/WeakBSD.lean",
+      "git_blob_sha": "b721dd449544af9721b6bc31a0a862203723887d"
+    },
+    {
+      "repository": "openai/math",
+      "path": "lean/OAI/NumberTheory/BSD/Statement.lean",
+      "git_blob_sha": "65f1e89407d3d3c9dd3264d5abd02aafbad492ca"
+    },
+    {
+      "repository": "openai/math",
+      "path": "lean/OAI/NumberTheory/BSD/RADCOM.lean",
+      "git_blob_sha": "352682ec631c9c5c1d89beb052c365dd58f7ad9b"
+    },
+    {
+      "repository": "openai/math",
+      "path": "lean/docs/032.md",
+      "git_blob_sha": "e3d9dc0b863a9a8fecc849f77dcbbe2d194c94ed"
+    },
+    {
+      "repository": "openai/math",
+      "path": "preprints/The-rational-Hodge-conjecture-for-CM-abelian-varieties-October-6-2026/README.md",
+      "git_blob_sha": "64bae604ba32d35fa2ab08b1556659cbc42a1b5c"
+    }
+  ],
+  "hash_policy": "Git blob identifiers are not SHA-256 content hashes. No missing hashes are fabricated. Full content hashes will be added after exact artifacts are materialized and hashed. External source files are pinned by repository commit and Git blob SHA where fetched; the separate external audit records URLs and commit pins. IMIA has not independently recomputed full content SHA-256 for every external repository file.",
+  "assurance": "No campaign accepted; external claims remain under independent review.",
+  "source_repositories": [
+    {
+      "repository": "openai/math",
+      "commit": "25d68c071b4859f800ddbe07a3d51f37830104d2",
+      "commit_date": "2026-12-20T01:19:35Z",
+      "url": "https://github.com/openai/math/commit/25d68c071b4859f800ddbe07a3d51f37830104d2"
+    },
+    {
+      "repository": "openai/NavierStokesAndEuler",
+      "commit": "f9e8bc5b38b6e212696e8a30e3e91517af887bbd",
+      "commit_date": "2026-09-10T11:51:24Z",
+      "url": "https://github.com/openai/NavierStokesAndEuler/commit/f9e8bc5b38b6e212696e8a30e3e91517af887bbd"
+    },
+    {
+      "repository": "lsernau/grh-lean",
+      "commit": "72fead102f663d5c7a407964a13dc0cf9d977207",
+      "commit_date": "2026-11-25T20:38:07Z",
+      "url": "https://github.com/lsernau/grh-lean/commit/72fead102f663d5c7a407964a13dc0cf9d977207"
+    },
+    {
+      "repository": "mrubinst/grh-lean-verification",
+      "commit": "4713642e39889877d1d779bc48ff40f0ab71fa9e",
+      "commit_date": "2026-11-22T13:03:29Z",
+      "url": "https://github.com/mrubinst/grh-lean-verification/commit/4713642e39889877d1d779bc48ff40f0ab71fa9e"
+    },
+    {
+      "repository": "yang-mills-group/YM",
+      "commit": "319ecd5274241200b27bb5b143a59133fd670ea6",
+      "commit_date": "2026-11-25T14:43:55Z",
+      "url": "https://github.com/yang-mills-group/YM/commit/319ecd5274241200b27bb5b143a59133fd670ea6"
+    },
+    {
+      "repository": "yang-mills-group/OpenAI-YM-20261028",
+      "commit": "3456e5e75cf8d4cd558955a5c7638fba2d68f464",
+      "commit_date": "2026-11-05T23:01:12Z",
+      "url": "https://github.com/yang-mills-group/OpenAI-YM-20261028/commit/3456e5e75cf8d4cd558955a5c7638fba2d68f464"
+    }
+  ],
+  "pin_policy": "Repository default-branch commit SHAs are captured as of the audit. All later replays must use these exact commits or create a new manifest version.",
+  "execution_audit": {
+    "path": "execution-audit.json",
+    "schema": "imia.open-ended-cycle-execution-audit.v1",
+    "workflow_run_id": 51835569302,
+    "artifact_id": 17867913062,
+    "artifact_archive_sha256": "211821ddf26f3982c946355e66eaa7fdea43e44634a614ce1471aa9b896278af",
+    "audit_report_sha256": "bfe9425daf5eb1b34018324b2f89f6a187e3ef1156ca804232d523e0d927d2b2",
+    "status": "BLOCKED_MISSING_PROVENANCE",
+    "role": "HISTORICAL_BASELINE_BEFORE_CURRENT_WORKSPACE_AND_CANDIDATE_BINDING",
+    "note": "This audit was generated at the earlier source commit and correctly reported zero bound workspaces/candidates at that time. Later commits added explicit proof-dependency target roots and the audit code now recognizes per-campaign candidate records. Do not present this historical audit as the latest audit."
+  },
+  "executed_workflow_artifacts": [
+    {
+      "workflow": "M51 ResearchOS assurance",
+      "run_id": 51836403958,
+      "tested_commit": "6a6e2329b99a18692601732cc7cac5ac5e80a318",
+      "artifact_id": 17867049388,
+      "artifact_name": "m51-researchos-dossiers",
+      "size_bytes": 41208,
+      "zip_sha256": "341ae7fab48cda88d6dea08591a11f23c4dcc14b2480aa29570e53669c6978c0",
+      "internal_cycle_run_id": "6628ec1f02d24302ba9e45f022097c2f",
+      "internal_results_digest": "fdd5af1e8715337def88869ae8e35a1e68b80de4e1af73b06677b6b348e90604",
+      "manifest_entries": 8,
+      "manifest_hashes_validated": 8,
+      "formal_verifications": 0,
+      "independent_reproductions": 0,
+      "expert_reviews": 0,
+      "accepted_dossiers": 0
+    }
+  ],
+  "campaign_records": [
+    {
+      "problem_id": "riemann-hypothesis",
+      "proof_dependency_workspace": {
+        "path": "research/millennium/riemann-hypothesis.json",
+        "git_blob_sha": "68b55b7e2a7e8905b1190419c6da58c95d09390a",
+        "obligation_count": 4,
+        "target_obligation_ids": [
+          "riemann-hypothesis-target-theorem"
+        ]
+      },
+      "candidate_argument": {
+        "path": "research/paper1/candidates/riemann-hypothesis.json",
+        "git_blob_sha": "b92d071a928e0de7d3818f7658258fcdebc615f4",
+        "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+        "candidate_title": "Full-class positivity criterion for the completed xi function",
+        "argument_submitted": false
+      },
+      "evidence_register": {
+        "path": "research/paper1/evidence/riemann-hypothesis.json",
+        "git_blob_sha": "a62b1be50af01ff4484ff1f3e9b8f9d3ffde5b22",
+        "argument_records": 1,
+        "proof_obligations": 4
+      },
+      "partial_result": {
+        "path": "research/paper1/evidence/partial-results/riemann-hypothesis.md",
+        "git_blob_sha": "6d38781efa09a9d90205abaf814e10367f4abd9e",
+        "title": "Symmetry orbit of completed zeta zeros",
+        "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      }
+    },
+    {
+      "problem_id": "navier-stokes",
+      "proof_dependency_workspace": {
+        "path": "research/millennium/navier-stokes.json",
+        "git_blob_sha": "7169a7656fdd48d5f565e631c6bb1b7c873b521c",
+        "obligation_count": 4,
+        "target_obligation_ids": [
+          "navier-stokes-target-theorem"
+        ]
+      },
+      "candidate_argument": {
+        "path": "research/paper1/candidates/navier-stokes.json",
+        "git_blob_sha": "20e66e3dda11296341ad817027e70cd1f06b5e11",
+        "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+        "candidate_title": "Vorticity/enstrophy control or exact singularity mechanism",
+        "argument_submitted": false
+      },
+      "evidence_register": {
+        "path": "research/paper1/evidence/navier-stokes.json",
+        "git_blob_sha": "488a68c8dd2af20bef63aa2927385eacec47e80f",
+        "argument_records": 1,
+        "proof_obligations": 4
+      },
+      "partial_result": {
+        "path": "research/paper1/evidence/partial-results/navier-stokes.md",
+        "git_blob_sha": "d3d146f3efafc8697b1c7acc754f3ef577925fd6",
+        "title": "Unforced smooth-solution energy identity",
+        "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      }
+    },
+    {
+      "problem_id": "yang-mills-mass-gap",
+      "proof_dependency_workspace": {
+        "path": "research/millennium/yang-mills-mass-gap.json",
+        "git_blob_sha": "264b2ec0ce42d178af76714f93636f8d20ca38fa",
+        "obligation_count": 4,
+        "target_obligation_ids": [
+          "yang-mills-mass-gap-target-theorem"
+        ]
+      },
+      "candidate_argument": {
+        "path": "research/paper1/candidates/yang-mills-mass-gap.json",
+        "git_blob_sha": "9c28d7f89ba6c95c2c87449ed86d34c45658a52",
+        "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+        "candidate_title": "Continuum-limit plus spectral-gap construction",
+        "argument_submitted": false
+      },
+      "evidence_register": {
+        "path": "research/paper1/evidence/yang-mills-mass-gap.json",
+        "git_blob_sha": "bedf38a869379d677442e832a4fab5666074212b",
+        "argument_records": 1,
+        "proof_obligations": 4
+      },
+      "partial_result": {
+        "path": "research/paper1/evidence/partial-results/yang-mills-mass-gap.md",
+        "git_blob_sha": "6e432c2ca6785f9eb650163aaa9ef6c3e9679e9b",
+        "title": "Finite-lattice Wilson partition-function positivity",
+        "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      }
+    },
+    {
+      "problem_id": "hodge-conjecture",
+      "proof_dependency_workspace": {
+        "path": "research/millennium/hodge-conjecture.json",
+        "git_blob_sha": "2459b26fe3e1efc445578d07ed3afc377ddb0c58",
+        "obligation_count": 4,
+        "target_obligation_ids": [
+          "hodge-conjecture-target-theorem"
+        ]
+      },
+      "candidate_argument": {
+        "path": "research/paper1/candidates/hodge-conjecture.json",
+        "git_blob_sha": "8b1ef61baa62fba264a9f2e8a53d40d4b0708ea6",
+        "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+        "candidate_title": "Motivic/algebraic-cycle generation for arbitrary rational Hodge classes",
+        "argument_submitted": false
+      },
+      "evidence_register": {
+        "path": "research/paper1/evidence/hodge-conjecture.json",
+        "git_blob_sha": "a7ddf0bd60df20279783b03c86021dbb66889be2",
+        "argument_records": 1,
+        "proof_obligations": 4
+      },
+      "partial_result": {
+        "path": "research/paper1/evidence/partial-results/hodge-conjecture.md",
+        "git_blob_sha": "a802285895b3968a4320f2101cd4e511a86a6c3b",
+        "title": "Lefschetz (1,1) codimension-one case",
+        "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      }
+    },
+    {
+      "problem_id": "birch-swinnerton-dyer",
+      "proof_dependency_workspace": {
+        "path": "research/millennium/birch-swinnerton-dyer.json",
+        "git_blob_sha": "3e0f44ee75e7337210db36ab002368dec81441fa",
+        "obligation_count": 4,
+        "target_obligation_ids": [
+          "birch-swinnerton-dyer-target-theorem"
+        ]
+      },
+      "candidate_argument": {
+        "path": "research/paper1/candidates/birch-swinnerton-dyer.json",
+        "git_blob_sha": "2f72db7f730e388c3b7a51bf2e209e496cf91ce8",
+        "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+        "candidate_title": "Selmer/Euler-system control linked to analytic rank",
+        "argument_submitted": false
+      },
+      "evidence_register": {
+        "path": "research/paper1/evidence/birch-swinnerton-dyer.json",
+        "git_blob_sha": "022bbaa8a2998e05d2d9e441e28ebab04da8f986",
+        "argument_records": 1,
+        "proof_obligations": 4
+      },
+      "partial_result": {
+        "path": "research/paper1/evidence/partial-results/birch-swinnerton-dyer.md",
+        "git_blob_sha": "e4612a512d7e88788cd32ef7759d14434514c52",
+        "title": "Analytic rank zero and one special cases",
+        "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      }
+    },
+    {
+      "problem_id": "p-vs-np",
+      "proof_dependency_workspace": {
+        "path": "research/millennium/p-vs-np.json",
+        "git_blob_sha": "f67867851d122c73dcf771819331f57ceee353fb",
+        "obligation_count": 4,
+        "target_obligation_ids": [
+          "p-vs-np-target-theorem"
+        ]
+      },
+      "candidate_argument": {
+        "path": "research/paper1/candidates/p-vs-np.json",
+        "git_blob_sha": "36e6248114437c95df5a3e2c6a948ed5522c8d3c",
+        "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+        "candidate_title": "Uniform lower-bound route through an explicit circuit/proof-complexity invariant",
+        "argument_submitted": false
+      },
+      "evidence_register": {
+        "path": "research/paper1/evidence/p-vs-np.json",
+        "git_blob_sha": "9b597025bed7bf0172bd4cc764ce7b752d839583",
+        "argument_records": 1,
+        "proof_obligations": 4
+      },
+      "partial_result": {
+        "path": "research/paper1/evidence/partial-results/p-vs-np.md",
+        "git_blob_sha": "ceda8701aea1d92ab15e9724fdbd7b44d6ac2cad",
+        "title": "Cook–Levin completeness reduces the question to SAT",
+        "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      }
+    }
+  ],
+  "user_deliverable_report": {
+    "file_name": "IMIA_Open_Ended_Six_Campaign_Initial_Audit_2026-12-25.pdf",
+    "container_path": "/mnt/data/IMIA_Open_Ended_Six_Campaign_Initial_Audit_2026-12-25.pdf",
+    "sha256": "0f87890d1575ec98d8928ad52299c558bdea0a411a52d17f7f0bbc888ff995bc",
+    "scope": "Initial execution and claim-audit report; not a final unrestricted research report."
+  },
+  "latest_provenance_audit": {
+    "status": "QUEUED_AT_LAST_CHECK",
+    "workflow_run_id": 51837662676,
+    "tested_commit": "329abf56f2bc3546121d9ec1e0874d77d2cc12c7",
+    "url": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/actions/runs/51837662676",
+    "note": "Latest packet-integrity/provenance audit queued; no conclusion asserted."
+  },
+  "latest_validation_runs": [
+    {
+      "name": "CI",
+      "run_id": 51837662653,
+      "status": "QUEUED"
+    },
+    {
+      "name": "Millennium replay artifacts",
+      "run_id": 51837662685,
+      "status": "QUEUED"
+    },
+    {
+      "name": "Real Lean replay integration",
+      "run_id": 51837662858,
+      "status": "QUEUED"
+    },
+    {
+      "name": "M51 equivalence checks",
+      "run_id": 51837662643,
+      "status": "QUEUED"
+    },
+    {
+      "name": "Paper 1 six-problem packet integrity",
+      "run_id": 51837662676,
+      "status": "QUEUED"
+    },
+    {
+      "name": "M51 ResearchOS assurance",
+      "run_id": 51837662621,
+      "status": "QUEUED"
+    },
+    {
+      "name": "Lean identity obligation",
+      "run_id": 51837662634,
+      "status": "QUEUED"
+    },
+    {
+      "name": "Polynomial representation equivalence",
+      "run_id": 51837662706,
+      "status": "QUEUED"
+    },
+    {
+      "name": "Canonical polynomial coefficients",
+      "run_id": 51837662761,
+      "status": "QUEUED"
+    },
+    {
+      "name": "Independent SageMath Jordan-quiver reference",
+      "run_id": 51837662670,
+      "status": "QUEUED"
+    }
+  ],
+  "external_claim_audit": {
+    "path": "external-claim-audit-2026-12-25.md",
+    "date": "2026-12-25",
+    "scope": "Six pinned external proof/claim audits; exact formal scopes, independent check reports, human review status, and remaining target boundaries.",
+    "imia_independent_replays": 0,
+    "sources": [
+      {
+        "campaign": "riemann-hypothesis",
+        "url": "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
+        "type": "Lean FRO/Mathlib formal verification statement"
+      },
+      {
+        "campaign": "riemann-hypothesis",
+        "url": "https://www.math.uwaterloo.ca/~mrubinst/alpoge_claude_grh/",
+        "type": "Independent compact Lean proof replay report"
+      },
+      {
+        "campaign": "navier-stokes",
+        "url": "https://github.com/openai/NavierStokesAndEuler/tree/f9e8bc5b38b6e212696e8a30e3e91517af887bbd",
+        "type": "Pinned formalization and comparator statements"
+      },
+      {
+        "campaign": "yang-mills",
+        "url": "https://alexisdpc.github.io/yang-mills/references/assessment-1-2026-11-10.pdf",
+        "type": "Working-group assessment of scoped continuum existence"
+      },
+      {
+        "campaign": "yang-mills",
+        "url": "https://yangmills.qft.org/research/status/",
+        "type": "23 December status and remaining mass-gap boundary"
+      },
+      {
+        "campaign": "hodge-conjecture",
+        "url": "https://jmilne.org/math/xnotes/HTS.pdf",
+        "type": "Independent mathematical context and proof discussion"
+      },
+      {
+        "campaign": "hodge-conjecture",
+        "url": "https://www.lee-miller.com/code/openai-math-verification/report/REPORT.md.html",
+        "type": "Code/statement audit with caveats"
+      },
+      {
+        "campaign": "birch-swinnerton-dyer",
+        "url": "https://math.mit.edu/~drew/openai-bsd/index.html",
+        "type": "Independent 48/48 isolated-machine Lean verification, repeated 24 December"
+      },
+      {
+        "campaign": "p-vs-np",
+        "url": "https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/docs/379.md",
+        "type": "Pinned arithmetic VP/VNP formalization scope"
+      },
+      {
+        "campaign": "p-vs-np",
+        "url": "https://blog.computationalcomplexity.org/2026/",
+        "type": "Complexity-community discussion of VP/VNP vs P/NP"
+      }
+    ]
+  }
+}

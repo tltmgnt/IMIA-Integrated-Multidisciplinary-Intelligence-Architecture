@@ -196,5 +196,9 @@
       "research/paper1/arguments/hodge-conjecture.md"
     ],
     "note": "These documents establish exact reductions, known structural facts, and unrestricted proof routes. They do not claim any Millennium problem is solved."
-  }
+  },
+  "active_research_policy": "docs/OPEN_ENDED_MATHEMATICAL_RESEARCH_POLICY_V2.md",
+  "active_cycle_request": "research/cycle_requests/2026-12-25-open-ended-six-campaign-cycle.json",
+  "canonical_workspace_directory": "research/millennium",
+  "workspace_note": "The canonical six problem-specific workspaces are stored under research/millennium and are distinct from the user-facing research/workspaces/millennium scaffolds. Each workspace is a starter scaffold only; it is not proof evidence."
 }

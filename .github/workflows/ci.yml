@@ -50,7 +50,7 @@ jobs:
       - name: Validate mathematical claim schema syntax
         run: python -m json.tool schemas/mathematical_claim.schema.json > /dev/null
       - name: Test
-        run: pytest
+        run: python -m pytest
       - name: CLI smoke test
         run: |
           imia demo

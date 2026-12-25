@@ -40,6 +40,7 @@ DEFAULT_ROOT = Path(".")
 DEFAULT_OUTPUT = Path("artifacts/paper1-provenance-audit")
 REPLAY_PATH = Path("artifacts/millennium-replay/report.json")
 CANDIDATE_PATH = Path("artifacts/millennium-candidates/candidates.json")
+CAMPAIGN_CANDIDATE_DIR = Path("research/paper1/candidates")
 PIPELINE_STAGES = {
     "statement_review": (Path("artifacts/millennium-extracted/review_tasks.json"), "tasks"),
     "obligation_registry": (Path("artifacts/millennium-obligations/registry.json"), "obligations"),
@@ -121,6 +122,48 @@ def _find_problem_candidates(ledger: dict[str, Any] | None, problem_id: str) -> 
         if row.get("problem_id") == problem_id
         or problem_id in str(row.get("candidate_id", ""))
     ]
+
+
+def _find_per_campaign_candidate(
+    root: Path, problem_id: str, campaign_id: str,
+) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+    """Bind the current per-campaign hypothesis record without promoting it."""
+    path = root / CAMPAIGN_CANDIDATE_DIR / f"{problem_id}.json"
+    record, error = _load_json(path)
+    if not isinstance(record, dict):
+        return [], ({"status": "INVALID", "path": path.as_posix(), "error": error}
+                    if path.exists() else None)
+    if (
+        record.get("schema") != "imia.paper1.unrestricted-candidate-argument.v1"
+        or record.get("problem_id") != problem_id
+        or record.get("campaign_id") != campaign_id
+    ):
+        return [], {
+            "status": "INVALID", "path": path.relative_to(root).as_posix(),
+            "sha256": _sha256_file(path), "error": "candidate schema or campaign identity mismatch",
+        }
+    candidate_id = record.get("candidate_id") or (
+        f"{campaign_id}:{record.get('primary_obligation') or 'candidate'}"
+    )
+    row = {
+        "candidate_id": candidate_id,
+        "problem_id": problem_id,
+        "campaign_id": campaign_id,
+        "candidate_title": record.get("candidate_title"),
+        "status": record.get("status"),
+        "argument_submitted": record.get("acceptance_state", {}).get("argument_submitted") is True,
+        "formal_proof_submitted": record.get("acceptance_state", {}).get("formal_proof_submitted") is True,
+        "proof_validity": "NOT_ASSESSED",
+        "candidate_record_path": path.relative_to(root).as_posix(),
+        "candidate_record_sha256": _sha256_file(path),
+    }
+    return [row], {
+        "status": "PRESENT", "path": path.relative_to(root).as_posix(),
+        "sha256": _sha256_file(path), "schema": record.get("schema"),
+        "candidate_id": candidate_id, "candidate_status": record.get("status"),
+        "argument_submitted": row["argument_submitted"],
+        "formal_proof_submitted": row["formal_proof_submitted"],
+    }
 
 
 def _official_artifact(
@@ -407,6 +450,11 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             if extraction_path.is_file() else None
         )
         candidates = _find_problem_candidates(candidate_ledger, problem_id)
+        candidate_record = None
+        if not candidates:
+            candidates, candidate_record = _find_per_campaign_candidate(
+                repo_root, problem_id, CAMPAIGN_IDS[problem_id]
+            )
         candidate_ids = {str(row["candidate_id"]) for row in candidates if row.get("candidate_id")}
         extraction_data, _ = _load_json(extraction_path) if extraction_record else (None, None)
         review_task_rows = pipeline["statement_review"]["problem_records"]
@@ -481,15 +529,25 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             },
             {
                 "edge": "strategy_graph_to_candidate_ledger",
-                "status": "PASS_EMPTY_CANDIDATE_SET" if candidate_ledger is not None
-                    and strategies_path.is_file() and drafts_path.is_file() and not candidates and candidate_ledger.get("graphs_sha256") == _sha256_file(strategies_path)
+                "status": (
+                    "PER_CAMPAIGN_CANDIDATE_RECORD_PRESENT_NOT_PIPELINE_LINKED"
+                    if candidate_record and candidate_record.get("status") == "PRESENT"
+                    else "PASS_EMPTY_CANDIDATE_SET"
+                    if candidate_ledger is not None and strategies_path.is_file()
+                    and drafts_path.is_file() and not candidates
+                    and candidate_ledger.get("graphs_sha256") == _sha256_file(strategies_path)
                     and candidate_ledger.get("drafts_sha256") == _sha256_file(drafts_path)
-                    else "PASS_CANDIDATES_PRESENT" if candidates and strategies_path.is_file() and drafts_path.is_file() and candidate_ledger.get("graphs_sha256") == _sha256_file(strategies_path)
+                    else "PASS_CANDIDATES_PRESENT"
+                    if candidate_ledger is not None and candidates
+                    and strategies_path.is_file() and drafts_path.is_file()
+                    and candidate_ledger.get("graphs_sha256") == _sha256_file(strategies_path)
                     and candidate_ledger.get("drafts_sha256") == _sha256_file(drafts_path)
-                    else "MISSING_OR_DIGEST_MISMATCH",
+                    else "MISSING_OR_DIGEST_MISMATCH"
+                ),
                 "source_sha256": _sha256_file(strategies_path),
                 "declared_input_sha256": candidate_ledger.get("graphs_sha256") if candidate_ledger else None,
                 "candidate_count": len(candidates),
+                "candidate_record": candidate_record,
             },
         ]
         replay_rows = _matching_replays(replay_report, candidate_ids)
@@ -636,11 +694,16 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
                 "lineage_edges": lineage_edges,
             },
             "candidate": {
-                "status": "LINKED" if candidates else (
-                    "NO_CANDIDATE_DERIVED" if candidate_ledger is not None else "LEDGER_NOT_AVAILABLE"
+                "status": (
+                    "LINKED" if candidates and candidate_ledger is not None
+                    else "PER_CAMPAIGN_RESEARCH_HYPOTHESIS_LINKED" if candidates and candidate_record
+                    else "NO_CANDIDATE_DERIVED" if candidate_ledger is not None
+                    else "LEDGER_NOT_AVAILABLE"
                 ),
                 "candidate_count": len(candidates),
                 "candidate_ids": sorted(candidate_ids),
+                "candidate_records": candidates,
+                "per_campaign_record": candidate_record,
                 "proof_validity": candidate_ledger.get("proof_validity", "NOT_ASSESSED") if candidate_ledger else "NOT_ASSESSED",
             },
             "finite_replay": {
