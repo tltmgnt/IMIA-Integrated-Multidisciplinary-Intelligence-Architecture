@@ -40,9 +40,9 @@ theorem decodeUnaryNatAux_encodeUnaryNat (count n : Nat) :
           (encodeUnaryNat n) =
         some (count + (n + 1), [])
       rw [ih]
-      congr 1
+      apply congrArg (fun k : Nat => (k, []))
       calc
-        count + 1 + n = count + (1 + n) := (Nat.add_assoc count 1 n).symm
+        count + 1 + n = count + (1 + n) := Nat.add_assoc count 1 n
         _ = count + (n + 1) := by rw [Nat.add_comm 1 n]
 
 /-- Canonical unary encodings round-trip through the total decoder. -/
