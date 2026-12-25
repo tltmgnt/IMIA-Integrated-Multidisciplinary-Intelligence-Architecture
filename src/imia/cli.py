@@ -6,8 +6,6 @@ from pathlib import Path
 from .contracts import ScientificSystem
 from .engine import run_analysis
 from .examples import biology_pair
-from .tga_omega import GapDefinition, TopologyState, analyze_recursive_gap
-from .workflow import run_problem, save_artifact
 from .research_navigator import (
     get_pathway,
     learning_plan,
@@ -16,6 +14,8 @@ from .research_navigator import (
     resolve_resources,
     search_topics,
 )
+from .tga_omega import GapDefinition, TopologyState, analyze_recursive_gap
+from .workflow import run_problem, save_artifact
 
 
 def load_gap_definition(data):
@@ -70,7 +70,7 @@ def main():
     topics = research_sub.add_parser("topics", help="search research competencies")
     topics.add_argument("query", nargs="?", default="")
     topics.add_argument("--domain")
-    pathways = research_sub.add_parser("pathways", help="list available learning pathways")
+    research_sub.add_parser("pathways", help="list available learning pathways")
     pathway = research_sub.add_parser("pathway", help="show one learning pathway")
     pathway.add_argument("pathway_id")
     plan = research_sub.add_parser("plan", help="build a prerequisite-aware learning plan")
