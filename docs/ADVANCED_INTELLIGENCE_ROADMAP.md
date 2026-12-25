@@ -938,3 +938,16 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Pending exact-head CI.
 - **Limitations:** TLS termination, service-key provisioning/rotation, human identity, remote backups, and operational crash drills remain external.
 - **Next gate:** Pass exact-head CI, deploy behind independently administered TLS termination, and complete crash/recovery acceptance drills.
+
+
+---
+
+## 2026-12-25 implementation update — W27.6 remote receipt-binding hardening submitted
+
+### W27.6.1 — Exact remote CAS receipt binding
+- **Implementation:** IN REVIEW — PR pending; branch `fix/w27-6-remote-receipt-binding`.
+- **Files:** `src/imia/w27_6_remote_anchor.py`, `tests/test_w27_6_remote_anchor.py`, and `docs/W27_6_REMOTE_ANCHOR_RECOVERY.md`.
+- **Capability:** Validate root fingerprints before URL construction; verify every signed receipt field against the submitted compare-and-swap request; recompute and compare the canonical request-payload SHA-256; adversarial tests reject validly signed but mismatched receipts.
+- **Validation:** Pending exact-head CI.
+- **Limitations:** This binds a receipt to request bytes but does not authenticate the service operator, provide trusted time, establish independent deployment or prove scientific truth.
+- **Next gate:** Pass exact-head CI before merge; then proceed to W27.7 independently retained receipts, recovery evidence and adversarial rollback/replay drills.
