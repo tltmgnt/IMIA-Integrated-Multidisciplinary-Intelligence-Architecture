@@ -143,3 +143,25 @@ def test_scheduler_snapshot_serializes_concurrent_state_mutation(monkeypatch):
     assert not mutation_thread.is_alive()
     assert captured["snapshot"]["tasks"][0]["status"] == "QUEUED"
     assert scheduler.task_snapshot("task-1")["status"] == "SCHEDULED"
+
+
+def test_scheduler_public_state_views_cannot_mutate_internal_state():
+    scheduler = _scheduler_with_interrupted_task()
+    before = scheduler.snapshot()
+
+    with pytest.raises(TypeError):
+        scheduler.tasks["injected"] = scheduler.tasks["task-1"]
+    detached_task = scheduler.tasks["task-1"]
+    detached_task.status = "COMPLETED"
+    assert scheduler.task_snapshot("task-1")["status"] == "RUNNING"
+
+    with pytest.raises(TypeError):
+        scheduler.reservations["injected"] = {"estimated_cost": 0.0}
+    reservation = scheduler.reservations["task-1"]
+    with pytest.raises(TypeError):
+        reservation["estimated_cost"] = 0.0
+
+    detached_events = scheduler.events
+    detached_events[0]["event_type"] = "TAMPERED"
+    assert scheduler.audit_is_valid()
+    assert scheduler.snapshot()["events"] == before["events"]
