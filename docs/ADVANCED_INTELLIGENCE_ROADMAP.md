@@ -662,3 +662,16 @@ Next action: Run exact-head CI and then predeclare an independent benchmark prot
 Owner: IMIA maintainers
 Last updated: 2026-12-25
 ~~~
+
+
+## W26 status correction and continuation — 2026-12-25
+
+This dated status block supersedes the earlier W26.8/W26.9 progress notes above where they still say "pending" or "in progress."
+
+- [x] W26.8 Held-out active-learning evaluation harness — merged PR #694, merge commit 6a3777a48eb5456b0465a51e9b520da64160dc18; 8/8 workflows passed on exact tested head 74cb6a258a1f36c30aac26e0b616a58ecc484910.
+- [x] W26.9 Paired held-out evaluation uncertainty summaries — merged PR #695, merge commit 4ae181a8de8eccc67ce9aaeec99f1eb03a8e54b3; 13/13 check runs passed on exact tested head 7688c9145e7da8aca873b117925c6e58f1fd732f.
+- [ ] W26.10 Sequential budget-aware experiment policy portfolios — implementation proposed in PR branch feat/w26-10-sequential-experiment-portfolios; CI and review pending.
+
+W26.10 builds conditional recommendation branches over modeled outcomes, with explicit budget, risk, minimum-information-gain, maximum-step and human-approval-token gates. Approval tokens are caller supplied and not authenticated. No experiment is executed and no budget is spent by the planner.
+
+Remaining empirical gate: independently curate and preregister held-out cases, freeze baselines and analysis choices, then report paired outcomes, uncertainty, calibration, cost and risk. Passing software checks does not establish empirical superiority or scientific truth.
