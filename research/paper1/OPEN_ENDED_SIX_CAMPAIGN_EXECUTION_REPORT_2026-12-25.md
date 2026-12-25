@@ -21,7 +21,7 @@ The Clay Mathematics Institute's 23 December 2026 update reports:
 - a 19 December document proposing a solution to Birch–Swinnerton-Dyer accompanied by formal verification;
 - continued scrutiny of the Navier–Stokes settlement claims previously announced in September.
 
-CMI emphasizes the need for rigorous human understanding and says it will monitor the work. These statements are not prize awards or a final CMI acceptance decision. Source: https://www.claymath.org/news/millennium-prize-problems-update-2/
+CMI emphasizes the need for rigorous human understanding and says it will monitor the work. These statements are not prize awards or a final CMI acceptance decision. Source: https://www.claymath.org/year_type/2026/
 
 ## Campaign results
 
