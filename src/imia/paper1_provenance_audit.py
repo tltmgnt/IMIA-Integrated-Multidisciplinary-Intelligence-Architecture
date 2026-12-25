@@ -316,7 +316,8 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             },
             "finite_replay": {
                 "status": (
-                    "MATCHED_REPLAY_RECORD" if replay_rows
+                    "PARTIAL_REPLAY" if replay_rows and candidates_unchecked
+                    else "MATCHED_REPLAY_RECORD" if replay_rows
                     else "CANDIDATES_LISTED_UNCHECKED" if candidates_unchecked
                     else "NOT_REPLAYED"
                 ),
