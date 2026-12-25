@@ -134,8 +134,10 @@ def acquire_evidence_batch(
                 if declared is not None and len(body) != declared:
                     last_error = "streamed byte count differs from Content-Length"
                     continue
+                # Commit bytes only after the complete response passes all checks.
                 content = bytes(body)
                 digest = hashlib.sha256(content).hexdigest()
+                total_acquired_bytes += len(content)
                 timestamp = datetime.now(timezone.utc).isoformat()
                 success = {
                     "evidence_ref": ref, "requested_url": url, "final_url": url,
