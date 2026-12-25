@@ -1,0 +1,43 @@
+name: Symbolic identity assurance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/imia/symbolic_identity_assurance.py"
+      - "src/imia/symbolic_polynomial.py"
+      - "src/imia/mathematical_assurance.py"
+      - "tests/test_symbolic_identity_assurance.py"
+      - "schemas/mathematical_claim.schema.json"
+      - "docs/SYMBOLIC_IDENTITY_ASSURANCE.md"
+      - ".github/workflows/symbolic-identity-assurance.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/imia/symbolic_identity_assurance.py"
+      - "src/imia/symbolic_polynomial.py"
+      - "src/imia/mathematical_assurance.py"
+      - "tests/test_symbolic_identity_assurance.py"
+      - "schemas/mathematical_claim.schema.json"
+      - "docs/SYMBOLIC_IDENTITY_ASSURANCE.md"
+      - ".github/workflows/symbolic-identity-assurance.yml"
+permissions:
+  contents: read
+jobs:
+  symbolic-identity-assurance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,sympy-test,annotation-test]"
+      - name: Lint symbolic identity adapter
+        run: ruff check src/imia/symbolic_identity_assurance.py tests/test_symbolic_identity_assurance.py
+      - name: Test symbolic identity assurance
+        run: pytest -q tests/test_symbolic_identity_assurance.py tests/test_symbolic_polynomial.py tests/test_symbolic_polynomial_sympy.py tests/test_symbolic_polynomial_oracle.py
+      - name: Validate mathematical claim schema
+        run: python -m json.tool schemas/mathematical_claim.schema.json > /dev/null
