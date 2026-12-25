@@ -46,41 +46,51 @@ class HostCircuitBreaker:
     def _state(self, host: str) -> dict[str, Any]:
         return self._states.setdefault(
             host,
-            {"consecutive_failures": 0, "opened_until": None, "probe_in_flight": False},
+            {"consecutive_failures": 0, "opened_until": None, "probe_in_flight": False, "generation": 0},
         )
 
-    def before_attempt(self, host: str) -> None:
+    def before_attempt(self, host: str) -> int:
         with self._lock:
             state = self._state(host)
             opened_until = state["opened_until"]
             if opened_until is None:
-                return
+                return state["generation"]
             now = self._monotonic()
             if now < opened_until:
                 raise HostCircuitOpen("per-host circuit is open")
             if state["probe_in_flight"]:
                 raise HostCircuitOpen("per-host half-open probe is already in flight")
             state["probe_in_flight"] = True
+            return state["generation"]
 
-    def record_success(self, host: str) -> None:
+    def record_success(self, host: str, generation: int | None = None) -> None:
         with self._lock:
             state = self._state(host)
+            if generation is not None and generation != state["generation"]:
+                return
             state["consecutive_failures"] = 0
             state["opened_until"] = None
             state["probe_in_flight"] = False
+            state["generation"] += 1
 
-    def record_failure(self, host: str) -> None:
+    def record_failure(self, host: str, generation: int | None = None) -> None:
         with self._lock:
             state = self._state(host)
+            if generation is not None and generation != state["generation"]:
+                return
             state["consecutive_failures"] += 1
             state["probe_in_flight"] = False
             if state["consecutive_failures"] >= self.failure_threshold:
                 state["opened_until"] = self._monotonic() + self.reset_timeout_seconds
+                state["generation"] += 1
 
-    def record_neutral(self, host: str) -> None:
+    def record_neutral(self, host: str, generation: int | None = None) -> None:
         """Release a half-open probe without counting a non-availability fault."""
         with self._lock:
-            self._state(host)["probe_in_flight"] = False
+            state = self._state(host)
+            if generation is not None and generation != state["generation"]:
+                return
+            state["probe_in_flight"] = False
 
     def snapshot(self) -> dict[str, Any]:
         now = self._monotonic()
@@ -116,17 +126,18 @@ class HostCircuitBreaker:
 
 
 class _CircuitObservedConnection:
-    def __init__(self, inner: Any, host: str, breaker: HostCircuitBreaker):
+    def __init__(self, inner: Any, host: str, breaker: HostCircuitBreaker, generation: int):
         self._inner, self._host, self._breaker = inner, host, breaker
+        self._generation = generation
 
     def request(self, *args: Any, **kwargs: Any) -> Any:
         try:
             return self._inner.request(*args, **kwargs)
         except _RETRYABLE_EXCEPTIONS:
-            self._breaker.record_failure(self._host)
+            self._breaker.record_failure(self._host, self._generation)
             raise
         except BaseException:
-            self._breaker.record_neutral(self._host)
+            self._breaker.record_neutral(self._host, self._generation)
             raise
 
     def getresponse(self) -> Any:
@@ -142,7 +153,7 @@ class _CircuitObservedConnection:
         if status in RETRYABLE_HTTP_STATUSES:
             self._breaker.record_failure(self._host)
         elif status == 200:
-            self._breaker.record_success(self._host)
+            self._breaker.record_success(self._host, self._generation)
         else:
             self._breaker.record_neutral(self._host)
         return response
@@ -170,16 +181,16 @@ def acquire_evidence_batch_with_circuit_breaker(
     )
 
     def guarded_factory(host: str, pin: str, timeout: float) -> _CircuitObservedConnection:
-        breaker.before_attempt(host)
+        generation = breaker.before_attempt(host)
         try:
             inner = connection_factory(host, pin, timeout)
         except _RETRYABLE_EXCEPTIONS:
-            breaker.record_failure(host)
+            breaker.record_failure(host, generation)
             raise
         except BaseException:
-            breaker.record_neutral(host)
+            breaker.record_neutral(host, generation)
             raise
-        return _CircuitObservedConnection(inner, host, breaker)
+        return _CircuitObservedConnection(inner, host, breaker, generation)
 
     result = acquire_evidence_batch_with_controls(
         requests=requests,
