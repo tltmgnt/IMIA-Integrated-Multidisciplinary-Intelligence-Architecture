@@ -283,9 +283,9 @@
     "interpretation": "The bounded domain models and smoke probes executed and passed their declared in-scope checks. They do not prove or refute any unrestricted target. Same-runtime replay is not independent reproduction."
   },
   "current_external_claim_context": {
-    "source": "https://www.claymath.org/news/millennium-prize-problems-update-2/",
+    "source": "https://www.claymath.org/year_type/2026/",
     "source_date": "2026-12-23",
-    "summary": "CMI reports a 20 November RH proof announcement with formal verification and a 19 December BSD proposed solution accompanied by formal verification; it says rigorous human understanding remains to be established and that it will monitor the work. CMI also continues to monitor the Navier–Stokes settlement claims announced in September. These are claims under scrutiny, not CMI prize awards or accepted solution determinations.",
+    "summary": "CMI's 23 December update describes the RH proof announcement and BSD proposed solution with formal verification, says rigorous human understanding remains to be established, and notes that it will monitor progress. CMI's 11 September announcement described Navier-Stokes as apparently settled. These are not prize awards or final prize decisions; CMI rules require publication in a qualifying outlet, two years, general acceptance, and a complete solution.",
     "official_status_pages": [
       "https://www.claymath.org/millennium/riemann-hypothesis/",
       "https://www.claymath.org/millennium/navier-stokes-equation/"
