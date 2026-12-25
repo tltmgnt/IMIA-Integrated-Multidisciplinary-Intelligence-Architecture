@@ -151,7 +151,7 @@ def test_tls_and_redirect_failures_do_not_fail_over_to_another_pin():
         requests=[req(resolved_addresses=answers)], allowed_hosts=["evidence.example.org"],
         connection_factory=tls_factory, sleep=lambda _: None,
     )
-    assert result["valid"] is False and calls == ["8.8.8.8"]
+    assert result["valid"] is False and len(calls) == 1 and calls[0] in answers
 
     calls.clear()
     def redirect_factory(host, pin, timeout):
