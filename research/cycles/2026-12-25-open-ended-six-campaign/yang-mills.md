@@ -1,6 +1,6 @@
 # Campaign 3 — Yang–Mills Existence and Mass Gap
 
-Status: UNDER REVIEW — EXISTENCE PART PARTIALLY ADVANCED; MASS GAP OPEN
+Status: SCOPED CONTINUUM EXISTENCE POSITIVELY ASSESSED; MASS GAP OPEN
 
 Official target: a nontrivial four-dimensional quantum Yang–Mills theory for every compact simple gauge group, satisfying the required axioms and possessing a positive mass gap.
 
