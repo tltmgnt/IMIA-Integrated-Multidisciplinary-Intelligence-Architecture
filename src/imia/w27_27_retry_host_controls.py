@@ -1,0 +1,259 @@
+"""W27.27 bounded transient retries and per-host request governance.
+
+Retries apply only to idempotent GET transport failures and selected transient
+HTTP statuses. Destination authorization and pinned-IP selection remain owned
+by W27.24 and are never repeated through DNS.
+"""
+from __future__ import annotations
+
+import http.client
+import socket
+import ssl
+import threading
+import time
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
+
+from imia.w27_24_pinned_evidence_transport import acquire_evidence_batch
+
+RETRYABLE_HTTP_STATUSES = frozenset({429, 500, 502, 503, 504})
+_RETRYABLE_EXCEPTIONS = (
+    TimeoutError,
+    socket.timeout,
+    ConnectionResetError,
+    ConnectionAbortedError,
+    BrokenPipeError,
+)
+
+
+class HostLimitExceeded(OSError):
+    """Raised when a host exceeds its configured attempt budget."""
+
+
+class HostRequestGovernor:
+    """Thread-safe per-host attempt, concurrency, and start-rate limits.
+
+    Share one instance across concurrent callers to enforce limits across
+    batches in this process. This is not a distributed or cross-process limit.
+    """
+
+    def __init__(
+        self,
+        *,
+        maximum_attempts_per_host: int = 16,
+        maximum_concurrent_per_host: int = 1,
+        minimum_interval_seconds: float = 0.0,
+        monotonic: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        if isinstance(maximum_attempts_per_host, bool) or not isinstance(maximum_attempts_per_host, int) or maximum_attempts_per_host < 1:
+            raise ValueError("maximum_attempts_per_host must be a positive integer")
+        if isinstance(maximum_concurrent_per_host, bool) or not isinstance(maximum_concurrent_per_host, int) or maximum_concurrent_per_host < 1:
+            raise ValueError("maximum_concurrent_per_host must be a positive integer")
+        if isinstance(minimum_interval_seconds, bool) or not isinstance(minimum_interval_seconds, (int, float)) or minimum_interval_seconds < 0:
+            raise ValueError("minimum_interval_seconds must be non-negative")
+        self.maximum_attempts_per_host = maximum_attempts_per_host
+        self.minimum_interval_seconds = float(minimum_interval_seconds)
+        self._monotonic, self._sleep = monotonic, sleep
+        self._lock = threading.Lock()
+        self._counts: dict[str, int] = {}
+        self._next_start: dict[str, float] = {}
+        self._semaphores: dict[str, threading.BoundedSemaphore] = {}
+        self._maximum_concurrent = maximum_concurrent_per_host
+
+    def acquire_slot(self, host: str) -> Callable[[], None]:
+        with self._lock:
+            semaphore = self._semaphores.setdefault(
+                host, threading.BoundedSemaphore(self._maximum_concurrent)
+            )
+        semaphore.acquire()
+        released = False
+
+        def release() -> None:
+            nonlocal released
+            if not released:
+                released = True
+                semaphore.release()
+
+        return release
+
+    def before_attempt(self, host: str) -> None:
+        with self._lock:
+            count = self._counts.get(host, 0)
+            if count >= self.maximum_attempts_per_host:
+                raise HostLimitExceeded("per-host attempt budget exhausted")
+            self._counts[host] = count + 1
+            now = self._monotonic()
+            start = max(now, self._next_start.get(host, now))
+            self._next_start[host] = start + self.minimum_interval_seconds
+        delay = start - now
+        if delay > 0:
+            self._sleep(delay)
+
+
+class _RetryingPinnedConnection:
+    """Connection facade; each retry reuses the exact authorized host and IP."""
+
+    def __init__(
+        self,
+        host: str,
+        pinned_ip: str,
+        timeout: float,
+        *,
+        connection_factory: Callable[[str, str, float], Any],
+        governor: HostRequestGovernor,
+        maximum_attempts: int,
+        initial_backoff_seconds: float,
+        maximum_backoff_seconds: float,
+        sleep: Callable[[float], None],
+    ) -> None:
+        self.host, self.pinned_ip, self.timeout = host, pinned_ip, timeout
+        self._factory, self._governor = connection_factory, governor
+        self._maximum_attempts = maximum_attempts
+        self._initial_backoff = initial_backoff_seconds
+        self._maximum_backoff = maximum_backoff_seconds
+        self._sleep = sleep
+        self._active = None
+        self._release_slot = None
+        self._request_args = None
+        self._closed = False
+
+    def request(self, method: str, target: str, headers: Mapping[str, str]) -> None:
+        if method != "GET":
+            raise ValueError("W27.27 retries are restricted to idempotent GET")
+        self._request_args = (method, target, headers)
+
+    def getresponse(self):
+        if self._request_args is None:
+            raise ValueError("request must be called before getresponse")
+        self._release_slot = self._governor.acquire_slot(self.host)
+        last_error = None
+        for attempt in range(self._maximum_attempts):
+            self._governor.before_attempt(self.host)
+            connection = None
+            try:
+                connection = self._factory(self.host, self.pinned_ip, self.timeout)
+                self._active = connection
+                connection.request(*self._request_args)
+                response = connection.getresponse()
+                if response.status in RETRYABLE_HTTP_STATUSES and attempt + 1 < self._maximum_attempts:
+                    close_response = getattr(response, "close", None)
+                    if callable(close_response):
+                        close_response()
+                    connection.close()
+                    self._active = None
+                    self._sleep(min(self._initial_backoff * (2 ** attempt), self._maximum_backoff))
+                    continue
+                return response
+            except ssl.SSLError:
+                if connection is not None:
+                    connection.close()
+                self._active = None
+                raise
+            except _RETRYABLE_EXCEPTIONS as exc:
+                last_error = exc
+                if connection is not None:
+                    connection.close()
+                self._active = None
+                if attempt + 1 >= self._maximum_attempts:
+                    raise
+                self._sleep(min(self._initial_backoff * (2 ** attempt), self._maximum_backoff))
+            except (http.client.HTTPException, ValueError):
+                if connection is not None:
+                    connection.close()
+                self._active = None
+                raise
+        if last_error is not None:
+            raise last_error
+        raise OSError("retry attempts exhausted")
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        try:
+            if self._active is not None:
+                self._active.close()
+        finally:
+            if self._release_slot is not None:
+                self._release_slot()
+
+
+def acquire_evidence_batch_with_controls(
+    *,
+    requests: Sequence[Mapping[str, Any]],
+    allowed_hosts: Sequence[str],
+    connection_factory: Callable[[str, str, float], Any],
+    maximum_attempts: int = 3,
+    maximum_attempts_per_host: int = 16,
+    maximum_concurrent_per_host: int = 1,
+    minimum_interval_seconds: float = 0.0,
+    initial_backoff_seconds: float = 0.1,
+    maximum_backoff_seconds: float = 2.0,
+    governor: HostRequestGovernor | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+    **transport_options: Any,
+) -> dict[str, Any]:
+    """Run W27.24 with bounded retry and shared per-host governance controls."""
+    for name, value in (
+        ("maximum_attempts", maximum_attempts),
+        ("maximum_attempts_per_host", maximum_attempts_per_host),
+        ("maximum_concurrent_per_host", maximum_concurrent_per_host),
+    ):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            return _reject_control(name + " must be a positive integer")
+    if isinstance(initial_backoff_seconds, bool) or not isinstance(initial_backoff_seconds, (int, float)) or initial_backoff_seconds < 0:
+        return _reject_control("initial_backoff_seconds must be non-negative")
+    if isinstance(maximum_backoff_seconds, bool) or not isinstance(maximum_backoff_seconds, (int, float)) or maximum_backoff_seconds < 0:
+        return _reject_control("maximum_backoff_seconds must be non-negative")
+    if maximum_backoff_seconds < initial_backoff_seconds:
+        return _reject_control("maximum_backoff_seconds must be at least initial_backoff_seconds")
+
+    active_governor = governor or HostRequestGovernor(
+        maximum_attempts_per_host=maximum_attempts_per_host,
+        maximum_concurrent_per_host=maximum_concurrent_per_host,
+        minimum_interval_seconds=minimum_interval_seconds,
+    )
+
+    def factory(host: str, pin: str, timeout: float):
+        return _RetryingPinnedConnection(
+            host, pin, timeout, connection_factory=connection_factory,
+            governor=active_governor, maximum_attempts=maximum_attempts,
+            initial_backoff_seconds=float(initial_backoff_seconds),
+            maximum_backoff_seconds=float(maximum_backoff_seconds), sleep=sleep,
+        )
+
+    result = acquire_evidence_batch(
+        requests=requests, allowed_hosts=allowed_hosts,
+        connection_factory=factory, **transport_options,
+    )
+    result["retry_policy"] = {
+        "maximum_attempts_per_pin": maximum_attempts,
+        "retryable_http_statuses": sorted(RETRYABLE_HTTP_STATUSES),
+        "retryable_exception_classes": [x.__name__ for x in _RETRYABLE_EXCEPTIONS],
+        "tls_errors_retried": False,
+        "policy_or_redirect_failures_retried": False,
+        "dns_re_resolution_on_retry": False,
+        "pinned_ip_reused_on_retry": True,
+    }
+    result["host_governance"] = {
+        "maximum_attempts_per_host": active_governor.maximum_attempts_per_host,
+        "maximum_concurrent_per_host": maximum_concurrent_per_host,
+        "minimum_interval_seconds": float(minimum_interval_seconds),
+        "scope": "shared_governor_instance_within_one_process",
+        "distributed_enforcement": False,
+    }
+    return result
+
+
+def _reject_control(reason: str) -> dict[str, Any]:
+    return {
+        "schema": "imia.w27-27-bounded-retry-host-controls.v1",
+        "valid": False,
+        "accepted": False,
+        "acquisition_records": [],
+        "audit_summary": [],
+        "rejected_requests": [{"index": "-1", "reason": reason}],
+        "network_access_performed": False,
+        "dns_lookup_performed": False,
+    }
