@@ -263,7 +263,6 @@ def _run_phase(phase: str, database: Path, artifact_dir: Path, expected: Path):
     return json.loads(result.stdout.strip().splitlines()[-1])
 
 
-@pytest.mark.integration
 def test_complete_recovery_bundle_survives_three_independent_processes(tmp_path):
     database = tmp_path / "integrated-recovery.sqlite3"
     artifact_dir = tmp_path / "artifact-store"
