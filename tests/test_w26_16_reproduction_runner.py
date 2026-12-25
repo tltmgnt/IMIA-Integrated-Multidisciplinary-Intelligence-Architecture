@@ -124,3 +124,9 @@ def test_allowlist_and_invocation_use_canonical_executable_path(context, tmp_pat
         allowed_executables=[str(alias)],
     )
     assert result["evidence"]["outcome"] == "completed_unassessed"
+
+
+@pytest.mark.parametrize("timeout", [float("nan"), float("inf"), float("-inf")])
+def test_rejects_non_finite_timeout(context, timeout):
+    with pytest.raises(ReproductionRunnerError, match="finite positive"):
+        call_runner(context, timeout_seconds=timeout)
