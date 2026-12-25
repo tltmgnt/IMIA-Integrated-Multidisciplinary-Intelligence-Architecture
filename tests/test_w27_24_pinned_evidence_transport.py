@@ -86,3 +86,32 @@ def test_path_and_query_preserved():
     def factory(host, pin, timeout): return FakeConnection(host, pin, timeout, calls=calls)
     result = acquire_evidence_batch(requests=[req(requested_url="https://evidence.example.org/a?version=2")], allowed_hosts=["evidence.example.org"], connection_factory=factory)
     assert result["valid"] is True and calls[0][1] == "/a?version=2"
+
+
+def test_aggregate_batch_limit_counts_successful_artifacts():
+    calls = []
+    def factory(host, pin, timeout):
+        calls.append(host)
+        return FakeConnection(host, pin, timeout, response=FakeResponse(b"123456"))
+    result = acquire_evidence_batch(
+        requests=[req(), req(evidence_ref="paper-2", requested_url="https://other.example.org/paper.txt",
+                            resolved_addresses=["1.1.1.1"])],
+        allowed_hosts=["evidence.example.org", "other.example.org"],
+        maximum_batch_bytes=10, connection_factory=factory,
+    )
+    assert result["valid"] is False
+    assert result["acquisition_records"] == [] and result["audit_summary"] == []
+    assert result["aggregate_byte_count"] == 6
+    assert calls == ["evidence.example.org", "other.example.org"]
+
+
+def test_aggregate_byte_count_reports_complete_successful_batch():
+    result = acquire_evidence_batch(
+        requests=[req(), req(evidence_ref="paper-2")],
+        allowed_hosts=["evidence.example.org"], maximum_batch_bytes=20,
+        connection_factory=lambda host, pin, timeout: FakeConnection(
+            host, pin, timeout, response=FakeResponse(b"123456")
+        ),
+    )
+    assert result["valid"] is True
+    assert result["aggregate_byte_count"] == 12
