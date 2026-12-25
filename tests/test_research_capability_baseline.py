@@ -4,7 +4,9 @@ import hashlib
 import pytest
 
 from imia.research_capability_baseline import (
-    SCHEMA, STAGES, evaluate_research_capability_baseline,
+    SCHEMA,
+    STAGES,
+    evaluate_research_capability_baseline,
     verify_baseline_report_fingerprint,
 )
 
