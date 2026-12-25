@@ -90,7 +90,7 @@ fn bounded_formula_encodings_round_trip_and_preserve_semantics() {
     }
 
     // Guard the test's declared domain against accidental narrowing.
-    assert_eq!(formula_count, 1 + 1 + 1 + 1 + 21 + 441);
+    assert_eq!(formula_count, 3 + 57 + 463);
     assert!(assignment_count > formula_count);
 }
 
