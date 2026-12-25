@@ -69,7 +69,26 @@ def test_synthesis_rejects_invalid_relation_endpoints_and_types(tmp_path):
     with pytest.raises(ValueError, match="exactly"):
         synthesize_competing_theories(
             memory, ["h-a", "h-b"],
-            relations=[{"source_id": "h-a", "target_id": "h-b", "relation": "CONTRADICTS", "score": "1"}],
+            relations=[{
+                "source_id": "h-a", "target_id": "h-b",
+                "relation": "CONTRADICTS", "score": "1",
+            }],
+        )
+
+
+@pytest.mark.parametrize(
+    "relation",
+    [
+        {"source_id": [], "target_id": "h-b", "relation": "CONTRADICTS"},
+        {"source_id": "h-a", "target_id": [], "relation": "CONTRADICTS"},
+        {"source_id": "h-a", "target_id": "h-b", "relation": []},
+    ],
+)
+def test_synthesis_rejects_non_string_relation_fields(tmp_path, relation):
+    with pytest.raises(ValueError, match="non-empty strings"):
+        synthesize_competing_theories(
+            _memory(tmp_path / "memory.db"), ["h-a", "h-b"],
+            relations=[relation],
         )
 
 
