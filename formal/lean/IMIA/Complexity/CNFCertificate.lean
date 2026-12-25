@@ -112,6 +112,6 @@ theorem literal_index_lt_assignment_length
     literal.variableIndex < assignment.length := by
   have hlength :=
     (cnfAssignmentVerifier_correct formula assignment).1 haccepted |>.1
-  exact lt_of_lt_of_eq (hwell clause hclause literal hliteral) hlength
+  exact lt_of_lt_of_eq (hwell clause hclause literal hliteral) hlength.symm
 
 end IMIA.Complexity
