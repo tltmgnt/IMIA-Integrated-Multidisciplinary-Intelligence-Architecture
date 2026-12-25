@@ -1,0 +1,94 @@
+from __future__ import annotations
+import concurrent.futures, hashlib, sqlite3
+import pytest
+pytest.importorskip("cryptography")
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from imia.w27_5_trust_anchor import (SQLiteTrustAnchor, TrustAnchorError,
+    create_anchor_update_request, pin_from_anchor_receipt, verify_anchor_receipt)
+
+
+def setup_anchor(tmp_path):
+    root, admin, service = (Ed25519PrivateKey.generate() for _ in range(3))
+    fp = hashlib.sha256(root.public_key().public_bytes_raw()).hexdigest()
+    anchor = SQLiteTrustAnchor(database=tmp_path/"anchor.db",
+        authorization_public_key=admin.public_key(), receipt_private_key=service)
+    return root, admin, service, fp, anchor
+
+
+def request(root, admin, rid, oldseq, oldhash, newhash):
+    fp = hashlib.sha256(root.public_key().public_bytes_raw()).hexdigest()
+    return create_anchor_update_request(request_id=rid, root_fingerprint=fp,
+        expected_sequence=oldseq, expected_snapshot_sha256=oldhash,
+        next_sequence=oldseq+1, next_snapshot_sha256=newhash,
+        authorization_private_key=admin)
+
+
+def test_signed_cas_receipt_and_w27_4_pin_conversion(tmp_path):
+    root, admin, service, fp, anchor = setup_anchor(tmp_path)
+    receipt = anchor.compare_and_swap(request=request(root,admin,"r1",0,None,"a"*64))
+    assert verify_anchor_receipt(receipt=receipt, receipt_public_key=service.public_key())["valid"]
+    assert pin_from_anchor_receipt(receipt=receipt, receipt_public_key=service.public_key(),
+        expected_root_fingerprint=fp) == {"sequence":1,"snapshot_sha256":"a"*64}
+    assert anchor.verify_history(root_fingerprint=fp)["valid"]
+
+
+def test_stale_fork_rejected(tmp_path):
+    root, admin, service, fp, anchor = setup_anchor(tmp_path)
+    anchor.compare_and_swap(request=request(root,admin,"r1",0,None,"a"*64))
+    with pytest.raises(TrustAnchorError, match="compare-and-swap"):
+        anchor.compare_and_swap(request=request(root,admin,"r2",0,None,"b"*64))
+
+
+def test_idempotency_and_request_id_reuse_rejection(tmp_path):
+    root, admin, service, fp, anchor = setup_anchor(tmp_path)
+    req = request(root,admin,"same",0,None,"a"*64)
+    assert anchor.compare_and_swap(request=req) == anchor.compare_and_swap(request=req)
+    with pytest.raises(TrustAnchorError, match="already used"):
+        anchor.compare_and_swap(request=request(root,admin,"same",0,None,"b"*64))
+
+
+def test_tampering_and_wrong_admin_are_rejected(tmp_path):
+    root, admin, service, fp, anchor = setup_anchor(tmp_path)
+    req = request(root,admin,"r1",0,None,"a"*64)
+    with pytest.raises(TrustAnchorError):
+        anchor.compare_and_swap(request=dict(req,next_snapshot_sha256="b"*64))
+    other = Ed25519PrivateKey.generate()
+    with pytest.raises(TrustAnchorError):
+        anchor.compare_and_swap(request=request(root,other,"r2",0,None,"b"*64))
+
+
+def test_sql_append_only_guards_and_reopen_verification(tmp_path):
+    root, admin, service, fp, anchor = setup_anchor(tmp_path)
+    anchor.compare_and_swap(request=request(root,admin,"r1",0,None,"a"*64))
+    c=sqlite3.connect(tmp_path/"anchor.db")
+    try:
+        with pytest.raises(sqlite3.IntegrityError,match="append-only"):
+            c.execute("UPDATE anchor_events SET snapshot_sha256=?",("b"*64,))
+        with pytest.raises(sqlite3.IntegrityError,match="append-only"):
+            c.execute("DELETE FROM anchor_events")
+    finally: c.close()
+    reopened=SQLiteTrustAnchor(database=tmp_path/"anchor.db",
+        authorization_public_key=admin.public_key(),receipt_private_key=service)
+    assert reopened.verify_history(root_fingerprint=fp)["valid"]
+
+
+def test_concurrent_genesis_cas_has_exactly_one_winner(tmp_path):
+    root, admin, service, fp, anchor = setup_anchor(tmp_path)
+    reqs=[request(root,admin,"a",0,None,"a"*64),request(root,admin,"b",0,None,"b"*64)]
+    def submit(req):
+        try: return anchor.compare_and_swap(request=req)
+        except TrustAnchorError: return None
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes=list(pool.map(submit,reqs))
+    assert sum(x is not None for x in outcomes)==1
+
+
+def test_invalid_sequence_and_memory_database_rejected(tmp_path):
+    root, admin, service, fp, anchor = setup_anchor(tmp_path)
+    with pytest.raises(TrustAnchorError):
+        create_anchor_update_request(request_id="x",root_fingerprint=fp,
+            expected_sequence=0,expected_snapshot_sha256=None,next_sequence=2,
+            next_snapshot_sha256="a"*64,authorization_private_key=admin)
+    with pytest.raises(TrustAnchorError,match="filesystem"):
+        SQLiteTrustAnchor(database=":memory:",authorization_public_key=admin.public_key(),
+            receipt_private_key=service)

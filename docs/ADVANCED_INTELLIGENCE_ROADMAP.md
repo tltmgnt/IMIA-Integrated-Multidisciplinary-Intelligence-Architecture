@@ -900,3 +900,22 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Pending exact-head CI.
 - **Limitations:** SQLite is not intrinsically rollback-proof. The independent pin must be stored outside the database in a separately protected system; this increment does not implement that external anchor.
 - **Next gate:** Pass exact-head CI; then implement an independently administered append-only anchor adapter and recovery/reconciliation protocol.
+
+
+---
+
+## 2026-12-25 implementation update — W27.4 merged; W27.5 submitted
+
+### W27.4 — Durable trust-state and anti-rollback enforcement
+- **Implementation:** MERGED — PR #707; merge commit `6487ad65114b2d2df1a72f550ecd1e77dc00ea2f`.
+- **Validation:** 13/13 check runs and 8/8 workflow runs passed on exact tested head `e549f2d91a2cc31be6e3e8ebc204b2afde1be6e6`.
+- **Capability:** Transactional local trust-head persistence and comparison against an independently retained pin.
+- **Limitations:** Local SQLite is not intrinsically rollback-proof.
+
+### W27.5 — Independent append-only trust-anchor reference adapter
+- **Implementation:** IMPLEMENTED — PR pending; branch `feat/w27-5-independent-trust-anchor`.
+- **Files:** `src/imia/w27_5_trust_anchor.py`, `tests/test_w27_5_trust_anchor.py`, and `docs/W27_5_TRUST_ANCHOR.md`.
+- **Capability:** Ed25519-authorized exact-head CAS requests, serialized append-only event recording, idempotent request retries, signed receipts, receipt-to-W27.4 pin conversion, and event-history verification.
+- **Validation:** Pending exact-head CI.
+- **Limitations:** SQLite is a reference backend. A truly independent anchor requires separate administration, key custody, backups and deployment; administrator tampering, trusted time, identity authentication, distributed consensus and scientific truth are not established.
+- **Next gate:** Pass exact-head CI; deploy and independently operate the anchor service, then conduct crash/recovery and rollback drills.
