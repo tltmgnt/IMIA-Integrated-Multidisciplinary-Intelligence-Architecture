@@ -1069,3 +1069,17 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Regression tests added for valid extension, initialization overwrite, stale digest, wrong log, replay, authority namespace separation, malformed input and database deletion.
 - **Limitations:** SQLite transactions provide local atomicity, not intrinsic rollback resistance or hardware-backed immutability. The external monotonic pin requires separate administrative protection. Trusted time, authenticated operator identity, public gossip, event completeness and scientific truth remain unestablished.
 - **Next gate:** Pass all required checks on the exact latest PR head; then conduct platform-specific crash/recovery and independently witnessed rollback drills.
+
+
+---
+
+## 2026-12-25 implementation update — W27.16 independent checkpoint anchor bridge
+
+### W27.16 — Bind witnessed Merkle checkpoints to an independent signed anchor
+- **Implementation:** IN REVIEW — branch `feat/w27-16-independent-checkpoint-anchor`.
+- **Files:** `src/imia/w27_16_checkpoint_anchor.py`, `tests/test_w27_16_checkpoint_anchor.py`, and `docs/W27_16_CHECKPOINT_ANCHOR.md`.
+- **Capability:** Canonical checkpoint-state digest binds log ID, authority-key fingerprint, signed tree-head digest, Merkle size and root. W27.14 verifies later checkpoint extensions; W27.5 signed CAS requests and receipts bind the checkpoint state to an independently operated anchor namespace.
+- **Sequence semantics:** Anchor sequence counts checkpoint receipts, not Merkle leaves, so a publication may extend the tree by multiple leaves while advancing the anchor by exactly one receipt.
+- **Validation:** Tests cover genesis, a multi-leaf extension, signed receipt binding, tampering, wrong-log and stale-pin rejection, and anchor history verification.
+- **Limitations:** The W27.5 SQLite service remains a reference backend; independent administration, key custody, trusted time, public gossip, provider retention and out-of-band genesis authentication remain operational requirements.
+- **Next gate:** Pass exact-head CI; then deploy the anchor in a separate administrative domain and conduct witnessed checkpoint recovery/reconciliation drills.
