@@ -1,29 +1,11 @@
 import Mathlib
 import Mathlib.Computability.TuringMachine.Computable
 
-/-!
-# W27.50: binary decision languages and polynomial-time deciders
-
-A decision problem is represented as a set of finite bit strings. A
-polynomial-time decider packages a total Boolean decision function, its
-exact language-correctness specification, and a Mathlib FinTM2
-implementation with a polynomial bound measured against input length.
-
-The input encoding is the identity on binary words. The output encoding
-is exactly one bit. Runtime evidence is retained as a time-bounded
-execution witness, not merely as a finite sample.
--/
-
 namespace IMIA.Complexity
 
-/-- A binary decision problem is a language of finite Boolean words. -/
 abbrev BinaryLanguage := Set (List Bool)
-
-/-- The output code for a Boolean decision is exactly one bit. -/
 def encodeDecisionBit (b : Bool) : List Bool := [b]
 
-/-- A binary-language decider with exact semantic correctness and a
-Mathlib FinTM2 implementation running in polynomial time. -/
 structure BinaryPolynomialTimeDecider (L : BinaryLanguage) where
   decide : List Bool → Bool
   correct : ∀ word, decide word = true ↔ word ∈ L
@@ -37,11 +19,10 @@ namespace BinaryPolynomialTimeDecider
 
 variable {L : BinaryLanguage} (D : BinaryPolynomialTimeDecider L)
 
-/-- The polynomial supplied by the machine's time-complexity witness. -/
 def runtimePolynomial : Polynomial ℕ := D.machine.time
 
-/-- The machine's actual execution witness for a given input word.
-This is a witness-valued definition, not a theorem in Prop. -/
+/-- The concrete time-bounded execution witness for an input.
+This is data in Type, so it is intentionally a definition. -/
 def outputs_decision_within_time (word : List Bool) :
     Turing.TM2OutputsInTime D.machine.tm
       (List.map D.machine.inputAlphabet.invFun word)
@@ -50,12 +31,10 @@ def outputs_decision_within_time (word : List Bool) :
       (Polynomial.eval word.length D.machine.time) :=
   D.machine.outputsFun word
 
-/-- Acceptance is exactly language membership. -/
 theorem accepts_iff_mem (word : List Bool) :
     D.decide word = true ↔ word ∈ L :=
   D.correct word
 
-/-- Rejection is exactly non-membership. -/
 theorem rejects_iff_not_mem (word : List Bool) :
     D.decide word = false ↔ word ∉ L := by
   constructor
@@ -71,15 +50,13 @@ theorem rejects_iff_not_mem (word : List Bool) :
 
 end BinaryPolynomialTimeDecider
 
-/-- A language is in binary P when it has a correct Boolean decider
-with a uniform polynomial-time FinTM2 witness. -/
+/-- Binary P is proposition-valued: it asserts existence of a decider. -/
 def BinaryP (L : BinaryLanguage) : Prop :=
   Nonempty (BinaryPolynomialTimeDecider L)
 
-/-- Given the actual decider witness, expose its pointwise execution
-witnesses in a dependent pair. This function deliberately accepts the
-data-bearing decider rather than eliminating a Prop-valued Nonempty
-proof into Type. -/
+/-- Given a concrete decider, return that decider together with its
+pointwise time-bounded execution witnesses. The second component is
+data-valued (Type), not wrapped in Nonempty (which would be Prop). -/
 def binaryP_has_uniform_polynomial_bound
     {L : BinaryLanguage} (D : BinaryPolynomialTimeDecider L) :
     Σ D' : BinaryPolynomialTimeDecider L,
