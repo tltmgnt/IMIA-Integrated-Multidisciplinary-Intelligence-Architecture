@@ -1023,3 +1023,13 @@ This dated addendum supersedes earlier pending status statements for these incre
 **Capability:** Each signed checkpoint binds one registry generation to its digest and the preceding checkpoint digest. Verification requires a complete ordered genesis-to-head sequence, contiguous generations, valid authority signatures, and exact registry/head agreement before evidence verification. Tests cover omission, reordering, duplication/replay, forked links, tampering, wrong authority, stale minimum generation, and registry substitution.  
 **Limitations:** The supplied chain is not a public transparency log. A self-consistent older chain cannot reveal a newer chain unless the verifier retains a trusted minimum generation or checkpoint digest. Trusted time, real-world authority identity, external publication, independent witnesses, and operational key custody remain unestablished.  
 **Next action:** Run exact-head CI, repair any failures, and require all checks to pass before merge.
+
+
+## 2026-12-25 implementation update — W27.12 witnessed Merkle transparency log
+
+### W27.12 — Portable Merkle inclusion proofs and witnessed tree-head comparison
+- **Implementation:** IN REVIEW — PR pending; branch `feat/w27-12-witnessed-transparency-log`.
+- **Files:** `src/imia/w27_12_witnessed_transparency_log.py`, `tests/test_w27_12_witnessed_transparency_log.py`, and `docs/W27_12_WITNESSED_TRANSPARENCY_LOG.md`.
+- **Capability:** Canonical, domain-separated Merkle leaves and nodes; inclusion-proof generation and verification for arbitrary tree sizes; Ed25519-signed tree heads; pinned previous-head continuity; minimum-size rollback rejection; and same-size split-view detection across observer-supplied heads.
+- **Limitations:** No hosted publication, external gossip transport, trusted time, authenticated observer identities, durable pin storage, or Merkle consistency proof between arbitrary tree sizes. A valid proof establishes inclusion only relative to the supplied signed root.
+- **Next gate:** Exact-head CI, then independent publication/gossip adapters and RFC-6962-style consistency proofs.
