@@ -39,3 +39,12 @@ No claim is promoted to ACCEPTED. External formal-verification reports are prove
 - [Evidence manifest](evidence-manifest.json)
 - [Executed provenance audit and exact blockers](execution-audit.json)
 - [Machine-readable initial results](results.json)
+
+
+## ResearchOS execution artifact
+
+The M51 ResearchOS assurance job completed successfully on commit 6a6e2329b99a18692601732cc7cac5ac5e80a318 (workflow run 51836403958). It produced artifact m51-researchos-dossiers, artifact ID 17867049388, SHA-256 341ae7fab48cda88d6dea08591a11f23c4dcc14b2480aa29570e53669c6978c0.
+
+The artifact contains six populated DOMAIN_FAITHFUL_BOUNDED models, six separate smoke probes, and six same-runtime replay records. All six model executions passed their declared bounded checks. The artifact manifest's eight JSON hashes were independently recomputed and all eight matched.
+
+The run reports zero formal verifications, zero independent reproductions, zero expert reviews, and zero accepted dossiers. Overall ResearchOS assurance is BLOCKED. Same-runtime replay is repeatability evidence, not independent reproduction. The six bounded models do not prove or refute any unrestricted target.
