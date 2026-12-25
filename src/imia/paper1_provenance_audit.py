@@ -10,7 +10,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import platform
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -52,6 +54,12 @@ ARTIFACT_STORE = Path("artifacts/millennium")
 
 def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def _sha256_file(path: Path) -> str | None:
+    if not path.is_file():
+        return None
+    return _sha256_bytes(path.read_bytes())
 
 
 def _file_record(path: Path, root: Path, role: str) -> dict[str, Any]:
@@ -240,6 +248,90 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         )
         candidates = _find_problem_candidates(candidate_ledger, problem_id)
         candidate_ids = {str(row["candidate_id"]) for row in candidates if row.get("candidate_id")}
+        extraction_data, _ = _load_json(extraction_path) if extraction_record else (None, None)
+        review_task_rows = pipeline["statement_review"]["problem_records"]
+        obligation_rows = pipeline["obligation_registry"]["problem_records"]
+        formalization_rows = pipeline["formalization_drafts"]["problem_records"]
+        strategy_rows = pipeline["strategy_graphs"]["problem_records"]
+        lemma_problem_rows = pipeline["lemma_ledger"]["problem_records"]
+        extraction_sha = _sha256_file(extraction_path) if extraction_record else None
+        review_tasks_path = repo_root / PIPELINE_STAGES["statement_review"][0]
+        obligations_path = repo_root / PIPELINE_STAGES["obligation_registry"][0]
+        drafts_path = repo_root / PIPELINE_STAGES["formalization_drafts"][0]
+        strategies_path = repo_root / PIPELINE_STAGES["strategy_graphs"][0]
+        ledger_path = repo_root / PIPELINE_STAGES["lemma_ledger"][0]
+        review_tasks_data, _ = _load_json(review_tasks_path)
+        obligations_data, _ = _load_json(obligations_path)
+        drafts_data, _ = _load_json(drafts_path)
+        strategies_data, _ = _load_json(strategies_path)
+        ledger_data, _ = _load_json(ledger_path)
+        official_sha = official.get("sha256") if official else None
+        task = review_task_rows[0] if len(review_task_rows) == 1 else None
+        lineage_edges = [
+            {
+                "edge": "official_pdf_to_text_extraction",
+                "status": "PASS" if official_sha and isinstance(extraction_data, dict)
+                    and extraction_data.get("source_sha256") == official_sha else "MISSING_OR_DIGEST_MISMATCH",
+                "source_sha256": official_sha,
+                "output_sha256": extraction_sha,
+            },
+            {
+                "edge": "text_extraction_to_review_task",
+                "status": "PASS" if task and extraction_sha
+                    and task.get("extraction_sha256") == extraction_sha
+                    and task.get("source_sha256") == official_sha else "MISSING_OR_DIGEST_MISMATCH",
+                "source_sha256": extraction_sha,
+                "declared_input_sha256": task.get("extraction_sha256") if task else None,
+            },
+            {
+                "edge": "review_tasks_to_obligation_registry",
+                "status": "PASS" if review_tasks_path.is_file() and obligations_path.is_file()
+                    and isinstance(obligations_data, dict) and obligation_rows
+                    and obligations_data.get("review_tasks_sha256") == _sha256_file(review_tasks_path)
+                    else "MISSING_OR_DIGEST_MISMATCH",
+                "source_sha256": _sha256_file(review_tasks_path),
+                "declared_input_sha256": obligations_data.get("review_tasks_sha256") if isinstance(obligations_data, dict) else None,
+            },
+            {
+                "edge": "obligation_registry_to_formalization_draft",
+                "status": "PASS" if obligations_path.is_file() and drafts_path.is_file()
+                    and isinstance(drafts_data, dict) and formalization_rows
+                    and drafts_data.get("registry_sha256") == _sha256_file(obligations_path)
+                    else "MISSING_OR_DIGEST_MISMATCH",
+                "source_sha256": _sha256_file(obligations_path),
+                "declared_input_sha256": drafts_data.get("registry_sha256") if isinstance(drafts_data, dict) else None,
+            },
+            {
+                "edge": "formalization_draft_to_strategy_graph",
+                "status": "PASS" if drafts_path.is_file() and strategies_path.is_file()
+                    and isinstance(strategies_data, dict) and strategy_rows
+                    and strategies_data.get("drafts_sha256") == _sha256_file(drafts_path)
+                    else "MISSING_OR_DIGEST_MISMATCH",
+                "source_sha256": _sha256_file(drafts_path),
+                "declared_input_sha256": strategies_data.get("drafts_sha256") if isinstance(strategies_data, dict) else None,
+            },
+            {
+                "edge": "strategy_graph_to_lemma_ledger",
+                "status": "PASS" if strategies_path.is_file() and ledger_path.is_file()
+                    and isinstance(ledger_data, dict) and lemma_problem_rows
+                    and ledger_data.get("graphs_sha256") == _sha256_file(strategies_path)
+                    else "MISSING_OR_DIGEST_MISMATCH",
+                "source_sha256": _sha256_file(strategies_path),
+                "declared_input_sha256": ledger_data.get("graphs_sha256") if isinstance(ledger_data, dict) else None,
+            },
+            {
+                "edge": "strategy_graph_to_candidate_ledger",
+                "status": "PASS_EMPTY_CANDIDATE_SET" if candidate_ledger is not None
+                    and not candidates and candidate_ledger.get("graphs_sha256") == _sha256_file(strategies_path)
+                    and candidate_ledger.get("drafts_sha256") == _sha256_file(drafts_path)
+                    else "PASS_CANDIDATES_PRESENT" if candidates and candidate_ledger.get("graphs_sha256") == _sha256_file(strategies_path)
+                    and candidate_ledger.get("drafts_sha256") == _sha256_file(drafts_path)
+                    else "MISSING_OR_DIGEST_MISMATCH",
+                "source_sha256": _sha256_file(strategies_path),
+                "declared_input_sha256": candidate_ledger.get("graphs_sha256") if candidate_ledger else None,
+                "candidate_count": len(candidates),
+            },
+        ]
         replay_rows = _matching_replays(replay_report, candidate_ids)
         unchecked_ids = set(replay_report.get("unchecked_candidate_ids", [])) if replay_report else set()
         candidates_unchecked = sorted(candidate_ids & unchecked_ids)
@@ -351,6 +443,7 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             "pipeline": {
                 "statement_extraction": {"status": "PRESENT" if extraction_record else "MISSING", "artifact": extraction_record},
                 "stages": pipeline,
+                "lineage_edges": lineage_edges,
             },
             "candidate": {
                 "status": "LINKED" if candidates else (
@@ -412,6 +505,20 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         "schema": SCHEMA,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "repository_commit": commit,
+        "execution_context": {
+            "command": "python scripts/audit_paper1_campaigns.py",
+            "python_version": sys.version.split()[0],
+            "platform": platform.platform(),
+            "ci": bool(__import__("os").environ.get("GITHUB_ACTIONS")),
+            "workflow": __import__("os").environ.get("GITHUB_WORKFLOW"),
+            "run_id": __import__("os").environ.get("GITHUB_RUN_ID"),
+            "run_attempt": __import__("os").environ.get("GITHUB_RUN_ATTEMPT"),
+            "workflow_run_url": (
+                f"https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/actions/runs/{__import__('os').environ.get('GITHUB_RUN_ID')}"
+                if __import__("os").environ.get("GITHUB_RUN_ID") else None
+            ),
+            "working_tree_clean": worktree_clean,
+        },
         "source_register_errors": source_errors,
         "paper_campaign_registry_errors": campaign_registry_errors,
         "statement_review_errors": review_errors,
