@@ -45,3 +45,6 @@ The bundle is a structured evidence-verification result, not proof that a real-w
 - Validation: pending exact-head CI
 - Files: src/imia/w27_9_witnessed_recovery_evidence.py, tests/test_w27_9_witnessed_recovery_evidence.py, this document
 - Next gate: exact-head CI, then an externally administered and independently witnessed rehearsal with provider/source records verified out of band.
+
+
+Implementation hardening: the bundle retains each witness signature so a reviewer can re-verify signatures offline against the supplied public-key registry. The verifier recomputes the bundle digest and verifies every retained signature; it does not merely trust a stored verification flag.
