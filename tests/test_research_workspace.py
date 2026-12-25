@@ -120,6 +120,7 @@ def test_workspace_cli_question_and_progress_commands(tmp_path, monkeypatch, cap
     path = tmp_path / "workspace.json"
     monkeypatch.setattr("sys.argv", ["imia", "workspace", "init", str(path)])
     main()
+    capsys.readouterr()  # discard the workspace-init JSON before the next command
     monkeypatch.setattr(
         "sys.argv",
         ["imia", "workspace", "question", "add", str(path), "--title", "Q",
