@@ -270,7 +270,7 @@ mod tests {
             clauses: vec![vec![lit(0, true), lit(1, false)], vec![lit(1, true)]],
         };
         assert!(is_well_formed(&formula));
-        assert!(verify_assignment(&formula, &[false, true]));
+        assert!(verify_assignment(&formula, &[true, true]));
         assert!(!verify_assignment(&formula, &[true]));
         assert!(!verify_assignment(&formula, &[false, false]));
     }
