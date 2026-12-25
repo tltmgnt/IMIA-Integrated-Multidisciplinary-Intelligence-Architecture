@@ -106,7 +106,7 @@ def build_quiver_assurance_dossier(*, claim_id: str, claim_statement: str, expec
     gates = {
         "software_validation": "passed" if software_passed else "blocked",
         "reproducibility": repro["status"],
-        "reference_independence": "reported" if independent else "blocked",
+        "reference_implementation_inventory": "passed" if independent else "blocked",
         "independent_mathematical_review": "passed" if review_passed else "blocked",
     }
     obligations = [name for name, status in gates.items() if status != "passed"]
