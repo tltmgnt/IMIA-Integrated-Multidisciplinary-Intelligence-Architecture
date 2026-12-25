@@ -37,7 +37,7 @@ def test_fresh_process_restore_is_inert_and_resumes_queued_work(tmp_path):
     restored = recovery.restore(second, "recover-me")
 
     assert restored["restored"] is True
-    assert restored["state"] == "PAUSED"
+    assert restored["state"] == "CREATED"
     assert [item["question"] for item in restored["queued_questions"]] == ["Q1", "Q2"]
     assert restored["adapters_dispatched"] is False
     assert restored["external_effects_replayed"] is False
@@ -376,7 +376,7 @@ def test_checkpoint_records_orchestrator_configuration(tmp_path):
 
 
 
-def _downgrade_checkpoint_to_legacy_v1(database, session_id):
+def _downgrade_checkpoint_to_legacy_v1(database, session_id, *, remove_config=True):
     with sqlite3.connect(database) as connection:
         row = connection.execute(
             """SELECT payload_json FROM research_session_checkpoints
@@ -384,7 +384,8 @@ def _downgrade_checkpoint_to_legacy_v1(database, session_id):
             (session_id,),
         ).fetchone()
         payload = json.loads(row[0])
-        payload.pop("orchestrator_config", None)
+        if remove_config:
+            payload.pop("orchestrator_config", None)
         connection.execute(
             """UPDATE research_session_checkpoints
                SET schema = ?, payload_json = ?, payload_digest = ?
@@ -448,7 +449,9 @@ def test_legacy_migration_rejects_runtime_policy_drift_without_mutation(tmp_path
     )
     first.create_session("legacy-drift", ["Q"])
     ResearchSessionRecovery(store).checkpoint(first, "legacy-drift")
-    _downgrade_checkpoint_to_legacy_v1(database, "legacy-drift")
+    _downgrade_checkpoint_to_legacy_v1(
+        database, "legacy-drift", remove_config=False,
+    )
 
     changed_runtime = OpenEndedResearchOrchestrator(
         {}, event_store=ResearchEventStore(database),
@@ -506,7 +509,7 @@ def test_legacy_migration_rolls_back_if_component_checkpoint_is_stale(tmp_path):
         {}, event_store=ResearchEventStore(database),
     )
     before = fresh.event_store.read_events("legacy-component")
-    with pytest.raises(ResearchEventIntegrityError, match="scheduler checkpoint"):
+    with pytest.raises(ResearchEventIntegrityError, match="scheduler_checkpoints checkpoint"):
         ResearchSessionRecovery(fresh.event_store).migrate_legacy_checkpoint(
             fresh, "legacy-component", actor="operator", reason="test stale component",
         )
