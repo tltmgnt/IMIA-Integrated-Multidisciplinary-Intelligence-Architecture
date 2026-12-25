@@ -1167,3 +1167,15 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Adversarial tests cover IPv4/IPv6 loopback, private, link-local, multicast, unspecified, mixed answer sets, duplicate/canonicalization, URL bypasses, malformed input, and answer-count limits. Exact-head CI pending.
 - **Limitations:** No DNS lookup or network access occurs. Supplied DNS answers are not authenticated; the module cannot enforce downstream IP pinning. DNS rebinding/TOCTOU remains possible unless the transport honors the pin. No TLS, source identity, trusted time, evidence relevance, operational independence, or scientific truth is established.
 - **Next gate:** Pass all required checks on the exact PR head; then implement a transport adapter that pins sockets to authorized addresses, validates TLS against the original host, disables redirects, and enforces streaming response limits.
+
+
+
+## 2026-12-25 implementation update — W27.24 pinned HTTPS evidence transport
+
+### W27.24 — Bounded acquisition over authorized pinned connections
+- **Implementation:** IN PROGRESS — branch feat/w27-24-pinned-evidence-transport.
+- **Files:** src/imia/w27_24_pinned_evidence_transport.py, tests/test_w27_24_pinned_evidence_transport.py, and docs/W27_24_PINNED_EVIDENCE_TRANSPORT.md.
+- **Capability:** Use W27.23 to authorize caller-supplied DNS answers, connect directly to an authorized IP literal, preserve the original hostname for TLS SNI/certificate validation and HTTP Host, reject redirects, enforce status/content-type/Content-Length policies, stream under a byte limit, compute SHA-256, and reject the entire batch if any request fails. Metadata-only audit summaries exclude artifact bytes; acquisition records carry bytes for W27.22 signed-reference verification.
+- **Validation:** Deterministic fake-connection tests cover pinned address selection, original-host binding, redirect rejection, streaming limits, content-type rejection, batch atomicity, private-address rejection and path/query preservation. Exact-head CI pending.
+- **Limitations:** DNS answers remain caller-supplied and unauthenticated; local acquisition timestamps are untrusted. TLS hostname validation does not establish organizational identity, evidence relevance, operational independence or scientific truth. The adapter is not a sandbox; production needs OS/container egress controls and resource quotas.
+- **Next gate:** Pass exact-head CI, inspect transport/security findings, then integrate acquisition records with W27.22 and add bounded aggregate-batch resource accounting.
