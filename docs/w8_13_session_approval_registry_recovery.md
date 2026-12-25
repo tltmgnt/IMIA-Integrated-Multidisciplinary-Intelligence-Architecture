@@ -16,14 +16,18 @@ deterministic expiry handling. Missing host trust inputs fail closed before the
 session is installed in the orchestrator.
 
 The registry's lifecycle is restored exactly: consumed, revoked, and expired
-approvals are not reactivated. A restored approval registry is returned as a
-separate object; callers must explicitly inject/use it in their policy layer.
-This change does not grant approvals or resume external actions.
+approvals are not reactivated. All recovered components are also grouped in a
+`RecoveredResearchSession` value with the session, scheduler, learning ledger,
+and approval registry. The bundle is explicitly marked `RECOVERED_INERT` and
+requires host authorization before any resumed execution. Legacy individual
+result keys remain available for compatibility. This change does not grant
+approvals or resume external actions.
 
 ## Validation
 
 Tests cover successful consumed-approval restoration, refusal without host
-trust inputs, tampered checkpoint rejection, and deletion of a prior approval
-snapshot when checkpointing without a registry. Software tests validate
+trust inputs, tampered checkpoint rejection, deletion of a prior approval
+snapshot when checkpointing without a registry, and coherent multi-component
+recovery with an interrupted scheduler task remaining inert. Software tests validate
 persistence and lifecycle behavior; they do not prove that an external action
 did or did not occur during a crash.
