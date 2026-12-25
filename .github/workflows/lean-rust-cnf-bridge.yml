@@ -1,0 +1,53 @@
+name: Lean to Rust CNF fixture bridge
+
+on:
+  pull_request:
+    paths:
+      - "formal/lean/IMIA/Complexity/CNF*.lean"
+      - "formal/lean/lakefile.lean"
+      - "formal/lean/lean-toolchain"
+      - "rust/imia-cnf/**"
+      - ".github/workflows/lean-rust-cnf-bridge.yml"
+  push:
+    branches: [main]
+    paths:
+      - "formal/lean/IMIA/Complexity/CNF*.lean"
+      - "formal/lean/lakefile.lean"
+      - "formal/lean/lean-toolchain"
+      - "rust/imia-cnf/**"
+      - ".github/workflows/lean-rust-cnf-bridge.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  lean-rust-cnf-bridge:
+    name: Lean-generated CNF fixtures checked by Rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          installer="$RUNNER_TEMP/elan-init.sh"
+          curl --fail --show-error --location \
+            --retry 6 --retry-all-errors --retry-delay 2 --retry-max-time 120 \
+            https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            --output "$installer"
+          sh "$installer" -y --default-toolchain leanprover/lean4:v4.37.1
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build Lean fixture exporter
+        working-directory: formal/lean
+        run: |
+          lake update
+          lake build IMIA.Complexity.CNFFixtureExport
+          lake env lean --run IMIA/Complexity/CNFFixtureExport.lean > "$RUNNER_TEMP/imia-cnf-fixtures.txt"
+          test -s "$RUNNER_TEMP/imia-cnf-fixtures.txt"
+          head -n 1 "$RUNNER_TEMP/imia-cnf-fixtures.txt" | grep -Fx "IMIA-CNF-FIXTURES-V1"
+      - name: Validate Lean fixtures with Rust
+        run: |
+          cargo fmt --manifest-path rust/imia-cnf/Cargo.toml -- --check
+          cargo test --manifest-path rust/imia-cnf/Cargo.toml --all-targets
+          cargo clippy --manifest-path rust/imia-cnf/Cargo.toml --all-targets -- -D warnings
+          cargo run --manifest-path rust/imia-cnf/Cargo.toml -- verify-lean-fixtures "$RUNNER_TEMP/imia-cnf-fixtures.txt"
