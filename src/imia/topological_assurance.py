@@ -89,7 +89,7 @@ def assess_vietoris_rips_persistence(
     Filtration simplex sets and birth values are compared in full.
     """
     if not isinstance(tolerance, (int, float)) or isinstance(tolerance, bool):
-        raise ValueError("tolerance must be a finite positive number")
+        raise TypeError("tolerance must be a finite positive number")
     if not isfinite(float(tolerance)) or tolerance <= 0:
         raise ValueError("tolerance must be a finite positive number")
 
