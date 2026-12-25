@@ -104,13 +104,13 @@ def FinTM2RunsWithin
     (time : ℕ → ℕ) :=
   ∀ input, Turing.TM2OutputsInTime tm input (f input) (time input.length)
 
-/-- A time-bounded implementation includes both output correctness and
-a uniform bound. It does not by itself assert that time is polynomial. -/
+/-- A time-bounded implementation pairs output correctness with a uniform
+runtime witness. It does not by itself assert that time is polynomial. -/
 def FinTM2ComputesWithin
     (tm : Turing.FinTM2)
     (f : List (tm.Γ tm.k₀) → Option (List (tm.Γ tm.k₁)))
     (time : ℕ → ℕ) :=
-  FinTM2Computes tm f ∧ FinTM2RunsWithin tm f time
+  FinTM2Computes tm f × FinTM2RunsWithin tm f time
 
 def FinTM2ComputesWithin.computes
     (tm : Turing.FinTM2)
