@@ -212,6 +212,11 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
     review = build_millennium_review_registry()
     review_errors = validate_millennium_review_registry(review)
     workspace_report = build_millennium_audit_report(repo_root / "research/millennium")
+    workspace_context_files = sorted((repo_root / "research/millennium").glob("*.md"))
+    workspace_context_records = [
+        _file_record(path, repo_root, "shared_millennium_workspace_context")
+        for path in workspace_context_files if path.is_file()
+    ]
 
     official_manifest, official_manifest_error = _load_json(repo_root / OFFICIAL_MANIFEST)
     candidate_ledger, candidate_error = _load_json(repo_root / CANDIDATE_PATH)
@@ -420,6 +425,7 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             })
         if workspace_record:
             inputs.append({**workspace_record, "source_reference": "repository workspace"})
+        inputs.extend(workspace_context_records)
         if extraction_record:
             inputs.append(extraction_record)
         for stage in pipeline.values():
@@ -462,6 +468,8 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             "workspace": {
                 "status": workspace_audit["workspace_status"],
                 "artifact": workspace_record,
+                "shared_context_artifacts": workspace_context_records,
+                "shared_context_is_problem_specific": False,
                 "obligations_total": workspace_audit["obligations_total"],
                 "evidence_links": workspace_audit["evidence_links"],
                 "formal_checks_by_status": workspace_audit["formal_checks_by_status"],
