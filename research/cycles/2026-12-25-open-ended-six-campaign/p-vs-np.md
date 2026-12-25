@@ -40,3 +40,19 @@ VP != VNP is an algebraic circuit separation, not P != NP. It may contribute met
 - Preserve failed approaches and exact restrictions.
 
 No Boolean P-versus-NP separation is claimed by this cycle.
+
+
+## Updated arithmetic-complexity result — 25 December 2026
+
+**Disposition: VP ⊊ VNP FORMALIZED OVER EVERY FIELD; BOOLEAN P VERSUS NP REMAINS OPEN.**
+
+The November 24 OpenAI Math family-379 formalization claims the strict arithmetic hierarchy
+`VF(F) ⊊ VBP(F) ⊊ VP(F) ⊊ VNP(F)`
+over every field. The exact VP/VNP result is recorded in `lean/OAI/Computability/VPVNP/Separation.lean`; the formalization scope in `lean/docs/379.md` carefully distinguishes exact circuit lower bounds from stronger quantitative border-complexity bounds in the manuscript that are not all formalized.
+
+Sources:
+- https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/Computability/VPVNP/Separation.lean
+- https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/docs/379.md
+- https://blog.computationalcomplexity.org/2026/
+
+This is an important arithmetic-circuit separation, but it does not imply Boolean P ≠ NP. No transfer theorem is supplied by the inspected sources. The previous Cook–Levin equivalence remains valid and the Boolean target remains open. IMIA has not independently replayed this Lean development.
