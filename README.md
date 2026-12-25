@@ -302,3 +302,8 @@ imia workspace link-evidence research-workspace.json PROJECT_ID EVIDENCE_ID \
   --claim-id CLAIM_ID --claim-registry proof-registry.json \
   --evidence-registry workspace-evidence-registry.json
 ```
+
+
+## Research paper and submission materials
+
+A submission-development package for the IMIA Ω research architecture paper is maintained in [research/paper](research/paper/README.md). It includes the LaTeX manuscript, contribution/evidence matrix, TikZ architecture figures, comparative evaluation protocol, and supplementary-material release structure. The package is a manuscript draft and evaluation plan; it does not claim completed empirical validation or solutions to the six open mathematical problems.
