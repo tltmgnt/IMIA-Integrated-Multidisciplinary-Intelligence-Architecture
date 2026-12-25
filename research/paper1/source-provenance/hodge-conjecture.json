@@ -2,7 +2,7 @@
   "schema": "imia.source_provenance_register.v1",
   "problem_id": "hodge-conjecture",
   "problem_name": "Hodge conjecture",
-  "status": "NO_SOURCE_VERIFIED",
+  "status": "PARTIALLY_SOURCE_VERIFIED",
   "source_policy": {
     "primary_sources_preferred": true,
     "exact_claim_scope_required": true,
@@ -12,30 +12,33 @@
   },
   "records": [
     {
-      "source_id": "official-problem-statement",
+      "source_id": "cmi-official-millennium-monograph",
       "source_class": "OFFICIAL_PROBLEM_STATEMENT",
-      "verification_status": "NOT_YET_RETRIEVED",
+      "verification_status": "REVIEWED_CLAIM_SCOPED",
       "bibliographic_metadata": {
-        "title": null,
-        "authors": [],
-        "venue_or_publisher": "Clay Mathematics Institute",
-        "year": null,
-        "doi_or_stable_url": null
+        "title": "The Millennium Prize Problems",
+        "authors": [
+          "Pierre Deligne"
+        ],
+        "venue_or_publisher": "Clay Mathematics Institute, jointly published with the American Mathematical Society",
+        "year": 2006,
+        "doi_or_stable_url": "https://www.claymath.org/library/monographs/MPPc.pdf"
       },
       "claim_mapping": {
-        "exact_claim": null,
-        "hypotheses_and_domain": null,
-        "licensed_conclusion": null,
-        "does_not_establish": "An official problem statement defines the target; it is not evidence that a proposed solution is correct."
+        "exact_claim": "On a projective nonsingular algebraic variety over C, any rational Hodge class is a rational linear combination of cohomology classes of algebraic cycles. Source chapter: The Hodge Conjecture, pp. 45–55.",
+        "hypotheses_and_domain": "Smooth projective complex algebraic varieties; rational classes in H^(2p)(X,Q) intersected with H^(p,p)(X), with cycles of codimension p.",
+        "licensed_conclusion": "Defines the rational Hodge-class algebraicity assertion and its coefficient field.",
+        "does_not_establish": "The integral Hodge conjecture, the Lefschetz (1,1) theorem, or special varieties/codimensions do not establish the unrestricted rational conjecture."
       },
       "artifact_integrity": {
-        "retrieval_date_utc": null,
+        "retrieval_date_utc": "2026-12-25",
         "sha256": null,
         "local_path": null
       },
       "limitations": [
-        "Official Clay Mathematics Institute problem description and primary Hodge-theory/algebraic-geometry sources specifying smooth projective varieties, rational Hodge classes, and algebraic cycles.",
-        "Do not infer theorem hypotheses or accepted proof status from a secondary summary."
+        "The online institutional PDF was retrieved and its chapter and relevant statement passage reviewed; no local byte-for-byte archive is included in this commit, so no SHA-256 is asserted.",
+        "The monograph is the official target-definition source, not a proof source for a proposed solution.",
+        "For a complete proof dossier, attach theorem-level primary literature and independently review every mapped inference."
       ]
     },
     {
@@ -62,7 +65,8 @@
       },
       "limitations": [
         "Select literature only after identifying the precise proof obligation it supports.",
-        "Record theorem number/page and exact assumptions; distinguish cited result from the new inference."
+        "Record theorem number/page and exact assumptions; distinguish cited result from the new inference.",
+        "Reserved for primary mathematical literature supporting an individual intermediate lemma; not yet sourced."
       ]
     }
   ]
