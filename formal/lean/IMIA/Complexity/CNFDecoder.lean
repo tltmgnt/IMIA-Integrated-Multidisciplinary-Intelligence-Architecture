@@ -81,7 +81,7 @@ theorem decodeCNFFormula_empty :
 
 /-- The empty clause is preserved and is distinct from the empty formula. -/
 theorem decodeCNFFormula_single_empty_clause :
-    decodeCNFFormula [false, true, false] =
+    decodeCNFFormula [false, true, false, false] =
       some ({ variableCount := 0, clauses := [[]] } : CNFFormula) := by
   rfl
 
