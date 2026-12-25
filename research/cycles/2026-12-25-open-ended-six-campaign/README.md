@@ -24,7 +24,7 @@ The six dossiers record exact target scope, recent public claims, checkable arti
 
 ## Assurance boundary
 
-No claim is promoted to ACCEPTED. External formal-verification reports are provenance, not IMIA independent reproduction. Repository CI is reported separately from mathematical proof status.
+No claim is promoted to ACCEPTED. External formal-verification reports are provenance, not IMIA independent reproduction. Repository CI is reported separately from mathematical proof status. The execution audit records six official-source byte checks, six blocked campaign dossiers, zero arguments bound by the audit pipeline, zero workspaces bound, and zero independent reproduction receipts. Existing candidate/workspace files are not considered accepted campaign bindings until their schemas and lineage pass audit.
 
 ## Dossiers
 
@@ -37,4 +37,5 @@ No claim is promoted to ACCEPTED. External formal-verification reports are prove
 - [Cross-problem discovery](cross-problem-discovery.md)
 - [Unresolved obligations](unresolved-obligations.md)
 - [Evidence manifest](evidence-manifest.json)
+- [Executed provenance audit and exact blockers](execution-audit.json)
 - [Machine-readable initial results](results.json)
