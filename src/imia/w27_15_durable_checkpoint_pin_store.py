@@ -175,6 +175,18 @@ def advance_checkpoint_pin(
     floor = _size(minimum_tree_size, "minimum_tree_size")
     if not isinstance(verification_time, str) or not verification_time.strip():
         raise CheckpointPinError("verification_time must be non-empty")
+
+    # Fast-fail stale callers against the durable state before validating the
+    # supplied extension. This produces an explicit CAS conflict for replayed
+    # or outdated requests. The same comparison is repeated inside BEGIN
+    # IMMEDIATE below, so this preflight is diagnostic, not the atomic guard.
+    current_pin = read_checkpoint_pin(
+        database=database, log_id=expected_log_id,
+        authority_public_key=authority_public_key,
+    )
+    if current_pin is None or current_pin["tree_head_sha256"] != expected_digest:
+        raise CheckpointPinError("checkpoint pin compare-and-swap conflict")
+
     verified = verify_pinned_tree_head_extension(
         previous_tree_head=previous_tree_head,
         new_tree_head=new_tree_head,
