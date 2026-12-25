@@ -67,7 +67,7 @@ All six evidence registers reference the retained file and SHA-256. The audit cl
 
 ## Current official claim context
 
-CMI's 23 December 2026 update describes the 20 November RH proof announcement and the 19 December BSD proposed solution with formal verification, while emphasizing that rigorous human understanding remains to be established. CMI also continues to monitor the Navier–Stokes settlement claims. This is not an award or a final CMI acceptance determination. Source: https://www.claymath.org/news/millennium-prize-problems-update-2/
+CMI's 23 December 2026 update describes the 20 November RH proof announcement and the 19 December BSD proposed solution with formal verification, while emphasizing that rigorous human understanding remains to be established. CMI also continues to monitor the Navier–Stokes settlement claims. This is not an award or a final CMI acceptance determination. Source: https://www.claymath.org/year_type/2026/
 
 ## Latest repository validation
 
