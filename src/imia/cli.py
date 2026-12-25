@@ -6,7 +6,7 @@ from pathlib import Path
 from .contracts import ScientificSystem
 from .engine import run_analysis
 from .examples import biology_pair
-from .research_navigator import (
+from .research_workspace import (\n    add_evidence, add_project, add_question, init_workspace, load_workspace, set_progress,\n)\nfrom .research_navigator import (
     get_pathway,
     learning_plan,
     load_catalog,
