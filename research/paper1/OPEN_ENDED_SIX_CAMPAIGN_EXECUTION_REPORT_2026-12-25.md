@@ -131,3 +131,23 @@ The cycle has now executed source/claim audits, bounded domain models, same-runt
 ### Latest PR-head validation snapshot
 
 After the evidence-manifest and results records were updated, PR #782 advanced to head `329abf56f2bc3546121d9ec1e0874d77d2cc12c7`. Ten workflow runs were created for that exact head, including CI, Millennium replay, Real Lean replay, ResearchOS, and six-problem packet integrity. All ten were QUEUED at the last status check. No latest-head pass or failure is asserted. The previously completed M51 run on `6a6e2329` remains valid only for that earlier tested commit.
+
+
+## 14. Updated external proof-claim audit — 25 December 2026
+
+This section supersedes the earlier table's description of the unresolved frontiers. The detailed pinned audit is retained in `research/cycles/2026-12-25-open-ended-six-campaign/external-claim-audit-2026-12-25.md`.
+
+- **RH:** the public Lean proof is certified by the Lean FRO / Mathlib Initiative; Waterloo reports independent replay of the compact edition with all checks passing. Human-readable reconstruction and CMI understanding remain ongoing. IMIA did not replay the repository.
+- **Navier–Stokes:** the public Lean repository exposes Fefferman alternatives C and D, with `sorry_count: 0` in its self-assessed metadata and standard axioms. IMIA inspected the solution wrappers and exact comparator theorem names but did not run the external build or Comparator. PDE specialist review remains open.
+- **Yang–Mills:** the working group positively assessed the scoped continuum construction, but the positive physical mass gap and infinite-volume uniqueness remain open. The full Clay target is not solved.
+- **Hodge:** the CM abelian-variety special case is claimed in all dimensions and codimensions and is discussed by James Milne. It does not settle arbitrary smooth projective varieties. A separate code/statement audit notes caveats; IMIA did not replay the Lean development.
+- **BSD:** weak rank equality has a public Lean proof. Andrew Sutherland reports 48/48 isolated-machine checks, repeated on 24 December on fresh machines in different AWS zones. The refined leading coefficient remains separate, and human understanding is ongoing.
+- **P versus NP:** VP ⊊ VNP is formalized in arithmetic circuit complexity. It does not imply Boolean P ≠ NP.
+
+## 15. Final execution disposition
+
+**PARTIAL RESEARCH EXECUTION WITH UPDATED EXTERNAL CLAIM AUDIT; IMIA REPLAY AND EXACT-HEAD CI OPEN.**
+
+The cycle has six initialized workspaces, six retained auxiliary mathematical notes, six campaign dossiers, a cross-problem synthesis, a pinned external claim audit, a machine-readable results register, and an additional VP/VNP related-result note. IMIA has accepted no external proof claim, completed no clean-room replay of the external proof repositories, and discharged no new unrestricted target obligation. The previous bounded ResearchOS checks passed only within their declared finite diagnostic scope.
+
+The live PR head and queued workflow statuses must be refreshed after the last documentation/evidence commits. Queue status is not a CI pass. This report is not a claim that all six Millennium targets have been solved.
