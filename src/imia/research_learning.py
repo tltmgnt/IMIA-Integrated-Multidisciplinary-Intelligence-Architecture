@@ -249,7 +249,7 @@ class ResearchLearningLedger:
             "evidence_verification_status": verification_status,
         }
         record = ResearchOutcome(
-            **payload, outcome_digest=canonical_digest(payload),
+            **payload, outcome_digest=canonical_digest(outcome_payload),
         )
         self._outcomes[forecast_id] = record
         return asdict(record)
@@ -506,6 +506,14 @@ class ResearchLearningLedger:
             forecast = ledger._forecasts.get(raw["forecast_id"])
             if forecast is None or raw["forecast_id"] in ledger._outcomes:
                 raise ValueError("outcome has missing or duplicate forecast")
+            for name in ("outcome_id", "evidence_ref", "evidence_source_id"):
+                if not isinstance(raw.get(name), str) or not raw[name].strip():
+                    raise ValueError(f"invalid {name} in outcome snapshot")
+            _finite_number(raw["actual_cost"], "actual_cost")
+            _finite_number(raw["observed_at"], "observed_at")
+            for name in ("actual_information_gain", "actual_uncertainty_reduction"):
+                if raw[name] is not None:
+                    _finite_number(raw[name], name, maximum=1.0)
             evidence_payload = raw["evidence_payload"]
             evidence_digest = canonical_digest(evidence_payload)
             if not hmac.compare_digest(evidence_digest, raw["evidence_digest"]):
@@ -539,13 +547,13 @@ class ResearchLearningLedger:
                     verification_status = "VERIFIER_ERROR"
                 else:
                     verification_status = "VERIFIED" if verified is True else "REJECTED"
+            if not hmac.compare_digest(canonical_digest(outcome_payload), raw["outcome_digest"]):
+                raise ValueError("outcome digest mismatch during restore")
             normalized = {
                 **outcome_payload,
                 "evidence_verified": verification_status == "VERIFIED",
                 "evidence_verification_status": verification_status,
             }
-            if not hmac.compare_digest(canonical_digest(normalized), raw["outcome_digest"]):
-                raise ValueError("outcome digest mismatch during restore")
             restored = ResearchOutcome(**normalized, outcome_digest=raw["outcome_digest"])
             ledger._outcomes[restored.forecast_id] = restored
 
