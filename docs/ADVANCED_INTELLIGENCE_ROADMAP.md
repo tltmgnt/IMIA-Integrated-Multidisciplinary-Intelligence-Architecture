@@ -1225,3 +1225,14 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Added deterministic tests for cancellation while queued, callback exception slot-release safety, cancellation during rate waits, and final-checkpoint cancellation. Exact-head CI pending.
 - **Limitations:** Cooperative polling is not thread preemption and does not interrupt blocked socket connect/read or a blocking callback. Detection latency is bounded by the polling interval plus scheduler delay. Host governance remains process-local. No source authenticity, evidence relevance, operational independence, or scientific truth is established.
 - **Next gate:** Pass exact-head CI; inspect concurrency/race behavior and verify no semaphore leaks or changes to retry/pinning/batch-atomicity semantics.
+
+## 2026-12-25 implementation update — W27.30 bounded numeric Retry-After
+
+### W27.30 — Respect bounded server retry hints without weakening cancellation
+- **Implementation:** IMPLEMENTED on branch `feat/w27-30-bounded-retry-after`; PR validation pending.
+- **Files:** `src/imia/w27_27_retry_host_controls.py`, expanded `tests/test_w27_27_retry_host_controls.py`, `docs/W27_30_BOUNDED_RETRY_AFTER.md`, and updated W27.27 retry policy documentation.
+- **Capability:** Parses finite non-negative numeric Retry-After delta-seconds. Within the configured maximum backoff, the selected delay is the greater of the exponential delay and server hint. If a valid numeric hint exceeds the cap, the response is not retried early and is returned for W27.24 policy rejection. Malformed and HTTP-date values fall back to bounded exponential backoff.
+- **Fail-closed behavior:** Remote headers cannot cause unbounded sleep. Existing retry attempt limits, exact authorized IP reuse, TLS hostname validation, redirect prohibition, content checks, byte limits, and batch atomicity remain intact. The existing W27.28 controlled sleeper preserves cancellation/deadline checkpoints.
+- **Validation:** Added deterministic tests for in-cap numeric hints, over-cap no-early-retry behavior, and HTTP-date fallback. Exact-head CI pending.
+- **Limitations:** HTTP-date Retry-After parsing is intentionally unsupported; the cap may result in rejection rather than retry. No source identity, evidence authenticity, relevance, operational independence, or scientific truth is established.
+- **Next gate:** Pass exact-head CI and inspect the final retry path, especially response cleanup when an over-cap hint causes immediate policy rejection.

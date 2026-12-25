@@ -7,6 +7,7 @@ by W27.24 and are never repeated through DNS.
 from __future__ import annotations
 
 import http.client
+import math
 import socket
 import ssl
 import threading
@@ -17,6 +18,32 @@ from typing import Any
 from imia.w27_24_pinned_evidence_transport import AcquisitionInterrupted, acquire_evidence_batch
 
 RETRYABLE_HTTP_STATUSES = frozenset({429, 500, 502, 503, 504})
+
+
+def _retry_after_delta_seconds(response: Any) -> tuple[bool, float | None]:
+    """Return (header_present, numeric_delta_seconds); ignore HTTP-date forms."""
+    value = None
+    getter = getattr(response, "getheader", None)
+    if callable(getter):
+        value = getter("Retry-After")
+    if value is None:
+        headers_getter = getattr(response, "getheaders", None)
+        if callable(headers_getter):
+            for name, header_value in headers_getter():
+                if str(name).lower() == "retry-after":
+                    value = header_value
+                    break
+    if value is None:
+        return False, None
+    try:
+        parsed = float(str(value).strip())
+    except (TypeError, ValueError):
+        return True, None
+    if not math.isfinite(parsed) or parsed < 0:
+        return True, None
+    return True, parsed
+
+
 _RETRYABLE_EXCEPTIONS = (
     TimeoutError,
     socket.timeout,
@@ -191,12 +218,20 @@ class _RetryingPinnedConnection:
                 connection.request(*self._request_args)
                 response = connection.getresponse()
                 if response.status in RETRYABLE_HTTP_STATUSES and attempt + 1 < self._maximum_attempts:
+                    header_present, retry_after = _retry_after_delta_seconds(response)
+                    # Never retry earlier than a numeric server delay. If that
+                    # delay exceeds our configured cap, return the response so
+                    # the transport rejects it instead of violating the hint.
+                    if header_present and retry_after is not None and retry_after > self._maximum_backoff:
+                        return response
+                    exponential = min(self._initial_backoff * (2 ** attempt), self._maximum_backoff)
+                    delay = max(exponential, retry_after or 0.0)
                     close_response = getattr(response, "close", None)
                     if callable(close_response):
                         close_response()
                     connection.close()
                     self._active = None
-                    self._sleep(min(self._initial_backoff * (2 ** attempt), self._maximum_backoff))
+                    self._sleep(delay)
                     continue
                 return response
             except ssl.SSLError:

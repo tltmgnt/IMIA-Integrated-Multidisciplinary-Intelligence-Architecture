@@ -164,3 +164,72 @@ def test_tls_and_redirect_failures_do_not_fail_over_to_another_pin():
         connection_factory=redirect_factory, sleep=lambda _: None,
     )
     assert result["valid"] is False and len(calls) == 1 and calls[0] in answers
+
+
+def test_numeric_retry_after_is_honored_within_configured_cap():
+    calls, sleeps = [], []
+
+    def factory(host, pin, timeout):
+        calls.append(pin)
+        response = FakeResponse(headers=[
+            ("Content-Type", "text/plain"),
+            ("Content-Length", "8"),
+            ("Retry-After", "0.5" if len(calls) == 1 else "0"),
+        ])
+        response.status = 429 if len(calls) == 1 else 200
+        return FakeConnection(host, pin, timeout, response=response)
+
+    result = acquire_evidence_batch_with_controls(
+        requests=[req()], allowed_hosts=["evidence.example.org"],
+        connection_factory=factory, initial_backoff_seconds=0.1,
+        maximum_backoff_seconds=1.0, sleep=sleeps.append,
+    )
+    assert result["valid"] is True
+    assert len(calls) == 2
+    assert sleeps == [0.5]
+
+
+def test_retry_after_above_cap_does_not_retry_early():
+    calls = []
+
+    def factory(host, pin, timeout):
+        calls.append(pin)
+        response = FakeResponse(headers=[
+            ("Content-Type", "text/plain"),
+            ("Content-Length", "8"),
+            ("Retry-After", "5"),
+        ])
+        response.status = 503
+        return FakeConnection(host, pin, timeout, response=response)
+
+    result = acquire_evidence_batch_with_controls(
+        requests=[req()], allowed_hosts=["evidence.example.org"],
+        connection_factory=factory, maximum_attempts=3,
+        initial_backoff_seconds=0.1, maximum_backoff_seconds=1.0,
+        sleep=lambda _: None,
+    )
+    assert result["valid"] is False
+    assert len(calls) == 1
+
+
+def test_invalid_or_http_date_retry_after_falls_back_to_bounded_exponential():
+    calls, sleeps = [], []
+
+    def factory(host, pin, timeout):
+        calls.append(pin)
+        response = FakeResponse(headers=[
+            ("Content-Type", "text/plain"),
+            ("Content-Length", "8"),
+            ("Retry-After", "Wed, 21 Oct 2030 07:28:00 GMT" if len(calls) == 1 else "0"),
+        ])
+        response.status = 503 if len(calls) == 1 else 200
+        return FakeConnection(host, pin, timeout, response=response)
+
+    result = acquire_evidence_batch_with_controls(
+        requests=[req()], allowed_hosts=["evidence.example.org"],
+        connection_factory=factory, initial_backoff_seconds=0.2,
+        maximum_backoff_seconds=0.5, sleep=sleeps.append,
+    )
+    assert result["valid"] is True
+    assert len(calls) == 2
+    assert sleeps == [0.2]
