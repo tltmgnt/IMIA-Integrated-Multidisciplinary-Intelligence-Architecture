@@ -184,7 +184,9 @@ def _commit_authorized_task_start(
     """
     current = scheduler.task_snapshot(task_id)
     if current["recovery_required"] or current["status"] != "SCHEDULED":
-        raise ValueError("task must remain explicitly recovered and reserved before start")
+        raise ValueError(
+            "task must remain explicitly recovered and reserved before start"
+        )
     candidate = AdaptiveResearchScheduler.from_snapshot(
         scheduler.snapshot(), mark_interrupted=False,
     )
@@ -210,7 +212,9 @@ def _commit_authorized_task_start(
     scheduler_snapshot = candidate.snapshot()
     scheduler_json = canonical_json(scheduler_snapshot)
     scheduler_digest = _digest(scheduler_snapshot)
-    with sqlite3.connect(event_store.database, timeout=event_store.timeout) as connection:
+    with sqlite3.connect(
+        event_store.database, timeout=event_store.timeout,
+    ) as connection:
         connection.execute("PRAGMA synchronous = FULL")
         connection.execute("BEGIN IMMEDIATE")
         head = connection.execute(
@@ -220,18 +224,23 @@ def _commit_authorized_task_start(
         expected = (len(events), previous)
         actual = (head[0], head[1]) if head else (0, "0" * 64)
         if actual != expected:
-            raise ResearchEventIntegrityError("event-store head changed before durable task start")
+            raise ResearchEventIntegrityError(
+                "event-store head changed before durable task start"
+            )
         session_checkpoint = connection.execute(
-            "SELECT event_count, head_digest FROM research_session_checkpoints WHERE session_id = ?",
+            """SELECT event_count, head_digest FROM research_session_checkpoints
+               WHERE session_id = ?""",
             (session.session_id,),
         ).fetchone()
         scheduler_checkpoint = connection.execute(
-            "SELECT event_count, head_digest FROM research_scheduler_checkpoints WHERE session_id = ?",
+            """SELECT event_count, head_digest FROM research_scheduler_checkpoints
+               WHERE session_id = ?""",
             (session.session_id,),
         ).fetchone()
         if session_checkpoint != expected or scheduler_checkpoint != expected:
             raise ResearchEventIntegrityError(
-                "session and scheduler checkpoints must both match the current event head"
+                "session and scheduler checkpoints must both match "
+                "the current event head"
             )
         for table in ("research_learning_checkpoints", "research_approval_checkpoints"):
             component = connection.execute(
@@ -243,27 +252,36 @@ def _commit_authorized_task_start(
                     f"{table} is not bound to the current event head"
                 )
         connection.execute(
-            "INSERT INTO research_events(session_id, sequence, event_json, event_digest) VALUES (?, ?, ?, ?)",
-            (session.session_id, event["sequence"], canonical_json(event), event["event_digest"]),
+            """INSERT INTO research_events
+               (session_id, sequence, event_json, event_digest)
+               VALUES (?, ?, ?, ?)""",
+            (
+                session.session_id, event["sequence"], canonical_json(event),
+                event["event_digest"],
+            ),
         )
         connection.execute(
-            "UPDATE session_heads SET event_count = ?, head_digest = ? WHERE session_id = ?",
+            """UPDATE session_heads SET event_count = ?, head_digest = ?
+               WHERE session_id = ?""",
             (len(events) + 1, event["event_digest"], session.session_id),
         )
         connection.execute(
-            "UPDATE research_session_checkpoints SET event_count = ?, head_digest = ? WHERE session_id = ?",
+            """UPDATE research_session_checkpoints
+               SET event_count = ?, head_digest = ? WHERE session_id = ?""",
             (len(events) + 1, event["event_digest"], session.session_id),
         )
         connection.execute(
             """UPDATE research_scheduler_checkpoints
-               SET event_count = ?, head_digest = ?, snapshot_json = ?, snapshot_digest = ?
+               SET event_count = ?, head_digest = ?, snapshot_json = ?,
+                   snapshot_digest = ?
                WHERE session_id = ?""",
             (len(events) + 1, event["event_digest"], scheduler_json,
              scheduler_digest, session.session_id),
         )
         for table in ("research_learning_checkpoints", "research_approval_checkpoints"):
             connection.execute(
-                f"UPDATE {table} SET event_count = ?, head_digest = ? WHERE session_id = ?",
+                f"UPDATE {table} SET event_count = ?, head_digest = ? "
+                "WHERE session_id = ?",
                 (len(events) + 1, event["event_digest"], session.session_id),
             )
     scheduler.__dict__.update(candidate.__dict__)
