@@ -54,9 +54,27 @@ def test_checkpoint_chain_rejects_omission_reordering_replay_and_fork():
     assert not verify([cp1, cp3])["valid"]
     assert not verify([cp2, cp1, cp3])["valid"]
     assert not verify([cp1, cp2, cp2])["valid"]
-    fork = create_registry_checkpoint(registry=registries[2],
-        authority_private_key=authority, previous_checkpoint=cp1)
-    assert not verify([cp1, cp2, fork])["valid"]
+    # Build a competing generation-2 branch, then extend it to generation 3.
+    # Mixing that branch's generation-3 checkpoint into the original chain
+    # must fail because its previous-checkpoint digest names the other branch.
+    fork_registry = create_signed_witness_registry(
+        registry_id="registry-chain", generation=2,
+        issued_at="2026-12-25T11:02:00Z",
+        entries=_fixture()[3]["entries"],
+        authority_private_key=authority,
+    )
+    fork_cp2 = create_registry_checkpoint(
+        registry=fork_registry,
+        authority_private_key=authority,
+        previous_checkpoint=cp1,
+    )
+    fork_cp3 = create_registry_checkpoint(
+        registry=registries[2],
+        authority_private_key=authority,
+        previous_checkpoint=fork_cp2,
+    )
+    assert verify([cp1, fork_cp2])["valid"]
+    assert not verify([cp1, cp2, fork_cp3])["valid"]
 
 
 def test_checkpoint_tampering_and_stale_checkpoint_fail_closed():
