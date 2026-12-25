@@ -13,7 +13,7 @@ namespace IMIA.Complexity
 
 /-- Polynomial upper bound on the encoded verifier input length:
 2*n + 1 + p(n), where p bounds accepted certificate length. -/
-def BinaryNPVerifier.encodedLengthPolynomial {L : BinaryLanguage}
+noncomputable def BinaryNPVerifier.encodedLengthPolynomial {L : BinaryLanguage}
     (V : BinaryNPVerifier L) : Polynomial ℕ :=
   2 * Polynomial.X + 1 + V.certificateSizePolynomial
 
@@ -24,13 +24,20 @@ theorem BinaryNPVerifier.eval_encodedLengthPolynomial
     Polynomial.eval n V.encodedLengthPolynomial =
       2 * n + 1 + Polynomial.eval n V.certificateSizePolynomial := by
   simp [BinaryNPVerifier.encodedLengthPolynomial]
-  omega
 
 /-- The verifier's time polynomial composed with the encoded-length
 polynomial is itself a polynomial in the original instance length. -/
-def BinaryNPVerifier.instanceRuntimePolynomial {L : BinaryLanguage}
+noncomputable def BinaryNPVerifier.instanceRuntimePolynomial {L : BinaryLanguage}
     (V : BinaryNPVerifier L) : Polynomial ℕ :=
   V.runtimePolynomial.comp V.encodedLengthPolynomial
+
+/-- Evaluation of a natural-coefficient polynomial is monotone on naturals. -/
+theorem polynomial_eval_mono_nat (p : Polynomial ℕ) {a b : ℕ}
+    (hab : a ≤ b) : Polynomial.eval a p ≤ Polynomial.eval b p := by
+  rw [Polynomial.eval_eq_sum_range, Polynomial.eval_eq_sum_range]
+  apply Finset.sum_le_sum
+  intro i hi
+  exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hab _)
 
 /-- For every accepted certificate, the actual verifier time bound on
 the encoded pair is bounded by one polynomial evaluated at the original
@@ -54,10 +61,9 @@ theorem BinaryNPVerifier.runtime_bound_in_instance_length
       ≤ Polynomial.eval
           (Polynomial.eval word.length V.encodedLengthPolynomial)
           V.runtimePolynomial :=
-        Polynomial.eval_mono V.runtimePolynomial hmajor
+        polynomial_eval_mono_nat V.runtimePolynomial hmajor
     _ = Polynomial.eval word.length V.instanceRuntimePolynomial := by
-      rw [Polynomial.eval_comp]
-      rfl
+      simp [BinaryNPVerifier.instanceRuntimePolynomial, Polynomial.eval_comp]
 
 /-- The polynomial composition is a uniform original-input runtime
 majorant for every accepted certificate. -/
