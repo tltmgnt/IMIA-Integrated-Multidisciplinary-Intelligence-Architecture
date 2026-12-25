@@ -1,0 +1,114 @@
+from __future__ import annotations
+
+import ssl
+
+from imia.w27_27_retry_host_controls import (
+    HostRequestGovernor,
+    acquire_evidence_batch_with_controls,
+)
+from tests.test_w27_24_pinned_evidence_transport import FakeConnection, FakeResponse, req
+
+
+def test_retries_connection_reset_with_same_pinned_ip_and_hostname():
+    attempts = []
+    def factory(host, pin, timeout):
+        attempts.append((host, pin))
+        if len(attempts) == 1:
+            class Broken(FakeConnection):
+                def getresponse(self):
+                    raise ConnectionResetError("reset")
+            return Broken(host, pin, timeout)
+        return FakeConnection(host, pin, timeout, response=FakeResponse(b"ok"))
+    result = acquire_evidence_batch_with_controls(
+        requests=[req()], allowed_hosts=["evidence.example.org"],
+        connection_factory=factory, sleep=lambda _: None,
+    )
+    assert result["valid"] is True
+    assert attempts == [("evidence.example.org", "8.8.8.8")] * 2
+    assert result["retry_policy"]["pinned_ip_reused_on_retry"] is True
+
+
+def test_retries_only_selected_transient_http_statuses():
+    attempts = []
+    def factory(host, pin, timeout):
+        attempts.append(pin)
+        response = FakeResponse(b"temporary")
+        response.status = 503 if len(attempts) == 1 else 200
+        return FakeConnection(host, pin, timeout, response=response)
+    result = acquire_evidence_batch_with_controls(
+        requests=[req()], allowed_hosts=["evidence.example.org"],
+        connection_factory=factory, sleep=lambda _: None,
+    )
+    assert result["valid"] is True
+    assert len(attempts) == 2
+
+
+def test_does_not_retry_redirect_or_tls_certificate_failure():
+    calls = []
+    def redirect_factory(host, pin, timeout):
+        calls.append("redirect")
+        response = FakeResponse(headers=[("Location", "https://elsewhere.invalid/"), ("Content-Type", "text/plain")])
+        response.status = 302
+        return FakeConnection(host, pin, timeout, response=response)
+    result = acquire_evidence_batch_with_controls(
+        requests=[req()], allowed_hosts=["evidence.example.org"],
+        connection_factory=redirect_factory, sleep=lambda _: None,
+    )
+    assert result["valid"] is False and calls == ["redirect"]
+
+    calls.clear()
+    def tls_factory(*args):
+        calls.append("tls")
+        class TLSFailure(FakeConnection):
+            def getresponse(self):
+                raise ssl.SSLCertVerificationError("bad certificate")
+        return TLSFailure(*args)
+    result = acquire_evidence_batch_with_controls(
+        requests=[req()], allowed_hosts=["evidence.example.org"],
+        connection_factory=tls_factory, sleep=lambda _: None,
+    )
+    assert result["valid"] is False and calls == ["tls"]
+
+
+def test_retry_attempt_limit_is_bounded():
+    calls = []
+    def factory(host, pin, timeout):
+        calls.append(pin)
+        class Broken(FakeConnection):
+            def getresponse(self):
+                raise ConnectionResetError("reset")
+        return Broken(host, pin, timeout)
+    result = acquire_evidence_batch_with_controls(
+        requests=[req()], allowed_hosts=["evidence.example.org"],
+        connection_factory=factory, maximum_attempts=2, sleep=lambda _: None,
+    )
+    assert result["valid"] is False
+    assert len(calls) == 2
+
+
+def test_shared_governor_enforces_per_host_attempt_budget():
+    governor = HostRequestGovernor(maximum_attempts_per_host=1)
+    calls = []
+    def factory(host, pin, timeout):
+        calls.append(pin)
+        class Broken(FakeConnection):
+            def getresponse(self):
+                raise ConnectionResetError("reset")
+        return Broken(host, pin, timeout)
+    result = acquire_evidence_batch_with_controls(
+        requests=[req()], allowed_hosts=["evidence.example.org"],
+        connection_factory=factory, maximum_attempts=3,
+        governor=governor, sleep=lambda _: None,
+    )
+    assert result["valid"] is False
+    assert calls == ["8.8.8.8"]
+
+
+def test_invalid_retry_policy_rejects_before_network():
+    calls = []
+    result = acquire_evidence_batch_with_controls(
+        requests=[req()], allowed_hosts=["evidence.example.org"],
+        connection_factory=lambda *args: calls.append(args),
+        maximum_attempts=0,
+    )
+    assert result["valid"] is False and calls == []
