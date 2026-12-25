@@ -1,6 +1,7 @@
 """W8.9 scheduler checkpoint/recovery integration tests."""
 
 import sqlite3
+from threading import Event, Thread
 
 import pytest
 
@@ -92,3 +93,53 @@ def test_scheduler_snapshot_rejects_incomplete_active_reservation():
     snapshot["tasks"][0]["reservation"] = {"estimated_cost": 2.0}
     with pytest.raises(ValueError, match="incomplete reservation"):
         AdaptiveResearchScheduler.from_snapshot(snapshot)
+
+
+
+def test_scheduler_snapshot_serializes_concurrent_state_mutation(monkeypatch):
+    scheduler = AdaptiveResearchScheduler()
+    scheduler.submit_many([
+        ResearchTaskSpec(
+            task_id="task-1", question_id="question-1", priority=0.8,
+            estimated_cost=1.0,
+        ),
+    ])
+    snapshot_entered = Event()
+    allow_snapshot_to_finish = Event()
+    mutation_started = Event()
+    mutation_finished = Event()
+    original_task_snapshot = scheduler.task_snapshot
+    captured = {}
+
+    def pause_during_task_snapshot(task_id):
+        snapshot_entered.set()
+        assert allow_snapshot_to_finish.wait(timeout=3)
+        return original_task_snapshot(task_id)
+
+    monkeypatch.setattr(scheduler, "task_snapshot", pause_during_task_snapshot)
+
+    def take_snapshot():
+        captured["snapshot"] = scheduler.snapshot()
+
+    def mutate_scheduler():
+        mutation_started.set()
+        scheduler.schedule(available_budget=5.0)
+        mutation_finished.set()
+
+    snapshot_thread = Thread(target=take_snapshot)
+    mutation_thread = Thread(target=mutate_scheduler)
+    snapshot_thread.start()
+    assert snapshot_entered.wait(timeout=3)
+    mutation_thread.start()
+    assert mutation_started.wait(timeout=3)
+
+    # The scheduler mutation must wait until the complete snapshot is captured.
+    assert not mutation_finished.wait(timeout=0.05)
+    allow_snapshot_to_finish.set()
+    snapshot_thread.join(timeout=3)
+    mutation_thread.join(timeout=3)
+
+    assert not snapshot_thread.is_alive()
+    assert not mutation_thread.is_alive()
+    assert captured["snapshot"]["tasks"][0]["status"] == "QUEUED"
+    assert scheduler.task_snapshot("task-1")["status"] == "SCHEDULED"
