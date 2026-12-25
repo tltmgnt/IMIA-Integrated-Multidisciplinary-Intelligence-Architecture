@@ -8,10 +8,12 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping
+from copy import deepcopy
+from dataclasses import dataclass, replace
 from functools import wraps
 from threading import RLock
+from types import MappingProxyType
 from typing import Any
 
 SCHEMA = "imia.adaptive-research-scheduler.v1"
@@ -115,29 +117,52 @@ class AdaptiveResearchScheduler:
         self.memory_capacity_mb = memory_mb
         self.aging_per_round = float(aging_per_round)
         self.epoch = 0
-        self.tasks: dict[str, _Task] = {}
-        self.reservations: dict[str, dict[str, float | int]] = {}
-        self.events: list[dict[str, Any]] = []
+        self._tasks: dict[str, _Task] = {}
+        self._reservations: dict[str, dict[str, float | int]] = {}
+        self._events: list[dict[str, Any]] = []
+
+    @property
+    @_synchronized
+    def tasks(self) -> Mapping[str, _Task]:
+        """Return detached task records behind a read-only mapping."""
+        return MappingProxyType({
+            task_id: replace(task) for task_id, task in self._tasks.items()
+        })
+
+    @property
+    @_synchronized
+    def reservations(self) -> Mapping[str, Mapping[str, float | int]]:
+        """Return detached, read-only reservation records."""
+        return MappingProxyType({
+            task_id: MappingProxyType(dict(reservation))
+            for task_id, reservation in self._reservations.items()
+        })
+
+    @property
+    @_synchronized
+    def events(self) -> tuple[dict[str, Any], ...]:
+        """Return a detached event history; callers cannot mutate the audit chain."""
+        return tuple(deepcopy(self._events))
 
     @property
     @_synchronized
     def reserved_cost(self) -> float:
-        return sum(float(item["estimated_cost"]) for item in self.reservations.values())
+        return sum(float(item["estimated_cost"]) for item in self._reservations.values())
 
     @property
     @_synchronized
     def reserved_cpu(self) -> int:
-        return sum(int(item["cpu_units"]) for item in self.reservations.values())
+        return sum(int(item["cpu_units"]) for item in self._reservations.values())
 
     @property
     @_synchronized
     def reserved_memory_mb(self) -> int:
-        return sum(int(item["memory_mb"]) for item in self.reservations.values())
+        return sum(int(item["memory_mb"]) for item in self._reservations.values())
 
     @property
     @_synchronized
     def active_slots(self) -> int:
-        return len(self.reservations)
+        return len(self._reservations)
 
     @_synchronized
     def submit_many(self, specs: Iterable[ResearchTaskSpec]) -> list[str]:
@@ -149,17 +174,17 @@ class AdaptiveResearchScheduler:
             if errors:
                 raise ValueError(f"invalid task {spec.task_id!r}: {'; '.join(errors)}")
         ids = [spec.task_id for spec in values]
-        if len(ids) != len(set(ids)) or any(task_id in self.tasks for task_id in ids):
+        if len(ids) != len(set(ids)) or any(task_id in self._tasks for task_id in ids):
             raise ValueError("task_id values must be unique across the scheduler")
         proposed = {spec.task_id: spec for spec in values}
         for spec in values:
             if spec.task_id in spec.dependencies:
                 raise ValueError("a task cannot depend on itself")
             for dep in spec.dependencies:
-                if dep not in self.tasks and dep not in proposed:
+                if dep not in self._tasks and dep not in proposed:
                     raise ValueError(f"unknown dependency {dep!r}")
         graph = {task_id: tuple(task.spec.dependencies)
-                 for task_id, task in self.tasks.items()}
+                 for task_id, task in self._tasks.items()}
         graph.update({task_id: spec.dependencies for task_id, spec in proposed.items()})
         visiting: set[str] = set()
         visited: set[str] = set()
@@ -180,8 +205,8 @@ class AdaptiveResearchScheduler:
 
         created = []
         for spec in values:
-            task = _Task(spec=spec, sequence=len(self.tasks), queued_epoch=self.epoch)
-            self.tasks[spec.task_id] = task
+            task = _Task(spec=spec, sequence=len(self._tasks), queued_epoch=self.epoch)
+            self._tasks[spec.task_id] = task
             created.append(spec.task_id)
             self._record("TASK_SUBMITTED", {
                 "task_id": spec.task_id, "question_id": spec.question_id,
@@ -202,10 +227,10 @@ class AdaptiveResearchScheduler:
         available_memory = self.memory_capacity_mb - self.reserved_memory_mb
         available_slots = self.max_parallel_tasks - self.active_slots
 
-        for task in self.tasks.values():
+        for task in self._tasks.values():
             if task.status != "QUEUED":
                 continue
-            dependency_states = [self.tasks[dep].status for dep in task.spec.dependencies]
+            dependency_states = [self._tasks[dep].status for dep in task.spec.dependencies]
             if any(state in {"FAILED", "CANCELLED", "BLOCKED"} for state in dependency_states):
                 task.status = "BLOCKED"
                 self._record("TASK_BLOCKED_DEPENDENCY", {
@@ -213,9 +238,9 @@ class AdaptiveResearchScheduler:
                 })
 
         ready = [
-            task for task in self.tasks.values()
+            task for task in self._tasks.values()
             if task.status == "QUEUED"
-            and all(self.tasks[dep].status == "COMPLETED" for dep in task.spec.dependencies)
+            and all(self._tasks[dep].status == "COMPLETED" for dep in task.spec.dependencies)
         ]
         ready.sort(key=lambda task: (
             -(min(1.0, float(task.spec.priority)
@@ -256,7 +281,7 @@ class AdaptiveResearchScheduler:
                 "cpu_units": spec.cpu_units,
                 "memory_mb": spec.memory_mb,
             }
-            self.reservations[spec.task_id] = reservation
+            self._reservations[spec.task_id] = reservation
             task.status = "SCHEDULED"
             available_cost -= float(spec.estimated_cost)
             available_cpu -= spec.cpu_units
@@ -397,7 +422,7 @@ class AdaptiveResearchScheduler:
         if type(retryable) is not bool:
             raise ValueError("retryable must be a boolean")
         cost = self._validate_actual_cost(actual_cost)
-        if task_id in self.reservations:
+        if task_id in self._reservations:
             self._release(task_id)
         elif task.status in {"RUNNING", "CANCELLATION_REQUESTED"}:
             raise ValueError("active task has no resource reservation")
@@ -434,7 +459,7 @@ class AdaptiveResearchScheduler:
             "actual_cost": task.actual_cost,
             "last_error": task.last_error,
             "cancellation_reason": task.cancellation_reason,
-            "reservation": dict(self.reservations.get(task_id, {})),
+            "reservation": dict(self._reservations.get(task_id, {})),
             "dependencies": list(task.spec.dependencies),
         }
 
@@ -452,9 +477,9 @@ class AdaptiveResearchScheduler:
                 "slots": self.active_slots, "cost": self.reserved_cost,
                 "cpu_units": self.reserved_cpu, "memory_mb": self.reserved_memory_mb,
             },
-            "tasks": [self.task_snapshot(task_id) for task_id in self.tasks],
-            "events": [dict(event) for event in self.events],
-            "event_count": len(self.events),
+            "tasks": [self.task_snapshot(task_id) for task_id in self._tasks],
+            "events": [dict(event) for event in self._events],
+            "event_count": len(self._events),
             "audit_valid": self.audit_is_valid(),
         }
 
@@ -628,7 +653,7 @@ class AdaptiveResearchScheduler:
     @_synchronized
     def audit_is_valid(self) -> bool:
         previous = "0" * 64
-        for index, event in enumerate(self.events):
+        for index, event in enumerate(self._events):
             payload = {key: value for key, value in event.items() if key != "event_digest"}
             if event.get("sequence") != index or event.get("previous_digest") != previous:
                 return False
@@ -639,7 +664,7 @@ class AdaptiveResearchScheduler:
 
     def _get(self, task_id: str) -> _Task:
         try:
-            return self.tasks[task_id]
+            return self._tasks[task_id]
         except KeyError as exc:
             raise KeyError(f"unknown task {task_id!r}") from exc
 
@@ -652,15 +677,15 @@ class AdaptiveResearchScheduler:
 
     def _release(self, task_id: str) -> dict[str, float | int]:
         try:
-            return self.reservations.pop(task_id)
+            return self._reservations.pop(task_id)
         except KeyError as exc:
             raise ValueError("active task has no resource reservation") from exc
 
     def _record(self, event_type: str, payload: dict[str, Any]) -> None:
         event = {
-            "sequence": len(self.events), "event_type": event_type,
+            "sequence": len(self._events), "event_type": event_type,
             "payload": json.loads(_canonical(payload)),
-            "previous_digest": self.events[-1]["event_digest"] if self.events else "0" * 64,
+            "previous_digest": self._events[-1]["event_digest"] if self._events else "0" * 64,
         }
         event["event_digest"] = _digest(event)
-        self.events.append(event)
+        self._events.append(event)
