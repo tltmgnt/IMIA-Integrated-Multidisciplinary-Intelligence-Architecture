@@ -237,5 +237,187 @@
       "expert_reviews": 0,
       "accepted_dossiers": 0
     }
+  ],
+  "campaign_records": [
+    {
+      "problem_id": "riemann-hypothesis",
+      "proof_dependency_workspace": {
+        "path": "research/millennium/riemann-hypothesis.json",
+        "git_blob_sha": "68b55b7e2a7e8905b1190419c6da58c95d09390a",
+        "obligation_count": 4,
+        "target_obligation_ids": [
+          "riemann-hypothesis-target-theorem"
+        ]
+      },
+      "candidate_argument": {
+        "path": "research/paper1/candidates/riemann-hypothesis.json",
+        "git_blob_sha": "b92d071a928e0de7d3818f7658258fcdebc615f4",
+        "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+        "candidate_title": "Full-class positivity criterion for the completed xi function",
+        "argument_submitted": false
+      },
+      "evidence_register": {
+        "path": "research/paper1/evidence/riemann-hypothesis.json",
+        "git_blob_sha": "a62b1be50af01ff4484ff1f3e9b8f9d3ffde5b22",
+        "argument_records": 1,
+        "proof_obligations": 4
+      },
+      "partial_result": {
+        "path": "research/paper1/evidence/partial-results/riemann-hypothesis.md",
+        "git_blob_sha": "6d38781efa09a9d90205abaf814e10367f4abd9e",
+        "title": "Symmetry orbit of completed zeta zeros",
+        "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      }
+    },
+    {
+      "problem_id": "navier-stokes",
+      "proof_dependency_workspace": {
+        "path": "research/millennium/navier-stokes.json",
+        "git_blob_sha": "7169a7656fdd48d5f565e631c6bb1b7c873b521c",
+        "obligation_count": 4,
+        "target_obligation_ids": [
+          "navier-stokes-target-theorem"
+        ]
+      },
+      "candidate_argument": {
+        "path": "research/paper1/candidates/navier-stokes.json",
+        "git_blob_sha": "20e66e3dda11296341ad817027e70cd1f06b5e11",
+        "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+        "candidate_title": "Vorticity/enstrophy control or exact singularity mechanism",
+        "argument_submitted": false
+      },
+      "evidence_register": {
+        "path": "research/paper1/evidence/navier-stokes.json",
+        "git_blob_sha": "488a68c8dd2af20bef63aa2927385eacec47e80f",
+        "argument_records": 1,
+        "proof_obligations": 4
+      },
+      "partial_result": {
+        "path": "research/paper1/evidence/partial-results/navier-stokes.md",
+        "git_blob_sha": "d3d146f3efafc8697b1c7acc754f3ef577925fd6",
+        "title": "Unforced smooth-solution energy identity",
+        "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      }
+    },
+    {
+      "problem_id": "yang-mills-mass-gap",
+      "proof_dependency_workspace": {
+        "path": "research/millennium/yang-mills-mass-gap.json",
+        "git_blob_sha": "264b2ec0ce42d178af76714f93636f8d20ca38fa",
+        "obligation_count": 4,
+        "target_obligation_ids": [
+          "yang-mills-mass-gap-target-theorem"
+        ]
+      },
+      "candidate_argument": {
+        "path": "research/paper1/candidates/yang-mills-mass-gap.json",
+        "git_blob_sha": "9c28d7f89ba6c95c2c87449ed86d34c45658a52",
+        "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+        "candidate_title": "Continuum-limit plus spectral-gap construction",
+        "argument_submitted": false
+      },
+      "evidence_register": {
+        "path": "research/paper1/evidence/yang-mills-mass-gap.json",
+        "git_blob_sha": "bedf38a869379d677442e832a4fab5666074212b",
+        "argument_records": 1,
+        "proof_obligations": 4
+      },
+      "partial_result": {
+        "path": "research/paper1/evidence/partial-results/yang-mills-mass-gap.md",
+        "git_blob_sha": "6e432c2ca6785f9eb650163aaa9ef6c3e9679e9b",
+        "title": "Finite-lattice Wilson partition-function positivity",
+        "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      }
+    },
+    {
+      "problem_id": "hodge-conjecture",
+      "proof_dependency_workspace": {
+        "path": "research/millennium/hodge-conjecture.json",
+        "git_blob_sha": "2459b26fe3e1efc445578d07ed3afc377ddb0c58",
+        "obligation_count": 4,
+        "target_obligation_ids": [
+          "hodge-conjecture-target-theorem"
+        ]
+      },
+      "candidate_argument": {
+        "path": "research/paper1/candidates/hodge-conjecture.json",
+        "git_blob_sha": "8b1ef61baa62fba264a9f2e8a53d40d4b0708ea6",
+        "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+        "candidate_title": "Motivic/algebraic-cycle generation for arbitrary rational Hodge classes",
+        "argument_submitted": false
+      },
+      "evidence_register": {
+        "path": "research/paper1/evidence/hodge-conjecture.json",
+        "git_blob_sha": "a7ddf0bd60df20279783b03c86021dbb66889be2",
+        "argument_records": 1,
+        "proof_obligations": 4
+      },
+      "partial_result": {
+        "path": "research/paper1/evidence/partial-results/hodge-conjecture.md",
+        "git_blob_sha": "a802285895b3968a4320f2101cd4e511a86a6c3b",
+        "title": "Lefschetz (1,1) codimension-one case",
+        "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      }
+    },
+    {
+      "problem_id": "birch-swinnerton-dyer",
+      "proof_dependency_workspace": {
+        "path": "research/millennium/birch-swinnerton-dyer.json",
+        "git_blob_sha": "3e0f44ee75e7337210db36ab002368dec81441fa",
+        "obligation_count": 4,
+        "target_obligation_ids": [
+          "birch-swinnerton-dyer-target-theorem"
+        ]
+      },
+      "candidate_argument": {
+        "path": "research/paper1/candidates/birch-swinnerton-dyer.json",
+        "git_blob_sha": "2f72db7f730e388c3b7a51bf2e209e496cf91ce8",
+        "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+        "candidate_title": "Selmer/Euler-system control linked to analytic rank",
+        "argument_submitted": false
+      },
+      "evidence_register": {
+        "path": "research/paper1/evidence/birch-swinnerton-dyer.json",
+        "git_blob_sha": "022bbaa8a2998e05d2d9e441e28ebab04da8f986",
+        "argument_records": 1,
+        "proof_obligations": 4
+      },
+      "partial_result": {
+        "path": "research/paper1/evidence/partial-results/birch-swinnerton-dyer.md",
+        "git_blob_sha": "e4612a512d7e88788cd32ef7759d14434514c52",
+        "title": "Analytic rank zero and one special cases",
+        "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      }
+    },
+    {
+      "problem_id": "p-vs-np",
+      "proof_dependency_workspace": {
+        "path": "research/millennium/p-vs-np.json",
+        "git_blob_sha": "f67867851d122c73dcf771819331f57ceee353fb",
+        "obligation_count": 4,
+        "target_obligation_ids": [
+          "p-vs-np-target-theorem"
+        ]
+      },
+      "candidate_argument": {
+        "path": "research/paper1/candidates/p-vs-np.json",
+        "git_blob_sha": "36e6248114437c95df5a3e2c6a948ed5522c8d3c",
+        "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+        "candidate_title": "Uniform lower-bound route through an explicit circuit/proof-complexity invariant",
+        "argument_submitted": false
+      },
+      "evidence_register": {
+        "path": "research/paper1/evidence/p-vs-np.json",
+        "git_blob_sha": "9b597025bed7bf0172bd4cc764ce7b752d839583",
+        "argument_records": 1,
+        "proof_obligations": 4
+      },
+      "partial_result": {
+        "path": "research/paper1/evidence/partial-results/p-vs-np.md",
+        "git_blob_sha": "ceda8701aea1d92ab15e9724fdbd7b44d6ac2cad",
+        "title": "Cook–Levin completeness reduces the question to SAT",
+        "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      }
+    }
   ]
 }
