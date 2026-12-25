@@ -72,3 +72,21 @@ CMI's 23 December 2026 update describes the 20 November RH proof announcement an
 ## Latest repository validation
 
 After registering the six partial results, exact-head workflows were queued for commit `b18dc4545c2bccbfccc1872158eb5a7e6e2188ba`, including Millennium replay, packet integrity, M51 ResearchOS, Real Lean replay, and CI. Their final conclusions are not yet confirmed in this record. Do not infer success from queue status.
+
+
+## Updated external claim audit — 25 December 2026
+
+The pinned audit is recorded in [external-claim-audit-2026-12-25.md](external-claim-audit-2026-12-25.md). It supersedes the earlier generic descriptions of public claims and records the actual scope and assurance evidence.
+
+| Campaign | Updated external status | IMIA status |
+|---|---|---|
+| RH | Lean FRO/Mathlib certified formal proof; Waterloo reports independent compact-proof checks; human reconstruction remains ongoing | Not independently replayed by IMIA |
+| Navier–Stokes | Public Lean formalization of Fefferman alternatives C and D; repository metadata is self-assessed | External build/Comparator and PDE specialist review remain |
+| Yang–Mills | Scoped continuum QFT construction positively assessed by working group | Positive physical mass gap remains open |
+| Hodge | Rational Hodge conjecture claimed for complex CM abelian varieties in all dimensions/codimensions; Milne provides mathematical context | General smooth-projective target remains open; IMIA replay outstanding |
+| BSD | Weak rank equality for all elliptic curves over Q; Sutherland reports 48/48 isolated-machine checks, repeated 24 December | Human understanding ongoing; refined leading-coefficient formula open |
+| P versus NP | Arithmetic VP ⊊ VNP separation formalized over every field | Boolean P versus NP remains open |
+
+The earlier six auxiliary notes remain valid. A new related VP/VNP note has also been retained. These results do not make IMIA the independent reproducer: no external Lean repository has been clean-room replayed by IMIA in this cycle.
+
+See [external claim audit](external-claim-audit-2026-12-25.md) and [updated machine-readable results](results.json).
