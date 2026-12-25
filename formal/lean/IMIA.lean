@@ -7,6 +7,7 @@ import IMIA.Complexity.PolynomialBounds
 import IMIA.Complexity.ProgramCostModel
 import IMIA.Complexity.FinTM2Execution
 import IMIA.Complexity.BinaryDecision
+import IMIA.Complexity.BinaryCertificate
 
 /-!
 Aggregate import target for the IMIA formal library.
