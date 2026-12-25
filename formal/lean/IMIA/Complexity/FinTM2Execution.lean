@@ -109,7 +109,7 @@ a uniform bound. It does not by itself assert that time is polynomial. -/
 def FinTM2ComputesWithin
     (tm : Turing.FinTM2)
     (f : List (tm.Γ tm.k₀) → Option (List (tm.Γ tm.k₁)))
-    (time : ℕ → ℕ) : Prop :=
+    (time : ℕ → ℕ) :=
   FinTM2Computes tm f ∧ FinTM2RunsWithin tm f time
 
 def FinTM2ComputesWithin.computes
