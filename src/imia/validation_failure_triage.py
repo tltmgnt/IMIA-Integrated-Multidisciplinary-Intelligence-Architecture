@@ -85,18 +85,26 @@ def evaluate_validation_failure_points(snapshot: Mapping[str, Any]) -> dict[str,
             run for run in runs
             if isinstance(run, Mapping) and run.get("head_sha") == head_sha
         ]
-        failed = [
+        non_green = [
             run for run in exact_runs
-            if run.get("status") == "completed" and run.get("conclusion") == "failure"
+            if run.get("status") == "completed" and run.get("conclusion") != "success"
         ]
-        if failed:
-            names = sorted(str(run.get("name", "unnamed workflow")) for run in failed)
+        if non_green:
+            names = sorted(
+                f"{run.get('name', 'unnamed workflow')} ({run.get('conclusion')})"
+                for run in non_green
+            )
+            category = (
+                "EXACT_HEAD_CI_FAILURE"
+                if any(run.get("conclusion") == "failure" for run in non_green)
+                else "EXACT_HEAD_CI_NOT_GREEN"
+            )
             findings.append({
                 "priority": "P0",
-                "category": "EXACT_HEAD_CI_FAILURE",
+                "category": category,
                 "target": f"PR #{number}",
-                "evidence": f"Failed exact-head workflows: {', '.join(names)}",
-                "recommended_action": "Fix the first failing step, rerun CI on the new exact head, and keep dependent work blocked.",
+                "evidence": f"Non-green exact-head workflows: {', '.join(names)}",
+                "recommended_action": "Resolve failed, cancelled, action-required or otherwise non-success checks; rerun CI on the new exact head.",
             })
         elif not exact_runs:
             findings.append({
