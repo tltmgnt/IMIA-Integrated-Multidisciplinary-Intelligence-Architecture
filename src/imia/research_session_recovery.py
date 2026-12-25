@@ -40,6 +40,7 @@ class RecoveredResearchSession:
     scheduler: AdaptiveResearchScheduler | None
     learning_ledger: ResearchLearningLedger | None
     approval_registry: ApprovalRegistry | None
+    event_store: ResearchEventStore | None = None
     policy_state: str = "RECOVERED_INERT"
     requires_explicit_authorization: bool = True
     adapters_dispatched: bool = False
@@ -140,20 +141,25 @@ class RecoveredResearchSession:
             raise ValueError("recovery bundle has no scheduler state")
         if not callable(policy_authorizer) or not callable(approval_validator):
             raise TypeError("host policy and approval validators must be callable")
-        task = self.scheduler.task_snapshot(task_id)
-        if task["recovery_required"] or task["status"] != "SCHEDULED":
-            raise ValueError("task must be explicitly recovered and reserved before start")
-        context = {
-            "session_id": self.session_id,
-            "session_state": self.session.state,
-            "task": task,
-            "approval_registry_available": self.approval_registry is not None,
-        }
-        if policy_authorizer(context) is not True:
-            raise PermissionError("host policy authorization denied task start")
-        if approval_validator(context) is not True:
-            raise PermissionError("host approval validation denied task start")
-        started = self.scheduler.start(task_id)
+        if self.event_store is None:
+            raise ValueError("durable task start requires an event store")
+        with self.scheduler._lock:
+            task = self.scheduler.task_snapshot(task_id)
+            if task["recovery_required"] or task["status"] != "SCHEDULED":
+                raise ValueError("task must be explicitly recovered and reserved before start")
+            context = {
+                "session_id": self.session_id,
+                "session_state": self.session.state,
+                "task": task,
+                "approval_registry_available": self.approval_registry is not None,
+            }
+            if policy_authorizer(context) is not True:
+                raise PermissionError("host policy authorization denied task start")
+            if approval_validator(context) is not True:
+                raise PermissionError("host approval validation denied task start")
+            started = _commit_authorized_task_start(
+                self.event_store, self.session, self.scheduler, task_id,
+            )
         return {
             "authorized": True,
             "policy_authorized": True,
@@ -163,6 +169,106 @@ class RecoveredResearchSession:
             "adapter_dispatched": False,
             "external_effect_started": False,
         }
+
+
+def _commit_authorized_task_start(
+    event_store: ResearchEventStore,
+    session: ResearchSession,
+    scheduler: AdaptiveResearchScheduler,
+    task_id: str,
+) -> dict[str, Any]:
+    """Atomically persist a scheduler start, audit event, and checkpoint bindings.
+
+    The scheduler lock is held by the caller. A detached candidate is mutated first;
+    the live scheduler is replaced only after SQLite commits successfully.
+    """
+    current = scheduler.task_snapshot(task_id)
+    if current["recovery_required"] or current["status"] != "SCHEDULED":
+        raise ValueError("task must remain explicitly recovered and reserved before start")
+    candidate = AdaptiveResearchScheduler.from_snapshot(
+        scheduler.snapshot(), mark_interrupted=False,
+    )
+    started = candidate.start(task_id)
+    events = session.events
+    previous = events[-1]["event_digest"] if events else "0" * 64
+    event = {
+        "sequence": len(events),
+        "event_type": "TASK_START_AUTHORIZED",
+        "payload": {
+            "task_id": task_id,
+            "attempt": started["attempts"],
+            "status": started["status"],
+            "reservation": started["reservation"],
+            "policy_authorized": True,
+            "approval_validated": True,
+            "adapter_dispatched": False,
+            "external_effect_started": False,
+        },
+        "previous_digest": previous,
+    }
+    event["event_digest"] = event_digest(event)
+    scheduler_snapshot = candidate.snapshot()
+    scheduler_json = canonical_json(scheduler_snapshot)
+    scheduler_digest = _digest(scheduler_snapshot)
+    with sqlite3.connect(event_store.database, timeout=event_store.timeout) as connection:
+        connection.execute("PRAGMA synchronous = FULL")
+        connection.execute("BEGIN IMMEDIATE")
+        head = connection.execute(
+            "SELECT event_count, head_digest FROM session_heads WHERE session_id = ?",
+            (session.session_id,),
+        ).fetchone()
+        expected = (len(events), previous)
+        actual = (head[0], head[1]) if head else (0, "0" * 64)
+        if actual != expected:
+            raise ResearchEventIntegrityError("event-store head changed before durable task start")
+        session_checkpoint = connection.execute(
+            "SELECT event_count, head_digest FROM research_session_checkpoints WHERE session_id = ?",
+            (session.session_id,),
+        ).fetchone()
+        scheduler_checkpoint = connection.execute(
+            "SELECT event_count, head_digest FROM research_scheduler_checkpoints WHERE session_id = ?",
+            (session.session_id,),
+        ).fetchone()
+        if session_checkpoint != expected or scheduler_checkpoint != expected:
+            raise ResearchEventIntegrityError(
+                "session and scheduler checkpoints must both match the current event head"
+            )
+        for table in ("research_learning_checkpoints", "research_approval_checkpoints"):
+            component = connection.execute(
+                f"SELECT event_count, head_digest FROM {table} WHERE session_id = ?",
+                (session.session_id,),
+            ).fetchone()
+            if component is not None and component != expected:
+                raise ResearchEventIntegrityError(
+                    f"{table} is not bound to the current event head"
+                )
+        connection.execute(
+            "INSERT INTO research_events(session_id, sequence, event_json, event_digest) VALUES (?, ?, ?, ?)",
+            (session.session_id, event["sequence"], canonical_json(event), event["event_digest"]),
+        )
+        connection.execute(
+            "UPDATE session_heads SET event_count = ?, head_digest = ? WHERE session_id = ?",
+            (len(events) + 1, event["event_digest"], session.session_id),
+        )
+        connection.execute(
+            "UPDATE research_session_checkpoints SET event_count = ?, head_digest = ? WHERE session_id = ?",
+            (len(events) + 1, event["event_digest"], session.session_id),
+        )
+        connection.execute(
+            """UPDATE research_scheduler_checkpoints
+               SET event_count = ?, head_digest = ?, snapshot_json = ?, snapshot_digest = ?
+               WHERE session_id = ?""",
+            (len(events) + 1, event["event_digest"], scheduler_json,
+             scheduler_digest, session.session_id),
+        )
+        for table in ("research_learning_checkpoints", "research_approval_checkpoints"):
+            connection.execute(
+                f"UPDATE {table} SET event_count = ?, head_digest = ? WHERE session_id = ?",
+                (len(events) + 1, event["event_digest"], session.session_id),
+            )
+    scheduler.__dict__.update(candidate.__dict__)
+    events.append(event)
+    return scheduler.task_snapshot(task_id)
 
 
 def _digest(value: Any) -> str:
@@ -619,6 +725,7 @@ class ResearchSessionRecovery:
             scheduler=restored_scheduler,
             learning_ledger=learning_ledger,
             approval_registry=approval_registry,
+            event_store=self.event_store,
         )
         # Publish only after every component has validated and the durable
         # SESSION_RECOVERED_INERT event has committed successfully.
