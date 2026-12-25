@@ -234,7 +234,8 @@ class ResearchLearningLedger:
             verification_request = {
                 "schema": "imia.research-outcome-evidence-verification.v1",
                 "forecast": asdict(forecast),
-                "outcome": outcome_payload,
+                "outcome": {key: value for key, value in outcome_payload.items()
+                            if key != "evidence_payload"},
                 "evidence_payload": json.loads(_canonical(evidence_payload)),
             }
             try:
