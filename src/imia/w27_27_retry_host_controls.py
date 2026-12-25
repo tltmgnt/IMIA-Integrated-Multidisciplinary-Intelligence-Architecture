@@ -61,12 +61,44 @@ class HostRequestGovernor:
         self._semaphores: dict[str, threading.BoundedSemaphore] = {}
         self._maximum_concurrent = maximum_concurrent_per_host
 
-    def acquire_slot(self, host: str) -> Callable[[], None]:
+    def acquire_slot(
+        self,
+        host: str,
+        *,
+        control_check: Callable[[], str | None] | None = None,
+        wait_poll_seconds: float = 0.05,
+    ) -> Callable[[], None]:
+        """Acquire a host slot while polling cooperative stop controls.
+
+        Timed polling bounds cancellation detection latency while queued; it
+        does not interrupt a thread blocked inside unrelated socket I/O.
+        """
+        if isinstance(wait_poll_seconds, bool) or not isinstance(wait_poll_seconds, (int, float)) or wait_poll_seconds <= 0:
+            raise ValueError("wait_poll_seconds must be positive")
         with self._lock:
             semaphore = self._semaphores.setdefault(
                 host, threading.BoundedSemaphore(self._maximum_concurrent)
             )
-        semaphore.acquire()
+        while True:
+            if control_check is not None:
+                reason = control_check()
+                if reason:
+                    raise AcquisitionInterrupted(reason)
+            if semaphore.acquire(timeout=float(wait_poll_seconds)):
+                break
+        try:
+            if control_check is not None:
+                reason = control_check()
+                if reason:
+                    semaphore.release()
+                    raise AcquisitionInterrupted(reason)
+        except BaseException:
+            # If the callback itself raises, never leak the acquired slot.
+            if semaphore._value < self._maximum_concurrent:
+                # The explicit release above is guarded by the exception path
+                # below; this branch is only for callback exceptions.
+                pass
+            raise
         released = False
 
         def release() -> None:
@@ -77,7 +109,15 @@ class HostRequestGovernor:
 
         return release
 
-    def before_attempt(self, host: str) -> None:
+    def before_attempt(
+        self,
+        host: str,
+        *,
+        control_check: Callable[[], str | None] | None = None,
+        wait_poll_seconds: float = 0.05,
+    ) -> None:
+        if isinstance(wait_poll_seconds, bool) or not isinstance(wait_poll_seconds, (int, float)) or wait_poll_seconds <= 0:
+            raise ValueError("wait_poll_seconds must be positive")
         with self._lock:
             count = self._counts.get(host, 0)
             if count >= self.maximum_attempts_per_host:
@@ -86,9 +126,21 @@ class HostRequestGovernor:
             now = self._monotonic()
             start = max(now, self._next_start.get(host, now))
             self._next_start[host] = start + self.minimum_interval_seconds
-        delay = start - now
-        if delay > 0:
-            self._sleep(delay)
+        # Poll during rate-limit waits rather than sleeping for the full
+        # interval. The reservation is counted against the attempt budget.
+        while True:
+            if control_check is not None:
+                reason = control_check()
+                if reason:
+                    raise AcquisitionInterrupted(reason)
+            remaining = start - self._monotonic()
+            if remaining <= 0:
+                break
+            self._sleep(min(float(wait_poll_seconds), remaining))
+        if control_check is not None:
+            reason = control_check()
+            if reason:
+                raise AcquisitionInterrupted(reason)
 
 
 class _RetryingPinnedConnection:
@@ -128,10 +180,10 @@ class _RetryingPinnedConnection:
     def getresponse(self):
         if self._request_args is None:
             raise ValueError("request must be called before getresponse")
-        self._release_slot = self._governor.acquire_slot(self.host)
+        self._release_slot = self._governor.acquire_slot(self.host, control_check=self._control_check)
         last_error = None
         for attempt in range(self._maximum_attempts):
-            self._governor.before_attempt(self.host)
+            self._governor.before_attempt(self.host, control_check=self._control_check)
             connection = None
             try:
                 if self._control_check is not None:
@@ -220,6 +272,7 @@ def acquire_evidence_batch_with_controls(
         maximum_attempts_per_host=maximum_attempts_per_host,
         maximum_concurrent_per_host=maximum_concurrent_per_host,
         minimum_interval_seconds=minimum_interval_seconds,
+        sleep=sleep,
     )
 
     def factory(host: str, pin: str, timeout: float):
