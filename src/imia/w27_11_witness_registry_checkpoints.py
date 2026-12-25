@@ -155,10 +155,20 @@ def verify_registry_checkpoint_chain(
                 raise WitnessCheckpointError("checkpoint fields are missing or unexpected")
             if checkpoint["schema"] != CHECKPOINT_SCHEMA:
                 raise WitnessCheckpointError("unsupported checkpoint schema")
-            if checkpoint["checkpoint_generation"] != index:
+            checkpoint_generation = checkpoint["checkpoint_generation"]
+            registry_generation = checkpoint["registry_generation"]
+            if (isinstance(checkpoint_generation, bool)
+                    or not isinstance(checkpoint_generation, int)
+                    or checkpoint_generation != index):
                 raise WitnessCheckpointError("checkpoint gap, duplicate, or reordered generation")
-            if checkpoint["registry_generation"] != index:
+            if (isinstance(registry_generation, bool)
+                    or not isinstance(registry_generation, int)
+                    or registry_generation != index):
                 raise WitnessCheckpointError("registry generation gap or replay")
+            if not isinstance(checkpoint["registry_id"], str) or not checkpoint["registry_id"].strip():
+                raise WitnessCheckpointError("registry_id must be non-empty")
+            if not isinstance(checkpoint["issued_at"], str) or not checkpoint["issued_at"]:
+                raise WitnessCheckpointError("issued_at must be a non-empty timestamp")
             if checkpoint["previous_checkpoint_sha256"] != previous_digest:
                 raise WitnessCheckpointError("checkpoint chain link mismatch or fork")
             if checkpoint["authority_key_fingerprint"] != expected_authority:
