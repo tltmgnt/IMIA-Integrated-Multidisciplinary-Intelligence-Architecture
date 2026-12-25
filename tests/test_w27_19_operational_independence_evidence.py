@@ -56,7 +56,7 @@ def test_missing_required_dimension_fails_closed():
         witnesses=[witness, _witness("b", "domain-b")]
     )
     assert not result["valid"]
-    assert "key_custody" in result["witness_profiles"][0]["missing_dimensions"]
+    assert "retention" in result["witness_profiles"][0]["missing_dimensions"]
 
 
 def test_tampered_payload_signature_is_rejected():
