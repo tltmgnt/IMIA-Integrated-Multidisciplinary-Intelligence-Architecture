@@ -4,6 +4,7 @@ import pytest
 
 from imia.quiver_assurance import build_quiver_assurance_dossier, verify_dossier_fingerprint
 
+
 def run(commit="abc123"):
     return {"benchmark_id":"B10","implementation":"SageMath rational reference","implementation_version":"10.6","exact_domain":"QQ; dim(V)=2..4; dim(W)=1..2","source_commit":commit,"result_digest":"sha256:result","seeds":[20261225],"fixture_count":48,"checks":{"moment_map":True,"stability":True,"gauge_covariance":True,"gauge_invariance":True},"software_validation":{"status":"passed","commit_sha":commit}}
 
