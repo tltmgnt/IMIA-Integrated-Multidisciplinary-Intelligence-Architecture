@@ -1,0 +1,12 @@
+[package]
+name = "imia-cnf"
+version = "0.1.0"
+edition = "2021"
+description = "Executable CNF serialization and certificate checker companion to IMIA Lean proofs"
+license = "MIT"
+
+[lib]
+name = "imia_cnf"
+path = "src/lib.rs"
+
+[dependencies]
