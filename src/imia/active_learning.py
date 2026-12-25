@@ -33,6 +33,9 @@ class ExperimentCandidate:
                 if not isinstance(distribution, Mapping) or not distribution:
                     errors.append(f"{hypothesis_id}: outcome distribution must be non-empty")
                     continue
+                if any(not isinstance(label, str) or not label.strip()
+                       for label in distribution):
+                    errors.append(f"{hypothesis_id}: outcome labels must be non-empty strings")
                 values = list(distribution.values())
                 if any(isinstance(p, bool) or not isinstance(p, (int, float))
                        or not math.isfinite(p) or p < 0 or p > 1 for p in values):
