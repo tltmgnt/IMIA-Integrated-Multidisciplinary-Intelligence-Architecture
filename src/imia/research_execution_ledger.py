@@ -325,13 +325,16 @@ class ResearchExecutionLedger:
             raise TypeError("receipt must be an object")
         current = self.get_dispatch(session_id, task_id, attempt)
         required = {
-            "schema": RECEIPT_SCHEMA, "session_id": session_id, "task_id": task_id,
+            "session_id": session_id, "task_id": task_id,
             "attempt": attempt, "idempotency_key": idempotency_key,
             "payload_digest": current["payload_digest"],
             "worker_id": current["worker_id"],
             "effect_digest": current["effect_digest"], "outcome": "COMMITTED",
         }
-        if any(receipt.get(field) != value for field, value in required.items()):
+        allowed_schemas = {RECEIPT_SCHEMA, "imia.signed-worker-execution-receipt.v1"}
+        if receipt.get("schema") not in allowed_schemas or any(
+            receipt.get(field) != value for field, value in required.items()
+        ):
             raise ResearchExecutionIntegrityError("worker receipt does not match durable dispatch and effect bindings")
         receipt_json = _canonical(receipt)
         receipt_digest = _digest(receipt)
@@ -425,3 +428,39 @@ class ResearchExecutionLedger:
             "external_effect_truth_established": False,
             "exactly_once_execution_established": False,
         }
+
+    def record_authenticated_receipt(
+        self, session_id: str, task_id: str, attempt: int, *,
+        idempotency_key: str, receipt: dict[str, Any],
+        trusted_public_keys: dict[str, bytes],
+    ) -> dict[str, Any]:
+        """Verify an allowlisted Ed25519 worker signature before durable receipt recording.
+
+        Key enrollment/revocation remains caller-governed. A valid signature
+        authenticates signed bytes; it does not independently prove execution.
+        """
+        from imia.research_worker_receipt import (
+            WORKER_RECEIPT_SCHEMA,
+            validate_signed_worker_receipt,
+        )
+
+        current = self.get_dispatch(session_id, task_id, attempt)
+        expected = {
+            "schema": WORKER_RECEIPT_SCHEMA,
+            "session_id": session_id,
+            "task_id": task_id,
+            "attempt": attempt,
+            "idempotency_key": idempotency_key,
+            "payload_digest": current["payload_digest"],
+            "worker_id": current["worker_id"],
+            "effect_digest": current["effect_digest"],
+            "outcome": "COMMITTED",
+            "worker_key_id": receipt.get("worker_key_id") if isinstance(receipt, dict) else None,
+        }
+        validate_signed_worker_receipt(
+            receipt, trusted_public_keys=trusted_public_keys, expected=expected,
+        )
+        return self.record_receipt(
+            session_id, task_id, attempt,
+            idempotency_key=idempotency_key, receipt=receipt,
+        )
