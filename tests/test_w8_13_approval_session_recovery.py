@@ -247,3 +247,70 @@ def test_repeated_fresh_process_restore_keeps_checkpoint_current(tmp_path):
     # The checkpoint captured a CREATED session; only an interrupted RUNNING
     # session is downgraded to PAUSED during inert recovery.
     assert second_engine.sessions["repeat-recovery"].state == "CREATED"
+
+
+
+def test_interrupted_task_resume_requires_policy_and_approval_then_reserves_resources(tmp_path):
+    from imia.research_learning import ResearchLearningLedger
+    from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
+
+    database = tmp_path / "authorized-resume.sqlite3"
+    store, engine = _session(database, "authorized-resume")
+    scheduler = AdaptiveResearchScheduler()
+    scheduler.submit_many([ResearchTaskSpec(
+        task_id="task-resume", question_id="question", priority=0.9,
+        estimated_cost=1.0, max_attempts=2,
+    )])
+    scheduler.schedule(available_budget=2.0)
+    scheduler.start("task-resume")
+    ResearchSessionRecovery(store).checkpoint(
+        engine, "authorized-resume", scheduler=scheduler,
+        learning_ledger=ResearchLearningLedger(), approval_registry=_registry(),
+    )
+
+    restored_store = ResearchEventStore(database)
+    restored_engine = OpenEndedResearchOrchestrator({}, event_store=restored_store)
+    restored = ResearchSessionRecovery(restored_store).restore(
+        restored_engine, "authorized-resume",
+        approval_signing_key=KEY,
+        authorize_approver=lambda approver, digest: True,
+        approval_clock=lambda: 125.0,
+    )
+    bundle = restored["recovery_bundle"]
+    assert bundle.scheduler.tasks["task-resume"].recovery_required is True
+
+    context_seen = []
+    with pytest.raises(PermissionError, match="policy authorization denied"):
+        bundle.authorize_interrupted_task_resume(
+            "task-resume", actual_cost=0.0, reason="host confirmed safe retry",
+            available_budget=2.0,
+            policy_authorizer=lambda context: False,
+            approval_validator=lambda context: context_seen.append(context) or True,
+        )
+    assert context_seen == []
+
+    with pytest.raises(PermissionError, match="approval validation denied"):
+        bundle.authorize_interrupted_task_resume(
+            "task-resume", actual_cost=0.0, reason="host confirmed safe retry",
+            available_budget=2.0,
+            policy_authorizer=lambda context: True,
+            approval_validator=lambda context: False,
+        )
+    assert bundle.scheduler.tasks["task-resume"].recovery_required is True
+
+    result = bundle.authorize_interrupted_task_resume(
+        "task-resume", actual_cost=0.25, reason="host confirmed safe retry",
+        available_budget=2.0,
+        policy_authorizer=lambda context: context["session_state"] == "PAUSED",
+        approval_validator=lambda context: context["approval_registry_available"] is True,
+    )
+    assert result["authorized"] is True
+    assert result["policy_authorized"] is True
+    assert result["approval_validated"] is True
+    assert result["task_reserved"] is True
+    assert result["task_started"] is False
+    assert result["adapter_dispatched"] is False
+    assert result["external_effect_replayed"] is False
+    assert bundle.scheduler.tasks["task-resume"].status == "SCHEDULED"
+    assert bundle.scheduler.tasks["task-resume"].recovery_required is False
+    assert bundle.scheduler.audit_is_valid()
