@@ -113,3 +113,22 @@ def test_rejects_url_fragment_and_nonstandard_port():
             allowed_hosts=["evidence.example.org"],
         )
         assert not result["valid"]
+
+
+
+def test_any_rejected_record_withholds_all_accepted_bytes():
+    result = validate_evidence_acquisition(
+        acquisition_records=[_record(), _record(evidence_ref="evidence-2", http_status=500)],
+        allowed_hosts=["evidence.example.org"],
+    )
+    assert not result["valid"]
+    assert result["accepted_artifacts"] == {}
+    assert result["accepted_artifact_count"] == 0
+
+
+def test_empty_acquisition_batch_is_not_vacuously_accepted():
+    result = validate_evidence_acquisition(
+        acquisition_records=[], allowed_hosts=["evidence.example.org"]
+    )
+    assert not result["valid"]
+    assert result["accepted_artifacts"] == {}
