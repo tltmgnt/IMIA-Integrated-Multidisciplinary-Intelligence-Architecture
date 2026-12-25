@@ -1,4 +1,4 @@
-# IMIA Open-Ended Six-Campaign Cycle — Initial Execution Record
+# IMIA Open-Ended Six-Campaign Cycle — Partial Research Execution Record
 
 Cycle: imia-six-campaign-open-ended-2026-12-25  
 Policy: [Open-Ended Mathematical Research Policy v2](../../../docs/OPEN_ENDED_MATHEMATICAL_RESEARCH_POLICY_V2.md)  
@@ -7,7 +7,7 @@ Source repository baseline: b28f832299714beea80e7b7449b95c34a9ed6042
 
 ## Status
 
-INITIAL_CLAIM_AUDIT_IN_PROGRESS. This is an executed first research pass, not a completed unrestricted research cycle.
+PARTIAL_RESEARCH_EXECUTED_AWAITING_REVIEW_AND_EXACT_HEAD_CI. Six campaigns have now received retained auxiliary mathematical results, but the unrestricted research cycle is not complete: no target proof obligation has been discharged and no independent reproduction or expert review has been accepted.
 
 The six dossiers record exact target scope, recent public claims, checkable artifacts, materially distinct routes, and unresolved obligations. They do not claim that any target has been solved by IMIA.
 
@@ -24,7 +24,7 @@ The six dossiers record exact target scope, recent public claims, checkable arti
 
 ## Assurance boundary
 
-No claim is promoted to ACCEPTED. External formal-verification reports are provenance, not IMIA independent reproduction. Repository CI is reported separately from mathematical proof status. The execution audit records six official-source byte checks, six blocked campaign dossiers, zero arguments bound by the audit pipeline, zero workspaces bound, and zero independent reproduction receipts. Existing candidate/workspace files are not considered accepted campaign bindings until their schemas and lineage pass audit.
+No claim is promoted to ACCEPTED. External formal-verification reports are provenance, not IMIA independent reproduction. Repository CI is reported separately from mathematical proof status. The historical execution audit records six official-source byte checks and six blocked dossiers before the six canonical workspaces were initialized. Six new partial-result artifacts have since been retained and registered in the six mathematical evidence files. These are auxiliary theorems/special cases only; zero unrestricted target obligations are discharged, and zero independent reproduction receipts or expert reviews are accepted. The new exact-head audit workflow is pending.
 
 ## Dossiers
 
@@ -48,3 +48,27 @@ The M51 ResearchOS assurance job completed successfully on commit 6a6e2329b99a18
 The artifact contains six populated DOMAIN_FAITHFUL_BOUNDED models, six separate smoke probes, and six same-runtime replay records. All six model executions passed their declared bounded checks. The artifact manifest's eight JSON hashes were independently recomputed and all eight matched.
 
 The run reports zero formal verifications, zero independent reproductions, zero expert reviews, and zero accepted dossiers. Overall ResearchOS assurance is BLOCKED. Same-runtime replay is repeatability evidence, not independent reproduction. The six bounded models do not prove or refute any unrestricted target.
+
+
+## New partial mathematical results (2026-12-25)
+
+Each campaign now has a retained, digest-registered mathematical note under `research/paper1/evidence/partial-results/`:
+
+| Campaign | Retained result | Boundary |
+|---|---|---|
+| RH | Functional-equation and conjugation symmetry of completed-ξ zeros | Symmetry does not exclude off-critical-line zero orbits. |
+| Navier–Stokes | Unforced smooth-solution energy identity | Does not control a scale-critical norm or prove global regularity/breakdown. |
+| Yang–Mills | Positivity and finiteness of a finite-lattice Wilson partition integral | No continuum limit, reconstructed theory, or positive continuum mass gap. |
+| Hodge | Lefschetz (1,1) codimension-one case | Does not address codimension at least two. |
+| BSD | Analytic-rank-zero and analytic-rank-one special cases | Does not establish arbitrary-rank equality or the refined leading-term formula. |
+| P versus NP | Cook–Levin equivalence of P=NP with SAT in P | Supplies no polynomial SAT algorithm or superpolynomial lower bound. |
+
+All six evidence registers reference the retained file and SHA-256. The audit classification is `ARGUMENTS_SUBMITTED_REQUIRES_REVIEW`; all original target proof obligations remain OPEN. These notes require expert checking and do not constitute a proof of any Millennium target.
+
+## Current official claim context
+
+CMI's 23 December 2026 update describes the 20 November RH proof announcement and the 19 December BSD proposed solution with formal verification, while emphasizing that rigorous human understanding remains to be established. CMI also continues to monitor the Navier–Stokes settlement claims. This is not an award or a final CMI acceptance determination. Source: https://www.claymath.org/news/millennium-prize-problems-update-2/
+
+## Latest repository validation
+
+After registering the six partial results, exact-head workflows were queued for commit `b18dc4545c2bccbfccc1872158eb5a7e6e2188ba`, including Millennium replay, packet integrity, M51 ResearchOS, Real Lean replay, and CI. Their final conclusions are not yet confirmed in this record. Do not infer success from queue status.
