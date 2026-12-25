@@ -5,35 +5,35 @@ import IMIA.Complexity.BinaryDecision
 /-!
 # W27.52: binary certificates and polynomial-time verification
 
-The verifier receives a pair (instance, certificate), encoded as a
-self-delimiting unary-length prefix followed by the instance and certificate.
+The verifier receives a pair (word, certificate), encoded as a
+self-delimiting unary-length prefix followed by the word and certificate.
 A certificate-size polynomial is uniform over all accepted certificates.
 The verifier itself is represented by a Mathlib polynomial-time TM2 witness
 on the encoded pair.
 
 The formal interface keeps the verifier's runtime polynomial measured
 against the complete encoded pair. Deriving an explicit polynomial bound
-in the instance length uses the certificate-size polynomial and is the next
+in the word length uses the certificate-size polynomial and is the next
 algebraic bridge; it is not silently assumed here.
 -/
 
 namespace IMIA.Complexity
 
-/-- Encode (instance, certificate) by a unary instance-length prefix,
-a false delimiter, then the instance and certificate bits. -/
-def encodeBinaryPair (instance certificate : List Bool) : List Bool :=
-  List.replicate instance.length true ++ [false] ++ instance ++ certificate
+/-- Encode (word, certificate) by a unary word-length prefix,
+a false delimiter, then the word and certificate bits. -/
+def encodeBinaryPair (word certificate : List Bool) : List Bool :=
+  List.replicate word.length true ++ [false] ++ word ++ certificate
 
 /-- Exact size of the unary-delimited pair encoding. -/
-theorem length_encodeBinaryPair (instance certificate : List Bool) :
-    (encodeBinaryPair instance certificate).length =
-      2 * instance.length + 1 + certificate.length := by
+theorem length_encodeBinaryPair (word certificate : List Bool) :
+    (encodeBinaryPair word certificate).length =
+      2 * word.length + 1 + certificate.length := by
   simp [encodeBinaryPair]
   omega
 
 /-- A binary NP verifier: exact existential-certificate correctness,
 a uniform polynomial certificate-size bound, and a polynomial-time
-FinTM2 implementation on the encoded (instance, certificate) pair. -/
+FinTM2 implementation on the encoded (word, certificate) pair. -/
 structure BinaryNPVerifier (L : BinaryLanguage) where
   verify : List Bool → List Bool → Bool
   correct : ∀ word, word ∈ L ↔ ∃ certificate, verify word certificate = true
@@ -49,7 +49,7 @@ structure BinaryNPVerifier (L : BinaryLanguage) where
       (fun pair => verify pair.1 pair.2)
 
 /-- The machine's runtime polynomial is measured against the actual
-length of the encoded instance/certificate pair. -/
+length of the encoded word/certificate pair. -/
 def BinaryNPVerifier.runtimePolynomial {L : BinaryLanguage}
     (V : BinaryNPVerifier L) : Polynomial ℕ :=
   V.machine.time
@@ -68,7 +68,7 @@ def BinaryNPVerifier.outputs_verifier_within_time
   V.machine.outputsFun pair
 
 /-- Every accepted certificate is bounded by the same polynomial
-in the original instance length. -/
+in the original word length. -/
 theorem BinaryNPVerifier.accepted_certificate_size
     {L : BinaryLanguage} (V : BinaryNPVerifier L)
     (word certificate : List Bool)
@@ -78,7 +78,7 @@ theorem BinaryNPVerifier.accepted_certificate_size
   V.certificateSizeBound word certificate hverify
 
 /-- The total encoded input length is bounded using the original
-instance length and the verifier's certificate-size polynomial. -/
+word length and the verifier's certificate-size polynomial. -/
 theorem BinaryNPVerifier.encoded_pair_length_bound
     {L : BinaryLanguage} (V : BinaryNPVerifier L)
     (word certificate : List Bool)
