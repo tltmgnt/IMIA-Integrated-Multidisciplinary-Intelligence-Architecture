@@ -1083,3 +1083,17 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Tests cover genesis, a multi-leaf extension, signed receipt binding, tampering, wrong-log and stale-pin rejection, and anchor history verification.
 - **Limitations:** The W27.5 SQLite service remains a reference backend; independent administration, key custody, trusted time, public gossip, provider retention and out-of-band genesis authentication remain operational requirements.
 - **Next gate:** Pass exact-head CI; then deploy the anchor in a separate administrative domain and conduct witnessed checkpoint recovery/reconciliation drills.
+
+
+---
+
+## 2026-12-25 implementation update — W27.17 witnessed checkpoint recovery
+
+### W27.17 — Read-only checkpoint recovery and reconciliation assessment
+- **Implementation:** IN REVIEW — branch `feat/w27-17-witnessed-checkpoint-recovery`.
+- **Files:** `src/imia/w27_17_checkpoint_recovery.py`, `tests/test_w27_17_checkpoint_recovery.py`, and `docs/W27_17_CHECKPOINT_RECOVERY.md`.
+- **Capability:** Verify a complete genesis-to-head W27.5 receipt sequence, anchor-domain binding, unique request IDs, contiguous sequence and checkpoint digest linkage; verify a candidate W27.16 signed checkpoint and require exact equality with the latest independently anchored checkpoint state.
+- **Recovery behavior:** Report MATCHES_ANCHOR, MISSING, or CONFLICTS_WITH_ANCHOR. Missing state yields an operator-reviewed rebuild recommendation; conflicting state is quarantined for review. The module is read-only and never mutates local storage.
+- **Validation:** Adversarial unit tests added for missing/matching/conflicting local pins, receipt tampering, skipped genesis, unanchored candidate substitution, wrong domain and replay. Exact-head CI pending.
+- **Limitations:** Requires the complete receipt history and configured trust keys. It does not restore storage, authenticate key owners, establish trusted time or prove operational independence, event completeness, or scientific truth.
+- **Next gate:** Pass all required checks on the exact latest PR head; then run an independently administered crash/rollback recovery rehearsal with externally retained receipts and documented operator actions.
