@@ -310,14 +310,15 @@ def _validate_session_payload(
         "session_id", "seed_questions", "state", "results", "queue",
         "processed_questions", "spent", "remaining", "question_limit",
     }
-    if "orchestrator_config" in payload:
+    has_orchestrator_config = "orchestrator_config" in payload
+    if has_orchestrator_config:
         required.add("orchestrator_config")
-    elif not allow_legacy:
+    if set(payload) != required or payload.get("session_id") != session_id:
+        raise ResearchEventIntegrityError("checkpoint fields or session identity are invalid")
+    if not has_orchestrator_config and not allow_legacy:
         raise ResearchEventIntegrityError(
             "legacy checkpoint requires explicit migration before restore"
         )
-    if set(payload) != required or payload.get("session_id") != session_id:
-        raise ResearchEventIntegrityError("checkpoint fields or session identity are invalid")
     if not isinstance(payload["state"], str) or payload["state"] not in _ALLOWED_STATES:
         raise ResearchEventIntegrityError("checkpoint session state is invalid")
     for field in ("seed_questions", "results", "queue", "processed_questions"):
@@ -521,7 +522,7 @@ class ResearchSessionRecovery:
                 ).fetchone()
                 if component is not None and component != (count, head):
                     raise ResearchEventIntegrityError(
-                        f"{table} is not bound to the legacy checkpoint head"
+                        f"{table} checkpoint is not bound to the legacy checkpoint head"
                     )
             new_digest = _digest(payload)
             migration_event = {
