@@ -15,6 +15,7 @@ from pathlib import Path
 import sqlite3
 from typing import Any, Callable, Mapping
 
+from imia.trust_roots import TrustRootRegistry
 from imia.tic_finding import canonical_finding_digest
 from imia.tic_replay_governance import (
     BackendEnvironment, ReplayAuditRecord, TICBackendRegistry,
@@ -48,9 +49,10 @@ class BackendAttestation:
     expires_at: str
     signature_b64: str
     schema: str = ATTESTATION_SCHEMA
+    trust_root_version: int | None = None
 
     def payload(self) -> dict[str, Any]:
-        return {
+        payload = {
             "schema": self.schema,
             "attestation_id": self.attestation_id,
             "backend_id": self.backend_id,
@@ -60,6 +62,10 @@ class BackendAttestation:
             "issued_at": self.issued_at,
             "expires_at": self.expires_at,
         }
+        # Preserve the exact legacy v1 signed payload when the version is omitted.
+        if self.trust_root_version is not None:
+            payload["trust_root_version"] = self.trust_root_version
+        return payload
 
     def validate(self) -> list[str]:
         errors = []
@@ -71,6 +77,12 @@ class BackendAttestation:
                 errors.append(f"{name} must be a non-empty string")
         if self.schema != ATTESTATION_SCHEMA:
             errors.append("unsupported attestation schema")
+        if self.trust_root_version is not None and (
+            isinstance(self.trust_root_version, bool)
+            or not isinstance(self.trust_root_version, int)
+            or self.trust_root_version < 1
+        ):
+            errors.append("trust_root_version must be a positive integer when supplied")
         try:
             if len(self.backend_sha256) != 64 or any(
                 c not in "0123456789abcdef" for c in self.backend_sha256
@@ -97,12 +109,15 @@ def verify_backend_attestation(
     trusted_roots: Mapping[str, Any],
     signature_verifier: Callable[[Any, bytes, bytes, str], bool],
     *, now: datetime | None = None,
+    trust_root_registry: TrustRootRegistry | None = None,
+    key_resolver: Callable[[str], Any] | None = None,
 ) -> dict[str, Any]:
-    """Verify a signed descriptor using an explicitly supplied trust root.
+    """Verify with either a legacy explicit root or an exact versioned root.
 
-    The callback contract is (trusted_key, canonical_payload, signature, algorithm).
-    The callback must perform real cryptographic verification and reject
-    unsupported algorithms. This module does not implement cryptography itself.
+    Versioned mode requires both a registry and a key resolver. The registry
+    authorizes the exact root version, algorithm and lifecycle at issuance and
+    verification time; key_resolver fetches key material from its external KMS/HSM.
+    The signature callback remains responsible for actual cryptographic checking.
     """
     errors = attestation.validate()
     if errors:
@@ -111,19 +126,58 @@ def verify_backend_attestation(
         errors.append("attestation backend_id does not match registered environment")
     if attestation.backend_sha256 != environment.digest():
         errors.append("attestation backend digest does not match registered environment")
-    root = trusted_roots.get(attestation.trust_root_id)
-    if root is None:
-        errors.append("attestation trust root is not configured")
+    current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     try:
-        current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
         if current < _parse_time(attestation.issued_at):
             errors.append("attestation is not yet valid")
         if current >= _parse_time(attestation.expires_at):
             errors.append("attestation has expired")
     except (TypeError, ValueError):
         errors.append("attestation validity window is invalid")
+
+    # Do not contact an external key service for an already-invalid attestation.
     if errors:
-        return {"verified": False, "errors": errors, "trust_root_resolved": root is not None}
+        return {
+            "verified": False,
+            "errors": errors,
+            "trust_root_resolved": False,
+            **({"trust_root_version": attestation.trust_root_version}
+               if attestation.trust_root_version is not None else {}),
+        }
+
+    lifecycle = None
+    if attestation.trust_root_version is not None:
+        if trust_root_registry is None or key_resolver is None:
+            errors.append("versioned attestation requires trust-root registry and external key resolver")
+            root = None
+        else:
+            lifecycle = trust_root_registry.resolve(
+                attestation.trust_root_id, attestation.trust_root_version,
+                attestation.algorithm, credential_issued_at=attestation.issued_at,
+                verification_time=current.isoformat(),
+            )
+            if not lifecycle["accepted"]:
+                errors.extend(lifecycle["errors"])
+                root = None
+            else:
+                try:
+                    root = key_resolver(lifecycle["key_reference"])
+                    if root is None:
+                        errors.append("external trust-root key resolver returned no key")
+                except Exception as exc:
+                    errors.append(f"external trust-root key resolution failed: {type(exc).__name__}")
+                    root = None
+    else:
+        if trust_root_registry is not None:
+            errors.append("versioned trust-root registry requires trust_root_version on attestation")
+        root = trusted_roots.get(attestation.trust_root_id)
+        if root is None:
+            errors.append("attestation trust root is not configured")
+
+    if errors:
+        return {"verified": False, "errors": errors, "trust_root_resolved": root is not None,
+                **({"trust_root_version": attestation.trust_root_version}
+                   if attestation.trust_root_version is not None else {})}
     try:
         signature = base64.b64decode(attestation.signature_b64, validate=True)
         valid = signature_verifier(root, _canonical_bytes(attestation.payload()),
@@ -136,6 +190,9 @@ def verify_backend_attestation(
                 "trust_root_resolved": True}
     return {"verified": True, "errors": [], "trust_root_resolved": True,
             "trust_root_id": attestation.trust_root_id,
+            **({"trust_root_version": attestation.trust_root_version,
+                "trust_root_record_sha256": lifecycle["record_sha256"]}
+               if lifecycle is not None else {}),
             "backend_id": environment.backend_id,
             "backend_sha256": environment.digest(),
             "attestation_id": attestation.attestation_id,
@@ -275,10 +332,13 @@ def run_attested_durable_tic_replay(
     attestation: BackendAttestation, trusted_roots: Mapping[str, Any],
     signature_verifier: Callable[[Any, bytes, bytes, str], bool],
     *, replay_id: str, started_at: str, completed_at: str,
+    trust_root_registry: TrustRootRegistry | None = None,
+    key_resolver: Callable[[str], Any] | None = None,
 ) -> dict[str, Any]:
     environment = backend_registry.resolve(backend_id)
     verification = verify_backend_attestation(
-        attestation, environment, trusted_roots, signature_verifier)
+        attestation, environment, trusted_roots, signature_verifier,
+        trust_root_registry=trust_root_registry, key_resolver=key_resolver)
     if not verification["verified"]:
         raise ValueError("backend attestation rejected: " + "; ".join(verification["errors"]))
     result = run_governed_tic_replay(
