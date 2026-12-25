@@ -357,7 +357,7 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             },
         ])
         replay_file = repo_root / REPLAY_PATH
-        replay_report_bound = bool((replay_rows or candidates_unchecked) and replay_file.is_file())
+        replay_report_bound = replay_file.is_file()
         replay_record = (
             _file_record(replay_file, repo_root, "finite_replay_report")
             if replay_report_bound else None
