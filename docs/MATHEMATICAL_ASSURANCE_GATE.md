@@ -49,3 +49,10 @@ MAG cannot determine whether a reviewer is genuinely independent, authenticate e
 ## Local validation
 
 Run `pytest tests/test_mathematical_assurance.py` and `ruff check src/imia/mathematical_assurance.py tests/test_mathematical_assurance.py`.
+
+
+## Producer integration: finite polynomial engine
+
+`imia.polynomial.solve_polynomial_problem` and `search_polynomial_conjecture` now attach a `mathematical_assurance` object containing the claim dossier and the gate's assessment. The solver is classified as a bounded computational observation; the search remains a conjecture. A counterexample is recorded as a blocker. A no-counterexample result is explicitly limited to the enumerated finite domain.
+
+The adapter deliberately marks independent verification and mathematical review as `NOT_PERFORMED`. The solver's second pass uses the same implementation and therefore is not an independent implementation. The adapter consequently returns `BLOCKED` pending a separate implementation/reviewer and required review evidence. This is intentional fail-closed behavior, not a test failure.
