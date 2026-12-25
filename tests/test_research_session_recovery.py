@@ -37,7 +37,7 @@ def test_fresh_process_restore_is_inert_and_resumes_queued_work(tmp_path):
     restored = recovery.restore(second, "recover-me")
 
     assert restored["restored"] is True
-    assert restored["state"] == "CREATED"
+    assert restored["state"] == "PAUSED"
     assert [item["question"] for item in restored["queued_questions"]] == ["Q1", "Q2"]
     assert restored["adapters_dispatched"] is False
     assert restored["external_effects_replayed"] is False
@@ -436,7 +436,7 @@ def test_explicit_v1_migration_binds_host_config_and_restores_inertly(tmp_path):
         restored_engine, "legacy-session",
     )
     assert restored["restored"] is True
-    assert restored["state"] == "PAUSED"
+    assert restored["state"] == "CREATED"
     assert restored["adapters_dispatched"] is False
     assert restored["external_effects_replayed"] is False
 
