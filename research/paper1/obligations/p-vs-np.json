@@ -1,0 +1,34 @@
+{
+  "schema": "imia.proof_obligation_ledger.v1",
+  "campaign_id": "W27.37-P_VS_NP",
+  "problem": "P versus NP",
+  "status": "NOT_A_PROOF",
+  "official_target": "Determine whether P=NP in the standard uniform complexity model.",
+  "established_input": {
+    "id": "PNP-EST-001",
+    "statement": "SAT is NP-complete under polynomial-time many-one reductions for the standard encoding.",
+    "hypotheses": [
+      "Standard deterministic polynomial-time Turing-machine model",
+      "Polynomially related standard encodings"
+    ],
+    "licenses": "SAT in P implies P=NP; P=NP implies SAT in P.",
+    "does_not_license": "A polynomial algorithm for restricted SAT classes or a nonuniform circuit family establishes P=NP."
+  },
+  "open_bridge": "Construct a uniform polynomial-time SAT algorithm, or prove a valid separation P != NP.",
+  "proof_obligations": [
+    "Freeze the machine model, encoding, input-size measure, and uniformity notion.",
+    "For an algorithm, prove correctness on every input and one polynomial runtime bound for all lengths.",
+    "For a lower bound, justify every reduction and address the exact scope of known barrier results."
+  ],
+  "falsification_tests": [
+    "Hidden advice, oracle access, preprocessing, or exponential subroutine is used.",
+    "Runtime bound depends on input instance beyond a polynomial in encoded size.",
+    "A restricted-class or nonuniform result is promoted to the uniform target."
+  ],
+  "evidence_policy": {
+    "unrestricted_target": true,
+    "bounded_runs_accepted_as_proof": false,
+    "independent_reproduction": "NOT_PERFORMED",
+    "note": "Finite and bounded results may be diagnostic only; no proof claim is made."
+  }
+}

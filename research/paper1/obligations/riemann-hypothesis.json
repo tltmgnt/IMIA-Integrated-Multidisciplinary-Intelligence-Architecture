@@ -1,0 +1,34 @@
+{
+  "schema": "imia.proof_obligation_ledger.v1",
+  "campaign_id": "W27.37-RIEMANN_HYPOTHESIS",
+  "problem": "Riemann Hypothesis",
+  "status": "NOT_A_PROOF",
+  "official_target": "For every nontrivial zero rho of zeta(s), Re(rho)=1/2.",
+  "established_input": {
+    "id": "RH-EST-001",
+    "statement": "The completed zeta function satisfies xi(s)=xi(1-s) and xi(conjugate(s))=conjugate(xi(s)); zeros are carried to the corresponding symmetry orbit.",
+    "hypotheses": [
+      "Completed zeta function xi with analytic continuation",
+      "Functional equation and reality symmetry"
+    ],
+    "licenses": "Symmetry of the zero multiset about Re(s)=1/2 and the real axis.",
+    "does_not_license": "Every nontrivial zero lies on Re(s)=1/2."
+  },
+  "open_bridge": "Prove a global zero-exclusion or equivalent positivity/spectral criterion that rules out every off-critical-line zero.",
+  "proof_obligations": [
+    "State a criterion equivalent to RH on the full admissible test-function/domain class.",
+    "Prove the criterion without assuming zero location or a stronger unproved equivalent.",
+    "Show all analytic continuations, contour shifts, convergence, and boundary terms are justified."
+  ],
+  "falsification_tests": [
+    "A symmetry orbit with off-line zeros remains logically compatible with the argument.",
+    "The positivity domain is smaller than required or depends on RH.",
+    "An interchange, contour shift, or limiting step lacks justification."
+  ],
+  "evidence_policy": {
+    "unrestricted_target": true,
+    "bounded_runs_accepted_as_proof": false,
+    "independent_reproduction": "NOT_PERFORMED",
+    "note": "Finite and bounded results may be diagnostic only; no proof claim is made."
+  }
+}

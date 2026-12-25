@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IMIA W27.37 Proof Obligation Ledger",
+  "type": "object",
+  "required": [
+    "schema",
+    "campaign_id",
+    "problem",
+    "status",
+    "official_target",
+    "established_input",
+    "open_bridge",
+    "proof_obligations",
+    "falsification_tests",
+    "evidence_policy"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.proof_obligation_ledger.v1"
+    },
+    "campaign_id": {
+      "type": "string"
+    },
+    "problem": {
+      "type": "string"
+    },
+    "status": {
+      "const": "NOT_A_PROOF"
+    },
+    "official_target": {
+      "type": "string"
+    },
+    "established_input": {
+      "type": "object",
+      "required": [
+        "id",
+        "statement",
+        "hypotheses",
+        "licenses",
+        "does_not_license"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "statement": {
+          "type": "string"
+        },
+        "hypotheses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "licenses": {
+          "type": "string"
+        },
+        "does_not_license": {
+          "type": "string"
+        }
+      }
+    },
+    "open_bridge": {
+      "type": "string"
+    },
+    "proof_obligations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "falsification_tests": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "evidence_policy": {
+      "type": "object",
+      "required": [
+        "unrestricted_target",
+        "bounded_runs_accepted_as_proof",
+        "independent_reproduction"
+      ],
+      "properties": {
+        "unrestricted_target": {
+          "const": true
+        },
+        "bounded_runs_accepted_as_proof": {
+          "const": false
+        },
+        "independent_reproduction": {
+          "const": "NOT_PERFORMED"
+        }
+      }
+    }
+  }
+}
