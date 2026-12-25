@@ -1,5 +1,7 @@
 from __future__ import annotations
+
 import pytest
+
 from imia.quiver_assurance import build_quiver_assurance_dossier, verify_dossier_fingerprint
 
 def run(commit="abc123"):
