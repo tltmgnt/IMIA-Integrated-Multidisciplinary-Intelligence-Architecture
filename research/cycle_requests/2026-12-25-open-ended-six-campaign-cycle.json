@@ -5,7 +5,7 @@
   "source_commit": "b28f832299714beea80e7b7449b95c34a9ed6042",
   "policy": "docs/OPEN_ENDED_MATHEMATICAL_RESEARCH_POLICY_V2.md",
   "policy_version": "imia.open-ended-mathematical-research-policy.v2",
-  "status": "INITIAL_CLAIM_AUDIT_IN_PROGRESS",
+  "status": "INITIAL_RESEARCH_EXECUTION_IN_PROGRESS",
   "campaigns": [
     {
       "id": "riemann-hypothesis",
@@ -383,5 +383,23 @@
         }
       ]
     }
+  },
+  "executed_researchos_run": {
+    "workflow": "M51 ResearchOS assurance",
+    "run_id": 51836403958,
+    "tested_commit": "6a6e2329b99a18692601732cc7cac5ac5e80a318",
+    "job_status": "completed",
+    "conclusion": "success",
+    "artifact_id": 17867049388,
+    "artifact_sha256": "341ae7fab48cda88d6dea08591a11f23c4dcc14b2480aa29570e53669c6978c0",
+    "internal_run_id": "6628ec1f02d24302ba9e45f022097c2f",
+    "bounded_models_passed": 6,
+    "smoke_tests": 6,
+    "formal_verifications": 0,
+    "independent_reproductions": 0,
+    "expert_reviews": 0,
+    "accepted_dossiers": 0,
+    "assurance": "BLOCKED",
+    "note": "Bounded domain models and smoke tests executed; no unrestricted proof or independent reproduction."
   }
 }
