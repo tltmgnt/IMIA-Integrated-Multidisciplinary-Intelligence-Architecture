@@ -23,6 +23,10 @@ on:
       - 'src/imia/candidate_finite_review.py'
       - 'scripts/build_millennium_replay.py'
       - 'tests/test_millennium_replay.py'
+      - 'src/imia/paper1_provenance_audit.py'
+      - 'scripts/audit_paper1_campaigns.py'
+      - 'tests/test_paper1_provenance_audit.py'
+      - 'research/paper1/**'
       - '.github/workflows/millennium-replay.yml'
 permissions:
   contents: read
@@ -35,7 +39,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install -e . 'pypdf>=5,<7'
+      - run: python -m pip install -e '.[dev]' 'pypdf>=5,<7'
       - name: Test replay integration
         run: python -m unittest discover -s tests -p 'test_millennium_replay.py'
       - name: Build research inputs
