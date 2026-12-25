@@ -469,3 +469,137 @@ mod dimacs_tests {
         assert!(parse_assignment("", 0).unwrap().is_empty());
     }
 }
+
+
+/// Parse a fixture bit string. Empty strings are valid only for assignments.
+fn parse_fixture_bits(input: &str, field: &str) -> Result<Vec<bool>, String> {
+    input
+        .chars()
+        .enumerate()
+        .map(|(index, bit)| match bit {
+            '0' => Ok(false),
+            '1' => Ok(true),
+            _ => Err(format!(
+                "{field}: invalid bit {:?} at character {}",
+                bit,
+                index + 1
+            )),
+        })
+        .collect()
+}
+
+/// Verify the line-oriented fixture protocol emitted by the Lean exporter.
+///
+/// Protocol header: IMIA-CNF-FIXTURES-V1
+/// Rows: name<TAB>formula-bits<TAB>assignment-bits<TAB>lean-expected (0 or 1)
+///
+/// This is a finite differential check, not a proof of Rust/Lean refinement.
+pub fn verify_lean_fixtures(input: &str) -> Result<usize, String> {
+    let mut lines = input.lines();
+    match lines.next().map(str::trim_end_matches) {
+        Some("IMIA-CNF-FIXTURES-V1") => {}
+        _ => return Err("missing IMIA-CNF-FIXTURES-V1 header".into()),
+    }
+
+    let mut seen = std::collections::HashSet::new();
+    let mut verified = 0usize;
+    for (line_index, raw) in lines.enumerate() {
+        let line_number = line_index + 2;
+        let line = raw.trim_end_matches('\r');
+        if line.is_empty() {
+            return Err(format!("fixture line {line_number}: blank rows are not allowed"));
+        }
+        let fields: Vec<_> = line.split('\t').collect();
+        if fields.len() != 4 {
+            return Err(format!(
+                "fixture line {line_number}: expected 4 tab-separated fields, found {}",
+                fields.len()
+            ));
+        }
+        let name = fields[0];
+        if name.is_empty() || !seen.insert(name) {
+            return Err(format!(
+                "fixture line {line_number}: fixture name is empty or duplicated"
+            ));
+        }
+        let formula_bits = parse_fixture_bits(fields[1], "formula bits")
+            .map_err(|error| format!("fixture {name}: {error}"))?;
+        let assignment_bits = parse_fixture_bits(fields[2], "assignment bits")
+            .map_err(|error| format!("fixture {name}: {error}"))?;
+        let expected = match fields[3] {
+            "0" => false,
+            "1" => true,
+            _ => {
+                return Err(format!(
+                    "fixture {name}: expected Lean result must be 0 or 1"
+                ))
+            }
+        };
+
+        let formula = decode_formula(&formula_bits)
+            .map_err(|error| format!("fixture {name}: CNF decode failed: {error:?}"))?;
+        if encode_formula(&formula) != formula_bits {
+            return Err(format!("fixture {name}: formula encoding is not canonical"));
+        }
+        if !is_well_formed(&formula) {
+            return Err(format!("fixture {name}: formula is not well-formed"));
+        }
+        if assignment_bits.len() != formula.variable_count {
+            return Err(format!(
+                "fixture {name}: assignment has {} values; expected {}",
+                assignment_bits.len(),
+                formula.variable_count
+            ));
+        }
+
+        let actual = verify_assignment(&formula, &assignment_bits);
+        if actual != expected {
+            return Err(format!(
+                "fixture {name}: Rust returned {actual}, Lean expected {expected}"
+            ));
+        }
+        verified += 1;
+    }
+
+    if verified == 0 {
+        return Err("fixture file contains no cases".into());
+    }
+    Ok(verified)
+}
+
+#[cfg(test)]
+mod lean_fixture_tests {
+    use super::*;
+
+    #[test]
+    fn accepts_minimal_lean_generated_empty_formula_fixture() {
+        let fixtures = "IMIA-CNF-FIXTURES-V1\nempty_formula\t00\t\t1\n";
+        assert_eq!(verify_lean_fixtures(fixtures), Ok(1));
+    }
+
+    #[test]
+    fn rejects_wrong_expected_result_and_malformed_rows() {
+        let wrong = "IMIA-CNF-FIXTURES-V1\nempty_formula\t00\t\t0\n";
+        assert!(verify_lean_fixtures(wrong)
+            .unwrap_err()
+            .contains("Rust returned true, Lean expected false"));
+
+        let malformed = "IMIA-CNF-FIXTURES-V1\nempty_formula\t00\t\t1\textra\n";
+        assert!(verify_lean_fixtures(malformed).is_err());
+    }
+
+    #[test]
+    fn rejects_duplicate_names_and_noncanonical_trailing_bits() {
+        let duplicate = concat!(
+            "IMIA-CNF-FIXTURES-V1\n",
+            "empty_formula\t00\t\t1\n",
+            "empty_formula\t00\t\t1\n"
+        );
+        assert!(verify_lean_fixtures(duplicate)
+            .unwrap_err()
+            .contains("duplicated"));
+
+        let trailing = "IMIA-CNF-FIXTURES-V1\nempty_formula\t001\t\t1\n";
+        assert!(verify_lean_fixtures(trailing).is_err());
+    }
+}
