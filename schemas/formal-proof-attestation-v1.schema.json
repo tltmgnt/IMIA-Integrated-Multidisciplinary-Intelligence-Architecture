@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.dev/schemas/formal-proof-attestation-v1.schema.json",
+  "title": "IMIA Formal Proof Attestation v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "assistant", "theorem", "toolchain_version", "build_command",
+    "workflow", "run_id", "source_commit", "statement_sha256",
+    "proof_artifact_sha256", "dependency_lock_sha256", "assumptions", "checks"
+  ],
+  "properties": {
+    "schema": {"const": "imia.formal-proof-attestation.v1"},
+    "assistant": {"enum": ["lean", "coq"]},
+    "theorem": {"type": "string", "minLength": 1},
+    "toolchain_version": {"type": "string", "minLength": 1},
+    "build_command": {"type": "string", "minLength": 1},
+    "workflow": {"type": "string", "minLength": 1},
+    "run_id": {"type": "string", "minLength": 1},
+    "source_commit": {"type": "string", "pattern": "^[0-9a-f]{40,64}$"},
+    "statement_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "proof_artifact_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "dependency_lock_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "assumptions": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["build", "kernel"],
+      "properties": {
+        "build": {"enum": ["passed", "failed", "not_run"]},
+        "kernel": {"enum": ["passed", "failed", "not_run"]}
+      }
+    }
+  }
+}
