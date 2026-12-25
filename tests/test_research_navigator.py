@@ -18,7 +18,7 @@ def test_default_catalog_loads_and_search_is_domain_filterable():
     results = search_topics("formal proof", catalog=catalog)
     assert results
     assert results[0]["match_score"] >= 1
-    mathematics = search_topics("proof", domain="mathematics", catalog=catalog)
+    mathematics = search_topics("symbolic", domain="mathematics", catalog=catalog)
     assert mathematics
     assert all(item["domain"] == "mathematics" for item in mathematics)
 
