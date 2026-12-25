@@ -1,0 +1,213 @@
+"""SQLite-backed append-only persistence for research-session audit events.
+
+Storage integrity is not scientific validation, source authentication, or proof.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+SCHEMA_VERSION = 1
+ZERO_DIGEST = "0" * 64
+
+
+class ResearchEventStoreError(RuntimeError):
+    """Base error for durable research event storage."""
+
+
+class ResearchEventIntegrityError(ResearchEventStoreError):
+    """Raised when persisted event history is inconsistent or tampered with."""
+
+
+def canonical_json(value: Any) -> str:
+    """Serialize JSON deterministically and reject NaN/Infinity."""
+    try:
+        return json.dumps(
+            value, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=False, allow_nan=False,
+        )
+    except (TypeError, ValueError) as exc:
+        raise ValueError("event data must be finite canonical JSON") from exc
+
+
+def event_digest(event: Mapping[str, Any]) -> str:
+    """Hash an event excluding its event_digest field."""
+    payload = {key: value for key, value in event.items() if key != "event_digest"}
+    return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+
+
+class ResearchEventStore:
+    """Append-only SQLite event store using WAL and a verified per-session hash chain.
+
+    Each append atomically inserts an event and advances a separately stored session
+    head. The head detects deletion/truncation of a valid suffix as well as reordering.
+    """
+
+    def __init__(self, database: str | Path, *, timeout: float = 5.0) -> None:
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
+            raise ValueError("timeout must be a positive number")
+        self.database = Path(database)
+        self.timeout = float(timeout)
+        self.database.parent.mkdir(parents=True, exist_ok=True)
+        self._initialize()
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(self.database, timeout=self.timeout)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA busy_timeout = 5000")
+        return connection
+
+    @contextmanager
+    def _connection(self) -> Iterator[sqlite3.Connection]:
+        connection = self._connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
+    def _initialize(self) -> None:
+        with self._connection() as connection:
+            connection.execute("PRAGMA journal_mode = WAL")
+            connection.execute("PRAGMA synchronous = FULL")
+            version = connection.execute("PRAGMA user_version").fetchone()[0]
+            if version not in (0, SCHEMA_VERSION):
+                raise ResearchEventStoreError(
+                    f"unsupported event-store schema version: {version}"
+                )
+            connection.execute(
+                """CREATE TABLE IF NOT EXISTS session_heads (
+                    session_id TEXT PRIMARY KEY,
+                    event_count INTEGER NOT NULL CHECK(event_count >= 0),
+                    head_digest TEXT NOT NULL
+                )"""
+            )
+            connection.execute(
+                """CREATE TABLE IF NOT EXISTS research_events (
+                    session_id TEXT NOT NULL,
+                    sequence INTEGER NOT NULL CHECK(sequence >= 0),
+                    event_json TEXT NOT NULL,
+                    event_digest TEXT NOT NULL,
+                    PRIMARY KEY(session_id, sequence),
+                    FOREIGN KEY(session_id) REFERENCES session_heads(session_id)
+                )"""
+            )
+            connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+
+    def append_event(self, session_id: str, event: Mapping[str, Any]) -> None:
+        """Atomically append exactly the next valid event; never overwrite history."""
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id is required")
+        if not isinstance(event, Mapping):
+            raise TypeError("event must be a mapping")
+        stable = json.loads(canonical_json(dict(event)))
+        required = {"sequence", "event_type", "payload", "previous_digest", "event_digest"}
+        if set(stable) != required:
+            raise ValueError("event fields do not match the audit-event schema")
+        if (isinstance(stable["sequence"], bool) or not isinstance(stable["sequence"], int)
+                or stable["sequence"] < 0):
+            raise ValueError("event sequence must be a non-negative integer")
+        if not isinstance(stable["event_type"], str) or not stable["event_type"]:
+            raise ValueError("event_type is required")
+        if not isinstance(stable["payload"], dict):
+            raise TypeError("event payload must be an object")
+        if stable["event_digest"] != event_digest(stable):
+            raise ResearchEventIntegrityError("event digest does not match its payload")
+
+        with self._connection() as connection:
+            connection.execute("PRAGMA synchronous = FULL")
+            connection.execute("BEGIN IMMEDIATE")
+            head = connection.execute(
+                "SELECT event_count, head_digest FROM session_heads WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()
+            expected_sequence = head["event_count"] if head else 0
+            expected_previous = head["head_digest"] if head else ZERO_DIGEST
+            if stable["sequence"] != expected_sequence:
+                raise ResearchEventIntegrityError(
+                    f"expected sequence {expected_sequence}, got {stable['sequence']}"
+                )
+            if stable["previous_digest"] != expected_previous:
+                raise ResearchEventIntegrityError("event does not extend the stored hash chain")
+            connection.execute(
+                """INSERT INTO session_heads(session_id, event_count, head_digest)
+                   VALUES (?, 0, ?)
+                   ON CONFLICT(session_id) DO NOTHING""",
+                (session_id, ZERO_DIGEST),
+            )
+            connection.execute(
+                """INSERT INTO research_events(session_id, sequence, event_json, event_digest)
+                   VALUES (?, ?, ?, ?)""",
+                (session_id, stable["sequence"], canonical_json(stable),
+                 stable["event_digest"]),
+            )
+            connection.execute(
+                """UPDATE session_heads SET event_count = ?, head_digest = ?
+                   WHERE session_id = ?""",
+                (expected_sequence + 1, stable["event_digest"], session_id),
+            )
+
+    def read_events(self, session_id: str) -> list[dict[str, Any]]:
+        """Read and fully verify a session history; inconsistent data raises."""
+        with self._connection() as connection:
+            head = connection.execute(
+                "SELECT event_count, head_digest FROM session_heads WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()
+            if head is None:
+                return []
+            rows = connection.execute(
+                """SELECT sequence, event_json, event_digest FROM research_events
+                   WHERE session_id = ? ORDER BY sequence""",
+                (session_id,),
+            ).fetchall()
+        events = []
+        previous = ZERO_DIGEST
+        for index, row in enumerate(rows):
+            try:
+                event = json.loads(row["event_json"])
+            except (TypeError, ValueError) as exc:
+                raise ResearchEventIntegrityError("stored event JSON is invalid") from exc
+            if row["sequence"] != index or event.get("sequence") != index:
+                raise ResearchEventIntegrityError("event sequence is missing or reordered")
+            if event.get("previous_digest") != previous:
+                raise ResearchEventIntegrityError("event hash-chain link is invalid")
+            digest = event_digest(event)
+            if (event.get("event_digest") != digest or row["event_digest"] != digest):
+                raise ResearchEventIntegrityError("stored event digest is invalid")
+            previous = digest
+            events.append(event)
+        if len(events) != head["event_count"] or previous != head["head_digest"]:
+            raise ResearchEventIntegrityError("stored session head does not match event history")
+        return events
+
+    def verify(self, session_id: str) -> dict[str, Any]:
+        """Return integrity evidence without interpreting scientific content."""
+        events = self.read_events(session_id)
+        with self._connection() as connection:
+            check = connection.execute("PRAGMA quick_check").fetchone()[0]
+        if check != "ok":
+            raise ResearchEventIntegrityError(f"SQLite quick_check failed: {check}")
+        return {
+            "session_id": session_id,
+            "valid": True,
+            "event_count": len(events),
+            "head_digest": events[-1]["event_digest"] if events else ZERO_DIGEST,
+            "sqlite_quick_check": check,
+            "scientific_truth_established": False,
+            "source_authenticity_established": False,
+        }
+
+    def list_sessions(self) -> list[str]:
+        """List sessions with durable event history."""
+        with self._connection() as connection:
+            rows = connection.execute(
+                "SELECT session_id FROM session_heads ORDER BY session_id"
+            ).fetchall()
+        return [row["session_id"] for row in rows]

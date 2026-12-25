@@ -13,6 +13,7 @@ import math
 from typing import Any, Callable, Mapping
 
 from imia.research_planner import ResearchCandidate, plan_research_actions
+from imia.research_event_store import ResearchEventStore
 from imia.open_research_policy import (
     EXPLORATORY_ACTIONS, OpenResearchPolicy, ResearchRequest,
     evaluate_research_request,
@@ -75,6 +76,7 @@ class OpenEndedResearchOrchestrator:
         policy: OpenResearchPolicy | None = None,
         total_budget: float = 100.0,
         max_questions: int = 25,
+        event_store: ResearchEventStore | None = None,
     ) -> None:
         if not isinstance(adapters, Mapping):
             raise TypeError("adapters must be a mapping")
@@ -92,7 +94,10 @@ class OpenEndedResearchOrchestrator:
             raise ValueError("policy is invalid")
         self.total_budget = float(total_budget)
         self.max_questions = max_questions
+        if event_store is not None and not isinstance(event_store, ResearchEventStore):
+            raise TypeError("event_store must be a ResearchEventStore or None")
         self.sessions: dict[str, ResearchSession] = {}
+        self.event_store = event_store
         self._research_learning_adapter: Any | None = None
 
     def attach_research_learning_adapter(self, adapter: Any) -> None:
@@ -585,6 +590,9 @@ class OpenEndedResearchOrchestrator:
             "payload": stable_payload, "previous_digest": previous,
         }
         event["event_digest"] = _canonical_digest(event)
+        # Durable commit precedes in-memory acceptance: storage failures fail closed.
+        if self.event_store is not None:
+            self.event_store.append_event(session.session_id, event)
         session.events.append(event)
 
     def _get(self, session_id: str) -> ResearchSession:
