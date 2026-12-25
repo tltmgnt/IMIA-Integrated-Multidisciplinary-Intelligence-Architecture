@@ -167,6 +167,11 @@ def assess_witness_independence_evidence(
             "covered_dimensions": sorted(dimension for dimension, records in verified.items() if records),
             "missing_dimensions": missing,
             "verified_attestation_count": sum(len(records) for records in verified.values()),
+            "verified_attestations": [
+                {"dimension": dimension, **record}
+                for dimension, records in verified.items()
+                for record in records
+            ],
             "invalid_attestations": invalid_records,
             "evidence_complete": not missing,
         })
