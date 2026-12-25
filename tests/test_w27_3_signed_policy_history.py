@@ -10,7 +10,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from imia.w27_2_key_trust_policy import TRUST_POLICY_SCHEMA
 from imia.w27_3_signed_policy_history import (
-    SIGNED_POLICY_SCHEMA, create_signed_policy_snapshot,
+    create_signed_policy_snapshot,
     verify_signed_policy_history, verify_signed_policy_snapshot,
 )
 
@@ -81,7 +81,7 @@ def test_sequence_and_predecessor_pins_reject_rollback_and_fork():
     assert not result["valid"]
     chain = verify_signed_policy_history(
         snapshots=[first, second], trusted_root_public_key=root.public_key(),
-        verification_time="2026-12-25T00:00:00Z")
+        verification_time="2026-12-27T00:00:00Z")
     assert chain["valid"]
     assert chain["latest_sequence"] == 2
 
@@ -91,7 +91,7 @@ def test_history_rejects_revocation_removal_and_key_deletion():
     second = make(root, 2, policy(None), first["snapshot_sha256"])
     result = verify_signed_policy_history(
         snapshots=[first, second], trusted_root_public_key=root.public_key(),
-        verification_time="2026-12-25T00:00:00Z")
+        verification_time="2026-12-27T00:00:00Z")
     assert not result["valid"]
     assert "revocation was cleared" in result["errors"][0]
     third_policy = policy("2026-12-20T00:00:00Z")
@@ -99,7 +99,7 @@ def test_history_rejects_revocation_removal_and_key_deletion():
     third = make(root, 2, third_policy, first["snapshot_sha256"])
     deleted = verify_signed_policy_history(
         snapshots=[first, third], trusted_root_public_key=root.public_key(),
-        verification_time="2026-12-25T00:00:00Z")
+        verification_time="2026-12-27T00:00:00Z")
     assert not deleted["valid"]
     assert "removed" in deleted["errors"][0]
 
@@ -111,7 +111,7 @@ def test_history_rejects_changed_key_material():
     second = make(root, 2, changed, first["snapshot_sha256"])
     result = verify_signed_policy_history(
         snapshots=[first, second], trusted_root_public_key=root.public_key(),
-        verification_time="2026-12-25T00:00:00Z")
+        verification_time="2026-12-27T00:00:00Z")
     assert not result["valid"]
     assert "key material" in result["errors"][0]
 
