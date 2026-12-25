@@ -75,7 +75,6 @@ def test_late_wrapper_http_200_cannot_close_newer_open_circuit():
     worker.start()
     try:
         assert entered.wait(timeout=5), "request did not reach its in-flight response"
-        stale_generation = breaker.before_attempt(host) if False else None
         # The in-flight wrapper captured generation 0. A newer failure opens
         # the circuit and advances the generation before the HTTP 200 arrives.
         breaker.record_failure(host, generation=0)
