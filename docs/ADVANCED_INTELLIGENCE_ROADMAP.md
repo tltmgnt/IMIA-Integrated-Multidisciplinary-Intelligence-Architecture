@@ -1297,3 +1297,16 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Next gate:** Pass all required exact-head CI checks and verify existing retry, cancellation, half-open, and wrapper contention behavior remains unchanged.
 - **Owner:** IMIA maintainers.
 - **Last updated:** 2026-12-25.
+
+
+## 2026-12-25 implementation update — W27.39 half-open neutral factory recovery
+
+### W27.39 — Release a half-open probe when connection construction fails neutrally
+- **Implementation:** IMPLEMENTED on branch `test/w27-39-half-open-neutral-factory-regression`; exact-head validation pending.
+- **Files:** `tests/test_w27_39_half_open_neutral_factory.py` and `docs/W27_39_HALF_OPEN_NEUTRAL_FACTORY.md`.
+- **Capability under test:** Exercises a non-retryable exception raised by the injected connection factory after the breaker admits a half-open probe. The wrapper must fail closed, release the probe slot without counting an availability failure, retain HALF_OPEN state, and admit a later successful HTTP 200 recovery probe.
+- **Scope:** Deterministic test-only integration coverage using a fake factory, fake connection, and injected monotonic clock; no runtime behavior change and no live network I/O.
+- **Limitations:** Does not validate real connection establishment, network conditions, distributed coordination, durable state, source identity, evidence authenticity, or scientific truth.
+- **Next gate:** Run W27.31–W27.39 focused regressions and every required exact-head CI check; merge only if all required checks pass on the unchanged head.
+- **Owner:** IMIA maintainers.
+- **Last updated:** 2026-12-25.
