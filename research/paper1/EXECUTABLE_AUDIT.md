@@ -6,7 +6,7 @@ From the repository root:
 
 ```bash
 python -m pip install -e .
-python scripts/audit_paper1_campaigns.py
+python scripts/audit_paper1_campaigns.py --strict-integrity
 ```
 
 Outputs:
@@ -30,7 +30,7 @@ The audit binds candidate rows to a problem by explicit `problem_id` or candidat
 - Official PDF hashes are rechecked against the existing content-addressed store.
 - A replay match is evidence only for the registered finite predicate and recorded inputs. The default replay workflow may list candidate IDs as unchecked; that is not a replay pass.
 - A declared reproduction receipt remains unverified until an independent reviewer validates the separate environment and execution.
-- The audit is read-only with respect to research workspaces, candidate ledgers, replay records, and proof registries. It writes only the audit output directory.
+- The audit is read-only with respect to research workspaces, candidate ledgers, replay records, and proof registries. It writes only the audit output directory. `--strict-integrity` makes CI fail on a missing or mismatched declared digest edge or invalid source/review/campaign registry; it does not fail merely because research workspaces, mathematical candidates, replay manifests, or independent reproductions have not yet been created.
 - It never changes claim state and always sets `solution_claim=false`, `proof_complete=false`, and `millennium_problem_resolution=NOT_ASSESSED`.
 
 ## Workflow integration
