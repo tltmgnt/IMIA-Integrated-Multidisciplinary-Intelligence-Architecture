@@ -38,3 +38,28 @@ The audit binds candidate rows to a problem by explicit `problem_id` or candidat
 The existing `.github/workflows/millennium-replay.yml` builds official-source extraction, review tasks, obligations, formalization drafts, strategy graphs, lemma ledger, candidate, and replay artifacts. It now runs this audit immediately after `scripts/build_millennium_replay.py` and uploads `paper1-six-campaign-provenance-audit` separately from the replay report.
 
 The audit does not independently reproduce mathematical results. Independent reproduction requires a separately provisioned run and review receipt; a second invocation of this audit is not reproduction.
+
+
+## Unrestricted mathematical evidence policy
+
+The six campaigns use unrestricted mathematical arguments as their primary evidence mode. Finite, bounded, sampled, or numerical runs are optional diagnostic artifacts only. They are not required for campaign progress, cannot satisfy proof obligations by themselves, and are not an acceptance gate.
+
+Each campaign has a dedicated evidence register at `research/paper1/evidence/{problem-id}.json`. Registers begin empty and explicitly mark the official target statement as not frozen. Populate them only after preserving the actual argument artifact and its SHA-256 digest. Accepted argument types are:
+
+- `GENERAL_THEOREM_ARGUMENT`
+- `EQUIVALENT_FORMULATION`
+- `STRUCTURAL_REDUCTION`
+- `CONDITIONAL_RESULT`
+- `COUNTEREXAMPLE_ANALYSIS`
+- `FORMAL_PROOF`
+- `UNRESOLVED_PROOF_OBLIGATION`
+
+Every argument must be tied to explicit proof obligations. The audit rejects unsupported argument types, mismatched campaign identities, missing artifact digests, and malformed obligation records. It does not decide whether an argument is mathematically correct.
+
+## Independent proof reproduction
+
+A separate receipt belongs at `research/paper1/reproductions/{problem-id}.json`. The receipt schema is `imia.paper1.independent-proof-reproduction.v1`. It requires a distinct reproducer and operator, an independently described implementation, the source-argument digest, a retained reproduction artifact and digest, comparison method, conflict declaration, and review decision. Same-code replay is not independent reproduction. The audit validates record completeness and declared separation; external identity, organizational independence, and mathematical correctness still require human verification.
+
+## Campaign acceptance
+
+A campaign is no longer blocked merely because no finite replay exists or a finite replay disagrees. It is blocked by missing general mathematical arguments, unresolved proof obligations, absent independent proof reproduction, or the existing source/workspace/provenance requirements. No evidence record automatically promotes a mathematical claim or marks a Millennium problem solved.
