@@ -26,5 +26,5 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install -e ".[dev,annotation-test]"
-      - run: ruff check src/imia/evidence_provenance.py tests/test_evidence_provenance.py
-      - run: pytest -q tests/test_evidence_provenance.py
+      - run: ruff check src/imia/evidence_provenance.py src/imia/unified_mathematical_assurance.py tests/test_evidence_provenance.py tests/test_unified_mathematical_assurance.py
+      - run: pytest -q tests/test_evidence_provenance.py tests/test_unified_mathematical_assurance.py
