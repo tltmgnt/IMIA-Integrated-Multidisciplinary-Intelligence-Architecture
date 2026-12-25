@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.dev/schemas/validation-failure-snapshot-v1.schema.json",
+  "title": "IMIA Validation Failure Snapshot",
+  "type": "object",
+  "required": ["schema", "repository", "default_branch", "default_branch_sha", "pull_requests"],
+  "properties": {
+    "schema": {"const": "imia.validation-failure-snapshot.v1"},
+    "repository": {"type": "string", "minLength": 1},
+    "default_branch": {"type": "string", "minLength": 1},
+    "default_branch_sha": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "branch_heads": {"type": "object", "additionalProperties": {"type": "string"}},
+    "pull_requests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["number", "state", "head_sha", "base_branch", "base_sha", "workflow_runs"],
+        "properties": {
+          "number": {"type": "integer", "minimum": 1},
+          "state": {"enum": ["open", "closed"]},
+          "workstream_key": {"type": "string"},
+          "head_sha": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+          "base_branch": {"type": "string"},
+          "base_sha": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+          "mergeable": {"type": ["boolean", "null"]},
+          "mergeable_state": {"type": "string"},
+          "changed_files": {"type": "integer", "minimum": 0},
+          "expected_changed_files_max": {"type": "integer", "minimum": 0},
+          "workflow_runs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["head_sha", "status", "conclusion"],
+              "properties": {
+                "name": {"type": "string"},
+                "head_sha": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+                "status": {"type": "string"},
+                "conclusion": {"type": ["string", "null"]}
+              },
+              "additionalProperties": true
+            }
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "integration_gaps": {"type": "array", "items": {"type": "object"}}
+  },
+  "additionalProperties": true
+}
