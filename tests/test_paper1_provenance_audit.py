@@ -112,6 +112,7 @@ def test_campaign_specific_general_argument_and_independent_reproduction_are_aud
         "campaign_id": "P1-RH",
         "problem_id": "riemann-hypothesis",
         "target_statement_status": "FROZEN_AND_REVIEWED",
+        "target_statement": {"source_snapshot_sha256": "c" * 64, "statement_transcription_path": "statement.md", "second_reviewer": "reviewer-2"},
         "arguments": [{
             "argument_type": "GENERAL_THEOREM_ARGUMENT",
             "artifact_path": "proof_argument.md",
@@ -127,6 +128,9 @@ def test_campaign_specific_general_argument_and_independent_reproduction_are_aud
 
     reproduction_dir = tmp_path / "research/paper1/reproductions"
     reproduction_dir.mkdir(parents=True)
+    reproduction_artifact = tmp_path / "reproduction.md"
+    reproduction_artifact.write_text("Independent reconstruction.", encoding="utf-8")
+    reproduction_digest = hashlib.sha256(reproduction_artifact.read_bytes()).hexdigest()
     reproduction = {
         "schema": "imia.paper1.independent-proof-reproduction.v1",
         "campaign_id": "P1-RH",
@@ -137,7 +141,7 @@ def test_campaign_specific_general_argument_and_independent_reproduction_are_aud
         "independent_implementation_description": "Separately reconstructed proof argument",
         "source_argument_sha256": digest,
         "reproduction_artifact_path": "reproduction.md",
-        "reproduction_artifact_sha256": "a" * 64,
+        "reproduction_artifact_sha256": reproduction_digest,
         "comparison_method": "Line-by-line lemma and dependency comparison",
         "same_implementation_as_original": False,
         "same_operator_as_original": False,
