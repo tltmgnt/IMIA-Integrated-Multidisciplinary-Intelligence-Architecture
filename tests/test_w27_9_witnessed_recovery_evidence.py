@@ -41,8 +41,11 @@ def _bundle():
     return bundle, statements, keys, report, retention, monotonic
 
 def test_valid_distinct_witness_quorum_builds_digest_bound_bundle():
-    bundle, *_ = _bundle()
-    assert verify_witnessed_recovery_evidence(bundle=bundle)["valid"]
+    bundle, _, keys, *_ = _bundle()
+    assert verify_witnessed_recovery_evidence(
+        bundle=bundle,
+        witness_public_keys={wid: key.public_key() for wid, key in keys.items()},
+    )["valid"]
     assert bundle["real_world_rehearsal_execution_proven"] is False
 
 def test_witness_signature_cannot_be_replayed_after_bundle_core_changes():
