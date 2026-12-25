@@ -626,11 +626,26 @@ mod lean_fixture_tests {
         };
 
         let mut fixtures = String::from("IMIA-CNF-FIXTURES-V1\n");
-        fixtures.push_str(&fixture_row("satisfying_assignment", &sample, &[true, true], true));
-        fixtures.push_str(&fixture_row("rejecting_assignment", &sample, &[false, false], false));
+        fixtures.push_str(&fixture_row(
+            "satisfying_assignment",
+            &sample,
+            &[true, true],
+            true,
+        ));
+        fixtures.push_str(&fixture_row(
+            "rejecting_assignment",
+            &sample,
+            &[false, false],
+            false,
+        ));
         fixtures.push_str(&fixture_row("empty_formula", &empty_formula, &[], true));
         fixtures.push_str(&fixture_row("empty_clause", &empty_clause, &[], false));
-        fixtures.push_str(&fixture_row("zero_variable_unit", &zero_variable_unit, &[false], true));
+        fixtures.push_str(&fixture_row(
+            "zero_variable_unit",
+            &zero_variable_unit,
+            &[false],
+            true,
+        ));
         fixtures
     }
 
@@ -650,10 +665,7 @@ mod lean_fixture_tests {
 
     #[test]
     fn rejects_unknown_fixture_names() {
-        let fixtures = complete_fixture_set().replace(
-            "empty_formula\t",
-            "unexpected_case\t"
-        );
+        let fixtures = complete_fixture_set().replace("empty_formula\t", "unexpected_case\t");
         assert!(verify_lean_fixtures(&fixtures)
             .unwrap_err()
             .contains("unexpected fixture name"));
