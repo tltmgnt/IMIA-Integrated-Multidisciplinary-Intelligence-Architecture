@@ -289,3 +289,16 @@ imia workspace progress set research-workspace.json question_formulation complet
 imia workspace project add research-workspace.json --title "Investigation" --pathway mathematics
 imia workspace evidence research-workspace.json PROJECT_ID --label "Candidate source" --uri "https://example.org/source" --kind paper
 ```
+
+
+### Workspace evidence and claim registry integration
+
+Workspace evidence references can be explicitly registered as typed IMIA `EvidenceRecord` objects and linked to an existing `ProofRegistry` claim. The adapter preserves the claim's current status and leaves evidence assessment unassessed; it does not promote claims or authenticate sources.
+
+See [docs/RESEARCH_WORKSPACE_REGISTRY_BRIDGE.md](docs/RESEARCH_WORKSPACE_REGISTRY_BRIDGE.md).
+
+```bash
+imia workspace link-evidence research-workspace.json PROJECT_ID EVIDENCE_ID \
+  --claim-id CLAIM_ID --claim-registry proof-registry.json \
+  --evidence-registry workspace-evidence-registry.json
+```

@@ -22,6 +22,7 @@ from .research_workspace import (
     load_workspace,
     set_progress,
 )
+from .research_workspace_registry import link_workspace_evidence
 from .tga_omega import GapDefinition, TopologyState, analyze_recursive_gap
 from .workflow import run_problem, save_artifact
 
@@ -125,6 +126,15 @@ def main():
     evidence.add_argument("--uri", required=True)
     evidence.add_argument("--kind", choices=("paper", "dataset", "code", "experiment", "formal_check", "other"), default="other")
     evidence.add_argument("--note", default="")
+    link_evidence = workspace_sub.add_parser(
+        "link-evidence", help="link a workspace evidence reference to an existing claim"
+    )
+    link_evidence.add_argument("path")
+    link_evidence.add_argument("project_id")
+    link_evidence.add_argument("evidence_id")
+    link_evidence.add_argument("--claim-id", required=True)
+    link_evidence.add_argument("--claim-registry", required=True)
+    link_evidence.add_argument("--evidence-registry", required=True)
     args = parser.parse_args()
 
     if args.command == "workspace":
@@ -149,10 +159,17 @@ def main():
                 )
             else:
                 result = load_workspace(args.path)["projects"]
-        else:
+        elif args.workspace_command == "evidence":
             result = add_evidence(
                 args.path, args.project_id, label=args.label, uri=args.uri,
                 kind=args.kind, note=args.note,
+            )
+        else:
+            result = link_workspace_evidence(
+                args.path, args.project_id, args.evidence_id,
+                claim_registry_path=args.claim_registry,
+                evidence_registry_path=args.evidence_registry,
+                claim_id=args.claim_id,
             )
         print(json.dumps(result, indent=2, sort_keys=True))
         return
