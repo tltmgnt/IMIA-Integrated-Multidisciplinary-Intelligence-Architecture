@@ -68,6 +68,37 @@
         "Record theorem number/page and exact assumptions; distinguish cited result from the new inference.",
         "Reserved for primary mathematical literature supporting an individual intermediate lemma; not yet sourced."
       ]
+    },
+    {
+      "source_id": "gross-zagier-1986-heegner-points",
+      "source_class": "PRIMARY_RESULT",
+      "verification_status": "REVIEWED_CLAIM_SCOPED",
+      "bibliographic_metadata": {
+        "title": "Heegner points and derivatives of L-series",
+        "authors": [
+          "Benedict H. Gross",
+          "Don B. Zagier"
+        ],
+        "venue_or_publisher": "Inventiones mathematicae, volume 84, pages 225–320",
+        "year": 1986,
+        "doi_or_stable_url": "https://doi.org/10.1007/BF01388809"
+      },
+      "claim_mapping": {
+        "exact_claim": "Theorem 6.3 (paper pp. 230–231) relates the first derivative at s=1 of the Rankin L-series L(f,χ,s) to the canonical height of the f-isotypical component of the Heegner divisor class. Theorem 7.3 (paper p. 230–231; §7) gives an elliptic-curve application under L(E,1)=0: a rational point P and a formula L'(E,1)=α·Ω·<P,P> with α∈Q*, and if L'(E,1)≠0 then E(Q) contains a point of infinite order.",
+        "hypotheses_and_domain": "The main theorem is formulated for a weight-2 newform f on Γ0(N), an imaginary quadratic field K of odd square-free discriminant D prime to N, and a Heegner point on X0(N) (which exists under the paper's stated congruence condition D square modulo 4N), with the associated class field, class-group character, and normalizations defined in §§3–6. The elliptic-curve application in §7 assumes the curve's L-function is represented by the relevant weight-2 newform; the authors state they assume this modularity assertion for the curves considered there. Theorem 7.3 additionally assumes L(E,1)=0.",
+        "licensed_conclusion": "A rigorously scoped rank-one/first-derivative mechanism for the stated modular elliptic-curve and Heegner-point setting; in particular, nonzero first derivative under the theorem's hypotheses yields a rational point of infinite order.",
+        "does_not_establish": "This result does not prove BSD for every elliptic curve over Q, does not establish arbitrary analytic rank equality with Mordell–Weil rank, and does not by itself prove the full general leading-coefficient formula including all arithmetic factors. It is a special analytic-rank-one contribution, not the unrestricted conjecture."
+      },
+      "artifact_integrity": {
+        "retrieval_date_utc": "2026-12-25",
+        "sha256": null,
+        "local_path": null
+      },
+      "limitations": [
+        "The original paper text was retrieved and Theorems 6.3 and 7.3 were reviewed in the online copy; no byte-for-byte local archive is included in this change, so no SHA-256 is asserted.",
+        "The theorem-level claim is restricted to the hypotheses and L-series/height normalizations in the paper.",
+        "The result is not an independent reproduction of the theorem by IMIA."
+      ]
     }
   ]
 }
