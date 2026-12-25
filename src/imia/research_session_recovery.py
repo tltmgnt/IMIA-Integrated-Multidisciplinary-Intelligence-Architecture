@@ -284,7 +284,14 @@ def _commit_authorized_task_start(
                 "WHERE session_id = ?",
                 (len(events) + 1, event["event_digest"], session.session_id),
             )
-    scheduler.__dict__.update(candidate.__dict__)
+    # Keep the live scheduler lock object: the caller currently holds it, and
+    # replacing it would let another thread enter through a new unlocked RLock.
+    live_lock = scheduler._lock
+    scheduler_state = {
+        key: value for key, value in candidate.__dict__.items() if key != "_lock"
+    }
+    scheduler.__dict__.update(scheduler_state)
+    scheduler._lock = live_lock
     events.append(event)
     return scheduler.task_snapshot(task_id)
 
