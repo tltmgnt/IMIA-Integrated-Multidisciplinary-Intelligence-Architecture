@@ -135,3 +135,63 @@ def test_checkpoint_rejects_event_chain_advance_before_commit(tmp_path, monkeypa
             ("checkpoint-race",),
         ).fetchone()[0]
     assert checkpoint_count == 0
+
+
+def test_uncheckpointed_authorized_start_is_interrupted_on_next_process_restore(tmp_path):
+    from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
+
+    database = tmp_path / "volatile-start.sqlite3"
+    store = ResearchEventStore(database)
+    first = OpenEndedResearchOrchestrator({}, event_store=store)
+    first.create_session("volatile-start", ["Q"])
+    scheduler = AdaptiveResearchScheduler()
+    scheduler.submit_many([
+        ResearchTaskSpec(
+            task_id="volatile-task",
+            question_id="Q",
+            priority=0.9,
+            estimated_cost=1.0,
+            max_attempts=3,
+        )
+    ])
+    scheduler.schedule(available_budget=2.0)
+    recovery = ResearchSessionRecovery(store)
+    recovery.checkpoint(first, "volatile-start", scheduler=scheduler)
+
+    # First process restores inertly, then the host explicitly reconciles and
+    # starts the reserved task. This start is intentionally not checkpointed.
+    second = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    second_recovery = ResearchSessionRecovery(second.event_store)
+    restored = second_recovery.restore(second, "volatile-start")
+    bundle = restored["recovery_bundle"]
+    resumed = bundle.authorize_interrupted_task_resume(
+        "volatile-task",
+        actual_cost=0.0,
+        reason="host confirmed prior attempt did not execute",
+        available_budget=2.0,
+        policy_authorizer=lambda context: True,
+        approval_validator=lambda context: True,
+    )
+    assert resumed["task_reserved"] is True
+    started = bundle.authorize_reserved_task_start(
+        "volatile-task",
+        policy_authorizer=lambda context: True,
+        approval_validator=lambda context: True,
+    )
+    assert started["task"]["status"] == "RUNNING"
+
+    # A fresh process sees only the durable pre-start snapshot. Restore must
+    # convert that active reservation into explicit-recovery-required state,
+    # never silently resume a worker or claim the volatile start was durable.
+    third = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    third_recovery = ResearchSessionRecovery(third.event_store)
+    restored_again = third_recovery.restore(third, "volatile-start")
+    task = restored_again["scheduler"].task_snapshot("volatile-task")
+    assert task["status"] == "SCHEDULED"
+    assert task["recovery_required"] is True
+    assert restored_again["adapters_dispatched"] is False
+    assert restored_again["external_effects_replayed"] is False
