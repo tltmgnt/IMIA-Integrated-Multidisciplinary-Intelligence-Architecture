@@ -103,3 +103,21 @@ construction exits its critical section.
 This protects in-process scheduler consistency. It does not coordinate separate
 processes sharing a scheduler object through unsupported means, and it does not
 establish scientific validity or mathematical proof.
+
+
+## W8.18 — Read-only scheduler state inspection
+
+Scheduler state is now held in private collections. The compatibility inspection
+properties `tasks`, `reservations`, and `events` return detached snapshots:
+mapping views cannot be structurally modified, reservation records are read-only,
+task records are detached copies, and event history is a detached tuple. Mutating
+an inspected task or event therefore cannot alter scheduler state or its hash
+chain. State transitions remain available through the scheduler's synchronized
+methods.
+
+Regression coverage attempts collection mutation, nested reservation mutation,
+task-record mutation, and event tampering, then verifies the live task state,
+snapshot, and audit chain remain unchanged. This boundary protects callers using
+the public inspection properties; Python callers deliberately reaching into
+private attributes remain outside the supported API contract. These tests do not
+establish mathematical proof or scientific validity.
