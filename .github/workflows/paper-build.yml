@@ -1,0 +1,31 @@
+name: Research paper LaTeX build
+
+on:
+  pull_request:
+    paths:
+      - "research/paper/**"
+      - ".github/workflows/paper-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  latex:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Compile manuscript
+        uses: xu-cheng/latex-action@v3
+        with:
+          working_directory: research/paper
+          root_file: manuscript/main.tex
+          args: -pdf -interaction=nonstopmode -halt-on-error
+      - name: Upload compiled manuscript
+        uses: actions/upload-artifact@v4
+        with:
+          name: imia-research-paper-pdf
+          path: research/paper/manuscript/main.pdf
+          if-no-files-found: error
+          retention-days: 30
