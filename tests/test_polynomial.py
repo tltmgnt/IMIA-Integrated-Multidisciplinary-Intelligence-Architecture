@@ -133,6 +133,8 @@ def test_polynomial_solver_emits_fail_closed_mathematical_assurance():
     assert assurance["dossier"]["claim_type"] == "COMPUTATIONAL_OBSERVATION"
     assert assurance["assessment"]["eligible_for_review"] is False
     assert "INDEPENDENT_CHECK_NOT_PASSED" in assurance["assessment"]["blockers"]
+    assert "EXECUTION_NOT_REPRODUCIBLE" in assurance["assessment"]["blockers"]
+    assert assurance["dossier"]["class_evidence"]["execution_reproducible"] is False
     assert assurance["assessment"]["scientific_truth_asserted"] is False
 
 
