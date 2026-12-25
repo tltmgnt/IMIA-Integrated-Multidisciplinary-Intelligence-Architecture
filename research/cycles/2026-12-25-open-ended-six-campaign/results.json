@@ -31,7 +31,8 @@
       "public_claim": "no new unrestricted proof identified",
       "scope": "rational Hodge classes on smooth projective complex varieties",
       "next": "investigate algebraic cycles, motives, intermediate Jacobians and higher codimension",
-      "special_case_claim": "Rational Hodge classes on complex CM abelian varieties claimed algebraic in every dimension and codimension; general Hodge target remains open."
+      "special_case_claim": "Rational Hodge classes on every complex CM abelian variety are claimed algebraic in every dimension and codimension; the general smooth-projective complex variety target remains unresolved.",
+      "special_case_formalization": "OpenAI Math lean/docs/032.md at commit 25d68c071b4859f800ddbe07a3d51f37830104d2."
     },
     {
       "id": "birch-swinnerton-dyer",
@@ -39,9 +40,10 @@
       "public_claim": "rank equality claimed for every elliptic curve over Q",
       "scope": "rank equality; refined leading coefficient remains separate",
       "next": "audit both inequalities, formal scope, Sha/Selmer dependencies, and refinements",
-      "formal_proof_artifact": "lean/OAI/NumberTheory/BSD/WeakBSD.lean at openai/math commit 25d68c071b4859f800ddbe07a3d51f37830104d2; theorem weakBSD uses RADCOM.main.",
+      "formal_proof_artifact": "OAI.NumberTheory.BSD.WeakBSD.weakBSD in lean/OAI/NumberTheory/BSD/WeakBSD.lean at openai/math commit 25d68c071b4859f800ddbe07a3d51f37830104d2; uses RADCOM.main.",
       "statement": "WeakBSD: meromorphic continuation matching E.LSeries for Re(s)>3/2 and meromorphic order at 1 equal to Module.finrank Z E.Point.",
-      "reference_challenge_note": "ComparatorChallenges/BSD.lean is a sorry-based reference specification; it is not the solution module. The solution module is OAI/NumberTheory/BSD/WeakBSD.lean."
+      "reference_challenge_note": "ComparatorChallenges/BSD.lean is a sorry-based reference spec, not the solution module.",
+      "formal_statement": "Unique meromorphic continuation agreeing with E.LSeries for Re(s)>3/2 and analytic order at s=1 equal to Mordell-Weil point rank."
     },
     {
       "id": "p-vs-np",
