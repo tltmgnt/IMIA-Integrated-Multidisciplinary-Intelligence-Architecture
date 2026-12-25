@@ -114,22 +114,17 @@ def main():
     project_add = project_sub.add_parser("add")
     project_add.add_argument("path")
     project_add.add_argument("--title", required=True)
-    project_add.add_argument("--pathway-id", required=True)
+    project_add.add_argument("--pathway", "--pathway-id", dest="pathway_id", required=True)
     project_add.add_argument("--question-id")
     project_list = project_sub.add_parser("list")
     project_list.add_argument("path")
-    evidence = workspace_sub.add_parser("evidence", help="manage project evidence references")
-    evidence_sub = evidence.add_subparsers(dest="evidence_command", required=True)
-    evidence_add = evidence_sub.add_parser("add")
-    evidence_add.add_argument("path")
-    evidence_add.add_argument("project_id")
-    evidence_add.add_argument("--label", required=True)
-    evidence_add.add_argument("--uri", required=True)
-    evidence_add.add_argument("--kind", choices=("paper", "dataset", "code", "experiment", "formal_check", "other"), default="other")
-    evidence_add.add_argument("--note", default="")
-    evidence_list = evidence_sub.add_parser("list")
-    evidence_list.add_argument("path")
-    evidence_list.add_argument("project_id")
+    evidence = workspace_sub.add_parser("evidence", help="add a project evidence reference")
+    evidence.add_argument("path")
+    evidence.add_argument("project_id")
+    evidence.add_argument("--label", required=True)
+    evidence.add_argument("--uri", required=True)
+    evidence.add_argument("--kind", choices=("paper", "dataset", "code", "experiment", "formal_check", "other"), default="other")
+    evidence.add_argument("--note", default="")
     args = parser.parse_args()
 
     if args.command == "workspace":
@@ -155,17 +150,10 @@ def main():
             else:
                 result = load_workspace(args.path)["projects"]
         else:
-            data = load_workspace(args.path)
-            if args.evidence_command == "add":
-                result = add_evidence(
-                    args.path, args.project_id, label=args.label, uri=args.uri,
-                    kind=args.kind, note=args.note,
-                )
-            else:
-                projects = [item for item in data["projects"] if item["id"] == args.project_id]
-                if not projects:
-                    raise KeyError(f"unknown project {args.project_id!r}")
-                result = projects[0]["evidence"]
+            result = add_evidence(
+                args.path, args.project_id, label=args.label, uri=args.uri,
+                kind=args.kind, note=args.note,
+            )
         print(json.dumps(result, indent=2, sort_keys=True))
         return
 
