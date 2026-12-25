@@ -565,3 +565,68 @@ Next action: Inspect latest PR-head CI and resolve any remaining failures before
 Owner: IMIA maintainers
 Last updated: 2026-12-23
 ~~~
+
+## Advanced intelligence integration — W25–W27
+
+These workstreams extend the existing W1–W8 scientific discovery roadmap. They are additive and reuse the ScientificKnowledgeGraph, ResearchEventStore, experiment-design, and research-planning foundations. The first implementation slice is proposed on branch `feat/w25-27-scientific-memory-active-learning-adaptive-reasoning`; CI and independent evaluation remain pending until the PR head is tested.
+
+### W25 — Scientific Memory and Knowledge Evolution
+
+**Objective:** Preserve the evolution of scientific investigations as durable, queryable, append-only records.
+
+- [x] W25.1 Add typed memory records for discoveries, hypotheses, experiments, outcomes, decisions, theory revisions and counterexamples.
+- [x] W25.2 Preserve evidence references, parent-record lineage and explicit supersession links.
+- [x] W25.3 Persist records through the ResearchOS SQLite append-only hash-chain event store.
+- [x] W25.4 Reject duplicate IDs, unknown parent records and unknown supersession targets.
+- [x] W25.5 Verify stored event history and report record counts without interpreting scientific truth.
+- [ ] W25.6 Add indexed query/retrieval by concept, domain, evidence dependency and theory lineage.
+- [ ] W25.7 Add controlled import/export, schema migration and independent backup/restore validation.
+- [ ] W25.8 Add conflict-preserving synthesis across competing theories; never overwrite contradictory records.
+
+**Acceptance gate:** fresh-process reconstruction yields the same ordered memory and verified lineage; tampering, truncation, duplicate IDs and invalid references fail closed; contradictions and negative results remain retrievable. Storage integrity does not authenticate evidence or establish truth.
+
+### W26 — Active Learning and Experimental Intelligence
+
+**Objective:** Recommend experiments that are expected to reduce uncertainty among explicitly represented competing hypotheses.
+
+- [x] W26.1 Define finite-hypothesis priors and per-experiment outcome likelihood contracts.
+- [x] W26.2 Compute predictive outcome probabilities and expected posterior entropy.
+- [x] W26.3 Rank experiments by expected information gain with explicit cost and risk penalties.
+- [x] W26.4 Enforce feasibility, cost and risk filters; preserve per-outcome posterior calculations.
+- [x] W26.5 Label recommendations as not executed and preserve caller-supplied model assumptions.
+- [ ] W26.6 Add robust/ensemble likelihood sensitivity and prior-sensitivity analysis.
+- [ ] W26.7 Connect recommendations to preregistered protocols, experiment receipts and blinded outcome custody.
+- [ ] W26.8 Evaluate expected versus realized information gain on held-out known-truth and domain-stratified datasets.
+- [ ] W26.9 Add sequential budget-aware experiment portfolios with explicit stopping rules and human authorization.
+
+**Acceptance gate:** on preregistered held-out cases, recommendations improve realized uncertainty reduction or decision utility over declared baselines; calibration, sensitivity, cost and risk are reported. Expected information gain is conditional on supplied priors and likelihoods, not a guarantee of discovery.
+
+### W27 — Adaptive Scientific Reasoning
+
+**Objective:** Compare competing scientific or mathematical models against shared observed cases and retain uncertainty when evidence is insufficient.
+
+- [x] W27.1 Define versioned model-comparison input contracts with explicit priors, case IDs, outcome distributions and observations.
+- [x] W27.2 Score predictions with mean log loss and multiclass Brier score.
+- [x] W27.3 Compute model posterior weights conditional on supplied priors and case-independence assumptions.
+- [x] W27.4 Require identical evaluation case sets and consistent observed outcomes across candidate models.
+- [x] W27.5 Reject observed sequences assigned zero probability by every candidate.
+- [ ] W27.6 Add proper-score calibration diagnostics, uncertainty intervals and stratified subgroup evaluation.
+- [ ] W27.7 Add model criticism, residual/contradiction analysis and counterexample generation.
+- [ ] W27.8 Add explicit reasoning revisions linked to new evidence and immutable memory records.
+- [ ] W27.9 Evaluate adaptive revisions against frozen baselines on prospective, blinded cases.
+
+**Acceptance gate:** prospective evaluation demonstrates improved predictive performance or better-calibrated uncertainty against frozen baselines, with no leakage and independently reviewed outcome custody. Model ranking and posterior weights do not prove a model true or establish causality.
+
+### Integrated W25–W27 research loop
+
+1. W25 retrieves and preserves prior hypotheses, evidence, experiments, negative outcomes and theory revisions.
+2. W27 compares candidate explanations against the same admissible observations and reports predictive uncertainty.
+3. W26 selects a potentially discriminating next experiment using declared priors, likelihoods, cost and risk.
+4. ResearchOS records the authorized execution and resulting evidence as append-only events.
+5. Independent verification and TECT governance determine whether any claim state may change.
+6. W25 appends the new outcome and its lineage; prior records remain unchanged.
+
+**Human-control boundary:** the initial engines are recommendation and record-keeping components. They do not execute experiments, access instruments, dispatch external actions, authenticate evidence sources, promote claims, or establish scientific truth.
+
+**Implementation status:** first engine/test slice implemented on the W25–W27 feature branch; CI validation not yet run on the proposed PR head. The unchecked items above remain outstanding and the advanced-intelligence release remains HOLD until their acceptance evidence exists.
+
