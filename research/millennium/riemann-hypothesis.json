@@ -27,10 +27,10 @@
     "status_policy": "revalidate_with_clay_before_campaign"
   },
   "created_at": "2026-12-25T19:30:00Z",
-  "updated_at": "2026-12-25T19:30:00Z",
+  "updated_at": "2026-12-25T19:37:00Z",
   "claim_state": "PROPOSED",
   "solution_claim": false,
-  "obligation_decomposition": "INCOMPLETE_STARTER_SCAFFOLD",
+  "obligation_decomposition": "INCOMPLETE_STARTER_SCAFFOLD_PLUS_EXPLICIT_TARGET_ROOT",
   "obligations": [
     {
       "id": "riemann-hypothesis-starter-01",
@@ -64,6 +64,26 @@
       "formal_check_ids": [],
       "notes": "Researcher-authored starter scaffold; not an exhaustive proof decomposition.",
       "updated_at": "2026-12-25T19:30:00Z"
+    },
+    {
+      "id": "riemann-hypothesis-target-theorem",
+      "statement": "For every complex rho, if zeta(rho)=0 and rho is not a trivial zero, then Re(rho)=1/2.",
+      "kind": "target_theorem",
+      "status": "OPEN",
+      "required": true,
+      "evidence_ids": [],
+      "formal_check_ids": [],
+      "depends_on": [
+        "riemann-hypothesis-starter-01",
+        "riemann-hypothesis-starter-02",
+        "riemann-hypothesis-starter-03"
+      ],
+      "assumptions": [
+        "Official target transcription in research/paper1/STATEMENT_FREEZE_AND_REVIEW.md is provisional pending second human review.",
+        "No candidate, bounded experiment, or software check is accepted as proof."
+      ],
+      "notes": "Explicit target root for proof-dependency mapping; remains OPEN and does not imply proof.",
+      "updated_at": "2026-12-25T19:37:00Z"
     }
   ],
   "hypotheses": [],
@@ -75,11 +95,20 @@
       "type": "governance",
       "status": "OPEN",
       "text": "Initialized for the 2026-12-25 open-ended cycle. This workspace contains starter obligations only; no proof, formal verification, or independent reproduction is claimed."
+    },
+    {
+      "id": "open-ended-cycle-target-root",
+      "type": "governance",
+      "status": "OPEN",
+      "text": "Added an explicit target-theorem root and dependency edges for the 2026-12-25 open-ended cycle. The graph is a researcher-authored scaffold; it is not an exhaustive proof decomposition or proof."
     }
   ],
   "governance": {
     "automatic_claim_promotion": false,
     "formal_check_is_sufficient_for_solution": false,
     "human_review_required": true
-  }
+  },
+  "target_obligation_ids": [
+    "riemann-hypothesis-target-theorem"
+  ]
 }
