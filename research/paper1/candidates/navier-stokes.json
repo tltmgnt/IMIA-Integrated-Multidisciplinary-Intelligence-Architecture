@@ -1,0 +1,34 @@
+{
+  "schema": "imia.paper1.unrestricted-candidate-argument.v1",
+  "campaign_id": "P1-NS",
+  "problem_id": "navier-stokes",
+  "problem": "Navier–Stokes Existence and Smoothness",
+  "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+  "created_on": "2026-12-25",
+  "research_mode": "UNRESTRICTED_MATHEMATICAL_ARGUMENT",
+  "bounded_computation_policy": "NOT_USED_AS_ACCEPTANCE_EVIDENCE",
+  "target_evidence_register": "research/paper1/evidence/navier-stokes.json",
+  "linked_research_program": "research/paper1/arguments/navier-stokes.md",
+  "primary_obligation": "NS-04",
+  "research_question": "Can one prove global smoothness for every admissible 3D initial datum or construct a singularity satisfying the exact official hypotheses?",
+  "candidate_title": "Vorticity/enstrophy control or exact singularity mechanism",
+  "proposed_argument_route": "Pursue both alternatives: derive a scale-consistent a priori estimate controlling the full 3D vorticity dynamics, including vortex stretching; alternatively construct a solution whose loss of regularity is proved under the exact domain, forcing, and initial-data conditions.",
+  "known_gap": "The standard energy identity does not control the critical high-regularity quantities in 3D. No global estimate or admissible singularity construction is submitted.",
+  "disqualifying_shortcuts_or_falsifiers": "An estimate that assumes the desired regularity, loses control at the critical scale, or changes forcing/domain/solution class does not resolve the official problem.",
+  "required_deliverables": [
+    "Complete definitions and exact target statement match",
+    "A dependency-complete general mathematical argument with every lemma stated",
+    "Explicit proof of all analytic/algebraic/functional-analytic limiting steps",
+    "Counterexample and adversarial review where applicable",
+    "Formalization plan for independently checkable critical lemmas where feasible",
+    "Independent reconstruction by a reviewer not involved in the candidate"
+  ],
+  "acceptance_state": {
+    "argument_submitted": false,
+    "formal_proof_submitted": false,
+    "independent_reproduction": "NOT_STARTED",
+    "human_review": "NOT_REVIEWED",
+    "claim_promotion": "PROHIBITED"
+  },
+  "notes": "This is a research direction generated from the existing programme, not a theorem, proof, solution, or claim of novelty. The route may be rejected or replaced after mathematical review."
+}

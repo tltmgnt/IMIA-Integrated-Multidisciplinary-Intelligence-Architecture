@@ -1,0 +1,34 @@
+{
+  "schema": "imia.paper1.unrestricted-candidate-argument.v1",
+  "campaign_id": "P1-PNP",
+  "problem_id": "p-vs-np",
+  "problem": "P versus NP",
+  "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+  "created_on": "2026-12-25",
+  "research_mode": "UNRESTRICTED_MATHEMATICAL_ARGUMENT",
+  "bounded_computation_policy": "NOT_USED_AS_ACCEPTANCE_EVIDENCE",
+  "target_evidence_register": "research/paper1/evidence/p-vs-np.json",
+  "linked_research_program": "research/paper1/arguments/p-vs-np.md",
+  "primary_obligation": "PNP-03",
+  "research_question": "Can one establish an unrestricted separation or equality for the exact deterministic polynomial-time and nondeterministic polynomial-time classes?",
+  "candidate_title": "Uniform lower-bound route through an explicit circuit/proof-complexity invariant",
+  "proposed_argument_route": "Define a uniform invariant for the full relevant computational model, prove its lower bound for a complete problem, and prove the invariant is preserved under the exact reductions needed to imply P≠NP. Keep the equality route open as a logically distinct alternative.",
+  "known_gap": "No invariant, unrestricted lower bound, or polynomial-time SAT algorithm is provided. Barrier results constrain classes of techniques but are not themselves a separation.",
+  "disqualifying_shortcuts_or_falsifiers": "A bound only for finite circuit sizes, restricted depth, nonuniform subclasses, or a model not linked to the official target is insufficient.",
+  "required_deliverables": [
+    "Complete definitions and exact target statement match",
+    "A dependency-complete general mathematical argument with every lemma stated",
+    "Explicit proof of all analytic/algebraic/functional-analytic limiting steps",
+    "Counterexample and adversarial review where applicable",
+    "Formalization plan for independently checkable critical lemmas where feasible",
+    "Independent reconstruction by a reviewer not involved in the candidate"
+  ],
+  "acceptance_state": {
+    "argument_submitted": false,
+    "formal_proof_submitted": false,
+    "independent_reproduction": "NOT_STARTED",
+    "human_review": "NOT_REVIEWED",
+    "claim_promotion": "PROHIBITED"
+  },
+  "notes": "This is a research direction generated from the existing programme, not a theorem, proof, solution, or claim of novelty. The route may be rejected or replaced after mathematical review."
+}

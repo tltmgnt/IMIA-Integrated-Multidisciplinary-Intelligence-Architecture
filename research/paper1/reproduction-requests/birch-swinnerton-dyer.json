@@ -1,0 +1,35 @@
+{
+  "schema": "imia.paper1.independent-reproduction-request.v1",
+  "campaign_id": "P1-BSD",
+  "problem_id": "birch-swinnerton-dyer",
+  "problem": "Birch and Swinnerton-Dyer Conjecture",
+  "status": "AWAITING_INDEPENDENT_REVIEWER",
+  "request_created_on": "2026-12-25",
+  "reviewer": {
+    "name": null,
+    "affiliation": null,
+    "contact": null,
+    "conflict_declaration": null,
+    "independence_verification": "PENDING_EXTERNAL_CONFIRMATION"
+  },
+  "candidate_argument": {
+    "path": "research/paper1/candidates/birch-swinnerton-dyer.json",
+    "source_argument_sha256": null,
+    "submission_status": "NO_ARGUMENT_SUBMITTED"
+  },
+  "requested_reconstruction_scope": "FULL_ARGUMENT",
+  "review_task": "Reconstruct both inequalities, hypotheses, normalization factors, and the exact relationship between algebraic rank and analytic order.",
+  "required_independent_method": "Reviewer must produce a mathematically independent reconstruction in a separate environment and document all dependencies, assumptions, and divergences. Do not merely replay the candidate author's code or formalization.",
+  "required_artifacts": [
+    "Reviewer-authored argument or formalization with source and version identifiers",
+    "Independent environment and toolchain description",
+    "Exact theorem statement and quantifier comparison",
+    "Complete dependency and axiom audit",
+    "Reproduction log and reproducible artifact digest",
+    "Signed conflict-of-interest and independence declaration"
+  ],
+  "comparison_rule": "Compare the independently reconstructed conclusion and every hypothesis to the frozen official target; report exact matches, missing cases, and discrepancies. Partial lemma checks must be labelled partial.",
+  "review_decision": "PENDING",
+  "receipt_policy": "Do not convert this request into an independent reproduction receipt until a real independent reviewer completes the work and supplies the artifacts. No reviewer identity, affiliation, signature, execution, or result is prefilled.",
+  "bounded_run_policy": "Finite or bounded computations cannot substitute for full mathematical reconstruction."
+}
