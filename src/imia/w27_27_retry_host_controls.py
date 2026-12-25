@@ -135,10 +135,10 @@ class _RetryingPinnedConnection:
             connection = None
             try:
                 if self._control_check is not None:
-                reason = self._control_check()
-                if reason:
-                    raise AcquisitionInterrupted(reason)
-            connection = self._factory(self.host, self.pinned_ip, self.timeout)
+                    reason = self._control_check()
+                    if reason:
+                        raise AcquisitionInterrupted(reason)
+                connection = self._factory(self.host, self.pinned_ip, self.timeout)
                 self._active = connection
                 connection.request(*self._request_args)
                 response = connection.getresponse()
