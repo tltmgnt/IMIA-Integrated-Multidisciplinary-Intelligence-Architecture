@@ -1283,3 +1283,17 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Next gate:** Run the focused W27.31–W27.33 tests and every required exact-head CI check; merge only if all pass on the unchanged head.
 - **Owner:** IMIA maintainers.
 - **Last updated:** 2026-12-25.
+
+
+
+## 2026-12-25 implementation update — W27.34 stale circuit-breaker outcome fencing
+
+### W27.34 — Prevent pre-open in-flight outcomes from undoing a newer circuit state
+- **Implementation:** IMPLEMENTED on branch `feat/w27-34-circuit-breaker-stale-outcome-guard`.
+- **Files:** `src/imia/w27_31_host_circuit_breaker.py`, `tests/test_w27_31_host_circuit_breaker.py`, `docs/W27_31_HOST_CIRCUIT_BREAKER.md`.
+- **Capability:** Each admitted connection attempt receives a per-host generation token. Opening or closing the circuit advances the generation. Success, retryable failure, or neutral outcomes from older generations are ignored. This prevents a late success from a request admitted while CLOSED from clearing a newer OPEN state, and prevents stale failures from extending a newer cooldown.
+- **Validation target:** Deterministic tests cover late success after OPEN, stale failure after OPEN, and successful current-generation half-open recovery. Exact-head CI pending.
+- **Limitations:** In-process generation fencing only; no cross-process/distributed coordination or durable breaker state. It does not authenticate sources, DNS, evidence relevance, operational independence, trusted time, or scientific truth.
+- **Next gate:** Pass all required exact-head CI checks and verify existing retry, cancellation, half-open, and wrapper contention behavior remains unchanged.
+- **Owner:** IMIA maintainers.
+- **Last updated:** 2026-12-25.

@@ -20,7 +20,10 @@ replace either policy.
 
 The breaker is keyed by normalized host, shared only when callers reuse the
 same breaker instance, and uses an injected monotonic clock for deterministic
-tests. It does not sleep while open.
+tests. Each admitted attempt carries a generation token. Opening or closing a
+circuit advances the generation; late outcomes from an earlier generation are
+ignored, so an in-flight request that began before OPEN cannot close the newer
+circuit or extend its cooldown. It does not sleep while open.
 
 ## Safety and composition
 
@@ -34,8 +37,8 @@ or bypasses a pin.
 ## Validation
 
 Tests cover threshold opening, no-network rejection while open, one half-open
-probe, successful close/reset, failure-driven reopen, and neutral probe
-release.
+probe, successful close/reset, failure-driven reopen, neutral probe release,
+and stale in-flight success/failure outcomes after a newer OPEN transition.
 
 ## Limitations
 

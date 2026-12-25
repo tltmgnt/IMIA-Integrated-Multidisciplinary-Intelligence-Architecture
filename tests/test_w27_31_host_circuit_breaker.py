@@ -120,3 +120,47 @@ def test_neutral_failure_releases_probe_without_resetting_failure_history():
     breaker.record_neutral("evidence.example.org")
     assert breaker.snapshot()["hosts"]["evidence.example.org"]["state"] == "HALF_OPEN"
     breaker.before_attempt("evidence.example.org")
+
+
+
+def test_late_success_from_pre_open_attempt_cannot_close_new_open_circuit():
+    clock = Clock()
+    breaker = HostCircuitBreaker(
+        failure_threshold=1, reset_timeout_seconds=12, monotonic=clock,
+    )
+    host = "evidence.example.org"
+
+    # Two requests entered while CLOSED. The second finishes with a failure
+    # first and opens the circuit; the older request's late success is stale.
+    older_generation = breaker.before_attempt(host)
+    failing_generation = breaker.before_attempt(host)
+    assert older_generation == failing_generation
+
+    breaker.record_failure(host, failing_generation)
+    assert breaker.snapshot()["hosts"][host]["state"] == "OPEN"
+
+    breaker.record_success(host, older_generation)
+    breaker.record_neutral(host, older_generation)
+    assert breaker.snapshot()["hosts"][host]["state"] == "OPEN"
+    assert breaker.snapshot()["hosts"][host]["cooldown_remaining_seconds"] == 12
+
+    # Once cooldown expires, the current generation admits one probe.
+    clock.now += 12
+    probe_generation = breaker.before_attempt(host)
+    breaker.record_success(host, probe_generation)
+    assert breaker.snapshot()["hosts"][host]["state"] == "CLOSED"
+
+
+def test_stale_failure_cannot_extend_a_newer_open_cooldown():
+    clock = Clock()
+    breaker = HostCircuitBreaker(
+        failure_threshold=1, reset_timeout_seconds=9, monotonic=clock,
+    )
+    host = "evidence.example.org"
+    old_generation = breaker.before_attempt(host)
+    breaker.record_failure(host, old_generation)
+    clock.now += 3
+    # A late failure from the old request must not reset the cooldown start.
+    breaker.record_failure(host, old_generation)
+    assert breaker.snapshot()["hosts"][host]["state"] == "OPEN"
+    assert breaker.snapshot()["hosts"][host]["cooldown_remaining_seconds"] == 6
