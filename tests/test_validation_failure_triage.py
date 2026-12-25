@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 from imia.validation_failure_triage import (
     SCHEMA,
     evaluate_validation_failure_points,
@@ -148,9 +151,6 @@ def test_action_required_exact_head_is_not_green():
 
 
 def test_repository_snapshot_flags_observed_failure_points():
-    from pathlib import Path
-    import json
-
     fixture = Path(__file__).parent / "fixtures" / "validation_failure_snapshot_2026-12-24.json"
     data = json.loads(fixture.read_text(encoding="utf-8"))
     result = evaluate_validation_failure_points(data)
