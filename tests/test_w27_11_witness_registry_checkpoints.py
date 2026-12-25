@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-import base64
-import hashlib
-
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from imia.w27_10_witness_key_registry import create_signed_witness_registry
@@ -50,8 +47,10 @@ def test_checkpoint_chain_rejects_omission_reordering_replay_and_fork():
                                      previous_checkpoint=cp1)
     cp3 = create_registry_checkpoint(registry=registries[2], authority_private_key=authority,
                                      previous_checkpoint=cp2)
-    verify = lambda items: verify_registry_checkpoint_chain(
-        checkpoints=items, authority_public_key=authority.public_key())
+    def verify(items):
+        return verify_registry_checkpoint_chain(
+            checkpoints=items, authority_public_key=authority.public_key())
+
     assert not verify([cp1, cp3])["valid"]
     assert not verify([cp2, cp1, cp3])["valid"]
     assert not verify([cp1, cp2, cp2])["valid"]
