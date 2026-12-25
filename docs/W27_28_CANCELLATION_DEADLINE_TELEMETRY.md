@@ -26,10 +26,11 @@ Cancellation is cooperative, not a hard interrupt. It is checked between
 blocking operations; it cannot interrupt an in-progress socket connect or
 response.read call. Configure finite socket timeouts. Hard interruption of
 blocked I/O requires transport-level socket cancellation or an independently
-managed cancellable transport. Waiting to acquire a per-host semaphore is also
-not asynchronously interrupted. The deadline therefore bounds checkpoints
-and retry/backoff progression, not worst-case wall-clock completion under a
-blocked socket or semaphore.
+managed cancellable transport. W27.29 adds timed semaphore acquisition and short-slice polling during
+per-host rate waits, so cooperative cancellation is now observed while queued
+for those governance controls. This remains polling rather than thread
+preemption. The deadline still cannot bound worst-case wall-clock completion
+under a blocked socket or a blocking custom callback.
 
 The deadline uses a monotonic clock and is not a trusted timestamp. The
 per-host governor remains process-local. Existing exact IP pinning, original
