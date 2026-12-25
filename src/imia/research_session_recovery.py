@@ -303,9 +303,11 @@ class ResearchSessionRecovery:
                  event["event_digest"]),
             )
             connection.execute(
-                """UPDATE session_heads SET event_count = ?, head_digest = ?
-                   WHERE session_id = ?""",
-                (len(events) + 1, event["event_digest"], session.session_id),
+                """INSERT INTO session_heads(session_id, event_count, head_digest)
+                   VALUES (?, ?, ?)
+                   ON CONFLICT(session_id) DO UPDATE SET
+                   event_count=excluded.event_count, head_digest=excluded.head_digest""",
+                (session.session_id, len(events) + 1, event["event_digest"]),
             )
             for table in (
                 "research_session_checkpoints",
