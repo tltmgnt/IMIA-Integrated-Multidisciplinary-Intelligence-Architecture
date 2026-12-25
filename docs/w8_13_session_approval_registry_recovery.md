@@ -84,3 +84,22 @@ A race-injection regression advances the event chain during scheduler snapshot
 creation and verifies that the checkpoint is rejected without publishing stale
 checkpoint data. These are database concurrency and persistence guarantees;
 they do not establish scientific validity or mathematical proof.
+
+
+## W8.17 — Scheduler snapshot and mutation synchronization
+
+The adaptive research scheduler now serializes public state-changing operations,
+resource summaries, task snapshots, audit checks, and complete snapshots through
+a re-entrant lock. Nested scheduler operations remain safe because the lock is
+re-entrant. This prevents a checkpoint snapshot from iterating task, reservation,
+or event collections while another thread mutates them, and ensures the
+serialized scheduler state represents one in-process critical section.
+
+A deterministic threaded regression pauses snapshot construction while another
+thread attempts to schedule work. It verifies that the snapshot captures the
+pre-mutation task state and that scheduling completes only after snapshot
+construction exits its critical section.
+
+This protects in-process scheduler consistency. It does not coordinate separate
+processes sharing a scheduler object through unsupported means, and it does not
+establish scientific validity or mathematical proof.

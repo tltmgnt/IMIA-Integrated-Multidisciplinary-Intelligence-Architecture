@@ -10,9 +10,20 @@ import json
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import wraps
+from threading import RLock
 from typing import Any
 
 SCHEMA = "imia.adaptive-research-scheduler.v1"
+
+
+def _synchronized(method):
+    """Serialize scheduler state access; RLock permits nested public operations."""
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+    return wrapped
 
 
 def _canonical(value: Any) -> bytes:
@@ -98,6 +109,7 @@ class AdaptiveResearchScheduler:
                 or not isinstance(aging_per_round, (int, float))
                 or not math.isfinite(aging_per_round) or aging_per_round < 0):
             raise ValueError("aging_per_round must be finite and non-negative")
+        self._lock = RLock()
         self.max_parallel_tasks = max_parallel_tasks
         self.cpu_capacity = cpu_units
         self.memory_capacity_mb = memory_mb
@@ -108,21 +120,26 @@ class AdaptiveResearchScheduler:
         self.events: list[dict[str, Any]] = []
 
     @property
+    @_synchronized
     def reserved_cost(self) -> float:
         return sum(float(item["estimated_cost"]) for item in self.reservations.values())
 
     @property
+    @_synchronized
     def reserved_cpu(self) -> int:
         return sum(int(item["cpu_units"]) for item in self.reservations.values())
 
     @property
+    @_synchronized
     def reserved_memory_mb(self) -> int:
         return sum(int(item["memory_mb"]) for item in self.reservations.values())
 
     @property
+    @_synchronized
     def active_slots(self) -> int:
         return len(self.reservations)
 
+    @_synchronized
     def submit_many(self, specs: Iterable[ResearchTaskSpec]) -> list[str]:
         values = list(specs)
         if any(not isinstance(spec, ResearchTaskSpec) for spec in values):
@@ -173,6 +190,7 @@ class AdaptiveResearchScheduler:
             })
         return created
 
+    @_synchronized
     def schedule(self, *, available_budget: float) -> dict[str, Any]:
         if (isinstance(available_budget, bool)
                 or not isinstance(available_budget, (int, float))
@@ -272,6 +290,7 @@ class AdaptiveResearchScheduler:
         })
         return result
 
+    @_synchronized
     def start(self, task_id: str) -> dict[str, Any]:
         task = self._get(task_id)
         if task.recovery_required:
@@ -283,6 +302,7 @@ class AdaptiveResearchScheduler:
         self._record("TASK_STARTED", {"task_id": task_id, "attempt": task.attempts})
         return self.task_snapshot(task_id)
 
+    @_synchronized
     def complete(self, task_id: str, *, actual_cost: float) -> dict[str, Any]:
         task = self._get(task_id)
         if task.recovery_required:
@@ -301,6 +321,7 @@ class AdaptiveResearchScheduler:
         })
         return self.task_snapshot(task_id)
 
+    @_synchronized
     def fail(
         self, task_id: str, *, actual_cost: float, error: str,
         retryable: bool = True,
@@ -330,6 +351,7 @@ class AdaptiveResearchScheduler:
         })
         return self.task_snapshot(task_id)
 
+    @_synchronized
     def cancel(self, task_id: str, *, reason: str) -> dict[str, Any]:
         task = self._get(task_id)
         if not isinstance(reason, str) or not reason.strip():
@@ -350,6 +372,7 @@ class AdaptiveResearchScheduler:
         })
         return self.task_snapshot(task_id)
 
+    @_synchronized
     def confirm_cancelled(self, task_id: str, *, actual_cost: float) -> dict[str, Any]:
         task = self._get(task_id)
         if task.status != "CANCELLATION_REQUESTED":
@@ -361,6 +384,7 @@ class AdaptiveResearchScheduler:
         self._record("TASK_CANCELLED", {"task_id": task_id, "actual_cost": cost})
         return self.task_snapshot(task_id)
 
+    @_synchronized
     def recover_interrupted(
         self, task_id: str, *, actual_cost: float, reason: str,
         retryable: bool = True,
@@ -391,6 +415,7 @@ class AdaptiveResearchScheduler:
         })
         return self.task_snapshot(task_id)
 
+    @_synchronized
     def task_snapshot(self, task_id: str) -> dict[str, Any]:
         task = self._get(task_id)
         return {
@@ -413,6 +438,7 @@ class AdaptiveResearchScheduler:
             "dependencies": list(task.spec.dependencies),
         }
 
+    @_synchronized
     def snapshot(self) -> dict[str, Any]:
         return {
             "schema": SCHEMA,
@@ -599,6 +625,7 @@ class AdaptiveResearchScheduler:
                     })
         return scheduler
 
+    @_synchronized
     def audit_is_valid(self) -> bool:
         previous = "0" * 64
         for index, event in enumerate(self.events):
