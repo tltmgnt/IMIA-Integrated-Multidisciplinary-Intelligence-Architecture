@@ -45,6 +45,62 @@ class RecoveredResearchSession:
     adapters_dispatched: bool = False
     external_effects_replayed: bool = False
 
+    def authorize_interrupted_task_resume(
+        self,
+        task_id: str,
+        *,
+        actual_cost: float,
+        reason: str,
+        available_budget: float,
+        policy_authorizer: Any,
+        approval_validator: Any,
+    ) -> dict[str, Any]:
+        """Resolve an interrupted task only after explicit host policy and approval checks.
+
+        This method never dispatches an adapter or starts a worker. It resolves the
+        uncertain prior attempt, then asks the scheduler to reserve resources again.
+        The caller must separately invoke the worker boundary after reviewing the
+        returned schedule.
+        """
+        if self.policy_state != "RECOVERED_INERT" or not self.requires_explicit_authorization:
+            raise ValueError("session is not awaiting explicit recovery authorization")
+        if self.scheduler is None:
+            raise ValueError("recovery bundle has no scheduler state")
+        if not callable(policy_authorizer) or not callable(approval_validator):
+            raise TypeError("host policy and approval validators must be callable")
+        task = self.scheduler.task_snapshot(task_id)
+        if not task["recovery_required"]:
+            raise ValueError("task is not awaiting interrupted-task recovery")
+        authorization_context = {
+            "session_id": self.session_id,
+            "session_state": self.session.state,
+            "task": task,
+            "approval_registry_available": self.approval_registry is not None,
+        }
+        if policy_authorizer(authorization_context) is not True:
+            raise PermissionError("host policy authorization denied interrupted-task resume")
+        if approval_validator(authorization_context) is not True:
+            raise PermissionError("host approval validation denied interrupted-task resume")
+
+        recovered = self.scheduler.recover_interrupted(
+            task_id,
+            actual_cost=actual_cost,
+            reason=reason,
+            retryable=True,
+        )
+        schedule = self.scheduler.schedule(available_budget=available_budget)
+        assigned = any(item.get("task_id") == task_id for item in schedule["assigned"])
+        return {
+            "authorized": True,
+            "policy_authorized": True,
+            "approval_validated": True,
+            "task_recovery": recovered,
+            "schedule": schedule,
+            "task_reserved": assigned,
+            "task_started": False,
+            "adapter_dispatched": False,
+            "external_effect_replayed": False,
+        }
 
 
 def _digest(value: Any) -> str:
