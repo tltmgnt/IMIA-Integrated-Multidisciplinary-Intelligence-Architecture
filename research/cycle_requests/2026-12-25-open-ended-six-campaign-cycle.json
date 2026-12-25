@@ -21,7 +21,8 @@
         "equivalent criteria and prime connections",
         "spectral/operator-theoretic and Hilbert–Pólya routes",
         "counterexamples to proposed criteria and hidden analytic assumptions"
-      ]
+      ],
+      "proof_dependency_workspace": "research/millennium/riemann-hypothesis.json"
     },
     {
       "id": "navier-stokes",
@@ -37,7 +38,8 @@
         "vorticity stretching and possible regularity mechanisms",
         "weak/strong solution relations and partial regularity",
         "blow-up scenarios and obstruction analysis"
-      ]
+      ],
+      "proof_dependency_workspace": "research/millennium/navier-stokes.json"
     },
     {
       "id": "yang-mills-mass-gap",
@@ -53,7 +55,8 @@
         "constructive QFT and renormalization",
         "reflection positivity and continuum limits",
         "spectral derivation of a positive gap"
-      ]
+      ],
+      "proof_dependency_workspace": "research/millennium/yang-mills-mass-gap.json"
     },
     {
       "id": "hodge-conjecture",
@@ -69,7 +72,8 @@
         "deformation and variation of Hodge structure",
         "known cases and obstructions",
         "candidate structural characterizations and counterexamples to stronger variants"
-      ]
+      ],
+      "proof_dependency_workspace": "research/millennium/hodge-conjecture.json"
     },
     {
       "id": "birch-swinnerton-dyer",
@@ -85,7 +89,8 @@
         "Euler systems and Iwasawa theory",
         "heights, regulators, and leading coefficients",
         "conditional versus unconditional rank and formula results"
-      ]
+      ],
+      "proof_dependency_workspace": "research/millennium/birch-swinnerton-dyer.json"
     },
     {
       "id": "p-vs-np",
@@ -101,7 +106,8 @@
         "relativization, natural-proofs, and algebrization barriers",
         "algebraic and descriptive complexity",
         "structural approaches and proof strategies avoiding known barriers"
-      ]
+      ],
+      "proof_dependency_workspace": "research/millennium/p-vs-np.json"
     }
   ],
   "execution_policy": {
@@ -402,5 +408,13 @@
     "assurance": "BLOCKED",
     "note": "Bounded domain models and smoke tests executed; no unrestricted proof or independent reproduction."
   },
-  "workspace_binding_note": "Canonical ResearchOS workspace records are stored in research/millennium/<problem_id>.json. research/workspaces/millennium contains separate user-facing scaffolds and is not the canonical directory consumed by the six-campaign provenance auditor."
+  "workspace_binding_note": "Canonical ResearchOS workspace records are stored in research/millennium/<problem_id>.json. research/workspaces/millennium contains separate user-facing scaffolds and is not the canonical directory consumed by the six-campaign provenance auditor.",
+  "workspace_layers": {
+    "primary_research_workspace": "research/workspaces/millennium/{problem_id}.json",
+    "proof_dependency_workspace": "research/millennium/{problem_id}.json",
+    "candidate_argument": "research/paper1/candidates/{problem_id}.json",
+    "mathematical_evidence": "research/paper1/evidence/{problem_id}.json",
+    "independent_reproduction": "research/paper1/reproductions/{problem_id}.json",
+    "note": "The primary workspace records research questions and projects; the proof-dependency workspace separately records explicit target roots and obligation dependencies. Both are required and neither implies proof completion."
+  }
 }
