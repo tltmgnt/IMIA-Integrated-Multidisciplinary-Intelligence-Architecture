@@ -45,14 +45,14 @@
       "grh-compact/src/Main.lean",
       "grh-compact/lakefile.toml"
     ],
-    "external_verification": "Lean FRO/Mathlib statement and proof verification; Waterloo reports original 175,187-module proof checks and compact 794-module six-kernel checks.",
+    "external_verification": "Lean FRO/Mathlib formal verification; Waterloo reports full original proof checks (175,187 modules, Lean kernel and nanoda) and compact edition checks (794 modules, six kernels).",
     "target_boundary": "RH formal proof claim has strong independent machine assurance; human-readable proof reconstruction and CMI understanding remain ongoing.",
     "imia_replay_status": "NOT_EXECUTED"
   },
   "replay_commands": [
-    "lake update",
+    "cd grh-compact",
     "lake exe cache get",
     "lake build",
-    "lake env lean grh-compact/src/Main.lean"
+    "lake env lean scripts/PrintAxioms.lean"
   ]
 }
