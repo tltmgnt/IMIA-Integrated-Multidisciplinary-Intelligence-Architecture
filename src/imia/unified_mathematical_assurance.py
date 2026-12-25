@@ -35,7 +35,7 @@ def _claim_binding(snapshot: Mapping[str, Any], claim_id: str, statement: str, c
     claim = snapshot.get("claim")
     return isinstance(claim, Mapping) and claim.get("id") == claim_id and claim.get("statement") == statement and snapshot.get("reviewed_commit") == commit
 
-def evaluate_unified_mathematical_assurance(*, claim_id: str, claim_statement: str, source_commit: str, quiver_dossier: Mapping[str, Any] | None, obligation_record: Mapping[str, Any] | None, formal_validation: Mapping[str, Any] | None, independent_review: Mapping[str, Any] | None) -> dict[str, Any]:
+def evaluate_unified_mathematical_assurance(*, claim_id: str, claim_statement: str, source_commit: str, quiver_dossier: Mapping[str, Any] | None, obligation_record: Mapping[str, Any] | None, formal_validation: Mapping[str, Any] | None, independent_review: Mapping[str, Any] | None, provenance_verification: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Evaluate four exact-claim snapshots; hashes detect mutation, not authenticity."""
     claim_id = _text(claim_id, "claim_id")
     claim_statement = _text(claim_statement, "claim_statement")
