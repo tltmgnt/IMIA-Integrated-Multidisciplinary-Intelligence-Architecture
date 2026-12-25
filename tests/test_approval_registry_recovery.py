@@ -75,7 +75,7 @@ def test_recovery_rejects_tampered_event_chain():
     _issued(registry)
     snapshot = copy.deepcopy(registry.recovery_snapshot())
     snapshot["events"][0]["payload"]["approver_id"] = "attacker"
-    with pytest.raises(ValueError, match="audit chain"):
+    with pytest.raises(ValueError, match="snapshot HMAC"):
         ApprovalRegistry.from_recovery_snapshot(
             snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
         )
@@ -99,6 +99,18 @@ def test_recovery_rejects_record_signature_tampering():
     snapshot = copy.deepcopy(registry.recovery_snapshot())
     snapshot["records"][0]["reason"] = "altered"
     with pytest.raises(ValueError, match="HMAC"):
+        ApprovalRegistry.from_recovery_snapshot(
+            snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        )
+
+
+def test_recovery_rejects_deleted_terminal_event_even_if_chain_is_rewritten():
+    registry = _registry()
+    issued = _issued(registry)
+    registry.consume(issued["approval_id"], request_digest=issued["request_digest"], now=120.0)
+    snapshot = copy.deepcopy(registry.recovery_snapshot())
+    snapshot["events"] = snapshot["events"][:1]
+    with pytest.raises(ValueError, match="snapshot HMAC"):
         ApprovalRegistry.from_recovery_snapshot(
             snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
         )
