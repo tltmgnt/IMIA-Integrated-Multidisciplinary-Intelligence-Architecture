@@ -47,3 +47,14 @@ Tests cover signed genesis-head verification, WSGI route behavior, bounded malfo
 - Next action: Pass exact-head CI, then run external deployment and crash/recovery acceptance tests.
 - Owner: IMIA maintainers
 - Last updated: 2026-12-25
+
+
+## W27.6.1 receipt-binding hardening
+
+A follow-up hardening change closes a response-binding gap in the initial client:
+- Every security-relevant signed receipt field is compared with the submitted request.
+- The receipt's `request_payload_sha256` must equal SHA-256 over the canonical bytes of the exact request mapping sent by the client.
+- Root fingerprints are validated as lowercase SHA-256 before they are used in a request path.
+- Adversarial tests construct correctly signed but mismatched receipts, proving that signature validity does not bypass request binding.
+
+This is protocol-integrity validation, not proof that the remote service is independently administered, that its key belongs to a named organization, or that the underlying policy/measurement is scientifically correct.
