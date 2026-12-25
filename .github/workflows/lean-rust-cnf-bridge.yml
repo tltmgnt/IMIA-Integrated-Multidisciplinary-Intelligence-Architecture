@@ -41,7 +41,7 @@ jobs:
         working-directory: formal/lean
         run: |
           lake update
-          lake env lean IMIA/Complexity/CNFFixtureExport.lean > "$RUNNER_TEMP/imia-cnf-fixtures.txt"
+          lake env lean --run IMIA/Complexity/CNFFixtureExport.lean > "$RUNNER_TEMP/imia-cnf-fixtures.txt"
       - name: Validate Lean fixtures with Rust
         run: |
           cargo fmt --manifest-path rust/imia-cnf/Cargo.toml -- --check
