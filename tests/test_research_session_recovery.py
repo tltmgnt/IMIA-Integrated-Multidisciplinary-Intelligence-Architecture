@@ -1,8 +1,10 @@
+import json
 import sqlite3
 
 import pytest
 
 from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
+from imia.open_research_policy import OpenResearchPolicy
 from imia.research_event_store import ResearchEventIntegrityError, ResearchEventStore
 from imia.research_session_recovery import ResearchSessionRecovery
 
@@ -300,3 +302,70 @@ def test_authorized_task_start_database_failure_leaves_live_and_durable_state_un
             ("failed-durable-start",),
         ).fetchone()
     assert row == (len(before_events), before_events[-1]["event_digest"])
+
+
+
+@pytest.mark.parametrize(
+    "runtime_kwargs",
+    [
+        {"total_budget": 99.0},
+        {"max_questions": 7},
+        {
+            "policy": OpenResearchPolicy(
+                max_estimated_cost=100.0,
+                require_approval_for_external_effects=False,
+            )
+        },
+    ],
+)
+def test_restore_rejects_runtime_orchestrator_configuration_drift(
+    tmp_path, runtime_kwargs,
+):
+    database = tmp_path / "orchestrator-config.sqlite3"
+    store = ResearchEventStore(database)
+    first = OpenEndedResearchOrchestrator(
+        {}, event_store=store, total_budget=100.0, max_questions=25,
+    )
+    first.create_session("config-bound", ["Q"])
+    ResearchSessionRecovery(store).checkpoint(first, "config-bound")
+
+    runtime = {
+        "total_budget": 100.0,
+        "max_questions": 25,
+    }
+    runtime.update(runtime_kwargs)
+    second = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database), **runtime,
+    )
+    with pytest.raises(
+        ResearchEventIntegrityError,
+        match="runtime orchestrator budget, limits, or policy differ",
+    ):
+        ResearchSessionRecovery(second.event_store).restore(second, "config-bound")
+    assert "config-bound" not in second.sessions
+
+
+def test_checkpoint_records_orchestrator_configuration(tmp_path):
+    store = ResearchEventStore(tmp_path / "orchestrator-config-recorded.sqlite3")
+    engine = OpenEndedResearchOrchestrator(
+        {}, event_store=store, total_budget=17.5, max_questions=9,
+        policy=OpenResearchPolicy(
+            max_estimated_cost=12.0,
+            require_approval_for_external_effects=True,
+            require_approval_for_sensitive_actions=False,
+        ),
+    )
+    engine.create_session("config-recorded", ["Q"])
+    recovery = ResearchSessionRecovery(store)
+    recovery.checkpoint(engine, "config-recorded")
+    with sqlite3.connect(store.database) as connection:
+        raw = connection.execute(
+            "SELECT payload_json FROM research_session_checkpoints WHERE session_id=?",
+            ("config-recorded",),
+        ).fetchone()[0]
+    payload = json.loads(raw)
+    assert payload["orchestrator_config"] == {
+        "total_budget": 17.5,
+        "max_questions": 9,
+        "policy": engine.policy.to_dict(),
+    }
