@@ -58,18 +58,20 @@ theorem finTM2RunN_add (tm : Turing.FinTM2) (m n : ℕ) (c : tm.Cfg) :
 theorem finTM2Advance_of_halted (tm : Turing.FinTM2) (c : tm.Cfg)
     (h : tm.step c = none) :
     finTM2Advance tm c = c := by
-  change Turing.TM2.step tm.m c = none at h
-  simp [finTM2Advance, h]
+  change (tm.step c).getD c = c
+  rw [h]
+  rfl
 
 /-- Once a machine has halted, every later iterator state is unchanged. -/
 theorem finTM2RunN_stable (tm : Turing.FinTM2) (c : tm.Cfg)
     (h : tm.step c = none) (n : ℕ) :
     finTM2RunN tm n c = c := by
-  change Turing.TM2.step tm.m c = none at h
   induction n with
   | zero => rfl
   | succ n ih =>
-      simp [finTM2RunN, finTM2Advance, h, ih]
+      change finTM2RunN tm n (finTM2Advance tm c) = c
+      rw [finTM2Advance_of_halted tm c h]
+      exact ih
 
 /-- If a run has halted at step m, all later run states equal the
 configuration at step m. -/
@@ -81,7 +83,7 @@ theorem finTM2RunN_after_halt (tm : Turing.FinTM2) (c : tm.Cfg)
 
 /-- Mathlib's time-bounded output witness forgets to the unbounded
 output witness. This keeps correctness and time evidence distinct. -/
-theorem finTM2_output_of_output_in_time
+def finTM2_output_of_output_in_time
     (tm : Turing.FinTM2) (input : List (tm.Γ tm.k₀))
     (output : Option (List (tm.Γ tm.k₁))) (bound : ℕ)
     (h : Turing.TM2OutputsInTime tm input output bound) :
@@ -91,7 +93,7 @@ theorem finTM2_output_of_output_in_time
 /-- The machine-output correctness predicate for a fixed finite TM2. -/
 def FinTM2Computes
     (tm : Turing.FinTM2)
-    (f : List (tm.Γ tm.k₀) → Option (List (tm.Γ tm.k₁))) : Prop :=
+    (f : List (tm.Γ tm.k₀) → Option (List (tm.Γ tm.k₁))) :=
   ∀ input, Turing.TM2Outputs tm input (f input)
 
 /-- A uniform natural-number time bound for the fixed TM2 machine.
@@ -99,7 +101,7 @@ This is deliberately separate from FinTM2Computes. -/
 def FinTM2RunsWithin
     (tm : Turing.FinTM2)
     (f : List (tm.Γ tm.k₀) → Option (List (tm.Γ tm.k₁)))
-    (time : ℕ → ℕ) : Prop :=
+    (time : ℕ → ℕ) :=
   ∀ input, Turing.TM2OutputsInTime tm input (f input) (time input.length)
 
 /-- A time-bounded implementation includes both output correctness and
@@ -110,7 +112,7 @@ def FinTM2ComputesWithin
     (time : ℕ → ℕ) : Prop :=
   FinTM2Computes tm f ∧ FinTM2RunsWithin tm f time
 
-theorem FinTM2ComputesWithin.computes
+def FinTM2ComputesWithin.computes
     (tm : Turing.FinTM2)
     (f : List (tm.Γ tm.k₀) → Option (List (tm.Γ tm.k₁)))
     (time : ℕ → ℕ)
