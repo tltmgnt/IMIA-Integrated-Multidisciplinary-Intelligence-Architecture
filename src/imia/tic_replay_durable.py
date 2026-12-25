@@ -135,6 +135,16 @@ def verify_backend_attestation(
     except (TypeError, ValueError):
         errors.append("attestation validity window is invalid")
 
+    # Do not contact an external key service for an already-invalid attestation.
+    if errors:
+        return {
+            "verified": False,
+            "errors": errors,
+            "trust_root_resolved": False,
+            **({"trust_root_version": attestation.trust_root_version}
+               if attestation.trust_root_version is not None else {}),
+        }
+
     lifecycle = None
     if attestation.trust_root_version is not None:
         if trust_root_registry is None or key_resolver is None:
