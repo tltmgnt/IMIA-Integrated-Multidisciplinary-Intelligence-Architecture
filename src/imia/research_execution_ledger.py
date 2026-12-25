@@ -429,6 +429,36 @@ class ResearchExecutionLedger:
             "exactly_once_execution_established": False,
         }
 
+    def record_authenticated_receipt_from_registry(
+        self, session_id: str, task_id: str, attempt: int, *,
+        idempotency_key: str, receipt: dict[str, Any],
+        worker_key_registry: Any,
+    ) -> dict[str, Any]:
+        """Authenticate and record a receipt using the registry's current active-key snapshot.
+
+        The registry must expose trusted_public_keys(), which validates its
+        event history and live projection in one SQLite read transaction.
+        Revoked keys are therefore excluded from new receipt validations.
+        The registry snapshot is checked before the receipt transition; because
+        the registry and dispatch ledger do not share a cross-operation lock,
+        this is point-in-time authorization, not an atomic cross-database
+        revocation/receipt transaction.
+        """
+        get_trusted_keys = getattr(worker_key_registry, "trusted_public_keys", None)
+        if not callable(get_trusted_keys):
+            raise TypeError("worker_key_registry must provide trusted_public_keys()")
+        trusted_public_keys = get_trusted_keys()
+        if not isinstance(trusted_public_keys, dict):
+            raise ResearchExecutionIntegrityError(
+                "worker key registry returned an invalid trust snapshot"
+            )
+        return self.record_authenticated_receipt(
+            session_id, task_id, attempt,
+            idempotency_key=idempotency_key,
+            receipt=receipt,
+            trusted_public_keys=trusted_public_keys,
+        )
+
     def record_authenticated_receipt(
         self, session_id: str, task_id: str, attempt: int, *,
         idempotency_key: str, receipt: dict[str, Any],
