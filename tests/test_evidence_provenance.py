@@ -11,7 +11,7 @@ from imia.evidence_provenance import (
     verify_provenance_result_fingerprint,
 )
 
-crypto = pytest.importorskip("cryptography")
+pytest.importorskip("cryptography")
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
