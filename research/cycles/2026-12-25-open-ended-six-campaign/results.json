@@ -177,7 +177,8 @@
     "Yang-Mills continuum existence is positively assessed under a scoped criterion; the positive physical mass gap remains open.",
     "The Hodge result applies to complex CM abelian varieties, not arbitrary smooth projective complex varieties.",
     "VP versus VNP is arithmetic circuit complexity and does not prove Boolean P versus NP.",
-    "The exact-head workflows are queued and not passed; the current branch must be rechecked after the final evidence update."
+    "The exact-head workflows are queued and not passed; the current branch must be rechecked after the final evidence update.",
+    "The latest recorded CI snapshot has 15 checks queued and no conclusions; the snapshot commit is not the final branch head after the record update."
   ],
   "researchos_execution": {
     "workflow_name": "M51 ResearchOS assurance",
@@ -303,20 +304,87 @@
   "latest_pr_validation": {
     "pull_request": 782,
     "branch": "research/open-ended-six-campaign-cycle-2026-12-25",
-    "tested_head": "1ea0d4d12ae805ea5e47bbf1de3dd66427dbb181",
-    "latest_workflows_queued": [
-      51837527379,
-      51837527355,
-      51837527324,
-      51837527353,
-      51837527365,
-      51837527376,
-      51837527404,
-      51837527390,
-      51837527385,
-      51837527346
+    "validation_snapshot_commit": "059eafe5a9bba5c863d40f1cc493d01eacf757c6",
+    "observed_at": "2026-12-25T19:42:13Z",
+    "check_runs": [
+      {
+        "name": "annotation-governance",
+        "run_id": 51838375575,
+        "status": "queued"
+      },
+      {
+        "name": "independent-gudhi-reference",
+        "run_id": 51838375575,
+        "status": "queued"
+      },
+      {
+        "name": "lean-formal-check",
+        "run_id": 51838375575,
+        "status": "queued"
+      },
+      {
+        "name": "test",
+        "run_id": 51838375575,
+        "status": "queued"
+      },
+      {
+        "name": "audit",
+        "run_id": 51838375654,
+        "status": "queued"
+      },
+      {
+        "name": "lean-equivalence",
+        "run_id": 51838375631,
+        "status": "queued"
+      },
+      {
+        "name": "independent-sympy-quiver-reference",
+        "run_id": 51838375575,
+        "status": "queued"
+      },
+      {
+        "name": "independent-sympy-reference",
+        "run_id": 51838375575,
+        "status": "queued"
+      },
+      {
+        "name": "researchos-integration",
+        "run_id": 51838375607,
+        "status": "queued"
+      },
+      {
+        "name": "real-lean",
+        "run_id": 51838375585,
+        "status": "queued"
+      },
+      {
+        "name": "finite-bridge",
+        "run_id": 51838375593,
+        "status": "queued"
+      },
+      {
+        "name": "independent-sagemath-quiver-reference",
+        "run_id": 51838375596,
+        "status": "queued"
+      },
+      {
+        "name": "check",
+        "run_id": 51838375562,
+        "status": "queued"
+      },
+      {
+        "name": "canonical-coefficients",
+        "run_id": 51838375565,
+        "status": "queued"
+      },
+      {
+        "name": "replay",
+        "run_id": 51838375557,
+        "status": "queued"
+      }
     ],
-    "exact_head_ci": "QUEUED_NOT_YET_CONFIRMED; STALE AFTER SUBSEQUENT AUDIT COMMITS"
+    "exact_head_ci": "PENDING_ALL_CHECKS_QUEUED",
+    "note": "This is a validation snapshot for the exact commit listed above. Subsequent commits must receive their own exact-head checks; queued is not a pass."
   },
   "campaign_record_coverage": {
     "primary_research_workspaces": 6,
@@ -328,7 +396,9 @@
     "retained_established_partial_results": 6,
     "target_proof_obligations_discharged": 0,
     "proof_dependency_workspace_obligations": 24,
-    "note": "Each proof-dependency workspace contains three starter obligations and one explicit target-theorem root. All remain OPEN; the graph is structural scaffolding, not a proof decomposition."
+    "note": "Each proof-dependency workspace contains three starter obligations and one explicit target-theorem root. All remain OPEN; the graph is structural scaffolding, not a proof decomposition.",
+    "reproduction_requests": 6,
+    "related_external_results": 1
   },
   "campaign_record_manifest": [
     {
@@ -359,6 +429,11 @@
         "git_blob_sha": "6d38781efa09a9d90205abaf814e10367f4abd9e",
         "title": "Symmetry orbit of completed zeta zeros",
         "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      },
+      "reproduction_request": {
+        "path": "research/paper1/reproduction-requests/riemann-hypothesis.json",
+        "git_blob_sha": "7c9601121174bd4c5dd7cc926a6aa2733825245a",
+        "status": "AWAITING_INDEPENDENT_REVIEWER"
       }
     },
     {
@@ -389,6 +464,11 @@
         "git_blob_sha": "d3d146f3efafc8697b1c7acc754f3ef577925fd6",
         "title": "Unforced smooth-solution energy identity",
         "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      },
+      "reproduction_request": {
+        "path": "research/paper1/reproduction-requests/navier-stokes.json",
+        "git_blob_sha": "d8aae43f34ca6f030934ccaa657f96c2520cf542",
+        "status": "AWAITING_INDEPENDENT_REVIEWER"
       }
     },
     {
@@ -419,6 +499,11 @@
         "git_blob_sha": "6e432c2ca6785f9eb650163aaa9ef6c3e9679e9b",
         "title": "Finite-lattice Wilson partition-function positivity",
         "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      },
+      "reproduction_request": {
+        "path": "research/paper1/reproduction-requests/yang-mills-mass-gap.json",
+        "git_blob_sha": "b482a1a2a5bd0d2dcfe95169996ddec9edeba4e3",
+        "status": "AWAITING_INDEPENDENT_REVIEWER"
       }
     },
     {
@@ -449,6 +534,11 @@
         "git_blob_sha": "a802285895b3968a4320f2101cd4e511a86a6c3b",
         "title": "Lefschetz (1,1) codimension-one case",
         "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      },
+      "reproduction_request": {
+        "path": "research/paper1/reproduction-requests/hodge-conjecture.json",
+        "git_blob_sha": "afaab9baa15171473923967194a09a05fcbfbdf6",
+        "status": "AWAITING_INDEPENDENT_REVIEWER"
       }
     },
     {
@@ -476,9 +566,14 @@
       },
       "partial_result": {
         "path": "research/paper1/evidence/partial-results/birch-swinnerton-dyer.md",
-        "git_blob_sha": "e4612a512d7e88788cd32ef7759d14434514c52",
+        "git_blob_sha": "e4612a512d7e88788cd32ef7759d14434514c52e",
         "title": "Analytic rank zero and one special cases",
         "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      },
+      "reproduction_request": {
+        "path": "research/paper1/reproduction-requests/birch-swinnerton-dyer.json",
+        "git_blob_sha": "e6103c40a154b3087d3424f2aca50c705de380fe",
+        "status": "AWAITING_INDEPENDENT_REVIEWER"
       }
     },
     {
@@ -500,7 +595,7 @@
       },
       "evidence_register": {
         "path": "research/paper1/evidence/p-vs-np.json",
-        "git_blob_sha": "9b597025bed7bf0172bd4cc764ce7b752d839583",
+        "git_blob_sha": "216fa8d30fa090e1b18be76de507c1b39ec98f8a",
         "argument_records": 1,
         "proof_obligations": 4
       },
@@ -509,6 +604,11 @@
         "git_blob_sha": "ceda8701aea1d92ab15e9724fdbd7b44d6ac2cad",
         "title": "Cook–Levin completeness reduces the question to SAT",
         "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
+      },
+      "reproduction_request": {
+        "path": "research/paper1/reproduction-requests/p-vs-np.json",
+        "git_blob_sha": "434d240cdabf97fc1cb82c29405e611b705887a6",
+        "status": "AWAITING_INDEPENDENT_REVIEWER"
       }
     }
   ],
