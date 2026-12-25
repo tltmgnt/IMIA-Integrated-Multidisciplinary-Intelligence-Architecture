@@ -5,8 +5,12 @@ import pytest
 
 from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
 from imia.open_research_policy import OpenResearchPolicy
-from imia.research_event_store import ResearchEventIntegrityError, ResearchEventStore
-from imia.research_session_recovery import ResearchSessionRecovery
+from imia.research_event_store import (
+    ResearchEventIntegrityError, ResearchEventStore, canonical_json,
+)
+from imia.research_session_recovery import (
+    CHECKPOINT_SCHEMA, LEGACY_CHECKPOINT_SCHEMA, ResearchSessionRecovery, _digest,
+)
 
 
 def test_fresh_process_restore_is_inert_and_resumes_queued_work(tmp_path):
@@ -369,3 +373,150 @@ def test_checkpoint_records_orchestrator_configuration(tmp_path):
         "max_questions": 9,
         "policy": engine.policy.to_dict(),
     }
+
+
+
+def _downgrade_checkpoint_to_legacy_v1(database, session_id, *, remove_config=True):
+    with sqlite3.connect(database) as connection:
+        row = connection.execute(
+            """SELECT payload_json FROM research_session_checkpoints
+               WHERE session_id = ?""",
+            (session_id,),
+        ).fetchone()
+        payload = json.loads(row[0])
+        if remove_config:
+            payload.pop("orchestrator_config", None)
+        connection.execute(
+            """UPDATE research_session_checkpoints
+               SET schema = ?, payload_json = ?, payload_digest = ?
+               WHERE session_id = ?""",
+            (LEGACY_CHECKPOINT_SCHEMA, canonical_json(payload), _digest(payload), session_id),
+        )
+
+
+def test_explicit_v1_migration_binds_host_config_and_restores_inertly(tmp_path):
+    database = tmp_path / "legacy-v1.sqlite3"
+    first_store = ResearchEventStore(database)
+    first = OpenEndedResearchOrchestrator(
+        {}, event_store=first_store, total_budget=23.0, max_questions=11,
+    )
+    first.create_session("legacy-session", ["Q1"])
+    recovery = ResearchSessionRecovery(first_store)
+    recovery.checkpoint(first, "legacy-session")
+    _downgrade_checkpoint_to_legacy_v1(database, "legacy-session")
+
+    runtime = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+        total_budget=23.0, max_questions=11,
+    )
+    runtime_recovery = ResearchSessionRecovery(runtime.event_store)
+    migrated = runtime_recovery.migrate_legacy_checkpoint(
+        runtime, "legacy-session", actor="operator-1",
+        reason="approved compatibility migration",
+    )
+    assert migrated["migrated"] is True
+    assert migrated["schema"] == CHECKPOINT_SCHEMA
+    events = runtime.event_store.read_events("legacy-session")
+    assert events[-1]["event_type"] == "CHECKPOINT_SCHEMA_MIGRATED"
+    assert events[-1]["payload"]["actor"] == "operator-1"
+    assert events[-1]["payload"]["adapters_dispatched"] is False
+
+    repeated = runtime_recovery.migrate_legacy_checkpoint(
+        runtime, "legacy-session", actor="operator-1",
+        reason="repeat request",
+    )
+    assert repeated["already_migrated"] is True
+    assert len(runtime.event_store.read_events("legacy-session")) == len(events)
+
+    restored_engine = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+        total_budget=23.0, max_questions=11,
+    )
+    restored = ResearchSessionRecovery(restored_engine.event_store).restore(
+        restored_engine, "legacy-session",
+    )
+    assert restored["restored"] is True
+    assert restored["state"] == "CREATED"
+    assert restored["adapters_dispatched"] is False
+    assert restored["external_effects_replayed"] is False
+
+
+def test_legacy_migration_rejects_runtime_policy_drift_without_mutation(tmp_path):
+    database = tmp_path / "legacy-drift.sqlite3"
+    store = ResearchEventStore(database)
+    first = OpenEndedResearchOrchestrator(
+        {}, event_store=store, total_budget=20.0, max_questions=8,
+    )
+    first.create_session("legacy-drift", ["Q"])
+    ResearchSessionRecovery(store).checkpoint(first, "legacy-drift")
+    _downgrade_checkpoint_to_legacy_v1(
+        database, "legacy-drift", remove_config=False,
+    )
+
+    changed_runtime = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+        total_budget=21.0, max_questions=8,
+    )
+    before = changed_runtime.event_store.read_events("legacy-drift")
+    with pytest.raises(ResearchEventIntegrityError, match="runtime orchestrator"):
+        ResearchSessionRecovery(changed_runtime.event_store).migrate_legacy_checkpoint(
+            changed_runtime, "legacy-drift", actor="operator",
+            reason="must not silently rebind",
+        )
+    assert changed_runtime.event_store.read_events("legacy-drift") == before
+    with sqlite3.connect(database) as connection:
+        schema = connection.execute(
+            "SELECT schema FROM research_session_checkpoints WHERE session_id = ?",
+            ("legacy-drift",),
+        ).fetchone()[0]
+    assert schema == LEGACY_CHECKPOINT_SCHEMA
+
+
+@pytest.mark.parametrize(("actor", "reason"), [("", "reason"), ("actor", ""), (None, "reason")])
+def test_legacy_migration_requires_actor_and_reason(tmp_path, actor, reason):
+    database = tmp_path / f"legacy-audit-{actor}-{reason}.sqlite3"
+    store = ResearchEventStore(database)
+    engine = OpenEndedResearchOrchestrator({}, event_store=store)
+    engine.create_session("legacy-audit", ["Q"])
+    ResearchSessionRecovery(store).checkpoint(engine, "legacy-audit")
+    _downgrade_checkpoint_to_legacy_v1(database, "legacy-audit")
+    fresh = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    with pytest.raises(ValueError, match="migration actor|migration reason"):
+        ResearchSessionRecovery(fresh.event_store).migrate_legacy_checkpoint(
+            fresh, "legacy-audit", actor=actor, reason=reason,
+        )
+
+
+def test_legacy_migration_rolls_back_if_component_checkpoint_is_stale(tmp_path):
+    database = tmp_path / "legacy-component-stale.sqlite3"
+    store = ResearchEventStore(database)
+    engine = OpenEndedResearchOrchestrator({}, event_store=store)
+    engine.create_session("legacy-component", ["Q"])
+    from imia.research_scheduler import AdaptiveResearchScheduler
+    ResearchSessionRecovery(store).checkpoint(
+        engine, "legacy-component", scheduler=AdaptiveResearchScheduler(),
+    )
+    _downgrade_checkpoint_to_legacy_v1(database, "legacy-component")
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            """UPDATE research_scheduler_checkpoints
+               SET event_count = event_count + 1 WHERE session_id = ?""",
+            ("legacy-component",),
+        )
+    fresh = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    before = fresh.event_store.read_events("legacy-component")
+    with pytest.raises(ResearchEventIntegrityError, match="scheduler_checkpoints checkpoint"):
+        ResearchSessionRecovery(fresh.event_store).migrate_legacy_checkpoint(
+            fresh, "legacy-component", actor="operator", reason="test stale component",
+        )
+    assert fresh.event_store.read_events("legacy-component") == before
+    with sqlite3.connect(database) as connection:
+        schema = connection.execute(
+            "SELECT schema FROM research_session_checkpoints WHERE session_id = ?",
+            ("legacy-component",),
+        ).fetchone()[0]
+    assert schema == LEGACY_CHECKPOINT_SCHEMA
