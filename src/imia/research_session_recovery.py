@@ -296,18 +296,18 @@ class ResearchSessionRecovery:
                     "event-store head changed during session recovery"
                 )
             connection.execute(
-                """INSERT INTO research_events
-                   (session_id, sequence, event_json, event_digest)
-                   VALUES (?, ?, ?, ?)""",
-                (session.session_id, event["sequence"], canonical_json(event),
-                 event["event_digest"]),
-            )
-            connection.execute(
                 """INSERT INTO session_heads(session_id, event_count, head_digest)
                    VALUES (?, ?, ?)
                    ON CONFLICT(session_id) DO UPDATE SET
                    event_count=excluded.event_count, head_digest=excluded.head_digest""",
                 (session.session_id, len(events) + 1, event["event_digest"]),
+            )
+            connection.execute(
+                """INSERT INTO research_events
+                   (session_id, sequence, event_json, event_digest)
+                   VALUES (?, ?, ?, ?)""",
+                (session.session_id, event["sequence"], canonical_json(event),
+                 event["event_digest"]),
             )
             for table in (
                 "research_session_checkpoints",
