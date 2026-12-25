@@ -4,12 +4,13 @@ Storage integrity is not scientific validation, source authentication, or proof.
 """
 from __future__ import annotations
 
-from contextlib import contextmanager
 import hashlib
 import json
 import sqlite3
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator, Mapping
+from typing import Any
 
 SCHEMA_VERSION = 1
 ZERO_DIGEST = "0" * 64
@@ -115,7 +116,7 @@ class ResearchEventStore:
         if not isinstance(stable["event_type"], str) or not stable["event_type"]:
             raise ValueError("event_type is required")
         if not isinstance(stable["payload"], dict):
-            raise ValueError("event payload must be an object")
+            raise TypeError("event payload must be an object")
         if stable["event_digest"] != event_digest(stable):
             raise ResearchEventIntegrityError("event digest does not match its payload")
 
