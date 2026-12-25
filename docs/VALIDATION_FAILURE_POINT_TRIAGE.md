@@ -21,23 +21,28 @@ the actual PR, commit, workflow logs, source changes or mathematical claim.
 
 The initial repository inspection found these concrete conditions:
 
-1. PR #500 (older W8.8 candidate) had an exact-head push workflow failure. Ruff reported
-   I001 import ordering in src/imia/open_ended_research_orchestrator.py; the complete
-   Python test step was skipped.
-2. PR #509 (older W8.9 candidate) had an exact-head push workflow failure. Ruff reported
-   TRY004 in src/imia/approval_registry.py; focused recovery tests and the full suite
-   were skipped.
-3. PR #498 (W8.6) and PR #501 (W8.7) had successful exact-head push workflows. PR #501
-   also had successful PR-triggered workflows on its observed head. This does not make
-   the other branches green.
-4. Multiple open PRs claimed W8.6, W8.7 and W8.8 workstreams, including earlier and
+1. PR #489 (older W8.6 candidate) had two exact-head workflow failures. Ruff reported
+   I001 import-order violations in cross_domain_evidence_review.py and
+   cross_domain_evidence_reproduction.py; the full test suite was skipped.
+2. PR #490 (older W8.7 candidate) failed Ruff TRY004 in
+   research_assurance_dashboard.py; the full test suite was skipped.
+3. PR #492 (older W8.8 candidate) failed Ruff I001 in
+   open_ended_research_orchestrator.py; the full test suite was skipped. PR #500,
+   another W8.8 candidate, failed the same import-order check.
+4. PR #509 (older W8.9 candidate) failed Ruff TRY004 in approval_registry.py;
+   focused recovery tests and the full suite were skipped. PR #494 had an
+   action_required workflow conclusion, which is not a passing result.
+5. PR #498 (W8.6) and PR #501 (W8.7) had successful exact-head push workflows.
+   PR #501 also had successful PR-triggered workflows on its observed head.
+   This does not make the other branches green.
+6. Multiple open PRs claimed W8.6, W8.7 and W8.8 workstreams, including earlier and
    rebased candidates. These are parallel candidates, not independent capability gaps.
-5. PR #539 was titled as a single unused-result test fix, but GitHub reported 103 changed
+7. PR #539 was titled as a single unused-result test fix, but GitHub reported 103 changed
    files, 12,710 additions and 347 deletions. Its base SHA was
    b960fc6eeb62637ea7d96105ced4e79ff5381d5e, while the inspected main head was
    6d20713aa37cf8ca7389e644a378a8e0dbe8887f. No workflow run was found for PR #539's
    observed head.
-6. PR #643 was merged into feature/b15-unified-mathematical-assurance-controller,
+8. PR #643 was merged into feature/b15-unified-mathematical-assurance-controller,
    not main. The inspected main branch did not contain
    src/imia/research_capability_baseline.py.
 
