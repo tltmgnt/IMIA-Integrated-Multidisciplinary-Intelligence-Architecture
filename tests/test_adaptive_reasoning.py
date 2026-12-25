@@ -40,3 +40,11 @@ def test_all_models_assigning_zero_probability_is_rejected():
     }
     with pytest.raises(ValueError, match="zero probability"):
         compare_reasoning_models([zero])
+
+def test_models_must_use_same_outcome_space_per_case():
+    first = model("one", 0.8)
+    second = model("two", 0.7)
+    second["predictions"][0]["probabilities"] = {"yes": 0.7, "other": 0.3}
+    with pytest.raises(ValueError, match="different outcome labels"):
+        compare_reasoning_models([first, second])
+
