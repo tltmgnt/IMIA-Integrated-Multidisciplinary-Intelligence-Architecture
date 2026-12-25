@@ -325,13 +325,16 @@ class ResearchExecutionLedger:
             raise TypeError("receipt must be an object")
         current = self.get_dispatch(session_id, task_id, attempt)
         required = {
-            "schema": RECEIPT_SCHEMA, "session_id": session_id, "task_id": task_id,
+            "session_id": session_id, "task_id": task_id,
             "attempt": attempt, "idempotency_key": idempotency_key,
             "payload_digest": current["payload_digest"],
             "worker_id": current["worker_id"],
             "effect_digest": current["effect_digest"], "outcome": "COMMITTED",
         }
-        if any(receipt.get(field) != value for field, value in required.items()):
+        allowed_schemas = {RECEIPT_SCHEMA, "imia.signed-worker-execution-receipt.v1"}
+        if receipt.get("schema") not in allowed_schemas or any(
+            receipt.get(field) != value for field, value in required.items()
+        ):
             raise ResearchExecutionIntegrityError("worker receipt does not match durable dispatch and effect bindings")
         receipt_json = _canonical(receipt)
         receipt_digest = _digest(receipt)
