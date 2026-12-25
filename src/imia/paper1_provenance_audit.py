@@ -10,7 +10,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -39,6 +38,7 @@ DEFAULT_OUTPUT = Path("artifacts/paper1-provenance-audit")
 REPLAY_PATH = Path("artifacts/millennium-replay/report.json")
 CANDIDATE_PATH = Path("artifacts/millennium-candidates/candidates.json")
 OFFICIAL_MANIFEST = Path("research/millennium/official_pdf_ingestion_manifest.json")
+PAPER_CAMPAIGNS_PATH = Path("research/paper1/campaigns.json")
 ARTIFACT_STORE = Path("artifacts/millennium")
 
 
@@ -83,6 +83,17 @@ def _git_commit(root: Path) -> str | None:
         return None
     value = result.stdout.strip()
     return value if len(value) == 40 else None
+
+
+def _git_worktree_clean(root: Path) -> bool | None:
+    try:
+        result = subprocess.run(
+            ["git", "status", "--porcelain"], cwd=root, check=True,
+            capture_output=True, text=True, timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return not result.stdout.strip()
 
 
 def _find_problem_candidates(ledger: dict[str, Any] | None, problem_id: str) -> list[dict[str, Any]]:
@@ -148,6 +159,17 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
     """Inspect existing repository artifacts and return six bounded dossiers."""
     repo_root = Path(root).resolve()
     commit = _git_commit(repo_root)
+    worktree_clean = _git_worktree_clean(repo_root)
+    paper_registry, paper_registry_error = _load_json(repo_root / PAPER_CAMPAIGNS_PATH)
+    registered_campaign_ids = {
+        row.get("campaign_id") for row in paper_registry.get("campaigns", [])
+    } if isinstance(paper_registry, dict) else set()
+    expected_campaign_ids = set(CAMPAIGN_IDS.values())
+    campaign_registry_errors = []
+    if paper_registry_error:
+        campaign_registry_errors.append(paper_registry_error)
+    if registered_campaign_ids != expected_campaign_ids:
+        campaign_registry_errors.append("Paper 1 campaign registry does not match the six audit dossier IDs")
     sources = {item.problem_id: item for item in list_sources()}
     source_errors = validate_source_register()
     review = build_millennium_review_registry()
@@ -212,6 +234,8 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         blockers: list[str] = []
         if source_errors:
             blockers.append("SOURCE_REGISTER_INVALID")
+        if campaign_registry_errors:
+            blockers.append("PAPER_CAMPAIGN_REGISTRY_INVALID")
         if not official or official_check["byte_integrity"] != "PASS":
             blockers.append("OFFICIAL_SOURCE_BYTES_NOT_VERIFIED")
         if not workspace_exists:
@@ -250,13 +274,15 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         dossier = {
             "schema": "imia.paper1.campaign-audit-dossier.v1",
             "campaign_id": CAMPAIGN_IDS[problem_id],
+            "campaign_registry_path": PAPER_CAMPAIGNS_PATH.as_posix(),
+            "dossier_output_path": f"artifacts/paper1-provenance-audit/dossiers/{problem_id}.json",
             "problem_id": problem_id,
             "problem_title": problem.title,
             "audit_status": "BLOCKED_MISSING_PROVENANCE" if blockers else "EVIDENCE_CHAIN_PRESENT_REQUIRES_REVIEW",
             "repository": {
                 "url": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture",
                 "commit": commit,
-                "working_tree_clean": None,
+                "working_tree_clean": worktree_clean,
             },
             "official_source": {
                 "problem_page": source.clay_problem_page,
@@ -340,6 +366,7 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "repository_commit": commit,
         "source_register_errors": source_errors,
+        "paper_campaign_registry_errors": campaign_registry_errors,
         "statement_review_errors": review_errors,
         "workspace_report_sha256": workspace_report["report_sha256"],
         "input_errors": {
