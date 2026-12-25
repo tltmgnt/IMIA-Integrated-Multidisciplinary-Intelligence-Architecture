@@ -122,6 +122,46 @@ class RecoveredResearchSession:
             "external_effect_replayed": False,
         }
 
+    def authorize_reserved_task_start(
+        self,
+        task_id: str,
+        *,
+        policy_authorizer: Any,
+        approval_validator: Any,
+    ) -> dict[str, Any]:
+        """Gate the scheduler's SCHEDULED -> RUNNING transition at the host boundary.
+
+        This records scheduler start state only. It does not dispatch an adapter,
+        invoke a worker, or guarantee that an external effect has begun.
+        """
+        if self.scheduler is None:
+            raise ValueError("recovery bundle has no scheduler state")
+        if not callable(policy_authorizer) or not callable(approval_validator):
+            raise TypeError("host policy and approval validators must be callable")
+        task = self.scheduler.task_snapshot(task_id)
+        if task["recovery_required"] or task["status"] != "SCHEDULED":
+            raise ValueError("task must be explicitly recovered and reserved before start")
+        context = {
+            "session_id": self.session_id,
+            "session_state": self.session.state,
+            "task": task,
+            "approval_registry_available": self.approval_registry is not None,
+        }
+        if policy_authorizer(context) is not True:
+            raise PermissionError("host policy authorization denied task start")
+        if approval_validator(context) is not True:
+            raise PermissionError("host approval validation denied task start")
+        started = self.scheduler.start(task_id)
+        return {
+            "authorized": True,
+            "policy_authorized": True,
+            "approval_validated": True,
+            "task": started,
+            "task_started": True,
+            "adapter_dispatched": False,
+            "external_effect_started": False,
+        }
+
 
 def _digest(value: Any) -> str:
     return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
