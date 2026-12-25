@@ -1155,3 +1155,15 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Adversarial tests cover successful composition, policy rejection, receipt-versus-signed digest disagreement, missing and extra references, and invalid signatures. Exact-head CI pending.
 - **Limitations:** No downloader, DNS, network, TLS, filesystem, or URL access. TLS and timestamps remain caller assertions. Does not authenticate sources/reviewers/domains, establish trusted time or evidentiary relevance, or prove scientific truth.
 - **Next gate:** Pass exact-head CI; then design a separately sandboxed acquisition adapter with DNS/IP rebinding defenses and independent transport evidence.
+
+
+## 2026-12-25 implementation update — W27.23 DNS destination safety preflight
+
+### W27.23 — SSRF-resistant DNS destination authorization
+- **Implementation:** IN REVIEW — branch `feat/w27-23-dns-destination-safety-gate`.
+- **Files:** `src/imia/w27_23_dns_destination_safety.py`, `tests/test_w27_23_dns_destination_safety.py`, and `docs/W27_23_DNS_DESTINATION_SAFETY.md`.
+- **Capability:** Validate caller-supplied DNS answer sets against exact HTTPS hostname allow-lists; reject any non-global/special-purpose address, mixed public/private answers, duplicates, malformed answers, excessive answer counts, credentials, fragments, and nonstandard ports. Return canonical pinned IP literals only for fully accepted answer sets.
+- **Transport contract:** A downstream adapter must connect directly to an approved pinned IP without resolving again, while validating TLS SNI/certificate identity against the original hostname.
+- **Validation:** Adversarial tests cover IPv4/IPv6 loopback, private, link-local, multicast, unspecified, mixed answer sets, duplicate/canonicalization, URL bypasses, malformed input, and answer-count limits. Exact-head CI pending.
+- **Limitations:** No DNS lookup or network access occurs. Supplied DNS answers are not authenticated; the module cannot enforce downstream IP pinning. DNS rebinding/TOCTOU remains possible unless the transport honors the pin. No TLS, source identity, trusted time, evidence relevance, operational independence, or scientific truth is established.
+- **Next gate:** Pass all required checks on the exact PR head; then implement a transport adapter that pins sockets to authorized addresses, validates TLS against the original host, disables redirects, and enforces streaming response limits.
