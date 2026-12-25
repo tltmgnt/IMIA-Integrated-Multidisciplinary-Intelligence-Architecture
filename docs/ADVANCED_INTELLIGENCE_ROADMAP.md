@@ -817,3 +817,23 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Pending exact-head CI.
 - **Limitations:** A matching snapshot does not prove that lock files were installed, authenticate the host or operator, provide a trusted timestamp, or establish isolation. No independent external reproduction is claimed.
 - **Next gate:** Pass exact-head CI, then execute a real preregistered reproduction in an independently administered disposable least-privilege environment and retain raw inputs, outputs and reviewer-verifiable records.
+
+
+---
+
+## 2026-12-25 implementation update — W26.17 merged; W27.1 submitted
+
+### W26.17 — Content-addressed reproduction environment snapshots
+- **Implementation:** MERGED — PR #703; merge commit \`a11c7c586790bfce7c0856082887aaa03fabc3a0\`.
+- **Exact tested head:** \`15ae3b38a0b65ff2c149fa3676c6770d9a45c445\`.
+- **Validation:** 13/13 check runs and 8/8 workflow runs passed on that exact head.
+- **Capability:** Captures process-observed runtime metadata, executable bytes and dependency-lock artifact digests; verifies exact snapshot consistency.
+- **Limitations:** Content hashes do not authenticate a host, prove dependency installation, establish isolation or provide a trusted timestamp.
+
+### W27.1 — Signed reproduction provenance attestations
+- **Implementation:** IN PROGRESS — branch \`feat/w27-1-signed-reproduction-attestation\`.
+- **Files:** \`src/imia/w27_1_signed_attestation.py\`, \`tests/test_w27_1_signed_attestation.py\`, and \`docs/W27_1_SIGNED_REPRODUCTION_ATTESTATION.md\`.
+- **Capability:** Adds optional Ed25519 signatures binding W26.17 environment snapshots and W26.15 execution evidence to a key fingerprint; verification checks exact record digests and an optional expected key identifier.
+- **Validation:** Pending exact-head CI.
+- **Limitations:** A signature proves possession/use of a private key, not the identity or role of its owner. Trusted key distribution, revocation, hardware-backed custody, timestamps, host identity, environment isolation and scientific truth remain external or unestablished.
+- **Next gate:** Pass exact-head CI; then establish an independently governed key registry and execute a real reproduction in an independently administered environment.
