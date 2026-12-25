@@ -974,3 +974,23 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Pending exact-head CI.
 - **Limitations:** A file written successfully is not proof of independent administration, immutable retention, trusted time, or disaster-recovery readiness. External retention and witnessed restore drills remain deployment requirements.
 - **Next gate:** Exact-head CI; then a controlled external-retention and recovery drill.
+
+
+---
+
+## 2026-12-25 implementation update — W27.8 merged; W27.9 submitted
+
+### W27.8 — Recovery drills and rollback detection
+- **Implementation:** MERGED — PR #712; merge commit `e86b1fa52a10e8f4395ed99d508d501476c8bab6`.
+- **Exact tested head:** `74b518a51bb03553b9dbda524e8ed8b89919ea82`.
+- **Validation:** 8/8 workflow runs passed on the exact tested head.
+- **Capability:** Deterministic crash-boundary recovery scenarios, replay indicators, high-water rollback classification, snapshot-digest divergence detection, and report-bound operator disposition.
+- **Limitations:** Modeled crash boundaries are not live crash injection; high-water input is caller-supplied; disposition does not authenticate identity or execute restore.
+
+### W27.9 — Witnessed recovery-rehearsal evidence
+- **Implementation:** SUBMITTED — branch `feat/w27-9-witnessed-recovery-evidence`.
+- **Files:** `src/imia/w27_9_witnessed_recovery_evidence.py`, `tests/test_w27_9_witnessed_recovery_evidence.py`, and `docs/W27_9_WITNESSED_RECOVERY_EVIDENCE.md`.
+- **Capability:** Digest-binds a passed W27.8 report to external-retention evidence and monotonic high-water evidence; verifies Ed25519 attestations from a distinct-domain witness quorum; detects evidence-bundle tampering and signature replay.
+- **Validation:** Pending pull-request exact-head CI.
+- **Limitations:** Keys, evidence references, timestamps, and administration-domain labels are caller-supplied. Signature verification does not authenticate witness identity, cloud-provider retention, source administration, trusted time, or actual rehearsal execution. No state is mutated.
+- **Next gate:** Pass exact-head CI; then verify provider retention and monotonic-source records out of band during an independently administered, witnessed recovery rehearsal.
