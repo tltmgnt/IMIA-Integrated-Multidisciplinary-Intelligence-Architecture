@@ -10,7 +10,7 @@
     {
       "id": "riemann-hypothesis",
       "label": "Riemann Hypothesis",
-      "workspace": "research/workspaces/millennium/riemann-hypothesis.json",
+      "workspace": "research/millennium/riemann-hypothesis.json",
       "candidate": "research/paper1/candidates/riemann-hypothesis.json",
       "obligations": "research/paper1/obligations/riemann-hypothesis.json",
       "evidence": "research/paper1/evidence/riemann-hypothesis.json",
@@ -26,7 +26,7 @@
     {
       "id": "navier-stokes",
       "label": "Navier–Stokes existence and smoothness",
-      "workspace": "research/workspaces/millennium/navier-stokes.json",
+      "workspace": "research/millennium/navier-stokes.json",
       "candidate": "research/paper1/candidates/navier-stokes.json",
       "obligations": "research/paper1/obligations/navier-stokes.json",
       "evidence": "research/paper1/evidence/navier-stokes.json",
@@ -42,7 +42,7 @@
     {
       "id": "yang-mills-mass-gap",
       "label": "Yang–Mills existence and mass gap",
-      "workspace": "research/workspaces/millennium/yang-mills-mass-gap.json",
+      "workspace": "research/millennium/yang-mills-mass-gap.json",
       "candidate": "research/paper1/candidates/yang-mills-mass-gap.json",
       "obligations": "research/paper1/obligations/yang-mills-mass-gap.json",
       "evidence": "research/paper1/evidence/yang-mills-mass-gap.json",
@@ -58,7 +58,7 @@
     {
       "id": "hodge-conjecture",
       "label": "Hodge Conjecture",
-      "workspace": "research/workspaces/millennium/hodge-conjecture.json",
+      "workspace": "research/millennium/hodge-conjecture.json",
       "candidate": "research/paper1/candidates/hodge-conjecture.json",
       "obligations": "research/paper1/obligations/hodge-conjecture.json",
       "evidence": "research/paper1/evidence/hodge-conjecture.json",
@@ -74,7 +74,7 @@
     {
       "id": "birch-swinnerton-dyer",
       "label": "Birch and Swinnerton-Dyer",
-      "workspace": "research/workspaces/millennium/birch-swinnerton-dyer.json",
+      "workspace": "research/millennium/birch-swinnerton-dyer.json",
       "candidate": "research/paper1/candidates/birch-swinnerton-dyer.json",
       "obligations": "research/paper1/obligations/birch-swinnerton-dyer.json",
       "evidence": "research/paper1/evidence/birch-swinnerton-dyer.json",
@@ -90,7 +90,7 @@
     {
       "id": "p-vs-np",
       "label": "P versus NP",
-      "workspace": "research/workspaces/millennium/p-vs-np.json",
+      "workspace": "research/millennium/p-vs-np.json",
       "candidate": "research/paper1/candidates/p-vs-np.json",
       "obligations": "research/paper1/obligations/p-vs-np.json",
       "evidence": "research/paper1/evidence/p-vs-np.json",
@@ -401,5 +401,6 @@
     "accepted_dossiers": 0,
     "assurance": "BLOCKED",
     "note": "Bounded domain models and smoke tests executed; no unrestricted proof or independent reproduction."
-  }
+  },
+  "workspace_binding_note": "Canonical ResearchOS workspace records are stored in research/millennium/<problem_id>.json. research/workspaces/millennium contains separate user-facing scaffolds and is not the canonical directory consumed by the six-campaign provenance auditor."
 }
