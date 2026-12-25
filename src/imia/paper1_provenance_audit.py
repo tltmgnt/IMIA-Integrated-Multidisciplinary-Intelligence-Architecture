@@ -335,6 +335,10 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         replay_rows = _matching_replays(replay_report, candidate_ids)
         unchecked_ids = set(replay_report.get("unchecked_candidate_ids", [])) if replay_report else set()
         candidates_unchecked = sorted(candidate_ids & unchecked_ids)
+        reproduction_path = (
+            repo_root / "artifacts/millennium-independent-reproduction"
+            / f"{problem_id}.json"
+        )
         lineage_edges.extend([
             {
                 "edge": "candidate_ledger_to_finite_replay",
@@ -364,10 +368,6 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             for path in specific_files
         ]
 
-        reproduction_path = (
-            repo_root / "artifacts/millennium-independent-reproduction"
-            / f"{problem_id}.json"
-        )
         reproduction, reproduction_error = _load_json(reproduction_path)
         reproduction_valid = bool(
             isinstance(reproduction, dict)
