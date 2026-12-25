@@ -197,7 +197,6 @@ def test_uncheckpointed_authorized_start_is_interrupted_on_next_process_restore(
     assert restored_again["external_effects_replayed"] is False
 
 
-
 def _restored_scheduled_task(tmp_path, session_id):
     from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
 
@@ -235,7 +234,9 @@ def _restored_scheduled_task(tmp_path, session_id):
     return database, second, bundle
 
 
-def test_authorized_task_start_commits_scheduler_event_and_checkpoints_atomically(tmp_path):
+def test_authorized_task_start_commits_scheduler_event_and_checkpoints_atomically(
+    tmp_path,
+):
     database, orchestrator, bundle = _restored_scheduled_task(tmp_path, "durable-start")
     started = bundle.authorize_reserved_task_start(
         "task",
@@ -255,7 +256,9 @@ def test_authorized_task_start_commits_scheduler_event_and_checkpoints_atomicall
     third = OpenEndedResearchOrchestrator(
         {}, event_store=ResearchEventStore(database),
     )
-    restored = ResearchSessionRecovery(third.event_store).restore(third, "durable-start")
+    restored = ResearchSessionRecovery(third.event_store).restore(
+        third, "durable-start",
+    )
     task = restored["scheduler"].task_snapshot("task")
     assert task["status"] == "RUNNING"
     assert task["attempts"] == 1
@@ -264,8 +267,12 @@ def test_authorized_task_start_commits_scheduler_event_and_checkpoints_atomicall
     assert restored["external_effects_replayed"] is False
 
 
-def test_authorized_task_start_database_failure_leaves_live_and_durable_state_unchanged(tmp_path):
-    database, orchestrator, bundle = _restored_scheduled_task(tmp_path, "failed-durable-start")
+def test_authorized_task_start_database_failure_leaves_live_and_durable_state_unchanged(
+    tmp_path,
+):
+    database, orchestrator, bundle = _restored_scheduled_task(
+        tmp_path, "failed-durable-start",
+    )
     before_events = orchestrator.event_store.read_events("failed-durable-start")
     before_scheduler = bundle.scheduler.snapshot()
     with sqlite3.connect(database) as connection:
@@ -287,7 +294,8 @@ def test_authorized_task_start_database_failure_leaves_live_and_durable_state_un
     assert bundle.scheduler.task_snapshot("task")["status"] == "SCHEDULED"
     with sqlite3.connect(database) as connection:
         row = connection.execute(
-            "SELECT event_count, head_digest FROM research_scheduler_checkpoints WHERE session_id = ?",
+            """SELECT event_count, head_digest FROM research_scheduler_checkpoints
+               WHERE session_id = ?""",
             ("failed-durable-start",),
         ).fetchone()
     assert row == (len(before_events), before_events[-1]["event_digest"])
