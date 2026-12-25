@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.dev/schemas/independent-mathematical-review-v1.schema.json",
+  "title": "IMIA Independent Mathematical Review v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema","claim_id","statement_sha256","source_commit","reviewer","independence","review_method","review_scope","review_date","checklist","assumptions_reviewed","independent_check","counterexample_analysis","objections","evidence","decision","rationale"],
+  "properties": {
+    "schema": {"const":"imia.independent-mathematical-review.v1"},
+    "claim_id":{"type":"string","minLength":1},
+    "statement_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "source_commit":{"type":"string","minLength":1},
+    "reviewer":{"type":"object","additionalProperties":false,"required":["identity","expertise","affiliation"],"properties":{"identity":{"type":"string","minLength":1},"expertise":{"type":"string","minLength":1},"affiliation":{"type":"string","minLength":1}}},
+    "independence":{"type":"object","additionalProperties":false,"required":["not_author","not_implementer","conflict_of_interest"],"properties":{"not_author":{"type":"boolean"},"not_implementer":{"type":"boolean"},"conflict_of_interest":{"enum":["none","disclosed"]},"conflict_disclosure":{"type":"string"}}},
+    "review_method":{"type":"string","minLength":1},
+    "review_scope":{"type":"string","minLength":1},
+    "review_date":{"type":"string","format":"date"},
+    "checklist":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["id","status","finding"],"properties":{"id":{"type":"string","minLength":1},"status":{"enum":["PASSED","FAILED","NOT_APPLICABLE"]},"finding":{"type":"string","minLength":1},"rationale":{"type":"string"}}}},
+    "assumptions_reviewed":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}},
+    "independent_check":{"type":"object","additionalProperties":false,"required":["status","method","separate_codebase","separate_runtime","artifact_sha256"],"properties":{"status":{"enum":["PASSED","FAILED","NOT_PERFORMED"]},"method":{"type":"string","minLength":1},"separate_codebase":{"type":"boolean"},"separate_runtime":{"type":"boolean"},"artifact_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}},
+    "counterexample_analysis":{"type":"object","additionalProperties":false,"required":["method","scope","status"],"properties":{"method":{"type":"string","minLength":1},"scope":{"type":"string","minLength":1},"status":{"enum":["NO_COUNTEREXAMPLE_FOUND_WITHIN_SCOPE","COUNTEREXAMPLE_FOUND","NOT_PERFORMED"]},"artifact_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}},
+    "objections":{"type":"array","items":{"type":"string"}},
+    "evidence":{"type":"array","items":{"type":"string"}},
+    "decision":{"enum":["ACCEPTED","REJECTED","FURTHER_TESTING"]},
+    "rationale":{"type":"string","minLength":1}
+  }
+}
