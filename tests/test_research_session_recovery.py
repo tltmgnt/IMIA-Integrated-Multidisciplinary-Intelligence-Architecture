@@ -1,3 +1,4 @@
+import json
 import sqlite3
 
 import pytest
@@ -362,7 +363,7 @@ def test_checkpoint_records_orchestrator_configuration(tmp_path):
             "SELECT payload_json FROM research_session_checkpoints WHERE session_id=?",
             ("config-recorded",),
         ).fetchone()[0]
-    payload = __import__("json").loads(raw)
+    payload = json.loads(raw)
     assert payload["orchestrator_config"] == {
         "total_budget": 17.5,
         "max_questions": 9,
