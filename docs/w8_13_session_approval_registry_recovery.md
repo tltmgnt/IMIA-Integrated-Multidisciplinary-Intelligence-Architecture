@@ -121,3 +121,29 @@ snapshot, and audit chain remain unchanged. This boundary protects callers using
 the public inspection properties; Python callers deliberately reaching into
 private attributes remain outside the supported API contract. These tests do not
 establish mathematical proof or scientific validity.
+
+
+
+## W8.19 — Explicit interrupted-task resume authorization
+
+A recovered scheduler task marked `recovery_required` can now be resolved through
+`RecoveredResearchSession.authorize_interrupted_task_resume`. The operation
+requires two independent host callbacks: one must affirm the current policy
+decision and one must affirm approval validity. Both must return the literal
+boolean `True`; missing callbacks, false decisions, and non-boolean results fail
+closed before scheduler state changes.
+
+After both gates pass, the scheduler records the interrupted attempt as resolved,
+accounts for host-reported actual cost, and performs a fresh scheduling pass using
+the caller-supplied available budget. Capacity and reservation constraints are
+therefore re-evaluated rather than replayed from the pre-crash reservation. The
+method returns whether the task was reserved, but never starts the task, dispatches
+an adapter, or replays an external effect. Starting work remains a separate,
+explicit worker action.
+
+The host callbacks are trust boundaries: this API does not independently establish
+the correctness of a policy engine, the authenticity of an approval, or whether an
+external effect occurred before the crash. The host must bind its checks to the
+specific task and current request context. Software tests verify gate ordering,
+fail-closed denial, re-reservation, and non-dispatch behavior; they do not prove
+external-world outcomes.
