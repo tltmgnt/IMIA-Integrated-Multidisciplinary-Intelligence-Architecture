@@ -66,7 +66,7 @@ def run_verified_reproduction(
     if not isinstance(timeout_seconds, (int, float)) or isinstance(timeout_seconds, bool):
         raise ReproductionRunnerError("timeout_seconds must be a finite positive number")
     if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
-        raise ReproductionRunnerError("timeout_seconds must be a positive number")
+        raise ReproductionRunnerError("timeout_seconds must be a finite positive number")
     root = Path(workspace_root).resolve(strict=True)
     if not root.is_dir():
         raise ReproductionRunnerError("workspace_root must be a directory")
