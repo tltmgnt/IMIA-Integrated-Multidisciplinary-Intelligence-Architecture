@@ -93,3 +93,25 @@ def test_import_never_overwrites_existing_target_session(tmp_path):
     with pytest.raises(ValueError, match="must be empty"):
         import_memory(target_store, export_memory(source), target_session_id="target")
     assert [r["record_id"] for r in target.records()] == ["existing"]
+
+
+def test_bundle_rejects_non_array_references_and_unrecognized_record_fields(tmp_path):
+    source = _source_memory(tmp_path / "source.db")
+    bundle = export_memory(source)
+    malformed_refs = copy.deepcopy(bundle)
+    malformed_refs["records"][0]["evidence_refs"] = "dataset:v1"
+    from imia.research_event_store import canonical_json
+    import hashlib
+    malformed_refs["records_sha256"] = hashlib.sha256(
+        canonical_json(malformed_refs["records"]).encode("utf-8")
+    ).hexdigest()
+    with pytest.raises(ValueError, match="references must be arrays"):
+        validate_bundle(malformed_refs)
+
+    malformed_fields = copy.deepcopy(bundle)
+    malformed_fields["records"][0]["unexpected"] = "ignored?"
+    malformed_fields["records_sha256"] = hashlib.sha256(
+        canonical_json(malformed_fields["records"]).encode("utf-8")
+    ).hexdigest()
+    with pytest.raises(ValueError, match="record fields"):
+        validate_bundle(malformed_fields)
