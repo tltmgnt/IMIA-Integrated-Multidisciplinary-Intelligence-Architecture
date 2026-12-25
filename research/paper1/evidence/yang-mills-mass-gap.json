@@ -1,0 +1,57 @@
+{
+  "schema": "imia.paper1.general-mathematical-evidence.v1",
+  "campaign_id": "P1-YM",
+  "problem_id": "yang-mills-mass-gap",
+  "status": "NOT_SUBMITTED",
+  "target_statement": {
+    "source_url": "https://www.claymath.org/wp-content/uploads/2022/06/yangmills.pdf",
+    "source_snapshot_sha256": null,
+    "statement_transcription_path": null,
+    "second_reviewer": null
+  },
+  "target_statement_status": "NOT_FROZEN",
+  "primary_research_directions": [
+    "Constructive quantum field theory",
+    "Nonabelian gauge theory and representation theory",
+    "Renormalization and continuum construction",
+    "Axiomatic foundations and positive mass gap"
+  ],
+  "evidence_policy": {
+    "primary_mode": "UNRESTRICTED_MATHEMATICAL_ARGUMENT",
+    "bounded_runs": "OPTIONAL_DIAGNOSTICS_ONLY_NOT_ACCEPTANCE_EVIDENCE"
+  },
+  "arguments": [],
+  "proof_obligations": [
+    {
+      "obligation_id": "YM-01",
+      "description": "Freeze the compact simple gauge group, spacetime dimension, and required axiomatic framework.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "YM-02",
+      "description": "Construct the nonabelian continuum quantum field theory with the required properties.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "YM-03",
+      "description": "Establish the relevant positivity and spectral properties in the specified framework.",
+      "status": "OPEN",
+      "argument_refs": []
+    },
+    {
+      "obligation_id": "YM-04",
+      "description": "Prove a strictly positive mass gap and justify all continuum-limit steps.",
+      "status": "OPEN",
+      "argument_refs": []
+    }
+  ],
+  "review": {
+    "mathematical_review_status": "NOT_REQUESTED",
+    "reviewers": [],
+    "decision": null
+  },
+  "claim_promotion": "PROHIBITED_UNTIL_EXACT_TARGET_PROVED_AND_INDEPENDENTLY_REVIEWED",
+  "notes": "This is an empty, campaign-specific evidence register. It contains no claimed result, proof, execution, or reproduction. Populate only with retained mathematical arguments and verified artifact digests."
+}
