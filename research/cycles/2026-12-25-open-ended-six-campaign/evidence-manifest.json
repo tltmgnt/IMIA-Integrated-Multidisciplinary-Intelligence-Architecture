@@ -115,5 +115,44 @@
     }
   ],
   "hash_policy": "Git blob identifiers are not SHA-256 content hashes. No missing hashes are fabricated. Full content hashes will be added after exact artifacts are materialized and hashed.",
-  "assurance": "No campaign accepted; external claims remain under independent review."
+  "assurance": "No campaign accepted; external claims remain under independent review.",
+  "source_repositories": [
+    {
+      "repository": "openai/math",
+      "commit": "25d68c071b4859f800ddbe07a3d51f37830104d2",
+      "commit_date": "2026-12-20T01:19:35Z",
+      "url": "https://github.com/openai/math/commit/25d68c071b4859f800ddbe07a3d51f37830104d2"
+    },
+    {
+      "repository": "openai/NavierStokesAndEuler",
+      "commit": "f9e8bc5b38b6e212696e8a30e3e91517af887bbd",
+      "commit_date": "2026-09-10T11:51:24Z",
+      "url": "https://github.com/openai/NavierStokesAndEuler/commit/f9e8bc5b38b6e212696e8a30e3e91517af887bbd"
+    },
+    {
+      "repository": "lsernau/grh-lean",
+      "commit": "72fead102f663d5c7a407964a13dc0cf9d977207",
+      "commit_date": "2026-11-25T20:38:07Z",
+      "url": "https://github.com/lsernau/grh-lean/commit/72fead102f663d5c7a407964a13dc0cf9d977207"
+    },
+    {
+      "repository": "mrubinst/grh-lean-verification",
+      "commit": "4713642e39889877d1d779bc48ff40f0ab71fa9e",
+      "commit_date": "2026-11-22T13:03:29Z",
+      "url": "https://github.com/mrubinst/grh-lean-verification/commit/4713642e39889877d1d779bc48ff40f0ab71fa9e"
+    },
+    {
+      "repository": "yang-mills-group/YM",
+      "commit": "319ecd5274241200b27bb5b143a59133fd670ea6",
+      "commit_date": "2026-11-25T14:43:55Z",
+      "url": "https://github.com/yang-mills-group/YM/commit/319ecd5274241200b27bb5b143a59133fd670ea6"
+    },
+    {
+      "repository": "yang-mills-group/OpenAI-YM-20261028",
+      "commit": "3456e5e75cf8d4cd558955a5c7638fba2d68f464",
+      "commit_date": "2026-11-05T23:01:12Z",
+      "url": "https://github.com/yang-mills-group/OpenAI-YM-20261028/commit/3456e5e75cf8d4cd558955a5c7638fba2d68f464"
+    }
+  ],
+  "pin_policy": "Repository default-branch commit SHAs are captured as of the audit. All later replays must use these exact commits or create a new manifest version."
 }
