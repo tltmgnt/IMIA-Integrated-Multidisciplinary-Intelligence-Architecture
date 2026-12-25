@@ -7,6 +7,7 @@ from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.millennium_artifact_store import ingest_artifact_file
 from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
 from imia.open_research_policy import OpenResearchPolicy
+from imia.research_learning import ResearchLearningLedger
 from imia.research_event_store import (
     ResearchEventIntegrityError, ResearchEventStore, canonical_json,
 )
@@ -717,3 +718,110 @@ def test_priority_review_restore_rejects_mismatched_approval_binding():
     ] = "c" * 64
     with pytest.raises(ResearchEventIntegrityError, match="does not match its consumed approval"):
         _validate_learning_approval_bindings(snapshot, registry)
+
+
+
+def test_priority_review_and_consumed_approval_survive_two_fresh_process_restores(
+    tmp_path,
+):
+    database = tmp_path / "priority-approval-recovery.sqlite3"
+    signing_key = b"w8.34-integration-signing-key-material"
+    registry = ApprovalRegistry(
+        signing_key=signing_key,
+        authorize_approver=lambda approver_id, digest: True,
+        clock=lambda: 10.0,
+    )
+    envelope = {
+        "session_id": "priority-recovery",
+        "action": "EXPLORE",
+        "review": "approved-priority-change",
+    }
+    request_digest = approval_request_digest(envelope)
+    issued = registry.issue(
+        request_digest=request_digest,
+        approver_id="reviewer-1",
+        reason="approved priority adjustment",
+        issued_at=5.0,
+        expires_at=20.0,
+    )
+    consumed = registry.consume(
+        issued["approval_id"],
+        request_digest=request_digest,
+        consumer_id="research-learning",
+        now=10.0,
+    )
+    assert consumed["allowed"] is True
+
+    learning = ResearchLearningLedger(evidence_verifier=None)
+    payload = {
+        "session_id": "priority-recovery",
+        "action": "EXPLORE",
+        "previous_adjustment": 0.0,
+        "new_adjustment": 0.15,
+        "approval_record_id": issued["approval_id"],
+        "approval_request_digest": request_digest,
+        "approver_id": "reviewer-1",
+        "reason_digest": _digest("approved priority adjustment"),
+        "report_digest": "d" * 64,
+        "approved_at": 11.0,
+    }
+    review = {
+        **payload,
+        "adjustment_digest": _digest(payload),
+        "priority_changed_automatically": False,
+    }
+    learning._priority_review_history["priority-recovery"].append(review)
+    learning._priority_overrides["priority-recovery"]["EXPLORE"] = 0.15
+
+    first_store = ResearchEventStore(database)
+    first = OpenEndedResearchOrchestrator({}, event_store=first_store)
+    first.create_session("priority-recovery", ["Q"])
+    ResearchSessionRecovery(first_store).checkpoint(
+        first,
+        "priority-recovery",
+        learning_ledger=learning,
+        approval_registry=registry,
+    )
+
+    def restore_fresh_process():
+        orchestrator = OpenEndedResearchOrchestrator(
+            {}, event_store=ResearchEventStore(database),
+        )
+        restored = ResearchSessionRecovery(orchestrator.event_store).restore(
+            orchestrator,
+            "priority-recovery",
+            approval_signing_key=signing_key,
+            authorize_approver=lambda approver_id, digest: True,
+            approval_clock=lambda: 12.0,
+            approval_validator=lambda record: True,
+        )
+        return restored
+
+    first_restore = restore_fresh_process()
+    first_bundle = first_restore["recovery_bundle"]
+    assert first_restore["learning_ledger_restored"] is True
+    assert first_restore["approval_registry_restored"] is True
+    assert first_bundle.learning_ledger.priority_overrides_for_session(
+        "priority-recovery",
+    ) == {"EXPLORE": 0.15}
+    assert first_bundle.approval_registry.record_snapshot(
+        issued["approval_id"],
+    )["status"] == "CONSUMED"
+    assert first_bundle.approval_registry.record_snapshot(
+        issued["approval_id"],
+    )["consumed_at"] == 10.0
+    assert first_restore["adapters_dispatched"] is False
+    assert first_restore["external_effects_replayed"] is False
+
+    second_restore = restore_fresh_process()
+    second_bundle = second_restore["recovery_bundle"]
+    assert second_bundle.learning_ledger.priority_overrides_for_session(
+        "priority-recovery",
+    ) == {"EXPLORE": 0.15}
+    approval = second_bundle.approval_registry.record_snapshot(
+        issued["approval_id"],
+    )
+    assert approval["status"] == "CONSUMED"
+    assert approval["consumed_at"] == 10.0
+    assert second_restore["adapters_dispatched"] is False
+    assert second_restore["external_effects_replayed"] is False
