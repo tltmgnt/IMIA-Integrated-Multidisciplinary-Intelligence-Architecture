@@ -16,7 +16,7 @@ def dossier(**overrides):
 def test_complete_dossier_passes_scoped_gates_and_fingerprints():
     result=dossier()
     assert result["claim_state"]=="SUPPORTED_WITHIN_DECLARED_FINITE_SCOPE"
-    assert result["gates"]["reference_independence"]=="reported"
+    assert result["gates"]["reference_implementation_inventory"]=="passed"
     assert result["theorem_boundary"]["global_geometry_proved"] is False
     assert verify_dossier_fingerprint(result)
 
