@@ -107,7 +107,9 @@ def run_recovery_drill(*, archive_verification: Mapping[str, Any],
         recovered_sequence = archive_sequence if copied else local_sequence
         recovered_digest = archive_snapshot if copied else local_digest
         observed_sequence = max(local_sequence, archive_sequence) if committed else local_sequence
-        if committed and not copied:
+        if local_sequence == archive_sequence and local_digest != archive_snapshot:
+            recovery_state = "DIVERGED"
+        elif committed and not copied:
             if observed_sequence == recovered_sequence + 1:
                 recovery_state = "LOCAL_AHEAD_ONE"
             elif observed_sequence == recovered_sequence and local_digest != archive_snapshot:
