@@ -1,5 +1,4 @@
 import hashlib
-import json
 import sqlite3
 
 import pytest
@@ -142,3 +141,29 @@ def test_dispatch_state_and_event_chain_tampering_are_detected(tmp_path):
         )
     with pytest.raises(ResearchExecutionIntegrityError, match="chain is invalid"):
         ledger.verify_dispatch("session-1", "task-1", 1)
+
+def test_earlier_transition_replay_after_progress_returns_current_state(tmp_path):
+    database = tmp_path / "advanced-replay.sqlite3"
+    _authorized_start(database)
+    ledger = ResearchExecutionLedger(database)
+    intent = ledger.prepare_dispatch("session-1", "task-1", 1, {"operation": "calculate"})
+    key = intent["idempotency_key"]
+    ledger.record_worker_accepted(
+        "session-1", "task-1", 1, idempotency_key=key, worker_id="worker-a",
+    )
+    ledger.record_effect_committed(
+        "session-1", "task-1", 1, idempotency_key=key, effect_digest="a" * 64,
+    )
+    receipt = _receipt(ledger, key)
+    final = ledger.record_receipt(
+        "session-1", "task-1", 1, idempotency_key=key, receipt=receipt,
+    )
+    assert ledger.record_worker_accepted(
+        "session-1", "task-1", 1, idempotency_key=key, worker_id="worker-a",
+    ) == final
+    assert ledger.record_effect_committed(
+        "session-1", "task-1", 1, idempotency_key=key, effect_digest="a" * 64,
+    ) == final
+    assert ledger.record_receipt(
+        "session-1", "task-1", 1, idempotency_key=key, receipt=receipt,
+    ) == final
