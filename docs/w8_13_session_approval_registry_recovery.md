@@ -66,3 +66,21 @@ preserve the scheduler's explicit-recovery requirement, learning-ledger snapshot
 and consumed approval lifecycle. Both restores remain inert: no adapter dispatch
 or external-effect replay is permitted. This is a persistence/recovery software
 invariant, not evidence of scientific validity or proof about external events.
+
+
+## W8.16 — Concurrent checkpoint and restore snapshot consistency
+
+Checkpoint serialization may occur before the SQLite write transaction, so the
+writer now rechecks the session event-store head after acquiring
+`BEGIN IMMEDIATE`. If another writer advanced the event chain while snapshots
+were being prepared, checkpointing fails closed and writes no checkpoint rows.
+
+Restore now reads the session, scheduler, learning-ledger, and approval-registry
+checkpoint rows inside one explicit SQLite read transaction. This prevents a
+concurrent checkpoint commit from mixing components from different checkpoint
+generations. The existing event-count/head binding checks remain in force.
+
+A race-injection regression advances the event chain during scheduler snapshot
+creation and verifies that the checkpoint is rejected without publishing stale
+checkpoint data. These are database concurrency and persistence guarantees;
+they do not establish scientific validity or mathematical proof.

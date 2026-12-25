@@ -105,3 +105,33 @@ def test_restore_rejects_missing_checkpoint_and_duplicate_live_session(tmp_path)
     recovery.checkpoint(engine, "live")
     with pytest.raises(ValueError, match="already exists"):
         recovery.restore(engine, "live")
+
+
+def test_checkpoint_rejects_event_chain_advance_before_commit(tmp_path, monkeypatch):
+    from imia.research_scheduler import AdaptiveResearchScheduler
+
+    database = tmp_path / "checkpoint-race.sqlite3"
+    store = ResearchEventStore(database)
+    engine = OpenEndedResearchOrchestrator({}, event_store=store)
+    session = engine.create_session("checkpoint-race", ["Q"])
+    scheduler = AdaptiveResearchScheduler()
+    original_snapshot = scheduler.snapshot
+
+    def advance_event_chain_during_snapshot():
+        engine._record(session, "CONCURRENT_EVENT", {"source": "race-test"})
+        return original_snapshot()
+
+    monkeypatch.setattr(scheduler, "snapshot", advance_event_chain_during_snapshot)
+    recovery = ResearchSessionRecovery(store)
+    with pytest.raises(ResearchEventIntegrityError, match="head changed during checkpoint"):
+        recovery.checkpoint(
+            engine, "checkpoint-race", scheduler=scheduler,
+        )
+
+    assert store.read_events("checkpoint-race")[-1]["event_type"] == "CONCURRENT_EVENT"
+    with sqlite3.connect(database) as connection:
+        checkpoint_count = connection.execute(
+            "SELECT COUNT(*) FROM research_session_checkpoints WHERE session_id = ?",
+            ("checkpoint-race",),
+        ).fetchone()[0]
+    assert checkpoint_count == 0
