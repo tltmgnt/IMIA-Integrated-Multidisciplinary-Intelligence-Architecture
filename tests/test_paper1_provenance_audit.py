@@ -173,3 +173,65 @@ def test_bounded_run_cannot_be_submitted_as_general_argument(tmp_path):
     audited = _audit_mathematical_evidence(tmp_path, "riemann-hypothesis", "P1-RH")
     assert audited["status"] == "INVALID"
     assert audited["bounded_run_acceptance"] == "PROHIBITED"
+
+
+
+def test_per_campaign_candidate_record_is_bound_as_hypothesis_not_proof(tmp_path):
+    import hashlib
+
+    workspace_dir = tmp_path / "research/millennium"
+    workspace_dir.mkdir(parents=True)
+    workspace = new_workspace("riemann-hypothesis")
+    root_id = "riemann-hypothesis-target-theorem"
+    starter_ids = [item["id"] for item in workspace["obligations"]]
+    workspace["target_obligation_ids"] = [root_id]
+    workspace["obligation_decomposition"] = "INCOMPLETE_STARTER_SCAFFOLD_PLUS_EXPLICIT_TARGET_ROOT"
+    workspace["obligations"].append({
+        "id": root_id,
+        "statement": "Every nontrivial zero of zeta(s) lies on the critical line.",
+        "kind": "target_theorem",
+        "status": "OPEN",
+        "required": True,
+        "evidence_ids": [],
+        "formal_check_ids": [],
+        "depends_on": starter_ids,
+        "assumptions": ["Official statement transcription awaits second human review."],
+        "notes": "Explicit target root; not a proof.",
+    })
+    (workspace_dir / "riemann-hypothesis.json").write_text(
+        json.dumps(workspace), encoding="utf-8"
+    )
+
+    candidate_dir = tmp_path / "research/paper1/candidates"
+    candidate_dir.mkdir(parents=True)
+    candidate = {
+        "schema": "imia.paper1.unrestricted-candidate-argument.v1",
+        "campaign_id": "P1-RH",
+        "problem_id": "riemann-hypothesis",
+        "status": "RESEARCH_HYPOTHESIS_NOT_PROOF",
+        "candidate_title": "Full-class positivity criterion",
+        "primary_obligation": "RH-03",
+        "acceptance_state": {
+            "argument_submitted": False,
+            "formal_proof_submitted": False,
+            "independent_reproduction": "NOT_STARTED",
+            "human_review": "NOT_REVIEWED",
+            "claim_promotion": "PROHIBITED",
+        },
+    }
+    candidate_path = candidate_dir / "riemann-hypothesis.json"
+    candidate_path.write_text(json.dumps(candidate), encoding="utf-8")
+    expected_sha = hashlib.sha256(candidate_path.read_bytes()).hexdigest()
+
+    report = build_six_campaign_audit(tmp_path)
+    row = next(item for item in report["dossiers"] if item["problem_id"] == "riemann-hypothesis")
+    assert row["workspace"]["status"] == "AUDITED"
+    assert row["workspace"]["structurally_valid"] is True
+    assert row["candidate"]["status"] == "PER_CAMPAIGN_RESEARCH_HYPOTHESIS_LINKED"
+    assert row["candidate"]["candidate_count"] == 1
+    assert row["candidate"]["candidate_ids"] == ["P1-RH:RH-03"]
+    assert row["candidate"]["candidate_records"][0]["argument_submitted"] is False
+    assert row["candidate"]["per_campaign_record"]["sha256"] == expected_sha
+    assert row["lineage"]["candidate_bound"] is True
+    assert "NO_GENERAL_MATHEMATICAL_ARGUMENT_SUBMITTED" in row["blockers"]
+    assert row["claim_boundary"]["solution_claim"] is False
