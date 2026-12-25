@@ -978,6 +978,23 @@ This dated addendum supersedes earlier pending status statements for these incre
 
 ---
 
+## 2026-12-25 implementation update — W27.9 merged; W27.10 submitted
+
+### W27.9 — Witnessed recovery-rehearsal evidence
+- **Implementation:** MERGED — PR #713; merge commit 8dd4fc7cfd1d203fd99a99c804e94515b4b2b27a.
+- **Exact tested head:** d6cf4ef56a719034e0346dbc1dee05899be88ff3.
+- **Validation:** 13/13 check runs and 8/8 workflow runs passed.
+- **Capability:** Digest-bound W27.8 report, external-retention and monotonic evidence schemas, and retained Ed25519 witness attestations.
+- **Limitations:** Caller-supplied keys, timestamps and domain labels do not independently authenticate identities, trusted time, retention-provider state or real-world rehearsal execution.
+
+### W27.10 — Governed witness-key registry and revocation
+- **Implementation:** IN REVIEW — branch feat/w27-10-governed-witness-key-registry.
+- **Files:** src/imia/w27_10_witness_key_registry.py, tests/test_w27_10_witness_key_registry.py, docs/W27_10_WITNESS_KEY_REGISTRY.md.
+- **Capability:** Authority-signed generation-numbered registry, key fingerprints, role/domain binding, activation windows, effective revocation, and minimum-generation anti-rollback verification.
+- **Validation:** Pending exact-head CI.
+- **Limitations:** Authority identity, trusted time, independent key custody and registry generation storage remain external governance requirements.
+- **Next gate:** Exact-head CI, then independent key custody and revocation-publication integration.
+
 ## 2026-12-25 implementation update — W27.8 merged; W27.9 submitted
 
 ### W27.8 — Recovery drills and rollback detection
