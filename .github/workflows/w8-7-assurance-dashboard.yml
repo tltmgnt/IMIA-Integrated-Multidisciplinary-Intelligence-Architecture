@@ -1,0 +1,42 @@
+name: W8.7 Mainline Research Assurance Dashboard
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/imia/research_assurance_dashboard.py"
+      - "src/imia/open_ended_research_orchestrator.py"
+      - "tests/test_research_assurance_dashboard.py"
+      - "docs/W8.7_RESEARCH_ASSURANCE_DASHBOARD.md"
+      - ".github/workflows/w8-7-assurance-dashboard.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/imia/research_assurance_dashboard.py"
+      - "src/imia/open_ended_research_orchestrator.py"
+      - "tests/test_research_assurance_dashboard.py"
+      - "docs/W8.7_RESEARCH_ASSURANCE_DASHBOARD.md"
+      - ".github/workflows/w8-7-assurance-dashboard.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  assurance-dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,annotation-test]"
+      - name: Lint dashboard implementation and tests
+        run: |
+          ruff check src/imia/research_assurance_dashboard.py tests/test_research_assurance_dashboard.py
+          ruff check --select F src/imia/open_ended_research_orchestrator.py
+      - name: Run dashboard tests
+        run: pytest -q tests/test_research_assurance_dashboard.py
