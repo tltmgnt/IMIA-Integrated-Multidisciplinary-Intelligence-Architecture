@@ -98,3 +98,108 @@ def test_wrong_signature_is_rejected():
         attestation(env), env, {"root-1": b"untrusted"}, verifier,
         now=datetime(2026, 12, 23, tzinfo=timezone.utc))
     assert not result["verified"]
+
+
+
+def versioned_registry(*, revoked_at=None, revocation_mode="retroactive"):
+    from imia.trust_roots import TrustRootRecord, TrustRootRegistry
+
+    registry = TrustRootRegistry()
+    registry.register(TrustRootRecord(
+        "root-1", 1, "kms://unit-test/root-1", ("TEST-SIG",),
+        "2026-12-01T00:00:00Z", revoked_at=revoked_at,
+        revocation_mode=revocation_mode,
+    ))
+    return registry
+
+
+def test_versioned_attestation_resolves_exact_registry_version_and_external_key():
+    env = environment()
+    att = BackendAttestation(
+        "att-v1", env.backend_id, env.digest(), "root-1", "TEST-SIG",
+        "2026-12-22T00:00:00Z", "2027-01-01T00:00:00Z",
+        base64.b64encode(b"signature").decode(), trust_root_version=1,
+    )
+    resolved = []
+    result = verify_backend_attestation(
+        att, env, {}, verifier,
+        now=datetime(2026, 12, 23, tzinfo=timezone.utc),
+        trust_root_registry=versioned_registry(),
+        key_resolver=lambda reference: resolved.append(reference) or b"trusted-key",
+    )
+    assert result["verified"]
+    assert result["trust_root_version"] == 1
+    assert result["trust_root_record_sha256"]
+    assert resolved == ["kms://unit-test/root-1"]
+
+
+def test_versioned_attestation_fails_closed_without_registry_or_key_resolver():
+    env = environment()
+    att = BackendAttestation(
+        "att-v1", env.backend_id, env.digest(), "root-1", "TEST-SIG",
+        "2026-12-22T00:00:00Z", "2027-01-01T00:00:00Z",
+        base64.b64encode(b"signature").decode(), trust_root_version=1,
+    )
+    result = verify_backend_attestation(
+        att, env, {"root-1": b"trusted-key"}, verifier,
+        now=datetime(2026, 12, 23, tzinfo=timezone.utc),
+    )
+    assert not result["verified"]
+    assert any("requires trust-root registry" in error for error in result["errors"])
+
+
+def test_versioned_attestation_rejects_unknown_version_before_key_resolution():
+    env = environment()
+    att = BackendAttestation(
+        "att-v2", env.backend_id, env.digest(), "root-1", "TEST-SIG",
+        "2026-12-22T00:00:00Z", "2027-01-01T00:00:00Z",
+        base64.b64encode(b"signature").decode(), trust_root_version=2,
+    )
+    called = []
+    result = verify_backend_attestation(
+        att, env, {}, verifier,
+        now=datetime(2026, 12, 23, tzinfo=timezone.utc),
+        trust_root_registry=versioned_registry(),
+        key_resolver=lambda reference: called.append(reference) or b"trusted-key",
+    )
+    assert not result["verified"]
+    assert not called
+    assert any("unknown trust-root" in error for error in result["errors"])
+
+
+def test_versioned_attestation_enforces_revocation_before_key_resolution():
+    env = environment()
+    att = BackendAttestation(
+        "att-v1", env.backend_id, env.digest(), "root-1", "TEST-SIG",
+        "2026-12-22T00:00:00Z", "2027-01-01T00:00:00Z",
+        base64.b64encode(b"signature").decode(), trust_root_version=1,
+    )
+    called = []
+    result = verify_backend_attestation(
+        att, env, {}, verifier,
+        now=datetime(2026, 12, 24, tzinfo=timezone.utc),
+        trust_root_registry=versioned_registry(revoked_at="2026-12-23T00:00:00Z"),
+        key_resolver=lambda reference: called.append(reference) or b"trusted-key",
+    )
+    assert not result["verified"]
+    assert not called
+    assert any("revoked" in error for error in result["errors"])
+
+
+def test_versioned_attestation_enforces_algorithm_allowlist():
+    env = environment()
+    att = BackendAttestation(
+        "att-v1", env.backend_id, env.digest(), "root-1", "OTHER-SIG",
+        "2026-12-22T00:00:00Z", "2027-01-01T00:00:00Z",
+        base64.b64encode(b"signature").decode(), trust_root_version=1,
+    )
+    called = []
+    result = verify_backend_attestation(
+        att, env, {}, verifier,
+        now=datetime(2026, 12, 23, tzinfo=timezone.utc),
+        trust_root_registry=versioned_registry(),
+        key_resolver=lambda reference: called.append(reference) or b"trusted-key",
+    )
+    assert not result["verified"]
+    assert not called
+    assert any("algorithm is not allowed" in error for error in result["errors"])
