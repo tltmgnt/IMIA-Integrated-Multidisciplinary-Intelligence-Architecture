@@ -990,7 +990,7 @@ This dated addendum supersedes earlier pending status statements for these incre
 ### W27.9 — Witnessed recovery-rehearsal evidence
 - **Implementation:** SUBMITTED — branch `feat/w27-9-witnessed-recovery-evidence`.
 - **Files:** `src/imia/w27_9_witnessed_recovery_evidence.py`, `tests/test_w27_9_witnessed_recovery_evidence.py`, and `docs/W27_9_WITNESSED_RECOVERY_EVIDENCE.md`.
-- **Capability:** Digest-binds a passed W27.8 report to external-retention evidence and monotonic high-water evidence; verifies Ed25519 attestations from a distinct-domain witness quorum; detects evidence-bundle tampering and signature replay.
+- **Capability:** Digest-binds a passed W27.8 report to external-retention evidence and monotonic high-water evidence; retains and re-verifies Ed25519 attestations from a distinct-domain witness quorum; detects evidence-bundle tampering and signature replay.
 - **Validation:** Pending pull-request exact-head CI.
 - **Limitations:** Keys, evidence references, timestamps, and administration-domain labels are caller-supplied. Signature verification does not authenticate witness identity, cloud-provider retention, source administration, trusted time, or actual rehearsal execution. No state is mutated.
 - **Next gate:** Pass exact-head CI; then verify provider retention and monotonic-source records out of band during an independently administered, witnessed recovery rehearsal.
