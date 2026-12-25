@@ -11,10 +11,6 @@ import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from imia.w27_7_receipt_archive import (
-    classify_receipt_recovery,
-)
-
 DRILL_SCHEMA = "imia.w27-8-recovery-drill-report.v1"
 CRASH_POINTS = (
     "before_anchor_commit",
