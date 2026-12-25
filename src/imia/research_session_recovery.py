@@ -465,6 +465,11 @@ class ResearchSessionRecovery:
                 raise ResearchEventIntegrityError(
                     "event-store head changed before checkpoint schema migration"
                 )
+            actual_event_head = events[-1]["event_digest"] if events else "0" * 64
+            if count != len(events) or head != actual_event_head:
+                raise ResearchEventIntegrityError(
+                    "checkpoint is stale relative to the verified event chain"
+                )
             if schema == CHECKPOINT_SCHEMA:
                 try:
                     current_payload = json.loads(payload_json)
