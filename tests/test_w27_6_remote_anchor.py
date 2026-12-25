@@ -3,7 +3,8 @@ import io, json, hashlib
 import pytest
 pytest.importorskip("cryptography")
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from imia.w27_5_trust_anchor import SQLiteTrustAnchor, create_anchor_update_request
+from imia.w27_5_trust_anchor import (SQLiteTrustAnchor, create_anchor_update_request,
+    RECEIPT_SCHEMA, _canonical, _fp)
 from imia.w27_6_remote_anchor import (RemoteAnchorError, RemoteTrustAnchorClient,
     classify_anchor_reconciliation, create_anchor_wsgi_app, verify_signed_head)
 
@@ -89,3 +90,76 @@ def test_reconciliation_rejects_invalid_head_shapes():
     with pytest.raises(RemoteAnchorError):
         classify_anchor_reconciliation(local_sequence=0,local_snapshot_sha256="a"*64,
             remote_sequence=0,remote_snapshot_sha256=None)
+
+
+
+def _signed_receipt(service, request, *, overrides=None, payload_digest=None):
+    fields = {
+        "schema": RECEIPT_SCHEMA,
+        "request_id": request["request_id"],
+        "request_payload_sha256": payload_digest or hashlib.sha256(_canonical(dict(request))).hexdigest(),
+        "service_key_fingerprint": _fp(service.public_key()),
+        "root_fingerprint": request["root_fingerprint"],
+        "expected_sequence": request["expected_sequence"],
+        "expected_snapshot_sha256": request["expected_snapshot_sha256"],
+        "next_sequence": request["next_sequence"],
+        "next_snapshot_sha256": request["next_snapshot_sha256"],
+        "previous_event_sha256": None,
+    }
+    fields.update(overrides or {})
+    fields["receipt_sha256"] = hashlib.sha256(_canonical(fields)).hexdigest()
+    import base64
+    fields["receipt_signature"] = base64.b64encode(service.sign(_canonical(fields))).decode("ascii")
+    return fields
+
+
+@pytest.mark.parametrize(
+    "overrides,payload_digest,error",
+    [
+        ({"root_fingerprint": "f" * 64}, None, "root_fingerprint mismatch"),
+        ({"expected_sequence": 7}, None, "expected_sequence mismatch"),
+        ({"next_snapshot_sha256": "e" * 64}, None, "next_snapshot_sha256 mismatch"),
+        ({}, "0" * 64, "payload digest mismatch"),
+    ],
+)
+def test_client_rejects_validly_signed_receipt_not_bound_to_exact_request(
+    tmp_path, overrides, payload_digest, error
+):
+    _, admin, service, fp, _ = _setup(tmp_path)
+    request = create_anchor_update_request(
+        request_id="binding-test", root_fingerprint=fp, expected_sequence=0,
+        expected_snapshot_sha256=None, next_sequence=1,
+        next_snapshot_sha256="a" * 64, authorization_private_key=admin,
+    )
+    receipt = _signed_receipt(service, request, overrides=overrides,
+                              payload_digest=payload_digest)
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def read(self, n): return json.dumps(receipt).encode()
+
+    class Opener:
+        def open(self, req, timeout): return Response()
+
+    client = RemoteTrustAnchorClient(
+        base_url="https://anchor.example", service_public_key=service.public_key(),
+        opener=Opener(),
+    )
+    with pytest.raises(RemoteAnchorError, match=error):
+        client.compare_and_swap(request=request)
+
+
+def test_client_rejects_malformed_root_before_network_request(tmp_path):
+    _, _, service, _, _ = _setup(tmp_path)
+
+    class Opener:
+        def open(self, req, timeout):
+            raise AssertionError("network must not be called for malformed root")
+
+    client = RemoteTrustAnchorClient(
+        base_url="https://anchor.example", service_public_key=service.public_key(),
+        opener=Opener(),
+    )
+    with pytest.raises(RemoteAnchorError, match="root_fingerprint"):
+        client.read_head(root_fingerprint="../not-a-fingerprint")
