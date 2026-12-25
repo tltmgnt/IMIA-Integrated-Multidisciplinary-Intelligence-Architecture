@@ -88,6 +88,7 @@ def acquire_evidence_batch(
         last_error = "no authorized address could be contacted"
         for pin in auth["pinned_addresses"]:
             connection = None
+            response_received = False
             try:
                 ipaddress.ip_address(pin)
                 connection = factory(host, pin, float(timeout_seconds))
@@ -97,6 +98,7 @@ def acquire_evidence_batch(
                     "User-Agent": "IMIA-W27.24-evidence-acquirer/1",
                 })
                 response = connection.getresponse()
+                response_received = True
                 if response.status != 200:
                     last_error = f"HTTP status {response.status} is not accepted"
                     # A received HTTP response is authoritative for this request.
@@ -164,6 +166,10 @@ def acquire_evidence_batch(
                 break
             except OSError as exc:
                 last_error = f"transport failure: {type(exc).__name__}"
+                # Once response headers arrive, a body failure must not restart
+                # the artifact on another address and risk ambiguous partial data.
+                if response_received:
+                    break
             finally:
                 if connection is not None:
                     connection.close()
