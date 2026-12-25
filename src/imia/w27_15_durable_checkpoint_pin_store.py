@@ -176,6 +176,17 @@ def advance_checkpoint_pin(
     if not isinstance(verification_time, str) or not verification_time.strip():
         raise CheckpointPinError("verification_time must be non-empty")
 
+    # Reject a mismatched log namespace before the local pin lookup. A
+    # wrong-log request is a trust-domain validation failure, not a CAS race;
+    # checking it first preserves the verifier's specific diagnostic.
+    if (
+        not isinstance(previous_tree_head, Mapping)
+        or not isinstance(new_tree_head, Mapping)
+        or previous_tree_head.get("log_id") != expected_log_id
+        or new_tree_head.get("log_id") != expected_log_id
+    ):
+        raise CheckpointPinError("tree-head log_id does not match expected log")
+
     # Fast-fail stale callers against the durable state before validating the
     # supplied extension. This produces an explicit CAS conflict for replayed
     # or outdated requests. The same comparison is repeated inside BEGIN
