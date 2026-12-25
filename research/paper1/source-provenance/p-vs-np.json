@@ -68,6 +68,37 @@
         "Record theorem number/page and exact assumptions; distinguish cited result from the new inference.",
         "Reserved for primary mathematical literature supporting an individual intermediate lemma; not yet sourced."
       ]
+    },
+    {
+      "source_id": "cook-1971-complexity-theorem-proving-procedures",
+      "source_class": "PRIMARY_RESULT",
+      "verification_status": "REVIEWED_CLAIM_SCOPED",
+      "bibliographic_metadata": {
+        "title": "The Complexity of Theorem-Proving Procedures",
+        "authors": [
+          "Stephen A. Cook"
+        ],
+        "venue_or_publisher": "Proceedings of the Third Annual ACM Symposium on Theory of Computing (STOC '71), pages 151–158, Association for Computing Machinery",
+        "year": 1971,
+        "doi_or_stable_url": "https://doi.org/10.1145/800157.805047"
+      },
+      "claim_mapping": {
+        "exact_claim": "Theorem 1: if a set S of strings is accepted by some nondeterministic Turing machine within polynomial time, then S is P-reducible to the set of DNF tautologies. Cook defines P-reducibility using a polynomial-time query machine with an oracle for the target set. In the proof, for input w he constructs a conjunctive-normal-form formula A(w), polynomial-time computable, such that A(w) is satisfiable iff M accepts w; consequently ¬A(w) is a DNF tautology iff M does not accept w. The theorem's oracle reduction decides S by using this complement relation.",
+        "hypotheses_and_domain": "Sets of finite strings over the paper's fixed finite alphabet; nondeterministic Turing-machine recognition in polynomial time; Cook's polynomial-time oracle/query-machine notion of P-reducibility. The construction assumes a polynomial time bound Q(n) for the recognizing machine and constructs A(w) in time polynomial in input length.",
+        "licensed_conclusion": "Every polynomial-time nondeterministically recognizable language has a polynomial-time oracle reduction to DNF tautology under Cook's stated reduction definition. The proof gives a polynomial-size computation-encoding formula whose satisfiability captures acceptance, and establishes the foundational hardness relationship for propositional tautology/satisfiability.",
+        "does_not_establish": "It does not prove P=NP or P≠NP; it supplies no superpolynomial lower bound for tautology or SAT. Theorem 1 is stated using Cook's polynomial-time oracle reduction to DNF tautologies, not, verbatim, the later standard polynomial-time many-one formulation of SAT NP-completeness. Do not silently substitute one reduction notion for another."
+      },
+      "artifact_integrity": {
+        "retrieval_date_utc": "2026-12-25",
+        "sha256": null,
+        "local_path": null
+      },
+      "limitations": [
+        "The author-hosted original eight-page scan was inspected, including the first page defining P-reducibility and page 152 containing Theorem 1 and its proof; a searchable Stanford-hosted transliteration was cross-checked for exact text and theorem context.",
+        "The transliteration identifies itself as a transcription by Tim Rohlfs and is not the original scan; the original scan remains the primary artifact.",
+        "No byte-for-byte local archive is included in this change, so no SHA-256 is asserted.",
+        "This is a source review of a foundational complexity theorem, not an independent reproduction and not a resolution of P versus NP."
+      ]
     }
   ]
 }
