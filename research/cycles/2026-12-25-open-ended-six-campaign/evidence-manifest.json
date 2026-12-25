@@ -1,7 +1,7 @@
 {
   "schema": "imia.evidence-manifest.v1",
   "cycle_id": "imia-six-campaign-open-ended-2026-12-25",
-  "status": "INITIAL_CLAIM_AUDIT_IN_PROGRESS",
+  "status": "PARTIAL_RESEARCH_EXECUTED_WITH_UPDATED_EXTERNAL_CLAIM_AUDIT; IMIA_REPLAY_AND_EXACT_HEAD_CI_OPEN",
   "source_repository": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture",
   "source_commit": "b28f832299714beea80e7b7449b95c34a9ed6042",
   "policy": "docs/OPEN_ENDED_MATHEMATICAL_RESEARCH_POLICY_V2.md",
@@ -115,6 +115,18 @@
       "url": "https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/BSD/RADCOM.lean",
       "type": "Lean proof dependency",
       "scope": "rank identity assembled from lower and upper rank bounds"
+    },
+    {
+      "campaign": "all",
+      "url": "external-claim-audit-2026-12-25.md",
+      "type": "pinned external claim audit",
+      "scope": "current status and assurance boundary for all six campaigns"
+    },
+    {
+      "campaign": "p-vs-np",
+      "url": "https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/Computability/VPVNP/Separation.lean",
+      "type": "Lean formalization",
+      "scope": "arithmetic VP/VNP separation, not Boolean P/NP"
     }
   ],
   "git_blob_sha_records": [
@@ -169,7 +181,7 @@
       "git_blob_sha": "64bae604ba32d35fa2ab08b1556659cbc42a1b5c"
     }
   ],
-  "hash_policy": "Git blob identifiers are not SHA-256 content hashes. No missing hashes are fabricated. Full content hashes will be added after exact artifacts are materialized and hashed.",
+  "hash_policy": "Git blob identifiers are not SHA-256 content hashes. No missing hashes are fabricated. Full content hashes will be added after exact artifacts are materialized and hashed. External source files are pinned by repository commit and Git blob SHA where fetched; the separate external audit records URLs and commit pins. IMIA has not independently recomputed full content SHA-256 for every external repository file.",
   "assurance": "No campaign accepted; external claims remain under independent review.",
   "source_repositories": [
     {
@@ -486,5 +498,63 @@
       "run_id": 51837662670,
       "status": "QUEUED"
     }
-  ]
+  ],
+  "external_claim_audit": {
+    "path": "external-claim-audit-2026-12-25.md",
+    "date": "2026-12-25",
+    "scope": "Six pinned external proof/claim audits; exact formal scopes, independent check reports, human review status, and remaining target boundaries.",
+    "imia_independent_replays": 0,
+    "sources": [
+      {
+        "campaign": "riemann-hypothesis",
+        "url": "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
+        "type": "Lean FRO/Mathlib formal verification statement"
+      },
+      {
+        "campaign": "riemann-hypothesis",
+        "url": "https://www.math.uwaterloo.ca/~mrubinst/alpoge_claude_grh/",
+        "type": "Independent compact Lean proof replay report"
+      },
+      {
+        "campaign": "navier-stokes",
+        "url": "https://github.com/openai/NavierStokesAndEuler/tree/f9e8bc5b38b6e212696e8a30e3e91517af887bbd",
+        "type": "Pinned formalization and comparator statements"
+      },
+      {
+        "campaign": "yang-mills",
+        "url": "https://alexisdpc.github.io/yang-mills/references/assessment-1-2026-11-10.pdf",
+        "type": "Working-group assessment of scoped continuum existence"
+      },
+      {
+        "campaign": "yang-mills",
+        "url": "https://yangmills.qft.org/research/status/",
+        "type": "23 December status and remaining mass-gap boundary"
+      },
+      {
+        "campaign": "hodge-conjecture",
+        "url": "https://jmilne.org/math/xnotes/HTS.pdf",
+        "type": "Independent mathematical context and proof discussion"
+      },
+      {
+        "campaign": "hodge-conjecture",
+        "url": "https://www.lee-miller.com/code/openai-math-verification/report/REPORT.md.html",
+        "type": "Code/statement audit with caveats"
+      },
+      {
+        "campaign": "birch-swinnerton-dyer",
+        "url": "https://math.mit.edu/~drew/openai-bsd/index.html",
+        "type": "Independent 48/48 isolated-machine Lean verification, repeated 24 December"
+      },
+      {
+        "campaign": "p-vs-np",
+        "url": "https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/docs/379.md",
+        "type": "Pinned arithmetic VP/VNP formalization scope"
+      },
+      {
+        "campaign": "p-vs-np",
+        "url": "https://blog.computationalcomplexity.org/2026/",
+        "type": "Complexity-community discussion of VP/VNP vs P/NP"
+      }
+    ]
+  }
 }
