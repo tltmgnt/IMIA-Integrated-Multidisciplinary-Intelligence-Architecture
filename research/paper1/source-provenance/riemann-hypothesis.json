@@ -2,7 +2,7 @@
   "schema": "imia.source_provenance_register.v1",
   "problem_id": "riemann-hypothesis",
   "problem_name": "Riemann Hypothesis",
-  "status": "NO_SOURCE_VERIFIED",
+  "status": "PARTIALLY_SOURCE_VERIFIED",
   "source_policy": {
     "primary_sources_preferred": true,
     "exact_claim_scope_required": true,
@@ -12,30 +12,33 @@
   },
   "records": [
     {
-      "source_id": "official-problem-statement",
+      "source_id": "cmi-official-millennium-monograph",
       "source_class": "OFFICIAL_PROBLEM_STATEMENT",
-      "verification_status": "NOT_YET_RETRIEVED",
+      "verification_status": "REVIEWED_CLAIM_SCOPED",
       "bibliographic_metadata": {
-        "title": null,
-        "authors": [],
-        "venue_or_publisher": "Clay Mathematics Institute",
-        "year": null,
-        "doi_or_stable_url": null
+        "title": "The Millennium Prize Problems",
+        "authors": [
+          "Enrico Bombieri"
+        ],
+        "venue_or_publisher": "Clay Mathematics Institute, jointly published with the American Mathematical Society",
+        "year": 2006,
+        "doi_or_stable_url": "https://www.claymath.org/library/monographs/MPPc.pdf"
       },
       "claim_mapping": {
-        "exact_claim": null,
-        "hypotheses_and_domain": null,
-        "licensed_conclusion": null,
-        "does_not_establish": "An official problem statement defines the target; it is not evidence that a proposed solution is correct."
+        "exact_claim": "Every nontrivial zero of the Riemann zeta function has real part 1/2. Source chapter: The Riemann Hypothesis, pp. 107–128.",
+        "hypotheses_and_domain": "Nontrivial zeros of the analytically continued Riemann zeta function; the chapter's detailed conventions govern the term nontrivial.",
+        "licensed_conclusion": "Defines the official RH target and the distinction between finite zero verification and the unrestricted assertion.",
+        "does_not_establish": "Finite verification of any initial segment, zero-density estimates, or partial proportions do not establish that every nontrivial zero lies on the critical line."
       },
       "artifact_integrity": {
-        "retrieval_date_utc": null,
+        "retrieval_date_utc": "2026-12-25",
         "sha256": null,
         "local_path": null
       },
       "limitations": [
-        "Official Clay Mathematics Institute problem description and primary literature defining the zeta function, analytic continuation, functional equation, and zero conventions.",
-        "Do not infer theorem hypotheses or accepted proof status from a secondary summary."
+        "The online institutional PDF was retrieved and its chapter and relevant statement passage reviewed; no local byte-for-byte archive is included in this commit, so no SHA-256 is asserted.",
+        "The monograph is the official target-definition source, not a proof source for a proposed solution.",
+        "For a complete proof dossier, attach theorem-level primary literature and independently review every mapped inference."
       ]
     },
     {
@@ -62,7 +65,8 @@
       },
       "limitations": [
         "Select literature only after identifying the precise proof obligation it supports.",
-        "Record theorem number/page and exact assumptions; distinguish cited result from the new inference."
+        "Record theorem number/page and exact assumptions; distinguish cited result from the new inference.",
+        "Reserved for primary mathematical literature supporting an individual intermediate lemma; not yet sourced."
       ]
     }
   ]
