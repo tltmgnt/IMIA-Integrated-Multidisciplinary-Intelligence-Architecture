@@ -42,7 +42,7 @@ PIPELINE_STAGES = {
     "obligation_registry": (Path("artifacts/millennium-obligations/registry.json"), "obligations"),
     "formalization_drafts": (Path("artifacts/millennium-formalization/drafts.json"), "specifications"),
     "strategy_graphs": (Path("artifacts/millennium-strategies/graphs.json"), "strategies"),
-    "lemma_ledger": (Path("artifacts/millennium-lemma-ledger/ledger.json"), "reviews"),
+    "lemma_ledger": (Path("artifacts/millennium-lemma-ledger/ledger.json"), "problems"),
     "candidate_ledger": (CANDIDATE_PATH, "candidates"),
 }
 OFFICIAL_MANIFEST = Path("research/millennium/official_pdf_ingestion_manifest.json")
@@ -426,7 +426,7 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             "statement_extractions_present": sum(item["pipeline"]["statement_extraction"]["artifact"] is not None for item in dossiers),
             "formalization_drafts_linked": sum(item["pipeline"]["stages"]["formalization_drafts"]["status"] == "PRESENT_AND_LINKED" for item in dossiers),
             "strategy_graphs_linked": sum(item["pipeline"]["stages"]["strategy_graphs"]["status"] == "PRESENT_AND_LINKED" for item in dossiers),
-            "lemma_ledger_entries_linked": sum(item["pipeline"]["stages"]["lemma_ledger"]["status"] == "PRESENT_AND_LINKED" for item in dossiers),
+            "lemma_ledger_problem_summaries_linked": sum(item["pipeline"]["stages"]["lemma_ledger"]["status"] == "PRESENT_AND_LINKED" for item in dossiers),
             "campaigns_blocked": sum(item["audit_status"] == "BLOCKED_MISSING_PROVENANCE" for item in dossiers),
             "official_sources_byte_verified": sum(item["lineage"]["official_source_bytes_verified"] for item in dossiers),
             "workspaces_bound": sum(item["lineage"]["workspace_bound"] for item in dossiers),
@@ -462,7 +462,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"- Statement extractions present: {summary['statement_extractions_present']}/6",
         f"- Formalization drafts linked: {summary['formalization_drafts_linked']}/6",
         f"- Strategy graphs linked: {summary['strategy_graphs_linked']}/6",
-        f"- Lemma-ledger entries linked: {summary['lemma_ledger_entries_linked']}/6",
+        f"- Lemma-ledger problem summaries linked: {summary['lemma_ledger_problem_summaries_linked']}/6",
         f"- Blocked: {summary['campaigns_blocked']}",
         f"- Official source PDFs byte-verified: {summary['official_sources_byte_verified']}/6",
         f"- Workspaces bound: {summary['workspaces_bound']}/6",
