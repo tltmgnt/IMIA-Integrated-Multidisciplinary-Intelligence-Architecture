@@ -304,7 +304,7 @@ class ApprovalRegistry:
             event_type = event["event_type"]
             body = event["payload"]
             if not isinstance(body, dict) or not isinstance(body.get("approval_id"), str):
-                raise ValueError("approval audit payload is invalid")
+                raise TypeError("approval audit payload is invalid")
             approval_id = body["approval_id"]
             if event_type == "APPROVAL_ISSUED":
                 if approval_id in issued_events or approval_id in terminal_events:
