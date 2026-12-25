@@ -37,6 +37,14 @@ DEFAULT_ROOT = Path(".")
 DEFAULT_OUTPUT = Path("artifacts/paper1-provenance-audit")
 REPLAY_PATH = Path("artifacts/millennium-replay/report.json")
 CANDIDATE_PATH = Path("artifacts/millennium-candidates/candidates.json")
+PIPELINE_STAGES = {
+    "statement_review": (Path("artifacts/millennium-extracted/review_tasks.json"), "tasks"),
+    "obligation_registry": (Path("artifacts/millennium-obligations/registry.json"), "obligations"),
+    "formalization_drafts": (Path("artifacts/millennium-formalization/drafts.json"), "specifications"),
+    "strategy_graphs": (Path("artifacts/millennium-strategies/graphs.json"), "strategies"),
+    "lemma_ledger": (Path("artifacts/millennium-lemma-ledger/ledger.json"), "reviews"),
+    "candidate_ledger": (CANDIDATE_PATH, "candidates"),
+}
 OFFICIAL_MANIFEST = Path("research/millennium/official_pdf_ingestion_manifest.json")
 PAPER_CAMPAIGNS_PATH = Path("research/paper1/campaigns.json")
 ARTIFACT_STORE = Path("artifacts/millennium")
@@ -128,6 +136,26 @@ def _official_artifact(
     }
 
 
+def _pipeline_stage(root: Path, path: Path, rows_key: str, problem_id: str) -> dict[str, Any]:
+    absolute = root / path
+    data, error = _load_json(absolute)
+    if not absolute.is_file():
+        return {"status": "MISSING", "artifact": None, "problem_records": [], "error": error}
+    artifact = _file_record(absolute, root, "pipeline_artifact")
+    if not isinstance(data, dict):
+        return {"status": "INVALID", "artifact": artifact, "problem_records": [], "error": error or "unexpected JSON root"}
+    rows = data.get(rows_key, [])
+    if not isinstance(rows, list):
+        return {"status": "INVALID", "artifact": artifact, "problem_records": [], "error": f"{rows_key} is not a list"}
+    matched = [row for row in rows if isinstance(row, dict) and row.get("problem_id") == problem_id]
+    return {
+        "status": "PRESENT_AND_LINKED" if matched else "PRESENT_NO_MATCHING_ROW",
+        "artifact": artifact,
+        "problem_records": matched,
+        "error": None,
+    }
+
+
 def _matching_replays(replay: dict[str, Any] | None, candidate_ids: set[str]) -> list[dict[str, Any]]:
     if not replay or not candidate_ids:
         return []
@@ -201,6 +229,15 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         )
         workspace_audit = workspace_by_id[problem_id]
         official, official_check = _official_artifact(official_manifest, problem_id, repo_root)
+        pipeline = {
+            name: _pipeline_stage(repo_root, path, rows_key, problem_id)
+            for name, (path, rows_key) in PIPELINE_STAGES.items()
+        }
+        extraction_path = repo_root / "artifacts/millennium-extracted" / f"{problem_id}.json"
+        extraction_record = (
+            _file_record(extraction_path, repo_root, "statement_extraction")
+            if extraction_path.is_file() else None
+        )
         candidates = _find_problem_candidates(candidate_ledger, problem_id)
         candidate_ids = {str(row["candidate_id"]) for row in candidates if row.get("candidate_id")}
         replay_rows = _matching_replays(replay_report, candidate_ids)
@@ -243,7 +280,7 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         elif workspace_audit["workspace_status"] != "AUDITED":
             blockers.append("WORKSPACE_INVALID")
         if not candidates:
-            blockers.append("NO_PROBLEM_CANDIDATE")
+            blockers.append("NO_PROBLEM_CANDIDATE_DERIVED")
         if not replay_rows:
             blockers.append("NO_MATCHING_FINITE_REPLAY")
         if not reproduction_valid:
@@ -263,8 +300,11 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
             })
         if workspace_record:
             inputs.append({**workspace_record, "source_reference": "repository workspace"})
-        if candidate_ledger and (repo_root / CANDIDATE_PATH).is_file():
-            inputs.append(_file_record(repo_root / CANDIDATE_PATH, repo_root, "candidate_ledger"))
+        if extraction_record:
+            inputs.append(extraction_record)
+        for stage in pipeline.values():
+            if stage["artifact"]:
+                inputs.append(stage["artifact"])
 
         outputs: list[dict[str, Any]] = []
         if replay_record:
@@ -308,8 +348,14 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
                 "structurally_valid": workspace_audit["structurally_valid"],
                 "audit_errors": workspace_audit["audit_errors"],
             },
+            "pipeline": {
+                "statement_extraction": {"status": "PRESENT" if extraction_record else "MISSING", "artifact": extraction_record},
+                "stages": pipeline,
+            },
             "candidate": {
-                "status": "LINKED" if candidates else "NOT_LINKED",
+                "status": "LINKED" if candidates else (
+                    "NO_CANDIDATE_DERIVED" if candidate_ledger is not None else "LEDGER_NOT_AVAILABLE"
+                ),
                 "candidate_count": len(candidates),
                 "candidate_ids": sorted(candidate_ids),
                 "proof_validity": candidate_ledger.get("proof_validity", "NOT_ASSESSED") if candidate_ledger else "NOT_ASSESSED",
@@ -377,6 +423,10 @@ def build_six_campaign_audit(root: str | Path = DEFAULT_ROOT) -> dict[str, Any]:
         },
         "summary": {
             "campaigns_total": len(dossiers),
+            "statement_extractions_present": sum(item["pipeline"]["statement_extraction"]["artifact"] is not None for item in dossiers),
+            "formalization_drafts_linked": sum(item["pipeline"]["stages"]["formalization_drafts"]["status"] == "PRESENT_AND_LINKED" for item in dossiers),
+            "strategy_graphs_linked": sum(item["pipeline"]["stages"]["strategy_graphs"]["status"] == "PRESENT_AND_LINKED" for item in dossiers),
+            "lemma_ledger_entries_linked": sum(item["pipeline"]["stages"]["lemma_ledger"]["status"] == "PRESENT_AND_LINKED" for item in dossiers),
             "campaigns_blocked": sum(item["audit_status"] == "BLOCKED_MISSING_PROVENANCE" for item in dossiers),
             "official_sources_byte_verified": sum(item["lineage"]["official_source_bytes_verified"] for item in dossiers),
             "workspaces_bound": sum(item["lineage"]["workspace_bound"] for item in dossiers),
@@ -409,6 +459,10 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"Repository commit: `{report.get('repository_commit') or 'UNAVAILABLE'}`", "",
         "## Portfolio summary", "",
         f"- Campaigns: {summary['campaigns_total']}",
+        f"- Statement extractions present: {summary['statement_extractions_present']}/6",
+        f"- Formalization drafts linked: {summary['formalization_drafts_linked']}/6",
+        f"- Strategy graphs linked: {summary['strategy_graphs_linked']}/6",
+        f"- Lemma-ledger entries linked: {summary['lemma_ledger_entries_linked']}/6",
         f"- Blocked: {summary['campaigns_blocked']}",
         f"- Official source PDFs byte-verified: {summary['official_sources_byte_verified']}/6",
         f"- Workspaces bound: {summary['workspaces_bound']}/6",
