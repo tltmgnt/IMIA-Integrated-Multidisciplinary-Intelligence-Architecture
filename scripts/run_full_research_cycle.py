@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
 import uuid
 from datetime import datetime, timezone
@@ -84,7 +85,8 @@ def execute_cycle(
             continue
         try:
             result = run_campaign(campaign, replay_root, command_timeout, git_timeout)
-        except Exception as exc:  # preserve a campaign failure and continue others
+        except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
+            # Preserve expected campaign execution failures and continue other campaigns.
             result = {
                 "campaign_id": campaign["id"],
                 "name": campaign["name"],
