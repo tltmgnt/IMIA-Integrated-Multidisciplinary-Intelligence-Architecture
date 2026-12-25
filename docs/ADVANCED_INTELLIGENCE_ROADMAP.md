@@ -579,7 +579,7 @@ These workstreams extend the existing W1–W8 scientific discovery roadmap. They
 - [x] W25.3 Persist records through the ResearchOS SQLite append-only hash-chain event store.
 - [x] W25.4 Reject duplicate IDs, unknown parent records and unknown supersession targets.
 - [x] W25.5 Verify stored event history and report record counts without interpreting scientific truth.
-- [ ] W25.6 Add indexed query/retrieval by concept, domain, evidence dependency and theory lineage.
+- [x] W25.6 Add derived exact-field retrieval indexes for record type, evidence dependency, parent lineage and supersession; reject stale index snapshots by checking the current verified event-chain head. Concept/domain semantic retrieval remains outstanding.
 - [ ] W25.7 Add controlled import/export, schema migration and independent backup/restore validation.
 - [ ] W25.8 Add conflict-preserving synthesis across competing theories; never overwrite contradictory records.
 
@@ -594,7 +594,7 @@ These workstreams extend the existing W1–W8 scientific discovery roadmap. They
 - [x] W26.3 Rank experiments by expected information gain with explicit cost and risk penalties.
 - [x] W26.4 Enforce feasibility, cost and risk filters; preserve per-outcome posterior calculations.
 - [x] W26.5 Label recommendations as not executed and preserve caller-supplied model assumptions.
-- [ ] W26.6 Add robust/ensemble likelihood sensitivity and prior-sensitivity analysis.
+- [x] W26.6 Add scenario-based prior and likelihood sensitivity analysis with recommendation/selection frequency, rank stability and information-gain ranges. Scenarios are declared sensitivity cases, not probabilistic confidence intervals.
 - [ ] W26.7 Connect recommendations to preregistered protocols, experiment receipts and blinded outcome custody.
 - [ ] W26.8 Evaluate expected versus realized information gain on held-out known-truth and domain-stratified datasets.
 - [ ] W26.9 Add sequential budget-aware experiment portfolios with explicit stopping rules and human authorization.
