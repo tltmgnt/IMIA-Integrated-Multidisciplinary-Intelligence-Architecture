@@ -52,6 +52,9 @@ def compare_reasoning_models(models: Sequence[Mapping[str, Any]]) -> dict[str, A
                 raise ValueError(f"{model_id}/{case_id}: observed_outcome is required")
             if not isinstance(distribution, Mapping) or not distribution:
                 raise ValueError(f"{model_id}/{case_id}: probabilities must be a non-empty mapping")
+            if any(not isinstance(label, str) or not label.strip()
+                   for label in distribution):
+                raise ValueError(f"{model_id}/{case_id}: outcome labels must be non-empty strings")
             values = list(distribution.values())
             if any(isinstance(p, bool) or not isinstance(p, (int, float))
                    or not math.isfinite(p) or p < 0 or p > 1 for p in values):
