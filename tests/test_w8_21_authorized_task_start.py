@@ -2,12 +2,17 @@
 
 import pytest
 
-from imia.open_ended_research_orchestrator import ResearchSession
+from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
+from imia.research_event_store import ResearchEventStore
+from imia.research_session_recovery import ResearchSessionRecovery
 from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
-from imia.research_session_recovery import RecoveredResearchSession
 
 
-def _reserved_recovered_bundle():
+def _reserved_recovered_bundle(tmp_path):
+    database = tmp_path / "authorized-start.sqlite3"
+    store = ResearchEventStore(database)
+    first = OpenEndedResearchOrchestrator({}, event_store=store)
+    first.create_session("start-boundary", ["question"])
     original = AdaptiveResearchScheduler()
     original.submit_many([
         ResearchTaskSpec(
@@ -20,30 +25,29 @@ def _reserved_recovered_bundle():
     ])
     original.schedule(available_budget=2.0)
     original.start("resume-start")
-
-    scheduler = AdaptiveResearchScheduler.from_snapshot(
-        original.snapshot(), mark_interrupted=True,
-    )
-    scheduler.recover_interrupted(
-        "resume-start", actual_cost=0.2, reason="host reconciled prior attempt",
-    )
-    scheduler.schedule(available_budget=2.0)
-    session = ResearchSession(
-        session_id="start-boundary",
-        seed_questions=["question"],
-        state="PAUSED",
-    )
-    return RecoveredResearchSession(
-        session_id="start-boundary",
-        session=session,
-        scheduler=scheduler,
-        learning_ledger=None,
-        approval_registry=None,
+    ResearchSessionRecovery(store).checkpoint(
+        first, "start-boundary", scheduler=original,
     )
 
+    second = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    restored = ResearchSessionRecovery(second.event_store).restore(
+        second, "start-boundary",
+    )
+    bundle = restored["recovery_bundle"]
+    bundle.authorize_interrupted_task_resume(
+        "resume-start",
+        actual_cost=0.2,
+        reason="host reconciled prior attempt",
+        available_budget=2.0,
+        policy_authorizer=lambda context: True,
+        approval_validator=lambda context: True,
+    )
+    return bundle
 
-def test_reserved_task_start_requires_policy_and_approval_without_mutation():
-    bundle = _reserved_recovered_bundle()
+def test_reserved_task_start_requires_policy_and_approval_without_mutation(tmp_path):
+    bundle = _reserved_recovered_bundle(tmp_path)
     before = bundle.scheduler.snapshot()
 
     with pytest.raises(PermissionError, match="policy authorization denied"):
@@ -64,8 +68,8 @@ def test_reserved_task_start_requires_policy_and_approval_without_mutation():
     assert bundle.scheduler.tasks["resume-start"].status == "SCHEDULED"
 
 
-def test_reserved_task_start_is_separately_authorized_and_does_not_dispatch_adapter():
-    bundle = _reserved_recovered_bundle()
+def test_reserved_task_start_is_separately_authorized_and_does_not_dispatch_adapter(tmp_path):
+    bundle = _reserved_recovered_bundle(tmp_path)
     seen = []
 
     result = bundle.authorize_reserved_task_start(
@@ -85,8 +89,8 @@ def test_reserved_task_start_is_separately_authorized_and_does_not_dispatch_adap
     assert bundle.scheduler.audit_is_valid()
 
 
-def test_reserved_task_start_rejects_unreserved_or_interrupted_task():
-    bundle = _reserved_recovered_bundle()
+def test_reserved_task_start_rejects_unreserved_or_interrupted_task(tmp_path):
+    bundle = _reserved_recovered_bundle(tmp_path)
     bundle.scheduler.recover_interrupted(
         "resume-start", actual_cost=0.0, reason="test re-interruption",
     )
@@ -107,11 +111,11 @@ def test_reserved_task_start_rejects_unreserved_or_interrupted_task():
     ],
 )
 def test_reserved_task_start_requires_inert_recovery_bundle(
-    policy_state, requires_authorization,
+    policy_state, requires_authorization, tmp_path,
 ):
     from dataclasses import replace
 
-    bundle = _reserved_recovered_bundle()
+    bundle = _reserved_recovered_bundle(tmp_path)
     invalid_bundle = replace(
         bundle,
         policy_state=policy_state,
