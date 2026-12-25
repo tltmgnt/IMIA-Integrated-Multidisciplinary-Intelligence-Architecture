@@ -1269,3 +1269,17 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Validation:** Adds tests for a complete six-campaign fixture, cross-campaign link corruption, fabricated reviewer identity, and premature claim promotion. No mathematical proof or reproduction is fabricated.
 - **Limitations:** Structural repository consistency only; does not validate mathematical arguments, official statement fidelity, reviewer identity, conflicts, or organizational independence.
 - **Next gate:** Run the audit against the actual six committed packet sets, resolve any inconsistencies, then pass exact-head CI before merge.
+
+
+
+## 2026-12-25 implementation update — W27.33 circuit-breaker wrapper contention assurance
+
+### W27.33 — Verify single half-open probe through the complete acquisition wrapper
+- **Implementation:** IMPLEMENTED on branch `feat/w27-33-circuit-breaker-wrapper-contention`.
+- **Files:** `tests/test_w27_33_circuit_breaker_wrapper_contention.py` and `docs/W27_33_CIRCUIT_BREAKER_WRAPPER_CONTENTION.md`.
+- **Capability under test:** Twelve concurrent acquisition calls share one W27.31 breaker after cooldown. The admitted half-open call is held inside the injected connection factory while the other eleven callers complete. The test requires exactly one connection-factory invocation, one accepted acquisition, eleven fail-closed rejections, no worker exceptions, and a final CLOSED state after the HTTP 200 probe.
+- **Scope:** Test-only integration assurance; no runtime policy changes and no live network I/O. Complements W27.32's direct state-machine contention test by exercising the complete acquisition wrapper.
+- **Limitations:** In-process fake-connection test only. Does not establish cross-process/distributed coordination, restart durability, real-network behavior, source identity, DNS authenticity, evidence relevance, operational independence, trusted time, or scientific truth.
+- **Next gate:** Run the focused W27.31–W27.33 tests and every required exact-head CI check; merge only if all pass on the unchanged head.
+- **Owner:** IMIA maintainers.
+- **Last updated:** 2026-12-25.
