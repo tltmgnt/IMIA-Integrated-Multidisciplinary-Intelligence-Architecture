@@ -39,6 +39,7 @@ def _receipt(ledger, key):
 
 def test_dispatch_requires_durable_authorized_start_and_is_idempotent(tmp_path):
     database = tmp_path / "execution.sqlite3"
+    ResearchEventStore(database)
     ledger = ResearchExecutionLedger(database)
     with pytest.raises(ResearchExecutionIntegrityError, match="TASK_START_AUTHORIZED"):
         ledger.prepare_dispatch("session-1", "task-1", 1, {"operation": "calculate"})
