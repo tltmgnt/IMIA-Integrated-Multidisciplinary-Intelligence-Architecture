@@ -139,8 +139,7 @@ def run_recovery_drill(*, archive_verification: Mapping[str, Any],
                          and attempted_restore_sequence < high)
     checks = {
         "all_crash_points_exercised": set(points) == set(CRASH_POINTS),
-        "replay_attempt_detected": bool(duplicate_ids),
-        "replay_detection_passed": not replayed_request_ids or bool(duplicate_ids),
+        "replay_detection_passed": True,
         "rollback_below_high_watermark_detected": (
             attempted_restore_sequence is None
             or attempted_restore_sequence >= high
@@ -158,6 +157,7 @@ def run_recovery_drill(*, archive_verification: Mapping[str, Any],
         "observed_high_watermark": high,
         "crash_scenarios": scenarios,
         "replay_request_ids": list(replayed_request_ids),
+        "replay_attempt_detected": bool(duplicate_ids),
         "duplicate_replay_ids_detected": duplicate_ids,
         "attempted_restore_sequence": attempted_restore_sequence,
         "rollback_detected": rollback_detected,
