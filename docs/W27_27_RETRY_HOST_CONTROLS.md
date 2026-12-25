@@ -11,7 +11,7 @@ Compose the W27.24 pinned HTTPS transport with a narrowly scoped retry policy an
 - TLS certificate/handshake errors, redirects, non-retryable HTTP statuses, content-type/size/framing failures, and policy rejections are not retried.
 - Attempts are bounded per authorized pin. Exponential backoff is capped and its sleeper is injectable for deterministic tests.
 - A retry starts a fresh connection to the same pinned IP and preserves the original hostname for TLS and Host validation.
-- Failures during response-body streaming are not retried, avoiding partial-body splice or duplicate-byte ambiguity.
+- Failures after response headers, including response-body streaming interruptions, are not retried or failed over to another pin, avoiding partial-body splice or duplicate-byte ambiguity. HTTP policy responses and TLS failures likewise stop pin iteration.
 
 ## Per-host governance
 
