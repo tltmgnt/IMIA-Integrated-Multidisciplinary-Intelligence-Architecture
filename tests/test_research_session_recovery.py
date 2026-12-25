@@ -825,3 +825,110 @@ def test_priority_review_and_consumed_approval_survive_two_fresh_process_restore
     assert approval["consumed_at"] == 10.0
     assert second_restore["adapters_dispatched"] is False
     assert second_restore["external_effects_replayed"] is False
+
+
+def test_recovery_and_authorized_continuation_across_os_processes(tmp_path):
+    """Exercise restore in separate interpreters, not just fresh Python objects."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
+
+    database = tmp_path / "os-process-recovery.sqlite3"
+    store = ResearchEventStore(database)
+    first = OpenEndedResearchOrchestrator({}, event_store=store)
+    first.create_session("process-boundary", ["Q"])
+    scheduler = AdaptiveResearchScheduler()
+    scheduler.submit_many([
+        ResearchTaskSpec(
+            task_id="process-task",
+            question_id="Q",
+            priority=0.9,
+            estimated_cost=1.0,
+            max_attempts=4,
+        )
+    ])
+    scheduler.schedule(available_budget=3.0)
+    ResearchSessionRecovery(store).checkpoint(
+        first, "process-boundary", scheduler=scheduler,
+    )
+
+    child = """
+import json
+import sys
+from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
+from imia.research_event_store import ResearchEventStore
+from imia.research_session_recovery import ResearchSessionRecovery
+
+database, phase = sys.argv[1], sys.argv[2]
+store = ResearchEventStore(database)
+orchestrator = OpenEndedResearchOrchestrator({}, event_store=store)
+result = ResearchSessionRecovery(store).restore(orchestrator, "process-boundary")
+bundle = result["recovery_bundle"]
+assert result["adapters_dispatched"] is False
+assert result["external_effects_replayed"] is False
+task = bundle.scheduler.task_snapshot("process-task")
+assert task["recovery_required"] is True
+
+if phase == "first":
+    resumed = bundle.authorize_interrupted_task_resume(
+        "process-task", actual_cost=0.0,
+        reason="first OS process reconciled the interrupted reservation",
+        available_budget=3.0,
+        policy_authorizer=lambda context: True,
+        approval_validator=lambda context: True,
+    )
+    assert resumed["task_reserved"] is True
+    started = bundle.authorize_reserved_task_start(
+        "process-task",
+        policy_authorizer=lambda context: True,
+        approval_validator=lambda context: True,
+    )
+    assert started["task"]["status"] == "RUNNING"
+    print(json.dumps({"phase": phase, "started": True}))
+elif phase == "second":
+    assert task["status"] == "RUNNING"
+    assert task["attempts"] == 1
+    resumed = bundle.authorize_interrupted_task_resume(
+        "process-task", actual_cost=0.25,
+        reason="second OS process reconciled the prior attempt",
+        available_budget=3.0,
+        policy_authorizer=lambda context: True,
+        approval_validator=lambda context: True,
+    )
+    assert resumed["task_reserved"] is True
+    assert resumed["task_started"] is False
+    assert resumed["adapter_dispatched"] is False
+    print(json.dumps({
+        "phase": phase,
+        "prior_attempt_preserved": task["attempts"],
+        "re_reserved": resumed["task_reserved"],
+        "task_started": resumed["task_started"],
+    }))
+else:
+    raise AssertionError("unknown test phase")
+"""
+    project_root = Path(__file__).resolve().parents[1]
+
+    def run_child(phase):
+        completed = subprocess.run(
+            [sys.executable, "-c", child, str(database), phase],
+            cwd=project_root,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return json.loads(completed.stdout.strip().splitlines()[-1])
+
+    first_process = run_child("first")
+    second_process = run_child("second")
+
+    assert first_process == {"phase": "first", "started": True}
+    assert second_process == {
+        "phase": "second",
+        "prior_attempt_preserved": 1,
+        "re_reserved": True,
+        "task_started": False,
+    }
+    assert store.verify("process-boundary")["valid"] is True
