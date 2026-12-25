@@ -144,18 +144,18 @@ class _CircuitObservedConnection:
         try:
             response = self._inner.getresponse()
         except _RETRYABLE_EXCEPTIONS:
-            self._breaker.record_failure(self._host)
+            self._breaker.record_failure(self._host, self._generation)
             raise
         except BaseException:
-            self._breaker.record_neutral(self._host)
+            self._breaker.record_neutral(self._host, self._generation)
             raise
         status = getattr(response, "status", None)
         if status in RETRYABLE_HTTP_STATUSES:
-            self._breaker.record_failure(self._host)
+            self._breaker.record_failure(self._host, self._generation)
         elif status == 200:
             self._breaker.record_success(self._host, self._generation)
         else:
-            self._breaker.record_neutral(self._host)
+            self._breaker.record_neutral(self._host, self._generation)
         return response
 
     def close(self) -> None:
