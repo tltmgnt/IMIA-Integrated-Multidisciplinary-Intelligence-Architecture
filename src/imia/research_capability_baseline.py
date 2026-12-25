@@ -5,11 +5,11 @@ not infer missing stages, authenticate artifact origins, or establish scientific
 """
 from __future__ import annotations
 
-from collections import Counter
-from hashlib import sha256
 import json
 import re
+from collections import Counter
 from collections.abc import Mapping
+from hashlib import sha256
 from typing import Any
 
 SCHEMA = "imia.research-capability-baseline.v1"
