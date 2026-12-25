@@ -125,10 +125,55 @@ class HostCircuitBreaker:
         }
 
 
+class _CircuitObservedResponse:
+    """Defer breaker success until the complete response body reaches EOF."""
+
+    def __init__(self, inner: Any, host: str, breaker: HostCircuitBreaker, generation: int):
+        self._inner, self._host, self._breaker = inner, host, breaker
+        self._generation = generation
+        self._finished = False
+
+    @property
+    def status(self) -> Any:
+        return self._inner.status
+
+    def getheaders(self) -> Any:
+        return self._inner.getheaders()
+
+    def read(self, *args: Any, **kwargs: Any) -> Any:
+        try:
+            chunk = self._inner.read(*args, **kwargs)
+        except _RETRYABLE_EXCEPTIONS:
+            self._finish("failure")
+            raise
+        except BaseException:
+            self._finish("neutral")
+            raise
+        if not chunk:
+            self._finish("success")
+        return chunk
+
+    def _finish(self, outcome: str) -> None:
+        if self._finished:
+            return
+        self._finished = True
+        if outcome == "success":
+            self._breaker.record_success(self._host, self._generation)
+        elif outcome == "failure":
+            self._breaker.record_failure(self._host, self._generation)
+        else:
+            self._breaker.record_neutral(self._host, self._generation)
+
+    def abandon(self) -> None:
+        """Release an unfinished probe neutrally when the caller stops reading."""
+        self._finish("neutral")
+
+
 class _CircuitObservedConnection:
     def __init__(self, inner: Any, host: str, breaker: HostCircuitBreaker, generation: int):
         self._inner, self._host, self._breaker = inner, host, breaker
         self._generation = generation
+        self._observed_response: _CircuitObservedResponse | None = None
 
     def request(self, *args: Any, **kwargs: Any) -> Any:
         try:
@@ -152,13 +197,18 @@ class _CircuitObservedConnection:
         status = getattr(response, "status", None)
         if status in RETRYABLE_HTTP_STATUSES:
             self._breaker.record_failure(self._host, self._generation)
-        elif status == 200:
-            self._breaker.record_success(self._host, self._generation)
-        else:
-            self._breaker.record_neutral(self._host, self._generation)
+            return response
+        if status == 200:
+            self._observed_response = _CircuitObservedResponse(
+                response, self._host, self._breaker, self._generation
+            )
+            return self._observed_response
+        self._breaker.record_neutral(self._host, self._generation)
         return response
 
     def close(self) -> None:
+        if self._observed_response is not None:
+            self._observed_response.abandon()
         self._inner.close()
 
 
