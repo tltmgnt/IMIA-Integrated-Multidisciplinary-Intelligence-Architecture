@@ -39,3 +39,18 @@ def test_non_positive_utility_stops():
     candidate=ExperimentCandidate("exp",{"A":{"y":.9,"n":.1},"B":{"y":.1,"n":.9}},cost=1)
     result=build_sequential_experiment_policy(priors={"A":.5,"B":.5},candidates=[candidate],budget=2,max_steps=1,approval_ids={"exp":"ok"},cost_weight=10)
     assert result["policy"]["stop_reason"]=="NON_POSITIVE_NET_UTILITY"
+
+
+def test_invalid_unapproved_candidate_is_still_validated():
+    bad = ExperimentCandidate("bad", {
+        "A": {"yes": 0.7, "no": 0.2},
+        "B": {"yes": 0.2, "no": 0.8},
+    })
+    with pytest.raises(ValueError, match="sum to 1"):
+        build_sequential_experiment_policy(
+            priors={"A": 0.5, "B": 0.5},
+            candidates=[bad],
+            budget=3.0,
+            max_steps=2,
+            approval_ids={},
+        )
