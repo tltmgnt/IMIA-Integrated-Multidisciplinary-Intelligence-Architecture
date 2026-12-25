@@ -1,0 +1,69 @@
+{
+  "schema": "imia.source_provenance_register.v1",
+  "problem_id": "birch-swinnerton-dyer",
+  "problem_name": "Birch and Swinnerton-Dyer conjecture",
+  "status": "NO_SOURCE_VERIFIED",
+  "source_policy": {
+    "primary_sources_preferred": true,
+    "exact_claim_scope_required": true,
+    "hash_required_for_local_artifact": true,
+    "citation_is_not_proof": true,
+    "bounded_runs_accepted_as_proof": false
+  },
+  "records": [
+    {
+      "source_id": "official-problem-statement",
+      "source_class": "OFFICIAL_PROBLEM_STATEMENT",
+      "verification_status": "NOT_YET_RETRIEVED",
+      "bibliographic_metadata": {
+        "title": null,
+        "authors": [],
+        "venue_or_publisher": "Clay Mathematics Institute",
+        "year": null,
+        "doi_or_stable_url": null
+      },
+      "claim_mapping": {
+        "exact_claim": null,
+        "hypotheses_and_domain": null,
+        "licensed_conclusion": null,
+        "does_not_establish": "An official problem statement defines the target; it is not evidence that a proposed solution is correct."
+      },
+      "artifact_integrity": {
+        "retrieval_date_utc": null,
+        "sha256": null,
+        "local_path": null
+      },
+      "limitations": [
+        "Official Clay Mathematics Institute problem description and primary arithmetic-geometry sources specifying the elliptic curve, L-function normalization, rank, and leading coefficient.",
+        "Do not infer theorem hypotheses or accepted proof status from a secondary summary."
+      ]
+    },
+    {
+      "source_id": "primary-literature-01",
+      "source_class": "PRIMARY_RESULT",
+      "verification_status": "NOT_YET_RETRIEVED",
+      "bibliographic_metadata": {
+        "title": null,
+        "authors": [],
+        "venue_or_publisher": null,
+        "year": null,
+        "doi_or_stable_url": null
+      },
+      "claim_mapping": {
+        "exact_claim": null,
+        "hypotheses_and_domain": null,
+        "licensed_conclusion": null,
+        "does_not_establish": "No claim is licensed until the exact source passage and its hypotheses are reviewed."
+      },
+      "artifact_integrity": {
+        "retrieval_date_utc": null,
+        "sha256": null,
+        "local_path": null
+      },
+      "limitations": [
+        "Select literature only after identifying the precise proof obligation it supports.",
+        "Record theorem number/page and exact assumptions; distinguish cited result from the new inference."
+      ]
+    }
+  ]
+}
