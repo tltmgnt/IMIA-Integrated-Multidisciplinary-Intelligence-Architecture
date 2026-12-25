@@ -74,7 +74,18 @@ def authorize_evidence_destination(
             address = ipaddress.ip_address(value.strip())
         except ValueError:
             return _rejected("DNS answer is not a valid IP address")
-        if not address.is_global:
+        # Python's ipaddress.is_global has classified some multicast ranges as
+        # global in supported runtimes; reject special-use categories explicitly.
+        if (
+            not address.is_global
+            or address.is_multicast
+            or address.is_reserved
+            or address.is_unspecified
+            or address.is_loopback
+            or address.is_link_local
+            or address.is_private
+            or (isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None)
+        ):
             return _rejected("DNS answer includes a non-global or special-purpose address")
         canonical = address.compressed
         if canonical in parsed_addresses:
