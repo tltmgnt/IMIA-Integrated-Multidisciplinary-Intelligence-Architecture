@@ -1247,3 +1247,14 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Composition:** Wraps W27.27 without changing W27.23 pin authorization, W27.24 transport policy, W27.28 cancellation controls, or W27.30 Retry-After behavior.
 - **Limitations:** In-memory and process-local; not distributed or durable. Neutral outcomes such as TLS/policy failures release a probe without counting as availability failures. Circuit state is not source authentication, evidence relevance, or scientific truth.
 - **Next gate:** Pass all exact-head checks; then test breaker behavior under concurrent callers and verify the no-network-open-state property with multi-pin destinations.
+
+
+## 2026-12-25 implementation update — W27.32 concurrent circuit-breaker assurance
+
+### W27.32 — Exercise half-open probe admission under real thread contention
+- **Implementation:** IMPLEMENTED on branch `feat/w27-32-concurrent-circuit-breaker-assurance`; exact-head CI pending.
+- **Files:** `tests/test_w27_32_concurrent_circuit_breaker.py` and `docs/W27_32_CONCURRENT_CIRCUIT_BREAKER_ASSURANCE.md`.
+- **Capability under test:** 24 simultaneous threads contend for a single half-open probe; exactly one is admitted. Additional tests cover per-host isolation, exact cooldown-boundary admission, and concurrent snapshots during state transitions.
+- **Scope:** No runtime behavior change; deterministic in-process tests only, with no live network.
+- **Limitations:** Does not establish cross-process or distributed coordination, restart durability, real-network concurrency, source identity, evidence relevance, operational independence, or scientific truth.
+- **Next gate:** Run focused W27.31/W27.32 tests and all required exact-head CI; merge only if every required check passes on the unchanged head.
