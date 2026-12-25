@@ -195,3 +195,99 @@ def test_uncheckpointed_authorized_start_is_interrupted_on_next_process_restore(
     assert task["recovery_required"] is True
     assert restored_again["adapters_dispatched"] is False
     assert restored_again["external_effects_replayed"] is False
+
+
+
+def _restored_scheduled_task(tmp_path, session_id):
+    from imia.research_scheduler import AdaptiveResearchScheduler, ResearchTaskSpec
+
+    database = tmp_path / f"{session_id}.sqlite3"
+    store = ResearchEventStore(database)
+    first = OpenEndedResearchOrchestrator({}, event_store=store)
+    first.create_session(session_id, ["Q"])
+    scheduler = AdaptiveResearchScheduler()
+    scheduler.submit_many([
+        ResearchTaskSpec(
+            task_id="task",
+            question_id="Q",
+            priority=0.8,
+            estimated_cost=1.0,
+            max_attempts=2,
+        )
+    ])
+    scheduler.schedule(available_budget=2.0)
+    ResearchSessionRecovery(store).checkpoint(
+        first, session_id, scheduler=scheduler,
+    )
+    second = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    restored = ResearchSessionRecovery(second.event_store).restore(second, session_id)
+    bundle = restored["recovery_bundle"]
+    bundle.authorize_interrupted_task_resume(
+        "task",
+        actual_cost=0.0,
+        reason="host reconciled interrupted attempt",
+        available_budget=2.0,
+        policy_authorizer=lambda context: True,
+        approval_validator=lambda context: True,
+    )
+    return database, second, bundle
+
+
+def test_authorized_task_start_commits_scheduler_event_and_checkpoints_atomically(tmp_path):
+    database, orchestrator, bundle = _restored_scheduled_task(tmp_path, "durable-start")
+    started = bundle.authorize_reserved_task_start(
+        "task",
+        policy_authorizer=lambda context: True,
+        approval_validator=lambda context: True,
+    )
+    assert started["task"]["status"] == "RUNNING"
+    assert started["task"]["attempts"] == 1
+    assert started["adapter_dispatched"] is False
+    assert started["external_effect_started"] is False
+
+    events = orchestrator.event_store.read_events("durable-start")
+    assert events[-1]["event_type"] == "TASK_START_AUTHORIZED"
+    assert events[-1]["payload"]["task_id"] == "task"
+    assert events[-1]["payload"]["adapter_dispatched"] is False
+
+    third = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    restored = ResearchSessionRecovery(third.event_store).restore(third, "durable-start")
+    task = restored["scheduler"].task_snapshot("task")
+    assert task["status"] == "RUNNING"
+    assert task["attempts"] == 1
+    assert task["recovery_required"] is True
+    assert restored["adapters_dispatched"] is False
+    assert restored["external_effects_replayed"] is False
+
+
+def test_authorized_task_start_database_failure_leaves_live_and_durable_state_unchanged(tmp_path):
+    database, orchestrator, bundle = _restored_scheduled_task(tmp_path, "failed-durable-start")
+    before_events = orchestrator.event_store.read_events("failed-durable-start")
+    before_scheduler = bundle.scheduler.snapshot()
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            """CREATE TRIGGER reject_task_start BEFORE INSERT ON research_events
+               WHEN NEW.event_json LIKE '%TASK_START_AUTHORIZED%'
+               BEGIN SELECT RAISE(ABORT, 'injected task-start failure'); END"""
+        )
+
+    with pytest.raises(sqlite3.IntegrityError, match="injected task-start failure"):
+        bundle.authorize_reserved_task_start(
+            "task",
+            policy_authorizer=lambda context: True,
+            approval_validator=lambda context: True,
+        )
+
+    assert bundle.scheduler.snapshot() == before_scheduler
+    assert orchestrator.event_store.read_events("failed-durable-start") == before_events
+    assert bundle.scheduler.task_snapshot("task")["status"] == "SCHEDULED"
+    with sqlite3.connect(database) as connection:
+        row = connection.execute(
+            "SELECT event_count, head_digest FROM research_scheduler_checkpoints WHERE session_id = ?",
+            ("failed-durable-start",),
+        ).fetchone()
+    assert row == (len(before_events), before_events[-1]["event_digest"])
