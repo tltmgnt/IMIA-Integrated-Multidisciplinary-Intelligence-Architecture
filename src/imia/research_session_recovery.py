@@ -12,12 +12,14 @@ import json
 import math
 import sqlite3
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from imia.open_ended_research_orchestrator import ResearchSession
 from imia.research_learning import ResearchLearningLedger
 from imia.research_scheduler import AdaptiveResearchScheduler
 from imia.approval_registry import ApprovalRegistry
+from imia.millennium_artifact_store import verify_stored_artifact
 from imia.research_event_store import (
     ResearchEventIntegrityError,
     ResearchEventStore,
@@ -311,10 +313,15 @@ def _validate_session_payload(
         "processed_questions", "spent", "remaining", "question_limit",
     }
     has_orchestrator_config = "orchestrator_config" in payload
+    has_artifacts = "artifacts" in payload
     if has_orchestrator_config:
         required.add("orchestrator_config")
+    if has_artifacts:
+        required.add("artifacts")
     if set(payload) != required or payload.get("session_id") != session_id:
         raise ResearchEventIntegrityError("checkpoint fields or session identity are invalid")
+    if has_artifacts:
+        _validate_artifact_manifests(payload["artifacts"])
     if not has_orchestrator_config and not allow_legacy:
         raise ResearchEventIntegrityError(
             "legacy checkpoint requires explicit migration before restore"
@@ -377,6 +384,65 @@ def _validate_session_payload(
                 ))):
             raise ResearchEventIntegrityError("checkpoint research policy values are invalid")
     return payload
+
+
+_ARTIFACT_MANIFEST_FIELDS = {
+    "artifact_id", "kind", "source_url", "source_revision", "media_type",
+    "original_filename", "byte_count", "sha256", "storage_uri",
+    "ingestion_state", "verification_scope", "mathematical_review_state",
+}
+
+
+def _validate_artifact_manifests(manifests: Any) -> list[dict[str, Any]]:
+    if not isinstance(manifests, list):
+        raise ResearchEventIntegrityError("checkpoint artifacts must be a list")
+    seen_ids: set[str] = set()
+    stable: list[dict[str, Any]] = []
+    for manifest in manifests:
+        if not isinstance(manifest, dict) or set(manifest) != _ARTIFACT_MANIFEST_FIELDS:
+            raise ResearchEventIntegrityError("artifact manifest fields are invalid")
+        if any(not isinstance(manifest.get(name), str) or not manifest[name].strip()
+               for name in ("artifact_id", "kind", "source_url", "source_revision",
+                            "media_type", "original_filename", "storage_uri",
+                            "ingestion_state", "verification_scope",
+                            "mathematical_review_state")):
+            raise ResearchEventIntegrityError("artifact manifest metadata is invalid")
+        digest = manifest["sha256"]
+        if (not isinstance(digest, str) or len(digest) != 64
+                or any(char not in "0123456789abcdef" for char in digest)):
+            raise ResearchEventIntegrityError("artifact manifest SHA-256 is invalid")
+        if manifest["storage_uri"] != f"sha256:{digest}":
+            raise ResearchEventIntegrityError("artifact storage URI does not match digest")
+        size = manifest["byte_count"]
+        if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+            raise ResearchEventIntegrityError("artifact byte_count is invalid")
+        if manifest["artifact_id"] in seen_ids:
+            raise ResearchEventIntegrityError("duplicate artifact identity")
+        seen_ids.add(manifest["artifact_id"])
+        stable.append(json.loads(canonical_json(manifest)))
+    return stable
+
+
+def _verify_artifact_manifests(
+    manifests: list[dict[str, Any]], store_dir: str | Path | None,
+) -> list[dict[str, Any]]:
+    stable = _validate_artifact_manifests(manifests)
+    if stable and store_dir is None:
+        raise ResearchEventIntegrityError(
+            "artifact store directory is required to reconcile checkpoint artifacts"
+        )
+    for manifest in stable:
+        try:
+            result = verify_stored_artifact(manifest, store_dir=store_dir)
+        except (OSError, TypeError, ValueError) as exc:
+            raise ResearchEventIntegrityError(
+                f"checkpoint artifact {manifest['artifact_id']} failed reconciliation: {exc}"
+            ) from exc
+        if result.get("valid") is not True:
+            raise ResearchEventIntegrityError(
+                f"checkpoint artifact {manifest['artifact_id']} digest or size mismatch"
+            )
+    return stable
 
 
 class ResearchSessionRecovery:
@@ -509,6 +575,7 @@ class ResearchSessionRecovery:
                     "runtime orchestrator budget, limits, or policy differ from legacy checkpoint"
                 )
             payload["orchestrator_config"] = runtime_config
+            payload.setdefault("artifacts", [])
             _validate_session_payload(payload, session_id)
             component_tables = (
                 "research_scheduler_checkpoints",
@@ -581,6 +648,8 @@ class ResearchSessionRecovery:
         *, learning_ledger: ResearchLearningLedger | None = None,
         scheduler: AdaptiveResearchScheduler | None = None,
         approval_registry: ApprovalRegistry | None = None,
+        artifact_manifests: list[dict[str, Any]] | None = None,
+        artifact_store_dir: str | Path | None = None,
     ) -> dict[str, Any]:
         if getattr(orchestrator, "event_store", None) is not self.event_store:
             raise ValueError("orchestrator must use this recovery store's event store")
@@ -598,8 +667,12 @@ class ResearchSessionRecovery:
         events = self.event_store.read_events(session_id)
         if events != session.events or not orchestrator.audit_is_valid(session_id):
             raise ResearchEventIntegrityError("in-memory session does not match verified event history")
+        verified_artifacts = _verify_artifact_manifests(
+            [] if artifact_manifests is None else artifact_manifests, artifact_store_dir,
+        )
         payload = {
             "session_id": session.session_id,
+            "artifacts": verified_artifacts,
             "seed_questions": list(session.seed_questions),
             "state": session.state,
             "results": session.results,
@@ -787,6 +860,7 @@ class ResearchSessionRecovery:
         evidence_verifier: Any = None, approval_validator: Any = None,
         approval_signing_key: bytes | None = None,
         authorize_approver: Any = None, approval_clock: Any = None,
+        artifact_store_dir: str | Path | None = None,
     ) -> dict[str, Any]:
         if getattr(orchestrator, "event_store", None) is not self.event_store:
             raise ValueError("orchestrator must use this recovery store's event store")
@@ -844,6 +918,9 @@ class ResearchSessionRecovery:
             )
         if _digest(payload) != payload_digest:
             raise ResearchEventIntegrityError("checkpoint payload digest is invalid")
+        artifact_manifests = _verify_artifact_manifests(
+            payload.get("artifacts", []), artifact_store_dir,
+        )
         restored_scheduler = None
         if scheduler_row is not None:
             (scheduler_schema, scheduler_event_count, scheduler_head,
@@ -967,6 +1044,8 @@ class ResearchSessionRecovery:
             "recovery_bundle": recovery_bundle,
             "restored": True,
             "recovery_checkpoint_digest": payload_digest,
+            "artifacts_reconciled": len(artifact_manifests),
+            "artifact_manifests": artifact_manifests,
             "adapters_dispatched": False,
             "external_effects_replayed": False,
             "learning_ledger_restored": learning_ledger is not None,

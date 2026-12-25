@@ -3,6 +3,7 @@ import sqlite3
 
 import pytest
 
+from imia.millennium_artifact_store import ingest_artifact_file
 from imia.open_ended_research_orchestrator import OpenEndedResearchOrchestrator
 from imia.open_research_policy import OpenResearchPolicy
 from imia.research_event_store import (
@@ -520,3 +521,130 @@ def test_legacy_migration_rolls_back_if_component_checkpoint_is_stale(tmp_path):
             ("legacy-component",),
         ).fetchone()[0]
     assert schema == LEGACY_CHECKPOINT_SCHEMA
+
+
+def _ingest_recovery_test_artifact(tmp_path, *, content=b"verified evidence bytes"):
+    source = tmp_path / "evidence.bin"
+    source.write_bytes(content)
+    manifest = ingest_artifact_file(
+        source, tmp_path / "artifact-store",
+        artifact_id="evidence-1", kind="dataset",
+        source_url="https://example.org/datasets/evidence.bin",
+        source_revision="commit:0123456789abcdef",
+        media_type="application/octet-stream",
+    )
+    manifest.pop("storage_path")
+    return manifest, tmp_path / "artifact-store"
+
+
+def test_checkpoint_and_fresh_restore_reconcile_content_addressed_artifacts(tmp_path):
+    manifest, artifact_store = _ingest_recovery_test_artifact(tmp_path)
+    database = tmp_path / "artifact-recovery.sqlite3"
+    first_store = ResearchEventStore(database)
+    first = OpenEndedResearchOrchestrator({}, event_store=first_store)
+    first.create_session("artifact-session", ["Q"])
+    checkpoint = ResearchSessionRecovery(first_store).checkpoint(
+        first, "artifact-session",
+        artifact_manifests=[manifest], artifact_store_dir=artifact_store,
+    )
+    assert checkpoint["checkpoint_digest"]
+
+    second = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    restored = ResearchSessionRecovery(second.event_store).restore(
+        second, "artifact-session", artifact_store_dir=artifact_store,
+    )
+    assert restored["artifacts_reconciled"] == 1
+    assert restored["artifact_manifests"] == [manifest]
+    assert restored["adapters_dispatched"] is False
+    assert restored["external_effects_replayed"] is False
+
+
+def test_restore_rejects_missing_artifact_before_publishing_session(tmp_path):
+    manifest, artifact_store = _ingest_recovery_test_artifact(tmp_path)
+    database = tmp_path / "missing-artifact.sqlite3"
+    store = ResearchEventStore(database)
+    first = OpenEndedResearchOrchestrator({}, event_store=store)
+    first.create_session("missing-artifact", ["Q"])
+    ResearchSessionRecovery(store).checkpoint(
+        first, "missing-artifact",
+        artifact_manifests=[manifest], artifact_store_dir=artifact_store,
+    )
+    object_path = artifact_store / "sha256" / manifest["sha256"][:2] / manifest["sha256"]
+    object_path.unlink()
+
+    second = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    with pytest.raises(ResearchEventIntegrityError, match="failed reconciliation"):
+        ResearchSessionRecovery(second.event_store).restore(
+            second, "missing-artifact", artifact_store_dir=artifact_store,
+        )
+    assert "missing-artifact" not in second.sessions
+
+
+def test_restore_rejects_artifact_byte_tampering_before_publishing_session(tmp_path):
+    manifest, artifact_store = _ingest_recovery_test_artifact(tmp_path)
+    database = tmp_path / "tampered-artifact.sqlite3"
+    store = ResearchEventStore(database)
+    first = OpenEndedResearchOrchestrator({}, event_store=store)
+    first.create_session("tampered-artifact", ["Q"])
+    ResearchSessionRecovery(store).checkpoint(
+        first, "tampered-artifact",
+        artifact_manifests=[manifest], artifact_store_dir=artifact_store,
+    )
+    object_path = artifact_store / "sha256" / manifest["sha256"][:2] / manifest["sha256"]
+    object_path.write_bytes(b"altered evidence bytes")
+
+    second = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    with pytest.raises(ResearchEventIntegrityError, match="digest or size mismatch"):
+        ResearchSessionRecovery(second.event_store).restore(
+            second, "tampered-artifact", artifact_store_dir=artifact_store,
+        )
+    assert "tampered-artifact" not in second.sessions
+
+
+def test_restore_requires_artifact_store_for_nonempty_manifest(tmp_path):
+    manifest, artifact_store = _ingest_recovery_test_artifact(tmp_path)
+    database = tmp_path / "no-artifact-root.sqlite3"
+    store = ResearchEventStore(database)
+    first = OpenEndedResearchOrchestrator({}, event_store=store)
+    first.create_session("no-artifact-root", ["Q"])
+    ResearchSessionRecovery(store).checkpoint(
+        first, "no-artifact-root",
+        artifact_manifests=[manifest], artifact_store_dir=artifact_store,
+    )
+    second = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    with pytest.raises(ResearchEventIntegrityError, match="store directory is required"):
+        ResearchSessionRecovery(second.event_store).restore(second, "no-artifact-root")
+    assert "no-artifact-root" not in second.sessions
+
+
+@pytest.mark.parametrize("mutation", ["digest", "size", "uri"])
+def test_checkpoint_rejects_invalid_artifact_manifest_before_persisting(tmp_path, mutation):
+    manifest, artifact_store = _ingest_recovery_test_artifact(tmp_path)
+    if mutation == "digest":
+        manifest["sha256"] = "0" * 64
+    elif mutation == "size":
+        manifest["byte_count"] = True
+    else:
+        manifest["storage_uri"] = "sha256:" + "0" * 64
+    store = ResearchEventStore(tmp_path / f"invalid-{mutation}.sqlite3")
+    engine = OpenEndedResearchOrchestrator({}, event_store=store)
+    engine.create_session(f"invalid-{mutation}", ["Q"])
+    with pytest.raises(ResearchEventIntegrityError):
+        ResearchSessionRecovery(store).checkpoint(
+            engine, f"invalid-{mutation}",
+            artifact_manifests=[manifest], artifact_store_dir=artifact_store,
+        )
+    with sqlite3.connect(store.database) as connection:
+        row = connection.execute(
+            "SELECT 1 FROM research_session_checkpoints WHERE session_id = ?",
+            (f"invalid-{mutation}",),
+        ).fetchone()
+    assert row is None
