@@ -1,0 +1,94 @@
+# IMIA / ResearchOS — Open-Ended Six-Campaign Research Execution Report
+
+**Cycle:** `imia-six-campaign-open-ended-2026-12-25`  
+**Execution date:** 2026-12-25  
+**Repository:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`  
+**Working branch:** `research/open-ended-six-campaign-cycle-2026-12-25`  
+**Pull request:** https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/782
+
+## Executive determination
+
+**Status: PARTIAL RESEARCH EXECUTION — NOT A COMPLETED MILLENNIUM-PROOF CYCLE.**
+
+Six independent campaigns were executed at the level of source/claim audit, exact-scope review, unrestricted route analysis, partial mathematical result production, evidence registration, and cross-problem synthesis. Six retained mathematical notes were added and their SHA-256 digests were registered in the six campaign evidence records.
+
+No unrestricted Millennium target proof is claimed. No target proof obligation is marked discharged. No independent proof reproduction or independent expert review has been accepted. No new unrestricted Lean theorem has been proved. The complete research cycle therefore remains open.
+
+## Current external claim context
+
+The Clay Mathematics Institute's 23 December 2026 update reports:
+- an announcement on 20 November that a proof of the Riemann Hypothesis had been found and formally verified;
+- a 19 December document proposing a solution to Birch–Swinnerton-Dyer accompanied by formal verification;
+- continued scrutiny of the Navier–Stokes settlement claims previously announced in September.
+
+CMI emphasizes the need for rigorous human understanding and says it will monitor the work. These statements are not prize awards or a final CMI acceptance decision. Source: https://www.claymath.org/news/millennium-prize-problems-update-2/
+
+## Campaign results
+
+| Campaign | New retained result | Scope actually established | Main unresolved target |
+|---|---|---|---|
+| Riemann Hypothesis | Completed-ξ zero symmetry under functional equation and conjugation | Symmetric zero orbits, multiplicity preserved | Exclude every off-critical-line zero orbit |
+| Navier–Stokes | Unforced smooth-solution energy identity | Energy dissipation for smooth decaying/periodic solutions | Prove an exact Fefferman alternative A–D |
+| Yang–Mills | Positivity/finiteness of a finite-lattice Wilson partition integral | Finite regulator only | Construct target continuum theory and prove positive physical mass gap |
+| Hodge | Lefschetz (1,1) codimension-one theorem | Rational Hodge classes in codimension one | Arbitrary smooth projective varieties and codimension |
+| BSD | Analytic-rank-zero and rank-one special cases | Established low analytic-rank cases under Gross–Zagier–Kolyvagin framework | Arbitrary-rank equality; refined leading coefficient remains distinct |
+| P versus NP | Cook–Levin equivalence: P=NP iff SAT is in P | Exact uniform reduction to SAT | Prove SAT in P or prove no polynomial-time SAT decider |
+
+### Retained mathematical evidence
+
+Each entry is classified as `GENERAL_THEOREM_ARGUMENT`, with scope `ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_MILLENNIUM_TARGET`. Each artifact has a matching SHA-256 in `research/paper1/evidence/{problem-id}.json`.
+
+| Campaign | Artifact | SHA-256 |
+|---|---|---|
+| RH | `research/paper1/evidence/partial-results/riemann-hypothesis.md` | `3b51e72d921d4f8e286deee704ffa7a6a1023120fef09d1374a3b91225d1d6d9` |
+| Navier–Stokes | `research/paper1/evidence/partial-results/navier-stokes.md` | `e5916317ee2479e3672dfd9ed96fea158bff54f7ed102647808d616184a58eb8` |
+| Yang–Mills | `research/paper1/evidence/partial-results/yang-mills-mass-gap.md` | `6eef32da80fb96421dc0ee7fc83fff6eec1d06ecb99818e08add426c3971e169` |
+| Hodge | `research/paper1/evidence/partial-results/hodge-conjecture.md` | `d94f39559f9234c03c6fd7a1c09a7ffe93aeae498a0d3760f9fe2ab69e34e55c` |
+| BSD | `research/paper1/evidence/partial-results/birch-swinnerton-dyer.md` | `2bcade464c99b5d16149d57ba3d2e5da8d6e06fc0f395f36987b93e249c9557c` |
+| P versus NP | `research/paper1/evidence/partial-results/p-vs-np.md` | `d562ad17ea895a72d275137f861758616cc56781088722c5ea853bc961b51852` |
+
+All six target obligation ledgers remain OPEN pending exact target review and mathematical progress. The auxiliary notes are not independent reviews.
+
+## ResearchOS execution evidence
+
+A previous M51 ResearchOS assurance run completed successfully:
+- Workflow run: https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/actions/runs/51836403958
+- Tested commit: `6a6e2329b99a18692601732cc7cac5ac5e80a318`
+- Artifact: `m51-researchos-dossiers`, artifact ID `17867049388`
+- ZIP SHA-256: `341ae7fab48cda88d6dea08591a11f23c4dcc14b2480aa29570e53669c6978c0`
+- Six bounded domain models and six smoke probes passed their declared checks.
+- Formal verifications: 0; independent reproductions: 0; expert reviews: 0; accepted dossiers: 0.
+- The six bounded models were diagnostics only. Their same-runtime replay was not independent reproduction.
+
+The earlier provenance audit (workflow run `51835569302`) is a historical baseline from before the six canonical workspace records and six partial-result registrations. It reported six blocked dossiers, zero bound candidates/workspaces, zero independent reproductions, and zero complete proofs. It must not be misrepresented as the latest audit.
+
+After the six evidence records were updated, the following exact-head workflows were observed queued for commit `b18dc4545c2bccbfccc1872158eb5a7e6e2188ba`:
+- Millennium replay artifacts: run `51837222281`
+- Paper 1 six-problem packet integrity: run `51837222229`
+- M51 ResearchOS assurance: run `51837222210`
+- Real Lean replay integration: run `51837222320`
+- CI: run `51837222313`
+
+At report authoring time their final conclusions had not been confirmed. A queued workflow is not a pass. Further documentation commits after that head require exact-head validation again.
+
+## Cross-problem findings
+
+1. **RH:** functional-equation symmetry is a proven constraint, but symmetry permits off-line zero orbits; the missing step is global exclusion.
+2. **Navier–Stokes / Yang–Mills:** energy dissipation and finite-regulator positivity do not by themselves supply uniform critical estimates or a continuum spectral gap.
+3. **Hodge / BSD:** codimension-one and analytic-rank-zero/one theorems do not settle arbitrary codimension or arbitrary rank.
+4. **P versus NP:** NP-completeness identifies SAT as a canonical complete problem; it does not prove either side of the separation.
+5. These are methodological analogies only. No implication or reduction between the six Millennium problems has been established.
+
+## Remaining blockers and completion gates
+
+- **Exact target review:** all six transcriptions remain pending independent human countersignature. Assistant first-pass review is not independent.
+- **Substantive proof development:** all unrestricted target obligations remain open. The new partial results do not close them.
+- **External claim audit:** pin and clean-room replay the public RH, Navier–Stokes, BSD, Yang–Mills, and Hodge special-case artifacts; reconstruct the decisive mathematical arguments and audit all hypotheses/dependencies.
+- **Formalization:** formalize the new partial results where useful, then separately formalize any new general lemmas. No Lean check should be described as proving more than its encoded theorem.
+- **Independent reproduction:** requires a distinct reproducer, distinct implementation/operator, retained artifact and digest, and independent review. No receipt is currently accepted.
+- **Cross-problem work:** retain typed mappings and counterexample attacks; no structural analogy may be promoted to theorem-level implication without proof.
+- **Exact-head CI:** wait for and inspect the latest workflow conclusions, artifacts, and logs; rerun after any further commit.
+
+## Claim policy
+
+`targets_solved=[]`. `solution_claim=false`. `proof_complete=false`. No claim is promoted automatically by tests, finite computations, Lean compilation, or a source citation. The cycle is open until the relevant unrestricted arguments, proof dependencies, independent reproduction, expert scrutiny, and exact-target assurance gates are met.
