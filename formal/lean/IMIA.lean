@@ -8,6 +8,7 @@ import IMIA.Complexity.ProgramCostModel
 import IMIA.Complexity.FinTM2Execution
 import IMIA.Complexity.BinaryDecision
 import IMIA.Complexity.BinaryCertificate
+import IMIA.Complexity.BinaryCertificateRuntime
 
 /-!
 Aggregate import target for the IMIA formal library.
