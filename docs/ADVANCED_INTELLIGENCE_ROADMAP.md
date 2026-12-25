@@ -1310,3 +1310,16 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Next gate:** Run W27.31–W27.39 focused regressions and every required exact-head CI check; merge only if all required checks pass on the unchanged head.
 - **Owner:** IMIA maintainers.
 - **Last updated:** 2026-12-25.
+
+
+## 2026-12-25 implementation update — W27.40 half-open retryable factory failure
+
+### W27.40 — Reopen the circuit when half-open connection construction times out
+- **Implementation:** IMPLEMENTED on branch `test/w27-40-half-open-retryable-factory-regression`; exact-head validation pending.
+- **Files:** `tests/test_w27_40_half_open_retryable_factory.py` and `docs/W27_40_HALF_OPEN_RETRYABLE_FACTORY.md`.
+- **Capability under test:** Exercises a retryable socket timeout raised by the injected connection factory after half-open admission. The wrapper must fail closed, count the availability failure, reopen the circuit for a fresh cooldown, and block further factory invocations while OPEN even when the acquisition policy permits additional attempts.
+- **Scope:** Deterministic process-local wrapper test using an injected monotonic clock and fake factory; no runtime behavior change or live network I/O.
+- **Limitations:** Does not validate real socket behavior, network conditions, distributed coordination, durable state, source identity, evidence authenticity, or scientific truth.
+- **Next gate:** Pass focused W27.31–W27.40 regressions and all required exact-head CI checks; merge only if every required check passes on the unchanged head.
+- **Owner:** IMIA maintainers.
+- **Last updated:** 2026-12-25.
