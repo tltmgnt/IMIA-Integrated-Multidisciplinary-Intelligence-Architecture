@@ -699,3 +699,23 @@ This dated addendum supersedes earlier pending status statements for these incre
 - **Limitations:** Hashes establish byte identity, not source authenticity, independent curation, split disjointness, representativeness, preregistration timing, or scientific validity. Existing signed source custody, split validation, and one-time held-out evaluation controls remain required.
 - **Next gate:** Pass exact-head CI, then assemble and independently review a real benchmark release using permitted, independently sourced data. Synthetic fixtures are test fixtures only, not empirical evidence.
 
+
+
+---
+
+## 2026-12-25 implementation update — W26.11 merged and W26.12 submitted
+
+### W26.11 — Frozen benchmark release provenance and integrity
+- **Implementation:** MERGED — PR [#697](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/697).
+- **Exact tested head:** `e3fbe68216b8f070b909c88a5779584b03ac9cec`.
+- **Merge commit:** `9daa9914eef2f8a4fd984a8dceddb52d5b7bb93b`.
+- **Validation:** 13/13 check runs and 8/8 workflow runs succeeded on the exact tested head.
+- **Limitations:** Byte integrity does not authenticate sources, prove independent curation, establish split disjointness or demonstrate scientific validity.
+
+### W26.12 — Release-bound empirical evaluation
+- **Implementation:** IN PROGRESS — branch `feat/w26-12-release-bound-policy-evaluation`.
+- **Files:** `src/imia/w26_12_release_evaluation.py`, `tests/test_w26_12_release_evaluation.py`, and `docs/W26_12_RELEASE_BOUND_EVALUATION.md`.
+- **Capability:** Verify the complete W26.11 artifact envelope before parsing; bind W26.8 held-out active-learning evaluation and W26.9 paired uncertainty to the exact manifest digest; preserve role digests and a canonical evaluation-result digest; reject malformed JSON, duplicate keys, missing/tampered bytes and train/validation overlap.
+- **Validation:** Not yet run on a PR head. Unit tests are proposed; no CI or empirical result claimed.
+- **Limitations:** The declared candidate bundle selects the installed W26.8 evaluator; arbitrary candidate code is not executed. The evaluator does not authenticate source provenance, prove preregistration timing, enforce held-out access controls or establish empirical superiority. Fixture tests are not independent benchmark observations.
+- **Next gate:** Run exact-head CI, repair failures, then assemble and independently review a real benchmark release before interpreting comparative results.
