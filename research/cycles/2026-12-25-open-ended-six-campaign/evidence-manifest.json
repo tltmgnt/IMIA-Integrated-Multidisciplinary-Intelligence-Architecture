@@ -419,5 +419,11 @@
         "classification": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_TARGET"
       }
     }
-  ]
+  ],
+  "user_deliverable_report": {
+    "file_name": "IMIA_Open_Ended_Six_Campaign_Initial_Audit_2026-12-25.pdf",
+    "container_path": "/mnt/data/IMIA_Open_Ended_Six_Campaign_Initial_Audit_2026-12-25.pdf",
+    "sha256": "0f87890d1575ec98d8928ad52299c558bdea0a411a52d17f7f0bbc888ff995bc",
+    "scope": "Initial execution and claim-audit report; not a final unrestricted research report."
+  }
 }
