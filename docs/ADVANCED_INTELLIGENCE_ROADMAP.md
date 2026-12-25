@@ -675,3 +675,27 @@ This dated status block supersedes the earlier W26.8/W26.9 progress notes above 
 W26.10 builds conditional recommendation branches over modeled outcomes, with explicit budget, risk, minimum-information-gain, maximum-step and human-approval-token gates. Approval tokens are caller supplied and not authenticated. No experiment is executed and no budget is spent by the planner.
 
 Remaining empirical gate: independently curate and preregister held-out cases, freeze baselines and analysis choices, then report paired outcomes, uncertainty, calibration, cost and risk. Passing software checks does not establish empirical superiority or scientific truth.
+
+---
+
+## 2026-12-25 implementation update — W26.10 and W26.11
+
+This dated addendum supersedes earlier pending status statements for these increments.
+
+### W26.10 — Sequential budget-aware experiment policy
+
+- **Implementation:** MERGED — PR [#696](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/696).
+- **Exact tested head:** `e9ee1016cb3c93c18d3f0cd58bf0152b93090743`.
+- **Merge commit:** `6847e4be184cfc894d4fb7fcef75ce1917b767f8`.
+- **Validation:** 13/13 check runs and 8/8 workflow runs succeeded on the exact tested head.
+- **Limitations:** The planner produces modeled conditional recommendations; it does not execute experiments, authenticate approval tokens, validate measurements, or establish scientific truth.
+
+### W26.11 — Frozen benchmark release provenance and integrity
+
+- **Implementation:** IN PROGRESS — PR preparation branch `feat/w26-11-benchmark-release-provenance`.
+- **Files:** `src/imia/w26_11_benchmark_release.py`, `tests/test_w26_11_benchmark_release.py`, and `docs/W26_11_BENCHMARK_RELEASE_PROVENANCE.md`.
+- **Capability:** A canonical manifest binds train, validation, held-out test, split, source register, preregistration, candidate, baseline, analysis-plan, and environment artifacts to exact byte counts and SHA-256 digests. Verification rejects missing, extra, or modified artifact bytes.
+- **Validation:** CI pending; no test result claimed before exact-head checks complete.
+- **Limitations:** Hashes establish byte identity, not source authenticity, independent curation, split disjointness, representativeness, preregistration timing, or scientific validity. Existing signed source custody, split validation, and one-time held-out evaluation controls remain required.
+- **Next gate:** Pass exact-head CI, then assemble and independently review a real benchmark release using permitted, independently sourced data. Synthetic fixtures are test fixtures only, not empirical evidence.
+
