@@ -12,6 +12,7 @@ import IMIA.Complexity.BinaryCertificateRuntime
 import IMIA.Complexity.CNFCertificate
 import IMIA.Complexity.CNFSerialization
 import IMIA.Complexity.CNFUnaryDecoder
+import IMIA.Complexity.CNFDecoder
 
 /-!
 Aggregate import target for the IMIA formal library.
