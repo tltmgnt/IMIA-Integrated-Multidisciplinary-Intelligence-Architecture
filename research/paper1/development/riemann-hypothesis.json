@@ -1,0 +1,59 @@
+{
+  "schema": "imia.candidate_development.v1",
+  "campaign_id": "imia-six-millennium",
+  "problem_id": "riemann-hypothesis",
+  "problem": "Riemann Hypothesis",
+  "status": "DEVELOPMENT_PLAN_NOT_PROOF",
+  "target_statement": "Every nontrivial zero rho of the analytically continued Riemann zeta function has Re(rho)=1/2.",
+  "development_focus": "Establish a global zero-location argument; computational zero verification and finite-height checks are excluded as proof of the universal statement.",
+  "scope_policy": {
+    "unrestricted": true,
+    "bounded_computation_as_acceptance_evidence": false,
+    "finite_examples_are_diagnostic_only": true
+  },
+  "mathematical_work_program": [
+    "Freeze the exact official statement and the completed xi-function normalization before any derivation.",
+    "Use the functional equation xi(s)=xi(1-s) and conjugation symmetry only to establish symmetry of zeros; explicitly record that symmetry alone does not force Re(s)=1/2.",
+    "Develop an explicit-formula route: state the test-function class, Fourier/Mellin conventions, prime-power side, zero side, and every convergence/contour-shift hypothesis.",
+    "Identify a precise positivity or operator-theoretic lemma strong enough to exclude every zero with Re(s)≠1/2; formulate it with quantified domains and prove it independently rather than treating a heuristic spectral analogy as an operator construction.",
+    "Alternative routes: de Branges/Hilbert-space positivity, trace-formula/operator realization, or a new inequality controlling the zero measure. Compare assumptions and identify where each route currently fails."
+  ],
+  "proof_obligations": [
+    "A globally valid analytic continuation and contour-shift justification with explicit growth bounds.",
+    "A rigorous positivity/operator lemma covering all nontrivial zeros, not a finite subset.",
+    "No circular use of RH in prime-counting error estimates or positivity assumptions.",
+    "Exact equivalence between the zeta-zero statement and the completed xi formulation."
+  ],
+  "falsification_conditions": [
+    "A test function outside the claimed admissible class invalidates an explicit-formula step.",
+    "A positivity claim that is equivalent to RH without independent proof is circular.",
+    "Any argument relying on a finite zero table cannot establish the universal quantifier."
+  ],
+  "required_deliverables": [
+    "A line-by-line explicit-formula derivation with convention ledger.",
+    "A standalone proof or counterexample for the proposed positivity lemma.",
+    "A dependency graph with all analytic hypotheses.",
+    "Lean formalization only after a precise theorem statement and reusable library lemmas exist."
+  ],
+  "evidence_binding": {
+    "authoritative_register": "research/paper1/evidence/riemann-hypothesis.json",
+    "candidate_record": "research/paper1/candidates/riemann-hypothesis.json",
+    "workspace": "research/workspaces/millennium/riemann-hypothesis.json",
+    "source_digests": [],
+    "argument_digest": null,
+    "proof_artifact": null,
+    "formalization_artifact": null,
+    "independent_reproduction_receipt": null,
+    "status": "NOT_SUBMITTED"
+  },
+  "promotion_rules": [
+    "No claim is promoted without a complete argument and explicit assumptions.",
+    "Formal kernel acceptance validates only the formalized proposition and dependencies.",
+    "Independent reproduction requires a separate reconstruction, not a replay of the same derivation or code.",
+    "No solution status unless the exact official statement is proved."
+  ],
+  "known_limitations": [
+    "This file is a research development plan, not a proof or accepted candidate solution.",
+    "No independent reviewer or reproduction is asserted."
+  ]
+}
