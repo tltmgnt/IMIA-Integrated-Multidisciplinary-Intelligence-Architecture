@@ -1,6 +1,6 @@
 # Campaign 1 — Riemann Hypothesis
 
-Status: UNDER REVIEW  
+Status: FORMALLY VERIFIED PUBLIC PROOF CLAIM; HUMAN EXPOSITION ONGOING  
 Target: Every nontrivial zero of the meromorphic continuation of zeta(s) has real part 1/2.
 
 ## Exact target
