@@ -932,3 +932,25 @@ else:
         "task_started": False,
     }
     assert store.verify("process-boundary")["valid"] is True
+
+def test_restore_rejects_unsupported_session_checkpoint_schema_before_publish(tmp_path):
+    database = tmp_path / "unsupported-session-schema.sqlite3"
+    store = ResearchEventStore(database)
+    engine = OpenEndedResearchOrchestrator({}, event_store=store)
+    engine.create_session("unsupported-schema", ["Q"])
+    ResearchSessionRecovery(store).checkpoint(engine, "unsupported-schema")
+
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "UPDATE research_session_checkpoints SET schema = ? WHERE session_id = ?",
+            ("imia.research-session-checkpoint.v999", "unsupported-schema"),
+        )
+
+    restored_engine = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    with pytest.raises(ResearchEventIntegrityError, match="unsupported checkpoint schema"):
+        ResearchSessionRecovery(restored_engine.event_store).restore(
+            restored_engine, "unsupported-schema",
+        )
+    assert "unsupported-schema" not in restored_engine.sessions
