@@ -306,6 +306,7 @@ def _validate_session_payload(payload: Any, session_id: str) -> dict[str, Any]:
     required = {
         "session_id", "seed_questions", "state", "results", "queue",
         "processed_questions", "spent", "remaining", "question_limit",
+        "orchestrator_config",
     }
     if set(payload) != required or payload.get("session_id") != session_id:
         raise ResearchEventIntegrityError("checkpoint fields or session identity are invalid")
@@ -331,6 +332,40 @@ def _validate_session_payload(payload: Any, session_id: str) -> dict[str, Any]:
     limit = payload["question_limit"]
     if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
         raise ResearchEventIntegrityError("checkpoint question_limit is invalid")
+    config = payload["orchestrator_config"]
+    if not isinstance(config, dict) or set(config) != {
+        "total_budget", "max_questions", "policy",
+    }:
+        raise ResearchEventIntegrityError("checkpoint orchestrator configuration is invalid")
+    total_budget = config["total_budget"]
+    max_questions = config["max_questions"]
+    policy = config["policy"]
+    if (isinstance(total_budget, bool) or not isinstance(total_budget, (int, float))
+            or not math.isfinite(total_budget) or total_budget < 0):
+        raise ResearchEventIntegrityError("checkpoint total_budget is invalid")
+    if isinstance(max_questions, bool) or not isinstance(max_questions, int) or max_questions < 1:
+        raise ResearchEventIntegrityError("checkpoint max_questions is invalid")
+    if max_questions != limit:
+        raise ResearchEventIntegrityError("checkpoint question limits disagree")
+    if not isinstance(policy, dict) or set(policy) != {
+        "max_estimated_cost", "require_approval_for_external_effects",
+        "require_approval_for_sensitive_actions",
+        "require_approval_for_irreversible_actions",
+        "require_approval_for_physical_world_actions", "schema",
+    }:
+        raise ResearchEventIntegrityError("checkpoint research policy configuration is invalid")
+    if (policy.get("schema") != "imia.open-research-policy.v1"
+            or isinstance(policy.get("max_estimated_cost"), bool)
+            or not isinstance(policy.get("max_estimated_cost"), (int, float))
+            or not math.isfinite(policy["max_estimated_cost"])
+            or policy["max_estimated_cost"] < 0
+            or any(type(policy.get(name)) is not bool for name in (
+                "require_approval_for_external_effects",
+                "require_approval_for_sensitive_actions",
+                "require_approval_for_irreversible_actions",
+                "require_approval_for_physical_world_actions",
+            ))):
+        raise ResearchEventIntegrityError("checkpoint research policy values are invalid")
     return payload
 
 
@@ -415,6 +450,11 @@ class ResearchSessionRecovery:
             "spent": session.spent,
             "remaining": session.remaining,
             "question_limit": session.question_limit,
+            "orchestrator_config": {
+                "total_budget": orchestrator.total_budget,
+                "max_questions": orchestrator.max_questions,
+                "policy": orchestrator.policy.to_dict(),
+            },
         }
         stable_payload = json.loads(canonical_json(payload))
         event_count = len(events)
@@ -635,6 +675,15 @@ class ResearchSessionRecovery:
         except (TypeError, ValueError) as exc:
             raise ResearchEventIntegrityError("checkpoint JSON is invalid") from exc
         _validate_session_payload(payload, session_id)
+        current_config = {
+            "total_budget": orchestrator.total_budget,
+            "max_questions": orchestrator.max_questions,
+            "policy": orchestrator.policy.to_dict(),
+        }
+        if canonical_json(payload["orchestrator_config"]) != canonical_json(current_config):
+            raise ResearchEventIntegrityError(
+                "runtime orchestrator budget, limits, or policy differ from checkpoint"
+            )
         if _digest(payload) != payload_digest:
             raise ResearchEventIntegrityError("checkpoint payload digest is invalid")
         restored_scheduler = None
