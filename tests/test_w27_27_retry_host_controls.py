@@ -6,7 +6,31 @@ from imia.w27_27_retry_host_controls import (
     HostRequestGovernor,
     acquire_evidence_batch_with_controls,
 )
-from tests.test_w27_24_pinned_evidence_transport import FakeConnection, FakeResponse, req
+
+class FakeResponse:
+    def __init__(self, body=b"evidence", headers=None):
+        self.status = 200
+        self.body, self.offset = body, 0
+        self.headers = headers or [("Content-Type", "text/plain"), ("Content-Length", str(len(body)))]
+    def getheaders(self): return self.headers
+    def read(self, size):
+        chunk = self.body[self.offset:self.offset + size]
+        self.offset += len(chunk)
+        return chunk
+
+class FakeConnection:
+    def __init__(self, host, pin, timeout, response=None):
+        self.host, self.pin, self.timeout = host, pin, timeout
+        self.response = response or FakeResponse()
+    def request(self, method, path, headers):
+        assert method == "GET" and headers["Host"] == self.host
+    def getresponse(self): return self.response
+    def close(self): pass
+
+def req(**overrides):
+    item = {"evidence_ref": "paper-1", "requested_url": "https://evidence.example.org/paper.txt", "resolved_addresses": ["8.8.8.8"]}
+    item.update(overrides)
+    return item
 
 
 def test_retries_connection_reset_with_same_pinned_ip_and_hostname():
@@ -112,3 +136,31 @@ def test_invalid_retry_policy_rejects_before_network():
         maximum_attempts=0,
     )
     assert result["valid"] is False and calls == []
+
+
+def test_tls_and_redirect_failures_do_not_fail_over_to_another_pin():
+    answers = ["8.8.8.8", "1.1.1.1"]
+    calls = []
+    def tls_factory(host, pin, timeout):
+        calls.append(pin)
+        class TLSFailure(FakeConnection):
+            def getresponse(self):
+                raise ssl.SSLCertVerificationError("certificate mismatch")
+        return TLSFailure(host, pin, timeout)
+    result = acquire_evidence_batch_with_controls(
+        requests=[req(resolved_addresses=answers)], allowed_hosts=["evidence.example.org"],
+        connection_factory=tls_factory, sleep=lambda _: None,
+    )
+    assert result["valid"] is False and calls == ["8.8.8.8"]
+
+    calls.clear()
+    def redirect_factory(host, pin, timeout):
+        calls.append(pin)
+        response = FakeResponse(headers=[("Location", "https://other.invalid/"), ("Content-Type", "text/plain")])
+        response.status = 302
+        return FakeConnection(host, pin, timeout, response)
+    result = acquire_evidence_batch_with_controls(
+        requests=[req(resolved_addresses=answers)], allowed_hosts=["evidence.example.org"],
+        connection_factory=redirect_factory, sleep=lambda _: None,
+    )
+    assert result["valid"] is False and calls == ["8.8.8.8"]
