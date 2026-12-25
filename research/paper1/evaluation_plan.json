@@ -1,0 +1,73 @@
+{
+  "schema_version": "imia.paper1.evaluation-plan.v1",
+  "status": "DESIGN_ONLY_NOT_PREREGISTERED",
+  "research_question": "Does IMIA improve provenance completeness, tamper detection, audit reconstruction, and evidence-scope discipline relative to a conventional research workflow?",
+  "conditions": [
+    {
+      "id": "baseline",
+      "label": "Conventional workflow",
+      "description": "Scripts or notebooks, Git, ordinary CI, manually maintained run notes, and no mandatory structured fidelity gate."
+    },
+    {
+      "id": "imia_full",
+      "label": "IMIA with fidelity gate",
+      "description": "Same task and resources with structured contracts, provenance records, verification, claim governance, and target-surrogate fidelity requirements."
+    },
+    {
+      "id": "imia_ablation",
+      "label": "IMIA without fidelity gate",
+      "description": "Same IMIA provenance and verification controls, with the target-surrogate gate disabled."
+    }
+  ],
+  "benchmark_task_classes": [
+    "valid_deterministic_run",
+    "mutated_input",
+    "tampered_output",
+    "missing_or_stale_source",
+    "repository_revision_mismatch",
+    "environment_mismatch",
+    "encoded_constraint_violation",
+    "correct_candidate_wrong_model",
+    "invalid_surrogate_to_target_inference",
+    "formal_statement_claim_mismatch",
+    "numerical_result_without_error_bounds",
+    "reproduction_dependency_drift"
+  ],
+  "primary_outcomes": [
+    "provenance_completeness",
+    "tamper_detection_sensitivity",
+    "tamper_detection_specificity",
+    "audit_reconstruction_time",
+    "false_claim_promotion_rate",
+    "claim_scope_fidelity"
+  ],
+  "fidelity_gate_hypothesis": "Explicit target, surrogate, mapping, assumptions, preserved-property, and justification requirements reduce false acceptance of invalid target-level inferences.",
+  "fidelity_gate_safety_outcomes": [
+    "false_rejection_rate_for_valid_mappings",
+    "review_time",
+    "reviewer_agreement"
+  ],
+  "design_requirements": [
+    "Freeze protocol and analysis before outcome collection.",
+    "Use identical tasks, inputs, and resource budgets across conditions.",
+    "Randomize task order and counterbalance participant assignment.",
+    "Blind expert adjudicators to condition where feasible.",
+    "Include valid and invalid surrogate mappings.",
+    "Use positive and negative controls.",
+    "Publish denominators, exclusions, effect sizes, confidence intervals, and failures.",
+    "Determine sample size from a declared minimum practically important effect and pilot variance.",
+    "Keep synthetic software fixtures distinct from empirical scientific observations."
+  ],
+  "not_yet_specified": [
+    "sample_size",
+    "minimum_practically_important_effect",
+    "pilot_variance",
+    "analysis_tests",
+    "exclusion_rules",
+    "stopping_rule",
+    "reviewer_qualification_and_conflict_policy",
+    "data_license_and_release_plan"
+  ],
+  "results": null,
+  "publication_claim_authorized": false
+}
