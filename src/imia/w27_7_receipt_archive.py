@@ -72,7 +72,11 @@ def _verify_chain(root_fingerprint: str, receipts: Sequence[Any], service_public
             )
         if receipt.get("root_fingerprint") != root_fingerprint:
             raise ReceiptArchiveError(f"receipt {expected_sequence} belongs to another root")
-        if receipt.get("expected_sequence") != expected_sequence - 1:
+        expected = receipt.get("expected_sequence")
+        next_seq = receipt.get("next_sequence")
+        if (isinstance(expected, bool) or not isinstance(expected, int) or
+                expected != expected_sequence - 1 or isinstance(next_seq, bool) or
+                not isinstance(next_seq, int) or next_seq != expected_sequence):
             raise ReceiptArchiveError(f"receipt {expected_sequence} has a sequence gap or replay")
         if receipt.get("expected_snapshot_sha256") != previous_snapshot:
             raise ReceiptArchiveError(f"receipt {expected_sequence} predecessor snapshot mismatch")
@@ -102,6 +106,10 @@ def verify_receipt_archive(*, archive: Mapping[str, Any], service_public_key: An
             raise ReceiptArchiveError("receipt archive fields are missing or unexpected")
         if archive.get("service_key_fingerprint") != _fp(service_public_key):
             raise ReceiptArchiveError("archive service key fingerprint mismatch")
+        root = archive.get("root_fingerprint")
+        if (not isinstance(root, str) or len(root) != 64 or
+                any(c not in "0123456789abcdef" for c in root)):
+            raise ReceiptArchiveError("root_fingerprint must be lowercase SHA-256")
         receipts = archive.get("receipts")
         if not isinstance(receipts, list) or isinstance(archive.get("receipt_count"), bool):
             raise ReceiptArchiveError("archive receipts/count are malformed")
