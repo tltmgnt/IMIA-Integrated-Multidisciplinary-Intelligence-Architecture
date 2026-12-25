@@ -177,10 +177,13 @@ def test_recovery_event_write_failure_does_not_publish_partial_session(tmp_path,
     )
     before_events = restored_store.read_events("event-failure")
 
-    def fail_append(session_id, event):
+    def fail_append(*args, **kwargs):
         raise OSError("simulated durable event-store failure")
 
-    monkeypatch.setattr(restored_store, "append_event", fail_append)
+    monkeypatch.setattr(
+        ResearchSessionRecovery, "_append_recovery_event_and_advance_checkpoints",
+        lambda *args, **kwargs: fail_append(),
+    )
     with pytest.raises(OSError, match="durable event-store failure"):
         ResearchSessionRecovery(restored_store).restore(
             restored_engine, "event-failure",
@@ -188,3 +191,31 @@ def test_recovery_event_write_failure_does_not_publish_partial_session(tmp_path,
 
     assert "event-failure" not in restored_engine.sessions
     assert restored_store.read_events("event-failure") == before_events
+
+
+def test_repeated_fresh_process_restore_keeps_checkpoint_current(tmp_path):
+    database = tmp_path / "repeat-recovery.sqlite3"
+    store, engine = _session(database, "repeat-recovery")
+    ResearchSessionRecovery(store).checkpoint(engine, "repeat-recovery")
+
+    first_engine = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database),
+    )
+    first = ResearchSessionRecovery(first_engine.event_store).restore(
+        first_engine, "repeat-recovery",
+    )
+    first_count = len(first_engine.event_store.read_events("repeat-recovery"))
+    assert first["restored"] is True
+
+    second_store = ResearchEventStore(database)
+    second_engine = OpenEndedResearchOrchestrator({}, event_store=second_store)
+    second = ResearchSessionRecovery(second_store).restore(
+        second_engine, "repeat-recovery",
+    )
+    second_events = second_store.read_events("repeat-recovery")
+    assert second["restored"] is True
+    assert len(second_events) == first_count + 1
+    assert second_events[-1]["event_type"] == "SESSION_RECOVERED_INERT"
+    # The checkpoint captured a CREATED session; only an interrupted RUNNING
+    # session is downgraded to PAUSED during inert recovery.
+    assert second_engine.sessions["repeat-recovery"].state == "CREATED"
