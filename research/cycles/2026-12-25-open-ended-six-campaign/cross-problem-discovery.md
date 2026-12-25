@@ -70,3 +70,27 @@ Cook–Levin reduces the uniform P versus NP question to SAT decision. It identi
 | Complete reformulation vs separation | P versus NP | Cook–Levin SAT completeness | Prove SAT in P or prove no polynomial-time SAT decider |
 
 No implication between Millennium problems, no cross-problem theorem reduction, and no new solution claim is established by these comparisons.
+
+
+## 7. Updated cross-campaign discovery after external proof audit
+
+The public proof landscape changes the allocation of research effort:
+
+1. **RH and BSD — formal proof plus independent kernel replay.** RH now has Lean FRO/Mathlib certification and independent compact-proof checking reported by Waterloo. Weak BSD rank equality has 48/48 independent machine checks reported by Andrew Sutherland, repeated on fresh machines. Both campaigns should prioritize human mathematical reconstruction and dependency review; BSD's refined leading-coefficient formula remains separate.
+2. **Navier–Stokes — exact formal theorem alignment.** The public Lean project names alternatives C and D, and its solution wrappers invoke the main paper theorem and periodic corollary. This raises the key research task from broad route discovery to independent replay and audit of the analytic construction.
+3. **Yang–Mills — continuum existence is not the mass gap.** A working group positively assessed a scoped continuum construction. The remaining central target is a strictly positive spectral threshold in the same physical continuum theory; uniqueness of the infinite-volume limit and regulator universality are separate questions.
+4. **Hodge — a high-value special class.** The CM abelian-variety result covers all dimensions and codimensions within that class, with mathematical context from Milne. The general smooth-projective target still requires a bridge beyond CM abelian varieties.
+5. **P versus NP — arithmetic/Boolean model boundary.** VP ⊊ VNP is now a formalized arithmetic hierarchy separation. It supplies possible lower-bound methods but no Boolean P/NP separation or transfer theorem.
+
+## 8. Updated work allocation
+
+| Campaign | Highest-value next action | What must not be conflated |
+|---|---|---|
+| RH | Reconstruct the formal proof in human-readable analytic steps; audit exact Lean dependencies and source theorem | Formal proof certification vs completed human understanding/CMI process |
+| Navier–Stokes | Clean-room Lean/Comparator replay and PDE-specialist audit of force/cancellation/uniqueness | Forced breakdown C/D vs unforced all-data regularity |
+| Yang–Mills | Derive a positive continuum spectral threshold in the assessed theory | Continuum existence vs positive mass gap |
+| Hodge | Reproduce CM proof and test exact scope beyond CM | CM abelian varieties vs all smooth projective varieties |
+| BSD | Reconstruct both rank inequalities and inspect the RADCOM dependency graph | Weak rank equality vs refined leading coefficient |
+| P versus NP | Translate arithmetic lower-bound techniques only where a theorem preserves Boolean model and uniformity | VP/VNP vs Boolean P/NP |
+
+No cross-problem implication is asserted. The updated findings change research priorities, not the mathematical target definitions.
