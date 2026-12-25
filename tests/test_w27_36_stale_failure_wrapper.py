@@ -18,7 +18,7 @@ class _Clock:
 
 class _Response:
     status = 503
-    headers = [("Content-Type", "text/plain"), ("Content-Length", "8")]
+    headers = [("Content-Type", "text/plain"), ("Content-Length", "9")]
 
     def __init__(self):
         self._offset = 0
