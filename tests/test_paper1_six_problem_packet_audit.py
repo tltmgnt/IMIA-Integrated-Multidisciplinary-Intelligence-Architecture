@@ -46,7 +46,7 @@ def _fixture(root):
         _write(root, f"research/workspaces/millennium/{pid}.json", {
             "schema_version": "1.0.0", "questions": [{"id": f"q-{pid}"}],
             "projects": [{"id": f"project-{pid}", "question_id": f"q-{pid}"}],
-            "interpretation": {"workspace_status": "initialized scaffold; this is not a proof"},
+            "interpretation": {"workspace_status": "initialized research scaffold; no proof or independent reproduction implied"},
         })
 
 def test_audits_all_six_linked_campaign_packets(tmp_path):
