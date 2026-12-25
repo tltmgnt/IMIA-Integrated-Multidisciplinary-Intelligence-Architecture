@@ -17,8 +17,8 @@
     "source_argument_sha256": null,
     "submission_status": "NO_ARGUMENT_SUBMITTED"
   },
-  "requested_reconstruction_scope": "FULL_ARGUMENT",
-  "review_task": "Reconstruct every analytic identity and limiting argument, then independently establish the global implication for all nontrivial zeros.",
+  "requested_reconstruction_scope": "EXTERNAL_PROOF_RECONSTRUCTION_AND_EXACT_TARGET_AUDIT",
+  "review_task": "Independently reconstruct the three decisive Lean theorems in classical analytic number theory, verify exact RH statement equivalence, audit the literature dependency chain, and reproduce the pinned compact build in a clean environment.",
   "required_independent_method": "Reviewer must produce a mathematically independent reconstruction in a separate environment and document all dependencies, assumptions, and divergences. Do not merely replay the candidate author's code or formalization.",
   "required_artifacts": [
     "Reviewer-authored argument or formalization with source and version identifiers",
@@ -26,10 +26,33 @@
     "Exact theorem statement and quantifier comparison",
     "Complete dependency and axiom audit",
     "Reproduction log and reproducible artifact digest",
-    "Signed conflict-of-interest and independence declaration"
+    "Signed conflict-of-interest and independence declaration",
+    "Pinned source archive and commit digest",
+    "Clean-room build log and exact command transcript",
+    "Exact statement/comparator diff against the official target",
+    "Independent axiom/dependency report",
+    "Adversarial counterexample and assumption audit"
   ],
   "comparison_rule": "Compare the independently reconstructed conclusion and every hypothesis to the frozen official target; report exact matches, missing cases, and discrepancies. Partial lemma checks must be labelled partial.",
   "review_decision": "PENDING",
-  "receipt_policy": "Do not convert this request into an independent reproduction receipt until a real independent reviewer completes the work and supplies the artifacts. No reviewer identity, affiliation, signature, execution, or result is prefilled.",
-  "bounded_run_policy": "Finite or bounded computations cannot substitute for full mathematical reconstruction."
+  "receipt_policy": "External public verification is provenance only. Do not convert this request into an IMIA independent reproduction receipt until a named independent reviewer completes the specified work, supplies artifacts and digests, and signs the conflict/independence declaration. No reviewer identity, execution, signature, or result is prefilled.",
+  "bounded_run_policy": "Finite or bounded computations cannot substitute for full mathematical reconstruction.",
+  "external_claim": {
+    "repository": "lsernau/grh-lean",
+    "pinned_commit": "72fead102f663d5c7a407964a13dc0cf9d977207",
+    "artifacts": [
+      "grh-compact/src/Statements.lean",
+      "grh-compact/src/Main.lean",
+      "grh-compact/lakefile.toml"
+    ],
+    "external_verification": "Lean FRO/Mathlib statement and proof verification; Waterloo reports original 175,187-module proof checks and compact 794-module six-kernel checks.",
+    "target_boundary": "RH formal proof claim has strong independent machine assurance; human-readable proof reconstruction and CMI understanding remain ongoing.",
+    "imia_replay_status": "NOT_EXECUTED"
+  },
+  "replay_commands": [
+    "lake update",
+    "lake exe cache get",
+    "lake build",
+    "lake env lean grh-compact/src/Main.lean"
+  ]
 }
