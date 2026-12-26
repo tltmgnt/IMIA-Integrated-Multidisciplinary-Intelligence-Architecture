@@ -13,6 +13,11 @@ on:
         required: true
         default: "1800"
         type: string
+      parallel_campaigns:
+        description: "Maximum concurrent external campaign replays (1-6)"
+        required: true
+        default: "6"
+        type: string
       researchos_assurance:
         description: "Run the optional ResearchOS assurance adapter when installed"
         required: true
@@ -35,6 +40,7 @@ jobs:
       campaigns: "all"
       command_timeout_seconds: ${{ inputs.command_timeout_seconds }}
       git_timeout_seconds: ${{ inputs.git_timeout_seconds }}
+      parallel_campaigns: ${{ inputs.parallel_campaigns }}
       researchos_assurance: ${{ inputs.researchos_assurance }}
     permissions:
       contents: read
