@@ -17,7 +17,6 @@ def main() -> int:
     if not files:
         print("No receipt JSON files found; receipt CI runs only for receipt submissions.")
         return 0
-    validator = Draft202012Validator(SCHEMA, format_checker=FormatChecker())
     seen = set()
     for path in files:
         try:
