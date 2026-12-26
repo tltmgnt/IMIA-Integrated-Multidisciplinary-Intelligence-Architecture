@@ -81,8 +81,8 @@ fn build_record(
     let registry_id = required_string(campaign, "campaign_id")?;
     let slug = slug_for_registry_id(registry_id)
         .ok_or_else(|| format!("unknown registry campaign id: {registry_id}"))?;
-    let profile = profile_for_slug(slug)
-        .ok_or_else(|| format!("missing UBGE profile for {slug}"))?;
+    let profile =
+        profile_for_slug(slug).ok_or_else(|| format!("missing UBGE profile for {slug}"))?;
     if required_string(ledger, "schema")? != "imia.proof_obligation_ledger.v1" {
         return Err(format!("unsupported obligation ledger for {slug}").into());
     }
