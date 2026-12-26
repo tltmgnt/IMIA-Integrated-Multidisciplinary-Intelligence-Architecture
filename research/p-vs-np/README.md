@@ -14,6 +14,8 @@ These facts do not resolve the open problem.
 
 ## Workspace
 
+- [RESEARCH_CONTINUITY_REGISTER.md](RESEARCH_CONTINUITY_REGISTER.md) — index of prior P vs NP campaigns, Paper1 evidence and obligations, W27.43/W27.54–W27.67 Lean/Rust artifacts, integration status, and remaining continuity gaps.
+
 - DEFINITIONS.md — canonical definitions and quantifier discipline.
 - CLAIM_REGISTER.json — machine-readable claims and epistemic states.
 - SAT_STRUCTURAL_ANALYSIS.md — initial technical protocol.
