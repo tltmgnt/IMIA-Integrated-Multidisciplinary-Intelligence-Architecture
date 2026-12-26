@@ -789,6 +789,5 @@ mod lean_fixture_tests {
     }
 }
 
-
 pub mod structural;
 pub use structural::{build_cnf_graphs, CnfGraphs, SimpleGraph};
