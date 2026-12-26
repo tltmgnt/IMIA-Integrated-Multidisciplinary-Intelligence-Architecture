@@ -135,7 +135,7 @@ class RemoteTrustAnchorClient:
         except HTTPError as exc:
             try:
                 detail = exc.read(MAX_BODY).decode("utf-8", errors="replace")
-            except OSError as body_exc:
+            except (OSError, http.client.HTTPException) as body_exc:
                 raise RemoteAnchorError(
                     f"remote HTTP {exc.code}: error body unavailable ({body_exc})"
                 ) from exc
