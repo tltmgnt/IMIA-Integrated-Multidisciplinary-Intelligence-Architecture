@@ -21,7 +21,7 @@ theorem cnfClause_all_indices_lt
       decide (literal.variableIndex < variableCount)) = true := by
   apply List.all_eq_true.mpr
   intro literal hmem
-  exact decide_eq_true_eq.mp (hwell literal hmem)
+  exact of_decide_eq_true (of_decide_eq_true (hwell literal hmem))
 
 /-- The counted clause-list decoder consumes precisely the canonical
 encoding of every clause and preserves an arbitrary suffix, provided
