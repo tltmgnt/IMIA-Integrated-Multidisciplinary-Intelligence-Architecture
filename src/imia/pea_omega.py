@@ -270,7 +270,19 @@ def main(argv=None):
     result = build_measurement(report, measurement_id=args.measurement_id,
                                calibration_cases=cases, evaluator_ratings=ratings,
                                calibration_bins=args.bins)
-    rendered = json.dumps(result, indent=2, sort_keys=True) + "\n"
+    rendered = json.dumps(result, indent=2, sort_keys=True) + "\\n"
+    if args.evidence_out:
+        required = (args.evidence_id, args.source_id, args.locator, args.collected_at)
+        if any(not isinstance(value, str) or not value.strip() for value in required):
+            parser.error("--evidence-out requires --evidence-id, --source-id, --locator, and --collected-at")
+        evidence = to_evidence_record(
+            result, evidence_id=args.evidence_id, source_id=args.source_id,
+            locator=args.locator, collected_at=args.collected_at, reviewer=args.reviewer,
+        )
+        Path(args.evidence_out).write_text(
+            json.dumps(asdict(evidence), indent=2, sort_keys=True) + "\\n",
+            encoding="utf-8",
+        )
     if args.out == "-":
         print(rendered, end="")
     else:
