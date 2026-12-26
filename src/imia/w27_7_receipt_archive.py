@@ -172,7 +172,7 @@ def read_receipt_archive(*, source: str | Path, service_public_key: Any) -> dict
         raise ReceiptArchiveError("archive exceeds size limit")
     try:
         archive = json.loads(raw.decode("utf-8"), object_pairs_hook=_no_duplicate_keys)
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ReceiptArchiveError(f"archive is not valid UTF-8 JSON: {exc}") from exc
     result = verify_receipt_archive(archive=archive, service_public_key=service_public_key)
     if not result["valid"]:
