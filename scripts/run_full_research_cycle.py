@@ -61,7 +61,7 @@ def atomic_write_json(path: Path, value: Any) -> None:
     """Atomically publish a JSON checkpoint so interrupted runs never expose partial JSON."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + f".{uuid.uuid4().hex}.tmp")
-    payload = json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\\n"
+    payload = json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n"
     try:
         with temporary.open("w", encoding="utf-8") as stream:
             stream.write(payload)
