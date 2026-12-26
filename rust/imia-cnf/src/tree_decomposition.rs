@@ -234,6 +234,51 @@ mod tests {
     }
 
     #[test]
+    fn rejects_out_of_range_and_self_loop_tree_edges() {
+        let one_vertex = graph(vec![vec![]]);
+
+        let out_of_range = decomposition(vec![vec![0]], vec![(0, 1)]);
+        assert!(verify_tree_decomposition(&one_vertex, &out_of_range)
+            .unwrap_err()
+            .contains("tree edge (0, 1) is out of range"));
+
+        let self_loop = decomposition(vec![vec![0]], vec![(0, 0)]);
+        assert!(verify_tree_decomposition(&one_vertex, &self_loop)
+            .unwrap_err()
+            .contains("self-loop at bag 0"));
+    }
+
+    #[test]
+    fn rejects_out_of_range_and_self_loop_graph_edges() {
+        let out_of_range = graph(vec![vec![1]]);
+        let td = decomposition(vec![vec![0]], vec![]);
+        assert!(verify_tree_decomposition(&out_of_range, &td)
+            .unwrap_err()
+            .contains("graph edge (0, 1) is out of range"));
+
+        let self_loop = graph(vec![vec![0]]);
+        assert!(verify_tree_decomposition(&self_loop, &td)
+            .unwrap_err()
+            .contains("self-loop at vertex 0"));
+    }
+
+    #[test]
+    fn rejects_duplicate_graph_adjacency_entries() {
+        let duplicate = graph(vec![vec![1, 1], vec![0]]);
+        let td = decomposition(vec![vec![0, 1]], vec![]);
+        assert!(verify_tree_decomposition(&duplicate, &td)
+            .unwrap_err()
+            .contains("duplicate neighbors"));
+    }
+
+    #[test]
+    fn empty_graph_accepts_a_single_empty_bag_only_as_the_zero_width_case() {
+        let empty = graph(vec![]);
+        let td = decomposition(vec![vec![]], vec![]);
+        assert_eq!(verify_tree_decomposition(&empty, &td), Ok(0));
+    }
+
+    #[test]
     fn rejects_duplicate_bag_vertices_and_duplicate_tree_edges() {
         let one_vertex = graph(vec![vec![]]);
         let duplicate_vertex = decomposition(vec![vec![0, 0]], vec![]);
