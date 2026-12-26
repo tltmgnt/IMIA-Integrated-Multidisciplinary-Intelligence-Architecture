@@ -1,0 +1,92 @@
+{
+  "schema": "imia.external_proof_artifact_intake.v1",
+  "campaign_id": "IMIA-RH-001",
+  "problem_id": "riemann-hypothesis",
+  "record_id": "alpoge-rh-lean-release-2026-11-20",
+  "recorded_at_utc": "2026-12-26",
+  "intake_state": "SOURCE_IDENTIFIED_METADATA_REVIEWED_ARTIFACT_NOT_INGESTED_BY_IMIA",
+  "claim_type": "EXTERNAL_FORMAL_PROOF_ANNOUNCEMENT",
+  "author_attributed_by_source": "Levent Alpöge",
+  "original_release": {
+    "announcement_date": "2026-11-20",
+    "announcement_note": "https://alpo.ge/remark.pdf",
+    "original_archive_parts": "https://alpo.ge/lean.tar.gz.part01 through part14",
+    "archive_bytes_reported": 239275554,
+    "archive_sha256_reported_in_source_mirror": "9631b4f020199e580ba86178cb56c6e9b09f690c2369a80dc4334aa93f49c7fc",
+    "archive_sha256_conflict": {
+      "other_published_value": "9631b4f02199e580ba86178cb56c6e9b09f690c2369a80dc4334aa93f49c7fc",
+      "source": "https://www.math.uwaterloo.ca/~mrubinst/alpoge_claude_grh/zeta-paper.pdf",
+      "status": "UNRESOLVED",
+      "note": "The two published archive digests differ at one hexadecimal character. IMIA has not downloaded the original archive or independently recomputed either digest. Do not select or promote either value until verified against the exact original bytes."
+    },
+    "source_mirror": {
+      "repository": "https://github.com/tamnd/riemann-lean",
+      "pinned_commit": "54f24d40f22dda515b978dfacfb3164991d30317",
+      "commit_date_utc": "2026-11-25T07:30:17Z",
+      "source_file": "SOURCE.md",
+      "source_file_blob_sha": "db8bdebc979ffdefca07bd0f5106973087dcd05a",
+      "readme_blob_sha": "bfc397dd48168cfb0482e9ef02d55d5b52d37281",
+      "source_mirror_claim": "The lean/ tree is the 2026-11-20 release without changes; files outside lean/ are repository-maintainer materials.",
+      "source_integrity_claim": "Repository publishes per-file SHA-256 manifest and source verification script.",
+      "license_status": "Source README says the original release has no license; copyright remains with the author. Do not redistribute the original source archive in IMIA without permission."
+    },
+    "reported_project_configuration": {
+      "lean_toolchain": "leanprover/lean4:v4.33.1",
+      "mathlib_commit": "0df444a360eaa60ab8c11dca51a86af692955474",
+      "source_file_count_reported": 175187,
+      "source_lines_reported_approx": 17400000,
+      "reported_main_declaration": "theorem riemannHypothesis : RiemannHypothesis := rhOfAll",
+      "reported_main_file": "lean/src/Main.lean",
+      "main_file_blob_sha": "dbd5db70bc11b35f18fa5751216ab335321e7bfc"
+    }
+  },
+  "independent_review_leads": [
+    {
+      "repository": "https://github.com/Hertaspace/alpoge-rh-lean-verification",
+      "pinned_commit": "71cc44308a0ab2c5505b02a8f4634da02e48426b",
+      "commit_date_utc": "2026-11-26T02:25:00Z",
+      "reported_conclusion": "Independent maintainers report full build and multiple kernel/axiom/statement checks passed; comparator job itself was interrupted, with component checks reported as covered by other tools.",
+      "limitations": [
+        "IMIA has not independently reproduced these checks.",
+        "The verifier authors state they checked the formal proof, not the human mathematical exposition.",
+        "The repository's reports and their exact artifacts require separate review."
+      ]
+    },
+    {
+      "source": "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
+      "date": "2026-11-21",
+      "reported_conclusion": "Joint Lean FRO and Mathlib Initiative statement expresses full confidence and reports verification of the theorem statement, compilation, and proof by multiple checkers.",
+      "limitations": [
+        "This is an external community statement, not an IMIA reproduction.",
+        "It does not constitute a Clay prize award."
+      ]
+    }
+  ],
+  "review_dimensions": {
+    "source_provenance": "METADATA_REVIEWED_SOURCE_MIRROR_PINNED",
+    "original_archive_bytes_ingested_by_imia": false,
+    "original_archive_digest_independently_verified_by_imia": false,
+    "formal_build_reproduced_by_imia": false,
+    "axiom_audit_reproduced_by_imia": false,
+    "statement_fidelity_independently_reviewed_by_imia": false,
+    "mathematical_exposition_independently_reviewed_by_imia": false,
+    "independent_review_reports_authenticated_by_imia": false,
+    "cmi_prize_awarded": false,
+    "solution_claim_by_imia": false
+  },
+  "next_required_actions": [
+    "Resolve the conflicting published archive SHA-256 values against the original 239275554-byte archive or a trustworthy independently signed source manifest.",
+    "Review source-mirror NOTICE.md and license status; do not copy original source files into IMIA absent permission.",
+    "Inspect the pinned source manifest, lake-manifest.json, toolchain, and Main.lean theorem declaration.",
+    "Obtain and review the independent verification report and its exact run artifacts.",
+    "Reproduce the formal build only in a resource-appropriate isolated environment with pinned dependencies.",
+    "Perform separate statement-fidelity and human mathematical exposition reviews."
+  ],
+  "governance": {
+    "automatic_claim_promotion": false,
+    "citation_is_not_proof": true,
+    "external_formal_verification_is_not_imia_reproduction": true,
+    "formal_build_is_not_human_exposition": true,
+    "formal_theorem_is_not_automatically_cmi_prize_acceptance": true
+  }
+}
