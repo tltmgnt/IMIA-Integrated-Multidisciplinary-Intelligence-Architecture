@@ -61,8 +61,7 @@ theorem decodeCNFLiterals_encode_append
       rw [decodeCNFLiterals]
       rw [List.append_assoc]
       rw [decodeCNFLiteral_encode_append]
-      rw [ih]
-      rfl
+      simp only [ih]
 
 /-- A clause parser consumes its count prefix and all encoded literals. -/
 theorem decodeCNFClause_encode_append
