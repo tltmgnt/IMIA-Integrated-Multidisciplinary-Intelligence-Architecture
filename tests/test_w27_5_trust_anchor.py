@@ -148,3 +148,45 @@ def test_signed_receipt_with_malformed_schema_fields_is_rejected(changes):
 
     assert not result["valid"]
     assert result["errors"]
+
+
+
+def test_history_rejects_signed_receipt_transplanted_from_another_root(tmp_path):
+    root_a, root_b, admin, service = (
+        Ed25519PrivateKey.generate() for _ in range(4)
+    )
+    fp_a = hashlib.sha256(root_a.public_key().public_bytes_raw()).hexdigest()
+    fp_b = hashlib.sha256(root_b.public_key().public_bytes_raw()).hexdigest()
+    anchor = SQLiteTrustAnchor(
+        database=tmp_path / "anchor.db",
+        authorization_public_key=admin.public_key(),
+        receipt_private_key=service,
+    )
+    receipt_a = anchor.compare_and_swap(request=create_anchor_update_request(
+        request_id="root-a", root_fingerprint=fp_a, expected_sequence=0,
+        expected_snapshot_sha256=None, next_sequence=1,
+        next_snapshot_sha256="a" * 64, authorization_private_key=admin,
+    ))
+    receipt_b = anchor.compare_and_swap(request=create_anchor_update_request(
+        request_id="root-b", root_fingerprint=fp_b, expected_sequence=0,
+        expected_snapshot_sha256=None, next_sequence=1,
+        next_snapshot_sha256="a" * 64, authorization_private_key=admin,
+    ))
+    assert receipt_a["receipt_sha256"] != receipt_b["receipt_sha256"]
+
+    # Simulate privileged database tampering that bypasses the SQLite triggers.
+    connection = sqlite3.connect(tmp_path / "anchor.db")
+    try:
+        connection.execute("DROP TRIGGER anchor_no_update")
+        connection.execute(
+            "UPDATE anchor_events SET receipt_json=?, receipt_sha256=? WHERE root_fingerprint=?",
+            (json.dumps(receipt_b, sort_keys=True, separators=(",", ":")),
+             receipt_b["receipt_sha256"], fp_a),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    result = anchor.verify_history(root_fingerprint=fp_a)
+    assert not result["valid"]
+    assert any("root" in error for error in result["errors"])
