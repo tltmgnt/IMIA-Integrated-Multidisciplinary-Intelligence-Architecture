@@ -5,7 +5,8 @@ identity, certify independence, authenticate external sources, or promote claims
 """
 from __future__ import annotations
 
-from dataclasses import asdict, replace
+from contextlib import closing
+from dataclasses import replace
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -14,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from .evidence import EvidenceRecord
-from .proof_registry import Claim, ProofRegistry
+from .proof_registry import ProofRegistry
 
 SCHEMA = "imia.irrl.gateway.v1"
 TERMINAL_REVIEW_STATES = {"ACCEPTED_AS_REVIEW", "REVISION_REQUESTED"}
@@ -58,7 +59,7 @@ class IndependentReviewGateway:
         return connection
 
     def _initialize(self) -> None:
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.execute("""
                 CREATE TABLE IF NOT EXISTS irrl_events (
                     sequence INTEGER PRIMARY KEY AUTOINCREMENT,
