@@ -120,6 +120,48 @@ class FullCycleOrchestratorTests(unittest.TestCase):
         self.assertEqual(result["status"], "completed")
 
 
+    def test_unexpected_campaign_exception_isolated_and_timed(self):
+        manifest = {
+            "schema": "imia.external-replay-manifest.v1",
+            "campaigns": [
+                {"id": "P1-A", "name": "A", "repository": "https://github.com/a/a.git",
+                 "commit": "a" * 40, "commands": []},
+                {"id": "P1-B", "name": "B", "repository": "https://github.com/b/b.git",
+                 "commit": "b" * 40, "commands": []},
+            ],
+        }
+        imia_report = {
+            "run_id": "isolation-test", "campaigns": [{"problem_id": "test"}],
+            "counts": {"campaigns": 1}, "assurance": "BLOCKED",
+            "cross_problem": [], "digest": "f" * 64,
+        }
+
+        def fake_run_campaign(campaign, root, timeout, git_timeout):
+            if campaign["id"] == "P1-A":
+                raise OSError("simulated unexpected I/O failure")
+            return {"campaign_id": "P1-B", "status": "passed", "commands": []}
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with (
+                patch.object(MODULE, "run_cycle", return_value=imia_report),
+                patch.object(MODULE, "write_cycle", side_effect=lambda report, directory: Path(directory) / "isolation-test"),
+                patch.object(MODULE, "run_campaign", side_effect=fake_run_campaign),
+            ):
+                result = MODULE.execute_cycle(
+                    root / "out", manifest_path, researchos_assurance=False,
+                    parallel_campaigns=2,
+                )
+
+        campaigns = result["external_replay"]["campaign_results"]
+        self.assertEqual([item["campaign_id"] for item in campaigns], ["P1-A", "P1-B"])
+        self.assertEqual([item["status"] for item in campaigns], ["failed", "passed"])
+        self.assertTrue(all(item["orchestrator_duration_seconds"] >= 0 for item in campaigns))
+        self.assertGreaterEqual(result["external_replay"]["wall_time_seconds"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
 
