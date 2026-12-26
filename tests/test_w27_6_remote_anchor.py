@@ -464,3 +464,28 @@ def test_wsgi_normalizes_request_body_read_failures(tmp_path, read_error):
     body = b"".join(app(environ, start_response))
     assert captured["status"] == "400 Bad Request"
     assert "request body read failed" in json.loads(body)["error"]
+
+
+@pytest.mark.parametrize("content_length", ["+1", "-1", " 1", "1 ", "١", "1.0"])
+def test_wsgi_rejects_non_decimal_content_length(tmp_path, content_length):
+    _, _, _, _, anchor = _setup(tmp_path)
+    app = create_anchor_wsgi_app(anchor)
+
+    class UnreadableInput:
+        def read(self, _length):
+            raise AssertionError("invalid content length must be rejected before reading")
+
+    environ = {
+        "REQUEST_METHOD": "POST",
+        "PATH_INFO": "/v1/compare-and-swap",
+        "CONTENT_LENGTH": content_length,
+        "wsgi.input": UnreadableInput(),
+    }
+    captured = {}
+
+    def start_response(status, headers):
+        captured["status"] = status
+
+    body = b"".join(app(environ, start_response))
+    assert captured["status"] == "400 Bad Request"
+    assert json.loads(body)["error"] == "invalid content length"
