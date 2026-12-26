@@ -2,6 +2,7 @@
 import hashlib
 
 import pytest
+from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from imia.trust_root_anchor_bridge import (
@@ -89,7 +90,9 @@ def test_receipt_verification_binds_request_and_snapshot():
         "next_sequence": 1,
         "next_snapshot_sha256": prepared["snapshot_sha256"],
         "service_key_fingerprint": hashlib.sha256(
-            service_key.public_key().public_bytes_raw()
+            service_key.public_key().public_bytes(
+                serialization.Encoding.Raw, serialization.PublicFormat.Raw,
+            )
         ).hexdigest(),
         "receipt_sha256": "0" * 64,
         "receipt_signature": "AA==",
