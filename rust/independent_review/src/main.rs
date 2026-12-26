@@ -54,11 +54,88 @@ fn repo_file(root: &Path, relative: &str) -> PathBuf {
     if !safe_relative(relative) {
         fail(format!("unsafe repository-relative path: {relative}"));
     }
-    let path = root.join(relative);
-    if path.is_symlink() || !path.is_file() {
-        fail(format!("missing/non-regular file: {relative}"));
+    let canonical_root = fs::canonicalize(root)
+        .unwrap_or_else(|e| fail(format!("cannot resolve repository root: {e}")));
+    let mut cursor = canonical_root.clone();
+    for component in Path::new(relative).components() {
+        let Component::Normal(part) = component else {
+            fail(format!("unsafe repository-relative path: {relative}"));
+        };
+        cursor.push(part);
+        let metadata = fs::symlink_metadata(&cursor)
+            .unwrap_or_else(|e| fail(format!("cannot inspect {relative}: {e}")));
+        if metadata.file_type().is_symlink() {
+            fail(format!(
+                "symlinked path component is not permitted: {relative}"
+            ));
+        }
     }
-    path
+    let canonical = fs::canonicalize(&cursor)
+        .unwrap_or_else(|e| fail(format!("cannot resolve {relative}: {e}")));
+    if !canonical.starts_with(&canonical_root)
+        || !fs::metadata(&canonical)
+            .map(|m| m.is_file())
+            .unwrap_or(false)
+    {
+        fail(format!(
+            "missing/non-regular/out-of-repository file: {relative}"
+        ));
+    }
+    canonical
+}
+
+fn valid_utc_rfc3339(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if bytes.len() < 20
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || bytes[10] != b'T'
+        || bytes[13] != b':'
+        || bytes[16] != b':'
+        || bytes.last() != Some(&b'Z')
+    {
+        return false;
+    }
+    let digits = |range: std::ops::Range<usize>| -> Option<u32> {
+        let part = bytes.get(range)?;
+        if !part.iter().all(u8::is_ascii_digit) {
+            return None;
+        }
+        std::str::from_utf8(part).ok()?.parse().ok()
+    };
+    let (Some(year), Some(month), Some(day), Some(hour), Some(minute), Some(second)) = (
+        digits(0..4),
+        digits(5..7),
+        digits(8..10),
+        digits(11..13),
+        digits(14..16),
+        digits(17..19),
+    ) else {
+        return false;
+    };
+    if year == 0
+        || !(1..=12).contains(&month)
+        || !(0..=23).contains(&hour)
+        || !(0..=59).contains(&minute)
+        || !(0..=59).contains(&second)
+    {
+        return false;
+    }
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let days = match month {
+        2 if leap => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    };
+    if day == 0 || day > days {
+        return false;
+    }
+    let suffix = &bytes[19..bytes.len() - 1];
+    if suffix.is_empty() {
+        return true;
+    }
+    suffix[0] == b'.' && suffix.len() > 1 && suffix[1..].iter().all(u8::is_ascii_digit)
 }
 
 fn git_file(root: &Path, commit: &str, path: &str) -> Vec<u8> {
@@ -143,13 +220,8 @@ fn verify(root: &Path, receipt_path: &Path) {
     if digest != expected_pdf_hash {
         fail("content-addressed PDF URI does not match receipt hash");
     }
-    let pdf_path = root
-        .join("artifacts/millennium/sha256")
-        .join(&digest[..2])
-        .join(digest);
-    if pdf_path.is_symlink() || !pdf_path.is_file() {
-        fail("content-addressed PDF bytes are missing or unsafe");
-    }
+    let pdf_relative = format!("artifacts/millennium/sha256/{}/{digest}", &digest[..2]);
+    let pdf_path = repo_file(root, &pdf_relative);
     let pdf_bytes =
         fs::read(&pdf_path).unwrap_or_else(|e| fail(format!("cannot read PDF bytes: {e}")));
     if sha256(&pdf_bytes) != expected_pdf_hash {
@@ -213,8 +285,8 @@ fn verify(root: &Path, receipt_path: &Path) {
         fail("signed review evidence byte hash mismatch");
     }
     let signed_at = required_str(evidence, "signed_at_utc");
-    if !signed_at.ends_with('Z') {
-        fail("signed_at_utc must be expressed in UTC with trailing Z");
+    if !valid_utc_rfc3339(signed_at) {
+        fail("signed_at_utc must be a valid RFC 3339 UTC timestamp (YYYY-MM-DDTHH:MM:SS[.fraction]Z)");
     }
     required_str(evidence, "signature_or_identity_verification");
 
@@ -282,5 +354,16 @@ mod tests {
         assert!(!safe_relative("../secret"));
         assert!(!safe_relative("/etc/passwd"));
         assert!(safe_relative("artifacts/review.pdf"));
+    }
+
+    #[test]
+    fn validates_full_utc_rfc3339_timestamps() {
+        assert!(valid_utc_rfc3339("2024-02-29T23:59:59Z"));
+        assert!(valid_utc_rfc3339("2026-12-26T03:04:05.123456Z"));
+        assert!(!valid_utc_rfc3339("2025-02-29T23:59:59Z"));
+        assert!(!valid_utc_rfc3339("2026-13-01T00:00:00Z"));
+        assert!(!valid_utc_rfc3339("2026-12-26T24:00:00Z"));
+        assert!(!valid_utc_rfc3339("2026-12-26T03:04:05+00:00"));
+        assert!(!valid_utc_rfc3339("not-a-timestampZ"));
     }
 }
