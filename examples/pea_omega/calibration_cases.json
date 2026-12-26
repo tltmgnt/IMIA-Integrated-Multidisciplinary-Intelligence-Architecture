@@ -1,0 +1,8 @@
+[
+  {"probability": 0.90, "outcome": 1},
+  {"probability": 0.80, "outcome": 1},
+  {"probability": 0.65, "outcome": 1},
+  {"probability": 0.35, "outcome": 0},
+  {"probability": 0.20, "outcome": 0},
+  {"probability": 0.10, "outcome": 0}
+]
