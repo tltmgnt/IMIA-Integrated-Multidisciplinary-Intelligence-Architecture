@@ -54,17 +54,11 @@ fn lean_intake(
         "-- Required mathematical specifications:".to_string(),
     ];
     for item in specs {
-        lines.push(format!(
-            "--   [ ] {}",
-            item.replace(['\n', '\r'], " ")
-        ));
+        lines.push(format!("--   [ ] {}", item.replace(['\n', '\r'], " ")));
     }
     lines.push("-- Uniformity questions to resolve:".to_string());
     for item in questions {
-        lines.push(format!(
-            "--   [ ] {}",
-            item.replace(['\n', '\r'], " ")
-        ));
+        lines.push(format!("--   [ ] {}", item.replace(['\n', '\r'], " ")));
     }
     lines.push(
         "-- Add a theorem declaration only after the exact proposition is frozen and reviewed."
