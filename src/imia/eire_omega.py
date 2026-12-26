@@ -84,6 +84,9 @@ class Event:
         for k in ("scope","evidence_refs","shared_dependency_ids","assumption_ids"): d[k]=list(getattr(self,k))
         d["probability_interval"]=list(self.probability_interval) if self.probability_interval is not None else None
         d["schema"]=SCHEMA
+        containment_refs=self.metadata.get("containment_evidence_refs")
+        if containment_refs is not None:
+            d["containment_evidence_refs"]=list(containment_refs)
         return d
 
 def assess_risk(event:Event):
