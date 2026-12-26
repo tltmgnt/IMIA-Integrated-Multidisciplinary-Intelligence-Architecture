@@ -14,6 +14,8 @@ const REGISTER: &str = "research/paper1/official-source-register.json";
 const LEDGER: &str = "research/paper1/review/review-receipt-ledger.json";
 const MANIFEST: &str = "research/millennium/official_pdf_ingestion_manifest.json";
 const TRANSCRIPTION: &str = "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md";
+const V2_SCHEMA: &str = "imia.signed_independent_statement_review_receipt.v2";
+const V1_SCHEMA: &str = "imia.independent_statement_review_receipt.v1";
 
 fn fail(message: impl AsRef<str>) -> ! {
     eprintln!("FAIL: {}", message.as_ref());
@@ -170,11 +172,26 @@ fn required_str<'a>(value: &'a Value, key: &str) -> &'a str {
 }
 
 fn verify(root: &Path, receipt_path: &Path) {
-    let receipt = read_json(receipt_path);
-    if required_str(&receipt, "schema") != "imia.independent_statement_review_receipt.v1" {
-        fail("unsupported receipt schema");
-    }
-    let campaign = required_str(&receipt, "campaign_id");
+    let document = read_json(receipt_path);
+    let schema = required_str(&document, "schema");
+    let receipt = match schema {
+        V1_SCHEMA => &document,
+        V2_SCHEMA => {
+            let signature = &document["signature"];
+            if required_str(signature, "algorithm") != "Ed25519"
+                || !valid_hex(required_str(signature, "key_id"), 64)
+                || !valid_hex(required_str(signature, "signature_hex"), 128)
+            {
+                fail("invalid V2 signature envelope; run verify-review-signature for cryptographic verification");
+            }
+            document
+                .get("payload")
+                .filter(|payload| payload.is_object())
+                .unwrap_or_else(|| fail("V2 receipt payload must be an object"))
+        }
+        _ => fail("unsupported receipt schema"),
+    };
+    let campaign = required_str(receipt, "campaign_id");
     let register = read_json(&root.join(REGISTER));
     let problem = register["problems"]
         .as_object()
