@@ -229,7 +229,10 @@ mod tests {
         assert_eq!(graphs.primal.edge_count(), 3);
         assert_eq!(graphs.dual.degrees(), vec![2, 2, 2]);
         assert_eq!(graphs.dual.edge_count(), 3);
-        assert_eq!(graphs.dual.adjacency, vec![vec![1, 2], vec![0, 2], vec![0, 1]]);
+        assert_eq!(
+            graphs.dual.adjacency,
+            vec![vec![1, 2], vec![0, 2], vec![0, 1]]
+        );
         assert_eq!(graphs.incidence.degrees(), vec![3, 3, 1, 2, 2, 3]);
         assert_eq!(graphs.incidence.edge_count(), 7);
     }
