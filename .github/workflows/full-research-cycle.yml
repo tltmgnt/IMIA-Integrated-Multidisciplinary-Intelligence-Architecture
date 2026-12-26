@@ -218,7 +218,7 @@ jobs:
                   )
           else:
               lines.append("| No campaign checkpoint published | — | 0 | — |")
-          summary.open("a", encoding="utf-8").write("\\n".join(lines) + "\\n")
+          summary.open("a", encoding="utf-8").write("\n".join(lines) + "\n")
           PY
 
       - name: Retain complete cycle, campaign dossiers, logs, and JSON
