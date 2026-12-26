@@ -1,5 +1,8 @@
 //! Typed PEA-Ω measurement contract and fail-closed governance invariants.
-//! Statistical estimators remain in the Python reference implementation.
+//! Independent Rust reference estimators are exposed in independent_validation;
+//! the Python adapter remains the current end-user measurement interface.
+
+pub mod independent_validation;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MeasurementStatus { GapsIdentified, NoDeclaredGaps, NotAssessed, NotProvided }

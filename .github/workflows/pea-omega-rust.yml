@@ -1,23 +1,25 @@
-name: PEA-Ω Rust contract
+name: PEA-Ω Rust contract and independent reference
 
 on:
   pull_request:
     paths:
       - "rust/pea_omega/**"
+      - "docs/PEA_OMEGA_INDEPENDENT_VALIDATION.md"
       - ".github/workflows/pea-omega-rust.yml"
   push:
     paths:
       - "rust/pea_omega/**"
+      - "docs/PEA_OMEGA_INDEPENDENT_VALIDATION.md"
       - ".github/workflows/pea-omega-rust.yml"
 
 permissions:
   contents: read
 
 jobs:
-  contract:
+  contract-and-reference:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Test typed PEA-Ω contract
+      - name: Test typed contract and independent statistical reference
         run: cargo test --manifest-path rust/pea_omega/Cargo.toml
