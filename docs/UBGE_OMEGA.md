@@ -75,3 +75,24 @@ proof review remain distinct from this metadata intake.
 
 Validation includes registry-ID parity, fail-closed draft behavior for all six
 campaigns, and a check that the Lean scaffold is comment-only.
+
+## Canonical input provenance
+
+The six generated records under `research/paper1/ubge-obligations/` pin
+`source_commit` to the full Git commit from which the canonical campaign
+registry and all six W27.37 obligation ledgers were read. The accompanying
+`source_commit_scope` states this boundary explicitly.
+
+Generation obtains the current `HEAD` and fails if any declared source input
+differs byte-for-byte from that commit. The `--check` mode reads the pinned
+commit from the generated record, verifies that it exists in the Git object
+database, and compares the working registry and ledgers with their exact bytes
+at that commit. It also requires all six records to carry the same pin and
+compares each generated JSON record and comment-only Lean intake with the
+deterministic output.
+
+This design keeps pull-request validation stable: CI checks the recorded source
+revision rather than substituting the synthetic pull-request merge SHA. It
+detects drift in the registry and six ledgers; it does not authenticate the
+authors, validate external references, prove the target statements, or certify
+mathematical correctness. A source pin is provenance, not proof.
