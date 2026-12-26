@@ -26,6 +26,6 @@ jobs:
       - name: Format
         run: cargo fmt --manifest-path rust/ubge-omega/Cargo.toml -- --check
       - name: Test
-        run: cargo test --manifest-path rust/ubge-omega/Cargo.toml --locked
+        run: cargo test --manifest-path rust/ubge-omega/Cargo.toml
       - name: Clippy
         run: cargo clippy --manifest-path rust/ubge-omega/Cargo.toml --all-targets -- -D warnings
