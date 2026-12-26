@@ -5,7 +5,8 @@
 //! evidence, not a proof for arbitrary formulas.
 
 use imia_cnf::{
-    decode_formula, encode_formula, eval_formula, is_well_formed, verify_assignment, Clause,
+    decode_formula, decode_formula_well_formed, encode_formula, eval_formula, is_well_formed,
+    verify_assignment, Clause,
     Formula, Literal,
 };
 
@@ -138,4 +139,31 @@ fn decoder_rejects_truncation_and_exact_decoder_rejects_suffixes() {
     let mut suffixed = encoded;
     suffixed.push(true);
     assert!(decode_formula(&suffixed).is_err());
+}
+#[test]
+fn validated_decoder_matches_lean_well_formed_acceptance_boundary() {
+    // Lean decodeCNFFormula rejects this encoding because variable 0 is
+    // outside a formula declaring zero variables. The syntax-only Rust API
+    // intentionally remains permissive; the validated API matches the
+    // Lean decoder's acceptance condition for this boundary case.
+    let out_of_range = [false, true, false, true, false, false, true];
+    let syntax_decoded = decode_formula(&out_of_range).expect("well-formed bit syntax");
+    assert!(!is_well_formed(&syntax_decoded));
+    assert!(decode_formula_well_formed(&out_of_range).is_err());
+
+    let well_formed = Formula {
+        variable_count: 1,
+        clauses: vec![vec![Literal {
+            variable_index: 0,
+            positive: true,
+        }]],
+    };
+    let encoded = encode_formula(&well_formed);
+    assert_eq!(decode_formula_well_formed(&encoded), Ok(well_formed));
+
+    // The validated API retains the exact decoder's structural rejections.
+    assert!(decode_formula_well_formed(&encoded[..encoded.len() - 1]).is_err());
+    let mut trailing = encoded;
+    trailing.push(true);
+    assert!(decode_formula_well_formed(&trailing).is_err());
 }
