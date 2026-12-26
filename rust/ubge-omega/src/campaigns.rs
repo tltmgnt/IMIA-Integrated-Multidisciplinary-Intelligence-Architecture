@@ -101,7 +101,7 @@ impl CampaignObligationDraft {
         lines.join("\n") + "\n"
     }
 }
-fn one_line(value: &str) -> String { value.replace(['\r', '\n'], " ") }
+fn one_line(value: &str) -> String { value.replace('\r', " ").replace('\n', " ") }
 pub fn campaign_profiles() -> &'static [CampaignProfile; 6] { &PROFILES }
 pub fn obligation_draft(id: CampaignId) -> CampaignObligationDraft {
     let profile = PROFILES.iter().find(|p| p.id == id).expect("all campaign IDs have profiles");
