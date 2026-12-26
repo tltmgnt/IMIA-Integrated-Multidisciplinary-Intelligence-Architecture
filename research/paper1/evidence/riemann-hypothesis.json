@@ -34,7 +34,7 @@
       "title": "Symmetry orbit of completed zeta zeros",
       "scope": "ESTABLISHED_PARTIAL_RESULT_ONLY_NOT_THE_UNRESTRICTED_MILLENNIUM_TARGET",
       "artifact_path": "research/paper1/evidence/partial-results/riemann-hypothesis.md",
-      "artifact_sha256": "3b51e72d921d4f8e286deee704ffa7a6a1023120fef09d1374a3b91225d1d6d9",
+      "artifact_sha256": "10ee215a2eea95fc45103852b470330c0ee9bb6bf12af8752ad02af36a4afc4e",
       "review_status": "NOT_INDEPENDENTLY_REVIEWED",
       "target_obligations_discharged": [],
       "note": "This retained artifact states an established auxiliary theorem or special case, identifies imported dependencies, and explicitly records what it does not prove. No target proof obligation is marked discharged."
