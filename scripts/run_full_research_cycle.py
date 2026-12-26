@@ -211,7 +211,16 @@ def execute_cycle(
         if isinstance(prior_history, list):
             history.extend(prior_history)
         prior_count = max(int(previous.get("attempt_count", 0) or 0), len(history))
-        if previous and not history and prior_count:
+        interrupted_attempt = previous.get("active_attempt")
+        if previous.get("status") == "running" and isinstance(interrupted_attempt, int):
+            history.append({
+                "attempt": interrupted_attempt,
+                "status": "interrupted",
+                "directory": f"attempts/{cid}/attempt-{interrupted_attempt}",
+                "failure_reason": "prior workflow ended before this attempt completed",
+            })
+            prior_count = max(prior_count, interrupted_attempt)
+        elif previous and not history and prior_count:
             history.append({"attempt": prior_count, "status": previous.get("status", "unknown"),
                             "directory": f"attempts/{cid}/prior-record",
                             "failure_reason": previous.get("failure_reason")})
@@ -235,6 +244,15 @@ def execute_cycle(
         for attempt in range(prior_count + 1, prior_count + max_campaign_attempts + 1):
             attempt_root = replay_root / "attempts" / cid / f"attempt-{attempt}"
             attempt_root.mkdir(parents=True, exist_ok=True)
+            persist_campaign_checkpoint({
+                "campaign_id": cid, "name": campaign["name"],
+                "repository": campaign["repository"], "requested_commit": campaign["commit"],
+                "status": "running", "active_attempt": attempt,
+                "attempt_count": len(history), "attempt_history": history,
+                "campaign_identity_sha256": campaign_hash,
+                "evidence_sha256": directory_sha256(attempt_root_base),
+                "resumed": False, "resumed_from_run_id": resume_source_run_id,
+            })
             try:
                 result = run_campaign(campaign, attempt_root, command_timeout, git_timeout)
             except Exception as exc:  # noqa: BLE001 - isolate campaign failures so sibling replays continue
@@ -252,6 +270,13 @@ def execute_cycle(
                 "directory": str((attempt_root / cid).relative_to(replay_root)),
                 "failure_reason": result.get("failure_reason"),
             })
+            result["attempt_count"] = len(history)
+            result["attempt_history"] = history
+            result["campaign_identity_sha256"] = campaign_hash
+            result["evidence_sha256"] = directory_sha256(attempt_root_base)
+            result["resumed"] = False
+            result["resumed_from_run_id"] = resume_source_run_id
+            persist_campaign_checkpoint(result)
             if result.get("status") == "passed":
                 break
         result["attempt_count"] = len(history)
