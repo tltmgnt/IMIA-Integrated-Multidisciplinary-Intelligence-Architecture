@@ -21,8 +21,8 @@ fn fail(message: impl AsRef<str>) -> ! {
 }
 
 fn read_json(path: &Path) -> Value {
-    let bytes = fs::read(path)
-        .unwrap_or_else(|e| fail(format!("cannot read {}: {e}", path.display())));
+    let bytes =
+        fs::read(path).unwrap_or_else(|e| fail(format!("cannot read {}: {e}", path.display())));
     serde_json::from_slice(&bytes)
         .unwrap_or_else(|e| fail(format!("invalid JSON {}: {e}", path.display())))
 }
@@ -150,8 +150,8 @@ fn verify(root: &Path, receipt_path: &Path) {
     if pdf_path.is_symlink() || !pdf_path.is_file() {
         fail("content-addressed PDF bytes are missing or unsafe");
     }
-    let pdf_bytes = fs::read(&pdf_path)
-        .unwrap_or_else(|e| fail(format!("cannot read PDF bytes: {e}")));
+    let pdf_bytes =
+        fs::read(&pdf_path).unwrap_or_else(|e| fail(format!("cannot read PDF bytes: {e}")));
     if sha256(&pdf_bytes) != expected_pdf_hash {
         fail("PDF byte hash mismatch");
     }
