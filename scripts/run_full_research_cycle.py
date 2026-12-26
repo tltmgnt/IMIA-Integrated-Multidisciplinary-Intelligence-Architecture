@@ -303,6 +303,7 @@ def execute_cycle(
         "duration_seconds": round(sum(item.get("orchestrator_duration_seconds", 0.0) for item in campaign_results), 3),
         "wall_time_seconds": replay_wall_time,
         "campaign_results": campaign_results,
+        "completed_campaign_count": len(campaign_results),
         "overall_status": "passed" if all(
             item["status"] == "passed" for item in campaign_results
         ) else "incomplete_or_failed",
@@ -311,9 +312,7 @@ def execute_cycle(
         "independent_reproductions_accepted": 0,
         "expert_reviews_accepted": 0,
     }
-    (replay_root / "results.json").write_text(
-        json.dumps(replay_summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    write_json_atomic(replay_root / "results.json", replay_summary)
 
     finished_at = datetime.now(timezone.utc).isoformat()
     result = {
