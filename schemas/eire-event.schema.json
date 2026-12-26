@@ -104,6 +104,15 @@
     },
     "metadata": {
       "type": "object"
+    },
+    "containment_evidence_refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
     }
   },
   "additionalProperties": true,
@@ -168,6 +177,96 @@
             }
           }
         }
+      }
+    },
+    {
+      "if": {
+        "anyOf": [
+          {
+            "properties": {
+              "severity": {
+                "minimum": 4
+              }
+            },
+            "required": [
+              "severity"
+            ]
+          },
+          {
+            "properties": {
+              "metadata": {
+                "properties": {
+                  "integrity_compromised": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "integrity_compromised"
+                ]
+              }
+            },
+            "required": [
+              "metadata"
+            ]
+          },
+          {
+            "properties": {
+              "metadata": {
+                "properties": {
+                  "unauthorized_action": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "unauthorized_action"
+                ]
+              }
+            },
+            "required": [
+              "metadata"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "state": {
+                "not": {
+                  "enum": [
+                    "CLASSIFIED",
+                    "REJECTED"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "not": {
+                    "const": "DETECTED"
+                  }
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "required": [
+                "containment_evidence_refs"
+              ],
+              "properties": {
+                "containment_evidence_refs": {
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ]
       }
     }
   ]
