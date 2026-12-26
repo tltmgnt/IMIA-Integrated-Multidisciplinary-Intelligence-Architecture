@@ -145,14 +145,15 @@ class ReferenceVerifier:
             raise TransitionError("RECOVERY_EVIDENCE_INVALID")
         if not proposal.witness_available:
             raise TransitionError("WITNESS_UNAVAILABLE")
-        # Recovery deliberately starts a new lineage; it does not claim that
-        # the ordinary policy chain remained trustworthy during compromise.
-        self.lineage += 1
-        self.version, self.digest = 0, proposal.digest
-        self.history = {0: proposal.digest}
         if not proposal.request_id or not proposal.digest:
             self.state = State.QUARANTINED
             raise TransitionError("INVALID_PROPOSAL")
+        # Validate the complete recovery proposal before mutating the policy
+        # head. Recovery deliberately starts a new lineage; it does not claim
+        # that the ordinary policy chain remained trustworthy during compromise.
+        self.lineage += 1
+        self.version, self.digest = 0, proposal.digest
+        self.history = {0: proposal.digest}
         self.requests = {proposal.request_id: proposal}
         self.state = State.TRUSTED
         return "RECOVERED_NEW_LINEAGE"
@@ -349,6 +350,41 @@ def test_recovery_requires_independent_authority_and_starts_new_lineage():
     assert verifier.version == 0
     assert verifier.digest == "recovery-genesis"
     assert verifier.history == {0: "recovery-genesis"}
+
+
+def test_invalid_recovery_proposals_do_not_partially_advance_lineage():
+    for changes in ({"request_id": ""}, {"digest": ""}):
+        verifier = _verifier()
+        verifier.mark_authority_compromised()
+        before = (
+            verifier.lineage,
+            verifier.version,
+            verifier.digest,
+            dict(verifier.history),
+            dict(verifier.requests),
+        )
+        try:
+            verifier.apply(
+                _proposal(
+                    verifier,
+                    request_id="recovery-invalid",
+                    digest="recovery-genesis",
+                    recovery_authorized=True,
+                    **changes,
+                )
+            )
+        except TransitionError as exc:
+            assert exc.code == "INVALID_PROPOSAL"
+        else:
+            raise AssertionError("invalid recovery proposal was accepted")
+        assert verifier.state is State.QUARANTINED
+        assert (
+            verifier.lineage,
+            verifier.version,
+            verifier.digest,
+            verifier.history,
+            verifier.requests,
+        ) == before
 
 
 def test_seeded_transition_sequences_preserve_reference_invariants():
