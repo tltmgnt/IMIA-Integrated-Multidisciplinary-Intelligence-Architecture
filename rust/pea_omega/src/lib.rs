@@ -2,7 +2,7 @@
 //! Statistical estimators remain in the Python reference implementation.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MeasurementStatus { Measured, NoDeclaredGaps, NotAssessed, NotProvided }
+pub enum MeasurementStatus { GapsIdentified, NoDeclaredGaps, NotAssessed, NotProvided }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DimensionMeasurement {
@@ -40,12 +40,18 @@ impl MeasurementContract {
         let mut seen = std::collections::BTreeSet::new();
         for item in &self.dimensions {
             if !seen.insert(item.dimension.as_str()) { return Err(ContractError::DuplicateDimension); }
+            if !["structural", "connectivity", "constraint", "evidence",
+                 "descriptive_invariant", "dynamic", "causal"].contains(&item.dimension.as_str()) {
+                return Err(ContractError::InconsistentDimensionStatus);
+            }
             match item.status {
                 MeasurementStatus::NotAssessed | MeasurementStatus::NotProvided
                     if item.observed_gap_items.is_some() =>
                     return Err(ContractError::InconsistentDimensionStatus),
-                MeasurementStatus::Measured | MeasurementStatus::NoDeclaredGaps
+                MeasurementStatus::GapsIdentified | MeasurementStatus::NoDeclaredGaps
                     if item.observed_gap_items.is_none() =>
+                    return Err(ContractError::InconsistentDimensionStatus),
+                MeasurementStatus::GapsIdentified if item.observed_gap_items == Some(0) =>
                     return Err(ContractError::InconsistentDimensionStatus),
                 MeasurementStatus::NoDeclaredGaps if item.observed_gap_items != Some(0) =>
                     return Err(ContractError::InconsistentDimensionStatus),
@@ -66,7 +72,7 @@ mod tests {
             tga_report_digest: "a".repeat(64),
             dimensions: vec![
                 DimensionMeasurement { dimension: "structural".into(),
-                    status: MeasurementStatus::Measured, observed_gap_items: Some(2) },
+                    status: MeasurementStatus::GapsIdentified, observed_gap_items: Some(2) },
                 DimensionMeasurement { dimension: "causal".into(),
                     status: MeasurementStatus::NotAssessed, observed_gap_items: None },
             ],
