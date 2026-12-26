@@ -71,7 +71,9 @@ def test_identical_checkpoint_is_idempotently_accepted():
     anchor = TestAnchor()
     checkpoint = signed(value)
     verify_and_anchor_trust_root_snapshot(value, checkpoint, fake_verifier, anchor)
-    result = verify_and_anchor_trust_root_snapshot(value, checkpoint, fake_verifier, anchor)
+    result = verify_and_anchor_trust_root_snapshot(
+        value, checkpoint, fake_verifier, anchor,
+    )
     assert result["accepted"]
     assert not result["anchor_advanced"]
 
@@ -82,7 +84,9 @@ def test_older_signed_checkpoint_is_rejected_as_rollback():
     older = snapshot(1)
     verify_and_anchor_trust_root_snapshot(newer, signed(newer), fake_verifier, anchor)
     with pytest.raises(TrustRootCheckpointRollbackError, match="older"):
-        verify_and_anchor_trust_root_snapshot(older, signed(older), fake_verifier, anchor)
+        verify_and_anchor_trust_root_snapshot(
+            older, signed(older), fake_verifier, anchor,
+        )
 
 
 def test_same_sequence_with_different_head_is_rejected():
@@ -101,7 +105,9 @@ def test_snapshot_mutation_after_signing_is_rejected():
     checkpoint = signed(value)
     value["registry"]["records"].append({"trust_root_id": "attacker"})
     with pytest.raises(TrustRootCheckpointSignatureError, match="payload digest"):
-        verify_and_anchor_trust_root_snapshot(value, checkpoint, fake_verifier, TestAnchor())
+        verify_and_anchor_trust_root_snapshot(
+            value, checkpoint, fake_verifier, TestAnchor(),
+        )
 
 
 def test_untrusted_publisher_signature_is_rejected():
@@ -119,7 +125,9 @@ def test_external_anchor_compare_and_set_conflict_fails_closed():
     anchor = TestAnchor()
     anchor.conflict = True
     with pytest.raises(TrustRootCheckpointAnchorConflict, match="concurrently"):
-        verify_and_anchor_trust_root_snapshot(value, signed(value), fake_verifier, anchor)
+        verify_and_anchor_trust_root_snapshot(
+            value, signed(value), fake_verifier, anchor,
+        )
 
 
 def test_checkpoint_rejects_malformed_sequence_and_digest():
