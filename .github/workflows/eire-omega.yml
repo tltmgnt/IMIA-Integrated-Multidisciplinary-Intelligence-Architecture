@@ -1,7 +1,7 @@
 name: EIRE-Ω event engine
 on:
   pull_request:
-    paths: ["src/imia/eire_omega.py","tests/test_eire_omega.py","tests/test_eire_omega_fault_injection.py","event_engine/**","docs/EIRE_OMEGA.md","rust/eire_omega/**","formal/lean/IMIA/EIRE.lean",".github/workflows/eire-omega.yml"]
+    paths: ["src/imia/eire_omega.py","tests/test_eire_omega.py","tests/test_eire_omega_fault_injection.py","event_engine/**","docs/EIRE_OMEGA.md","rust/eire_omega/**","formal/lean/IMIA/EIRE.lean","schemas/eire-event.schema.json",".github/workflows/eire-omega.yml"]
   push:
     paths: ["src/imia/eire_omega.py","tests/test_eire_omega.py","event_engine/**","docs/EIRE_OMEGA.md","rust/eire_omega/**","formal/lean/IMIA/EIRE.lean",".github/workflows/eire-omega.yml"]
 permissions:
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: python -m pip install --upgrade pip pytest
+      - run: python -m pip install --upgrade pip pytest jsonschema
       - run: PYTHONPATH=src python -m pytest tests/test_eire_omega.py tests/test_eire_omega_fault_injection.py -q
   rust:
     runs-on: ubuntu-latest
