@@ -8,6 +8,8 @@ from imia.tic_replay_governance import ReplayAuditRecord, BackendEnvironment
 from imia.tic_replay_durable import (
     BackendAttestation, SQLiteTICReplayAuditLedger, verify_backend_attestation,
 )
+from imia.trust_roots import TrustRootRecord
+from imia.trust_root_store import DurableTrustRootStore
 
 
 def record(replay_id="r1"):
@@ -266,3 +268,45 @@ def test_invalid_backend_attestation_does_not_resolve_external_key():
     assert not result["verified"]
     assert not resolved
     assert any("backend_id does not match" in error for error in result["errors"])
+
+
+
+def test_versioned_attestation_resolves_from_durable_registry_after_reopen(tmp_path):
+    env = environment()
+    database = tmp_path / "durable-trust-roots.sqlite"
+    store = DurableTrustRootStore(database)
+    store.register("backend-attestations", TrustRootRecord(
+        "root-1", 1, "kms://unit-test/root-1", ("TEST-SIG",),
+        "2026-12-01T00:00:00Z",
+    ))
+    reopened = DurableTrustRootStore(database)
+    att = BackendAttestation(
+        "att-durable", env.backend_id, env.digest(), "root-1", "TEST-SIG",
+        "2026-12-22T00:00:00Z", "2027-01-01T00:00:00Z",
+        base64.b64encode(b"signature").decode(), trust_root_version=1,
+    )
+    resolved = []
+    result = verify_backend_attestation(
+        att, env, {}, verifier,
+        now=datetime(2026, 12, 23, tzinfo=timezone.utc),
+        trust_root_store=reopened,
+        trust_root_store_id="backend-attestations",
+        key_resolver=lambda reference: resolved.append(reference) or b"trusted-key",
+    )
+    assert result["verified"]
+    assert result["trust_root_version"] == 1
+    assert result["trust_root_record_sha256"]
+    assert resolved == ["kms://unit-test/root-1"]
+
+
+def test_unversioned_attestation_cannot_bypass_supplied_durable_registry(tmp_path):
+    env = environment()
+    store = DurableTrustRootStore(tmp_path / "durable-trust-roots.sqlite")
+    result = verify_backend_attestation(
+        attestation(env), env, {"root-1": b"trusted-key"}, verifier,
+        now=datetime(2026, 12, 23, tzinfo=timezone.utc),
+        trust_root_store=store,
+        trust_root_store_id="backend-attestations",
+    )
+    assert not result["verified"]
+    assert any("requires trust_root_version" in error for error in result["errors"])
