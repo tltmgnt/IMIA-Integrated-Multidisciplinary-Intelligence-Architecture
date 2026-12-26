@@ -1,6 +1,6 @@
 [package]
 name = "imia-independent-review"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Independent research review contracts and assurance invariants for IMIA"
 license = "MIT"
@@ -8,5 +8,10 @@ license = "MIT"
 [lib]
 path = "src/lib.rs"
 
+[[bin]]
+name = "verify-review-receipt"
+path = "src/main.rs"
+
 [dependencies]
 sha2 = "0.10"
+serde_json = "1"

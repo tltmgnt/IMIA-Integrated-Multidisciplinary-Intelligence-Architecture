@@ -1,0 +1,25 @@
+name: Independent review receipt Rust verifier
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'rust/independent_review/**'
+      - '.github/workflows/independent-review-rust.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'rust/independent_review/**'
+      - '.github/workflows/independent-review-rust.yml'
+permissions:
+  contents: read
+jobs:
+  rust-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust/independent_review
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run unit tests
+        run: cargo test
