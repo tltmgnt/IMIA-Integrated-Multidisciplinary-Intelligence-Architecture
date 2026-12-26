@@ -42,8 +42,8 @@ pub fn calibration_metrics(
     cases: &[CalibrationCase], bin_count: usize,
 ) -> Result<CalibrationSummary, ValidationError> {
     if cases.is_empty() { return Err(ValidationError::EmptySample); }
-    if cases.len() < 2 { return Err(ValidationError::TooFewCalibrationCases); }
     if !(1..=1000).contains(&bin_count) { return Err(ValidationError::InvalidBinCount); }
+    if cases.len() < 2 { return Err(ValidationError::TooFewCalibrationCases); }
     if cases.iter().any(|c| !c.probability.is_finite() || !(0.0..=1.0).contains(&c.probability)) {
         return Err(ValidationError::InvalidProbability);
     }
@@ -154,7 +154,7 @@ mod tests {
         assert_eq!(calibration_metrics(&[], 2), Err(ValidationError::EmptySample));
         let one = [CalibrationCase { probability: 0.5, outcome: true }];
         assert_eq!(calibration_metrics(&one, 2), Err(ValidationError::TooFewCalibrationCases));
-        assert_eq!(calibration_metrics(&one, 0), Err(ValidationError::TooFewCalibrationCases));
+        assert_eq!(calibration_metrics(&one, 0), Err(ValidationError::InvalidBinCount));
         for p in [f64::NAN, f64::INFINITY, -0.01, 1.01] {
             let bad = [
                 CalibrationCase { probability: p, outcome: true },
