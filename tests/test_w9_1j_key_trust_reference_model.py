@@ -549,3 +549,37 @@ def test_recovery_replay_after_new_lineage_successor_is_idempotent():
     assert verifier.history == history
     assert verifier.requests == requests
     assert verifier.history == {0: "recovery-genesis", 1: "recovery-successor"}
+
+
+def test_recovery_request_id_reuse_with_changed_payload_quarantines_without_mutation():
+    verifier = _verifier()
+    verifier.apply(_proposal(verifier, digest="ordinary-successor"))
+    verifier.mark_authority_compromised()
+    recovery = _proposal(
+        verifier,
+        request_id="recovery-payload-binding",
+        digest="recovery-genesis",
+        recovery_authorized=True,
+    )
+    assert verifier.apply(recovery) == "RECOVERED_NEW_LINEAGE"
+    assert verifier.apply(
+        _proposal(verifier, request_id="post-recovery-successor", digest="recovery-successor")
+    ) == "COMMITTED"
+
+    head = (verifier.lineage, verifier.version, verifier.digest)
+    history = dict(verifier.history)
+    requests = dict(verifier.requests)
+    altered_recovery = Proposal(**{**recovery.__dict__, "digest": "attacker-substituted-genesis"})
+
+    try:
+        verifier.apply(altered_recovery)
+    except TransitionError as exc:
+        assert exc.code == "REPLAY_CONTENT_MISMATCH"
+    else:
+        raise AssertionError("recovery request ID reuse with altered payload was accepted")
+
+    assert verifier.state is State.QUARANTINED
+    assert (verifier.lineage, verifier.version, verifier.digest) == head
+    assert verifier.history == history
+    assert verifier.requests == requests
+    assert verifier.history == {0: "recovery-genesis", 1: "recovery-successor"}
