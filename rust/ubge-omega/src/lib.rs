@@ -93,11 +93,16 @@ impl LemmaCandidate {
             reasons.push("Explicit, non-empty quantifiers are required.".into());
             AuditStatus::BlockedMissingQuantifiers
         } else if self.uniformity.is_empty() {
-            reasons.push("No uniformity obligation was supplied; absence is not evidence of uniformity.".into());
+            reasons.push(
+                "No uniformity obligation was supplied; absence is not evidence of uniformity."
+                    .into(),
+            );
             AuditStatus::BlockedMissingUniformityObligation
-        } else if self.uniformity.iter().any(|u| {
-            matches!(&u.dependence, BoundDependence::DependsOnCutoff(_))
-        }) {
+        } else if self
+            .uniformity
+            .iter()
+            .any(|u| matches!(&u.dependence, BoundDependence::DependsOnCutoff(_)))
+        {
             reasons.push("At least one required estimate depends on a finite cutoff.".into());
             AuditStatus::BlockedCutoffDependence
         } else if self.uniformity.iter().any(|u| {
