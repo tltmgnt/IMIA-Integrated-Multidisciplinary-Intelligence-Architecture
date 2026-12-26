@@ -184,3 +184,24 @@ def test_wsgi_rejects_excessively_nested_json_without_crashing(tmp_path):
     body = b"".join(app(environ, start_response))
     assert captured["status"] == "400 Bad Request"
     assert json.loads(body)["error"].startswith("invalid request:")
+
+def test_remote_client_rejects_excessively_nested_json_response(tmp_path):
+    _, _, service, fp, _ = _setup(tmp_path)
+    raw = (b"[" * 1500) + (b"]" * 1500)
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def read(self, n): return raw[:n]
+
+    class Opener:
+        def open(self, req, timeout): return Response()
+
+    client = RemoteTrustAnchorClient(
+        base_url="https://anchor.example",
+        service_public_key=service.public_key(),
+        opener=Opener(),
+    )
+    with pytest.raises(RemoteAnchorError, match="remote request failed"):
+        client.read_head(root_fingerprint=fp)
+
