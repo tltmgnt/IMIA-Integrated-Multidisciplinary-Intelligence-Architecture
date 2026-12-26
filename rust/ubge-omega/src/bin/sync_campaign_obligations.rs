@@ -149,6 +149,52 @@ fn validate_official_source(
     Ok(())
 }
 
+fn validate_transcription_locator(
+    source: &Value,
+    slug: &str,
+    registry_id: &str,
+    transcription: &str,
+) -> Result<(), Box<dyn Error>> {
+    let expected_anchor = match registry_id {
+        "P1-RH" => "p1-rh",
+        "P1-PNP" => "p1-pnp",
+        "P1-NS" => "p1-ns",
+        "P1-YM" => "p1-ym",
+        "P1-BSD" => "p1-bsd",
+        "P1-HODGE" => "p1-hodge",
+        _ => return Err(format!("unknown transcription campaign ID: {registry_id}").into()),
+    };
+    let locator = required_string(source, "transcription_locator")?;
+    let (path, anchor) = locator
+        .split_once('#')
+        .ok_or_else(|| format!("transcription locator has no anchor for {slug}"))?;
+    if path != STATEMENT_FREEZE || anchor != expected_anchor {
+        return Err(format!(
+            "transcription locator does not resolve to the expected frozen section for {slug}"
+        )
+        .into());
+    }
+    let heading = format!("## {registry_id}");
+    let start = transcription
+        .find(&heading)
+        .ok_or_else(|| format!("missing frozen transcription heading {heading}"))?;
+    let section = &transcription[start..];
+    let end = section[heading.len()..]
+        .find("\n## ")
+        .map(|offset| heading.len() + offset)
+        .unwrap_or(section.len());
+    let section = &section[..end];
+    let author = required_string(source, "author")?;
+    let title = required_string(source, "title")?;
+    let url = required_string(source, "url")?;
+    let source_line = format!("Official source: {author}, {url}");
+    let title_line = format!("Official source title: {title}.");
+    if !section.contains(&source_line) || !section.contains(&title_line) {
+        return Err(format!("frozen transcription source author, title, or URL does not match the official source register for {slug}").into());
+    }
+    Ok(())
+}
+
 fn build_record(
     campaign: &Value,
     ledger: &Value,
@@ -171,6 +217,8 @@ fn build_record(
     let ledger_id = required_string(ledger, "campaign_id")?;
     let problem = required_string(campaign, "problem")?;
     validate_official_source(official_source, slug, registry_id)?;
+    let transcription = fs::read_to_string(STATEMENT_FREEZE)?;
+    validate_transcription_locator(official_source, slug, registry_id, &transcription)?;
     let target = required_string(ledger, "official_target")?;
     let open_bridge = required_string(ledger, "open_bridge")?;
     let proof_obligations = ledger
@@ -499,6 +547,56 @@ mod tests {
         let mut bad_id = valid;
         bad_id["registry_campaign_id"] = json!("P1-PNP");
         assert!(validate_official_source(&bad_id, "riemann-hypothesis", "P1-RH").is_err());
+    }
+
+    #[test]
+    fn transcription_locator_must_match_the_registered_campaign_section_and_source() {
+        let source = json!({
+            "registry_campaign_id": "P1-RH",
+            "author": "E. Bombieri",
+            "title": "Problems of the Millennium: the Riemann Hypothesis",
+            "url": "https://www.claymath.org/wp-content/uploads/2022/05/riemann.pdf",
+            "transcription_locator": "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md#p1-rh"
+        });
+        let transcription = "## P1-RH — Riemann Hypothesis\n\nOfficial source: E. Bombieri, https://www.claymath.org/wp-content/uploads/2022/05/riemann.pdf, 11 pages, target on page 1.\nOfficial source title: Problems of the Millennium: the Riemann Hypothesis.\n";
+        assert!(validate_transcription_locator(
+            &source,
+            "riemann-hypothesis",
+            "P1-RH",
+            transcription
+        )
+        .is_ok());
+
+        let mut wrong_anchor = source.clone();
+        wrong_anchor["transcription_locator"] =
+            json!("research/paper1/STATEMENT_FREEZE_AND_REVIEW.md#p1-pnp");
+        assert!(validate_transcription_locator(
+            &wrong_anchor,
+            "riemann-hypothesis",
+            "P1-RH",
+            transcription
+        )
+        .is_err());
+
+        let mut wrong_title = source.clone();
+        wrong_title["title"] = json!("A different title");
+        assert!(validate_transcription_locator(
+            &wrong_title,
+            "riemann-hypothesis",
+            "P1-RH",
+            transcription
+        )
+        .is_err());
+
+        let mut wrong_url = source;
+        wrong_url["url"] = json!("https://www.claymath.org/another.pdf");
+        assert!(validate_transcription_locator(
+            &wrong_url,
+            "riemann-hypothesis",
+            "P1-RH",
+            transcription
+        )
+        .is_err());
     }
 
     #[test]
