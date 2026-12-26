@@ -1,5 +1,6 @@
 from __future__ import annotations
 import io, json, hashlib
+from urllib.error import HTTPError
 import pytest
 pytest.importorskip("cryptography")
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -349,3 +350,31 @@ def test_client_rejects_non_json_cas_payload_before_network_request(tmp_path, in
     )
     with pytest.raises(RemoteAnchorError, match="request payload is not valid JSON"):
         client.compare_and_swap(request=request)
+
+
+def test_http_error_body_read_failure_is_wrapped_as_remote_anchor_error(tmp_path):
+    _, _, service, _, _ = _setup(tmp_path)
+
+    class BrokenBody:
+        def read(self, _limit):
+            raise OSError("connection reset while reading error body")
+
+    error = HTTPError(
+        "https://anchor.example/v1/head/" + "a" * 64,
+        503,
+        "Service Unavailable",
+        hdrs=None,
+        fp=BrokenBody(),
+    )
+
+    class Opener:
+        def open(self, req, timeout):
+            raise error
+
+    client = RemoteTrustAnchorClient(
+        base_url="https://anchor.example",
+        service_public_key=service.public_key(),
+        opener=Opener(),
+    )
+    with pytest.raises(RemoteAnchorError, match="error body unavailable"):
+        client._request("GET", "/v1/head/" + "a" * 64)
