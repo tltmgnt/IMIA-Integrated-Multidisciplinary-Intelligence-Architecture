@@ -1,7 +1,12 @@
 use ed25519_dalek::{Signer, SigningKey};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::{fs, path::PathBuf, process::Command, sync::atomic::{AtomicUsize, Ordering}};
+use std::{
+    fs,
+    path::PathBuf,
+    process::Command,
+    sync::atomic::{AtomicUsize, Ordering},
+};
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 const DOMAIN: &[u8] = b"IMIA-INDEPENDENT-REVIEW-RECEIPT-V2\0";
@@ -16,7 +21,10 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let id = NEXT.fetch_add(1, Ordering::Relaxed);
-        let root = std::env::temp_dir().join(format!("imia-review-receipt-v2-{}-{id}", std::process::id()));
+        let root = std::env::temp_dir().join(format!(
+            "imia-review-receipt-v2-{}-{id}",
+            std::process::id()
+        ));
         fs::create_dir_all(root.join("research/paper1/review")).unwrap();
         fs::create_dir_all(root.join("evidence")).unwrap();
         let signing_key = SigningKey::from_bytes(&[73u8; 32]);
@@ -34,10 +42,18 @@ impl Fixture {
                 "status": "ACTIVE"
             }]
         });
-        fs::write(root.join("research/paper1/review/trusted-reviewer-keys.json"),
-            serde_json::to_vec_pretty(&registry).unwrap()).unwrap();
+        fs::write(
+            root.join("research/paper1/review/trusted-reviewer-keys.json"),
+            serde_json::to_vec_pretty(&registry).unwrap(),
+        )
+        .unwrap();
         let receipt = root.join("receipt-v2.json");
-        let fixture = Self { root, receipt, key_id, signing_key };
+        let fixture = Self {
+            root,
+            receipt,
+            key_id,
+            signing_key,
+        };
         fixture.write_signed_payload(fixture.payload());
         fixture
     }
@@ -93,12 +109,17 @@ impl Fixture {
 
     fn run(&self) -> std::process::Output {
         Command::new(env!("CARGO_BIN_EXE_verify-review-signature"))
-            .arg(&self.root).arg(&self.receipt).output().unwrap()
+            .arg(&self.root)
+            .arg(&self.receipt)
+            .output()
+            .unwrap()
     }
 }
 
 impl Drop for Fixture {
-    fn drop(&mut self) { let _ = fs::remove_dir_all(&self.root); }
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.root);
+    }
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -107,16 +128,24 @@ fn hex(bytes: &[u8]) -> String {
 
 fn assert_rejected(fixture: &Fixture) {
     let output = fixture.run();
-    assert!(!output.status.success(), "stdout={}, stderr={}",
-        String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+    assert!(
+        !output.status.success(),
+        "stdout={}, stderr={}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
 
 #[test]
 fn complete_v2_receipt_envelope_is_accepted() {
     let fixture = Fixture::new();
     let output = fixture.run();
-    assert!(output.status.success(), "stdout={}, stderr={}",
-        String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "stdout={}, stderr={}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("SIGNED_RECEIPT_PAYLOAD: COMPLETE"));
     assert!(stdout.contains("RECEIPT_SCHEMA: imia.signed_independent_statement_review_receipt.v2"));
@@ -127,7 +156,11 @@ fn changing_review_decision_after_signing_is_rejected() {
     let fixture = Fixture::new();
     let mut envelope: Value = serde_json::from_slice(&fs::read(&fixture.receipt).unwrap()).unwrap();
     envelope["payload"]["decision"] = json!("REQUEST_CORRECTION");
-    fs::write(&fixture.receipt, serde_json::to_vec_pretty(&envelope).unwrap()).unwrap();
+    fs::write(
+        &fixture.receipt,
+        serde_json::to_vec_pretty(&envelope).unwrap(),
+    )
+    .unwrap();
     assert_rejected(&fixture);
 }
 
@@ -157,7 +190,8 @@ fn canonical_serialization_is_independent_of_json_whitespace_and_input_key_order
     fs::write(&fixture.receipt, compact).unwrap();
     assert!(fixture.run().status.success());
     // Reformatting the outer envelope cannot affect the signed payload bytes.
-    envelope["payload"] = serde_json::from_str(&serde_json::to_string(&envelope["payload"]).unwrap()).unwrap();
+    envelope["payload"] =
+        serde_json::from_str(&serde_json::to_string(&envelope["payload"]).unwrap()).unwrap();
     fs::write(&fixture.receipt, serde_json::to_vec_pretty(&envelope).unwrap()).unwrap();
     assert!(fixture.run().status.success());
 }
