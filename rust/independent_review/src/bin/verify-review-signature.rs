@@ -8,7 +8,7 @@ use std::{
 };
 
 const V2_SCHEMA: &str = "imia.signed_independent_statement_review_receipt.v2";
-const V2_DOMAIN: &[u8] = b"IMIA-INDEPENDENT-REVIEW-RECEIPT-V2\\0";
+const V2_DOMAIN: &[u8] = b"IMIA-INDEPENDENT-REVIEW-RECEIPT-V2\0";
 
 fn fail(message: &str) -> ! {
     eprintln!("FAIL: {message}");
