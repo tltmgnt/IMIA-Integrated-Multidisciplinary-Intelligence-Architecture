@@ -357,7 +357,7 @@ fn verify(root: &Path, receipt_path: &Path) {
     let corrections = review["corrections"]
         .as_array()
         .unwrap_or_else(|| fail("review corrections must be an array"));
-    let decision = required_str(&receipt, "decision");
+    let decision = required_str(receipt, "decision");
     if decision == "ACCEPT" {
         if fidelity.iter().any(|key| review[*key] != true) || !corrections.is_empty() {
             fail("ACCEPT requires all fidelity checks true and no corrections");
