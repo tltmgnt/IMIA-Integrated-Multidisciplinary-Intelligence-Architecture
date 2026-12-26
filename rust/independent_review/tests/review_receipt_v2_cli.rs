@@ -70,8 +70,6 @@ impl Fixture {
                 "sha256": hex(&Sha256::digest(b"review evidence bytes")),
                 "signed_at_utc": "2026-12-26T12:00:00Z",
                 "signature_or_identity_verification": "Key possession challenge verified",
-                "signature_algorithm": "Ed25519",
-                "signature_hex": "0".repeat(128)
             },
             "limitations": ["Signature does not prove mathematical truth"]
         })
