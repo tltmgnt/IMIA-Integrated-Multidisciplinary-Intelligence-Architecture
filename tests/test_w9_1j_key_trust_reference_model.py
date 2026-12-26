@@ -100,6 +100,10 @@ class ReferenceVerifier:
             raise TransitionError("REPLAY_CONTENT_MISMATCH")
 
         self._validate_common(proposal)
+        existing = self.history.get(proposal.version)
+        if existing is not None and existing != proposal.digest:
+            self.state = State.QUARANTINED
+            raise TransitionError("VERSION_FORK")
         if proposal.version != self.version + 1:
             self.state = State.QUARANTINED
             raise TransitionError("VERSION_NOT_EXACT_SUCCESSOR")
@@ -116,11 +120,6 @@ class ReferenceVerifier:
         if not proposal.witness_available:
             self.state = State.DEGRADED
             raise TransitionError("WITNESS_UNAVAILABLE")
-
-        existing = self.history.get(proposal.version)
-        if existing is not None and existing != proposal.digest:
-            self.state = State.QUARANTINED
-            raise TransitionError("VERSION_FORK")
 
         self.version, self.digest = proposal.version, proposal.digest
         self.history[self.version] = self.digest
@@ -204,18 +203,49 @@ def test_exact_replay_is_no_op_and_does_not_advance_head():
     assert len(verifier.requests) == 1
 
 
-def test_request_id_reuse_with_different_content_quarantines():
+def test_request_id_reuse_with_any_changed_proposal_field_quarantines():
+    changes = (
+        {"digest": "different"},
+        {"version": 2},
+        {"predecessor_digest": "different-predecessor"},
+        {"signer_role": "receipt"},
+        {"independent_approvals": 99},
+        {"signature_valid": False},
+        {"witness_available": False},
+        {"new_key_self_authorized": True},
+    )
+    for change in changes:
+        verifier = _verifier()
+        proposal = _proposal(verifier)
+        verifier.apply(proposal)
+        altered = Proposal(**{**proposal.__dict__, **change})
+        try:
+            verifier.apply(altered)
+        except TransitionError as exc:
+            assert exc.code == "REPLAY_CONTENT_MISMATCH"
+        else:
+            raise AssertionError(f"altered replay accepted: {change}")
+        assert verifier.state is State.QUARANTINED
+
+
+def test_conflicting_digest_for_an_already_used_version_is_a_fork():
     verifier = _verifier()
-    proposal = _proposal(verifier)
-    verifier.apply(proposal)
-    altered = Proposal(**{**proposal.__dict__, "digest": "different"})
+    verifier.apply(_proposal(verifier))
+    fork = _proposal(
+        verifier,
+        request_id="fork-request",
+        version=1,
+        predecessor_digest="genesis",
+        digest="conflicting-policy-1",
+    )
     try:
-        verifier.apply(altered)
+        verifier.apply(fork)
     except TransitionError as exc:
-        assert exc.code == "REPLAY_CONTENT_MISMATCH"
+        assert exc.code == "VERSION_FORK"
     else:
-        raise AssertionError("altered replay was accepted")
+        raise AssertionError("same-version conflicting digest was accepted")
     assert verifier.state is State.QUARANTINED
+    assert (verifier.version, verifier.digest) == (1, "policy-1")
 
 
 def test_wrong_domain_and_invalid_signature_fail_closed():
