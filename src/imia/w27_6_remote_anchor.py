@@ -5,7 +5,7 @@ TLS at a separately administered reverse proxy/service mesh. The client only
 accepts HTTPS and verifies the service's Ed25519-signed head and receipts.
 """
 from __future__ import annotations
-import base64, hashlib, json, math, re, ssl
+import base64, hashlib, http.client, json, math, re, ssl
 from collections.abc import Mapping
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -141,7 +141,7 @@ class RemoteTrustAnchorClient:
                 ) from exc
             if exc.code == 409: raise RemoteAnchorError("remote compare-and-swap conflict") from exc
             raise RemoteAnchorError(f"remote HTTP {exc.code}: {detail[:500]}") from exc
-        except (URLError, TimeoutError, OSError, ValueError, RecursionError) as exc:
+        except (http.client.HTTPException, URLError, TimeoutError, OSError, ValueError, RecursionError) as exc:
             raise RemoteAnchorError(f"remote request failed: {exc}") from exc
 
     def read_head(self, *, root_fingerprint: str) -> dict[str, Any]:

@@ -1,5 +1,5 @@
 from __future__ import annotations
-import io, json, hashlib
+import io, json, hashlib, http.client
 from urllib.error import HTTPError
 import pytest
 pytest.importorskip("cryptography")
@@ -377,4 +377,30 @@ def test_http_error_body_read_failure_is_wrapped_as_remote_anchor_error(tmp_path
         opener=Opener(),
     )
     with pytest.raises(RemoteAnchorError, match="error body unavailable"):
+        client._request("GET", "/v1/head/" + "a" * 64)
+
+
+def test_remote_client_wraps_incomplete_http_response_reads(tmp_path):
+    _, _, service, _, _ = _setup(tmp_path)
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self, _limit):
+            raise http.client.IncompleteRead(b'{"partial":', 20)
+
+    class Opener:
+        def open(self, req, timeout):
+            return Response()
+
+    client = RemoteTrustAnchorClient(
+        base_url="https://anchor.example",
+        service_public_key=service.public_key(),
+        opener=Opener(),
+    )
+    with pytest.raises(RemoteAnchorError, match="remote request failed"):
         client._request("GET", "/v1/head/" + "a" * 64)
