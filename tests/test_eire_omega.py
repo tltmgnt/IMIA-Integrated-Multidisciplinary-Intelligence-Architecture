@@ -35,7 +35,7 @@ def test_dependency_transitive_closure():
     assert affected_components(g,["lesson"])==["exam","exercise","gradebook","lesson"]
 
 def test_closure_requires_verification():
-    e=ev(state=EventState.VERIFYING)
+    e=ev(severity=Severity.RECOVERABLE,state=EventState.VERIFYING)
     with pytest.raises(ValueError): transition_event(e,EventState.CLOSED)
     assert transition_event(e,EventState.CLOSED,["test://run/1"]).state is EventState.CLOSED
 
@@ -116,9 +116,9 @@ def test_critical_event_must_be_contained_before_classification():
     critical=ev(severity=Severity.CRITICAL)
     with pytest.raises(ValueError,match="must be contained"):
         transition_event(critical,EventState.CLASSIFIED)
-    contained=transition_event(critical,EventState.CONTAINED)
+    contained=transition_event(critical,EventState.CONTAINED,containment_refs=["evidence://containment/e1"])
     assert contained.state is EventState.CONTAINED
-    classified=transition_event(ev(state=EventState.CONTAINED,severity=Severity.CRITICAL),EventState.INVESTIGATING)
+    classified=transition_event(contained,EventState.INVESTIGATING)
     assert classified.state is EventState.INVESTIGATING
 
  
@@ -129,3 +129,17 @@ def test_critical_event_cannot_be_constructed_as_already_classified_or_rejected(
     with pytest.raises(ValueError, match="must be contained"):
         ev(severity=Severity.MINOR, state=EventState.CLASSIFIED,
            metadata={"integrity_compromised": True})
+    with pytest.raises(ValueError, match="containment evidence"):
+        ev(state=EventState.INVESTIGATING)
+    with pytest.raises(ValueError, match="containment evidence"):
+        ev(state=EventState.CONTAINED)
+
+ 
+def test_critical_containment_transition_requires_evidence_reference():
+    critical=ev()
+    with pytest.raises(ValueError, match="containment requires evidence"):
+        transition_event(critical,EventState.CONTAINED)
+    contained=transition_event(critical,EventState.CONTAINED,
+        containment_refs=["evidence://containment/e1"])
+    assert contained.metadata["containment_evidence_refs"] == ["evidence://containment/e1"]
+    assert transition_event(contained,EventState.INVESTIGATING).state is EventState.INVESTIGATING
