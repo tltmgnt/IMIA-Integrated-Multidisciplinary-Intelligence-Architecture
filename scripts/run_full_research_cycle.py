@@ -8,6 +8,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import platform
+import shutil
 import subprocess
 import sys
 import time
@@ -42,6 +44,36 @@ def canonical_digest(value: Any) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+def directory_sha256(path: Path) -> str:
+    if not path.is_dir():
+        return ""
+    digest = hashlib.sha256()
+    for item in sorted(p for p in path.rglob("*") if p.is_file()):
+        digest.update(item.relative_to(path).as_posix().encode("utf-8") + bytes([0]))
+        with item.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+    return digest.hexdigest()
+
+
+def toolchain_identity() -> dict[str, str]:
+    lean_version = "unavailable"
+    if shutil.which("lean"):
+        try:
+            lean = subprocess.run(["lean", "--version"], capture_output=True,
+                                  text=True, check=False, timeout=15)
+            lean_version = (lean.stdout or lean.stderr).strip() or f"exit:{lean.returncode}"
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            lean_version = f"error:{type(exc).__name__}"
+    return {
+        "python": sys.version.split()[0],
+        "platform": f"{platform.system()}-{platform.machine()}",
+        "lean": lean_version,
+        "orchestrator_sha256": sha256(Path(__file__).resolve()),
+        "replay_runner_sha256": sha256(ROOT / "scripts" / "run_external_replay.py"),
+    }
+
+
 def execute_cycle(
     output_dir: Path,
     manifest_path: Path,
@@ -51,6 +83,8 @@ def execute_cycle(
     researchos_assurance: bool = True,
     parallel_campaigns: int = 6,
     max_campaign_attempts: int = 1,
+    resume_from: Path | None = None,
+    resume_source_run_id: str | None = None,
 ) -> dict[str, Any]:
     """Execute both IMIA's six-track cycle and pinned source replay phase."""
     output_dir = output_dir.resolve()
@@ -88,23 +122,67 @@ def execute_cycle(
     replay_root.mkdir()
     (replay_root / "manifest.json").write_bytes(manifest_path.read_bytes())
     selected_campaigns = [c for c in manifest["campaigns"] if c["id"] in selected_ids]
+    current_toolchain = toolchain_identity()
+    resume_records: dict[str, dict[str, Any]] = {}
+    resume_compatible = False
+    if resume_from is not None:
+        prior_replay = resume_from.resolve() / "external-replay"
+        prior_manifest = prior_replay / "manifest.json"
+        prior_results = prior_replay / "results.json"
+        if not prior_manifest.is_file() or not prior_results.is_file():
+            raise ValueError("resume artifact is missing external-replay manifest/results.json")
+        if sha256(prior_manifest) != sha256(replay_root / "manifest.json"):
+            raise ValueError("resume artifact manifest differs from current campaign manifest")
+        previous = json.loads(prior_results.read_text(encoding="utf-8"))
+        resume_compatible = previous.get("toolchain_identity") == current_toolchain
+        resume_records = {
+            item.get("campaign_id"): item
+            for item in previous.get("campaign_results", [])
+            if isinstance(item, dict) and isinstance(item.get("campaign_id"), str)
+        }
+        prior_attempts = prior_replay / "attempts"
+        if prior_attempts.is_dir():
+            shutil.copytree(prior_attempts, replay_root / "attempts", dirs_exist_ok=True)
 
     def execute_campaign(campaign: dict[str, Any]) -> dict[str, Any]:
         campaign_started = time.monotonic()
+        cid = campaign["id"]
         history: list[dict[str, Any]] = []
+        previous = resume_records.get(cid, {})
+        attempt_root_base = replay_root / "attempts" / cid
+        prior_history = previous.get("attempt_history", [])
+        if isinstance(prior_history, list):
+            history.extend(prior_history)
+        prior_count = max(int(previous.get("attempt_count", 0) or 0), len(history))
+        if previous and not history and prior_count:
+            history.append({"attempt": prior_count, "status": previous.get("status", "unknown"),
+                            "directory": f"attempts/{cid}/prior-record",
+                            "failure_reason": previous.get("failure_reason")})
+        campaign_hash = canonical_digest(campaign)
+        evidence_hash = directory_sha256(attempt_root_base)
+        can_reuse = (
+            resume_compatible and previous.get("status") == "passed"
+            and previous.get("campaign_identity_sha256") == campaign_hash
+            and previous.get("evidence_sha256")
+            and previous.get("evidence_sha256") == evidence_hash
+        )
+        if can_reuse:
+            result = dict(previous)
+            result["resumed"] = True
+            result["resumed_from_run_id"] = resume_source_run_id
+            result["orchestrator_duration_seconds"] = round(time.monotonic() - campaign_started, 3)
+            return result
+
         result: dict[str, Any] = {}
-        for attempt in range(1, max_campaign_attempts + 1):
-            attempt_root = replay_root / "attempts" / campaign["id"] / f"attempt-{attempt}"
+        for attempt in range(prior_count + 1, prior_count + max_campaign_attempts + 1):
+            attempt_root = replay_root / "attempts" / cid / f"attempt-{attempt}"
             attempt_root.mkdir(parents=True, exist_ok=True)
             try:
                 result = run_campaign(campaign, attempt_root, command_timeout, git_timeout)
             except Exception as exc:
-                # Isolate unexpected campaign errors so one replay cannot cancel the others.
                 result = {
-                    "campaign_id": campaign["id"],
-                    "name": campaign["name"],
-                    "repository": campaign["repository"],
-                    "requested_commit": campaign["commit"],
+                    "campaign_id": cid, "name": campaign["name"],
+                    "repository": campaign["repository"], "requested_commit": campaign["commit"],
                     "status": "failed",
                     "failure_reason": f"orchestrator exception: {type(exc).__name__}: {exc}",
                     "commands": [],
@@ -113,13 +191,17 @@ def execute_cycle(
             history.append({
                 "attempt": attempt,
                 "status": result.get("status", "failed"),
-                "directory": str((attempt_root / campaign["id"]).relative_to(replay_root)),
+                "directory": str((attempt_root / cid).relative_to(replay_root)),
                 "failure_reason": result.get("failure_reason"),
             })
             if result.get("status") == "passed":
                 break
         result["attempt_count"] = len(history)
         result["attempt_history"] = history
+        result["campaign_identity_sha256"] = campaign_hash
+        result["evidence_sha256"] = directory_sha256(attempt_root_base)
+        result["resumed"] = False
+        result["resumed_from_run_id"] = resume_source_run_id
         result["orchestrator_duration_seconds"] = round(time.monotonic() - campaign_started, 3)
         return result
 
@@ -139,6 +221,14 @@ def execute_cycle(
     replay_summary = {
         "schema": "imia.external-replay-results.v1",
         "manifest_sha256": sha256(replay_root / "manifest.json"),
+        "toolchain_identity": current_toolchain,
+        "campaign_identity_sha256": canonical_digest(selected_campaigns),
+        "resume_validation": ("COMPATIBLE" if resume_from is not None and resume_compatible
+                              else "INCOMPATIBLE_TOOLCHAIN_NO_REUSE" if resume_from is not None
+                              else "NOT_REQUESTED"),
+        "resumed_from_run_id": resume_source_run_id,
+        "resumed_campaigns": [item["campaign_id"] for item in campaign_results
+                              if item.get("resumed") is True],
         "selected_campaigns": [item["campaign_id"] for item in campaign_results],
         "parallelism": worker_count,
         "duration_seconds": round(sum(item.get("orchestrator_duration_seconds", 0.0) for item in campaign_results), 3),
@@ -223,7 +313,10 @@ def main() -> int:
     parser.add_argument("--parallel-campaigns", type=int, default=6,
                         help="maximum concurrent external campaign replays (1-6)")
     parser.add_argument("--max-campaign-attempts", type=int, choices=(1, 2), default=2,
-                        help="maximum attempts per campaign; only failed campaigns are retried")
+                        help="maximum additional attempts per campaign")
+    parser.add_argument("--resume-from", type=Path,
+                        help="prior artifact root containing external-replay/results.json")
+    parser.add_argument("--resume-source-run-id")
     parser.add_argument("--skip-researchos-assurance", action="store_true")
     args = parser.parse_args()
     if args.timeout_seconds <= 0 or args.git_timeout_seconds <= 0:
@@ -235,6 +328,7 @@ def main() -> int:
             args.out, args.manifest, args.campaigns, args.timeout_seconds,
             args.git_timeout_seconds, not args.skip_researchos_assurance,
             args.parallel_campaigns, args.max_campaign_attempts,
+            args.resume_from, args.resume_source_run_id,
         )
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         parser.error(str(exc))

@@ -28,6 +28,11 @@ on:
         required: false
         default: "2"
         type: string
+      resume_from_run_id:
+        description: "Prior workflow run ID for cross-run campaign resume"
+        required: false
+        default: ""
+        type: string
       researchos_assurance:
         description: "Run the ResearchOS assurance adapter on six campaign dossiers"
         required: true
@@ -55,6 +60,16 @@ on:
         required: false
         default: "6"
         type: string
+      max_campaign_attempts:
+        description: "Maximum additional attempts per campaign (1-2)"
+        required: false
+        default: "2"
+        type: string
+      resume_from_run_id:
+        description: "Prior workflow run ID for cross-run campaign resume"
+        required: false
+        default: ""
+        type: string
       researchos_assurance:
         description: "Run the ResearchOS assurance adapter on six campaign dossiers"
         required: false
@@ -63,6 +78,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: imia-full-research-cycle-${{ github.ref }}
@@ -128,6 +144,17 @@ jobs:
           PY
           fi
 
+      - name: Download prior campaign artifact for cross-run resume
+        if: ${{ inputs.resume_from_run_id != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          pattern: imia-full-research-cycle-*-${{ inputs.resume_from_run_id }}
+          run-id: ${{ inputs.resume_from_run_id }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: ${{ runner.temp }}/imia-resume
+          merge-multiple: true
+
       - name: Execute full IMIA research cycle
         env:
           COMMAND_TIMEOUT: ${{ inputs.command_timeout_seconds }}
@@ -135,6 +162,7 @@ jobs:
           RESEARCHOS_ASSURANCE: ${{ inputs.researchos_assurance }}
           PARALLEL_CAMPAIGNS: ${{ inputs.parallel_campaigns }}
           MAX_CAMPAIGN_ATTEMPTS: ${{ inputs.max_campaign_attempts }}
+          RESUME_FROM_RUN_ID: ${{ inputs.resume_from_run_id }}
         run: |
           args=()
           if [ -n "${{ steps.selection.outputs.args }}" ]; then
@@ -144,13 +172,17 @@ jobs:
           if [ "$RESEARCHOS_ASSURANCE" != "true" ]; then
             assurance+=(--skip-researchos-assurance)
           fi
+          resume=()
+          if [ -n "$RESUME_FROM_RUN_ID" ]; then
+            resume+=(--resume-from "$RUNNER_TEMP/imia-resume" --resume-source-run-id "$RESUME_FROM_RUN_ID")
+          fi
           python scripts/run_full_research_cycle.py \
             --out "$RUNNER_TEMP/imia-full-cycle" \
             --timeout-seconds "$COMMAND_TIMEOUT" \
             --git-timeout-seconds "$GIT_TIMEOUT" \
             --parallel-campaigns "$PARALLEL_CAMPAIGNS" \
             --max-campaign-attempts "$MAX_CAMPAIGN_ATTEMPTS" \
-            "${args[@]}" "${assurance[@]}"
+            "${args[@]}" "${assurance[@]}" "${resume[@]}"
 
       - name: Retain complete cycle, campaign dossiers, logs, and JSON
         if: always()
