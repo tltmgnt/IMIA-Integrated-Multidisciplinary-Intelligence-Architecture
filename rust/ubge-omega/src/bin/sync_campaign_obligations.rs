@@ -12,6 +12,8 @@ use ubge_omega::campaigns::{campaign_profiles, CampaignProfile};
 const REGISTRY: &str = "research/paper1/campaigns.json";
 const LEDGER_DIR: &str = "research/paper1/obligations";
 const OUTPUT_DIR: &str = "research/paper1/ubge-obligations";
+const OFFICIAL_SOURCE_REGISTER: &str = "research/paper1/official-source-register.json";
+const STATEMENT_FREEZE: &str = "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md";
 
 fn slug_for_registry_id(id: &str) -> Option<&'static str> {
     match id {
@@ -68,9 +70,36 @@ fn lean_intake(
     lines.join("\n") + "\n"
 }
 
+fn validate_official_source(
+    source: &Value,
+    slug: &str,
+    registry_id: &str,
+) -> Result<(), Box<dyn Error>> {
+    if required_string(source, "registry_campaign_id")? != registry_id {
+        return Err(format!("official source registry ID mismatch for {slug}").into());
+    }
+    if required_string(source, "author")?.trim().is_empty()
+        || required_string(source, "title")?.trim().is_empty()
+        || required_string(source, "statement_locator")?.trim().is_empty()
+        || required_string(source, "transcription_locator")?.trim().is_empty()
+    {
+        return Err(format!("incomplete official source metadata for {slug}").into());
+    }
+    let url = required_string(source, "url")?;
+    if !url.starts_with("https://www.claymath.org/") {
+        return Err(format!("official source URL must use the Clay Mathematics Institute HTTPS domain for {slug}").into());
+    }
+    if source.get("page_count").and_then(Value::as_u64).unwrap_or(0) == 0 {
+        return Err(format!("official source page_count must be positive for {slug}").into());
+    }
+    Ok(())
+}
+
 fn build_record(
     campaign: &Value,
     ledger: &Value,
+    official_source: &Value,
+    claim_status_context: &Value,
     source_commit: &str,
 ) -> Result<(String, Value, String), Box<dyn Error>> {
     let registry_id = required_string(campaign, "campaign_id")?;
@@ -86,6 +115,7 @@ fn build_record(
     }
     let ledger_id = required_string(ledger, "campaign_id")?;
     let problem = required_string(campaign, "problem")?;
+    validate_official_source(official_source, slug, registry_id)?;
     let target = required_string(ledger, "official_target")?;
     let open_bridge = required_string(ledger, "open_bridge")?;
     let proof_obligations = ledger
@@ -136,7 +166,27 @@ fn build_record(
         "source_registry": REGISTRY,
         "source_registry_schema": "imia.paper1.campaign-registry.v1",
         "source_commit": source_commit,
-        "source_commit_scope": "canonical campaign registry and six W27.37 obligation ledgers",
+        "source_commit_scope": "canonical campaign registry, six W27.37 obligation ledgers, official CMI source register, and statement transcription freeze",
+        "official_statement_source": {
+            "publisher": "Clay Mathematics Institute",
+            "author": required_string(official_source, "author")?,
+            "title": required_string(official_source, "title")?,
+            "url": required_string(official_source, "url")?,
+            "page_count": official_source.get("page_count").and_then(Value::as_u64).ok_or("official source page_count must be a positive integer")?,
+            "statement_locator": required_string(official_source, "statement_locator")?,
+            "transcription_locator": required_string(official_source, "transcription_locator")?,
+            "source_bytes_sha256": Value::Null,
+            "source_bytes_status": "NOT_INGESTED_NO_PDF_HASH_CLAIM",
+            "transcription_status": "PROVISIONAL_TRANSCRIPTION_PENDING_INDEPENDENT_HUMAN_REVIEW",
+            "independent_human_review": "PENDING"
+        },
+        "claim_status_context": {
+            "publisher": "Clay Mathematics Institute",
+            "title": required_string(claim_status_context, "title")?,
+            "url": required_string(claim_status_context, "url")?,
+            "publication_date": required_string(claim_status_context, "publication_date")?,
+            "interpretation": required_string(claim_status_context, "interpretation")?
+        },
         "source_obligation_ledger": ledger_id,
         "proof_status": "NOT_A_PROOF",
         "target_statement": {
@@ -209,7 +259,7 @@ fn resolve_source_commit(check: bool) -> Result<String, Box<dyn Error>> {
 
 /// Ensure every declared source input is byte-identical to the pinned commit.
 fn verify_source_snapshot(commit: &str) -> Result<(), Box<dyn Error>> {
-    let mut paths = vec![REGISTRY.to_string()];
+    let mut paths = vec![REGISTRY.to_string(), OFFICIAL_SOURCE_REGISTER.to_string(), STATEMENT_FREEZE.to_string()];
     paths.extend(
         CAMPAIGN_SLUGS
             .iter()
@@ -240,6 +290,21 @@ fn run(check: bool) -> Result<(), Box<dyn Error>> {
         )
         .into());
     }
+    let source_register_text = fs::read_to_string(OFFICIAL_SOURCE_REGISTER)?;
+    let source_register: Value = serde_json::from_str(&source_register_text)?;
+    if required_string(&source_register, "schema")? != "imia.paper1.official-source-register.v1" {
+        return Err("unsupported official source register schema".into());
+    }
+    let source_problems = source_register
+        .get("problems")
+        .and_then(Value::as_object)
+        .ok_or("official source register has no problems object")?;
+    if source_problems.len() != 6 {
+        return Err(format!("expected six official source entries, got {}", source_problems.len()).into());
+    }
+    let claim_status_context = source_register
+        .get("claim_status_context")
+        .ok_or("official source register has no claim_status_context")?;
     let source_commit = resolve_source_commit(check)?;
     verify_source_snapshot(&source_commit)?;
     let mut seen = BTreeSet::new();
@@ -256,7 +321,11 @@ fn run(check: bool) -> Result<(), Box<dyn Error>> {
         }
         let ledger_path = PathBuf::from(LEDGER_DIR).join(format!("{slug}.json"));
         let ledger: Value = serde_json::from_slice(&fs::read(&ledger_path)?)?;
-        let (slug, record, lean) = build_record(campaign, &ledger, &source_commit)?;
+        let official_source = source_problems
+            .get(slug)
+            .ok_or_else(|| format!("missing official source entry for {slug}"))?;
+        let (slug, record, lean) =
+            build_record(campaign, &ledger, official_source, claim_status_context, &source_commit)?;
         let json_path = output_dir.join(format!("{slug}.json"));
         let lean_path = output_dir.join(format!("{slug}.lean"));
         let json_text = serde_json::to_string_pretty(&record)? + "\n";
@@ -307,6 +376,32 @@ mod tests {
         assert!(!is_full_git_sha("UNRECORDED"));
         assert!(!is_full_git_sha("1234"));
         assert!(!is_full_git_sha("g".repeat(40).as_str()));
+    }
+
+    #[test]
+    fn official_source_metadata_requires_authoritative_url_and_page_locator() {
+        let valid = json!({
+            "registry_campaign_id": "P1-RH",
+            "author": "E. Bombieri",
+            "title": "Problems of the Millennium: the Riemann Hypothesis",
+            "url": "https://www.claymath.org/wp-content/uploads/2022/05/riemann.pdf",
+            "page_count": 11,
+            "statement_locator": "page 1, section I",
+            "transcription_locator": "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md#p1-rh"
+        });
+        assert!(validate_official_source(&valid, "riemann-hypothesis", "P1-RH").is_ok());
+
+        let mut bad_url = valid.clone();
+        bad_url["url"] = json!("http://example.com/riemann.pdf");
+        assert!(validate_official_source(&bad_url, "riemann-hypothesis", "P1-RH").is_err());
+
+        let mut bad_pages = valid.clone();
+        bad_pages["page_count"] = json!(0);
+        assert!(validate_official_source(&bad_pages, "riemann-hypothesis", "P1-RH").is_err());
+
+        let mut bad_id = valid;
+        bad_id["registry_campaign_id"] = json!("P1-PNP");
+        assert!(validate_official_source(&bad_id, "riemann-hypothesis", "P1-RH").is_err());
     }
 
     #[test]
