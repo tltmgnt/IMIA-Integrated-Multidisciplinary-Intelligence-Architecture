@@ -1,0 +1,67 @@
+import Mathlib
+
+namespace IMIA.EIRE
+
+inductive EventState where
+  | detected | classified | contained | investigating
+  | recovering | verifying | closed | rejected
+  deriving DecidableEq, Repr
+
+def transitionAllowed : EventState → EventState → Bool
+  | .detected, .classified => true
+  | .detected, .rejected => true
+  | .classified, .contained => true
+  | .classified, .investigating => true
+  | .classified, .rejected => true
+  | .contained, .investigating => true
+  | .contained, .recovering => true
+  | .investigating, .recovering => true
+  | .investigating, .rejected => true
+  | .investigating, .contained => true
+  | .recovering, .verifying => true
+  | .recovering, .contained => true
+  | .verifying, .closed => true
+  | .verifying, .recovering => true
+  | .verifying, .contained => true
+  | _, _ => false
+
+def mayClose (state : EventState) (hasVerificationEvidence : Bool) : Bool :=
+  state == .verifying && hasVerificationEvidence
+
+def mayPromoteClaim
+    (evidenceVerified independentReview humanAuthorized noCriticalEvents : Bool) : Bool :=
+  evidenceVerified && independentReview && humanAuthorized && noCriticalEvents
+
+def mayExecuteExternalAction (authorized : Bool) : Bool := authorized
+
+theorem closed_state_is_terminal (next : EventState) :
+    transitionAllowed .closed next = false := by
+  cases next <;> rfl
+
+theorem rejected_state_is_terminal (next : EventState) :
+    transitionAllowed .rejected next = false := by
+  cases next <;> rfl
+
+theorem closure_requires_verification (state : EventState) :
+    mayClose state false = false := by
+  cases state <;> rfl
+
+theorem claim_promotion_requires_human_authorization
+    (evidenceVerified independentReview noCriticalEvents : Bool) :
+    mayPromoteClaim evidenceVerified independentReview false noCriticalEvents = false := by
+  simp [mayPromoteClaim]
+
+theorem claim_promotion_requires_verified_evidence
+    (independentReview humanAuthorized noCriticalEvents : Bool) :
+    mayPromoteClaim false independentReview humanAuthorized noCriticalEvents = false := by
+  simp [mayPromoteClaim]
+
+theorem claim_promotion_requires_independent_review
+    (evidenceVerified humanAuthorized noCriticalEvents : Bool) :
+    mayPromoteClaim evidenceVerified false humanAuthorized noCriticalEvents = false := by
+  simp [mayPromoteClaim]
+
+theorem unauthorized_external_action_is_impossible :
+    mayExecuteExternalAction false = false := rfl
+
+end IMIA.EIRE
