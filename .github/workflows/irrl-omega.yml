@@ -8,10 +8,13 @@ on:
       - "src/imia/independent_review_gateway.py"
       - "src/imia/registry_snapshot_store.py"
       - "src/imia/irrl_startup_recovery.py"
+      - "src/imia/irrl_recovery_lease.py"
       - "tests/test_independent_review_gateway.py"
       - "tests/test_registry_snapshot_store.py"
       - "tests/test_irrl_startup_recovery.py"
+      - "tests/test_irrl_recovery_lease.py"
       - "docs/IRRL_OMEGA_*.md"
+      - "docs/IRRL_RECOVERY_LEASE.md"
       - ".github/workflows/irrl-omega.yml"
   push:
     paths:
@@ -60,9 +63,12 @@ jobs:
         run: >-
           ruff check src/imia/independent_review_gateway.py
           src/imia/registry_snapshot_store.py src/imia/irrl_startup_recovery.py
+          src/imia/irrl_recovery_lease.py
           tests/test_independent_review_gateway.py
           tests/test_registry_snapshot_store.py tests/test_irrl_startup_recovery.py
+          tests/test_irrl_recovery_lease.py
       - name: Test IRRL gateway, persistence, and recovery
         run: >-
           python -m pytest tests/test_independent_review_gateway.py
           tests/test_registry_snapshot_store.py tests/test_irrl_startup_recovery.py
+          tests/test_irrl_recovery_lease.py
