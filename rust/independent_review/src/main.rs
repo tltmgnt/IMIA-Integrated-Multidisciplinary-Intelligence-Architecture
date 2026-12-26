@@ -182,7 +182,9 @@ fn verify(root: &Path, receipt_path: &Path) {
                 || !valid_hex(required_str(signature, "key_id"), 64)
                 || !valid_hex(required_str(signature, "signature_hex"), 128)
             {
-                fail("invalid V2 signature envelope; run verify-review-signature for cryptographic verification");
+                fail(
+                    "invalid V2 signature envelope; run verify-review-signature for cryptographic verification",
+                );
             }
             document
                 .get("payload")
