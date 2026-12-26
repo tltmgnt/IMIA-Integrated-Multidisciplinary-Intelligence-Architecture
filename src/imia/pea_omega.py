@@ -4,6 +4,8 @@ import argparse, hashlib, json, math
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from imia.evidence import EvidenceRecord
+
 SCHEMA = "imia.pea.measurement.v1"
 TGA_SCHEMA = "imia.tga.recursive-analysis.v1"
 DIMENSIONS = ("structural", "connectivity", "constraint", "evidence",
@@ -207,6 +209,43 @@ def build_measurement(tga_report: Mapping[str, Any], *, measurement_id: str,
         ],
     }
     return {**unsigned, "measurement_digest": _digest(unsigned)}
+
+
+
+def to_evidence_record(measurement: Mapping[str, Any], *, evidence_id: str,
+                       source_id: str, locator: str, collected_at: str,
+                       reviewer: str = "") -> EvidenceRecord:
+    """Wrap a PEA result as a ResearchOS EvidenceRecord without assessing it."""
+    if not isinstance(measurement, Mapping) or measurement.get("schema") != SCHEMA:
+        raise ValueError("expected a PEA-Ω measurement record")
+    digest = measurement.get("measurement_digest")
+    unsigned = {key: value for key, value in measurement.items()
+                if key != "measurement_digest"}
+    if not isinstance(digest, str) or digest != _digest(unsigned):
+        raise ValueError("PEA measurement digest is missing or invalid")
+    if measurement.get("governance", {}).get("claim_promotion") != "NOT_AUTHORIZED":
+        raise ValueError("PEA record violates the non-promotion contract")
+    record = EvidenceRecord(
+        evidence_id=evidence_id,
+        source_id=source_id,
+        locator=locator,
+        evidence_type="measurement",
+        collected_at=collected_at,
+        method="PEA-Ω v1 measurement adapter",
+        description="Advisory measurement of a complete TGA-Ω∞ report.",
+        source_version=SCHEMA,
+        reviewer=reviewer,
+        metadata={
+            "pea_measurement_digest": digest,
+            "tga_report_digest": measurement.get("tga_report_digest"),
+            "claim_promotion": "NOT_AUTHORIZED",
+            "measurement_scope": measurement.get("measurement_scope"),
+        },
+    )
+    errors = record.validate()
+    if errors:
+        raise ValueError("invalid ResearchOS evidence record: " + "; ".join(errors))
+    return record
 
 
 def main(argv=None):
