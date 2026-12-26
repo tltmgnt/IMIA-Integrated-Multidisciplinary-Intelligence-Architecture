@@ -41,10 +41,12 @@ pub fn transition_allowed(from:EventState,to:EventState,has_verification:bool)->
     if !ok||(to==Closed&&!has_verification){return Err(ContractError::UnsafeTransition);} Ok(())
 }
 pub fn transition_contract(event:&EventContract,to:EventState,has_verification:bool)->Result<(),ContractError>{
-    event.validate()?;
     if event.state==EventState::Detected
         && (event.severity>=Severity::Critical||event.integrity_compromised||event.unauthorized_action)
         && to!=EventState::Contained { return Err(ContractError::CriticalEventNotContained); }
+    let mut candidate=event.clone();
+    candidate.state=to;
+    candidate.validate()?;
     transition_allowed(event.state,to,has_verification)
 }
 #[cfg(test)] mod tests{
