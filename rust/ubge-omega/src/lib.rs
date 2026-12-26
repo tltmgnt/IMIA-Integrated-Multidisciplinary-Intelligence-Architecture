@@ -14,7 +14,7 @@ pub enum BoundDependence {
     Unknown,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Route {
     Exact,
     Analytic,
