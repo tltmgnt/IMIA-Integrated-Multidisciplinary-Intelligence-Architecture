@@ -70,6 +70,36 @@ fn lean_intake(
     lines.join("\n") + "\n"
 }
 
+fn validate_source_register(register: &Value) -> Result<(), Box<dyn Error>> {
+    if required_string(register, "publisher")? != "Clay Mathematics Institute" {
+        return Err("official source register publisher must be Clay Mathematics Institute".into());
+    }
+    let policy = register
+        .get("statement_review_policy")
+        .ok_or("official source register has no statement_review_policy")?;
+    if required_string(policy, "transcription_status")?
+        != "PROVISIONAL_TRANSCRIPTION_PENDING_INDEPENDENT_HUMAN_REVIEW"
+        || required_string(policy, "independent_human_review")? != "PENDING"
+    {
+        return Err("statement transcription cannot be marked independently reviewed by the generator".into());
+    }
+    if !policy.get("source_bytes_sha256").is_some_and(Value::is_null) {
+        return Err("source PDF SHA-256 must remain null until original PDF bytes are ingested".into());
+    }
+    if required_string(policy, "source_bytes_status")? != "NOT_INGESTED_NO_PDF_HASH_CLAIM" {
+        return Err("source PDF hash status must disclose that original bytes were not ingested".into());
+    }
+    let context = register
+        .get("claim_status_context")
+        .ok_or("official source register has no claim_status_context")?;
+    if !required_string(context, "url")?.starts_with("https://www.claymath.org/")
+        || required_string(context, "publication_date")?.is_empty()
+    {
+        return Err("CMI claim-status context requires an official URL and publication date".into());
+    }
+    Ok(())
+}
+
 fn validate_official_source(
     source: &Value,
     slug: &str,
@@ -297,6 +327,7 @@ fn run(check: bool) -> Result<(), Box<dyn Error>> {
     if required_string(&source_register, "schema")? != "imia.paper1.official-source-register.v1" {
         return Err("unsupported official source register schema".into());
     }
+    validate_source_register(&source_register)?;
     let source_problems = source_register
         .get("problems")
         .and_then(Value::as_object)
@@ -378,6 +409,32 @@ mod tests {
         assert!(!is_full_git_sha("UNRECORDED"));
         assert!(!is_full_git_sha("1234"));
         assert!(!is_full_git_sha("g".repeat(40).as_str()));
+    }
+
+    #[test]
+    fn source_register_cannot_claim_unavailable_pdf_hash_or_human_review() {
+        let register = json!({
+            "publisher": "Clay Mathematics Institute",
+            "statement_review_policy": {
+                "transcription_status": "PROVISIONAL_TRANSCRIPTION_PENDING_INDEPENDENT_HUMAN_REVIEW",
+                "independent_human_review": "PENDING",
+                "source_bytes_sha256": null,
+                "source_bytes_status": "NOT_INGESTED_NO_PDF_HASH_CLAIM"
+            },
+            "claim_status_context": {
+                "url": "https://www.claymath.org/news/millennium-prize-problems-update-2/",
+                "publication_date": "2026-12-23"
+            }
+        });
+        assert!(validate_source_register(&register).is_ok());
+
+        let mut false_hash = register.clone();
+        false_hash["statement_review_policy"]["source_bytes_sha256"] = json!("abc");
+        assert!(validate_source_register(&false_hash).is_err());
+
+        let mut false_review = register;
+        false_review["statement_review_policy"]["independent_human_review"] = json!("ACCEPTED");
+        assert!(validate_source_register(&false_review).is_err());
     }
 
     #[test]
