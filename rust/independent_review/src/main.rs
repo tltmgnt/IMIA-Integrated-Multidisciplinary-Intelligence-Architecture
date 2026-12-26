@@ -1,7 +1,7 @@
 //! Fail-closed verifier for IMIA independent statement-review receipts.
-//! This verifies local byte integrity and version bindings only. It does not
-//! authenticate a reviewer, validate the transcription mathematically, or
-//! update the campaign ledger.
+//! This verifies receipt signatures (V2), local byte integrity, and version
+//! bindings. It does not validate the transcription mathematically or update
+//! the campaign ledger.
 use ed25519_dalek::{Signature, VerifyingKey};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -17,7 +17,7 @@ const MANIFEST: &str = "research/millennium/official_pdf_ingestion_manifest.json
 const TRANSCRIPTION: &str = "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md";
 const V2_SCHEMA: &str = "imia.signed_independent_statement_review_receipt.v2";
 const V1_SCHEMA: &str = "imia.independent_statement_review_receipt.v1";
-const V2_DOMAIN: &[u8] = b"IMIA-INDEPENDENT-REVIEW-RECEIPT-V2\\0";
+const V2_DOMAIN: &[u8] = b"IMIA-INDEPENDENT-REVIEW-RECEIPT-V2\0";
 
 fn fail(message: impl AsRef<str>) -> ! {
     eprintln!("FAIL: {}", message.as_ref());
