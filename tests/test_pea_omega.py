@@ -1,7 +1,8 @@
 import copy
 import json
 import pytest
-from imia.pea_omega import (build_measurement, calibration_metrics, fleiss_kappa,\n                            main, to_evidence_record)
+from imia.pea_omega import (build_measurement, calibration_metrics, fleiss_kappa,
+                            main, to_evidence_record)
 
 def tga_report():
     return {
