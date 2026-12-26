@@ -286,7 +286,10 @@ mod tests {
             variable_count: 1,
             clauses: vec![vec![lit(0, true)]],
         };
-        assert_eq!(decode_formula_well_formed(&encode_formula(&empty)), Ok(empty));
+        assert_eq!(
+            decode_formula_well_formed(&encode_formula(&empty)),
+            Ok(empty)
+        );
         assert_eq!(decode_formula_well_formed(&encode_formula(&unit)), Ok(unit));
     }
 
