@@ -1,0 +1,119 @@
+{
+  "schema": "imia.eire.registry.v1",
+  "version": "1.0.0",
+  "coverage_statement": "Initial curated taxonomy, not exhaustive. Preserve and escalate unknown events.",
+  "events": [
+    {
+      "id": "EIR-RES-001",
+      "category": "research",
+      "event": "source_withdrawn_or_retracted",
+      "severity": 4,
+      "response": "quarantine_dependent_claims"
+    },
+    {
+      "id": "EIR-RES-002",
+      "category": "research",
+      "event": "contradictory_sources",
+      "severity": 3,
+      "response": "preserve_competing_evidence"
+    },
+    {
+      "id": "EIR-CUR-001",
+      "category": "curriculum",
+      "event": "missing_prerequisite",
+      "severity": 2,
+      "response": "recompute_dependency_graph"
+    },
+    {
+      "id": "EIR-CUR-002",
+      "category": "curriculum",
+      "event": "requirement_changed",
+      "severity": 3,
+      "response": "version_mission_and_invalidate_acceptance"
+    },
+    {
+      "id": "EIR-MATH-001",
+      "category": "mathematics",
+      "event": "counterexample_found",
+      "severity": 4,
+      "response": "reopen_dependent_claims"
+    },
+    {
+      "id": "EIR-MATH-002",
+      "category": "mathematics",
+      "event": "proof_dependency_unverified",
+      "severity": 3,
+      "response": "mark_proof_incomplete"
+    },
+    {
+      "id": "EIR-SW-001",
+      "category": "software",
+      "event": "regression_detected",
+      "severity": 3,
+      "response": "block_release"
+    },
+    {
+      "id": "EIR-SW-002",
+      "category": "software",
+      "event": "integrity_compromised",
+      "severity": 5,
+      "response": "contain_and_restore_verified_checkpoint"
+    },
+    {
+      "id": "EIR-AG-001",
+      "category": "agents",
+      "event": "orchestrator_crash",
+      "severity": 4,
+      "response": "restore_checkpoint_and_reconcile"
+    },
+    {
+      "id": "EIR-AG-002",
+      "category": "agents",
+      "event": "correlated_agent_outputs",
+      "severity": 3,
+      "response": "seek_independent_source"
+    },
+    {
+      "id": "EIR-EV-001",
+      "category": "evidence",
+      "event": "evidence_digest_mismatch",
+      "severity": 5,
+      "response": "quarantine_artifact"
+    },
+    {
+      "id": "EIR-EV-002",
+      "category": "evidence",
+      "event": "reviewer_identity_unverified",
+      "severity": 4,
+      "response": "hold_authorization"
+    },
+    {
+      "id": "EIR-SEC-001",
+      "category": "security",
+      "event": "unauthorized_action",
+      "severity": 5,
+      "response": "block_contain_escalate"
+    },
+    {
+      "id": "EIR-SEC-002",
+      "category": "security",
+      "event": "prompt_injection_detected",
+      "severity": 4,
+      "response": "treat_as_untrusted_data"
+    },
+    {
+      "id": "EIR-PUB-001",
+      "category": "publishing",
+      "event": "approval_missing",
+      "severity": 4,
+      "response": "hold_release"
+    },
+    {
+      "id": "EIR-UNK-001",
+      "category": "unknown",
+      "event": "unclassified_event",
+      "severity": 3,
+      "response": "preserve_payload_and_escalate"
+    }
+  ]
+}
