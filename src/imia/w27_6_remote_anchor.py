@@ -117,7 +117,12 @@ class RemoteTrustAnchorClient:
                 context=ssl.create_default_context()))
 
     def _request(self, method: str, path: str, payload: Mapping[str, Any] | None = None):
-        data = None if payload is None else json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        try:
+            data = None if payload is None else json.dumps(
+                payload, sort_keys=True, separators=(",", ":"), allow_nan=False
+            ).encode()
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise RemoteAnchorError(f"request payload is not valid JSON: {exc}") from exc
         headers = {"Accept": "application/json"}
         if data is not None: headers["Content-Type"] = "application/json"
         req = Request(self.base_url + path, data=data, headers=headers, method=method)

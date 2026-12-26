@@ -327,3 +327,25 @@ def test_client_rejects_invalid_url_ports(tmp_path, base_url):
     _, _, service, _, _ = _setup(tmp_path)
     with pytest.raises(RemoteAnchorError, match="base_url"):
         RemoteTrustAnchorClient(base_url=base_url, service_public_key=service.public_key())
+
+
+@pytest.mark.parametrize("invalid_value", [object(), float("nan"), float("inf")])
+def test_client_rejects_non_json_cas_payload_before_network_request(tmp_path, invalid_value):
+    _, admin, service, fp, _ = _setup(tmp_path)
+    request = create_anchor_update_request(
+        request_id="invalid-json-payload", root_fingerprint=fp, expected_sequence=0,
+        expected_snapshot_sha256=None, next_sequence=1,
+        next_snapshot_sha256="a" * 64, authorization_private_key=admin,
+    )
+    request["untrusted_extension"] = invalid_value
+
+    class Opener:
+        def open(self, req, timeout):
+            raise AssertionError("network must not be called for invalid JSON payload")
+
+    client = RemoteTrustAnchorClient(
+        base_url="https://anchor.example", service_public_key=service.public_key(),
+        opener=Opener(),
+    )
+    with pytest.raises(RemoteAnchorError, match="request payload is not valid JSON"):
+        client.compare_and_swap(request=request)
