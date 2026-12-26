@@ -1,5 +1,5 @@
 use serde_json::{json, Value};
-use std::{collections::BTreeSet, env, error::Error, fs, path::{Path, PathBuf}};
+use std::{collections::BTreeSet, error::Error, fs, path::{Path, PathBuf}};
 
 use ubge_omega::campaigns::{campaign_profiles, CampaignProfile};
 
@@ -111,7 +111,7 @@ fn run(check: bool) -> Result<(), Box<dyn Error>> {
     let campaigns = registry.get("campaigns").and_then(Value::as_array)
         .ok_or("canonical campaign registry has no campaigns array")?;
     if campaigns.len() != 6 { return Err(format!("expected exactly six registry campaigns, got {}", campaigns.len()).into()); }
-    let source_commit = env::var("GITHUB_SHA").unwrap_or_else(|_| "UNRECORDED".to_string());
+    let source_commit = "UNRECORDED";
     let mut seen = BTreeSet::new();
     let output_dir = Path::new(OUTPUT_DIR);
     if !check { fs::create_dir_all(output_dir)?; }
@@ -139,7 +139,7 @@ fn run(check: bool) -> Result<(), Box<dyn Error>> {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let check = env::args().any(|arg| arg == "--check");
+    let check = std::env::args().any(|arg| arg == "--check");
     run(check)
 }
 
