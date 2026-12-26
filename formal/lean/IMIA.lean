@@ -13,6 +13,7 @@ import IMIA.Complexity.CNFCertificate
 import IMIA.Complexity.CNFSerialization
 import IMIA.Complexity.CNFUnaryDecoder
 import IMIA.Complexity.CNFDecoder
+import IMIA.Complexity.CNFDecoderRoundTrip
 
 /-!
 Aggregate import target for the IMIA formal library.
