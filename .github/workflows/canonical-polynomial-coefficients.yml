@@ -23,8 +23,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 180 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          installer="$RUNNER_TEMP/elan-init.sh"
+          curl --fail --show-error --location \
+            --retry 6 \
+            --retry-all-errors \
+            --retry-delay 2 \
+            --retry-max-time 120 \
+            https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            --output "$installer"
+          sh "$installer" -y --default-toolchain leanprover/lean4:v4.37.1
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain list
       - name: Build all IMIA formal theorems
         working-directory: formal/lean
         run: |
