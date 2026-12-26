@@ -16,6 +16,7 @@ import sqlite3
 from typing import Any, Callable, Mapping
 
 from imia.trust_roots import TrustRootRegistry
+from imia.trust_root_store import DurableTrustRootStore
 from imia.tic_finding import canonical_finding_digest
 from imia.tic_replay_governance import (
     BackendEnvironment, ReplayAuditRecord, TICBackendRegistry,
@@ -111,13 +112,16 @@ def verify_backend_attestation(
     *, now: datetime | None = None,
     trust_root_registry: TrustRootRegistry | None = None,
     key_resolver: Callable[[str], Any] | None = None,
+    trust_root_store: DurableTrustRootStore | None = None,
+    trust_root_store_id: str | None = None,
 ) -> dict[str, Any]:
-    """Verify with either a legacy explicit root or an exact versioned root.
+    """Verify with a legacy root, an in-memory registry, or a durable registry.
 
-    Versioned mode requires both a registry and a key resolver. The registry
-    authorizes the exact root version, algorithm and lifecycle at issuance and
-    verification time; key_resolver fetches key material from its external KMS/HSM.
-    The signature callback remains responsible for actual cryptographic checking.
+    Versioned mode requires exactly one registry source (in-memory or durable)
+    and an external key resolver. A durable store verifies its local event chain
+    and reconstructs the exact lifecycle projection before resolution.
+    key_resolver fetches key material from an external KMS/HSM; the signature
+    callback remains responsible for actual cryptographic checking.
     """
     errors = attestation.validate()
     if errors:
@@ -146,16 +150,42 @@ def verify_backend_attestation(
         }
 
     lifecycle = None
+    if trust_root_store is not None and not isinstance(trust_root_store, DurableTrustRootStore):
+        errors.append("trust_root_store must be a DurableTrustRootStore")
+    if trust_root_registry is not None and trust_root_store is not None:
+        errors.append("supply either trust_root_registry or trust_root_store, not both")
+    if trust_root_store is not None and (
+        not isinstance(trust_root_store_id, str) or not trust_root_store_id.strip()
+    ):
+        errors.append("trust_root_store_id is required with trust_root_store")
+    if trust_root_store is None and trust_root_store_id is not None:
+        errors.append("trust_root_store_id requires trust_root_store")
+    if errors:
+        return {"verified": False, "errors": errors, "trust_root_resolved": False}
+
+    lifecycle = None
     if attestation.trust_root_version is not None:
-        if trust_root_registry is None or key_resolver is None:
-            errors.append("versioned attestation requires trust-root registry and external key resolver")
+        if ((trust_root_registry is None and trust_root_store is None)
+                or key_resolver is None):
+            errors.append(
+                "versioned attestation requires trust-root registry "
+                "(in-memory or durable) and external key resolver"
+            )
             root = None
         else:
-            lifecycle = trust_root_registry.resolve(
-                attestation.trust_root_id, attestation.trust_root_version,
-                attestation.algorithm, credential_issued_at=attestation.issued_at,
-                verification_time=current.isoformat(),
-            )
+            if trust_root_store is not None:
+                lifecycle = trust_root_store.resolve(
+                    trust_root_store_id, attestation.trust_root_id,
+                    attestation.trust_root_version, attestation.algorithm,
+                    credential_issued_at=attestation.issued_at,
+                    verification_time=current.isoformat(),
+                )
+            else:
+                lifecycle = trust_root_registry.resolve(
+                    attestation.trust_root_id, attestation.trust_root_version,
+                    attestation.algorithm, credential_issued_at=attestation.issued_at,
+                    verification_time=current.isoformat(),
+                )
             if not lifecycle["accepted"]:
                 errors.extend(lifecycle["errors"])
                 root = None
@@ -168,7 +198,7 @@ def verify_backend_attestation(
                     errors.append(f"external trust-root key resolution failed: {type(exc).__name__}")
                     root = None
     else:
-        if trust_root_registry is not None:
+        if trust_root_registry is not None or trust_root_store is not None:
             errors.append("versioned trust-root registry requires trust_root_version on attestation")
         root = trusted_roots.get(attestation.trust_root_id)
         if root is None:
