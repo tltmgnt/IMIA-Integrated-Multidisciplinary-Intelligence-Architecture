@@ -19,16 +19,15 @@ theorem decodeCNFFormula_encodeCNFFormula
     decodeCNFFormula (encodeCNFFormula formula) = some formula := by
   unfold decodeCNFFormula encodeCNFFormula
   rw [List.append_assoc]
-  -- Simplify the first successful unary parse and expose the second
-  -- header parser before composing the counted clause-list theorem.
   simp only [decodeUnaryNat_encodeUnaryNat_append]
-  have hclauses :
-      decodeCNFClauses formula.variableCount formula.clauses.length
-        (formula.clauses.flatMap encodeCNFClause) =
-          some (formula.clauses, []) := by
-    apply decodeCNFClauses_encode_append
+  have hrange :
+      ∀ clause ∈ formula.clauses, ∀ literal ∈ clause,
+        literal.variableIndex < formula.variableCount := by
     intro clause hclause literal hliteral
     exact hwell clause hclause literal hliteral
-  rw [hclauses]
+  have hclauses :=
+    decodeCNFClauses_encode_append formula.variableCount
+      formula.clauses [] hrange
+  simpa using hclauses
 
 end IMIA.Complexity
