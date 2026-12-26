@@ -626,3 +626,80 @@ def test_old_recovery_request_cannot_be_replayed_after_a_later_recovery_lineage(
     assert verifier.history == history
     assert verifier.requests == requests
     assert verifier.history == {0: "recovery-genesis-2", 1: "epoch-2-policy"}
+
+
+def test_pre_recovery_commit_replay_after_new_lineage_is_idempotent():
+    verifier = _verifier()
+    ordinary = _proposal(
+        verifier,
+        request_id="ordinary-before-compromise",
+        digest="ordinary-successor",
+    )
+    assert verifier.apply(ordinary) == "COMMITTED"
+    verifier.mark_authority_compromised()
+
+    recovery = _proposal(
+        verifier,
+        request_id="recovery-after-ordinary",
+        digest="recovery-genesis",
+        recovery_authorized=True,
+    )
+    assert verifier.apply(recovery) == "RECOVERED_NEW_LINEAGE"
+    successor = _proposal(
+        verifier,
+        request_id="post-recovery-successor",
+        digest="recovery-successor",
+    )
+    assert verifier.apply(successor) == "COMMITTED"
+
+    head = (verifier.lineage, verifier.version, verifier.digest)
+    history = dict(verifier.history)
+    requests = dict(verifier.requests)
+    assert verifier.apply(ordinary) == "NO_OP"
+    assert verifier.state is State.TRUSTED
+    assert (verifier.lineage, verifier.version, verifier.digest) == head
+    assert verifier.history == history
+    assert verifier.requests == requests
+    assert verifier.history == {0: "recovery-genesis", 1: "recovery-successor"}
+
+
+def test_pre_recovery_request_id_reuse_with_changed_payload_quarantines():
+    verifier = _verifier()
+    ordinary = _proposal(
+        verifier,
+        request_id="ordinary-before-compromise-altered",
+        digest="ordinary-successor",
+    )
+    assert verifier.apply(ordinary) == "COMMITTED"
+    verifier.mark_authority_compromised()
+
+    recovery = _proposal(
+        verifier,
+        request_id="recovery-after-ordinary-altered",
+        digest="recovery-genesis",
+        recovery_authorized=True,
+    )
+    assert verifier.apply(recovery) == "RECOVERED_NEW_LINEAGE"
+    successor = _proposal(
+        verifier,
+        request_id="post-recovery-successor-altered",
+        digest="recovery-successor",
+    )
+    assert verifier.apply(successor) == "COMMITTED"
+
+    head = (verifier.lineage, verifier.version, verifier.digest)
+    history = dict(verifier.history)
+    requests = dict(verifier.requests)
+    altered = Proposal(**{**ordinary.__dict__, "digest": "substituted-old-policy"})
+    try:
+        verifier.apply(altered)
+    except TransitionError as exc:
+        assert exc.code == "REPLAY_CONTENT_MISMATCH"
+    else:
+        raise AssertionError("pre-recovery request ID reuse with changed payload was accepted")
+
+    assert verifier.state is State.QUARANTINED
+    assert (verifier.lineage, verifier.version, verifier.digest) == head
+    assert verifier.history == history
+    assert verifier.requests == requests
+    assert verifier.history == {0: "recovery-genesis", 1: "recovery-successor"}
