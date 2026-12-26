@@ -1,4 +1,6 @@
-//! UBGE-Ω: auditable uniformity and generalization obligations.\n\npub mod campaigns;
+//! UBGE-Ω: auditable uniformity and generalization obligations.
+
+pub mod campaigns;
 //!
 //! This crate records whether a proposed estimate is independent of a finite
 //! cutoff. It does not prove estimates or authenticate references. A candidate
