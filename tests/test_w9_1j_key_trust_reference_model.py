@@ -33,7 +33,7 @@ class Proposal:
     digest: str
     signer_role: str = "transition"
     signature_valid: bool = True
-    independent_approvals: int = 1
+    independent_approvals: int = 2
     new_key_self_authorized: bool = False
     recovery_authorized: bool = False
     witness_available: bool = True
