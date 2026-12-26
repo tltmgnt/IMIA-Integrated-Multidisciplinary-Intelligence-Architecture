@@ -191,8 +191,10 @@ def create_anchor_wsgi_app(anchor: Any):
                     root_fingerprint=root, service_private_key=anchor.receipt_private_key)
                 status = "200 OK"
             elif method == "POST" and path == "/v1/compare-and-swap":
-                try: length = int(environ.get("CONTENT_LENGTH") or "0")
-                except ValueError: raise TrustAnchorError("invalid content length")
+                content_length = environ.get("CONTENT_LENGTH") or "0"
+                if not isinstance(content_length, str) or not re.fullmatch(r"[0-9]+", content_length):
+                    raise TrustAnchorError("invalid content length")
+                length = int(content_length)
                 if length < 1 or length > MAX_BODY: raise TrustAnchorError("request body size invalid")
                 try:
                     raw = environ["wsgi.input"].read(length)
