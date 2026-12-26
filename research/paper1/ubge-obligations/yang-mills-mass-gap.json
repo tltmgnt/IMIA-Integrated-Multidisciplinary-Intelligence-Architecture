@@ -5,7 +5,8 @@
   "problem": "Yang–Mills Existence and Mass Gap",
   "source_registry": "research/paper1/campaigns.json",
   "source_registry_schema": "imia.paper1.campaign-registry.v1",
-  "source_commit": "UNRECORDED",
+  "source_commit": "5ff65dbfcd79c5bc610df4bcf5ce6d0f5b8c1a6c",
+  "source_commit_scope": "canonical campaign registry and six W27.37 obligation ledgers",
   "source_obligation_ledger": "W27.37-YANG_MILLS_MASS_GAP",
   "proof_status": "NOT_A_PROOF",
   "target_statement": {

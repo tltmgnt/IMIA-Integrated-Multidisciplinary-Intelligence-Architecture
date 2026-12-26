@@ -4,6 +4,7 @@ use std::{
     error::Error,
     fs,
     path::{Path, PathBuf},
+    process::Command,
 };
 
 use ubge_omega::campaigns::{campaign_profiles, CampaignProfile};
@@ -135,6 +136,7 @@ fn build_record(
         "source_registry": REGISTRY,
         "source_registry_schema": "imia.paper1.campaign-registry.v1",
         "source_commit": source_commit,
+        "source_commit_scope": "canonical campaign registry and six W27.37 obligation ledgers",
         "source_obligation_ledger": ledger_id,
         "proof_status": "NOT_A_PROOF",
         "target_statement": {
@@ -157,6 +159,73 @@ fn build_record(
     Ok((slug.to_string(), record, lean))
 }
 
+const CAMPAIGN_SLUGS: [&str; 6] = [
+    "riemann-hypothesis",
+    "p-vs-np",
+    "navier-stokes",
+    "yang-mills-mass-gap",
+    "birch-swinnerton-dyer",
+    "hodge-conjecture",
+];
+
+fn git_output(args: &[&str]) -> Result<Vec<u8>, Box<dyn Error>> {
+    let output = Command::new("git").args(args).output()?;
+    if !output.status.success() {
+        return Err(format!(
+            "git {} failed: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&output.stderr).trim()
+        )
+        .into());
+    }
+    Ok(output.stdout)
+}
+
+fn is_full_git_sha(value: &str) -> bool {
+    value.len() == 40 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+/// Generation pins current HEAD. In --check mode, read the stored pin so CI
+/// can validate a merge checkout without rewriting the provenance value.
+fn resolve_source_commit(check: bool) -> Result<String, Box<dyn Error>> {
+    let commit = if check {
+        let path = Path::new(OUTPUT_DIR).join("riemann-hypothesis.json");
+        let record: Value = serde_json::from_slice(&fs::read(path)?)?;
+        required_string(&record, "source_commit")?.to_string()
+    } else {
+        String::from_utf8(git_output(&["rev-parse", "HEAD"])?)?
+            .trim()
+            .to_string()
+    };
+    if !is_full_git_sha(&commit) {
+        return Err(
+            format!("source_commit must be a full 40-character Git SHA, got {commit:?}").into(),
+        );
+    }
+    let object = format!("{commit}^{{commit}}");
+    git_output(&["cat-file", "-e", &object])?;
+    Ok(commit)
+}
+
+/// Ensure every declared source input is byte-identical to the pinned commit.
+fn verify_source_snapshot(commit: &str) -> Result<(), Box<dyn Error>> {
+    let mut paths = vec![REGISTRY.to_string()];
+    paths.extend(
+        CAMPAIGN_SLUGS
+            .iter()
+            .map(|slug| format!("{LEDGER_DIR}/{slug}.json")),
+    );
+    for path in paths {
+        let object_path = format!("{commit}:{path}");
+        let pinned = git_output(&["show", &object_path])?;
+        let working = fs::read(&path)?;
+        if pinned != working {
+            return Err(format!("source input differs from pinned commit {commit}: {path}").into());
+        }
+    }
+    Ok(())
+}
+
 fn run(check: bool) -> Result<(), Box<dyn Error>> {
     let registry_text = fs::read_to_string(REGISTRY)?;
     let registry: Value = serde_json::from_str(&registry_text)?;
@@ -171,7 +240,8 @@ fn run(check: bool) -> Result<(), Box<dyn Error>> {
         )
         .into());
     }
-    let source_commit = "UNRECORDED";
+    let source_commit = resolve_source_commit(check)?;
+    verify_source_snapshot(&source_commit)?;
     let mut seen = BTreeSet::new();
     let output_dir = Path::new(OUTPUT_DIR);
     if !check {
@@ -186,12 +256,17 @@ fn run(check: bool) -> Result<(), Box<dyn Error>> {
         }
         let ledger_path = PathBuf::from(LEDGER_DIR).join(format!("{slug}.json"));
         let ledger: Value = serde_json::from_slice(&fs::read(&ledger_path)?)?;
-        let (slug, record, lean) = build_record(campaign, &ledger, source_commit)?;
+        let (slug, record, lean) = build_record(campaign, &ledger, &source_commit)?;
         let json_path = output_dir.join(format!("{slug}.json"));
         let lean_path = output_dir.join(format!("{slug}.lean"));
         let json_text = serde_json::to_string_pretty(&record)? + "\n";
         if check {
             let existing: Value = serde_json::from_str(&fs::read_to_string(&json_path)?)?;
+            if required_string(&existing, "source_commit")? != source_commit {
+                return Err(
+                    format!("inconsistent source_commit in {}", json_path.display()).into(),
+                );
+            }
             if existing != record {
                 return Err(
                     format!("stale or missing generated record: {}", json_path.display()).into(),
@@ -225,6 +300,14 @@ fn main() -> Result<(), Box<dyn Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn full_git_sha_validation_is_strict() {
+        assert!(is_full_git_sha("5ff65dbfcd79c5bc610df4bcf5ce6d0f5b8c1a6c"));
+        assert!(!is_full_git_sha("UNRECORDED"));
+        assert!(!is_full_git_sha("1234"));
+        assert!(!is_full_git_sha("g".repeat(40).as_str()));
+    }
 
     #[test]
     fn registry_ids_map_to_six_unique_campaign_profiles() {
