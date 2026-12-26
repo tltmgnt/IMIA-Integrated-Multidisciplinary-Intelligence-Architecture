@@ -18,7 +18,7 @@ theorem decodeCNFFormula_encodeCNFFormula
     (hwell : CNFWellFormed formula) :
     decodeCNFFormula (encodeCNFFormula formula) = some formula := by
   unfold decodeCNFFormula encodeCNFFormula
-  rw [← List.append_assoc]
+  rw [List.append_assoc]
   rw [decodeUnaryNat_encodeUnaryNat_append]
   rw [decodeUnaryNat_encodeUnaryNat_append]
   have hclauses :
