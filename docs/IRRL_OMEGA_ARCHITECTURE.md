@@ -135,7 +135,9 @@ It accepts an existing `ProofRegistry` and `CampaignEvidenceRegistry` plus a SQL
 2. `register_reviewer(...)` records expertise, an explicit conflict declaration, and a labeled identity-assurance level.
 3. `assign(...)` rejects conflicted reviewers, dossier authors, and expertise/scope mismatches.
 4. `submit_report(...)` rejects stale dossier revisions, unassigned submitters, out-of-scope findings, and unsupported outcome vocabulary. It records build, experiment, and mathematical assessment separately.
-5. `verify_event_chain()` verifies journal sequence integrity. `get_report(...)` verifies the stored report digest.
+5. `record_independent_audit(...)` requires a separate auditor and binds the audit to the submitted report digest.
+6. `record_governance_decision(...)` requires a completed audit and records ACCEPTED_AS_REVIEW or REVISION_REQUESTED; it cannot promote the scientific claim.
+7. `verify_event_chain()` verifies journal sequence integrity. `get_report(...)` verifies the stored report digest.
 
 A successful report submission adds a typed review-evidence reference to the existing claim
 and provenance, but leaves its status unchanged. The review is not automatically accepted
