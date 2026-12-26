@@ -130,3 +130,11 @@ def test_recovery_comparison_is_fail_closed_and_never_mutates(tmp_path):
     with pytest.raises(ReceiptArchiveError, match="verified"):
         classify_receipt_recovery(archive_verification={"valid": False},
             local_sequence=0, local_snapshot_sha256=None)
+
+
+def test_deeply_nested_archive_json_is_rejected_as_archive_error(tmp_path):
+    _, _, service, _, _ = _setup(tmp_path)
+    path = tmp_path / "overdeep.json"
+    path.write_text("[" * 1200 + "0" + "]" * 1200)
+    with pytest.raises(ReceiptArchiveError, match="not valid UTF-8 JSON"):
+        read_receipt_archive(source=path, service_public_key=service.public_key())
