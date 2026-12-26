@@ -34,6 +34,5 @@ theorem decodeCNFFormula_encodeCNFFormula
           some (formula.clauses, []) := by
     simpa using hclauses
   rw [hclauses']
-  rfl
 
 end IMIA.Complexity
