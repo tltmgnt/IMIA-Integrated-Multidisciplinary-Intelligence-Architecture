@@ -85,11 +85,11 @@ impl LemmaCandidate {
         } else if self.quantifiers.is_empty() {
             reasons.push("Explicit quantifiers are missing.".into());
             AuditStatus::BlockedMissingQuantifiers
-        } else if self.uniformity.iter().any(|u| matches!(u.dependence, BoundDependence::DependsOnCutoff(_))) {
+        } else if self.uniformity.iter().any(|u| matches!(&u.dependence, BoundDependence::DependsOnCutoff(_))) {
             reasons.push("At least one required estimate depends on a finite cutoff.".into());
             AuditStatus::BlockedCutoffDependence
         } else if self.uniformity.iter().any(|u| {
-            matches!(u.dependence, BoundDependence::Unknown)
+            matches!(&u.dependence, BoundDependence::Unknown)
                 || u.proof_reference.as_ref().map_or(true, |r| r.trim().is_empty())
         }) {
             reasons.push("Uniformity is unknown or lacks a proof/derivation reference.".into());
