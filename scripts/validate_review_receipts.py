@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from jsonschema import Draft202012Validator, FormatChecker
+from jsonschema import Draft202012Validator, FormatChecker, RefResolver
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_V1 = json.loads((ROOT / "research/paper1/review/review-receipt.schema.json").read_text())
@@ -33,7 +33,13 @@ def main() -> int:
             payload = receipt.get("payload")
             if not isinstance(payload, dict):
                 raise ValueError(f"{path.name}: V2 payload must be an object")
-            validator = Draft202012Validator(SCHEMA_V2, format_checker=FormatChecker())
+            resolver = RefResolver.from_schema(
+                SCHEMA_V2,
+                store={"review-receipt.schema.json": SCHEMA_V1},
+            )
+            validator = Draft202012Validator(
+                SCHEMA_V2, resolver=resolver, format_checker=FormatChecker()
+            )
         else:
             raise ValueError(f"{path.name}: unsupported receipt schema {version!r}")
         campaign = payload.get("campaign_id")
