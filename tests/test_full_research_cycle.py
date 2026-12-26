@@ -107,10 +107,10 @@ class FullCycleOrchestratorTests(unittest.TestCase):
             manifest_path = root / "manifest.json"
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
             with (
-            patch.object(MODULE, "run_cycle", return_value=imia_report),
-            patch.object(MODULE, "write_cycle", side_effect=lambda report, directory: Path(directory) / "parallel-test"),
-            patch.object(MODULE, "run_campaign", side_effect=fake_run_campaign),
-        )
+                patch.object(MODULE, "run_cycle", return_value=imia_report),
+                patch.object(MODULE, "write_cycle", side_effect=lambda report, directory: Path(directory) / "parallel-test"),
+                patch.object(MODULE, "run_campaign", side_effect=fake_run_campaign),
+            ):
                 result = MODULE.execute_cycle(
                     root / "out", manifest_path, researchos_assurance=False,
                     parallel_campaigns=3,
