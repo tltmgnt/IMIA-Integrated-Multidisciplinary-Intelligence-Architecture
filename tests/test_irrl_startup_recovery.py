@@ -47,7 +47,9 @@ class IRRLStartupRecoveryTests(unittest.TestCase):
             review_id="review-1", invitation_id="invite-1", reviewer_id="reviewer-1"
         )
         reconcile = self.gateway.reconcile_evidence_links
-        self.gateway.reconcile_evidence_links = lambda **kwargs: {"processed": 0, "results": []}
+        self.gateway.reconcile_evidence_links = lambda **kwargs: {
+            "processed": 1, "results": [{"report_id": "report-1", "state": "PENDING"}]
+        }
         try:
             self.gateway.submit_report(
                 report_id="report-1", review_id="review-1", reviewer_id="reviewer-1",
