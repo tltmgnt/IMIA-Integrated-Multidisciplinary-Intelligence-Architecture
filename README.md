@@ -322,8 +322,8 @@ and cannot promote claims or authorize TECT-X transitions.
 Run TGA first, then measure the report:
 
 ```bash
-imia tga examples/research_gap.json --out tga-report.json
-python -m imia.pea_omega tga-report.json --measurement-id study-001 --out pea-report.json
+imia tga examples/pea_omega/research_gap.json --out tga-report.json
+python -m imia.pea_omega tga-report.json --measurement-id study-001 --calibration-cases examples/pea_omega/calibration_cases.json --ratings examples/pea_omega/evaluator_ratings.json --out pea-report.json
 pytest tests/test_pea_omega.py
 ```
 
