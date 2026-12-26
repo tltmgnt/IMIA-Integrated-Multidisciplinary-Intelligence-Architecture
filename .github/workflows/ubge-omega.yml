@@ -28,6 +28,6 @@ jobs:
       - name: Test
         run: cargo test --manifest-path rust/ubge-omega/Cargo.toml
       - name: Sync canonical six-campaign obligations
-        run: cargo run --manifest-path rust/ubge-omega/Cargo.toml --bin sync-campaign-obligations -- --check
+        run: cargo run --manifest-path rust/ubge-omega/Cargo.toml --bin sync_campaign_obligations -- --check
       - name: Clippy
         run: cargo clippy --manifest-path rust/ubge-omega/Cargo.toml --all-targets -- -D warnings
