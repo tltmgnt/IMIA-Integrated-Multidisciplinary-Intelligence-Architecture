@@ -703,3 +703,44 @@ def test_pre_recovery_request_id_reuse_with_changed_payload_quarantines():
     assert verifier.history == history
     assert verifier.requests == requests
     assert verifier.history == {0: "recovery-genesis", 1: "recovery-successor"}
+
+
+def test_prior_recovery_replay_does_not_clear_a_new_recovery_required_state():
+    verifier = _verifier()
+    verifier.mark_authority_compromised()
+    first_recovery = _proposal(
+        verifier,
+        request_id="recovery-before-second-compromise",
+        digest="first-recovery-genesis",
+        recovery_authorized=True,
+    )
+    assert verifier.apply(first_recovery) == "RECOVERED_NEW_LINEAGE"
+    assert verifier.apply(
+        _proposal(verifier, request_id="first-lineage-successor", digest="first-policy")
+    ) == "COMMITTED"
+
+    verifier.mark_authority_compromised()
+    head = (verifier.lineage, verifier.version, verifier.digest)
+    history = dict(verifier.history)
+    requests = dict(verifier.requests)
+
+    # A historical exact replay is idempotent, but cannot re-authorize trust
+    # after a subsequent compromise.
+    assert verifier.apply(first_recovery) == "NO_OP"
+    assert verifier.state is State.RECOVERY_REQUIRED
+    assert (verifier.lineage, verifier.version, verifier.digest) == head
+    assert verifier.history == history
+    assert verifier.requests == requests
+
+    altered = Proposal(**{**first_recovery.__dict__, "digest": "substituted-genesis"})
+    try:
+        verifier.apply(altered)
+    except TransitionError as exc:
+        assert exc.code == "REPLAY_CONTENT_MISMATCH"
+    else:
+        raise AssertionError("altered historical recovery replay was accepted")
+
+    assert verifier.state is State.QUARANTINED
+    assert (verifier.lineage, verifier.version, verifier.digest) == head
+    assert verifier.history == history
+    assert verifier.requests == requests
