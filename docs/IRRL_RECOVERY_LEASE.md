@@ -4,7 +4,9 @@ IRRLRecoveryLease serializes startup/maintenance recovery workers that share
 the same SQLite database. Acquisition uses BEGIN IMMEDIATE as the arbitration
 point. Each successful acquisition receives a monotonically increasing fencing
 token. An expired lease can be taken over, but a stale owner cannot renew or
-release the successor's lease.
+release the successor's lease. Release expires the row instead of deleting it,
+so the next acquisition increments the previous fencing token rather than
+restarting at token 1. Lease history is retained as the token high-water mark.
 
 ## Contract
 
