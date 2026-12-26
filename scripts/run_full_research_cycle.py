@@ -108,8 +108,10 @@ def execute_cycle(
     # Each campaign has an isolated checkout/log directory. Bounded parallelism
     # reduces wall-clock time without sharing mutable source trees or evidence files.
     worker_count = min(parallel_campaigns, len(selected_campaigns))
+    replay_started = time.monotonic()
     with ThreadPoolExecutor(max_workers=worker_count, thread_name_prefix="imia-replay") as pool:
         campaign_results = list(pool.map(execute_campaign, selected_campaigns))
+    replay_wall_time = round(time.monotonic() - replay_started, 3)
 
     for campaign, result in zip(selected_campaigns, campaign_results, strict=True):
         (replay_root / f"{campaign['id']}.result.json").write_text(
@@ -122,7 +124,7 @@ def execute_cycle(
         "selected_campaigns": [item["campaign_id"] for item in campaign_results],
         "parallelism": worker_count,
         "duration_seconds": round(sum(item.get("orchestrator_duration_seconds", 0.0) for item in campaign_results), 3),
-        "wall_time_seconds": round(max((item.get("orchestrator_duration_seconds", 0.0) for item in campaign_results), default=0.0), 3),
+        "wall_time_seconds": replay_wall_time,
         "campaign_results": campaign_results,
         "overall_status": "passed" if all(
             item["status"] == "passed" for item in campaign_results
