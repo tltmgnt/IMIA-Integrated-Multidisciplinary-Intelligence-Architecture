@@ -132,7 +132,7 @@ class IRRLRecoveryLease:
             return False
         with closing(self._connect()) as db:
             cursor = db.execute(
-                """DELETE FROM irrl_recovery_leases
+                """UPDATE irrl_recovery_leases SET expires_at=0
                    WHERE lease_name=? AND owner_id=? AND fencing_token=?""",
                 (self.lease_name, self.owner_id, self.fencing_token),
             )
