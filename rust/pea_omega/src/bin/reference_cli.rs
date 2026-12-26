@@ -1,7 +1,5 @@
-//! JSON-lines-independent reference adapter used by Python/Rust differential tests.
-use imia_pea_omega::independent_validation::{
-    calibration_metrics, fleiss_kappa, CalibrationCase,
-};
+//! JSON reference adapter used by Python/Rust differential tests.
+use imia_pea_omega::independent_validation::{calibration_metrics, fleiss_kappa, CalibrationCase};
 use serde_json::{json, Value};
 use std::io::{self, Read};
 
@@ -21,13 +19,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut calibration = Vec::new();
     for scenario in scenarios {
         let name = scenario["name"].as_str().ok_or("scenario name missing")?;
-        let bins = scenario["bins"].as_u64().ok_or("bins missing")? as usize;
-        let cases = scenario["cases"].as_array().ok_or("cases missing")?
+        let bins = scenario["bins"].as_u64().ok_or("bins must be a positive integer")?;
+        let bins = usize::try_from(bins).map_err(|_| "bin count does not fit this platform")?;
+        let cases = scenario["cases"].as_array().ok_or("cases must be an array")?
             .iter().map(|case| {
-                Ok(CalibrationCase {
-                    probability: case["probability"].as_f64().ok_or("probability missing")?,
-                    outcome: case["outcome"].as_bool().ok_or("outcome must be boolean")?,
-                })
+                let probability = case["probability"].as_f64().ok_or("probability must be numeric")?;
+                let outcome = case["outcome"].as_bool().or_else(|| {
+                    case["outcome"].as_i64().and_then(|v| match v { 0 => Some(false), 1 => Some(true), _ => None })
+                }).ok_or("outcome must be boolean or integer 0/1")?;
+                Ok(CalibrationCase { probability, outcome })
             }).collect::<Result<Vec<_>, Box<dyn std::error::Error>>>()?;
         let result = calibration_metrics(&cases, bins)?;
         calibration.push(json!({
