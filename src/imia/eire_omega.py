@@ -1,6 +1,7 @@
 """EIRE-Ω event classification, resilience, and governance primitives."""
 from __future__ import annotations
 import hashlib, json, math, sqlite3
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
@@ -170,8 +171,18 @@ class SQLiteEventStore:
             db.execute("""CREATE TABLE IF NOT EXISTS checkpoints(
                 checkpoint_ref TEXT PRIMARY KEY,digest TEXT NOT NULL,payload TEXT NOT NULL,
                 event_sequence INTEGER NOT NULL,recorded_at TEXT NOT NULL)""")
+    @contextmanager
     def _connect(self):
-        db=sqlite3.connect(self.path,timeout=10); db.execute("PRAGMA foreign_keys=ON"); return db
+        db=sqlite3.connect(self.path,timeout=10)
+        try:
+            db.execute("PRAGMA foreign_keys=ON")
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
     def append(self,event:Event):
         payload=json.dumps(event.to_dict(),sort_keys=True,separators=(",",":"),allow_nan=False)
         try:
