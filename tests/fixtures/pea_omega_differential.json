@@ -1,0 +1,43 @@
+{
+  "calibration_scenarios": [
+    {
+      "name": "mixed_two_bin",
+      "bins": 2,
+      "cases": [
+        {"probability": 0.9, "outcome": true},
+        {"probability": 0.8, "outcome": false},
+        {"probability": 0.2, "outcome": false},
+        {"probability": 0.1, "outcome": true},
+        {"probability": 0.5, "outcome": true},
+        {"probability": 0.5, "outcome": false}
+      ]
+    },
+    {
+      "name": "single_bin",
+      "bins": 1,
+      "cases": [
+        {"probability": 0.9, "outcome": true},
+        {"probability": 0.8, "outcome": false},
+        {"probability": 0.4, "outcome": true}
+      ]
+    },
+    {
+      "name": "sparse_bins",
+      "bins": 5,
+      "cases": [
+        {"probability": 0.0, "outcome": false},
+        {"probability": 0.19, "outcome": true},
+        {"probability": 0.41, "outcome": false},
+        {"probability": 0.77, "outcome": true},
+        {"probability": 1.0, "outcome": true}
+      ]
+    }
+  ],
+  "ratings": [
+    ["yes", "yes", "yes"],
+    ["no", "no", "no"],
+    ["yes", "yes", "no"],
+    ["no", "no", "no"],
+    ["yes", "no", "yes"]
+  ]
+}

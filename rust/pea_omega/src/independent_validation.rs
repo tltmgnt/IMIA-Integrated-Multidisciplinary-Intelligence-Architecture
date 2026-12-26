@@ -1,6 +1,7 @@
 //! Independent std-only statistical reference calculations for PEA-Ω.
-//! These routines are a known-truth oracle, not evidence of psychometric validity.
+ //! These routines are a known-truth oracle, not evidence of psychometric validity.
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 
 const WILSON_Z_95: f64 = 1.959_963_984_540_054;
 
@@ -21,9 +22,18 @@ pub struct CalibrationSummary {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ValidationError {
-    EmptySample, InvalidBinCount, InvalidProbability, RaggedRatings,
-    TooFewRaters, TooFewCategories, UndefinedChanceAgreement,
+    EmptySample, TooFewCalibrationCases, InvalidBinCount, InvalidProbability,
+    RaggedRatings, TooFewRaters, InvalidRatingLabel, TooFewCategories,
+    UndefinedChanceAgreement,
 }
+
+impl fmt::Display for ValidationError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{self:?}")
+    }
+}
+
+impl std::error::Error for ValidationError {}
 
 fn wilson_interval(successes: usize, count: usize) -> (f64, f64) {
     let n = count as f64;
@@ -42,6 +52,7 @@ pub fn calibration_metrics(
 ) -> Result<CalibrationSummary, ValidationError> {
     if cases.is_empty() { return Err(ValidationError::EmptySample); }
     if !(1..=1000).contains(&bin_count) { return Err(ValidationError::InvalidBinCount); }
+    if cases.len() < 2 { return Err(ValidationError::TooFewCalibrationCases); }
     if cases.iter().any(|c| !c.probability.is_finite() || !(0.0..=1.0).contains(&c.probability)) {
         return Err(ValidationError::InvalidProbability);
     }
@@ -86,6 +97,9 @@ pub fn fleiss_kappa(ratings: &[Vec<String>]) -> Result<AgreementSummary, Validat
     if rater_count < 2 { return Err(ValidationError::TooFewRaters); }
     if ratings.iter().any(|row| row.len() != rater_count) {
         return Err(ValidationError::RaggedRatings);
+    }
+    if ratings.iter().flatten().any(|label| label.trim().is_empty()) {
+        return Err(ValidationError::InvalidRatingLabel);
     }
     let categories: BTreeSet<&str> = ratings.iter()
         .flat_map(|row| row.iter().map(String::as_str)).collect();
@@ -148,9 +162,13 @@ mod tests {
     fn rejects_invalid_calibration_inputs() {
         assert_eq!(calibration_metrics(&[], 2), Err(ValidationError::EmptySample));
         let one = [CalibrationCase { probability: 0.5, outcome: true }];
+        assert_eq!(calibration_metrics(&one, 2), Err(ValidationError::TooFewCalibrationCases));
         assert_eq!(calibration_metrics(&one, 0), Err(ValidationError::InvalidBinCount));
         for p in [f64::NAN, f64::INFINITY, -0.01, 1.01] {
-            let bad = [CalibrationCase { probability: p, outcome: true }];
+            let bad = [
+                CalibrationCase { probability: p, outcome: true },
+                CalibrationCase { probability: 0.5, outcome: false },
+            ];
             assert_eq!(calibration_metrics(&bad, 2), Err(ValidationError::InvalidProbability));
         }
     }
@@ -169,10 +187,12 @@ mod tests {
     }
 
     #[test]
-    fn fleiss_kappa_rejects_ragged_and_single_category_matrices() {
+    fn fleiss_kappa_rejects_ragged_single_category_and_empty_labels() {
         let ragged = vec![vec!["a".into(), "b".into()], vec!["a".into()]];
         assert_eq!(fleiss_kappa(&ragged), Err(ValidationError::RaggedRatings));
         let one = vec![vec!["a".into(), "a".into()], vec!["a".into(), "a".into()]];
         assert_eq!(fleiss_kappa(&one), Err(ValidationError::TooFewCategories));
+        let empty = vec![vec!["a".into(), " ".into()], vec!["b".into(), "a".into()]];
+        assert_eq!(fleiss_kappa(&empty), Err(ValidationError::InvalidRatingLabel));
     }
 }
