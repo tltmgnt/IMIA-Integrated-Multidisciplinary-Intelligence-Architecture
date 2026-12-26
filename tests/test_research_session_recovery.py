@@ -105,6 +105,45 @@ def test_checkpoint_payload_tampering_is_rejected(tmp_path):
     assert "tampered" not in second.sessions
 
 
+@pytest.mark.parametrize("mutation", ["over_budget", "unreconciled"])
+def test_restore_rejects_inconsistent_budget_counters(tmp_path, mutation):
+    database = tmp_path / f"budget-{mutation}.sqlite3"
+    store = ResearchEventStore(database)
+    first = OpenEndedResearchOrchestrator(
+        {}, event_store=store, total_budget=5.0,
+    )
+    first.create_session(f"budget-{mutation}", ["Q"])
+    recovery = ResearchSessionRecovery(store)
+    recovery.checkpoint(first, f"budget-{mutation}")
+
+    with sqlite3.connect(database) as connection:
+        row = connection.execute(
+            "SELECT payload_json FROM research_session_checkpoints WHERE session_id = ?",
+            (f"budget-{mutation}",),
+        ).fetchone()
+        payload = json.loads(row[0])
+        if mutation == "over_budget":
+            payload["spent"] = 6.0
+            payload["remaining"] = 0.0
+        else:
+            payload["spent"] = 1.0
+            payload["remaining"] = 5.0
+        connection.execute(
+            """UPDATE research_session_checkpoints
+               SET payload_json = ?, payload_digest = ? WHERE session_id = ?""",
+            (canonical_json(payload), _digest(payload), f"budget-{mutation}"),
+        )
+
+    second = OpenEndedResearchOrchestrator(
+        {}, event_store=ResearchEventStore(database), total_budget=5.0,
+    )
+    with pytest.raises(ResearchEventIntegrityError, match="budget counters"):
+        ResearchSessionRecovery(second.event_store).restore(
+            second, f"budget-{mutation}",
+        )
+    assert f"budget-{mutation}" not in second.sessions
+
+
 def test_restore_rejects_missing_checkpoint_and_duplicate_live_session(tmp_path):
     store = ResearchEventStore(tmp_path / "missing.sqlite3")
     engine = OpenEndedResearchOrchestrator({}, event_store=store)
