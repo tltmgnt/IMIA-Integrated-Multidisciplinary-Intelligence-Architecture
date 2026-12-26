@@ -12,21 +12,21 @@ permissions:
 
 jobs:
   verify-ingested-artifacts:
-    if: \${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Check out repository at the ingestion source revision
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.event.workflow_run.head_sha }}
       - name: Download the exact successful ingestion artifact
         uses: actions/download-artifact@v4
         with:
           name: official-clay-millennium-pdfs
-          repository: \${{ github.repository }}
-          run-id: \${{ github.event.workflow_run.id }}
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: .
       - name: Verify source-register bindings and actual PDF bytes
         run: python scripts/verify_millennium_artifact_bundle.py
@@ -54,8 +54,8 @@ jobs:
         run: |
           {
             echo "## Real Clay artifact integration"
-            echo "- Ingestion workflow run: \${{ github.event.workflow_run.id }}"
-            echo "- Ingestion source commit: \${{ github.event.workflow_run.head_sha }}"
+            echo "- Ingestion workflow run: ${{ github.event.workflow_run.id }}"
+            echo "- Ingestion source commit: ${{ github.event.workflow_run.head_sha }}"
             echo "- PDF bytes are re-hashed from the downloaded artifact."
             echo "- Manifest checked against the official source register."
             echo "- No reviewer receipt is fabricated or accepted."
