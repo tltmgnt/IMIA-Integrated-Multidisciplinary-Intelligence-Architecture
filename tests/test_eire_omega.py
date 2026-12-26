@@ -120,3 +120,12 @@ def test_critical_event_must_be_contained_before_classification():
     assert contained.state is EventState.CONTAINED
     classified=transition_event(ev(state=EventState.CONTAINED,severity=Severity.CRITICAL),EventState.INVESTIGATING)
     assert classified.state is EventState.INVESTIGATING
+
+ 
+def test_critical_event_cannot_be_constructed_as_already_classified_or_rejected():
+    for state in (EventState.CLASSIFIED, EventState.REJECTED):
+        with pytest.raises(ValueError, match="must be contained"):
+            ev(state=state)
+    with pytest.raises(ValueError, match="must be contained"):
+        ev(severity=Severity.MINOR, state=EventState.CLASSIFIED,
+           metadata={"integrity_compromised": True})
