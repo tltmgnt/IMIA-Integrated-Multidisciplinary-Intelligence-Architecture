@@ -106,5 +106,69 @@
       "type": "object"
     }
   },
-  "additionalProperties": true
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": {
+        "anyOf": [
+          {
+            "properties": {
+              "severity": {
+                "minimum": 4
+              }
+            },
+            "required": [
+              "severity"
+            ]
+          },
+          {
+            "properties": {
+              "metadata": {
+                "properties": {
+                  "integrity_compromised": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "integrity_compromised"
+                ]
+              }
+            },
+            "required": [
+              "metadata"
+            ]
+          },
+          {
+            "properties": {
+              "metadata": {
+                "properties": {
+                  "unauthorized_action": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "unauthorized_action"
+                ]
+              }
+            },
+            "required": [
+              "metadata"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "not": {
+              "enum": [
+                "CLASSIFIED",
+                "REJECTED"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
 }
