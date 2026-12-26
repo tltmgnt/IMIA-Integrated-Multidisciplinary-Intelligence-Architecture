@@ -1,0 +1,43 @@
+{
+  "schema": "imia.p_vs_np.claim_register.v1",
+  "problem": "P_vs_NP",
+  "status": "OPEN",
+  "solution_claimed": false,
+  "claims": [
+    {
+      "id": "PNP-FACT-001",
+      "statement": "P is a subset of NP.",
+      "kind": "established_background_fact",
+      "epistemic_state": "SUPPORTED",
+      "scope": "standard Turing-machine definitions"
+    },
+    {
+      "id": "PNP-FACT-002",
+      "statement": "SAT is NP-complete under polynomial-time many-one reductions.",
+      "kind": "established_background_fact",
+      "epistemic_state": "SUPPORTED",
+      "scope": "standard Boolean satisfiability"
+    },
+    {
+      "id": "PNP-FACT-003",
+      "statement": "P equals NP if and only if SAT has a deterministic polynomial-time decision algorithm.",
+      "kind": "derived_background_fact",
+      "epistemic_state": "SUPPORTED",
+      "dependencies": ["PNP-FACT-001", "PNP-FACT-002"]
+    },
+    {
+      "id": "PNP-CONJ-001",
+      "statement": "A reduction-robust structural invariant may support useful classification of SAT instances.",
+      "kind": "research_conjecture",
+      "epistemic_state": "PROPOSED",
+      "falsification": ["construct counterexamples", "test behavior under reductions", "find satisfiable and unsatisfiable instances with colliding invariant values"],
+      "promotion_barrier": "No general complexity consequence without a separately proved implication theorem."
+    }
+  ],
+  "policy": {
+    "bounded_computation_is_not_unrestricted_proof": true,
+    "formal_build_is_not_statement_fidelity": true,
+    "software_tests_are_not_mathematical_proof": true,
+    "claim_promotion_requires_explicit_review": true
+  }
+}
