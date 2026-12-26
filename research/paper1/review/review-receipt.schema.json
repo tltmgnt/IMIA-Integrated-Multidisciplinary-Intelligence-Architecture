@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IMIA independent statement review receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "campaign_id", "source_pdf", "transcription", "reviewer",
+    "review", "decision", "evidence_artifact"
+  ],
+  "properties": {
+    "schema": {"const": "imia.independent_statement_review_receipt.v1"},
+    "campaign_id": {
+      "enum": ["P1-RH", "P1-PNP", "P1-NS", "P1-YM", "P1-BSD", "P1-HODGE"]
+    },
+    "source_pdf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "sha256"],
+      "properties": {
+        "url": {"type": "string", "format": "uri"},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "transcription": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "git_commit"],
+      "properties": {
+        "path": {"const": "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md"},
+        "git_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"}
+      }
+    },
+    "reviewer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["full_name", "affiliation", "expertise", "conflict_of_interest"],
+      "properties": {
+        "full_name": {"type": "string", "minLength": 2},
+        "affiliation": {"type": "string", "minLength": 2},
+        "expertise": {"type": "string", "minLength": 10},
+        "conflict_of_interest": {"type": "string", "minLength": 5},
+        "independent_of_transcription_author": {"const": true},
+        "independent_of_first_pass_auditor": {"const": true}
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "compared_line_by_line", "quantifiers_preserved", "hypotheses_preserved",
+        "domain_and_normalization_preserved", "alternatives_and_exclusions_preserved",
+        "corrections"
+      ],
+      "properties": {
+        "compared_line_by_line": {"const": true},
+        "quantifiers_preserved": {"type": "boolean"},
+        "hypotheses_preserved": {"type": "boolean"},
+        "domain_and_normalization_preserved": {"type": "boolean"},
+        "alternatives_and_exclusions_preserved": {"type": "boolean"},
+        "corrections": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "decision": {"enum": ["ACCEPT", "REQUEST_CORRECTION"]},
+    "evidence_artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "signed_at_utc", "signature_or_identity_verification"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "signed_at_utc": {"type": "string", "format": "date-time"},
+        "signature_or_identity_verification": {"type": "string", "minLength": 10}
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {"type": "string"}
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"decision": {"const": "ACCEPT"}}},
+      "then": {
+        "properties": {
+          "review": {
+            "properties": {
+              "quantifiers_preserved": {"const": true},
+              "hypotheses_preserved": {"const": true},
+              "domain_and_normalization_preserved": {"const": true},
+              "alternatives_and_exclusions_preserved": {"const": true},
+              "corrections": {"maxItems": 0}
+            }
+          }
+        }
+      }
+    }
+  ]
+}
