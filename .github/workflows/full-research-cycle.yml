@@ -23,6 +23,11 @@ on:
         required: false
         default: "6"
         type: string
+      max_campaign_attempts:
+        description: "Maximum attempts per campaign; only failed campaigns are retried (1-2)"
+        required: false
+        default: "2"
+        type: string
       researchos_assurance:
         description: "Run the ResearchOS assurance adapter on six campaign dossiers"
         required: true
@@ -129,6 +134,7 @@ jobs:
           GIT_TIMEOUT: ${{ inputs.git_timeout_seconds }}
           RESEARCHOS_ASSURANCE: ${{ inputs.researchos_assurance }}
           PARALLEL_CAMPAIGNS: ${{ inputs.parallel_campaigns }}
+          MAX_CAMPAIGN_ATTEMPTS: ${{ inputs.max_campaign_attempts }}
         run: |
           args=()
           if [ -n "${{ steps.selection.outputs.args }}" ]; then
@@ -143,6 +149,7 @@ jobs:
             --timeout-seconds "$COMMAND_TIMEOUT" \
             --git-timeout-seconds "$GIT_TIMEOUT" \
             --parallel-campaigns "$PARALLEL_CAMPAIGNS" \
+            --max-campaign-attempts "$MAX_CAMPAIGN_ATTEMPTS" \
             "${args[@]}" "${assurance[@]}"
 
       - name: Retain complete cycle, campaign dossiers, logs, and JSON
