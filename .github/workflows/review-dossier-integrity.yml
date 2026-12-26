@@ -6,7 +6,6 @@ on:
       - 'research/paper1/review/dossiers/**'
       - 'research/paper1/review/review-receipt-ledger.json'
       - 'research/paper1/official-source-register.json'
-      - 'research/millennium/official_pdf_ingestion_manifest.json'
       - 'scripts/verify_review_dossiers.py'
       - '.github/workflows/review-dossier-integrity.yml'
   pull_request:
@@ -15,15 +14,24 @@ on:
       - 'research/paper1/review/dossiers/**'
       - 'research/paper1/review/review-receipt-ledger.json'
       - 'research/paper1/official-source-register.json'
-      - 'research/millennium/official_pdf_ingestion_manifest.json'
       - 'scripts/verify_review_dossiers.py'
       - '.github/workflows/review-dossier-integrity.yml'
 permissions:
+  actions: read
   contents: read
 jobs:
   verify-dossiers:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Download the exact verified official PDF ingestion bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: official-clay-millennium-pdfs
+          repository: ${{ github.repository }}
+          run-id: 52011320951
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: .
       - name: Verify six dossier bindings and pending state
         run: python3 scripts/verify_review_dossiers.py
