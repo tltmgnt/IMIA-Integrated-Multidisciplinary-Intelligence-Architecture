@@ -365,16 +365,34 @@ class IndependentReviewGateway:
                       "review_id": review_id, "dossier_revision": dossier_revision,
                       "dossier_digest": dossier_digest, "assessment": "UNASSESSED_BY_GATEWAY"},
         )
-        self.evidence_registry.register_evidence(evidence)
-        updated = replace(
-            claim,
-            evidence_ids=tuple(sorted(set(claim.evidence_ids) | {evidence.evidence_id})),
-            provenance=tuple(sorted(set(claim.provenance) | {f"irrl-review:{report_id}"})),
-        )
-        self.proof_registry.claims = [updated if item.id == claim.id else item
-                                      for item in self.proof_registry.claims]
-        if self.proof_registry.validate():
-            raise ReviewGatewayError("claim registry became invalid while linking review evidence")
+        # Apply the in-memory registry changes with compensation. SQLite already
+        # contains the report; if this adapter step fails, the report remains
+        # durable and the caller receives an explicit link failure rather than
+        # a silently inconsistent success response.
+        original_claims = self.proof_registry.claims
+        evidence_registered = False
+        try:
+            self.evidence_registry.register_evidence(evidence)
+            evidence_registered = True
+            updated = replace(
+                claim,
+                evidence_ids=tuple(sorted(set(claim.evidence_ids) | {evidence.evidence_id})),
+                provenance=tuple(sorted(set(claim.provenance) | {f"irrl-review:{report_id}"})),
+            )
+            self.proof_registry.claims = [
+                updated if item.id == claim.id else item for item in original_claims
+            ]
+            errors = self.proof_registry.validate()
+            if errors:
+                raise ReviewGatewayError(
+                    "claim registry became invalid while linking review evidence: "
+                    + "; ".join(errors)
+                )
+        except Exception:
+            self.proof_registry.claims = original_claims
+            if evidence_registered:
+                self.evidence_registry.evidence.pop(evidence.evidence_id, None)
+            raise
         return {"report": payload, "report_digest": report_digest,
                 "review_evidence_id": evidence.evidence_id,
                 "claim_status": claim.status, "claim_status_changed": False}

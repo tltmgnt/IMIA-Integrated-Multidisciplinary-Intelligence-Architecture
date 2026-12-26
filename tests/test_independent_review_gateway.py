@@ -128,5 +128,30 @@ class IndependentReviewGatewayTests(unittest.TestCase):
         self.assertFalse(self.gateway.verify_event_chain()["valid"])
 
 
+    def test_registry_link_failure_rolls_back_in_memory_mutations(self):
+        self.reviewer()
+        self.gateway.assign(review_id="r-rollback", invitation_id="invite-1", reviewer_id="reviewer-1")
+        original_claims = list(self.proof.claims)
+        original_validate = self.proof.validate
+        self.proof.validate = lambda: ["forced validation failure"]
+        with self.assertRaisesRegex(ReviewGatewayError, "forced validation failure"):
+            self.gateway.submit_report(
+                report_id="report-rollback", review_id="r-rollback", reviewer_id="reviewer-1",
+                dossier_revision=3, dossier_digest="a" * 64,
+                scope=("analytic_number_theory",), findings=(),
+                build_outcome="NOT_RUN", experiment_outcome="NOT_RUN",
+                mathematical_assessment="NOT_ASSESSED",
+                conclusion="Failure-injection test.", limitations=("Test only.",)
+            )
+        self.proof.validate = original_validate
+        self.assertEqual(self.proof.claims, original_claims)
+        self.assertNotIn("irrl-review:report-rollback", self.evidence.evidence)
+        # The durable report remains available for diagnosis/reconciliation.
+        self.assertEqual(
+            self.gateway.get_report("report-rollback")["report"]["report_id"],
+            "report-rollback"
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
