@@ -31,8 +31,7 @@ fn decode<const N: usize>(s: &str, label: &str) -> [u8; N] {
         {
             fail("non-canonical uppercase hex");
         }
-        out[i] = u8::from_str_radix(&s[2 * i..2 * i + 2], 16)
-            .unwrap_or_else(|_| fail(label));
+        out[i] = u8::from_str_radix(&s[2 * i..2 * i + 2], 16).unwrap_or_else(|_| fail(label));
     }
     out
 }
@@ -118,8 +117,8 @@ fn v2_signing_bytes(payload: &Value) -> Vec<u8> {
         }
     }
     reject_floats(payload);
-    let encoded = serde_json::to_vec(payload)
-        .unwrap_or_else(|_| fail("cannot canonicalize v2 payload"));
+    let encoded =
+        serde_json::to_vec(payload).unwrap_or_else(|_| fail("cannot canonicalize v2 payload"));
     let mut bytes = Vec::with_capacity(V2_DOMAIN.len() + encoded.len());
     bytes.extend_from_slice(V2_DOMAIN);
     bytes.extend_from_slice(&encoded);
@@ -127,7 +126,9 @@ fn v2_signing_bytes(payload: &Value) -> Vec<u8> {
 }
 
 fn required_string<'a>(value: &'a Value, field: &str) -> &'a str {
-    value.get(field).and_then(Value::as_str)
+    value
+        .get(field)
+        .and_then(Value::as_str)
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| fail("missing or empty required signed-payload field"))
 }
@@ -143,7 +144,11 @@ fn verify_v2(root: &Path, receipt: &Value) {
     required_string(payload, "campaign_id");
     required_string(&payload["source_pdf"], "url");
     let source_hash = required_string(&payload["source_pdf"], "sha256");
-    if source_hash.len() != 64 || !source_hash.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {
+    if source_hash.len() != 64
+        || !source_hash
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
         fail("invalid source PDF SHA-256");
     }
     required_string(&payload["transcription"], "path");
@@ -153,25 +158,41 @@ fn verify_v2(root: &Path, receipt: &Value) {
     for field in ["affiliation", "expertise", "conflict_of_interest"] {
         required_string(&payload["reviewer"], field);
     }
-    for field in ["independent_of_transcription_author", "independent_of_first_pass_auditor"] {
+    for field in [
+        "independent_of_transcription_author",
+        "independent_of_first_pass_auditor",
+    ] {
         if payload["reviewer"][field] != true {
             fail("reviewer independence declarations must be true");
         }
     }
-    for field in ["compared_line_by_line", "quantifiers_preserved", "hypotheses_preserved",
-        "domain_and_normalization_preserved", "alternatives_and_exclusions_preserved"] {
+    for field in [
+        "compared_line_by_line",
+        "quantifiers_preserved",
+        "hypotheses_preserved",
+        "domain_and_normalization_preserved",
+        "alternatives_and_exclusions_preserved",
+    ] {
         if !payload["review"][field].is_boolean() {
             fail("review checklist fields must be booleans");
         }
     }
-    if payload["review"]["compared_line_by_line"] != true || !payload["review"]["corrections"].is_array() {
+    if payload["review"]["compared_line_by_line"] != true
+        || !payload["review"]["corrections"].is_array()
+    {
         fail("review comparison attestation or corrections array is invalid");
     }
-    if !matches!(payload["decision"].as_str(), Some("ACCEPT") | Some("REQUEST_CORRECTION")) {
+    if !matches!(
+        payload["decision"].as_str(),
+        Some("ACCEPT") | Some("REQUEST_CORRECTION")
+    ) {
         fail("unsupported review decision");
     }
     required_string(&payload["evidence_artifact"], "signed_at_utc");
-    required_string(&payload["evidence_artifact"], "signature_or_identity_verification");
+    required_string(
+        &payload["evidence_artifact"],
+        "signature_or_identity_verification",
+    );
     let signature_block = &receipt["signature"];
     if signature_block["algorithm"] != "Ed25519" {
         fail("signature algorithm must be Ed25519");
@@ -196,7 +217,9 @@ fn verify_v2(root: &Path, receipt: &Value) {
     println!("REVIEWER_KEY_ID: {key_id}");
     println!("SIGNED_EVIDENCE_SHA256: {digest}");
     println!("SIGNED_RECEIPT_PAYLOAD: COMPLETE");
-    println!("IDENTITY_TRUST: MAINTAINER_REGISTERED_KEY; EXTERNAL IDENTITY VETTING MUST BE RETAINED");
+    println!(
+        "IDENTITY_TRUST: MAINTAINER_REGISTERED_KEY; EXTERNAL IDENTITY VETTING MUST BE RETAINED"
+    );
 }
 
 /// Legacy v1 verification remains available for historical evidence-only receipts.
