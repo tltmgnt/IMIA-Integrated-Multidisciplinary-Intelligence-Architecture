@@ -306,7 +306,7 @@ class FullCycleOrchestratorTests(unittest.TestCase):
                 "cross_problem": [], "digest": "e" * 64,
             }
             def rerun(campaign, attempt_root, timeout, git_timeout):
-                self.assertTrue(attempt_root.name == "attempt-2")
+                self.assertEqual(attempt_root.name, "attempt-2")
                 return {"campaign_id": campaign["id"], "status": "passed", "commands": []}
             with (
                 patch.object(MODULE, "run_cycle", return_value=imia_report),
