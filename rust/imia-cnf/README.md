@@ -38,3 +38,23 @@ The Rust implementation is not a substitute for Lean proofs. A passing Rust test
 suite is executable evidence, not a proof of universal correctness or a polynomial
 runtime theorem. The current unary encoding is intentionally simple and is not
 claimed to be size-optimal.
+
+## CNF structural graph baselines
+
+The `structural` module constructs deterministic simple graphs from a
+well-formed `Formula`:
+
+- **Primal:** one vertex per variable; an edge joins variables co-occurring
+  in a clause.
+- **Dual:** one vertex per clause; an edge joins clauses sharing a variable.
+- **Incidence:** variable vertices first, then clause vertices; an edge joins
+  each variable to every clause in which it occurs.
+
+Repeated occurrences within one clause are deduplicated, and polarity is
+ignored for graph structure. Adjacency lists are sorted. The module reports
+vertex/edge counts, degrees, and connected-component counts.
+
+This is a graph-construction baseline only. It does not implement treewidth,
+h-modularity, consensus/conflict width, OBDD width, or a SAT solver. Those
+measures must be added only with verified definitions and explicit algorithmic
+and certificate boundaries.
