@@ -53,13 +53,35 @@ def test_deadline_requires_timezone_and_detects_overdue():
     with pytest.raises(ValueError): temporal_status("2026-12-26T10:00:00","2026-12-26T11:00:00Z")
 
 def test_recovery_requires_determinism_and_reconciliation():
-    RecoveryPlan("k","checkpoint://a",2,True,True).validate()
-    with pytest.raises(ValueError): RecoveryPlan("k","checkpoint://a",2,True,False).validate()
+    RecoveryPlan("k","checkpoint://a",2,True,checkpoint_digest="a"*64,external_effects_reconciled=True).validate()
+    with pytest.raises(ValueError): RecoveryPlan("k","checkpoint://a",2,True,checkpoint_digest="a"*64,external_effects_reconciled=False).validate()
+    with pytest.raises(ValueError): RecoveryPlan("k","checkpoint://a",2,True,checkpoint_digest=None,external_effects_reconciled=True).validate()
 
 def test_sqlite_journal_idempotency_and_replay(tmp_path):
     store=SQLiteEventStore(tmp_path/"events.sqlite"); e=ev()
     assert store.append(e) is True and store.append(e) is False
     assert len(store.replay())==1 and store.head_sequence()==1
+
+def test_durable_checkpoint_round_trip_and_tamper_detection(tmp_path):
+    store=SQLiteEventStore(tmp_path/"checkpoint.sqlite")
+    saved=store.save_checkpoint("cp-1",{"cursor":7,"state":"recoverable"})
+    loaded=store.load_checkpoint("cp-1",saved["digest"])
+    assert loaded["state"]=={"cursor":7,"state":"recoverable"}
+    with pytest.raises(ValueError): store.load_checkpoint("cp-1","0"*64)
+
+def test_unknown_event_discovery_requires_review_and_does_not_authorize_policy():
+    registry={"events":[{"event":"known_event"}]}
+    found=discover_unregistered_events([{"event_type":"new_failure","source_id":"agent-a","evidence_ref":"ev-1"}],registry)
+    assert found[0]["status"]=="DISCOVERY_CANDIDATE_REQUIRES_REVIEW"
+    assert found[0]["policy_change_authorized"] is False and found[0]["probability"] is None
+
+def test_policy_change_is_proposal_only():
+    proposal=propose_policy_change({"severity":4},{"severity":3},"reviewed false positive")
+    assert proposal["status"]=="PROPOSED_REQUIRES_INDEPENDENT_REVIEW" and proposal["auto_apply"] is False
+
+def test_temporal_freshness_state():
+    r=assess_temporal_state("2026-12-26T10:00:00Z",None,"2026-12-26T09:59:00Z",300)
+    assert r["freshness_status"]=="FRESH"
 
 def test_claim_promotion_requires_all_external_gates():
     assert authorize_claim_promotion(evidence_verified=True,independent_review_complete=True,
