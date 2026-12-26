@@ -145,8 +145,8 @@ class RecoveryPlan:
     idempotency_key:str
     checkpoint_ref:str
     replay_from_sequence:int
-    checkpoint_digest:str|None=None
     deterministic:bool
+    checkpoint_digest:str|None=None
     external_effects_reconciled:bool=False
     requires_human_approval:bool=False
     def validate(self):
@@ -191,9 +191,10 @@ class SQLiteEventStore:
         payload=json.dumps(state,sort_keys=True,separators=(",",":"),allow_nan=False)
         digest=hashlib.sha256(payload.encode()).hexdigest()
         with self._connect() as db:
+            sequence=int(db.execute("SELECT COALESCE(MAX(sequence),0) FROM event_journal").fetchone()[0])
             db.execute("INSERT INTO checkpoints(checkpoint_ref,digest,payload,event_sequence,recorded_at) VALUES(?,?,?,?,?)",
-                       (checkpoint_ref,digest,payload,self.head_sequence(),_now()))
-        return {"checkpoint_ref":checkpoint_ref,"digest":digest,"event_sequence":self.head_sequence()}
+                       (checkpoint_ref,digest,payload,sequence,_now()))
+        return {"checkpoint_ref":checkpoint_ref,"digest":digest,"event_sequence":sequence}
     def load_checkpoint(self,checkpoint_ref:str,expected_digest:str):
         with self._connect() as db:
             row=db.execute("SELECT digest,payload,event_sequence FROM checkpoints WHERE checkpoint_ref=?",(checkpoint_ref,)).fetchone()
