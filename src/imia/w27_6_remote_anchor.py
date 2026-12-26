@@ -107,7 +107,7 @@ class RemoteTrustAnchorClient:
             detail = exc.read(MAX_BODY).decode("utf-8", errors="replace")
             if exc.code == 409: raise RemoteAnchorError("remote compare-and-swap conflict") from exc
             raise RemoteAnchorError(f"remote HTTP {exc.code}: {detail[:500]}") from exc
-        except (URLError, TimeoutError, OSError, ValueError) as exc:
+        except (URLError, TimeoutError, OSError, ValueError, RecursionError) as exc:
             raise RemoteAnchorError(f"remote request failed: {exc}") from exc
 
     def read_head(self, *, root_fingerprint: str) -> dict[str, Any]:
