@@ -6,8 +6,7 @@
 
 use imia_cnf::{
     decode_formula, decode_formula_well_formed, encode_formula, eval_formula, is_well_formed,
-    verify_assignment, Clause,
-    Formula, Literal,
+    verify_assignment, Clause, Formula, Literal,
 };
 
 fn literal_universe(variable_count: usize) -> Vec<Literal> {
