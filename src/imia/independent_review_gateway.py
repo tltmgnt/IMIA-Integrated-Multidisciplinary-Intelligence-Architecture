@@ -105,6 +105,25 @@ class IndependentReviewGateway:
                     FOREIGN KEY(review_id) REFERENCES irrl_assignments(review_id)
                 )
             """)
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS irrl_audits (
+                    audit_id TEXT PRIMARY KEY,
+                    review_id TEXT NOT NULL UNIQUE,
+                    auditor_id TEXT NOT NULL,
+                    outcome TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    FOREIGN KEY(review_id) REFERENCES irrl_assignments(review_id)
+                )
+            """)
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS irrl_governance_decisions (
+                    decision_id TEXT PRIMARY KEY,
+                    review_id TEXT NOT NULL UNIQUE,
+                    decision TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    FOREIGN KEY(review_id) REFERENCES irrl_assignments(review_id)
+                )
+            """)
             db.executescript("""
                 CREATE TRIGGER IF NOT EXISTS irrl_events_no_update
                 BEFORE UPDATE ON irrl_events BEGIN
@@ -359,6 +378,81 @@ class IndependentReviewGateway:
         return {"report": payload, "report_digest": report_digest,
                 "review_evidence_id": evidence.evidence_id,
                 "claim_status": claim.status, "claim_status_changed": False}
+
+    def record_independent_audit(self, *, audit_id: str, review_id: str,
+                                 auditor_id: str, report_digest: str,
+                                 outcome: str, findings: tuple[str, ...]) -> dict[str, Any]:
+        """Record a separate audit; the assigned reviewer cannot audit their own report."""
+        if outcome not in {"COMPLETE", "INCOMPLETE", "PROVENANCE_ISSUE"}:
+            raise ReviewGatewayError("invalid independent-audit outcome")
+        if not auditor_id.strip() or not findings:
+            raise ReviewGatewayError("auditor identity and audit findings are required")
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            assignment = db.execute(
+                "SELECT reviewer_id,state FROM irrl_assignments WHERE review_id=?",
+                (review_id,),
+            ).fetchone()
+            report = db.execute(
+                "SELECT report_digest FROM irrl_reports WHERE review_id=?", (review_id,)
+            ).fetchone()
+            if assignment is None or report is None or assignment["state"] != "SUBMITTED":
+                raise ReviewGatewayError("only a submitted review can undergo independent audit")
+            if auditor_id == assignment["reviewer_id"]:
+                raise ReviewGatewayError("assigned reviewer cannot independently audit their own report")
+            if report["report_digest"] != report_digest:
+                raise ReviewGatewayError("audit report digest does not match submitted report")
+            payload = {
+                "audit_id": audit_id, "review_id": review_id, "auditor_id": auditor_id,
+                "report_digest": report_digest, "outcome": outcome,
+                "findings": list(findings), "audited_at": _now(),
+            }
+            try:
+                db.execute("INSERT INTO irrl_audits VALUES (?,?,?,?,?)",
+                           (audit_id, review_id, auditor_id, outcome, _canonical(payload)))
+                db.execute("UPDATE irrl_assignments SET state='AUDITED' WHERE review_id=?",
+                           (review_id,))
+                self._append_event(db, "INDEPENDENT_AUDIT_RECORDED", payload, f"audit:{audit_id}")
+            except sqlite3.IntegrityError as exc:
+                raise ReviewGatewayError("audit ID or review audit already exists") from exc
+        return payload
+
+    def record_governance_decision(self, *, decision_id: str, review_id: str,
+                                   governance_actor: str, decision: str,
+                                   rationale: str) -> dict[str, Any]:
+        """Accept or return a review report; never accept or promote its scientific claim."""
+        if decision not in {"ACCEPTED_AS_REVIEW", "REVISION_REQUESTED"}:
+            raise ReviewGatewayError("governance decision must be ACCEPTED_AS_REVIEW or REVISION_REQUESTED")
+        if not governance_actor.strip() or not rationale.strip():
+            raise ReviewGatewayError("governance actor and rationale are required")
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            assignment = db.execute(
+                "SELECT state FROM irrl_assignments WHERE review_id=?", (review_id,)
+            ).fetchone()
+            audit = db.execute(
+                "SELECT outcome FROM irrl_audits WHERE review_id=?", (review_id,)
+            ).fetchone()
+            if assignment is None or assignment["state"] != "AUDITED" or audit is None:
+                raise ReviewGatewayError("governance requires a recorded independent audit")
+            if audit["outcome"] != "COMPLETE":
+                raise ReviewGatewayError("incomplete or adverse audit cannot be accepted as a review")
+            payload = {
+                "decision_id": decision_id, "review_id": review_id,
+                "governance_actor": governance_actor, "decision": decision,
+                "rationale": rationale, "claim_promotion": "NOT_PERMITTED",
+                "decided_at": _now(),
+            }
+            try:
+                db.execute("INSERT INTO irrl_governance_decisions VALUES (?,?,?,?)",
+                           (decision_id, review_id, decision, _canonical(payload)))
+                db.execute("UPDATE irrl_assignments SET state=? WHERE review_id=?",
+                           (decision, review_id))
+                self._append_event(db, "GOVERNANCE_DECISION_RECORDED", payload,
+                                   f"governance:{decision_id}")
+            except sqlite3.IntegrityError as exc:
+                raise ReviewGatewayError("governance decision ID or review decision already exists") from exc
+        return payload
 
     def get_report(self, report_id: str) -> dict[str, Any]:
         with self._connect() as db:
