@@ -10,7 +10,8 @@ def ev(**kw):
 
 def test_risk_interval():
     r=assess_risk(ev()); assert r["expected_risk"]==pytest.approx(2.4)
-    assert (r["lower_bound"],r["upper_bound"])==(pytest.approx(1.2),pytest.approx(3.6))
+    assert r["lower_bound"]==pytest.approx(1.2)
+    assert r["upper_bound"]==pytest.approx(3.6)
 
 def test_unknown_probability_stays_unknown():
     r=assess_risk(ev(probability=None,probability_interval=None))
@@ -45,7 +46,7 @@ def test_shared_model_flags_common_cause_risk():
 
 def test_missing_dependency_metadata_does_not_prove_independence():
     a=ev(model_id=None,shared_dependency_ids=(),assumption_ids=())
-    b=ev(event_id="e2",model_id=None,shared_dependency_ids=(),assumption_ids=())
+    b=ev(event_id="e2",source_id="publisher-b",model_id=None,shared_dependency_ids=(),assumption_ids=())
     assert detect_correlated_failures([a,b])[0]["status"]=="INDEPENDENCE_NOT_ESTABLISHED"
 
 def test_deadline_requires_timezone_and_detects_overdue():
