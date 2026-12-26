@@ -1,0 +1,100 @@
+name: IMIA unbounded mathematical research
+
+on:
+  workflow_dispatch:
+    inputs:
+      command_timeout_seconds:
+        description: "Per-command execution ceiling in seconds; this is an operational limit, not a mathematical domain limit"
+        required: true
+        default: "21600"
+        type: string
+      git_timeout_seconds:
+        description: "Per-Git-operation execution ceiling in seconds"
+        required: true
+        default: "1800"
+        type: string
+      parallel_campaigns:
+        description: "Concurrent campaign replays (1-6)"
+        required: true
+        default: "6"
+        type: string
+      max_campaign_attempts:
+        description: "Maximum attempts per campaign (1-2)"
+        required: true
+        default: "2"
+        type: string
+      resume_from_run_id:
+        description: "Prior full-research-cycle run ID to resume from"
+        required: false
+        default: ""
+        type: string
+      researchos_assurance:
+        description: "Run ResearchOS evidence assurance"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: imia-unbounded-mathematical-research-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  six_campaign_research:
+    name: Run six mathematical research campaigns
+    uses: ./.github/workflows/full-research-cycle.yml
+    with:
+      campaigns: "all"
+      command_timeout_seconds: ${{ inputs.command_timeout_seconds }}
+      git_timeout_seconds: ${{ inputs.git_timeout_seconds }}
+      parallel_campaigns: ${{ inputs.parallel_campaigns }}
+      max_campaign_attempts: ${{ inputs.max_campaign_attempts }}
+      resume_from_run_id: ${{ inputs.resume_from_run_id }}
+      researchos_assurance: ${{ inputs.researchos_assurance }}
+    permissions:
+      contents: read
+      actions: read
+
+  publish_research_scope:
+    name: Publish unbounded research scope and execution status
+    if: always()
+    needs: [six_campaign_research]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish scope, limitations, and next proof obligations
+        env:
+          RESEARCH_RESULT: ${{ needs.six_campaign_research.result }}
+          RESUME_RUN: ${{ inputs.resume_from_run_id }}
+          COMMAND_TIMEOUT: ${{ inputs.command_timeout_seconds }}
+          PARALLEL_CAMPAIGNS: ${{ inputs.parallel_campaigns }}
+        run: |
+          {
+            echo "# IMIA Unbounded Mathematical Research"
+            echo
+            echo "**Six-campaign reusable research cycle:** ${RESEARCH_RESULT}"
+            echo
+            echo "## Scope policy"
+            echo "- Mathematical target domains are not restricted to the finite benchmark instances used by an experiment."
+            echo "- Finite computations are exploratory evidence, candidate-lemma tests, or certificates for explicitly stated finite claims."
+            echo "- A universal claim requires a proof bridge: exact argument, uniform estimate, valid limit theorem, classification, or reduction covering the full stated domain."
+            echo "- Operational limits (timeouts, finite compute, finite replay attempts) are execution controls only; they do not redefine the mathematical theorem."
+            echo
+            echo "## Execution configuration"
+            echo "- Parallel campaigns: ${PARALLEL_CAMPAIGNS}"
+            echo "- Per-command timeout: ${COMMAND_TIMEOUT} seconds"
+            echo "- Resume source run: ${RESUME_RUN:-none}"
+            echo
+            echo "## Required proof obligations for every campaign"
+            echo "1. State the unrestricted theorem, domain, quantifiers, and assumptions."
+            echo "2. Maintain exact/analytic, structural, conditional, probabilistic, and computational routes where applicable."
+            echo "3. Identify estimates or reductions that must hold uniformly as finite cutoffs are removed."
+            echo "4. Preserve counterexamples, failed attempts, inconclusive results, and provenance."
+            echo "5. Audit formal statements, imports, axioms, and correspondence to the intended theorem."
+            echo "6. Do not promote bounded numerical evidence or successful software builds to an unrestricted proof."
+            echo
+            echo "## Interpretation"
+            echo "This workflow orchestrates the existing six campaign implementations under an unbounded mathematical-scope policy. It does not itself prove any Millennium Prize problem or guarantee an unrestricted proof search."
+          } >> "$GITHUB_STEP_SUMMARY"
