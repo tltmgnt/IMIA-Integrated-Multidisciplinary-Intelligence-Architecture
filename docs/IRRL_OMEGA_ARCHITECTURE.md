@@ -99,12 +99,44 @@ An eventual adapter must:
 5. Reject unknown claim/evidence IDs, duplicate evidence IDs, stale dossier revisions, and invalid report digests.
 6. Leave any claim-state decision to TECT-X's separately authorized governance process.
 
-The current PR supplies the Rust review contracts and schemas. The registry adapter, durable
-review event store, signed submissions, external researcher portal, Lean report generator,
-and isolated replay service remain follow-on implementation work.
+The Rust crate supplies the typed review contracts and artifact checks. The Python
+`IndependentReviewGateway` now provides an initial operational layer over the existing
+`ProofRegistry` and `CampaignEvidenceRegistry`: invitations resolve existing claim/evidence
+IDs; reviewer registration requires an explicit conflict declaration; assignment rejects
+declared conflicts, author self-review, and mismatched expertise; submitted reports bind to
+the exact dossier revision and digest; findings must cite invited evidence; and review
+reports are linked as evidence while preserving the claim's existing status.
+
+The gateway stores invitations, reviewer attestations, assignments, reports, and a
+sequence-numbered SHA-256 hash-chain journal in SQLite. Event rows are protected against
+ordinary update/delete operations, and `verify_event_chain` recomputes the journal chain.
+This is local tamper-evidence, not a distributed trust anchor or a cryptographic signature.
+The registry adapter mutates the in-memory registry objects; the caller must persist the
+resulting registry snapshots. Multi-resource persistence is not a single atomic transaction.
+
+Still out of scope: a public researcher portal, email delivery, verified institutional
+identity, signed reviewer credentials, trusted timestamps, relationship-graph conflict
+detection, Lean axiom extraction, and isolated replay execution. These require separate
+security and infrastructure work; the gateway must not be represented as providing them.
 
 ## Riemann Hypothesis review boundary
 
 The RH dossier must identify exact theorem declarations and their dependency closure,
 including assumptions and admitted placeholders. Finite numerical diagnostics must remain
 finite-scope evidence; they cannot establish or exclude the unrestricted Riemann Hypothesis.
+
+
+## Initial gateway API
+
+The current Python entry point is `imia.independent_review_gateway.IndependentReviewGateway`.
+It accepts an existing `ProofRegistry` and `CampaignEvidenceRegistry` plus a SQLite path.
+
+1. `create_invitation(...)` validates the claim and every evidence reference before storing a scoped invitation.
+2. `register_reviewer(...)` records expertise, an explicit conflict declaration, and a labeled identity-assurance level.
+3. `assign(...)` rejects conflicted reviewers, dossier authors, and expertise/scope mismatches.
+4. `submit_report(...)` rejects stale dossier revisions, unassigned submitters, out-of-scope findings, and unsupported outcome vocabulary. It records build, experiment, and mathematical assessment separately.
+5. `verify_event_chain()` verifies journal sequence integrity. `get_report(...)` verifies the stored report digest.
+
+A successful report submission adds a typed review-evidence reference to the existing claim
+and provenance, but leaves its status unchanged. The review is not automatically accepted
+by governance, and the journal does not authenticate the reviewer or the original dossier.
