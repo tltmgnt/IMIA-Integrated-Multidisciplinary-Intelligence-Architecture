@@ -1,0 +1,351 @@
+"""W9.1j abstract key-trust state-machine reference model tests.
+
+This module is a conformance oracle for transition semantics only. It does not
+implement cryptography, persistence, a remote witness, production key custody,
+or the W27.5/W27.6 protocol.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+
+
+class State(str, Enum):
+    UNINITIALIZED = "UNINITIALIZED"
+    TRUSTED = "TRUSTED"
+    DEGRADED = "DEGRADED"
+    QUARANTINED = "QUARANTINED"
+    RECOVERY_REQUIRED = "RECOVERY_REQUIRED"
+
+
+class TransitionError(ValueError):
+    def __init__(self, code: str):
+        self.code = code
+        super().__init__(code)
+
+
+@dataclass(frozen=True)
+class Proposal:
+    request_id: str
+    domain: str
+    version: int
+    predecessor_digest: str
+    digest: str
+    signer_role: str = "transition"
+    signature_valid: bool = True
+    independent_approvals: int = 2
+    new_key_self_authorized: bool = False
+    recovery_authorized: bool = False
+    witness_available: bool = True
+
+
+@dataclass
+class ReferenceVerifier:
+    """Small deterministic model; booleans stand in for verified evidence."""
+
+    expected_domain: str
+    required_approvals: int = 2
+    state: State = State.UNINITIALIZED
+    version: int | None = None
+    digest: str | None = None
+    history: dict[int, str] = field(default_factory=dict)
+    # Store the complete immutable fixture. Equality therefore binds every
+    # proposal field, not merely the policy digest and trust domain.
+    requests: dict[str, Proposal] = field(default_factory=dict)
+    lineage: int = 0
+
+    def bootstrap(self, *, digest: str, independently_authenticated: bool) -> None:
+        if self.state is not State.UNINITIALIZED:
+            raise TransitionError("BOOTSTRAP_ALREADY_INITIALIZED")
+        if not independently_authenticated:
+            self.state = State.QUARANTINED
+            raise TransitionError("GENESIS_AUTHORITY_REQUIRED")
+        if not digest:
+            self.state = State.QUARANTINED
+            raise TransitionError("INVALID_DIGEST")
+        self.version, self.digest = 0, digest
+        self.history[0] = digest
+        self.state = State.TRUSTED
+
+    def mark_authority_compromised(self) -> None:
+        if self.state is not State.TRUSTED:
+            raise TransitionError("NOT_IN_TRUSTED_STATE")
+        self.state = State.RECOVERY_REQUIRED
+
+    def mark_witness_unavailable(self) -> None:
+        if self.state is State.TRUSTED:
+            self.state = State.DEGRADED
+
+    def reconcile_witness(self, *, observed_version: int, observed_digest: str) -> None:
+        if self.state is not State.DEGRADED:
+            raise TransitionError("NOT_DEGRADED")
+        if (observed_version, observed_digest) != (self.version, self.digest):
+            self.state = State.QUARANTINED
+            raise TransitionError("POLICY_HEAD_MISMATCH")
+        self.state = State.TRUSTED
+
+    def apply(self, proposal: Proposal) -> str:
+        if self.state is State.RECOVERY_REQUIRED:
+            return self._recover(proposal)
+        if self.state is State.DEGRADED:
+            raise TransitionError("WITNESS_UNAVAILABLE")
+        if self.state is not State.TRUSTED:
+            raise TransitionError("VERIFIER_NOT_TRUSTED")
+
+        prior = self.requests.get(proposal.request_id)
+        if prior is not None:
+            if prior == proposal:
+                return "NO_OP"
+            self.state = State.QUARANTINED
+            raise TransitionError("REPLAY_CONTENT_MISMATCH")
+
+        self._validate_common(proposal)
+        existing = self.history.get(proposal.version)
+        if existing is not None and existing != proposal.digest:
+            self.state = State.QUARANTINED
+            raise TransitionError("VERSION_FORK")
+        if proposal.version != self.version + 1:
+            self.state = State.QUARANTINED
+            raise TransitionError("VERSION_NOT_EXACT_SUCCESSOR")
+        if proposal.predecessor_digest != self.digest:
+            raise TransitionError("STALE_PREDECESSOR")
+        if proposal.signer_role != "transition":
+            self.state = State.QUARANTINED
+            raise TransitionError("KEY_ROLE_DENIED")
+        if proposal.new_key_self_authorized:
+            self.state = State.QUARANTINED
+            raise TransitionError("SELF_AUTHORIZATION")
+        if proposal.independent_approvals < self.required_approvals:
+            raise TransitionError("APPROVAL_THRESHOLD_NOT_MET")
+        if not proposal.witness_available:
+            self.state = State.DEGRADED
+            raise TransitionError("WITNESS_UNAVAILABLE")
+
+        self.version, self.digest = proposal.version, proposal.digest
+        self.history[self.version] = self.digest
+        self.requests[proposal.request_id] = proposal
+        return "COMMITTED"
+
+    def _validate_common(self, proposal: Proposal) -> None:
+        if proposal.domain != self.expected_domain:
+            self.state = State.QUARANTINED
+            raise TransitionError("DOMAIN_MISMATCH")
+        if not proposal.signature_valid:
+            self.state = State.QUARANTINED
+            raise TransitionError("SIGNATURE_INVALID")
+        if not proposal.digest or not proposal.request_id:
+            self.state = State.QUARANTINED
+            raise TransitionError("INVALID_PROPOSAL")
+
+    def _recover(self, proposal: Proposal) -> str:
+        if not proposal.recovery_authorized:
+            raise TransitionError("RECOVERY_AUTHORITY_REQUIRED")
+        if proposal.domain != self.expected_domain or not proposal.signature_valid:
+            self.state = State.QUARANTINED
+            raise TransitionError("RECOVERY_EVIDENCE_INVALID")
+        if not proposal.witness_available:
+            raise TransitionError("WITNESS_UNAVAILABLE")
+        # Recovery deliberately starts a new lineage; it does not claim that
+        # the ordinary policy chain remained trustworthy during compromise.
+        self.lineage += 1
+        self.version, self.digest = 0, proposal.digest
+        self.history = {0: proposal.digest}
+        if not proposal.request_id or not proposal.digest:
+            self.state = State.QUARANTINED
+            raise TransitionError("INVALID_PROPOSAL")
+        self.requests = {proposal.request_id: proposal}
+        self.state = State.TRUSTED
+        return "RECOVERED_NEW_LINEAGE"
+
+
+def _verifier() -> ReferenceVerifier:
+    verifier = ReferenceVerifier(expected_domain="anchor-domain-A")
+    verifier.bootstrap(digest="genesis", independently_authenticated=True)
+    return verifier
+
+
+def _proposal(verifier: ReferenceVerifier, **changes) -> Proposal:
+    values = {
+        "request_id": "request-1",
+        "domain": verifier.expected_domain,
+        "version": verifier.version + 1,
+        "predecessor_digest": verifier.digest,
+        "digest": "policy-1",
+    }
+    values.update(changes)
+    return Proposal(**values)
+
+
+def test_genesis_requires_independent_bootstrap():
+    verifier = ReferenceVerifier(expected_domain="anchor-domain-A")
+    try:
+        verifier.bootstrap(digest="genesis", independently_authenticated=False)
+    except TransitionError as exc:
+        assert exc.code == "GENESIS_AUTHORITY_REQUIRED"
+    else:
+        raise AssertionError("unauthenticated genesis was accepted")
+    assert verifier.state is State.QUARANTINED
+
+
+def test_valid_successor_advances_exactly_one_policy_version():
+    verifier = _verifier()
+    assert verifier.apply(_proposal(verifier)) == "COMMITTED"
+    assert (verifier.version, verifier.digest) == (1, "policy-1")
+    assert verifier.history == {0: "genesis", 1: "policy-1"}
+
+
+def test_exact_replay_is_no_op_and_does_not_advance_head():
+    verifier = _verifier()
+    proposal = _proposal(verifier)
+    assert verifier.apply(proposal) == "COMMITTED"
+    assert verifier.apply(proposal) == "NO_OP"
+    assert verifier.version == 1
+    assert len(verifier.requests) == 1
+
+
+def test_request_id_reuse_with_any_changed_proposal_field_quarantines():
+    changes = (
+        {"digest": "different"},
+        {"version": 2},
+        {"predecessor_digest": "different-predecessor"},
+        {"signer_role": "receipt"},
+        {"independent_approvals": 99},
+        {"signature_valid": False},
+        {"witness_available": False},
+        {"new_key_self_authorized": True},
+    )
+    for change in changes:
+        verifier = _verifier()
+        proposal = _proposal(verifier)
+        verifier.apply(proposal)
+        altered = Proposal(**{**proposal.__dict__, **change})
+        try:
+            verifier.apply(altered)
+        except TransitionError as exc:
+            assert exc.code == "REPLAY_CONTENT_MISMATCH"
+        else:
+            raise AssertionError(f"altered replay accepted: {change}")
+        assert verifier.state is State.QUARANTINED
+
+
+def test_conflicting_digest_for_an_already_used_version_is_a_fork():
+    verifier = _verifier()
+    verifier.apply(_proposal(verifier))
+    fork = _proposal(
+        verifier,
+        request_id="fork-request",
+        version=1,
+        predecessor_digest="genesis",
+        digest="conflicting-policy-1",
+    )
+    try:
+        verifier.apply(fork)
+    except TransitionError as exc:
+        assert exc.code == "VERSION_FORK"
+    else:
+        raise AssertionError("same-version conflicting digest was accepted")
+    assert verifier.state is State.QUARANTINED
+    assert (verifier.version, verifier.digest) == (1, "policy-1")
+
+
+def test_wrong_domain_and_invalid_signature_fail_closed():
+    for changes, expected in (
+        ({"domain": "other-domain"}, "DOMAIN_MISMATCH"),
+        ({"signature_valid": False}, "SIGNATURE_INVALID"),
+    ):
+        verifier = _verifier()
+        try:
+            verifier.apply(_proposal(verifier, **changes))
+        except TransitionError as exc:
+            assert exc.code == expected
+        else:
+            raise AssertionError(f"{expected} proposal was accepted")
+        assert verifier.state is State.QUARANTINED
+
+
+def test_wrong_role_and_self_authorization_are_rejected():
+    for changes, expected in (
+        ({"signer_role": "receipt"}, "KEY_ROLE_DENIED"),
+        ({"new_key_self_authorized": True}, "SELF_AUTHORIZATION"),
+    ):
+        verifier = _verifier()
+        try:
+            verifier.apply(_proposal(verifier, **changes))
+        except TransitionError as exc:
+            assert exc.code == expected
+        else:
+            raise AssertionError(f"{expected} proposal was accepted")
+        assert verifier.state is State.QUARANTINED
+
+
+def test_independent_approval_threshold_is_required():
+    verifier = _verifier()
+    try:
+        verifier.apply(_proposal(verifier, independent_approvals=1))
+    except TransitionError as exc:
+        assert exc.code == "APPROVAL_THRESHOLD_NOT_MET"
+    else:
+        raise AssertionError("insufficient approvals were accepted")
+    assert verifier.version == 0
+
+
+def test_stale_predecessor_does_not_advance_head():
+    verifier = _verifier()
+    try:
+        verifier.apply(_proposal(verifier, predecessor_digest="stale"))
+    except TransitionError as exc:
+        assert exc.code == "STALE_PREDECESSOR"
+    else:
+        raise AssertionError("stale predecessor was accepted")
+    assert verifier.version == 0
+    assert verifier.digest == "genesis"
+
+
+def test_witness_outage_degrades_and_matching_reconciliation_restores_trust():
+    verifier = _verifier()
+    try:
+        verifier.apply(_proposal(verifier, witness_available=False))
+    except TransitionError as exc:
+        assert exc.code == "WITNESS_UNAVAILABLE"
+    else:
+        raise AssertionError("proposal committed without witness")
+    assert verifier.state is State.DEGRADED
+    verifier.reconcile_witness(observed_version=0, observed_digest="genesis")
+    assert verifier.state is State.TRUSTED
+    assert verifier.version == 0
+
+
+def test_mismatched_witness_head_quarantines():
+    verifier = _verifier()
+    verifier.mark_witness_unavailable()
+    try:
+        verifier.reconcile_witness(observed_version=4, observed_digest="fork")
+    except TransitionError as exc:
+        assert exc.code == "POLICY_HEAD_MISMATCH"
+    else:
+        raise AssertionError("conflicting witness head was accepted")
+    assert verifier.state is State.QUARANTINED
+
+
+def test_recovery_requires_independent_authority_and_starts_new_lineage():
+    verifier = _verifier()
+    verifier.mark_authority_compromised()
+    try:
+        verifier.apply(_proposal(verifier, recovery_authorized=False))
+    except TransitionError as exc:
+        assert exc.code == "RECOVERY_AUTHORITY_REQUIRED"
+    else:
+        raise AssertionError("ordinary authority recovered itself")
+
+    recovery = _proposal(
+        verifier,
+        request_id="recovery-1",
+        digest="recovery-genesis",
+        recovery_authorized=True,
+    )
+    assert verifier.apply(recovery) == "RECOVERED_NEW_LINEAGE"
+    assert verifier.state is State.TRUSTED
+    assert verifier.lineage == 1
+    assert verifier.version == 0
+    assert verifier.digest == "recovery-genesis"
+    assert verifier.history == {0: "recovery-genesis"}
