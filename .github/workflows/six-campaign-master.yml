@@ -18,6 +18,11 @@ on:
         required: true
         default: "6"
         type: string
+      max_campaign_attempts:
+        description: "Maximum attempts per campaign; failed campaigns only (1-2)"
+        required: true
+        default: "2"
+        type: string
       researchos_assurance:
         description: "Run the optional ResearchOS assurance adapter when installed"
         required: true
@@ -41,6 +46,7 @@ jobs:
       command_timeout_seconds: ${{ inputs.command_timeout_seconds }}
       git_timeout_seconds: ${{ inputs.git_timeout_seconds }}
       parallel_campaigns: ${{ inputs.parallel_campaigns }}
+      max_campaign_attempts: ${{ inputs.max_campaign_attempts }}
       researchos_assurance: ${{ inputs.researchos_assurance }}
     permissions:
       contents: read
