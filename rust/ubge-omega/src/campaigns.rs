@@ -183,7 +183,7 @@ impl CampaignObligationDraft {
 }
 
 fn one_line(value: &str) -> String {
-    value.replace('\r', " ").replace('\n', " ")
+    value.replace(['\r', '\n'], " ")
 }
 
 pub fn campaign_profiles() -> &'static [CampaignProfile; 6] {
