@@ -5,8 +5,8 @@
   "problem": "Hodge Conjecture",
   "source_registry": "research/paper1/campaigns.json",
   "source_registry_schema": "imia.paper1.campaign-registry.v1",
-  "source_commit": "5ff65dbfcd79c5bc610df4bcf5ce6d0f5b8c1a6c",
-  "source_commit_scope": "canonical campaign registry and six W27.37 obligation ledgers",
+  "source_commit": "9d45d8100002ed60bca745f5414881d26d7b7f25",
+  "source_commit_scope": "canonical campaign registry, six W27.37 obligation ledgers, official CMI source register, and statement transcription freeze",
   "source_obligation_ledger": "W27.37-HODGE_CONJECTURE",
   "proof_status": "NOT_A_PROOF",
   "target_statement": {
@@ -61,5 +61,26 @@
     }
   ],
   "claim_promotion_authorized": false,
-  "lean_intake_status": "COMMENT_ONLY_NOT_FORMALIZED"
+  "lean_intake_status": "COMMENT_ONLY_NOT_FORMALIZED",
+  "official_statement_source": {
+    "publisher": "Clay Mathematics Institute",
+    "retrieved_on": "2026-12-26",
+    "author": "Pierre Deligne",
+    "title": "The Hodge Conjecture",
+    "url": "https://www.claymath.org/wp-content/uploads/2022/06/hodge.pdf",
+    "page_count": 5,
+    "statement_locator": "page 2, section 1: Statement",
+    "transcription_locator": "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md#p1-hodge",
+    "source_bytes_sha256": null,
+    "source_bytes_status": "NOT_INGESTED_NO_PDF_HASH_CLAIM",
+    "transcription_status": "PROVISIONAL_TRANSCRIPTION_PENDING_INDEPENDENT_HUMAN_REVIEW",
+    "independent_human_review": "PENDING"
+  },
+  "claim_status_context": {
+    "publisher": "Clay Mathematics Institute",
+    "title": "Millennium Prize Problems Update",
+    "url": "https://www.claymath.org/news/millennium-prize-problems-update-2/",
+    "publication_date": "2026-12-23",
+    "interpretation": "CMI reports announcements concerning Riemann Hypothesis and Birch and Swinnerton-Dyer, and ongoing scrutiny of Navier-Stokes claims. The update does not announce prize awards or declare these claims accepted solutions. Preserve CMI's distinction between an announced claim, formal verification, human understanding, and prize recognition."
+  }
 }
