@@ -147,8 +147,32 @@ def verify_anchor_receipt(*, receipt: Mapping[str, Any], receipt_public_key: Any
         receipt_public_key.verify(sig, _canonical(signed))
         _digest(receipt.get("root_fingerprint"), "root_fingerprint")
         _digest(receipt.get("next_snapshot_sha256"), "next_snapshot_sha256")
-        if receipt.get("next_sequence") != receipt.get("expected_sequence", -1) + 1:
+        request_id = receipt.get("request_id")
+        if not isinstance(request_id, str) or not request_id.strip():
+            raise TrustAnchorError("receipt request_id must be non-empty")
+        _digest(receipt.get("request_payload_sha256"), "request_payload_sha256")
+        expected_sequence = receipt.get("expected_sequence")
+        next_sequence = receipt.get("next_sequence")
+        if (
+            isinstance(expected_sequence, bool)
+            or not isinstance(expected_sequence, int)
+            or expected_sequence < 0
+        ):
+            raise TrustAnchorError("receipt expected_sequence must be a non-negative integer")
+        if (
+            isinstance(next_sequence, bool)
+            or not isinstance(next_sequence, int)
+            or next_sequence != expected_sequence + 1
+        ):
             raise TrustAnchorError("receipt sequence transition invalid")
+        expected_digest = _digest(
+            receipt.get("expected_snapshot_sha256"),
+            "expected_snapshot_sha256",
+            nullable=True,
+        )
+        if (expected_sequence == 0) != (expected_digest is None):
+            raise TrustAnchorError("receipt expected sequence/digest pair is inconsistent")
+        _digest(receipt.get("previous_event_sha256"), "previous_event_sha256", nullable=True)
         valid = True
     except Exception as exc:
         errors.append(str(exc) or exc.__class__.__name__)

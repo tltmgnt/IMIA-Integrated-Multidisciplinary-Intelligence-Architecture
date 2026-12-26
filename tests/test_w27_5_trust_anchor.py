@@ -1,5 +1,5 @@
 from __future__ import annotations
-import concurrent.futures, hashlib, sqlite3
+import base64, concurrent.futures, hashlib, json, sqlite3
 import pytest
 pytest.importorskip("cryptography")
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -92,3 +92,59 @@ def test_invalid_sequence_and_memory_database_rejected(tmp_path):
     with pytest.raises(TrustAnchorError,match="filesystem"):
         SQLiteTrustAnchor(database=":memory:",authorization_public_key=admin.public_key(),
             receipt_private_key=service)
+
+
+def _signed_receipt(service, **changes):
+    receipt = {
+        "schema": "imia.w27-5-anchor-receipt.v1",
+        "request_id": "receipt-1",
+        "request_payload_sha256": "a" * 64,
+        "service_key_fingerprint": hashlib.sha256(service.public_key().public_bytes_raw()).hexdigest(),
+        "root_fingerprint": "b" * 64,
+        "expected_sequence": 0,
+        "expected_snapshot_sha256": None,
+        "next_sequence": 1,
+        "next_snapshot_sha256": "c" * 64,
+        "previous_event_sha256": None,
+    }
+    receipt.update(changes)
+    unsigned = dict(receipt)
+    receipt["receipt_sha256"] = hashlib.sha256(
+        json.dumps(
+            unsigned, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+        ).encode("utf-8")
+    ).hexdigest()
+    signed = dict(unsigned, receipt_sha256=receipt["receipt_sha256"])
+    receipt["receipt_signature"] = base64.b64encode(
+        service.sign(
+            __import__("json").dumps(
+                signed, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+            ).encode("utf-8")
+        )
+    ).decode("ascii")
+    return receipt
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"expected_sequence": True, "next_sequence": 2},
+        {"expected_sequence": -1, "next_sequence": 0},
+        {"next_sequence": True},
+        {"expected_sequence": 0, "expected_snapshot_sha256": "d" * 64},
+        {"expected_sequence": 1, "expected_snapshot_sha256": None, "next_sequence": 2},
+        {"request_id": ""},
+        {"request_payload_sha256": "not-a-digest"},
+        {"previous_event_sha256": "not-a-digest"},
+    ],
+)
+def test_signed_receipt_with_malformed_schema_fields_is_rejected(changes):
+    service = Ed25519PrivateKey.generate()
+    receipt = _signed_receipt(service, **changes)
+
+    result = verify_anchor_receipt(
+        receipt=receipt, receipt_public_key=service.public_key()
+    )
+
+    assert not result["valid"]
+    assert result["errors"]
