@@ -11,7 +11,7 @@ DIMENSIONS = ("structural", "connectivity", "constraint", "evidence",
 
 
 def _digest(value: Mapping[str, Any]) -> str:
-    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
@@ -44,8 +44,8 @@ def _wilson(successes: int, count: int, z: float = 1.959963984540054):
 
 def calibration_metrics(cases: Sequence[Mapping[str, Any]], bins: int = 10) -> dict:
     """Compute Brier score and equal-width ECE; intervals are per-bin outcome intervals."""
-    if not isinstance(bins, int) or isinstance(bins, bool) or bins < 1:
-        raise ValueError("bins must be a positive integer")
+    if not isinstance(bins, int) or isinstance(bins, bool) or not 1 <= bins <= 1000:
+        raise ValueError("bins must be an integer between 1 and 1000")
     if not cases:
         return {"status": "NOT_PROVIDED", "sample_count": 0}
     if len(cases) < 2:
