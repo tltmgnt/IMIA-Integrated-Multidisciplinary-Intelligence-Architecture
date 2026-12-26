@@ -404,3 +404,32 @@ def test_remote_client_wraps_incomplete_http_response_reads(tmp_path):
     )
     with pytest.raises(RemoteAnchorError, match="remote request failed"):
         client._request("GET", "/v1/head/" + "a" * 64)
+
+
+
+def test_http_error_body_incomplete_read_is_wrapped_as_remote_anchor_error(tmp_path):
+    _, _, service, _, _ = _setup(tmp_path)
+
+    class BrokenBody:
+        def read(self, _limit):
+            raise http.client.IncompleteRead(b'{"partial":', 20)
+
+    error = HTTPError(
+        "https://anchor.example/v1/head/" + "a" * 64,
+        503,
+        "Service Unavailable",
+        hdrs=None,
+        fp=BrokenBody(),
+    )
+
+    class Opener:
+        def open(self, req, timeout):
+            raise error
+
+    client = RemoteTrustAnchorClient(
+        base_url="https://anchor.example",
+        service_public_key=service.public_key(),
+        opener=Opener(),
+    )
+    with pytest.raises(RemoteAnchorError, match="error body unavailable"):
+        client._request("GET", "/v1/head/" + "a" * 64)
