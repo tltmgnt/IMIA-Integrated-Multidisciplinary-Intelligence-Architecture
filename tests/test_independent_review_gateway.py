@@ -88,6 +88,38 @@ class IndependentReviewGatewayTests(unittest.TestCase):
         self.assertTrue(self.gateway.verify_event_chain()["valid"])
         self.assertEqual(self.gateway.get_report("report-1")["report_digest"], result["report_digest"])
 
+    def test_audit_and_governance_accept_review_not_claim(self):
+        self.reviewer()
+        self.gateway.assign(review_id="r-1", invitation_id="invite-1", reviewer_id="reviewer-1")
+        result = self.gateway.submit_report(
+            report_id="report-1", review_id="r-1", reviewer_id="reviewer-1",
+            dossier_revision=3, dossier_digest="a" * 64,
+            scope=("analytic_number_theory",), findings=(),
+            build_outcome="REPRODUCED", experiment_outcome="NOT_RUN",
+            mathematical_assessment="NOT_ASSESSED",
+            conclusion="Only the pinned build was reproduced.",
+            limitations=("No mathematical proof assessment.",)
+        )
+        with self.assertRaisesRegex(ReviewGatewayError, "cannot independently audit"):
+            self.gateway.record_independent_audit(
+                audit_id="audit-self", review_id="r-1", auditor_id="reviewer-1",
+                report_digest=result["report_digest"], outcome="COMPLETE",
+                findings=("Check report provenance.",)
+            )
+        self.gateway.record_independent_audit(
+            audit_id="audit-1", review_id="r-1", auditor_id="independent-auditor",
+            report_digest=result["report_digest"], outcome="COMPLETE",
+            findings=("Report provenance and scope checked.",)
+        )
+        decision = self.gateway.record_governance_decision(
+            decision_id="decision-1", review_id="r-1",
+            governance_actor="review-board", decision="ACCEPTED_AS_REVIEW",
+            rationale="The review record passed independent audit."
+        )
+        self.assertEqual(decision["claim_promotion"], "NOT_PERMITTED")
+        self.assertEqual(self.proof.claims[0].status, "UNDER_REVIEW")
+        self.assertTrue(self.gateway.verify_event_chain()["valid"])
+
     def test_event_chain_detects_database_tampering(self):
         self.reviewer()
         with self.gateway._connect() as db:
