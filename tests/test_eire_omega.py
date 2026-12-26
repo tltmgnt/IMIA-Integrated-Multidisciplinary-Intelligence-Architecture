@@ -143,3 +143,9 @@ def test_critical_containment_transition_requires_evidence_reference():
         containment_refs=["evidence://containment/e1"])
     assert contained.metadata["containment_evidence_refs"] == ["evidence://containment/e1"]
     assert transition_event(contained,EventState.INVESTIGATING).state is EventState.INVESTIGATING
+
+ 
+def test_containment_evidence_is_serialized_as_a_contract_field():
+    contained=transition_event(ev(),EventState.CONTAINED,
+        containment_refs=["evidence://containment/e1"])
+    assert contained.to_dict()["containment_evidence_refs"] == ["evidence://containment/e1"]
