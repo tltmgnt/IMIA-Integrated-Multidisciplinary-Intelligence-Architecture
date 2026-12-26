@@ -59,7 +59,7 @@ theorem decodeCNFLiterals_encode_append
   | cons literal rest ih =>
       simp only [List.length_cons, List.flatMap_cons]
       rw [decodeCNFLiterals]
-      rw [← List.append_assoc]
+      rw [List.append_assoc]
       rw [decodeCNFLiteral_encode_append]
       simpa using ih
 
