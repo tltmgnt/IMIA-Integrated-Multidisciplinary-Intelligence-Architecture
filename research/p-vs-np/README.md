@@ -1,0 +1,37 @@
+# P versus NP — IMIA Research Workspace
+
+**Status:** open research program. No solution is claimed.
+
+Initial priority: structural analysis of SAT. Parallel routes: circuit complexity, proof complexity, and verification-to-computation. The program investigates both P=NP and P!=NP, with no assumption that either outcome is established.
+
+## Established background
+
+- P is a subset of NP.
+- SAT is NP-complete under polynomial-time many-one reductions.
+- Therefore P=NP if and only if SAT has a deterministic polynomial-time decision algorithm.
+
+These facts do not resolve the open problem.
+
+## Workspace
+
+- DEFINITIONS.md — canonical definitions and quantifier discipline.
+- CLAIM_REGISTER.json — machine-readable claims and epistemic states.
+- SAT_STRUCTURAL_ANALYSIS.md — initial technical protocol.
+- CIRCUIT_COMPLEXITY.md — circuit lower-bound route.
+- PROOF_COMPLEXITY.md — proof-system route.
+- VERIFICATION_TO_COMPUTATION.md — verifier transformation route.
+- manuscript/P_VS_NP_RESEARCH_PAPER.md — working manuscript.
+
+## ResearchOS / TECT assurance
+
+Problem intake → exact representation → literature and assumption register → candidate theorem/invariant → counterexample search → proof obligations → independent review → formal verification where suitable → evidence-based claim decision.
+
+Claim states: PROPOSED, UNDER_REVIEW, SUPPORTED_WITHIN_DECLARED_SCOPE, FORMALLY_VERIFIED, INDEPENDENTLY_REPRODUCED, REJECTED, INCONCLUSIVE.
+
+A bounded search cannot prove an unrestricted lower bound. Passing software tests is not a mathematical proof. A Lean build is not sufficient unless the formal statement faithfully matches the intended theorem.
+
+## Engineering boundary
+
+Use Rust for executable parsing, normalization, deterministic experiment orchestration, certificate checking, and reproducible pipelines where implemented. Use Lean for formal definitions and proofs. Python may support exploratory analysis. Every experiment must record toolchain, inputs, seeds, budgets, and raw outputs.
+
+No component in this workspace is represented as a general SAT solver or a solution to P versus NP.
