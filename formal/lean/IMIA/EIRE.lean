@@ -51,11 +51,11 @@ def mayExecuteExternalAction (authorized : Bool) : Bool := authorized
 
 theorem critical_detected_event_must_be_contained (next : EventState) :
     transitionAllowedFor 4 .detected next true = (next == .contained) := by
-  simp [transitionAllowedFor, stateAllowedFor]
+  cases next <;> rfl
 
 theorem critical_event_can_enter_containment :
     transitionAllowedFor 5 .detected .contained true = true := by
-  simp [transitionAllowedFor]
+  rfl
 
 theorem critical_event_cannot_skip_containment :
     transitionAllowedFor 5 .detected .classified false = false := by
