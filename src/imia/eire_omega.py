@@ -125,9 +125,11 @@ def detect_correlated_failures(events:Sequence[Event],threshold:float=0.5):
         for b in events[i+1:]:
             x,y=_tokens(a),_tokens(b); overlap=x&y; union=x|y
             score=len(overlap)/len(union) if union else 0.0
-            if a.model_id and a.model_id==b.model_id or (overlap and score>=threshold):
+            declared_a=bool(a.model_id or a.shared_dependency_ids or a.assumption_ids)
+            declared_b=bool(b.model_id or b.shared_dependency_ids or b.assumption_ids)
+            if a.source_id==b.source_id or (a.model_id and a.model_id==b.model_id) or (overlap and score>=threshold):
                 status="CORRELATED_OR_COMMON_CAUSE_RISK"
-            elif not x or not y: status="INDEPENDENCE_NOT_ESTABLISHED"
+            elif not declared_a or not declared_b: status="INDEPENDENCE_NOT_ESTABLISHED"
             else: status="NO_SHARED_DECLARED_DEPENDENCY_DETECTED"
             findings.append({"left_event_id":a.event_id,"right_event_id":b.event_id,
                 "shared_tokens":sorted(overlap),"jaccard_similarity":score,"status":status,
