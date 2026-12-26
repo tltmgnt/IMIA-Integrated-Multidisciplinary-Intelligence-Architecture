@@ -518,3 +518,34 @@ def test_seeded_rejected_proposals_never_advance_policy_head():
                 raise AssertionError(f"invalid proposal accepted: {expected_error}")
             assert (verifier.version, verifier.digest, verifier.history) == before
             assert verifier.state is expected_state
+
+
+
+def test_recovery_replay_after_new_lineage_successor_is_idempotent():
+    verifier = _verifier()
+    verifier.apply(_proposal(verifier, digest="ordinary-successor"))
+    verifier.mark_authority_compromised()
+    recovery = _proposal(
+        verifier,
+        request_id="recovery-replay-1",
+        digest="recovery-genesis",
+        recovery_authorized=True,
+    )
+    assert verifier.apply(recovery) == "RECOVERED_NEW_LINEAGE"
+
+    successor = _proposal(
+        verifier,
+        request_id="post-recovery-successor",
+        digest="recovery-successor",
+    )
+    assert verifier.apply(successor) == "COMMITTED"
+    head = (verifier.lineage, verifier.version, verifier.digest)
+    history = dict(verifier.history)
+    requests = dict(verifier.requests)
+
+    # A delayed duplicate recovery request must not roll the new lineage back.
+    assert verifier.apply(recovery) == "NO_OP"
+    assert (verifier.lineage, verifier.version, verifier.digest) == head
+    assert verifier.history == history
+    assert verifier.requests == requests
+    assert verifier.history == {0: "recovery-genesis", 1: "recovery-successor"}
