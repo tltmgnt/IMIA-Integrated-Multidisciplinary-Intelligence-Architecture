@@ -1,0 +1,17 @@
+{
+  "schema": "imia.independent_statement_review_ledger.v1",
+  "status_policy": {
+    "pending": "No complete signed receipt has been accepted.",
+    "accepted": "A complete receipt records ACCEPT and passes the receipt schema and evidence checks.",
+    "correction_required": "A reviewer records REQUEST_CORRECTION; the transcription must be revised as a new version and reviewed again."
+  },
+  "proof_boundary": "Statement-fidelity review does not review, endorse, reproduce, or prove any candidate mathematical argument.",
+  "campaigns": [
+    {"campaign_id": "P1-RH", "status": "PENDING", "receipt_path": null, "receipt_sha256": null},
+    {"campaign_id": "P1-PNP", "status": "PENDING", "receipt_path": null, "receipt_sha256": null},
+    {"campaign_id": "P1-NS", "status": "PENDING", "receipt_path": null, "receipt_sha256": null},
+    {"campaign_id": "P1-YM", "status": "PENDING", "receipt_path": null, "receipt_sha256": null},
+    {"campaign_id": "P1-BSD", "status": "PENDING", "receipt_path": null, "receipt_sha256": null},
+    {"campaign_id": "P1-HODGE", "status": "PENDING", "receipt_path": null, "receipt_sha256": null}
+  ]
+}
