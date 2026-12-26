@@ -102,7 +102,12 @@ class RemoteTrustAnchorClient:
             raise RemoteAnchorError("base_url port must be between 1 and 65535")
         if parsed.query or parsed.fragment:
             raise RemoteAnchorError("base_url must not contain query or fragment")
-        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
+        try:
+            finite_timeout = math.isfinite(timeout)
+        except (OverflowError, TypeError, ValueError):
+            finite_timeout = False
+        if (isinstance(timeout, bool) or not isinstance(timeout, (int, float))
+                or not finite_timeout or timeout <= 0):
             raise RemoteAnchorError("timeout must be a finite positive number")
         self.base_url = base_url.rstrip("/")
         self.service_public_key = service_public_key
