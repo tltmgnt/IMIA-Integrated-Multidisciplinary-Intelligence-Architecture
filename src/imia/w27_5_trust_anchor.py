@@ -289,18 +289,30 @@ class SQLiteTrustAnchor:
                 (root_fingerprint,)).fetchall()
         finally:
             c.close()
-        errors, previous, expected = [], None, 1
+        errors, previous, previous_snapshot, expected = [], None, None, 1
         for seq, digest, prior, raw, receipt_digest in rows:
-            receipt = json.loads(raw)
-            verified = verify_anchor_receipt(receipt=receipt,
-                receipt_public_key=self.receipt_private_key.public_key())
-            if seq != expected or prior != previous or not verified["valid"] or receipt_digest != receipt["receipt_sha256"]:
-                errors.append("event sequence, predecessor, or signed receipt is invalid")
+            try:
+                receipt = json.loads(raw)
+                verified = verify_anchor_receipt(receipt=receipt,
+                    receipt_public_key=self.receipt_private_key.public_key())
+            except (TypeError, ValueError, json.JSONDecodeError):
+                errors.append("event receipt JSON is malformed")
                 break
-            if receipt["next_sequence"] != seq or receipt["next_snapshot_sha256"] != digest:
+            if (
+                seq != expected
+                or prior != previous
+                or not verified["valid"]
+                or receipt_digest != receipt.get("receipt_sha256")
+                or receipt.get("root_fingerprint") != root_fingerprint
+                or receipt.get("expected_sequence") != seq - 1
+                or receipt.get("expected_snapshot_sha256") != previous_snapshot
+            ):
+                errors.append("event sequence, root, predecessor, or signed receipt is invalid")
+                break
+            if receipt.get("next_sequence") != seq or receipt.get("next_snapshot_sha256") != digest:
                 errors.append("event does not match its receipt")
                 break
-            previous, expected = receipt_digest, expected + 1
+            previous, previous_snapshot, expected = receipt_digest, digest, expected + 1
         c = self._connect()
         try:
             triggers = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
