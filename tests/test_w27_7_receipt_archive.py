@@ -138,3 +138,15 @@ def test_deeply_nested_archive_json_is_rejected_as_archive_error(tmp_path):
     path.write_text("[" * 1200 + "0" + "]" * 1200)
     with pytest.raises(ReceiptArchiveError, match="not valid UTF-8 JSON"):
         read_receipt_archive(source=path, service_public_key=service.public_key())
+
+
+@pytest.mark.parametrize("bad_count", [1.0, True, -1])
+def test_archive_receipt_count_must_be_nonnegative_integer(tmp_path, bad_count):
+    root, admin, service, fp, anchor = _setup(tmp_path)
+    receipt = _append(anchor, root, admin, fp, "r1", 0, None, "a" * 64)
+    archive = create_receipt_archive(root_fingerprint=fp, receipts=[receipt],
+                                     service_public_key=service.public_key())
+    malformed = dict(archive, receipt_count=bad_count)
+    result = verify_receipt_archive(archive=malformed, service_public_key=service.public_key())
+    assert not result["valid"]
+    assert "archive receipts/count are malformed" in result["errors"][0]

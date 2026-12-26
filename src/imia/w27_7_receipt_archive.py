@@ -111,9 +111,11 @@ def verify_receipt_archive(*, archive: Mapping[str, Any], service_public_key: An
                 any(c not in "0123456789abcdef" for c in root)):
             raise ReceiptArchiveError("root_fingerprint must be lowercase SHA-256")
         receipts = archive.get("receipts")
-        if not isinstance(receipts, list) or isinstance(archive.get("receipt_count"), bool):
+        receipt_count = archive.get("receipt_count")
+        if (not isinstance(receipts, list) or isinstance(receipt_count, bool)
+                or not isinstance(receipt_count, int) or receipt_count < 0):
             raise ReceiptArchiveError("archive receipts/count are malformed")
-        if archive.get("receipt_count") != len(receipts):
+        if receipt_count != len(receipts):
             raise ReceiptArchiveError("archive receipt count mismatch")
         unsigned = {k: v for k, v in archive.items() if k != "archive_sha256"}
         if archive.get("archive_sha256") != _archive_digest(unsigned):
