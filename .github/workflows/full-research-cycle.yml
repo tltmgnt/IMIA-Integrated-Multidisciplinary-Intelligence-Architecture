@@ -18,6 +18,11 @@ on:
         required: true
         default: "1800"
         type: string
+      parallel_campaigns:
+        description: "Maximum concurrent campaign replays (1-6; six runs in parallel by default)"
+        required: false
+        default: "6"
+        type: string
       researchos_assurance:
         description: "Run the ResearchOS assurance adapter on six campaign dossiers"
         required: true
@@ -39,6 +44,11 @@ on:
         description: "Maximum duration of each Git operation"
         required: false
         default: "1800"
+        type: string
+      parallel_campaigns:
+        description: "Maximum concurrent campaign replays (1-6; six runs in parallel by default)"
+        required: false
+        default: "6"
         type: string
       researchos_assurance:
         description: "Run the ResearchOS assurance adapter on six campaign dossiers"
@@ -118,6 +128,7 @@ jobs:
           COMMAND_TIMEOUT: ${{ inputs.command_timeout_seconds }}
           GIT_TIMEOUT: ${{ inputs.git_timeout_seconds }}
           RESEARCHOS_ASSURANCE: ${{ inputs.researchos_assurance }}
+          PARALLEL_CAMPAIGNS: ${{ inputs.parallel_campaigns }}
         run: |
           args=()
           if [ -n "${{ steps.selection.outputs.args }}" ]; then
