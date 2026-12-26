@@ -744,3 +744,51 @@ def test_prior_recovery_replay_does_not_clear_a_new_recovery_required_state():
     assert (verifier.lineage, verifier.version, verifier.digest) == head
     assert verifier.history == history
     assert verifier.requests == requests
+
+
+def test_pre_recovery_commit_replay_does_not_clear_a_new_recovery_required_state():
+    verifier = _verifier()
+    ordinary = _proposal(
+        verifier,
+        request_id="ordinary-before-repeated-compromise",
+        digest="ordinary-successor",
+    )
+    assert verifier.apply(ordinary) == "COMMITTED"
+
+    verifier.mark_authority_compromised()
+    recovery = _proposal(
+        verifier,
+        request_id="recovery-between-compromises",
+        digest="recovery-genesis",
+        recovery_authorized=True,
+    )
+    assert verifier.apply(recovery) == "RECOVERED_NEW_LINEAGE"
+    assert verifier.apply(
+        _proposal(verifier, request_id="recovery-lineage-successor", digest="recovery-successor")
+    ) == "COMMITTED"
+
+    verifier.mark_authority_compromised()
+    head = (verifier.lineage, verifier.version, verifier.digest)
+    history = dict(verifier.history)
+    requests = dict(verifier.requests)
+
+    # An ordinary commit from before the first recovery is globally replay-bound,
+    # but cannot restore trust after a later independent compromise.
+    assert verifier.apply(ordinary) == "NO_OP"
+    assert verifier.state is State.RECOVERY_REQUIRED
+    assert (verifier.lineage, verifier.version, verifier.digest) == head
+    assert verifier.history == history
+    assert verifier.requests == requests
+
+    altered = Proposal(**{**ordinary.__dict__, "digest": "substituted-pre-compromise-policy"})
+    try:
+        verifier.apply(altered)
+    except TransitionError as exc:
+        assert exc.code == "REPLAY_CONTENT_MISMATCH"
+    else:
+        raise AssertionError("altered pre-recovery commit replay was accepted")
+
+    assert verifier.state is State.QUARANTINED
+    assert (verifier.lineage, verifier.version, verifier.digest) == head
+    assert verifier.history == history
+    assert verifier.requests == requests
