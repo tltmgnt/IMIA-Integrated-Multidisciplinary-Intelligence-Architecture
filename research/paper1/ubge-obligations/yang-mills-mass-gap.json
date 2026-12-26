@@ -1,0 +1,65 @@
+{
+  "schema": "imia.ubge.campaign-obligation.v1",
+  "campaign_id": "yang-mills-mass-gap",
+  "registry_campaign_id": "P1-YM",
+  "problem": "Yang–Mills Existence and Mass Gap",
+  "source_registry": "research/paper1/campaigns.json",
+  "source_registry_schema": "imia.paper1.campaign-registry.v1",
+  "source_commit": "UNRECORDED",
+  "source_obligation_ledger": "W27.37-YANG_MILLS_MASS_GAP",
+  "proof_status": "NOT_A_PROOF",
+  "target_statement": {
+    "text": "Construct a nontrivial four-dimensional quantum Yang–Mills theory satisfying the required axioms and prove a strictly positive mass gap.",
+    "source": "research/paper1/obligations/yang-mills-mass-gap.json",
+    "review_status": "NOT_INDEPENDENTLY_REVIEWED"
+  },
+  "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
+  "open_bridge": "Construct the continuum theory with uniform estimates that survive required limits and preserve a positive spectral lower bound.",
+  "proof_obligations": [
+    "Specify gauge group, spacetime, observables, axioms, and normalization.",
+    "Prove regulator-uniform estimates and compatibility/order of limits.",
+    "Establish the continuum theory and axioms.",
+    "Prove a strictly positive spectral gap in the continuum theory."
+  ],
+  "falsification_tests": [
+    "The gap constant depends on regulator or volume and may vanish in the limit.",
+    "The limiting theory is trivial or fails a required axiom.",
+    "Gauge fixing or truncation artifacts are treated as physical spectral statements."
+  ],
+  "required_specifications": [
+    "gauge group and spacetime dimension",
+    "axioms and continuum theory construction",
+    "observable algebra and state space",
+    "precise positive spectral-gap statement"
+  ],
+  "unresolved_specifications": [
+    "gauge group and spacetime dimension",
+    "axioms and continuum theory construction",
+    "observable algebra and state space",
+    "precise positive spectral-gap statement"
+  ],
+  "uniformity_questions": [
+    "Are estimates uniform as lattice spacing tends to zero?",
+    "Is the lower spectral bound independent of volume and regulator?",
+    "Are positivity and locality preserved in the continuum limit?"
+  ],
+  "evidence_references": [
+    {
+      "role": "campaign_dossier",
+      "path": "artifacts/paper1-provenance-audit/dossiers/yang-mills-mass-gap.json",
+      "resolution": "UNVERIFIED_REFERENCE_ONLY"
+    },
+    {
+      "role": "mathematical_evidence",
+      "path": "research/paper1/evidence/yang-mills-mass-gap.json",
+      "resolution": "UNVERIFIED_REFERENCE_ONLY"
+    },
+    {
+      "role": "independent_reproduction",
+      "path": "research/paper1/reproductions/yang-mills-mass-gap.json",
+      "resolution": "UNVERIFIED_REFERENCE_ONLY"
+    }
+  ],
+  "claim_promotion_authorized": false,
+  "lean_intake_status": "COMMENT_ONLY_NOT_FORMALIZED"
+}
