@@ -264,7 +264,9 @@ fn verify_v1(root: &Path, receipt: &Value) {
     println!("REVIEWER_KEY_ID: {key_id}");
     println!("SIGNED_EVIDENCE_SHA256: {actual}");
     println!("SIGNED_RECEIPT_PAYLOAD: NOT_SIGNED_LEGACY_FORMAT");
-    println!("IDENTITY_TRUST: MAINTAINER_REGISTERED_KEY; EXTERNAL IDENTITY VETTING MUST BE RETAINED");
+    println!(
+        "IDENTITY_TRUST: MAINTAINER_REGISTERED_KEY; EXTERNAL IDENTITY VETTING MUST BE RETAINED"
+    );
 }
 
 fn main() {
