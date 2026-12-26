@@ -5,7 +5,7 @@
   "problem": "Hodge Conjecture",
   "source_registry": "research/paper1/campaigns.json",
   "source_registry_schema": "imia.paper1.campaign-registry.v1",
-  "source_commit": "9d45d8100002ed60bca745f5414881d26d7b7f25",
+  "source_commit": "a6445c40d9d0b8e4dc450863cf2e2c2f1ff514e7",
   "source_commit_scope": "canonical campaign registry, six W27.37 obligation ledgers, official CMI source register, and statement transcription freeze",
   "source_obligation_ledger": "W27.37-HODGE_CONJECTURE",
   "proof_status": "NOT_A_PROOF",
