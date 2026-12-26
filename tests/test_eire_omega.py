@@ -98,9 +98,9 @@ def test_compound_scenarios_are_hypotheses_with_unknown_probability():
 
 def test_registry_validation():
     r={"schema":"imia.eire.registry.v1","events":[
-        {"id":"E1","category":"research","response":"quarantine"},
-        {"id":"E1","category":"research","response":"quarantine"},
-        {"id":"E2","category":"software"}]}
+        {"id":"E1","category":"research","event":"source_down","severity":3,"response":"quarantine"},
+        {"id":"E1","category":"research","event":"source_down","severity":3,"response":"quarantine"},
+        {"id":"E2","category":"software","event":"build_failed","severity":2}]}
     errors=validate_registry(r)
     assert any("duplicate" in e for e in errors) and any("response is required" in e for e in errors)
 
