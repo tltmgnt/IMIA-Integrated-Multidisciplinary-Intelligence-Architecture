@@ -37,7 +37,7 @@ impl Fixture {
         fs::write(root.join("research/paper1/review/trusted-reviewer-keys.json"),
             serde_json::to_vec_pretty(&registry).unwrap()).unwrap();
         let receipt = root.join("receipt-v2.json");
-        let mut fixture = Self { root, receipt, key_id, signing_key };
+        let fixture = Self { root, receipt, key_id, signing_key };
         fixture.write_signed_payload(fixture.payload());
         fixture
     }
