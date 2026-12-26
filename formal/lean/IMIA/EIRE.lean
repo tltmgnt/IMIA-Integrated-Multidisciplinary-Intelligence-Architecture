@@ -25,8 +25,9 @@ def transitionAllowed : EventState → EventState → Bool
   | .verifying, .contained => true
   | _, _ => false
 
-def mayClose (state : EventState) (hasVerificationEvidence : Bool) : Bool :=
-  state == .verifying && hasVerificationEvidence
+def mayClose : EventState → Bool → Bool
+  | .verifying, hasVerificationEvidence => hasVerificationEvidence
+  | _, _ => false
 
 def mayPromoteClaim
     (evidenceVerified independentReview humanAuthorized noCriticalEvents : Bool) : Bool :=
