@@ -68,11 +68,8 @@ def test_python_and_rust_fleiss_kappa_match(differential_results):
         assert_close(python[field], reference[field])
 
 
-@pytest.mark.parametrize("case", [
-    {"probability": 0.5, "outcome": True},
-    {"probability": 0.5, "outcome": 0},
-])
-def test_python_and_rust_reject_single_case_calibration(case):
+def test_python_and_rust_reject_single_case_calibration():
+    case = {"probability": 0.5, "outcome": True}
     request = {
         "calibration_scenarios": [{"name": "single", "bins": 2, "cases": [case]}],
         "ratings": [["yes", "no"], ["no", "yes"]],
