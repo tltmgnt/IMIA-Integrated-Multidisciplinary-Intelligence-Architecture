@@ -152,7 +152,10 @@ class IRRLStartupRecovery:
                         max_items=max_items_per_batch
                     )
                     results.extend(batch["results"])
-                    if batch["processed"] < max_items_per_batch:
+                    if (
+                        batch["processed"] < max_items_per_batch
+                        or any(item["state"] != "COMPLETE" for item in batch["results"])
+                    ):
                         break
                 report["outbox"] = {
                     "processed": len(results),
