@@ -6,7 +6,11 @@ on:
       - "rust/independent_review/**"
       - "schemas/independent-review/**"
       - "src/imia/independent_review_gateway.py"
+      - "src/imia/registry_snapshot_store.py"
+      - "src/imia/irrl_startup_recovery.py"
       - "tests/test_independent_review_gateway.py"
+      - "tests/test_registry_snapshot_store.py"
+      - "tests/test_irrl_startup_recovery.py"
       - "docs/IRRL_OMEGA_*.md"
       - ".github/workflows/irrl-omega.yml"
   push:
@@ -14,7 +18,11 @@ on:
       - "rust/independent_review/**"
       - "schemas/independent-review/**"
       - "src/imia/independent_review_gateway.py"
+      - "src/imia/registry_snapshot_store.py"
+      - "src/imia/irrl_startup_recovery.py"
       - "tests/test_independent_review_gateway.py"
+      - "tests/test_registry_snapshot_store.py"
+      - "tests/test_irrl_startup_recovery.py"
       - "docs/IRRL_OMEGA_*.md"
       - ".github/workflows/irrl-omega.yml"
 
@@ -48,7 +56,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
-      - name: Lint gateway and tests
-        run: ruff check src/imia/independent_review_gateway.py tests/test_independent_review_gateway.py
-      - name: Test gateway
-        run: python -m pytest tests/test_independent_review_gateway.py
+      - name: Lint IRRL gateway, persistence, recovery, and tests
+        run: >-
+          ruff check src/imia/independent_review_gateway.py
+          src/imia/registry_snapshot_store.py src/imia/irrl_startup_recovery.py
+          tests/test_independent_review_gateway.py
+          tests/test_registry_snapshot_store.py tests/test_irrl_startup_recovery.py
+      - name: Test IRRL gateway, persistence, and recovery
+        run: >-
+          python -m pytest tests/test_independent_review_gateway.py
+          tests/test_registry_snapshot_store.py tests/test_irrl_startup_recovery.py
