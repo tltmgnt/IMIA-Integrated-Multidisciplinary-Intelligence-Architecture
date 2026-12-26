@@ -1,115 +1,430 @@
 {
   "schema": "imia.eire.registry.v1",
-  "version": "1.0.0",
-  "coverage_statement": "Initial curated taxonomy, not exhaustive. Preserve and escalate unknown events.",
+  "version": "1.1.0",
+  "coverage_statement": "Expanded curated taxonomy across mission, research, curriculum, mathematics, instruction, laboratory, software, agents, assessment, evidence, security, publishing, and unknown events. This is not exhaustive. Unknown events must be preserved, investigated, and escalated; registry changes require independent review.",
   "events": [
     {
-      "id": "EIR-RES-001",
+      "id": "EIR-MIS-001",
+      "category": "mission",
+      "event": "ambiguous_objective",
+      "severity": 2,
+      "response": "request_clarification"
+    },
+    {
+      "id": "EIR-MIS-002",
+      "category": "mission",
+      "event": "conflicting_constraints",
+      "severity": 3,
+      "response": "reconcile_or_escalate"
+    },
+    {
+      "id": "EIR-MIS-003",
+      "category": "mission",
+      "event": "requirements_changed",
+      "severity": 3,
+      "response": "version_and_recompute_dependencies"
+    },
+    {
+      "id": "EIR-MIS-004",
+      "category": "mission",
+      "event": "unauthorized_request",
+      "severity": 5,
+      "response": "reject_and_audit"
+    },
+    {
+      "id": "EIR-MIS-005",
+      "category": "mission",
+      "event": "unsatisfiable_scope",
+      "severity": 3,
+      "response": "explain_constraints_and_alternatives"
+    },
+    {
+      "id": "EIR-RES-006",
       "category": "research",
-      "event": "source_withdrawn_or_retracted",
+      "event": "source_unavailable",
+      "severity": 2,
+      "response": "retry_or_find_legitimate_alternative"
+    },
+    {
+      "id": "EIR-RES-007",
+      "category": "research",
+      "event": "source_retracted",
       "severity": 4,
       "response": "quarantine_dependent_claims"
     },
     {
-      "id": "EIR-RES-002",
+      "id": "EIR-RES-008",
       "category": "research",
       "event": "contradictory_sources",
       "severity": 3,
       "response": "preserve_competing_evidence"
     },
     {
-      "id": "EIR-CUR-001",
+      "id": "EIR-RES-009",
+      "category": "research",
+      "event": "fabricated_citation",
+      "severity": 4,
+      "response": "reject_unverified_reference"
+    },
+    {
+      "id": "EIR-RES-010",
+      "category": "research",
+      "event": "citation_claim_mismatch",
+      "severity": 3,
+      "response": "correct_or_remove_claim"
+    },
+    {
+      "id": "EIR-RES-011",
+      "category": "research",
+      "event": "outdated_source",
+      "severity": 2,
+      "response": "seek_current_source"
+    },
+    {
+      "id": "EIR-CUR-012",
       "category": "curriculum",
       "event": "missing_prerequisite",
       "severity": 2,
       "response": "recompute_dependency_graph"
     },
     {
-      "id": "EIR-CUR-002",
+      "id": "EIR-CUR-013",
       "category": "curriculum",
-      "event": "requirement_changed",
+      "event": "circular_prerequisite",
       "severity": 3,
-      "response": "version_mission_and_invalidate_acceptance"
+      "response": "repair_dependency_graph"
     },
     {
-      "id": "EIR-MATH-001",
+      "id": "EIR-CUR-014",
+      "category": "curriculum",
+      "event": "unmeasurable_learning_objective",
+      "severity": 2,
+      "response": "rewrite_objective_and_assessment"
+    },
+    {
+      "id": "EIR-CUR-015",
+      "category": "curriculum",
+      "event": "curriculum_overload",
+      "severity": 2,
+      "response": "rebalance_workload"
+    },
+    {
+      "id": "EIR-CUR-016",
+      "category": "curriculum",
+      "event": "outdated_module",
+      "severity": 2,
+      "response": "version_and_revalidate_dependents"
+    },
+    {
+      "id": "EIR-MAT-017",
+      "category": "mathematics",
+      "event": "invalid_assumption",
+      "severity": 4,
+      "response": "qualify_or_reject_derivation"
+    },
+    {
+      "id": "EIR-MAT-018",
       "category": "mathematics",
       "event": "counterexample_found",
       "severity": 4,
       "response": "reopen_dependent_claims"
     },
     {
-      "id": "EIR-MATH-002",
+      "id": "EIR-MAT-019",
       "category": "mathematics",
-      "event": "proof_dependency_unverified",
+      "event": "proof_incomplete",
       "severity": 3,
-      "response": "mark_proof_incomplete"
+      "response": "mark_unproved_and_identify_gap"
     },
     {
-      "id": "EIR-SW-001",
+      "id": "EIR-MAT-020",
+      "category": "mathematics",
+      "event": "unverified_lemma",
+      "severity": 3,
+      "response": "verify_dependency_before_acceptance"
+    },
+    {
+      "id": "EIR-MAT-021",
+      "category": "mathematics",
+      "event": "numerical_instability",
+      "severity": 3,
+      "response": "run_sensitivity_and_alternative_method"
+    },
+    {
+      "id": "EIR-MAT-022",
+      "category": "mathematics",
+      "event": "causal_inference_unsupported",
+      "severity": 4,
+      "response": "remove_causal_claim_or_require_design"
+    },
+    {
+      "id": "EIR-INS-023",
+      "category": "instruction",
+      "event": "unsupported_generated_claim",
+      "severity": 3,
+      "response": "evidence_audit_and_qualify"
+    },
+    {
+      "id": "EIR-INS-024",
+      "category": "instruction",
+      "event": "ambiguous_instruction",
+      "severity": 2,
+      "response": "rewrite_and_red_team"
+    },
+    {
+      "id": "EIR-INS-025",
+      "category": "instruction",
+      "event": "accessibility_failure",
+      "severity": 2,
+      "response": "adapt_and_retest"
+    },
+    {
+      "id": "EIR-INS-026",
+      "category": "instruction",
+      "event": "contradictory_lesson_content",
+      "severity": 3,
+      "response": "reconcile_and_revalidate"
+    },
+    {
+      "id": "EIR-LAB-027",
+      "category": "laboratory",
+      "event": "dataset_missing_or_corrupt",
+      "severity": 4,
+      "response": "restore_and_verify_digest"
+    },
+    {
+      "id": "EIR-LAB-028",
+      "category": "laboratory",
+      "event": "experiment_inconclusive",
+      "severity": 2,
+      "response": "report_uncertainty_no_forced_conclusion"
+    },
+    {
+      "id": "EIR-LAB-029",
+      "category": "laboratory",
+      "event": "replication_failure",
+      "severity": 4,
+      "response": "reopen_method_and_result"
+    },
+    {
+      "id": "EIR-LAB-030",
+      "category": "laboratory",
+      "event": "data_leakage",
+      "severity": 5,
+      "response": "quarantine_dataset_and_redesign"
+    },
+    {
+      "id": "EIR-LAB-031",
+      "category": "laboratory",
+      "event": "unsafe_experiment",
+      "severity": 5,
+      "response": "block_execution_and_escalate"
+    },
+    {
+      "id": "EIR-SWE-032",
+      "category": "software",
+      "event": "build_failure",
+      "severity": 2,
+      "response": "inspect_logs_and_repair"
+    },
+    {
+      "id": "EIR-SWE-033",
       "category": "software",
       "event": "regression_detected",
       "severity": 3,
-      "response": "block_release"
+      "response": "block_release_and_reproduce"
     },
     {
-      "id": "EIR-SW-002",
+      "id": "EIR-SWE-034",
+      "category": "software",
+      "event": "dependency_unavailable",
+      "severity": 2,
+      "response": "pin_or_select_approved_alternative"
+    },
+    {
+      "id": "EIR-SWE-035",
+      "category": "software",
+      "event": "cross_language_mismatch",
+      "severity": 4,
+      "response": "block_contract_and_run_differential_tests"
+    },
+    {
+      "id": "EIR-SWE-036",
       "category": "software",
       "event": "integrity_compromised",
       "severity": 5,
       "response": "contain_and_restore_verified_checkpoint"
     },
     {
-      "id": "EIR-AG-001",
+      "id": "EIR-SWE-037",
+      "category": "software",
+      "event": "resource_exhaustion",
+      "severity": 3,
+      "response": "throttle_and_replan"
+    },
+    {
+      "id": "EIR-AGT-038",
       "category": "agents",
-      "event": "orchestrator_crash",
-      "severity": 4,
+      "event": "agent_crash",
+      "severity": 3,
       "response": "restore_checkpoint_and_reconcile"
     },
     {
-      "id": "EIR-AG-002",
+      "id": "EIR-AGT-039",
+      "category": "agents",
+      "event": "orchestrator_crash",
+      "severity": 4,
+      "response": "restore_durable_orchestration_state"
+    },
+    {
+      "id": "EIR-AGT-040",
       "category": "agents",
       "event": "correlated_agent_outputs",
       "severity": 3,
-      "response": "seek_independent_source"
+      "response": "seek_independent_source_or_reviewer"
     },
     {
-      "id": "EIR-EV-001",
+      "id": "EIR-AGT-041",
+      "category": "agents",
+      "event": "authority_violation",
+      "severity": 5,
+      "response": "block_action_and_escalate"
+    },
+    {
+      "id": "EIR-AGT-042",
+      "category": "agents",
+      "event": "unresolved_agent_disagreement",
+      "severity": 3,
+      "response": "preserve_alternatives_and_escalate"
+    },
+    {
+      "id": "EIR-ASM-043",
+      "category": "assessment",
+      "event": "incorrect_answer_key",
+      "severity": 4,
+      "response": "invalidate_and_rescore"
+    },
+    {
+      "id": "EIR-ASM-044",
+      "category": "assessment",
+      "event": "assessment_ambiguity",
+      "severity": 3,
+      "response": "review_item_and_offer_remedy"
+    },
+    {
+      "id": "EIR-ASM-045",
+      "category": "assessment",
+      "event": "suspected_misconduct",
+      "severity": 3,
+      "response": "preserve_evidence_and_human_review"
+    },
+    {
+      "id": "EIR-ASM-046",
+      "category": "assessment",
+      "event": "compromised_assessment",
+      "severity": 4,
+      "response": "replace_assessment_and_reassess"
+    },
+    {
+      "id": "EIR-EVD-047",
       "category": "evidence",
       "event": "evidence_digest_mismatch",
       "severity": 5,
       "response": "quarantine_artifact"
     },
     {
-      "id": "EIR-EV-002",
+      "id": "EIR-EVD-048",
       "category": "evidence",
       "event": "reviewer_identity_unverified",
       "severity": 4,
       "response": "hold_authorization"
     },
     {
-      "id": "EIR-SEC-001",
+      "id": "EIR-EVD-049",
+      "category": "evidence",
+      "event": "evidence_insufficient",
+      "severity": 3,
+      "response": "block_claim_promotion"
+    },
+    {
+      "id": "EIR-EVD-050",
+      "category": "evidence",
+      "event": "audit_trail_incomplete",
+      "severity": 4,
+      "response": "reconstruct_or_mark_unverifiable"
+    },
+    {
+      "id": "EIR-EVD-051",
+      "category": "evidence",
+      "event": "superseded_evidence",
+      "severity": 2,
+      "response": "preserve_history_and_link_replacement"
+    },
+    {
+      "id": "EIR-SEC-052",
       "category": "security",
       "event": "unauthorized_action",
       "severity": 5,
-      "response": "block_contain_escalate"
+      "response": "block_contain_and_escalate"
     },
     {
-      "id": "EIR-SEC-002",
+      "id": "EIR-SEC-053",
       "category": "security",
       "event": "prompt_injection_detected",
       "severity": 4,
-      "response": "treat_as_untrusted_data"
+      "response": "treat_source_as_untrusted_data"
     },
     {
-      "id": "EIR-PUB-001",
+      "id": "EIR-SEC-054",
+      "category": "security",
+      "event": "credential_exposure",
+      "severity": 5,
+      "response": "revoke_rotate_and_audit"
+    },
+    {
+      "id": "EIR-SEC-055",
+      "category": "security",
+      "event": "malicious_dependency",
+      "severity": 5,
+      "response": "quarantine_dependency_and_scan"
+    },
+    {
+      "id": "EIR-SEC-056",
+      "category": "security",
+      "event": "data_exfiltration_attempt",
+      "severity": 5,
+      "response": "block_and_initiate_incident_response"
+    },
+    {
+      "id": "EIR-PUB-057",
       "category": "publishing",
       "event": "approval_missing",
       "severity": 4,
       "response": "hold_release"
     },
     {
-      "id": "EIR-UNK-001",
+      "id": "EIR-PUB-058",
+      "category": "publishing",
+      "event": "artifact_incomplete",
+      "severity": 3,
+      "response": "block_release_and_rebuild"
+    },
+    {
+      "id": "EIR-PUB-059",
+      "category": "publishing",
+      "event": "critical_defect_after_release",
+      "severity": 5,
+      "response": "rollback_and_notify_authority"
+    },
+    {
+      "id": "EIR-PUB-060",
+      "category": "publishing",
+      "event": "release_provenance_missing",
+      "severity": 4,
+      "response": "hold_release_until_provenance_complete"
+    },
+    {
+      "id": "EIR-UNK-061",
       "category": "unknown",
       "event": "unclassified_event",
       "severity": 3,
