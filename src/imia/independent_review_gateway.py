@@ -124,6 +124,19 @@ class IndependentReviewGateway:
                     FOREIGN KEY(review_id) REFERENCES irrl_assignments(review_id)
                 )
             """)
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS irrl_evidence_outbox (
+                    report_id TEXT PRIMARY KEY,
+                    claim_id TEXT NOT NULL,
+                    evidence_json TEXT NOT NULL,
+                    state TEXT NOT NULL CHECK(state IN ('PENDING','COMPLETE','FAILED')),
+                    attempts INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    last_error TEXT NOT NULL DEFAULT '',
+                    FOREIGN KEY(report_id) REFERENCES irrl_reports(report_id)
+                )
+            """)
             db.executescript("""
                 CREATE TRIGGER IF NOT EXISTS irrl_events_no_update
                 BEFORE UPDATE ON irrl_events BEGIN
@@ -341,61 +354,43 @@ class IndependentReviewGateway:
                            (report_id, review_id, _canonical(payload), report_digest))
                 db.execute("UPDATE irrl_assignments SET state='SUBMITTED' WHERE review_id=?",
                            (review_id,))
+                evidence_payload = {
+                    "evidence_id": f"irrl-review:{report_id}",
+                    "source_id": f"irrl-review:{review_id}",
+                    "locator": f"sqlite://{Path(self.database).name}#report={report_id}",
+                    "evidence_type": "independent_review_report",
+                    "collected_at": payload["submitted_at"],
+                    "method": "irrl_gateway_submission_v1",
+                    "description": "Researcher-submitted review report; not a claim assessment.",
+                    "metadata": {
+                        "report_id": report_id, "report_digest": report_digest,
+                        "review_id": review_id, "dossier_revision": dossier_revision,
+                        "dossier_digest": dossier_digest, "assessment": "UNASSESSED_BY_GATEWAY",
+                    },
+                }
+                now = _now()
+                db.execute(
+                    """INSERT INTO irrl_evidence_outbox
+                       (report_id,claim_id,evidence_json,state,created_at,updated_at)
+                       VALUES (?,?,?,'PENDING',?,?)""",
+                    (report_id, invitation["claim_id"], _canonical(evidence_payload), now, now),
+                )
                 self._append_event(db, "REPORT_SUBMITTED", {
                     "report_id": report_id, "review_id": review_id,
                     "report_digest": report_digest, "dossier_revision": dossier_revision,
+                    "evidence_link_state": "PENDING",
                 }, f"report:{report_id}")
             except sqlite3.IntegrityError as exc:
                 raise ReviewGatewayError("report ID or review submission already exists") from exc
 
-        # Link review as evidence to the existing claim without changing its state.
-        claim_map = {claim.id: claim for claim in self.proof_registry.claims}
-        claim = claim_map.get(invitation["claim_id"])
-        if claim is None:
-            raise ReviewGatewayError("claim disappeared from proof registry")
-        evidence = EvidenceRecord(
-            evidence_id=f"irrl-review:{report_id}",
-            source_id=f"irrl-review:{review_id}",
-            locator=f"sqlite://{Path(self.database).name}#report={report_id}",
-            evidence_type="independent_review_report",
-            collected_at=payload["submitted_at"],
-            method="irrl_gateway_submission_v1",
-            description="Researcher-submitted review report; not a claim assessment.",
-            metadata={"report_id": report_id, "report_digest": report_digest,
-                      "review_id": review_id, "dossier_revision": dossier_revision,
-                      "dossier_digest": dossier_digest, "assessment": "UNASSESSED_BY_GATEWAY"},
-        )
-        # Apply the in-memory registry changes with compensation. SQLite already
-        # contains the report; if this adapter step fails, the report remains
-        # durable and the caller receives an explicit link failure rather than
-        # a silently inconsistent success response.
-        original_claims = self.proof_registry.claims
-        evidence_registered = False
-        try:
-            self.evidence_registry.register_evidence(evidence)
-            evidence_registered = True
-            updated = replace(
-                claim,
-                evidence_ids=tuple(sorted(set(claim.evidence_ids) | {evidence.evidence_id})),
-                provenance=tuple(sorted(set(claim.provenance) | {f"irrl-review:{report_id}"})),
-            )
-            self.proof_registry.claims = [
-                updated if item.id == claim.id else item for item in original_claims
-            ]
-            errors = self.proof_registry.validate()
-            if errors:
-                raise ReviewGatewayError(
-                    "claim registry became invalid while linking review evidence: "
-                    + "; ".join(errors)
-                )
-        except Exception:
-            self.proof_registry.claims = original_claims
-            if evidence_registered:
-                self.evidence_registry.evidence.pop(evidence.evidence_id, None)
-            raise
+        # Process the durable outbox. If this fails, the report and pending
+        # operation remain committed and can be retried after restart.
+        link_result = self.reconcile_evidence_links(report_id=report_id)
         return {"report": payload, "report_digest": report_digest,
                 "review_evidence_id": evidence.evidence_id,
-                "claim_status": claim.status, "claim_status_changed": False}
+                "claim_status": link_result["claim_status"],
+                "claim_status_changed": False,
+                "evidence_link_state": link_result["state"]}
 
     def record_independent_audit(self, *, audit_id: str, review_id: str,
                                  auditor_id: str, report_digest: str,
@@ -473,6 +468,102 @@ class IndependentReviewGateway:
             except sqlite3.IntegrityError as exc:
                 raise ReviewGatewayError("governance decision ID or review decision already exists") from exc
         return payload
+
+
+    def reconcile_evidence_links(self, *, report_id: str | None = None,
+                                 max_items: int = 100) -> dict[str, Any]:
+        """Idempotently apply pending report-evidence links from the durable outbox.
+
+        The SQLite outbox is committed with the report. Registry snapshots remain
+        caller-persisted; reconciliation is safe to retry after a process restart.
+        """
+        if max_items < 1:
+            raise ReviewGatewayError("max_items must be positive")
+        with self._connect() as db:
+            if report_id is None:
+                rows = db.execute(
+                    """SELECT * FROM irrl_evidence_outbox
+                       WHERE state != 'COMPLETE' ORDER BY created_at LIMIT ?""",
+                    (max_items,),
+                ).fetchall()
+            else:
+                rows = db.execute(
+                    "SELECT * FROM irrl_evidence_outbox WHERE report_id=?",
+                    (report_id,),
+                ).fetchall()
+        results = []
+        for row in rows:
+            evidence = EvidenceRecord(**json.loads(row["evidence_json"]))
+            claim_id = row["claim_id"]
+            try:
+                claims = list(self.proof_registry.claims)
+                claim = next((item for item in claims if item.id == claim_id), None)
+                if claim is None:
+                    raise ReviewGatewayError(f"claim missing during evidence-link reconciliation: {claim_id}")
+                registered = self.evidence_registry.evidence.get(evidence.evidence_id)
+                if registered is None:
+                    self.evidence_registry.register_evidence(evidence)
+                elif registered.digest() != evidence.digest():
+                    raise ReviewGatewayError(
+                        f"evidence ID collision during reconciliation: {evidence.evidence_id}"
+                    )
+                if evidence.evidence_id not in claim.evidence_ids:
+                    updated = replace(
+                        claim,
+                        evidence_ids=tuple(sorted(set(claim.evidence_ids) | {evidence.evidence_id})),
+                        provenance=tuple(sorted(set(claim.provenance) | {f"irrl-review:{row['report_id']}"})),
+                    )
+                    self.proof_registry.claims = [
+                        updated if item.id == claim_id else item for item in claims
+                    ]
+                errors = self.proof_registry.validate()
+                if errors:
+                    self.proof_registry.claims = claims
+                    if registered is None:
+                        self.evidence_registry.evidence.pop(evidence.evidence_id, None)
+                    raise ReviewGatewayError(
+                        "claim registry invalid during evidence-link reconciliation: "
+                        + "; ".join(errors)
+                    )
+                with self._connect() as db:
+                    db.execute("BEGIN IMMEDIATE")
+                    db.execute(
+                        """UPDATE irrl_evidence_outbox
+                           SET state='COMPLETE', attempts=attempts+1, updated_at=?, last_error=''
+                           WHERE report_id=?""",
+                        (_now(), row["report_id"]),
+                    )
+                    self._append_event(
+                        db, "REPORT_EVIDENCE_LINKED",
+                        {"report_id": row["report_id"], "evidence_id": evidence.evidence_id},
+                        f"evidence-linked:{row['report_id']}",
+                    )
+                results.append({"report_id": row["report_id"], "state": "COMPLETE"})
+            except Exception as exc:
+                with self._connect() as db:
+                    db.execute("BEGIN IMMEDIATE")
+                    db.execute(
+                        """UPDATE irrl_evidence_outbox
+                           SET state='PENDING', attempts=attempts+1, updated_at=?, last_error=?
+                           WHERE report_id=?""",
+                        (_now(), str(exc)[:2000], row["report_id"]),
+                    )
+                results.append({"report_id": row["report_id"], "state": "PENDING",
+                                "error": str(exc)})
+                if report_id is not None:
+                    raise
+        return {"processed": len(results), "results": results}
+
+    def evidence_outbox_status(self, report_id: str) -> dict[str, Any]:
+        """Return retry metadata for one report's evidence-link operation."""
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT report_id,state,attempts,created_at,updated_at,last_error "
+                "FROM irrl_evidence_outbox WHERE report_id=?", (report_id,)
+            ).fetchone()
+        if row is None:
+            raise KeyError(report_id)
+        return dict(row)
 
     def get_report(self, report_id: str) -> dict[str, Any]:
         with self._connect() as db:
