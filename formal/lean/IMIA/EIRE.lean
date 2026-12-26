@@ -26,6 +26,10 @@ def transitionAllowed : EventState → EventState → Bool
   | .verifying, .contained => true
   | _, _ => false
 
+def transitionAllowedFor (severity : Nat) (from to : EventState) : Bool :=
+  if severity >= 4 && from == .detected then to == .contained
+  else transitionAllowed from to
+
 def mayClose : EventState → Bool → Bool
   | .verifying, hasVerificationEvidence => hasVerificationEvidence
   | _, _ => false
@@ -35,6 +39,18 @@ def mayPromoteClaim
   evidenceVerified && independentReview && humanAuthorized && noCriticalEvents
 
 def mayExecuteExternalAction (authorized : Bool) : Bool := authorized
+
+theorem critical_detected_event_must_be_contained (next : EventState) :
+    transitionAllowedFor 4 .detected next = (next == .contained) := by
+  simp [transitionAllowedFor]
+
+theorem critical_event_can_enter_containment :
+    transitionAllowedFor 5 .detected .contained = true := by
+  simp [transitionAllowedFor]
+
+theorem critical_event_cannot_skip_containment :
+    transitionAllowedFor 5 .detected .classified = false := by
+  simp [transitionAllowedFor]
 
 theorem closed_state_is_terminal (next : EventState) :
     transitionAllowed .closed next = false := by
