@@ -423,6 +423,16 @@ def _validate_session_payload(
             raise ResearchEventIntegrityError("checkpoint max_questions is invalid")
         if max_questions != limit:
             raise ResearchEventIntegrityError("checkpoint question limits disagree")
+        spent = payload["spent"]
+        remaining = payload["remaining"]
+        if (spent > total_budget or remaining > total_budget
+                or not math.isclose(
+                    spent + remaining, total_budget,
+                    rel_tol=1e-12, abs_tol=1e-9,
+                )):
+            raise ResearchEventIntegrityError(
+                "checkpoint budget counters do not reconcile with total_budget"
+            )
         if not isinstance(policy, dict) or set(policy) != {
             "max_estimated_cost", "require_approval_for_external_effects",
             "require_approval_for_sensitive_actions",
