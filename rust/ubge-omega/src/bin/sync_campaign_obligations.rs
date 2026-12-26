@@ -100,6 +100,7 @@ fn build_record(
     ledger: &Value,
     official_source: &Value,
     claim_status_context: &Value,
+    source_retrieved_on: &str,
     source_commit: &str,
 ) -> Result<(String, Value, String), Box<dyn Error>> {
     let registry_id = required_string(campaign, "campaign_id")?;
@@ -169,6 +170,7 @@ fn build_record(
         "source_commit_scope": "canonical campaign registry, six W27.37 obligation ledgers, official CMI source register, and statement transcription freeze",
         "official_statement_source": {
             "publisher": "Clay Mathematics Institute",
+            "retrieved_on": source_retrieved_on,
             "author": required_string(official_source, "author")?,
             "title": required_string(official_source, "title")?,
             "url": required_string(official_source, "url")?,
@@ -325,7 +327,7 @@ fn run(check: bool) -> Result<(), Box<dyn Error>> {
             .get(slug)
             .ok_or_else(|| format!("missing official source entry for {slug}"))?;
         let (slug, record, lean) =
-            build_record(campaign, &ledger, official_source, claim_status_context, &source_commit)?;
+            build_record(campaign, &ledger, official_source, claim_status_context, required_string(&source_register, "retrieved_on")?, &source_commit)?;
         let json_path = output_dir.join(format!("{slug}.json"));
         let lean_path = output_dir.join(format!("{slug}.lean"));
         let json_text = serde_json::to_string_pretty(&record)? + "\n";
