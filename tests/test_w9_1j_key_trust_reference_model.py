@@ -349,3 +349,77 @@ def test_recovery_requires_independent_authority_and_starts_new_lineage():
     assert verifier.version == 0
     assert verifier.digest == "recovery-genesis"
     assert verifier.history == {0: "recovery-genesis"}
+
+
+def test_seeded_transition_sequences_preserve_reference_invariants():
+    """Explore deterministic mixed commit/replay/rejection sequences."""
+    import random
+
+    for seed in range(20):
+        rng = random.Random(seed)
+        verifier = _verifier()
+        previous_version = verifier.version
+        for step in range(40):
+            before = (verifier.version, verifier.digest, dict(verifier.history))
+            request_id = f"seed-{seed}-request-{step}"
+            proposal = _proposal(
+                verifier,
+                request_id=request_id,
+                digest=f"seed-{seed}-policy-{step}",
+            )
+            operation = rng.choice(("commit", "commit", "replay", "stale"))
+            if operation == "stale":
+                proposal = Proposal(
+                    **{
+                        **proposal.__dict__,
+                        "predecessor_digest": f"stale-{seed}-{step}",
+                    }
+                )
+                try:
+                    verifier.apply(proposal)
+                except TransitionError as exc:
+                    assert exc.code == "STALE_PREDECESSOR"
+                else:
+                    raise AssertionError("stale predecessor was accepted")
+                assert (verifier.version, verifier.digest, verifier.history) == before
+            else:
+                assert verifier.apply(proposal) == "COMMITTED"
+                committed_head = (verifier.version, verifier.digest)
+                if operation == "replay":
+                    assert verifier.apply(proposal) == "NO_OP"
+                    assert (verifier.version, verifier.digest) == committed_head
+
+            assert verifier.state is State.TRUSTED
+            assert verifier.version >= previous_version
+            assert verifier.history[verifier.version] == verifier.digest
+            assert sorted(verifier.history) == list(range(verifier.version + 1))
+            assert len(set(verifier.history.values())) == len(verifier.history)
+            previous_version = verifier.version
+
+
+def test_seeded_rejected_proposals_never_advance_policy_head():
+    """Malformed, under-authorized, and witness-blocked proposals fail closed."""
+    import random
+
+    mutations = (
+        ({"domain": "foreign-domain"}, "DOMAIN_MISMATCH", State.QUARANTINED),
+        ({"signature_valid": False}, "SIGNATURE_INVALID", State.QUARANTINED),
+        ({"independent_approvals": 1}, "APPROVAL_THRESHOLD_NOT_MET", State.TRUSTED),
+        ({"new_key_self_authorized": True}, "SELF_AUTHORIZATION", State.QUARANTINED),
+        ({"witness_available": False}, "WITNESS_UNAVAILABLE", State.DEGRADED),
+    )
+    for seed in range(10):
+        rng = random.Random(seed)
+        for index in rng.sample(range(len(mutations)), len(mutations)):
+            changes, expected_error, expected_state = mutations[index]
+            verifier = _verifier()
+            before = (verifier.version, verifier.digest, dict(verifier.history))
+            proposal = _proposal(verifier, request_id=f"reject-{seed}-{index}", **changes)
+            try:
+                verifier.apply(proposal)
+            except TransitionError as exc:
+                assert exc.code == expected_error
+            else:
+                raise AssertionError(f"invalid proposal accepted: {expected_error}")
+            assert (verifier.version, verifier.digest, verifier.history) == before
+            assert verifier.state is expected_state
