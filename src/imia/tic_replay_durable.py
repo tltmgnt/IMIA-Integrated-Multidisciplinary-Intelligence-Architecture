@@ -16,6 +16,7 @@ import sqlite3
 from typing import Any, Callable, Mapping
 
 from imia.trust_roots import TrustRootRegistry
+from imia.trust_root_store import DurableTrustRootStore
 from imia.tic_finding import canonical_finding_digest
 from imia.tic_replay_governance import (
     BackendEnvironment, ReplayAuditRecord, TICBackendRegistry,
@@ -111,7 +112,7 @@ def verify_backend_attestation(
     *, now: datetime | None = None,
     trust_root_registry: TrustRootRegistry | None = None,
     key_resolver: Callable[[str], Any] | None = None,
-    trust_root_store: Any | None = None,
+    trust_root_store: DurableTrustRootStore | None = None,
     trust_root_store_id: str | None = None,
 ) -> dict[str, Any]:
     """Verify with a legacy root, an in-memory registry, or a durable registry.
@@ -149,6 +150,8 @@ def verify_backend_attestation(
         }
 
     lifecycle = None
+    if trust_root_store is not None and not isinstance(trust_root_store, DurableTrustRootStore):
+        errors.append("trust_root_store must be a DurableTrustRootStore")
     if trust_root_registry is not None and trust_root_store is not None:
         errors.append("supply either trust_root_registry or trust_root_store, not both")
     if trust_root_store is not None and (
@@ -195,7 +198,7 @@ def verify_backend_attestation(
                     errors.append(f"external trust-root key resolution failed: {type(exc).__name__}")
                     root = None
     else:
-        if trust_root_registry is not None:
+        if trust_root_registry is not None or trust_root_store is not None:
             errors.append("versioned trust-root registry requires trust_root_version on attestation")
         root = trusted_roots.get(attestation.trust_root_id)
         if root is None:
