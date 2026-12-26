@@ -1,0 +1,5 @@
+{
+  "schema": "imia.trusted_reviewer_keys.v1",
+  "policy": "Keys are trusted only after independently verified reviewer identity and conflict review are approved by repository maintainers. An empty registry means no reviewer signatures can be accepted.",
+  "keys": []
+}
