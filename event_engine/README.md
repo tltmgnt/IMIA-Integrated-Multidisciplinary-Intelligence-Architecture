@@ -10,8 +10,10 @@ EIRE-Ω is a fail-closed event-management subsystem for IMIA/PEA-Ω workflows.
 - Correlated-failure screening using declared sources, models, dependencies, and assumptions.
 - Timezone-aware deadline checks.
 - Append-only local SQLite journal with idempotent ingestion and ordered replay.
-- Recovery preconditions requiring deterministic replay and external-effect reconciliation.
-- Pairwise compound-event hypotheses for simulation.
+- Content-addressed durable local checkpoints with digest verification.
+- Recovery preconditions requiring deterministic replay, checkpoint digest, idempotency, and external-effect reconciliation.
+- Temporal deadline and freshness classification.
+- Pairwise compound-event hypotheses and unregistered-event discovery proposals; neither mutates policy.
 - Human-governed claim-promotion gate and versioned event registry.
 
 ## Limits
