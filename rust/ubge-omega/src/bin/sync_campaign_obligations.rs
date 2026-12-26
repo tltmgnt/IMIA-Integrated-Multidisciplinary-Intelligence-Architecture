@@ -126,7 +126,8 @@ fn run(check: bool) -> Result<(), Box<dyn Error>> {
         let lean_path = output_dir.join(format!("{slug}.lean"));
         let json_text = serde_json::to_string_pretty(&record)? + "\n";
         if check {
-            if fs::read_to_string(&json_path)? != json_text { return Err(format!("stale or missing generated record: {}", json_path.display()).into()); }
+            let existing: Value = serde_json::from_str(&fs::read_to_string(&json_path)?)?;
+            if existing != record { return Err(format!("stale or missing generated record: {}", json_path.display()).into()); }
             if fs::read_to_string(&lean_path)? != lean { return Err(format!("stale or missing Lean intake: {}", lean_path.display()).into()); }
         } else {
             fs::write(&json_path, json_text)?;
