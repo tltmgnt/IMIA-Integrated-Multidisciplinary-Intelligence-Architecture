@@ -433,3 +433,34 @@ def test_http_error_body_incomplete_read_is_wrapped_as_remote_anchor_error(tmp_p
     )
     with pytest.raises(RemoteAnchorError, match="error body unavailable"):
         client._request("GET", "/v1/head/" + "a" * 64)
+
+
+@pytest.mark.parametrize(
+    "read_error",
+    [
+        OSError("client connection reset while reading request body"),
+        http.client.IncompleteRead(b'{"partial":', 20),
+    ],
+)
+def test_wsgi_normalizes_request_body_read_failures(tmp_path, read_error):
+    _, _, _, _, anchor = _setup(tmp_path)
+    app = create_anchor_wsgi_app(anchor)
+
+    class BrokenInput:
+        def read(self, _length):
+            raise read_error
+
+    environ = {
+        "REQUEST_METHOD": "POST",
+        "PATH_INFO": "/v1/compare-and-swap",
+        "CONTENT_LENGTH": "20",
+        "wsgi.input": BrokenInput(),
+    }
+    captured = {}
+
+    def start_response(status, headers):
+        captured["status"] = status
+
+    body = b"".join(app(environ, start_response))
+    assert captured["status"] == "400 Bad Request"
+    assert "request body read failed" in json.loads(body)["error"]
