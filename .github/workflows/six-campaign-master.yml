@@ -40,10 +40,15 @@ jobs:
       contents: read
 
   validate-six-campaign-output:
-    name: Validate six campaign dossiers and replay records
+    name: Validate six campaign evidence integrity and replay records
     needs: execute-six-campaigns
     runs-on: ubuntu-latest
     steps:
+      - name: Check out validator at the exact workflow revision
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - name: Download artifact from reusable research cycle
         uses: actions/download-artifact@v4
         with:
@@ -51,74 +56,18 @@ jobs:
           path: ${{ runner.temp }}/imia-six-campaign-cycle
           merge-multiple: true
 
-      - name: Validate all six dossiers and all six external replay records
-        shell: bash
+      - name: Verify artifact hashes, campaign dossiers, replay pins, and claim boundaries
         run: |
-          python - "${{ runner.temp }}/imia-six-campaign-cycle" <<'PY'
-          import json
-          import os
-          import sys
-          from pathlib import Path
+          python scripts/validate_six_campaign_artifacts.py \
+            "${{ runner.temp }}/imia-six-campaign-cycle" \
+            --summary-file "${{ runner.temp }}/imia-six-campaign-validation.json"
 
-          root = Path(sys.argv[1])
-          master_candidates = []
-          for path in root.rglob("results.json"):
-              try:
-                  candidate = json.loads(path.read_text(encoding="utf-8"))
-              except (OSError, json.JSONDecodeError):
-                  continue
-              if isinstance(candidate, dict) and "execution_phases" in candidate and "external_replay" in candidate:
-                  master_candidates.append((path, candidate))
-          if len(master_candidates) != 1:
-              raise SystemExit(
-                  f"Expected exactly one master results.json; found {len(master_candidates)}"
-              )
-
-          master_path, result = master_candidates[0]
-          cycle_dir = master_path.parent / result["execution_phases"][0]["directory"]
-          cycle_result = json.loads((cycle_dir / "results.json").read_text(encoding="utf-8"))
-          expected = {
-              "riemann-hypothesis",
-              "navier-stokes",
-              "yang-mills-mass-gap",
-              "hodge-conjecture",
-              "birch-swinnerton-dyer",
-              "p-vs-np",
-          }
-          reported = {item["problem_id"] for item in cycle_result["campaigns"]}
-          missing_files = sorted(
-              problem_id for problem_id in expected
-              if not (cycle_dir / f"{problem_id}.json").is_file()
-          )
-          if reported != expected or missing_files:
-              raise SystemExit(
-                  "Six-dossier validation failed; "
-                  f"missing_files={missing_files}, "
-                  f"missing_campaigns={sorted(expected-reported)}, "
-                  f"unexpected_campaigns={sorted(reported-expected)}"
-              )
-
-          replay = result["external_replay"]
-          replay_ids = {item["campaign_id"] for item in replay["campaign_results"]}
-          expected_replay = {"P1-RH", "P1-NS", "P1-YM", "P1-HODGE", "P1-BSD", "P1-PNP"}
-          if replay_ids != expected_replay:
-              raise SystemExit(
-                  "External replay selection mismatch; "
-                  f"missing={sorted(expected_replay-replay_ids)}, extra={sorted(replay_ids-expected_replay)}"
-              )
-
-          summary = {
-              "master_status": result["status"],
-              "internal_dossiers": sorted(reported),
-              "external_campaigns": sorted(replay_ids),
-              "cross_campaign_discovery": result["cross_campaign_discovery"]["status"],
-              "mathematical_solution_claims": result["mathematical_solution_claims"],
-              "formal_proofs_accepted": result["formal_proofs_accepted"],
-              "independent_reproductions_accepted": result["independent_reproductions_accepted"],
-          }
-          print(json.dumps(summary, indent=2))
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "w", encoding="utf-8") as handle:
-              handle.write("# IMIA six-campaign validation\n\n")
-              handle.write("All six internal dossiers and all six external replay records are present.\n\n")
-              handle.write(json.dumps(summary, indent=2) + "\n")
-          PY
+      - name: Publish evidence integrity summary
+        if: always()
+        run: |
+          if [ -f "${{ runner.temp }}/imia-six-campaign-validation.json" ]; then
+            {
+              echo "# IMIA six-campaign evidence integrity"
+              cat "${{ runner.temp }}/imia-six-campaign-validation.json"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

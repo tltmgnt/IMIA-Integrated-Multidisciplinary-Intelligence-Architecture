@@ -75,10 +75,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,annotation-test]"
 
-      - name: Lint and test full-cycle orchestrator
+      - name: Lint and test research-cycle and evidence-integrity validators
         run: |
-          ruff check scripts/run_full_research_cycle.py tests/test_full_research_cycle.py
-          python -m pytest tests/test_full_research_cycle.py
+          ruff check scripts/run_full_research_cycle.py scripts/validate_six_campaign_artifacts.py tests/test_full_research_cycle.py tests/test_six_campaign_artifact_validation.py
+          python -m pytest tests/test_full_research_cycle.py tests/test_six_campaign_artifact_validation.py
 
       - name: Install external replay prerequisites
         run: |
