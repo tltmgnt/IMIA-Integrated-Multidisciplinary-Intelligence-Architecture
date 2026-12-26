@@ -128,3 +128,15 @@ The existing target_statement text remains the W27.37 ledger's draft target.
 The official source is separately identified; the two must not be conflated.
 All six records remain NOT_A_PROOF, all Lean intake files remain
 comment-only, and claim promotion remains unauthorized.
+
+### Official statement/transcription consistency gate
+
+The campaign synchronizer now checks that each official-source register entry resolves
+to its expected campaign anchor in `STATEMENT_FREEZE_AND_REVIEW.md`, and that the
+frozen section contains the same registered author, exact title, and official CMI URL.
+A wrong campaign anchor, mismatched title, author, or URL blocks synchronization.
+This is a repository consistency check only: it does not fetch or authenticate the
+PDF bytes, compare the transcription mathematically line-by-line with the PDF, or
+constitute independent human review. PDF byte hashes remain null until original
+source bytes are ingested; transcription review remains pending until a qualified
+independent reviewer countersigns it.
