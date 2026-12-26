@@ -91,7 +91,9 @@ class DurableTrustRootStore:
             connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     @staticmethod
-    def _read_registry(connection: sqlite3.Connection, store_id: str) -> tuple[TrustRootRegistry, list[dict[str, Any]], str]:
+    def _read_registry(
+        connection: sqlite3.Connection, store_id: str,
+    ) -> tuple[TrustRootRegistry, list[dict[str, Any]], str]:
         head = connection.execute(
             "SELECT event_count, head_digest FROM trust_root_heads WHERE store_id = ?",
             (store_id,),
@@ -115,7 +117,9 @@ class DurableTrustRootStore:
             if set(event) != required:
                 raise TrustRootStoreIntegrityError("stored event fields do not match schema")
             if row["sequence"] != index or event["sequence"] != index:
-                raise TrustRootStoreIntegrityError("trust-root event sequence is missing or reordered")
+                raise TrustRootStoreIntegrityError(
+                    "trust-root event sequence is missing or reordered"
+                )
             if event["event_type"] != EVENT_TYPE or event["previous_digest"] != previous:
                 raise TrustRootStoreIntegrityError("trust-root event chain link is invalid")
             digest = _event_digest(event)
@@ -129,11 +133,15 @@ class DurableTrustRootStore:
             try:
                 registry.register(TrustRootRecord(**record_data))
             except (TypeError, ValueError) as exc:
-                raise TrustRootStoreIntegrityError(f"trust-root record replay failed: {exc}") from exc
+                raise TrustRootStoreIntegrityError(
+                    f"trust-root record replay failed: {exc}"
+                ) from exc
             previous = digest
             events.append(event)
         if len(events) != head["event_count"] or previous != head["head_digest"]:
-            raise TrustRootStoreIntegrityError("stored trust-root head does not match event history")
+            raise TrustRootStoreIntegrityError(
+                "stored trust-root head does not match event history"
+            )
         return registry, events, previous
 
     def register(self, store_id: str, record: TrustRootRecord) -> dict[str, Any]:
