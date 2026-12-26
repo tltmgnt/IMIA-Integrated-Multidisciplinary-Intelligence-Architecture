@@ -165,3 +165,39 @@ registry snapshots and restore them before reconciliation. This is not a
 distributed transaction or a guarantee against loss of unpersisted registry
 snapshots. The local SQLite journal and outbox also require normal database
 backup, access-control, and integrity protections.
+
+
+## Startup recovery orchestration
+
+`imia.irrl_startup_recovery.IRRLStartupRecovery` coordinates the startup sequence across the
+persistent registry snapshot store and the gateway's durable evidence outbox. Construct it
+with the same proof/evidence registry objects used by both adapters, then call
+`recover()` before exposing the gateway to request handlers.
+
+The recovery sequence is deliberately fail-closed:
+
+1. Verify the complete registry snapshot digest/version chain and require at least one
+   persisted snapshot.
+2. Verify the gateway event-journal hash chain before changing live registry state.
+3. Restore the latest fully validated proof/evidence snapshot in place.
+4. Drain pending report-evidence outbox entries through the gateway's idempotent
+   `reconcile_evidence_links()` operation.
+5. If replay completed work, persist a new registry snapshot using optimistic version
+   checking so the restored state and replayed links survive another restart.
+6. Persist an immutable recovery receipt containing integrity results, replay outcomes,
+   snapshot versions, and an explicit zero claim-status-change count.
+
+A failed integrity check or unresolved outbox item raises `StartupRecoveryError`, carries
+the durable failure receipt, and means the application must not expose the gateway as ready.
+Pending outbox rows remain available for a later operator-controlled retry. A missing initial
+snapshot is not treated as an empty valid state.
+
+The recovery receipt is stored in `irrl_recovery_reports` with a SHA-256 digest and ordinary
+SQLite update/delete protection. The digest detects accidental or unsophisticated tampering;
+it is not a signature or remote trust anchor. Run recovery once per process before concurrent
+gateway use. The coordinator's lock is process-local; multi-worker deployments must provide
+a process-wide startup/maintenance lock and coordinate all registry readers during restore.
+
+Recovery only restores registries and replays report-evidence links. It does not promote,
+demote, or otherwise alter a scientific claim's TECT-X status. A reproduced build, a replayed
+outbox item, or a successful recovery receipt is not a mathematical proof.
