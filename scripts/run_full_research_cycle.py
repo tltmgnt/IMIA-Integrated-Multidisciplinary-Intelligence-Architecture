@@ -95,6 +95,7 @@ def execute_cycle(
         result: dict[str, Any] = {}
         for attempt in range(1, max_campaign_attempts + 1):
             attempt_root = replay_root / "attempts" / campaign["id"] / f"attempt-{attempt}"
+            attempt_root.mkdir(parents=True, exist_ok=True)
             try:
                 result = run_campaign(campaign, attempt_root, command_timeout, git_timeout)
             except Exception as exc:
