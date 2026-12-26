@@ -1,10 +1,10 @@
 # UBGE-Ω — Uniform-Bound and Generalization Engine
 
-Status: initial Rust reference implementation; proof automation and Lean integration are not yet implemented.
+Status: initial Rust metadata/policy audit. Proof automation, reference authentication, and Lean integration are not implemented.
 
 ## Purpose
 
-UBGE-Ω audits the bridge between finite observations and unrestricted mathematical claims. It records the full quantified domain, assumptions, competing proof routes, cutoff observations, uniformity obligations, falsification tests, and known counterexamples.
+UBGE-Ω records the obligations that must be addressed before finite observations can support an unrestricted mathematical claim: theorem statement, quantified domain, explicit quantifiers, assumptions, competing proof routes, cutoff observations, uniformity obligations, falsification tests, and known counterexamples.
 
 **Core rule:** finite computations may motivate a lemma, but they do not establish a universal statement. A bound that depends on a cutoff cannot be silently promoted to a cutoff-independent estimate.
 
@@ -12,23 +12,27 @@ UBGE-Ω audits the bridge between finite observations and unrestricted mathemati
 
 Location: `rust/ubge-omega`
 
-Run its tests:
+Run its checks:
 
 ```bash
+cargo fmt --manifest-path rust/ubge-omega/Cargo.toml -- --check
 cargo test --manifest-path rust/ubge-omega/Cargo.toml
+cargo clippy --manifest-path rust/ubge-omega/Cargo.toml --all-targets -- -D warnings
 ```
 
 The crate uses only the Rust standard library. Its API accepts a `LemmaCandidate` and returns an `AuditReport`.
 
 ## Audit outcomes
 
-- `BlockedMissingDomain`: unrestricted domain is absent.
-- `BlockedMissingQuantifiers`: explicit quantifiers are absent.
-- `BlockedCutoffDependence`: a required estimate depends on a finite cutoff.
-- `BlockedMissingProofReference`: uniformity is unknown or no proof/derivation reference is supplied.
-- `CandidateForHumanReview`: metadata is sufficient to request human review, not to accept a proof.
+- `BlockedMissingStatement`: theorem statement is empty.
+- `BlockedMissingDomain`: quantified domain is absent.
+- `BlockedMissingQuantifiers`: explicit quantifiers are absent or blank.
+- `BlockedMissingUniformityObligation`: no uniformity obligation was supplied; absence is not evidence of uniformity.
+- `BlockedCutoffDependence`: at least one required estimate explicitly depends on a finite cutoff.
+- `BlockedMissingProofReference`: an obligation is unknown, incomplete, or lacks a non-empty provenance reference.
+- `CandidateForHumanReview`: metadata is ready for human review only; it is not a proof acceptance.
 
-Every report keeps `proof_accepted=false` and `claim_promotion_authorized=false`. A proof reference is provenance, not proof validation.
+Every report keeps `proof_accepted=false` and `claim_promotion_authorized=false`. A proof/derivation reference is provenance text only: this crate does not fetch, authenticate, or verify it. The dependence classification is supplied metadata and is not mathematically inferred by the engine.
 
 ## Method diversity
 
@@ -39,12 +43,12 @@ The candidate record preserves exact, analytic, structural, conditional, probabi
 1. State the exact theorem, domain, quantifiers, and assumptions.
 2. Record finite observations with cutoff and source provenance.
 3. Identify every constant and whether it depends on the cutoff.
-4. State the required limiting or uniform estimate.
+4. State each required limiting or uniform estimate and its parameter.
 5. Register falsification tests and known counterexamples.
 6. Keep alternative routes active.
 7. Submit candidate obligations for human mathematical review.
 8. Formalize accepted statements in Lean only after statement fidelity and assumptions are reviewed.
 
-## Limitations
+## Limitations and next steps
 
-This is a metadata and policy audit, not a theorem prover, symbolic estimator, numerical engine, sandbox, or Lean bridge. It does not infer uniformity from data, authenticate references, verify proofs, or solve any Millennium problem. The next stages are typed JSON interchange with IMIA's Python registries, property-based cross-language tests, and Lean proof-obligation export.
+This is a metadata and policy audit, not a theorem prover, symbolic estimator, numerical engine, sandbox, or Lean bridge. It does not infer uniformity from data, authenticate references, verify proofs, or solve any Millennium problem. A `CandidateForHumanReview` result must never be interpreted as a verified theorem. Next stages include typed JSON interchange with IMIA's Python registries, property-based cross-language tests, source/provenance resolution, and Lean proof-obligation export.
