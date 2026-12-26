@@ -20,7 +20,7 @@ class EventState(str, Enum):
     CLOSED="CLOSED"; REJECTED="REJECTED"
 
 _ALLOWED = {
- EventState.DETECTED:{EventState.CLASSIFIED,EventState.REJECTED},
+ EventState.DETECTED:{EventState.CLASSIFIED,EventState.CONTAINED,EventState.REJECTED},
  EventState.CLASSIFIED:{EventState.CONTAINED,EventState.INVESTIGATING,EventState.REJECTED},
  EventState.CONTAINED:{EventState.INVESTIGATING,EventState.RECOVERING},
  EventState.INVESTIGATING:{EventState.RECOVERING,EventState.REJECTED,EventState.CONTAINED},
@@ -108,6 +108,9 @@ def classify_response(event:Event):
 
 def transition_event(event:Event,new_state:EventState,verification_refs:Sequence[str]=()):
     if not isinstance(new_state,EventState): new_state=EventState(new_state)
+    critical=(event.severity>=Severity.CRITICAL or bool(event.metadata.get("integrity_compromised")) or bool(event.metadata.get("unauthorized_action")))
+    if event.state==EventState.DETECTED and critical and new_state!=EventState.CONTAINED:
+        raise ValueError("critical or integrity-compromised events must be contained before classification or rejection")
     if new_state not in _ALLOWED[event.state]: raise ValueError(f"invalid transition {event.state.value}->{new_state.value}")
     if new_state==EventState.CLOSED and not verification_refs: raise ValueError("closure requires verification evidence")
     meta=dict(event.metadata)
