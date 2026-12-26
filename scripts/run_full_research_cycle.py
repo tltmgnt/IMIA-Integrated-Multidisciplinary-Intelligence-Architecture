@@ -50,6 +50,7 @@ def execute_cycle(
     git_timeout: int = 1800,
     researchos_assurance: bool = True,
     parallel_campaigns: int = 6,
+    max_campaign_attempts: int = 1,
 ) -> dict[str, Any]:
     """Execute both IMIA's six-track cycle and pinned source replay phase."""
     output_dir = output_dir.resolve()
@@ -58,6 +59,8 @@ def execute_cycle(
         raise ValueError(f"output directory is not empty: {output_dir}")
     if parallel_campaigns < 1 or parallel_campaigns > 6:
         raise ValueError("parallel_campaigns must be between 1 and 6")
+    if max_campaign_attempts < 1 or max_campaign_attempts > 2:
+        raise ValueError("max_campaign_attempts must be 1 or 2")
     manifest = load_manifest(manifest_path)
     known = {item["id"] for item in manifest["campaigns"]}
     selected_ids = set(campaign_ids or known)
@@ -88,20 +91,35 @@ def execute_cycle(
 
     def execute_campaign(campaign: dict[str, Any]) -> dict[str, Any]:
         campaign_started = time.monotonic()
-        try:
-            result = run_campaign(campaign, replay_root, command_timeout, git_timeout)
-        except Exception as exc:
-            # Isolate unexpected campaign errors so one replay cannot cancel the others.
-            result = {
-                "campaign_id": campaign["id"],
-                "name": campaign["name"],
-                "repository": campaign["repository"],
-                "requested_commit": campaign["commit"],
-                "status": "failed",
-                "failure_reason": f"orchestrator exception: {type(exc).__name__}: {exc}",
-                "commands": [],
-                "result_boundary": "REPLAY_ONLY_NOT_INDEPENDENT_MATHEMATICAL_REPRODUCTION",
-            }
+        history: list[dict[str, Any]] = []
+        result: dict[str, Any] = {}
+        for attempt in range(1, max_campaign_attempts + 1):
+            attempt_root = replay_root / "attempts" / campaign["id"] / f"attempt-{attempt}"
+            attempt_root.mkdir(parents=True, exist_ok=True)
+            try:
+                result = run_campaign(campaign, attempt_root, command_timeout, git_timeout)
+            except Exception as exc:
+                # Isolate unexpected campaign errors so one replay cannot cancel the others.
+                result = {
+                    "campaign_id": campaign["id"],
+                    "name": campaign["name"],
+                    "repository": campaign["repository"],
+                    "requested_commit": campaign["commit"],
+                    "status": "failed",
+                    "failure_reason": f"orchestrator exception: {type(exc).__name__}: {exc}",
+                    "commands": [],
+                    "result_boundary": "REPLAY_ONLY_NOT_INDEPENDENT_MATHEMATICAL_REPRODUCTION",
+                }
+            history.append({
+                "attempt": attempt,
+                "status": result.get("status", "failed"),
+                "directory": str((attempt_root / campaign["id"]).relative_to(replay_root)),
+                "failure_reason": result.get("failure_reason"),
+            })
+            if result.get("status") == "passed":
+                break
+        result["attempt_count"] = len(history)
+        result["attempt_history"] = history
         result["orchestrator_duration_seconds"] = round(time.monotonic() - campaign_started, 3)
         return result
 
@@ -204,6 +222,8 @@ def main() -> int:
     parser.add_argument("--git-timeout-seconds", type=int, default=1800)
     parser.add_argument("--parallel-campaigns", type=int, default=6,
                         help="maximum concurrent external campaign replays (1-6)")
+    parser.add_argument("--max-campaign-attempts", type=int, choices=(1, 2), default=2,
+                        help="maximum attempts per campaign; only failed campaigns are retried")
     parser.add_argument("--skip-researchos-assurance", action="store_true")
     args = parser.parse_args()
     if args.timeout_seconds <= 0 or args.git_timeout_seconds <= 0:
@@ -214,7 +234,7 @@ def main() -> int:
         result = execute_cycle(
             args.out, args.manifest, args.campaigns, args.timeout_seconds,
             args.git_timeout_seconds, not args.skip_researchos_assurance,
-            args.parallel_campaigns,
+            args.parallel_campaigns, args.max_campaign_attempts,
         )
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
