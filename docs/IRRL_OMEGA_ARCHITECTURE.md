@@ -142,3 +142,14 @@ It accepts an existing `ProofRegistry` and `CampaignEvidenceRegistry` plus a SQL
 A successful report submission adds a typed review-evidence reference to the existing claim
 and provenance, but leaves its status unchanged. The review is not automatically accepted
 by governance, and the journal does not authenticate the reviewer or the original dossier.
+
+
+## Durable proof/evidence registry snapshots
+
+`imia.registry_snapshot_store.PersistentRegistryAdapter` persists the existing `ProofRegistry` and `CampaignEvidenceRegistry` together as one versioned SQLite snapshot. The adapter requires both registry handles to reference the same proof-registry object, validates the proof registry and round-trips the evidence registry before writing, then commits a canonical JSON payload in one `BEGIN IMMEDIATE` transaction.
+
+Each immutable snapshot records a monotonically increasing version, UTC creation time, previous snapshot digest, schema identifier, and SHA-256 digest over the complete envelope. The append-only SQLite triggers reject ordinary update/delete operations. `verify()` checks the full version sequence, payload digest, and predecessor chain. `save(expected_version=)` provides optimistic concurrency control so stale writers cannot silently overwrite a newer snapshot.
+
+`restore(version=...)` verifies the entire chain and fully reconstructs temporary proof and evidence registries before changing either live object. It then restores their contents in-place, preserving object identity for an already-created `IndependentReviewGateway`. A failed digest, schema, or registry validation leaves the live objects unchanged. Deployments should coordinate external readers with the application's restore lock and restore the registries before calling `reconcile_evidence_links()` on the gateway.
+
+This is durable local snapshot storage, not a distributed transaction, cryptographic signature, remote backup, trusted timestamp, or protection against an administrator who can rewrite the SQLite file and recompute the entire chain. Back up the database and anchor snapshot digests outside the host for stronger tamper resistance. The adapter does not automatically restore at gateway construction; startup ordering is explicit.
