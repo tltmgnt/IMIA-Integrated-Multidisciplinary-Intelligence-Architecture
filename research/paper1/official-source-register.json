@@ -1,0 +1,76 @@
+{
+  "schema": "imia.paper1.official-source-register.v1",
+  "publisher": "Clay Mathematics Institute",
+  "source_register_status": "AUTHORITATIVE_URLS_AND_DOCUMENT_METADATA_VERIFIED_TRANSCRIPTION_REVIEW_PENDING",
+  "retrieved_on": "2026-12-26",
+  "claim_status_context": {
+    "title": "Millennium Prize Problems Update",
+    "url": "https://www.claymath.org/news/millennium-prize-problems-update-2/",
+    "publication_date": "2026-12-23",
+    "interpretation": "CMI reports announcements concerning Riemann Hypothesis and Birch and Swinnerton-Dyer, and ongoing scrutiny of Navier-Stokes claims. The update does not announce prize awards or declare these claims accepted solutions. Preserve CMI's distinction between an announced claim, formal verification, human understanding, and prize recognition."
+  },
+  "statement_review_policy": {
+    "transcription_path": "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md",
+    "transcription_status": "PROVISIONAL_TRANSCRIPTION_PENDING_INDEPENDENT_HUMAN_REVIEW",
+    "independent_human_review": "PENDING",
+    "source_bytes_sha256": null,
+    "source_bytes_status": "NOT_INGESTED_NO_PDF_HASH_CLAIM",
+    "rule": "A Git commit/blob hash or transcription digest must never be represented as the source PDF byte hash."
+  },
+  "problems": {
+    "riemann-hypothesis": {
+      "registry_campaign_id": "P1-RH",
+      "author": "E. Bombieri",
+      "title": "Problems of the Millennium: the Riemann Hypothesis",
+      "url": "https://www.claymath.org/wp-content/uploads/2022/05/riemann.pdf",
+      "page_count": 11,
+      "statement_locator": "page 1, section I: The problem",
+      "transcription_locator": "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md#p1-rh"
+    },
+    "p-vs-np": {
+      "registry_campaign_id": "P1-PNP",
+      "author": "Stephen Cook",
+      "title": "The P Versus NP Problem",
+      "url": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf",
+      "page_count": 12,
+      "statement_locator": "pages 1–2, section 1: Statement of the Problem",
+      "transcription_locator": "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md#p1-pnp"
+    },
+    "navier-stokes": {
+      "registry_campaign_id": "P1-NS",
+      "author": "Charles L. Fefferman",
+      "title": "Existence and Smoothness of the Navier–Stokes Equation",
+      "url": "https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf",
+      "page_count": 6,
+      "statement_locator": "pages 1–2, alternatives (A)–(D), conditions (1)–(11)",
+      "transcription_locator": "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md#p1-ns"
+    },
+    "yang-mills-mass-gap": {
+      "registry_campaign_id": "P1-YM",
+      "author": "Arthur Jaffe and Edward Witten",
+      "title": "Quantum Yang–Mills Theory",
+      "url": "https://www.claymath.org/wp-content/uploads/2022/06/yangmills.pdf",
+      "page_count": 14,
+      "statement_locator": "section 4: The Problem",
+      "transcription_locator": "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md#p1-ym"
+    },
+    "birch-swinnerton-dyer": {
+      "registry_campaign_id": "P1-BSD",
+      "author": "Andrew Wiles",
+      "title": "The Birch and Swinnerton-Dyer Conjecture",
+      "url": "https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf",
+      "page_count": 5,
+      "statement_locator": "page 2, conjecture",
+      "transcription_locator": "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md#p1-bsd"
+    },
+    "hodge-conjecture": {
+      "registry_campaign_id": "P1-HODGE",
+      "author": "Pierre Deligne",
+      "title": "The Hodge Conjecture",
+      "url": "https://www.claymath.org/wp-content/uploads/2022/06/hodge.pdf",
+      "page_count": 5,
+      "statement_locator": "page 2, section 1: Statement",
+      "transcription_locator": "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md#p1-hodge"
+    }
+  }
+}
