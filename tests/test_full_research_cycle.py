@@ -322,6 +322,36 @@ class FullCycleOrchestratorTests(unittest.TestCase):
         self.assertEqual(records[0]["attempt_history"][1]["status"], "passed")
 
 
+    def test_campaign_checkpoints_and_progress_are_published(self):
+        manifest = {
+            "schema": "imia.external-replay-manifest.v1",
+            "campaigns": [{"id": "P1-A", "name": "A",
+                           "repository": "https://github.com/a/a.git",
+                           "commit": "a" * 40, "commands": []}],
+        }
+        report = {"run_id": "checkpoint-test", "campaigns": [{"problem_id": "test"}],
+                  "counts": {"campaigns": 1}, "assurance": "BLOCKED",
+                  "cross_problem": [], "digest": "d" * 64}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with (
+                patch.object(MODULE, "run_cycle", return_value=report),
+                patch.object(MODULE, "write_cycle", side_effect=lambda value, directory: Path(directory) / "checkpoint-test"),
+                patch.object(MODULE, "run_campaign", return_value={
+                    "campaign_id": "P1-A", "status": "passed", "commands": []}),
+            ):
+                MODULE.execute_cycle(root / "out", manifest_path, researchos_assurance=False)
+            replay = root / "out" / "external-replay"
+            progress = json.loads((replay / "progress.json").read_text(encoding="utf-8"))
+            partial = json.loads((replay / "results.json").read_text(encoding="utf-8"))
+            campaign = json.loads((replay / "P1-A.result.json").read_text(encoding="utf-8"))
+        self.assertEqual(progress["status"], "completed")
+        self.assertEqual(progress["completed_campaigns"], ["P1-A"])
+        self.assertEqual(partial["completed_campaign_count"], 1)
+        self.assertEqual(campaign["status"], "passed")
+
 if __name__ == "__main__":
     unittest.main()
 

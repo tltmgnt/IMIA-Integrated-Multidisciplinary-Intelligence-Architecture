@@ -14,7 +14,7 @@ import subprocess
 import sys
 import time
 import uuid
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -42,6 +42,14 @@ def sha256(path: Path) -> str:
 def canonical_digest(value: Any) -> str:
     payload = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
+    """Atomically publish JSON so interruption never leaves a partial checkpoint."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    temporary.replace(path)
 
 
 def directory_sha256(path: Path) -> str:
@@ -153,11 +161,20 @@ def execute_cycle(
         prior_history = previous.get("attempt_history", [])
         if isinstance(prior_history, list):
             history.extend(prior_history)
-        prior_count = max(int(previous.get("attempt_count", 0) or 0), len(history))
-        if previous and not history and prior_count:
-            history.append({"attempt": prior_count, "status": previous.get("status", "unknown"),
-                            "directory": f"attempts/{cid}/prior-record",
-                            "failure_reason": previous.get("failure_reason")})
+        existing_attempts = [path for path in attempt_root_base.glob("attempt-*") if path.is_dir()] if attempt_root_base.is_dir() else []
+        prior_count = max(int(previous.get("attempt_count", 0) or 0), len(history), len(existing_attempts))
+        if prior_count > len(history):
+            known_attempts = {item.get("attempt") for item in history}
+            for attempt_path in sorted(existing_attempts):
+                try:
+                    attempt_number = int(attempt_path.name.removeprefix("attempt-"))
+                except ValueError:
+                    continue
+                if attempt_number not in known_attempts:
+                    history.append({"attempt": attempt_number, "status": "interrupted_or_unrecorded",
+                                    "directory": attempt_path.relative_to(replay_root).as_posix(),
+                                    "failure_reason": "Attempt directory existed without a durable completion record"})
+            history.sort(key=lambda item: int(item.get("attempt", 0)))
         campaign_hash = canonical_digest(campaign)
         evidence_hash = directory_sha256(attempt_root_base)
         can_reuse = (
@@ -205,18 +222,70 @@ def execute_cycle(
         result["orchestrator_duration_seconds"] = round(time.monotonic() - campaign_started, 3)
         return result
 
-    # Each campaign has an isolated checkout/log directory. Bounded parallelism
-    # reduces wall-clock time without sharing mutable source trees or evidence files.
+    # Publish durable per-campaign checkpoints as futures complete, not only at the end.
     worker_count = min(parallel_campaigns, len(selected_campaigns))
     replay_started = time.monotonic()
+    progress_path = replay_root / "progress.json"
+    progress = {
+        "schema": "imia.campaign-progress.v1", "status": "running",
+        "started_at": datetime.now(timezone.utc).isoformat(),
+        "selected_campaigns": [item["id"] for item in selected_campaigns],
+        "completed_campaigns": [], "failed_campaigns": [],
+        "running_campaigns": [], "pending_campaigns": [item["id"] for item in selected_campaigns],
+        "parallelism": worker_count, "estimated_remaining_seconds": None,
+        "estimate_method": "mean completed campaign duration times outstanding campaigns divided by worker count; indicative only",
+    }
+    write_json_atomic(progress_path, progress)
+    completed_by_id: dict[str, dict[str, Any]] = {}
+    future_campaigns: dict[Any, dict[str, Any]] = {}
     with ThreadPoolExecutor(max_workers=worker_count, thread_name_prefix="imia-replay") as pool:
-        campaign_results = list(pool.map(execute_campaign, selected_campaigns))
+        for campaign in selected_campaigns:
+            future_campaigns[pool.submit(execute_campaign, campaign)] = campaign
+        for future in as_completed(future_campaigns):
+            campaign = future_campaigns[future]
+            result = future.result()
+            cid = campaign["id"]
+            completed_by_id[cid] = result
+            write_json_atomic(replay_root / f"{cid}.result.json", result)
+            campaign_results = [completed_by_id[item["id"]] for item in selected_campaigns if item["id"] in completed_by_id]
+            completed_ids = set(completed_by_id)
+            outstanding = [item["id"] for item in selected_campaigns if item["id"] not in completed_ids]
+            durations = [float(item.get("orchestrator_duration_seconds", 0.0)) for item in campaign_results]
+            estimate = round((sum(durations) / len(durations)) * len(outstanding) / worker_count, 1) if durations and outstanding else 0.0
+            progress.update({
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+                "completed_campaigns": [item["id"] for item in selected_campaigns if item["id"] in completed_ids],
+                "failed_campaigns": [item["campaign_id"] for item in campaign_results if item.get("status") != "passed"],
+                "running_campaigns": [future_campaigns[item]["id"] for item in future_campaigns if item not in completed_by_id and item.running()],
+                "pending_campaigns": outstanding, "estimated_remaining_seconds": estimate,
+            })
+            write_json_atomic(progress_path, progress)
+            partial = {
+                "schema": "imia.external-replay-results.v1",
+                "manifest_sha256": sha256(replay_root / "manifest.json"),
+                "toolchain_identity": current_toolchain,
+                "campaign_identity_sha256": canonical_digest(selected_campaigns),
+                "resume_validation": "COMPATIBLE" if resume_from is not None and resume_compatible else "INCOMPATIBLE_TOOLCHAIN_NO_REUSE" if resume_from is not None else "NOT_REQUESTED",
+                "resumed_from_run_id": resume_source_run_id,
+                "resumed_campaigns": [item["campaign_id"] for item in campaign_results if item.get("resumed") is True],
+                "selected_campaigns": [item["id"] for item in selected_campaigns],
+                "parallelism": worker_count, "campaign_results": campaign_results,
+                "completed_campaign_count": len(campaign_results), "overall_status": "in_progress",
+                "result_boundary": "REPLAY_ONLY_NOT_INDEPENDENT_MATHEMATICAL_REPRODUCTION",
+                "targets_solved": [], "independent_reproductions_accepted": 0, "expert_reviews_accepted": 0,
+            }
+            write_json_atomic(replay_root / "results.json", partial)
+            summary_file = __import__("os").environ.get("GITHUB_STEP_SUMMARY")
+            if summary_file:
+                with Path(summary_file).open("a", encoding="utf-8") as summary:
+                    summary.write(f"\n- Campaign `{cid}`: **{result.get('status', 'unknown')}**; {len(completed_ids)}/{len(selected_campaigns)} complete; indicative remaining {estimate:.1f}s.\n")
+    campaign_results = [completed_by_id[item["id"]] for item in selected_campaigns]
     replay_wall_time = round(time.monotonic() - replay_started, 3)
-
-    for campaign, result in zip(selected_campaigns, campaign_results, strict=True):
-        (replay_root / f"{campaign['id']}.result.json").write_text(
-            json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-        )
+    progress.update({"status": "completed", "finished_at": datetime.now(timezone.utc).isoformat(),
+                     "completed_campaigns": [item["id"] for item in selected_campaigns],
+                     "running_campaigns": [], "pending_campaigns": [],
+                     "estimated_remaining_seconds": 0, "wall_time_seconds": replay_wall_time})
+    write_json_atomic(progress_path, progress)
 
     replay_summary = {
         "schema": "imia.external-replay-results.v1",
@@ -234,6 +303,7 @@ def execute_cycle(
         "duration_seconds": round(sum(item.get("orchestrator_duration_seconds", 0.0) for item in campaign_results), 3),
         "wall_time_seconds": replay_wall_time,
         "campaign_results": campaign_results,
+        "completed_campaign_count": len(campaign_results),
         "overall_status": "passed" if all(
             item["status"] == "passed" for item in campaign_results
         ) else "incomplete_or_failed",
@@ -242,9 +312,7 @@ def execute_cycle(
         "independent_reproductions_accepted": 0,
         "expert_reviews_accepted": 0,
     }
-    (replay_root / "results.json").write_text(
-        json.dumps(replay_summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    write_json_atomic(replay_root / "results.json", replay_summary)
 
     finished_at = datetime.now(timezone.utc).isoformat()
     result = {
