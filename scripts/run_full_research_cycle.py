@@ -10,7 +10,9 @@ import hashlib
 import json
 import subprocess
 import sys
+import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -47,12 +49,15 @@ def execute_cycle(
     command_timeout: int = 21600,
     git_timeout: int = 1800,
     researchos_assurance: bool = True,
+    parallel_campaigns: int = 6,
 ) -> dict[str, Any]:
     """Execute both IMIA's six-track cycle and pinned source replay phase."""
     output_dir = output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     if any(output_dir.iterdir()):
         raise ValueError(f"output directory is not empty: {output_dir}")
+    if parallel_campaigns < 1 or parallel_campaigns > 6:
+        raise ValueError("parallel_campaigns must be between 1 and 6")
     manifest = load_manifest(manifest_path)
     known = {item["id"] for item in manifest["campaigns"]}
     selected_ids = set(campaign_ids or known)
@@ -79,14 +84,14 @@ def execute_cycle(
     replay_root = output_dir / "external-replay"
     replay_root.mkdir()
     (replay_root / "manifest.json").write_bytes(manifest_path.read_bytes())
-    campaign_results = []
-    for campaign in manifest["campaigns"]:
-        if campaign["id"] not in selected_ids:
-            continue
+    selected_campaigns = [c for c in manifest["campaigns"] if c["id"] in selected_ids]
+
+    def execute_campaign(campaign: dict[str, Any]) -> dict[str, Any]:
+        campaign_started = time.monotonic()
         try:
             result = run_campaign(campaign, replay_root, command_timeout, git_timeout)
-        except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
-            # Preserve expected campaign execution failures and continue other campaigns.
+        except Exception as exc:
+            # Isolate unexpected campaign errors so one replay cannot cancel the others.
             result = {
                 "campaign_id": campaign["id"],
                 "name": campaign["name"],
@@ -97,7 +102,18 @@ def execute_cycle(
                 "commands": [],
                 "result_boundary": "REPLAY_ONLY_NOT_INDEPENDENT_MATHEMATICAL_REPRODUCTION",
             }
-        campaign_results.append(result)
+        result["orchestrator_duration_seconds"] = round(time.monotonic() - campaign_started, 3)
+        return result
+
+    # Each campaign has an isolated checkout/log directory. Bounded parallelism
+    # reduces wall-clock time without sharing mutable source trees or evidence files.
+    worker_count = min(parallel_campaigns, len(selected_campaigns))
+    replay_started = time.monotonic()
+    with ThreadPoolExecutor(max_workers=worker_count, thread_name_prefix="imia-replay") as pool:
+        campaign_results = list(pool.map(execute_campaign, selected_campaigns))
+    replay_wall_time = round(time.monotonic() - replay_started, 3)
+
+    for campaign, result in zip(selected_campaigns, campaign_results, strict=True):
         (replay_root / f"{campaign['id']}.result.json").write_text(
             json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
@@ -106,6 +122,9 @@ def execute_cycle(
         "schema": "imia.external-replay-results.v1",
         "manifest_sha256": sha256(replay_root / "manifest.json"),
         "selected_campaigns": [item["campaign_id"] for item in campaign_results],
+        "parallelism": worker_count,
+        "duration_seconds": round(sum(item.get("orchestrator_duration_seconds", 0.0) for item in campaign_results), 3),
+        "wall_time_seconds": replay_wall_time,
         "campaign_results": campaign_results,
         "overall_status": "passed" if all(
             item["status"] == "passed" for item in campaign_results
@@ -134,7 +153,8 @@ def execute_cycle(
             {"phase": "PINNED_EXTERNAL_SOURCE_REPLAY",
              "status": replay_summary["overall_status"],
              "directory": "external-replay",
-             "campaign_count": len(campaign_results)},
+             "campaign_count": len(campaign_results),
+             "parallel_workers": worker_count},
         ],
         "imia_cycle": {
             "run_id": imia_report["run_id"],
@@ -182,14 +202,19 @@ def main() -> int:
     parser.add_argument("--campaign", action="append", dest="campaigns")
     parser.add_argument("--timeout-seconds", type=int, default=21600)
     parser.add_argument("--git-timeout-seconds", type=int, default=1800)
+    parser.add_argument("--parallel-campaigns", type=int, default=6,
+                        help="maximum concurrent external campaign replays (1-6)")
     parser.add_argument("--skip-researchos-assurance", action="store_true")
     args = parser.parse_args()
     if args.timeout_seconds <= 0 or args.git_timeout_seconds <= 0:
         parser.error("timeouts must be positive")
+    if not 1 <= args.parallel_campaigns <= 6:
+        parser.error("--parallel-campaigns must be between 1 and 6")
     try:
         result = execute_cycle(
             args.out, args.manifest, args.campaigns, args.timeout_seconds,
             args.git_timeout_seconds, not args.skip_researchos_assurance,
+            args.parallel_campaigns,
         )
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
