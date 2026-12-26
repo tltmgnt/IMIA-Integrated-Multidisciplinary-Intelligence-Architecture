@@ -1,0 +1,12 @@
+[package]
+name = "imia-independent-review"
+version = "0.1.0"
+edition = "2021"
+description = "Independent research review contracts and assurance invariants for IMIA"
+license = "MIT"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+sha2 = "0.10"
