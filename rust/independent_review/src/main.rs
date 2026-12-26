@@ -211,9 +211,7 @@ fn verify_v2_signature(root: &Path, document: &Value) {
         fail("V2 signature key ID does not match signed reviewer key ID");
     }
     let reviewer_name = required_str(&payload["reviewer"], "full_name");
-    let registry = read_json(
-        &root.join("research/paper1/review/trusted-reviewer-keys.json"),
-    );
+    let registry = read_json(&root.join("research/paper1/review/trusted-reviewer-keys.json"));
     if registry["schema"] != "imia.trusted_reviewer_keys.v1" {
         fail("unsupported trusted reviewer key registry");
     }
@@ -232,13 +230,13 @@ fn verify_v2_signature(root: &Path, document: &Value) {
     if sha256(&public) != key_id {
         fail("V2 public key fingerprint does not match key ID");
     }
-    let verifying_key = VerifyingKey::from_bytes(&public)
-        .unwrap_or_else(|_| fail("invalid V2 Ed25519 public key"));
+    let verifying_key =
+        VerifyingKey::from_bytes(&public).unwrap_or_else(|_| fail("invalid V2 Ed25519 public key"));
     let signature_hex = required_str(signature_block, "signature_hex");
     let signature = Signature::from_bytes(&decode_hex::<64>(signature_hex, "signature"));
     reject_signed_payload_floats(payload);
-    let encoded = serde_json::to_vec(payload)
-        .unwrap_or_else(|_| fail("cannot serialize V2 signed payload"));
+    let encoded =
+        serde_json::to_vec(payload).unwrap_or_else(|_| fail("cannot serialize V2 signed payload"));
     let mut message = Vec::with_capacity(V2_DOMAIN.len() + encoded.len());
     message.extend_from_slice(V2_DOMAIN);
     message.extend_from_slice(&encoded);
