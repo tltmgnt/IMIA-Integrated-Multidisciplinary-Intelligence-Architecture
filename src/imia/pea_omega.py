@@ -1,6 +1,9 @@
 """PEA-Ω measurement adapter for explicit TGA-Ω∞ reports."""
 from __future__ import annotations
-import argparse, hashlib, json, math
+import argparse
+import hashlib
+import json
+import math
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
