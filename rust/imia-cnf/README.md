@@ -8,10 +8,23 @@ This crate is an executable companion to the Lean CNF model in
 - Unary natural prefix encoding and total prefix decoding.
 - Literal, clause, and formula serialization matching the Lean definitions.
 - Prefix decoders that preserve unconsumed suffixes.
-- Exact formula decoding that rejects trailing bits.
+- Exact syntax-only formula decoding that rejects trailing bits.
+- A non-breaking validated decoder that additionally rejects out-of-range literal indices.
 - CNF evaluation, structural well-formedness, and assignment-certificate checking.
 - Unit tests for round trips, truncation, malformed inputs, empty clauses/formulas,
   and assignment correctness.
+
+## Decoder contracts
+
+- `decode_formula` is the syntax-only API. It parses one complete formula and
+  rejects trailing bits, but it does not impose the semantic variable-range
+  invariant.
+- `decode_formula_well_formed` is the validated API. It first applies the
+  exact syntax decoder, then rejects any literal whose zero-based variable
+  index is greater than or equal to the declared variable count. This matches
+  the acceptance condition enforced by Lean's `decodeCNFFormula`.
+- `decode_formula_prefix` remains a syntax-only prefix parser and preserves
+  unconsumed suffix data. No existing decoder behavior has been changed.
 
 ## Run
 
