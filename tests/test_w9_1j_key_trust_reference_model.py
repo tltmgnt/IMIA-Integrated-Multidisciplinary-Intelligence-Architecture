@@ -49,7 +49,9 @@ class ReferenceVerifier:
     version: int | None = None
     digest: str | None = None
     history: dict[int, str] = field(default_factory=dict)
-    requests: dict[str, tuple[str, str]] = field(default_factory=dict)
+    # Store the complete immutable fixture. Equality therefore binds every
+    # proposal field, not merely the policy digest and trust domain.
+    requests: dict[str, Proposal] = field(default_factory=dict)
     lineage: int = 0
 
     def bootstrap(self, *, digest: str, independently_authenticated: bool) -> None:
@@ -92,7 +94,7 @@ class ReferenceVerifier:
 
         prior = self.requests.get(proposal.request_id)
         if prior is not None:
-            if prior == (proposal.digest, proposal.domain):
+            if prior == proposal:
                 return "NO_OP"
             self.state = State.QUARANTINED
             raise TransitionError("REPLAY_CONTENT_MISMATCH")
@@ -122,7 +124,7 @@ class ReferenceVerifier:
 
         self.version, self.digest = proposal.version, proposal.digest
         self.history[self.version] = self.digest
-        self.requests[proposal.request_id] = (proposal.digest, proposal.domain)
+        self.requests[proposal.request_id] = proposal
         return "COMMITTED"
 
     def _validate_common(self, proposal: Proposal) -> None:
@@ -149,7 +151,10 @@ class ReferenceVerifier:
         self.lineage += 1
         self.version, self.digest = 0, proposal.digest
         self.history = {0: proposal.digest}
-        self.requests = {proposal.request_id: (proposal.digest, proposal.domain)}
+        if not proposal.request_id or not proposal.digest:
+            self.state = State.QUARANTINED
+            raise TransitionError("INVALID_PROPOSAL")
+        self.requests = {proposal.request_id: proposal}
         self.state = State.TRUSTED
         return "RECOVERED_NEW_LINEAGE"
 
