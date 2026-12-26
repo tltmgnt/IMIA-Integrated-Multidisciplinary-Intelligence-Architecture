@@ -40,6 +40,13 @@ pub fn transition_allowed(from:EventState,to:EventState,has_verification:bool)->
     };
     if !ok||(to==Closed&&!has_verification){return Err(ContractError::UnsafeTransition);} Ok(())
 }
+pub fn transition_contract(event:&EventContract,to:EventState,has_verification:bool)->Result<(),ContractError>{
+    event.validate()?;
+    if event.state==EventState::Detected
+        && (event.severity>=Severity::Critical||event.integrity_compromised||event.unauthorized_action)
+        && to!=EventState::Contained { return Err(ContractError::CriticalEventNotContained); }
+    transition_allowed(event.state,to,has_verification)
+}
 #[cfg(test)] mod tests{
  use super::*;
  fn sample()->EventContract{EventContract{schema:"imia.eire.event.v1".into(),event_id:"e1".into(),
@@ -50,6 +57,7 @@ pub fn transition_allowed(from:EventState,to:EventState,has_verification:bool)->
  #[test]fn critical_event_cannot_remain_detected(){let mut e=sample();e.state=EventState::Detected;assert_eq!(e.validate(),Err(ContractError::CriticalEventNotContained));}
  #[test]fn detected_event_can_be_contained_immediately(){assert!(transition_allowed(EventState::Detected,EventState::Contained,false).is_ok());}
  #[test]fn detected_critical_event_cannot_be_classified_before_containment(){let mut e=sample();e.state=EventState::Detected;assert_eq!(e.validate(),Err(ContractError::CriticalEventNotContained));}
+ #[test]fn critical_contract_requires_containment_transition(){let mut e=sample();e.state=EventState::Investigating;assert_eq!(transition_contract(&e,EventState::Recovering,false),Ok(()));e.state=EventState::Detected;assert_eq!(transition_contract(&e,EventState::Classified,false),Err(ContractError::CriticalEventNotContained));assert!(transition_contract(&e,EventState::Contained,false).is_ok());}
  #[test]fn probability_must_be_finite(){let mut e=sample();e.probability=Some(f64::NAN);assert_eq!(e.validate(),Err(ContractError::InvalidProbability));}
  #[test]fn eire_never_promotes_claims(){assert!(!sample().permits_claim_promotion());}
  #[test]fn closure_requires_verification(){assert_eq!(transition_allowed(EventState::Verifying,EventState::Closed,false),Err(ContractError::UnsafeTransition));assert!(transition_allowed(EventState::Verifying,EventState::Closed,true).is_ok());}
