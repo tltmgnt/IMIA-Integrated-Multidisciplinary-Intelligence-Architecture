@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -44,12 +45,38 @@ def canonical_digest(value: Any) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
-    """Atomically publish JSON so interruption never leaves a partial checkpoint."""
+def atomic_write_json(path: Path, value: Any) -> None:
+    """Atomically publish JSON so interruption never exposes a partial checkpoint."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    temporary.replace(path)
+    temporary = path.with_name(path.name + f".{uuid.uuid4().hex}.tmp")
+    payload = json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n"
+    try:
+        with temporary.open("w", encoding="utf-8") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def read_campaign_checkpoints(checkpoint_dir: Path) -> list[dict[str, Any]]:
+    """Load only complete, atomically published per-campaign checkpoint records."""
+    records: list[dict[str, Any]] = []
+    if not checkpoint_dir.is_dir():
+        return records
+    for path in sorted(checkpoint_dir.glob("campaign-*.json")):
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(value, dict) and isinstance(value.get("campaign_id"), str):
+            records.append(value)
+    return records
+
+
+# Keep the existing progress publisher on the same durable atomic-write primitive.
+write_json_atomic = atomic_write_json
 
 
 def directory_sha256(path: Path) -> str:
@@ -131,26 +158,52 @@ def execute_cycle(
     (replay_root / "manifest.json").write_bytes(manifest_path.read_bytes())
     selected_campaigns = [c for c in manifest["campaigns"] if c["id"] in selected_ids]
     current_toolchain = toolchain_identity()
+    checkpoint_dir = replay_root / "checkpoints"
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
     resume_records: dict[str, dict[str, Any]] = {}
     resume_compatible = False
     if resume_from is not None:
         prior_replay = resume_from.resolve() / "external-replay"
         prior_manifest = prior_replay / "manifest.json"
         prior_results = prior_replay / "results.json"
-        if not prior_manifest.is_file() or not prior_results.is_file():
-            raise ValueError("resume artifact is missing external-replay manifest/results.json")
+        prior_checkpoints = prior_replay / "checkpoints"
+        if not prior_manifest.is_file():
+            raise ValueError("resume artifact is missing external-replay/manifest.json")
         if sha256(prior_manifest) != sha256(replay_root / "manifest.json"):
             raise ValueError("resume artifact manifest differs from current campaign manifest")
-        previous = json.loads(prior_results.read_text(encoding="utf-8"))
-        resume_compatible = previous.get("toolchain_identity") == current_toolchain
+        if prior_results.is_file():
+            previous = json.loads(prior_results.read_text(encoding="utf-8"))
+            prior_records = previous.get("campaign_results", [])
+            prior_toolchain = previous.get("toolchain_identity")
+        else:
+            prior_records = read_campaign_checkpoints(prior_checkpoints)
+            metadata_path = prior_checkpoints / "metadata.json"
+            metadata = (json.loads(metadata_path.read_text(encoding="utf-8"))
+                        if metadata_path.is_file() else {})
+            prior_toolchain = metadata.get("toolchain_identity")
+        resume_compatible = prior_toolchain == current_toolchain
         resume_records = {
             item.get("campaign_id"): item
-            for item in previous.get("campaign_results", [])
+            for item in prior_records
             if isinstance(item, dict) and isinstance(item.get("campaign_id"), str)
         }
         prior_attempts = prior_replay / "attempts"
         if prior_attempts.is_dir():
             shutil.copytree(prior_attempts, replay_root / "attempts", dirs_exist_ok=True)
+
+    atomic_write_json(checkpoint_dir / "metadata.json", {
+        "schema": "imia.campaign-checkpoints.v1",
+        "manifest_sha256": sha256(replay_root / "manifest.json"),
+        "toolchain_identity": current_toolchain,
+        "selected_campaigns": [campaign["id"] for campaign in selected_campaigns],
+        "resume_source_run_id": resume_source_run_id,
+    })
+
+    def persist_campaign_checkpoint(record: dict[str, Any]) -> None:
+        campaign_id = record.get("campaign_id")
+        if not isinstance(campaign_id, str) or campaign_id not in selected_ids:
+            raise ValueError("campaign checkpoint has an unknown campaign_id")
+        atomic_write_json(checkpoint_dir / f"campaign-{campaign_id}.json", record)
 
     def execute_campaign(campaign: dict[str, Any]) -> dict[str, Any]:
         campaign_started = time.monotonic()
@@ -163,7 +216,18 @@ def execute_cycle(
             history.extend(prior_history)
         existing_attempts = [path for path in attempt_root_base.glob("attempt-*") if path.is_dir()] if attempt_root_base.is_dir() else []
         prior_count = max(int(previous.get("attempt_count", 0) or 0), len(history), len(existing_attempts))
-        if prior_count > len(history):
+        interrupted_attempt = previous.get("active_attempt")
+        if previous.get("status") == "running" and isinstance(interrupted_attempt, int):
+            known_attempts = {item.get("attempt") for item in history}
+            if interrupted_attempt not in known_attempts:
+                history.append({
+                    "attempt": interrupted_attempt,
+                    "status": "interrupted",
+                    "directory": f"attempts/{cid}/attempt-{interrupted_attempt}",
+                    "failure_reason": "prior workflow ended before this attempt completed",
+                })
+            prior_count = max(prior_count, interrupted_attempt)
+        elif prior_count > len(history):
             known_attempts = {item.get("attempt") for item in history}
             for attempt_path in sorted(existing_attempts):
                 try:
@@ -188,12 +252,22 @@ def execute_cycle(
             result["resumed"] = True
             result["resumed_from_run_id"] = resume_source_run_id
             result["orchestrator_duration_seconds"] = round(time.monotonic() - campaign_started, 3)
+            persist_campaign_checkpoint(result)
             return result
 
         result: dict[str, Any] = {}
         for attempt in range(prior_count + 1, prior_count + max_campaign_attempts + 1):
             attempt_root = replay_root / "attempts" / cid / f"attempt-{attempt}"
             attempt_root.mkdir(parents=True, exist_ok=True)
+            persist_campaign_checkpoint({
+                "campaign_id": cid, "name": campaign["name"],
+                "repository": campaign["repository"], "requested_commit": campaign["commit"],
+                "status": "running", "active_attempt": attempt,
+                "attempt_count": len(history), "attempt_history": history,
+                "campaign_identity_sha256": campaign_hash,
+                "evidence_sha256": directory_sha256(attempt_root_base),
+                "resumed": False, "resumed_from_run_id": resume_source_run_id,
+            })
             try:
                 result = run_campaign(campaign, attempt_root, command_timeout, git_timeout)
             except Exception as exc:  # noqa: BLE001 - isolate campaign failures so sibling replays continue
@@ -211,6 +285,13 @@ def execute_cycle(
                 "directory": str((attempt_root / cid).relative_to(replay_root)),
                 "failure_reason": result.get("failure_reason"),
             })
+            result["attempt_count"] = len(history)
+            result["attempt_history"] = history
+            result["campaign_identity_sha256"] = campaign_hash
+            result["evidence_sha256"] = directory_sha256(attempt_root_base)
+            result["resumed"] = False
+            result["resumed_from_run_id"] = resume_source_run_id
+            persist_campaign_checkpoint(result)
             if result.get("status") == "passed":
                 break
         result["attempt_count"] = len(history)
@@ -220,6 +301,7 @@ def execute_cycle(
         result["resumed"] = False
         result["resumed_from_run_id"] = resume_source_run_id
         result["orchestrator_duration_seconds"] = round(time.monotonic() - campaign_started, 3)
+        persist_campaign_checkpoint(result)
         return result
 
     # Publish durable per-campaign checkpoints as futures complete, not only at the end.

@@ -184,6 +184,43 @@ jobs:
             --max-campaign-attempts "$MAX_CAMPAIGN_ATTEMPTS" \
             "${args[@]}" "${assurance[@]}" "${resume[@]}"
 
+      - name: Publish campaign checkpoint progress
+        if: always()
+        env:
+          CHECKPOINT_DIR: ${{ runner.temp }}/imia-full-cycle/external-replay/checkpoints
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          checkpoint_dir = Path(os.environ["CHECKPOINT_DIR"])
+          summary = Path(os.environ["GITHUB_STEP_SUMMARY"])
+          records = []
+          if checkpoint_dir.is_dir():
+              for path in sorted(checkpoint_dir.glob("campaign-*.json")):
+                  try:
+                      record = json.loads(path.read_text(encoding="utf-8"))
+                  except (OSError, json.JSONDecodeError):
+                      continue
+                  if isinstance(record, dict):
+                      records.append(record)
+          lines = ["## IMIA campaign execution checkpoints", "",
+                   "| Campaign | Status | Attempts recorded | Active attempt |",
+                   "|---|---|---:|---:|"]
+          if records:
+              for record in records:
+                  lines.append(
+                      f"| {record.get('campaign_id', 'unknown')} "
+                      f"| {record.get('status', 'unknown')} "
+                      f"| {record.get('attempt_count', 0)} "
+                      f"| {record.get('active_attempt', '—')} |"
+                  )
+          else:
+              lines.append("| No campaign checkpoint published | — | 0 | — |")
+          summary.open("a", encoding="utf-8").write("\n".join(lines) + "\n")
+          PY
+
       - name: Retain complete cycle, campaign dossiers, logs, and JSON
         if: always()
         uses: actions/upload-artifact@v4
