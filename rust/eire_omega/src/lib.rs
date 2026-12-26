@@ -57,6 +57,7 @@ pub fn transition_contract(event:&EventContract,to:EventState,has_verification:b
  integrity_compromised:true,unauthorized_action:false}}
  #[test]fn critical_event_is_contained(){assert!(sample().validate().is_ok());}
  #[test]fn critical_event_cannot_remain_detected(){let mut e=sample();e.state=EventState::Detected;assert_eq!(e.validate(),Err(ContractError::CriticalEventNotContained));}
+ #[test]fn critical_event_cannot_be_imported_as_already_classified(){let mut e=sample();e.state=EventState::Classified;assert_eq!(e.validate(),Err(ContractError::CriticalEventNotContained));e.state=EventState::Rejected;assert_eq!(e.validate(),Err(ContractError::CriticalEventNotContained));}
  #[test]fn detected_event_can_be_contained_immediately(){assert!(transition_allowed(EventState::Detected,EventState::Contained,false).is_ok());}
  #[test]fn detected_critical_event_cannot_be_classified_before_containment(){let mut e=sample();e.state=EventState::Detected;assert_eq!(e.validate(),Err(ContractError::CriticalEventNotContained));}
  #[test]fn critical_contract_requires_containment_transition(){let mut e=sample();e.state=EventState::Investigating;assert_eq!(transition_contract(&e,EventState::Recovering,false),Ok(()));e.state=EventState::Detected;assert_eq!(transition_contract(&e,EventState::Classified,false),Err(ContractError::CriticalEventNotContained));assert!(transition_contract(&e,EventState::Contained,false).is_ok());}
