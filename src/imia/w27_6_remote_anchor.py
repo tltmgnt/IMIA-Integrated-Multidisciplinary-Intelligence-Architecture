@@ -5,7 +5,7 @@ TLS at a separately administered reverse proxy/service mesh. The client only
 accepts HTTPS and verifies the service's Ed25519-signed head and receipts.
 """
 from __future__ import annotations
-import base64, hashlib, json, re, ssl
+import base64, hashlib, json, math, re, ssl
 from collections.abc import Mapping
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -89,12 +89,21 @@ class RemoteTrustAnchorClient:
     """HTTPS-only client with certificate verification and signed response checks."""
     def __init__(self, *, base_url: str, service_public_key: Any, timeout: float = 10.0,
                  opener: Any = None):
-        parsed = urlsplit(base_url)
+        if not isinstance(base_url, str) or not base_url:
+            raise RemoteAnchorError("base_url must be a non-empty HTTPS URL")
+        try:
+            parsed = urlsplit(base_url)
+            port = parsed.port
+        except ValueError as exc:
+            raise RemoteAnchorError(f"base_url is malformed: {exc}") from exc
         if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
             raise RemoteAnchorError("base_url must be an HTTPS URL without embedded credentials")
+        if port is not None and not 1 <= port <= 65535:
+            raise RemoteAnchorError("base_url port must be between 1 and 65535")
         if parsed.query or parsed.fragment:
             raise RemoteAnchorError("base_url must not contain query or fragment")
-        if timeout <= 0: raise RemoteAnchorError("timeout must be positive")
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
+            raise RemoteAnchorError("timeout must be a finite positive number")
         self.base_url = base_url.rstrip("/")
         self.service_public_key = service_public_key
         self.timeout = timeout
