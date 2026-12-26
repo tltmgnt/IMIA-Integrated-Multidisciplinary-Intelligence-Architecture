@@ -5,12 +5,12 @@ identity, certify independence, authenticate external sources, or promote claims
 """
 from __future__ import annotations
 
+import json
+import sqlite3
 from contextlib import closing
 from dataclasses import replace
 from datetime import datetime, timezone
 from hashlib import sha256
-import json
-import sqlite3
 from pathlib import Path
 from typing import Any
 
