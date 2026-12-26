@@ -145,12 +145,14 @@ class RecoveryPlan:
     idempotency_key:str
     checkpoint_ref:str
     replay_from_sequence:int
+    checkpoint_digest:str|None=None
     deterministic:bool
     external_effects_reconciled:bool=False
     requires_human_approval:bool=False
     def validate(self):
         if not self.idempotency_key.strip() or not self.checkpoint_ref.strip(): raise ValueError("idempotency key and checkpoint required")
         if self.replay_from_sequence<0: raise ValueError("replay sequence cannot be negative")
+        if self.checkpoint_digest is None or len(self.checkpoint_digest)!=64 or any(ch not in "0123456789abcdef" for ch in self.checkpoint_digest.lower()): raise ValueError("recovery requires a SHA-256 checkpoint digest")
         if not self.deterministic: raise ValueError("automatic replay requires deterministic replay evidence")
         if not self.external_effects_reconciled: raise ValueError("external effects must be reconciled before replay")
 
@@ -163,6 +165,9 @@ class SQLiteEventStore:
             db.execute("""CREATE TABLE IF NOT EXISTS event_journal(
                 sequence INTEGER PRIMARY KEY AUTOINCREMENT,event_id TEXT NOT NULL,
                 idempotency_key TEXT UNIQUE,payload TEXT NOT NULL,recorded_at TEXT NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS checkpoints(
+                checkpoint_ref TEXT PRIMARY KEY,digest TEXT NOT NULL,payload TEXT NOT NULL,
+                event_sequence INTEGER NOT NULL,recorded_at TEXT NOT NULL)""")
     def _connect(self):
         db=sqlite3.connect(self.path,timeout=10); db.execute("PRAGMA foreign_keys=ON"); return db
     def append(self,event:Event):
@@ -181,12 +186,65 @@ class SQLiteEventStore:
         return [{"sequence":s,"event":json.loads(p)} for s,p in rows]
     def head_sequence(self):
         with self._connect() as db: return int(db.execute("SELECT COALESCE(MAX(sequence),0) FROM event_journal").fetchone()[0])
+    def save_checkpoint(self,checkpoint_ref:str,state:Mapping[str,Any]):
+        if not checkpoint_ref.strip(): raise ValueError("checkpoint_ref must be non-empty")
+        payload=json.dumps(state,sort_keys=True,separators=(",",":"),allow_nan=False)
+        digest=hashlib.sha256(payload.encode()).hexdigest()
+        with self._connect() as db:
+            db.execute("INSERT INTO checkpoints(checkpoint_ref,digest,payload,event_sequence,recorded_at) VALUES(?,?,?,?,?)",
+                       (checkpoint_ref,digest,payload,self.head_sequence(),_now()))
+        return {"checkpoint_ref":checkpoint_ref,"digest":digest,"event_sequence":self.head_sequence()}
+    def load_checkpoint(self,checkpoint_ref:str,expected_digest:str):
+        with self._connect() as db:
+            row=db.execute("SELECT digest,payload,event_sequence FROM checkpoints WHERE checkpoint_ref=?",(checkpoint_ref,)).fetchone()
+        if row is None: raise KeyError(checkpoint_ref)
+        digest,payload,sequence=row
+        actual=hashlib.sha256(payload.encode()).hexdigest()
+        if digest!=actual or expected_digest!=actual: raise ValueError("checkpoint integrity verification failed")
+        return {"state":json.loads(payload),"digest":digest,"event_sequence":sequence}
 
 def authorize_claim_promotion(*,evidence_verified:bool,independent_review_complete:bool,
                               human_authorized:bool,unresolved_critical_events:int):
     allowed=evidence_verified and independent_review_complete and human_authorized and unresolved_critical_events==0
     return {"authorized":bool(allowed),"decision_authority":"HUMAN_GOVERNANCE",
             "reason":"all external gates satisfied" if allowed else "required gate unsatisfied"}
+
+def assess_temporal_state(now:str,deadline:str|None,last_updated:str|None,stale_after_seconds:int|None):
+    current=datetime.fromisoformat(now.replace("Z","+00:00"))
+    if current.tzinfo is None: raise ValueError("now requires timezone offset")
+    deadline_state=temporal_status(now,deadline)
+    if stale_after_seconds is None or last_updated is None: stale_state="STALE_CHECK_NOT_CONFIGURED"
+    else:
+        updated=datetime.fromisoformat(last_updated.replace("Z","+00:00"))
+        if updated.tzinfo is None or stale_after_seconds<0: raise ValueError("last_updated must be timezone-aware and stale_after_seconds nonnegative")
+        age=(current-updated).total_seconds()
+        stale_state="STALE" if age>stale_after_seconds else "FRESH"
+    return {"deadline_status":deadline_state,"freshness_status":stale_state}
+
+def discover_unregistered_events(observations:Sequence[Mapping[str,Any]],registry:Mapping[str,Any]):
+    """Propose new event types for review; never mutates or silently expands policy."""
+    known={x.get("event") for x in registry.get("events",[]) if isinstance(x,Mapping)}
+    candidates={}
+    for item in observations:
+        kind=item.get("event_type")
+        if isinstance(kind,str) and kind.strip() and kind not in known:
+            candidates.setdefault(kind,{"event_type":kind,"status":"DISCOVERY_CANDIDATE_REQUIRES_REVIEW",
+                "observations":0,"source_ids":set(),"evidence_refs":set()})
+            candidates[kind]["observations"]+=1
+            if item.get("source_id"): candidates[kind]["source_ids"].add(str(item["source_id"]))
+            if item.get("evidence_ref"): candidates[kind]["evidence_refs"].add(str(item["evidence_ref"]))
+    return [{**v,"source_ids":sorted(v["source_ids"]),"evidence_refs":sorted(v["evidence_refs"]),
+             "severity":"UNASSESSED","probability":None,"policy_change_authorized":False}
+            for _,v in sorted(candidates.items())]
+
+def propose_policy_change(current_policy:Mapping[str,Any],proposed_policy:Mapping[str,Any],reason:str):
+    old=json.dumps(current_policy,sort_keys=True,separators=(",",":"),allow_nan=False)
+    new=json.dumps(proposed_policy,sort_keys=True,separators=(",",":"),allow_nan=False)
+    return {"proposal_id":hashlib.sha256((old+"->"+new).encode()).hexdigest(),
+            "current_policy_digest":hashlib.sha256(old.encode()).hexdigest(),
+            "proposed_policy_digest":hashlib.sha256(new.encode()).hexdigest(),
+            "reason":reason,"status":"PROPOSED_REQUIRES_INDEPENDENT_REVIEW",
+            "auto_apply":False}
 
 def discover_compound_scenarios(events:Sequence[Event],max_pairs:int=100):
     if max_pairs<1: raise ValueError("max_pairs must be positive")
