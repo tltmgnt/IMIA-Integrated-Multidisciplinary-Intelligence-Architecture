@@ -14,6 +14,7 @@ import IMIA.Complexity.CNFSerialization
 import IMIA.Complexity.CNFUnaryDecoder
 import IMIA.Complexity.CNFDecoder
 import IMIA.Complexity.CNFDecoderRoundTrip
+import IMIA.Complexity.CNFClauseListRoundTrip
 
 /-!
 Aggregate import target for the IMIA formal library.
