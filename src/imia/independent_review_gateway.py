@@ -428,15 +428,17 @@ class IndependentReviewGateway:
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             assignment = db.execute(
-                "SELECT state FROM irrl_assignments WHERE review_id=?", (review_id,)
+                "SELECT state,reviewer_id FROM irrl_assignments WHERE review_id=?", (review_id,)
             ).fetchone()
             audit = db.execute(
-                "SELECT outcome FROM irrl_audits WHERE review_id=?", (review_id,)
+                "SELECT outcome,auditor_id FROM irrl_audits WHERE review_id=?", (review_id,)
             ).fetchone()
             if assignment is None or assignment["state"] != "AUDITED" or audit is None:
                 raise ReviewGatewayError("governance requires a recorded independent audit")
             if audit["outcome"] != "COMPLETE":
                 raise ReviewGatewayError("incomplete or adverse audit cannot be accepted as a review")
+            if governance_actor in {assignment["reviewer_id"], audit["auditor_id"]}:
+                raise ReviewGatewayError("reviewer and auditor cannot decide governance for the same report")
             payload = {
                 "decision_id": decision_id, "review_id": review_id,
                 "governance_actor": governance_actor, "decision": decision,
