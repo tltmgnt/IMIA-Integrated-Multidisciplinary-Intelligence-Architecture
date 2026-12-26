@@ -1,6 +1,7 @@
 """PEA-Ω measurement adapter for explicit TGA-Ω∞ reports."""
 from __future__ import annotations
 import argparse, hashlib, json, math
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
@@ -256,6 +257,12 @@ def main(argv=None):
     parser.add_argument("--ratings")
     parser.add_argument("--bins", type=int, default=10)
     parser.add_argument("--out", default="-")
+    parser.add_argument("--evidence-out")
+    parser.add_argument("--evidence-id")
+    parser.add_argument("--source-id")
+    parser.add_argument("--locator")
+    parser.add_argument("--collected-at")
+    parser.add_argument("--reviewer", default="")
     args = parser.parse_args(argv)
     report = json.loads(Path(args.tga_report).read_text(encoding="utf-8"))
     cases = json.loads(Path(args.calibration_cases).read_text(encoding="utf-8")) if args.calibration_cases else []
