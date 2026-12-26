@@ -91,6 +91,14 @@ Optional calibration cases are a JSON array of objects with probability
 and binary outcome fields. Optional evaluator ratings are a rectangular
 JSON matrix (one row per item, one column per rater).
 
+## ResearchOS evidence bridge
+
+The `to_evidence_record` adapter validates the PEA measurement digest and
+wraps the measurement as a typed ResearchOS `EvidenceRecord`. The caller must
+supply the evidence ID, source ID, locator, collection timestamp, and optional
+reviewer. This registers a traceable measurement artifact; it does not
+authenticate the caller, assess the evidence, or alter a claim state.
+
 ## Versioned measurement contract
 
 Schema: imia.pea.measurement.v1.
