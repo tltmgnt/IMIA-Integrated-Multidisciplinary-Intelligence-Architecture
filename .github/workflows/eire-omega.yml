@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ["src/imia/eire_omega.py","tests/test_eire_omega.py","event_engine/**","docs/EIRE_OMEGA.md","rust/eire_omega/**","formal/lean/IMIA/EIRE.lean",".github/workflows/eire-omega.yml"]
   push:
-    paths: ["src/imia/eire_omega.py","tests/test_eire_omega.py","event_engine/**","docs/EIRE_OMEGA.md","rust/eire_omega/**",".github/workflows/eire-omega.yml"]
+    paths: ["src/imia/eire_omega.py","tests/test_eire_omega.py","event_engine/**","docs/EIRE_OMEGA.md","rust/eire_omega/**","formal/lean/IMIA/EIRE.lean",".github/workflows/eire-omega.yml"]
 permissions:
   contents: read
 jobs:
