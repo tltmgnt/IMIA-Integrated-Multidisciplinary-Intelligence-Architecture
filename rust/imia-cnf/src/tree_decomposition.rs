@@ -272,9 +272,9 @@ mod tests {
     }
 
     #[test]
-    fn empty_graph_accepts_a_single_empty_bag_only_as_the_zero_width_case() {
+    fn empty_graph_accepts_a_tree_of_empty_bags_by_convention() {
         let empty = graph(vec![]);
-        let td = decomposition(vec![vec![]], vec![]);
+        let td = decomposition(vec![vec![], vec![]], vec![(0, 1)]);
         assert_eq!(verify_tree_decomposition(&empty, &td), Ok(0));
     }
 
