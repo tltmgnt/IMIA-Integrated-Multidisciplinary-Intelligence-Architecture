@@ -28,7 +28,7 @@ class TrustRootAnchorBridgeError(RuntimeError):
     """A trust-root checkpoint cannot be safely prepared or acknowledged."""
 
 
-def _snapshot_identity(snapshot: Mapping[str, Any]) -> tuple[str, int, str, str]:
+def _snapshot_identity(snapshot: Mapping[str, Any]) -> tuple[str, int, str, str, str]:
     if not isinstance(snapshot, Mapping) or snapshot.get("schema") != SNAPSHOT_SCHEMA:
         raise TrustRootAnchorBridgeError("unsupported trust-root snapshot schema")
     store_id = snapshot.get("store_id")
