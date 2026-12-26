@@ -30,7 +30,7 @@ impl EventContract {
 pub fn transition_allowed(from:EventState,to:EventState,has_verification:bool)->Result<(),ContractError>{
     use EventState::*;
     let ok=match from{
-        Detected=>matches!(to,Classified|Rejected),
+        Detected=>matches!(to,Classified|Contained|Rejected),
         Classified=>matches!(to,Contained|Investigating|Rejected),
         Contained=>matches!(to,Investigating|Recovering),
         Investigating=>matches!(to,Recovering|Rejected|Contained),
@@ -48,6 +48,8 @@ pub fn transition_allowed(from:EventState,to:EventState,has_verification:bool)->
  integrity_compromised:true,unauthorized_action:false}}
  #[test]fn critical_event_is_contained(){assert!(sample().validate().is_ok());}
  #[test]fn critical_event_cannot_remain_detected(){let mut e=sample();e.state=EventState::Detected;assert_eq!(e.validate(),Err(ContractError::CriticalEventNotContained));}
+ #[test]fn detected_event_can_be_contained_immediately(){assert!(transition_allowed(EventState::Detected,EventState::Contained,false).is_ok());}
+ #[test]fn detected_critical_event_cannot_be_classified_before_containment(){let mut e=sample();e.state=EventState::Detected;assert_eq!(e.validate(),Err(ContractError::CriticalEventNotContained));}
  #[test]fn probability_must_be_finite(){let mut e=sample();e.probability=Some(f64::NAN);assert_eq!(e.validate(),Err(ContractError::InvalidProbability));}
  #[test]fn eire_never_promotes_claims(){assert!(!sample().permits_claim_promotion());}
  #[test]fn closure_requires_verification(){assert_eq!(transition_allowed(EventState::Verifying,EventState::Closed,false),Err(ContractError::UnsafeTransition));assert!(transition_allowed(EventState::Verifying,EventState::Closed,true).is_ok());}
