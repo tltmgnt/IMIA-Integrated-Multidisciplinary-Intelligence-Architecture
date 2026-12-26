@@ -194,8 +194,19 @@ class SQLiteEventStore:
                            (event.event_id,event.idempotency_key,payload,_now()))
             return True
         except sqlite3.IntegrityError:
-            if event.idempotency_key is not None: return False
-            raise
+            if event.idempotency_key is None:
+                raise
+            # A retry is idempotent only when the key maps to the exact same
+            # canonical payload. Reusing a key for different content is a
+            # conflict, not a duplicate that may be silently discarded.
+            with self._connect() as db:
+                row=db.execute(
+                    "SELECT payload FROM event_journal WHERE idempotency_key=?",
+                    (event.idempotency_key,),
+                ).fetchone()
+            if row is not None and row[0] == payload:
+                return False
+            raise ValueError("idempotency key reused with conflicting event payload")
     def replay(self,from_sequence:int=0):
         with self._connect() as db:
             rows=db.execute("SELECT sequence,payload FROM event_journal WHERE sequence>? ORDER BY sequence",(from_sequence,)).fetchall()
