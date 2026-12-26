@@ -295,3 +295,25 @@ def test_remote_client_rejects_duplicate_json_object_keys_in_response(tmp_path):
     )
     with pytest.raises(RemoteAnchorError, match="duplicate JSON object key"):
         client.read_head(root_fingerprint=fp)
+
+
+@pytest.mark.parametrize("timeout", [0, -1, float("nan"), float("inf"), float("-inf"), True])
+def test_client_rejects_non_finite_or_non_positive_timeouts(tmp_path, timeout):
+    _, _, service, _, _ = _setup(tmp_path)
+    with pytest.raises(RemoteAnchorError, match="timeout must be a finite positive number"):
+        RemoteTrustAnchorClient(
+            base_url="https://anchor.example",
+            service_public_key=service.public_key(),
+            timeout=timeout,
+        )
+
+
+@pytest.mark.parametrize("base_url", [
+    "https://anchor.example:0",
+    "https://anchor.example:65536",
+    "https://anchor.example:invalid",
+])
+def test_client_rejects_invalid_url_ports(tmp_path, base_url):
+    _, _, service, _, _ = _setup(tmp_path)
+    with pytest.raises(RemoteAnchorError, match="base_url"):
+        RemoteTrustAnchorClient(base_url=base_url, service_public_key=service.public_key())
