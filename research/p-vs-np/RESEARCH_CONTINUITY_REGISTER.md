@@ -1,0 +1,84 @@
+# P vs NP Research Continuity Register
+
+**Register status:** INTEGRATION BASELINE — 2026-12-26  
+**Mathematical target:** OPEN  
+**Solution claimed:** No
+
+This register connects the repository's earlier P vs NP campaigns, theorem/obligation records, manuscript work, source reviews, and Lean/Rust CNF engineering. It is a navigation and provenance layer, not a new mathematical result. Statuses below describe the referenced artifacts and their declared scope; they do not promote claims.
+
+## 1. Canonical target and epistemic boundary
+
+The target is the standard Boolean/Turing-machine question P =? NP. The repository's canonical starter workspace is [research/millennium/p-vs-np.json](../millennium/p-vs-np.json), and the working research workspace is [README.md](README.md) with [CLAIM_REGISTER.json](CLAIM_REGISTER.json).
+
+Established background already registered:
+
+- `PNP-FACT-001`: P is a subset of NP.
+- `PNP-FACT-002`: SAT is NP-complete under polynomial-time many-one reductions.
+- `PNP-FACT-003`: P = NP iff SAT has a deterministic polynomial-time decision algorithm.
+- `PNP-CONJ-001`: a reduction-robust SAT structural invariant may support useful classification; this remains PROPOSED and carries no general complexity consequence without a separately proved implication theorem.
+
+The Millennium workspace has an explicit open target root `p-vs-np-target-theorem` and starter obligations `p-vs-np-starter-01` through `p-vs-np-starter-03`. The Paper1 evidence ledger separately records `PNP-01` through `PNP-04`, all OPEN. These are distinct identifiers in distinct ledgers; do not silently merge or rename them.
+
+## 2. Prior campaign and manuscript lineage
+
+| Artifact | Role in the research history | Current continuity disposition |
+|---|---|---|
+| [Six-campaign P vs NP record](../cycles/2026-12-25-open-ended-six-campaign/p-vs-np.md) | Prior campaign summary; records Boolean target as open and discusses arithmetic VP/VNP separately | Historical campaign record; retain as provenance |
+| [Millennium workspace](../millennium/p-vs-np.json) | Target theorem, starter obligations, dependency root, governance | Canonical target/obligation entry point |
+| [P vs NP workspace README](README.md) | Main research route and assurance boundaries | Active research index |
+| [Definitions](DEFINITIONS.md) | Complexity definitions and quantifier discipline | Reuse; freeze model and encoding before any proof claim |
+| [SAT structural analysis](SAT_STRUCTURAL_ANALYSIS.md) and [experiment design](SAT_EXPERIMENT_DESIGN.md) | Structural SAT route and empirical protocol | Reuse as experiment design; outputs and evidence linkage still required |
+| [Circuit complexity](CIRCUIT_COMPLEXITY.md) | Circuit lower-bound route | Parallel research route; no target lower bound claimed |
+| [Proof complexity](PROOF_COMPLEXITY.md) | Proof-system route | Parallel research route; bridge to P vs NP remains an obligation |
+| [Verification to computation](VERIFICATION_TO_COMPUTATION.md) | Constructive route | Parallel research route; no polynomial-time algorithm established |
+| [Working manuscript](manuscript/P_VS_NP_RESEARCH_PAPER.md) | ResearchOS/TECT programme manuscript | Working draft, not a solution paper |
+
+### Paper1 argument, candidate, evidence, and review records
+
+- [Argument programme](../paper1/arguments/p-vs-np.md): unrestricted mathematical routes; explicitly no equality or separation proof.
+- [Candidate record](../paper1/candidates/p-vs-np.json): `RESEARCH_HYPOTHESIS_NOT_PROOF`; primary obligation `PNP-03`; argument and formal proof not submitted; independent reproduction NOT_STARTED; human review NOT_REVIEWED.
+- [Development plan](../paper1/development/p-vs-np.json): `DEVELOPMENT_PLAN_NOT_PROOF`; preserves both constructive SAT and lower-bound routes, model/uniformity conditions, barriers, and falsification conditions.
+- [Evidence ledger](../paper1/evidence/p-vs-np.json): `ARGUMENTS_SUBMITTED_REQUIRES_REVIEW`; the retained Cook–Levin item is a partial established result only, has no target obligations discharged, and is not independently reviewed. The frozen Clay statement has byte-integrity evidence only and is pending second human review.
+- [Proof-obligation ledger](../paper1/obligations/p-vs-np.json): `NOT_A_PROOF`; established SAT NP-completeness licenses the SAT/P equivalence, not a solution.
+- [Independent review dossier](../paper1/review/dossiers/p-vs-np.md): `NOT REVIEWED — work packet only`; no reviewer, decision, signature, or mathematical conclusion is asserted.
+- [Cook 1971 source review](../paper1/W27_43_COOK_1971_P_VS_NP_SOURCE_REVIEW.md): claim-scoped review of Cook's theorem and computation-encoding proof; it is not a P vs NP separation.
+
+## 3. Reusable Lean/Rust CNF engineering
+
+These W27 artifacts form an existing implementation and verification chain. Reuse them; do not recreate equivalent parsers or certificate checkers without a documented gap.
+
+| Work item | Existing artifact | What it contributes | Boundary |
+|---|---|---|---|
+| W27.54 | [Concrete CNF certificate checker](../paper1/W27_54_CONCRETE_CNF_CERTIFICATE_CHECKER.md) | Lean finite CNF semantics and assignment-verifier correctness theorems | Finite certificate semantics; not a polynomial-time SAT algorithm |
+| W27.57 | [Rust CNF companion](../paper1/W27_57_RUST_CNF_COMPANION.md) | Rust encoding/decoding, evaluation, well-formedness, assignment checking, tests | Executable implementation; not a formal proof of all Rust executions |
+| W27.59 | [Lean/Rust fixture bridge](../paper1/W27_59_LEAN_RUST_CNF_FIXTURE_BRIDGE.md) | Lean-generated finite fixtures checked by Rust | Differential checks over committed fixtures; not a general refinement theorem |
+| W27.61 | [Rust/Lean semantic correspondence](../paper1/W27_61_RUST_LEAN_SEMANTIC_CORRESPONDENCE.md) | Side-by-side semantic contract and existing Lean theorem evidence | Correspondence evidence; do not overstate as complete machine-checked refinement |
+| W27.67 | [Validated CNF decoding contract](../paper1/W27_67_VALIDATED_CNF_DECODING_CONTRACT.md) | Separates syntax-only decoding from well-formed decoding; rejects out-of-range indices | Parser acceptance contract; not a complexity result |
+
+The correct engineering boundary remains: Rust is the executable stack for parsing, deterministic graph construction, experiments, and certificate checking; Lean carries formal definitions and proofs. Rust tests, fixture comparisons, and Lean kernel checks are different evidence classes and must remain separately identified.
+
+## 4. New SAT structural graph baseline — integration pending
+
+[PR #886](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/886) proposes `rust/imia-cnf/src/structural.rs`, exported from the existing `rust/imia-cnf` crate. It constructs primal, dual, and incidence simple graphs from a well-formed CNF, with deterministic adjacency, counts, degrees, connected components, and unit tests.
+
+**As of this register:** PR #886 is open and not merged. Its original CI run exposed Rust formatting failures in the Rust companion and Lean-to-Rust fixture bridge. Formatting corrections were committed to the PR branch; the subsequent workflow result must be rechecked before this baseline is marked CI-validated. Therefore this register treats the module as a proposed integration, not as part of the merged `main` implementation.
+
+If/when merged, connect its graph outputs to the existing CNF representation and W27.54–W27.67 chain. Do not report treewidth, h-modularity, consensus/conflict width, OBDD width, solver performance, FPT behavior, or complexity separation as implemented by this PR.
+
+## 5. Arithmetic VP/VNP is a related but separate line
+
+The 2026-12-25 campaign and Paper1 evidence ledger record a formalized arithmetic-complexity result concerning VP/VNP as related external evidence. The repository explicitly classifies it as **not Boolean P vs NP**. No transfer theorem is recorded. Do not transfer an arithmetic circuit separation to Boolean P ≠ NP by analogy.
+
+## 6. Continuity gaps and next obligations
+
+1. **Unify provenance, not theorem identities.** Keep the separate identifiers in the Millennium workspace, P vs NP claim register, and Paper1 evidence ledger; add explicit cross-links rather than renaming them.
+2. **Complete target statement review.** Obtain the second human review of the frozen Clay statement transcription; current byte-integrity verification does not establish transcription correctness.
+3. **Repair and validate PR #886.** Recheck all latest workflow runs after the formatting commits. Only after merge should the graph module be called part of the mainline reusable implementation.
+4. **Create a machine-readable experiment evidence record.** For every CNF dataset and graph output, bind input digest, formula normalization, graph convention/version, toolchain, command, seed/budget where applicable, raw output digest, and independent replay status.
+5. **Connect graph measurements to the ResearchOS evidence ledger.** Keep primal, dual, and incidence measures distinct. Compare against published width/structure baselines; specify decomposition input cost and algorithm/certificate boundaries.
+6. **Prove any proposed bridge.** A structural statistic or bounded experiment does not imply SAT tractability or a P vs NP result. Any implication to the unrestricted target needs a separately stated theorem with complete quantifiers and reduction proof.
+7. **Maintain both directions.** Preserve the P = NP constructive algorithm route and P ≠ NP lower-bound route; neither is privileged by the current evidence.
+
+## 7. Promotion policy
+
+No status is promoted by this continuity document. The Boolean P vs NP target remains OPEN. No candidate proof, unrestricted lower bound, polynomial-time SAT algorithm, independent reproduction, or Millennium solution is claimed. A successful CI run validates only the relevant software workflow; it does not validate a mathematical theorem.
