@@ -10,6 +10,7 @@ import hashlib
 import json
 import subprocess
 import sys
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -86,10 +87,12 @@ def execute_cycle(
     selected_campaigns = [c for c in manifest["campaigns"] if c["id"] in selected_ids]
 
     def execute_campaign(campaign: dict[str, Any]) -> dict[str, Any]:
+        campaign_started = time.monotonic()
         try:
-            return run_campaign(campaign, replay_root, command_timeout, git_timeout)
-        except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
-            return {
+            result = run_campaign(campaign, replay_root, command_timeout, git_timeout)
+        except Exception as exc:
+            # Isolate unexpected campaign errors so one replay cannot cancel the others.
+            result = {
                 "campaign_id": campaign["id"],
                 "name": campaign["name"],
                 "repository": campaign["repository"],
@@ -99,6 +102,8 @@ def execute_cycle(
                 "commands": [],
                 "result_boundary": "REPLAY_ONLY_NOT_INDEPENDENT_MATHEMATICAL_REPRODUCTION",
             }
+        result["orchestrator_duration_seconds"] = round(time.monotonic() - campaign_started, 3)
+        return result
 
     # Each campaign has an isolated checkout/log directory. Bounded parallelism
     # reduces wall-clock time without sharing mutable source trees or evidence files.
@@ -116,6 +121,8 @@ def execute_cycle(
         "manifest_sha256": sha256(replay_root / "manifest.json"),
         "selected_campaigns": [item["campaign_id"] for item in campaign_results],
         "parallelism": worker_count,
+        "duration_seconds": round(sum(item.get("orchestrator_duration_seconds", 0.0) for item in campaign_results), 3),
+        "wall_time_seconds": round(max((item.get("orchestrator_duration_seconds", 0.0) for item in campaign_results), default=0.0), 3),
         "campaign_results": campaign_results,
         "overall_status": "passed" if all(
             item["status"] == "passed" for item in campaign_results
