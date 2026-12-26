@@ -1,0 +1,63 @@
+name: Real Clay artifact review integration
+
+on:
+  workflow_run:
+    workflows: ["Official Clay PDF ingestion"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  verify-ingested-artifacts:
+    if: \${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository at the ingestion source revision
+        uses: actions/checkout@v4
+        with:
+          ref: \${{ github.event.workflow_run.head_sha }}
+      - name: Download the exact successful ingestion artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: official-clay-millennium-pdfs
+          repository: \${{ github.repository }}
+          run-id: \${{ github.event.workflow_run.id }}
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+          path: .
+      - name: Verify source-register bindings and actual PDF bytes
+        run: python scripts/verify_millennium_artifact_bundle.py
+      - name: Run Rust verifier unit tests
+        run: cargo test --manifest-path rust/independent_review/Cargo.toml
+      - name: Confirm verifier rejects an incomplete receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp)"
+          printf '%s\n' '{"schema":"tampered"}' > "$tmp"
+          set +e
+          output="$(cargo run --quiet --manifest-path rust/independent_review/Cargo.toml --bin verify-review-receipt -- . "$tmp" 2>&1)"
+          status=$?
+          set -e
+          rm -f "$tmp"
+          if [[ "$status" -eq 0 ]] || ! grep -q 'unsupported receipt schema' <<<"$output"; then
+            echo "Verifier did not fail closed on an invalid receipt:"
+            echo "$output"
+            exit 1
+          fi
+          echo "INCOMPLETE_RECEIPT_REJECTION: PASS"
+      - name: Publish assurance boundary
+        if: always()
+        run: |
+          {
+            echo "## Real Clay artifact integration"
+            echo "- Ingestion workflow run: \${{ github.event.workflow_run.id }}"
+            echo "- Ingestion source commit: \${{ github.event.workflow_run.head_sha }}"
+            echo "- PDF bytes are re-hashed from the downloaded artifact."
+            echo "- Manifest checked against the official source register."
+            echo "- No reviewer receipt is fabricated or accepted."
+            echo "- Transcription accuracy and mathematical validity remain unassessed."
+          } >> "$GITHUB_STEP_SUMMARY"
