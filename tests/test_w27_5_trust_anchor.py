@@ -1,5 +1,5 @@
 from __future__ import annotations
-import concurrent.futures, hashlib, sqlite3
+import base64, concurrent.futures, hashlib, json, sqlite3
 import pytest
 pytest.importorskip("cryptography")
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -110,12 +110,12 @@ def _signed_receipt(service, **changes):
     receipt.update(changes)
     unsigned = dict(receipt)
     receipt["receipt_sha256"] = hashlib.sha256(
-        __import__("json").dumps(
+        json.dumps(
             unsigned, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
         ).encode("utf-8")
     ).hexdigest()
     signed = dict(unsigned, receipt_sha256=receipt["receipt_sha256"])
-    receipt["receipt_signature"] = __import__("base64").b64encode(
+    receipt["receipt_signature"] = base64.b64encode(
         service.sign(
             __import__("json").dumps(
                 signed, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
