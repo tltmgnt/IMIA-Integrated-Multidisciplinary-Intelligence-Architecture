@@ -185,3 +185,83 @@ revocation effective times, registry authorization, and independent
 cross-implementation test vectors before changing the accepted signature
 format. Such a change requires a versioned schema/protocol migration; do not
 silently reinterpret existing signatures.
+
+## 8. Version 2 canonical signed receipt envelope
+
+New receipts should use the versioned envelope defined by
+`research/paper1/review/signed-review-receipt-v2.schema.json`. The envelope
+separates the complete signed payload from the signature metadata:
+
+```json
+{
+  "schema": "imia.signed_independent_statement_review_receipt.v2",
+  "payload": {
+    "campaign_id": "P1-RH",
+    "source_pdf": { "url": "<official-source-url>", "sha256": "<64-lowercase-hex>" },
+    "transcription": { "path": "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md", "git_commit": "<40-lowercase-hex>" },
+    "reviewer": {
+      "full_name": "<verified-reviewer-name>",
+      "affiliation": "<verified-affiliation>",
+      "expertise": "<review scope and expertise>",
+      "conflict_of_interest": "<disclosure>",
+      "independent_of_transcription_author": true,
+      "independent_of_first_pass_auditor": true,
+      "signing_key_id": "<64-lowercase-hex>"
+    },
+    "review": {
+      "compared_line_by_line": true,
+      "quantifiers_preserved": true,
+      "hypotheses_preserved": true,
+      "domain_and_normalization_preserved": true,
+      "alternatives_and_exclusions_preserved": true,
+      "corrections": []
+    },
+    "decision": "ACCEPT",
+    "evidence_artifact": {
+      "path": "evidence/review.md",
+      "sha256": "<64-lowercase-hex>",
+      "signed_at_utc": "2026-12-26T12:00:00Z",
+      "signature_or_identity_verification": "<verification-record reference>"
+    },
+    "limitations": []
+  },
+  "signature": {
+    "algorithm": "Ed25519",
+    "key_id": "<same-key-id-as-payload-reviewer>",
+    "signature_hex": "<128-lowercase-hex>"
+  }
+}
+```
+
+The V2 signature input is the byte concatenation of the ASCII domain separator
+`IMIA-INDEPENDENT-REVIEW-RECEIPT-V2\0` and compact UTF-8 JSON serialization of
+the complete `payload` object. The default Rust `serde_json::Value` map
+representation orders object keys lexicographically; arrays retain their
+order; strings use serde_json escaping. Floating-point values are forbidden
+inside the signed payload. The outer envelope's whitespace and property order
+are not signed; every payload field, including reviewer identity, campaign,
+source/transcription bindings, review checklist, decision, evidence digest,
+signing time, and limitations, is signed. The signature metadata is outside
+the payload; its key ID must exactly equal the key ID inside the signed
+reviewer object and resolve to an ACTIVE trusted registry entry.
+
+Verify V2 or historical V1 receipts with the same CLI:
+
+```sh
+cargo run --manifest-path rust/independent_review/Cargo.toml \
+  --bin verify-review-signature -- . path/to/receipt.json
+```
+
+V1 remains accepted for historical verification and is explicitly reported as
+`LEGACY_V1_EVIDENCE_ONLY`; it does not authenticate the full receipt envelope.
+Do not rewrite old V1 signatures as if they were V2. New submissions should
+use V2. The V2 schema references the established V1 field contracts for
+campaign, source, transcription, reviewer, and review content while moving
+signature metadata to the outer envelope.
+
+The canonicalization contract is intentionally a constrained JSON profile,
+not a claim of full RFC 8785/JCS compatibility. Cross-language signers must
+implement the documented profile and pass shared byte-for-byte test vectors
+before they are trusted. The current implementation has Rust integration
+tests for valid envelopes, mutation of signed fields, key-ID mismatch,
+whitespace independence, and rejection of floating-point payloads.
