@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -54,6 +55,36 @@ def directory_sha256(path: Path) -> str:
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                 digest.update(chunk)
     return digest.hexdigest()
+
+
+def atomic_write_json(path: Path, value: Any) -> None:
+    """Atomically publish a JSON checkpoint so interrupted runs never expose partial JSON."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + f".{uuid.uuid4().hex}.tmp")
+    payload = json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\\n"
+    try:
+        with temporary.open("w", encoding="utf-8") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def read_campaign_checkpoints(checkpoint_dir: Path) -> list[dict[str, Any]]:
+    """Load only complete, atomically published per-campaign checkpoint records."""
+    records: list[dict[str, Any]] = []
+    if not checkpoint_dir.is_dir():
+        return records
+    for path in sorted(checkpoint_dir.glob("campaign-*.json")):
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(value, dict) and isinstance(value.get("campaign_id"), str):
+            records.append(value)
+    return records
 
 
 def toolchain_identity() -> dict[str, str]:
@@ -123,26 +154,52 @@ def execute_cycle(
     (replay_root / "manifest.json").write_bytes(manifest_path.read_bytes())
     selected_campaigns = [c for c in manifest["campaigns"] if c["id"] in selected_ids]
     current_toolchain = toolchain_identity()
+    checkpoint_dir = replay_root / "checkpoints"
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
     resume_records: dict[str, dict[str, Any]] = {}
     resume_compatible = False
     if resume_from is not None:
         prior_replay = resume_from.resolve() / "external-replay"
         prior_manifest = prior_replay / "manifest.json"
         prior_results = prior_replay / "results.json"
-        if not prior_manifest.is_file() or not prior_results.is_file():
-            raise ValueError("resume artifact is missing external-replay manifest/results.json")
+        prior_checkpoints = prior_replay / "checkpoints"
+        if not prior_manifest.is_file():
+            raise ValueError("resume artifact is missing external-replay/manifest.json")
         if sha256(prior_manifest) != sha256(replay_root / "manifest.json"):
             raise ValueError("resume artifact manifest differs from current campaign manifest")
-        previous = json.loads(prior_results.read_text(encoding="utf-8"))
-        resume_compatible = previous.get("toolchain_identity") == current_toolchain
+        if prior_results.is_file():
+            previous = json.loads(prior_results.read_text(encoding="utf-8"))
+            prior_records = previous.get("campaign_results", [])
+            prior_toolchain = previous.get("toolchain_identity")
+        else:
+            prior_records = read_campaign_checkpoints(prior_checkpoints)
+            metadata_path = prior_checkpoints / "metadata.json"
+            metadata = (json.loads(metadata_path.read_text(encoding="utf-8"))
+                        if metadata_path.is_file() else {})
+            prior_toolchain = metadata.get("toolchain_identity")
+        resume_compatible = prior_toolchain == current_toolchain
         resume_records = {
             item.get("campaign_id"): item
-            for item in previous.get("campaign_results", [])
+            for item in prior_records
             if isinstance(item, dict) and isinstance(item.get("campaign_id"), str)
         }
         prior_attempts = prior_replay / "attempts"
         if prior_attempts.is_dir():
             shutil.copytree(prior_attempts, replay_root / "attempts", dirs_exist_ok=True)
+
+    atomic_write_json(checkpoint_dir / "metadata.json", {
+        "schema": "imia.campaign-checkpoints.v1",
+        "manifest_sha256": sha256(replay_root / "manifest.json"),
+        "toolchain_identity": current_toolchain,
+        "selected_campaigns": [campaign["id"] for campaign in selected_campaigns],
+        "resume_source_run_id": resume_source_run_id,
+    })
+
+    def persist_campaign_checkpoint(result: dict[str, Any]) -> None:
+        cid = result.get("campaign_id")
+        if not isinstance(cid, str) or cid not in selected_ids:
+            raise ValueError("campaign checkpoint has an unknown campaign_id")
+        atomic_write_json(checkpoint_dir / f"campaign-{cid}.json", result)
 
     def execute_campaign(campaign: dict[str, Any]) -> dict[str, Any]:
         campaign_started = time.monotonic()
@@ -171,6 +228,7 @@ def execute_cycle(
             result["resumed"] = True
             result["resumed_from_run_id"] = resume_source_run_id
             result["orchestrator_duration_seconds"] = round(time.monotonic() - campaign_started, 3)
+            persist_campaign_checkpoint(result)
             return result
 
         result: dict[str, Any] = {}
@@ -203,6 +261,7 @@ def execute_cycle(
         result["resumed"] = False
         result["resumed_from_run_id"] = resume_source_run_id
         result["orchestrator_duration_seconds"] = round(time.monotonic() - campaign_started, 3)
+        persist_campaign_checkpoint(result)
         return result
 
     # Each campaign has an isolated checkout/log directory. Bounded parallelism
