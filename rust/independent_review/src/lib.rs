@@ -70,7 +70,9 @@ impl ResearchDossier {
     }
 
     pub fn artifact(&self, id: &str) -> Option<&DossierArtifact> {
-        self.artifacts.iter().find(|artifact| artifact.artifact_id == id)
+        self.artifacts
+            .iter()
+            .find(|artifact| artifact.artifact_id == id)
     }
 
     /// Verify every dossier artifact against bytes supplied by a trusted ingestion
@@ -110,10 +112,7 @@ pub struct ReviewerAttestation {
 }
 
 impl ReviewerAttestation {
-    pub fn validate_for_assignment(
-        &self,
-        dossier: &ResearchDossier,
-    ) -> Result<(), ContractError> {
+    pub fn validate_for_assignment(&self, dossier: &ResearchDossier) -> Result<(), ContractError> {
         required(&self.reviewer_id, "reviewer_id")?;
         required(&self.identity_assurance, "identity_assurance")?;
         if self.expertise.is_empty() {
@@ -128,7 +127,11 @@ impl ReviewerAttestation {
             }
             ConflictDeclaration::DeclaredNone => {}
         }
-        if dossier.authors.iter().any(|author| author == &self.reviewer_id) {
+        if dossier
+            .authors
+            .iter()
+            .any(|author| author == &self.reviewer_id)
+        {
             return Err(ContractError::ReviewerIsAuthor);
         }
         Ok(())
@@ -310,7 +313,9 @@ impl ReviewReport {
             return Err(ContractError::DossierRevisionMismatch);
         }
         if self.review_id != lifecycle.review_id || self.reviewer_id != lifecycle.reviewer_id {
-            return Err(ContractError::EmptyField("review/lifecycle identity mismatch"));
+            return Err(ContractError::EmptyField(
+                "review/lifecycle identity mismatch",
+            ));
         }
         if !matches!(
             lifecycle.state,
@@ -338,8 +343,7 @@ impl ReviewReport {
             required(&finding.category, "finding_category")?;
             required(&finding.statement, "finding_statement")?;
             required(&finding.disposition, "finding_disposition")?;
-            if !["INFO", "LOW", "MODERATE", "HIGH", "CRITICAL"]
-                .contains(&finding.severity.as_str())
+            if !["INFO", "LOW", "MODERATE", "HIGH", "CRITICAL"].contains(&finding.severity.as_str())
             {
                 return Err(ContractError::InvalidVocabulary);
             }
@@ -463,10 +467,7 @@ mod tests {
     fn rejects_duplicate_artifacts() {
         let mut dossier = dossier();
         dossier.artifacts.push(dossier.artifacts[0].clone());
-        assert_eq!(
-            dossier.validate(),
-            Err(ContractError::DuplicateArtifact)
-        );
+        assert_eq!(dossier.validate(), Err(ContractError::DuplicateArtifact));
     }
 
     #[test]
@@ -507,10 +508,7 @@ mod tests {
             conflict_details: vec![],
         };
         assert!(reviewer.validate_for_assignment(&dossier).is_ok());
-        assert_eq!(
-            reviewer.identity_assurance,
-            "UNVERIFIED_SELF_ATTESTED"
-        );
+        assert_eq!(reviewer.identity_assurance, "UNVERIFIED_SELF_ATTESTED");
     }
 
     #[test]
@@ -548,8 +546,14 @@ mod tests {
     #[test]
     fn either_execution_reproduction_requires_full_provenance() {
         for (build, experiment) in [
-            (ExecutionReproduction::Reproduced, ExecutionReproduction::NotRun),
-            (ExecutionReproduction::NotRun, ExecutionReproduction::Reproduced),
+            (
+                ExecutionReproduction::Reproduced,
+                ExecutionReproduction::NotRun,
+            ),
+            (
+                ExecutionReproduction::NotRun,
+                ExecutionReproduction::Reproduced,
+            ),
         ] {
             let record = ReproductionRecord {
                 build,
@@ -638,11 +642,7 @@ mod tests {
             .validate_with_dossier_bytes(&dossier, &lifecycle, bytes)
             .is_ok());
         assert_eq!(
-            report.validate_with_dossier_bytes(
-                &dossier,
-                &lifecycle,
-                b"tampered-snapshot"
-            ),
+            report.validate_with_dossier_bytes(&dossier, &lifecycle, b"tampered-snapshot"),
             Err(ContractError::InvalidSha256)
         );
     }
