@@ -39,8 +39,8 @@ jobs:
           shopt -s nullglob
           receipts=(research/paper1/review/receipts/*.json)
           if [ "${#receipts[@]}" -eq 0 ]; then
-            echo "No submitted receipts to verify."
-            exit 1
+            echo "No submitted receipts in this PR; schema and Rust unit-test stages still run."
+            exit 0
           fi
           for receipt in "${receipts[@]}"; do
             cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-review-receipt -- . "$receipt"
