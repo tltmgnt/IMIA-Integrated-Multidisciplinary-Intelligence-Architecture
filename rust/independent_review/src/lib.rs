@@ -179,6 +179,18 @@ impl ReviewReport {
         }
         self.reproduction.validate()
     }
+
+    /// Validate the report and bind its declared digest to caller-supplied canonical dossier bytes.
+    /// The caller must serialize the dossier deterministically before passing these bytes.
+    pub fn validate_with_dossier_bytes(
+        &self,
+        dossier: &ResearchDossier,
+        lifecycle: &ReviewLifecycle,
+        canonical_dossier_bytes: &[u8],
+    ) -> Result<(), ContractError> {
+        self.validate(dossier, lifecycle)?;
+        verify_artifact_bytes(canonical_dossier_bytes, &self.dossier_digest)
+    }
 }
 pub fn sha256_hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
@@ -271,6 +283,23 @@ mod tests {
                 environment_digest: None, input_digest: None, output_digest: None,
                 execution_log_artifact_id: None }, conclusion: "INCONCLUSIVE".into(), limitations: vec![] };
         assert_eq!(r.validate(&d, &l), Err(ContractError::DossierRevisionMismatch));
+    }
+    #[test] fn report_digest_must_match_canonical_dossier_bytes() {
+        let d = dossier();
+        let l = ReviewLifecycle { review_id: "r1".into(), reviewer_id: "external".into(),
+            dossier_revision: 3, state: ReviewState::Submitted };
+        let bytes = b"canonical-dossier-snapshot";
+        let r = ReviewReport { schema: REVIEW_SCHEMA.into(), report_id: "p2".into(),
+            review_id: "r1".into(), reviewer_id: "external".into(), dossier_revision: 3,
+            dossier_digest: sha256_hex(bytes), scope: vec!["formal_audit".into()], findings: vec![],
+            reproduction: ReproductionRecord { build: ExecutionReproduction::NotRun,
+                experiment: ExecutionReproduction::NotRun,
+                mathematical_assessment: MathematicalAssessment::NotAssessed,
+                environment_digest: None, input_digest: None, output_digest: None,
+                execution_log_artifact_id: None }, conclusion: "INCONCLUSIVE".into(), limitations: vec![] };
+        assert!(r.validate_with_dossier_bytes(&d, &l, bytes).is_ok());
+        assert_eq!(r.validate_with_dossier_bytes(&d, &l, b"tampered-snapshot"),
+            Err(ContractError::InvalidSha256));
     }
     #[test] fn reproduced_review_is_not_accepted_as_proven() {
         let s = ReviewLifecycle { review_id: "r1".into(), reviewer_id: "external".into(),
