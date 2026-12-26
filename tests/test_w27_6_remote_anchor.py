@@ -205,3 +205,52 @@ def test_remote_client_rejects_excessively_nested_json_response(tmp_path):
     with pytest.raises(RemoteAnchorError, match="remote request failed"):
         client.read_head(root_fingerprint=fp)
 
+def test_client_retry_after_lost_cas_response_reuses_original_receipt(tmp_path):
+    root, admin, service, fp, anchor = _setup(tmp_path)
+    app = create_anchor_wsgi_app(anchor)
+    request = create_anchor_update_request(
+        request_id="lost-response-retry",
+        root_fingerprint=fp,
+        expected_sequence=0,
+        expected_snapshot_sha256=None,
+        next_sequence=1,
+        next_snapshot_sha256="d" * 64,
+        authorization_private_key=admin,
+    )
+
+    class Response:
+        def __init__(self, body): self.body = body
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def read(self, n): return self.body[:n]
+
+    class Opener:
+        calls = 0
+        def open(self, req, timeout):
+            self.calls += 1
+            payload = json.loads(req.data.decode("utf-8"))
+            meta, body = _call_wsgi(app, "POST", "/v1/compare-and-swap", payload)
+            assert meta["status"] == "200 OK"
+            if self.calls == 1:
+                # The server committed, but the response was lost in transit.
+                raise TimeoutError("simulated response loss after commit")
+            return Response(json.dumps(body).encode("utf-8"))
+
+    opener = Opener()
+    client = RemoteTrustAnchorClient(
+        base_url="https://anchor.example",
+        service_public_key=service.public_key(),
+        opener=opener,
+    )
+    with pytest.raises(RemoteAnchorError, match="remote request failed"):
+        client.compare_and_swap(request=request)
+
+    replayed_receipt = client.compare_and_swap(request=request)
+    assert replayed_receipt["request_id"] == request["request_id"]
+    assert anchor.read_head(root_fingerprint=fp) == {
+        "sequence": 1,
+        "snapshot_sha256": "d" * 64,
+        "receipt_sha256": replayed_receipt["receipt_sha256"],
+    }
+    assert anchor.verify_history(root_fingerprint=fp)["valid"]
+
