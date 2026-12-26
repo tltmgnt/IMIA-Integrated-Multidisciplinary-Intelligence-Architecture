@@ -1,0 +1,64 @@
+{
+  "schema": "imia.ubge.campaign-obligation.v1",
+  "campaign_id": "riemann-hypothesis",
+  "registry_campaign_id": "P1-RH",
+  "problem": "Riemann Hypothesis",
+  "source_registry": "research/paper1/campaigns.json",
+  "source_registry_schema": "imia.paper1.campaign-registry.v1",
+  "source_commit": "UNRECORDED",
+  "source_obligation_ledger": "W27.37-RIEMANN_HYPOTHESIS",
+  "proof_status": "NOT_A_PROOF",
+  "target_statement": {
+    "text": "For every nontrivial zero rho of zeta(s), Re(rho)=1/2.",
+    "source": "research/paper1/obligations/riemann-hypothesis.json",
+    "review_status": "NOT_INDEPENDENTLY_REVIEWED"
+  },
+  "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
+  "open_bridge": "Prove a global zero-exclusion or equivalent positivity/spectral criterion that rules out every off-critical-line zero.",
+  "proof_obligations": [
+    "State a criterion equivalent to RH on the full admissible test-function/domain class.",
+    "Prove the criterion without assuming zero location or a stronger unproved equivalent.",
+    "Show all analytic continuations, contour shifts, convergence, and boundary terms are justified."
+  ],
+  "falsification_tests": [
+    "A symmetry orbit with off-line zeros remains logically compatible with the argument.",
+    "The positivity domain is smaller than required or depends on RH.",
+    "An interchange, contour shift, or limiting step lacks justification."
+  ],
+  "required_specifications": [
+    "exact official proposition and normalization",
+    "domain and quantifiers for the complex variable",
+    "definition and scope of nontrivial zeros",
+    "all auxiliary hypotheses and equivalent criteria"
+  ],
+  "unresolved_specifications": [
+    "exact official proposition and normalization",
+    "domain and quantifiers for the complex variable",
+    "definition and scope of nontrivial zeros",
+    "all auxiliary hypotheses and equivalent criteria"
+  ],
+  "uniformity_questions": [
+    "Are constants independent of height and zero index?",
+    "Does any zero-free or density estimate cover the full required domain?",
+    "Is the limiting argument uniform rather than pointwise?"
+  ],
+  "evidence_references": [
+    {
+      "role": "campaign_dossier",
+      "path": "artifacts/paper1-provenance-audit/dossiers/riemann-hypothesis.json",
+      "resolution": "UNVERIFIED_REFERENCE_ONLY"
+    },
+    {
+      "role": "mathematical_evidence",
+      "path": "research/paper1/evidence/riemann-hypothesis.json",
+      "resolution": "UNVERIFIED_REFERENCE_ONLY"
+    },
+    {
+      "role": "independent_reproduction",
+      "path": "research/paper1/reproductions/riemann-hypothesis.json",
+      "resolution": "UNVERIFIED_REFERENCE_ONLY"
+    }
+  ],
+  "claim_promotion_authorized": false,
+  "lean_intake_status": "COMMENT_ONLY_NOT_FORMALIZED"
+}

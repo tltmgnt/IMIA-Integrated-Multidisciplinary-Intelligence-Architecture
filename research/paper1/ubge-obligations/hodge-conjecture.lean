@@ -1,0 +1,16 @@
+-- IMIA UBGE-Ω generated campaign obligation intake.
+-- NOT A THEOREM, NOT A PROOF, AND NOT A LEAN VERIFICATION RESULT.
+-- Campaign: hodge-conjecture
+-- Name: Hodge Conjecture
+-- Existing review-only ledger: W27.37-HODGE_CONJECTURE
+-- Exact target transcription and independent review remain separate obligations.
+-- Required mathematical specifications:
+--   [ ] smooth projective variety and base field
+--   [ ] cohomological degree and codimension
+--   [ ] rational Hodge class and coefficient conventions
+--   [ ] exact algebraic-cycle conclusion
+-- Uniformity questions to resolve:
+--   [ ] Which steps are uniform across the specified class of varieties?
+--   [ ] Are bounds or constructions independent of auxiliary embeddings?
+--   [ ] Does any deformation or specialization argument preserve algebraicity?
+-- Add a theorem declaration only after the exact proposition is frozen and reviewed.

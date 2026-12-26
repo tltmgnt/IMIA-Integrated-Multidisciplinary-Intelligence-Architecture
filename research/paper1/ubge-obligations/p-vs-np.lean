@@ -1,0 +1,16 @@
+-- IMIA UBGE-Ω generated campaign obligation intake.
+-- NOT A THEOREM, NOT A PROOF, AND NOT A LEAN VERIFICATION RESULT.
+-- Campaign: p-vs-np
+-- Name: P versus NP
+-- Existing review-only ledger: W27.37-P_VS_NP
+-- Exact target transcription and independent review remain separate obligations.
+-- Required mathematical specifications:
+--   [ ] exact complexity classes and machine or circuit model
+--   [ ] input-length and resource quantifiers
+--   [ ] reduction type and uniformity convention
+--   [ ] precise lower-bound or class-separation proposition
+-- Uniformity questions to resolve:
+--   [ ] Are lower bounds uniform over all input lengths?
+--   [ ] Are constants and advice bounds independent of length?
+--   [ ] Does the argument address the declared model without hidden restrictions?
+-- Add a theorem declaration only after the exact proposition is frozen and reviewed.

@@ -1,0 +1,16 @@
+-- IMIA UBGE-Ω generated campaign obligation intake.
+-- NOT A THEOREM, NOT A PROOF, AND NOT A LEAN VERIFICATION RESULT.
+-- Campaign: riemann-hypothesis
+-- Name: Riemann Hypothesis
+-- Existing review-only ledger: W27.37-RIEMANN_HYPOTHESIS
+-- Exact target transcription and independent review remain separate obligations.
+-- Required mathematical specifications:
+--   [ ] exact official proposition and normalization
+--   [ ] domain and quantifiers for the complex variable
+--   [ ] definition and scope of nontrivial zeros
+--   [ ] all auxiliary hypotheses and equivalent criteria
+-- Uniformity questions to resolve:
+--   [ ] Are constants independent of height and zero index?
+--   [ ] Does any zero-free or density estimate cover the full required domain?
+--   [ ] Is the limiting argument uniform rather than pointwise?
+-- Add a theorem declaration only after the exact proposition is frozen and reviewed.

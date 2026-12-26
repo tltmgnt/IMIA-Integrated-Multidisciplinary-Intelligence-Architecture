@@ -10,3 +10,4 @@ name = "ubge_omega"
 path = "src/lib.rs"
 
 [dependencies]
+serde_json = "1"

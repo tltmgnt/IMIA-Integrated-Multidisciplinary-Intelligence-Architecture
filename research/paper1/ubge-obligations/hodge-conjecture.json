@@ -1,0 +1,64 @@
+{
+  "schema": "imia.ubge.campaign-obligation.v1",
+  "campaign_id": "hodge-conjecture",
+  "registry_campaign_id": "P1-HODGE",
+  "problem": "Hodge Conjecture",
+  "source_registry": "research/paper1/campaigns.json",
+  "source_registry_schema": "imia.paper1.campaign-registry.v1",
+  "source_commit": "UNRECORDED",
+  "source_obligation_ledger": "W27.37-HODGE_CONJECTURE",
+  "proof_status": "NOT_A_PROOF",
+  "target_statement": {
+    "text": "For every smooth projective complex variety X and every codimension p, the cycle-class map CH^p(X) tensor Q -> H^(2p)(X,Q) intersect H^(p,p) is surjective.",
+    "source": "research/paper1/obligations/hodge-conjecture.json",
+    "review_status": "NOT_INDEPENDENTLY_REVIEWED"
+  },
+  "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
+  "open_bridge": "Construct an algebraic cycle with rational coefficients representing every rational Hodge class, uniformly over all varieties and codimensions.",
+  "proof_obligations": [
+    "Freeze smoothness, projectivity, coefficient field Q, and codimension conventions.",
+    "For an arbitrary rational Hodge class, construct an algebraic cycle representative.",
+    "Prove equality of its cycle class with the target class and preserve universal quantifiers."
+  ],
+  "falsification_tests": [
+    "Integral and rational Hodge conjectures are conflated.",
+    "A special variety/codimension result is generalized without proof.",
+    "Numerical equivalence or matching invariants is substituted for equality of cycle classes."
+  ],
+  "required_specifications": [
+    "smooth projective variety and base field",
+    "cohomological degree and codimension",
+    "rational Hodge class and coefficient conventions",
+    "exact algebraic-cycle conclusion"
+  ],
+  "unresolved_specifications": [
+    "smooth projective variety and base field",
+    "cohomological degree and codimension",
+    "rational Hodge class and coefficient conventions",
+    "exact algebraic-cycle conclusion"
+  ],
+  "uniformity_questions": [
+    "Which steps are uniform across the specified class of varieties?",
+    "Are bounds or constructions independent of auxiliary embeddings?",
+    "Does any deformation or specialization argument preserve algebraicity?"
+  ],
+  "evidence_references": [
+    {
+      "role": "campaign_dossier",
+      "path": "artifacts/paper1-provenance-audit/dossiers/hodge-conjecture.json",
+      "resolution": "UNVERIFIED_REFERENCE_ONLY"
+    },
+    {
+      "role": "mathematical_evidence",
+      "path": "research/paper1/evidence/hodge-conjecture.json",
+      "resolution": "UNVERIFIED_REFERENCE_ONLY"
+    },
+    {
+      "role": "independent_reproduction",
+      "path": "research/paper1/reproductions/hodge-conjecture.json",
+      "resolution": "UNVERIFIED_REFERENCE_ONLY"
+    }
+  ],
+  "claim_promotion_authorized": false,
+  "lean_intake_status": "COMMENT_ONLY_NOT_FORMALIZED"
+}

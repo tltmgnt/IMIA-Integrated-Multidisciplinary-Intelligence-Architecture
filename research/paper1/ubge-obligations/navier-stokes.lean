@@ -1,0 +1,16 @@
+-- IMIA UBGE-Ω generated campaign obligation intake.
+-- NOT A THEOREM, NOT A PROOF, AND NOT A LEAN VERIFICATION RESULT.
+-- Campaign: navier-stokes
+-- Name: Navier–Stokes Existence and Smoothness
+-- Existing review-only ledger: W27.37-NAVIER_STOKES
+-- Exact target transcription and independent review remain separate obligations.
+-- Required mathematical specifications:
+--   [ ] spatial domain, dimension, and boundary conditions
+--   [ ] forcing class and time interval
+--   [ ] initial-data regularity, size, and admissibility
+--   [ ] solution concept and exact global regularity conclusion
+-- Uniformity questions to resolve:
+--   [ ] Are estimates uniform in Galerkin or frequency truncation?
+--   [ ] Are constants controlled independently of approximation dimension?
+--   [ ] Does compactness or passage to the limit preserve the required regularity?
+-- Add a theorem declaration only after the exact proposition is frozen and reviewed.

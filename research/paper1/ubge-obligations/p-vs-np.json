@@ -1,0 +1,64 @@
+{
+  "schema": "imia.ubge.campaign-obligation.v1",
+  "campaign_id": "p-vs-np",
+  "registry_campaign_id": "P1-PNP",
+  "problem": "P versus NP",
+  "source_registry": "research/paper1/campaigns.json",
+  "source_registry_schema": "imia.paper1.campaign-registry.v1",
+  "source_commit": "UNRECORDED",
+  "source_obligation_ledger": "W27.37-P_VS_NP",
+  "proof_status": "NOT_A_PROOF",
+  "target_statement": {
+    "text": "Determine whether P=NP in the standard uniform complexity model.",
+    "source": "research/paper1/obligations/p-vs-np.json",
+    "review_status": "NOT_INDEPENDENTLY_REVIEWED"
+  },
+  "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
+  "open_bridge": "Construct a uniform polynomial-time SAT algorithm, or prove a valid separation P != NP.",
+  "proof_obligations": [
+    "Freeze the machine model, encoding, input-size measure, and uniformity notion.",
+    "For an algorithm, prove correctness on every input and one polynomial runtime bound for all lengths.",
+    "For a lower bound, justify every reduction and address the exact scope of known barrier results."
+  ],
+  "falsification_tests": [
+    "Hidden advice, oracle access, preprocessing, or exponential subroutine is used.",
+    "Runtime bound depends on input instance beyond a polynomial in encoded size.",
+    "A restricted-class or nonuniform result is promoted to the uniform target."
+  ],
+  "required_specifications": [
+    "exact complexity classes and machine or circuit model",
+    "input-length and resource quantifiers",
+    "reduction type and uniformity convention",
+    "precise lower-bound or class-separation proposition"
+  ],
+  "unresolved_specifications": [
+    "exact complexity classes and machine or circuit model",
+    "input-length and resource quantifiers",
+    "reduction type and uniformity convention",
+    "precise lower-bound or class-separation proposition"
+  ],
+  "uniformity_questions": [
+    "Are lower bounds uniform over all input lengths?",
+    "Are constants and advice bounds independent of length?",
+    "Does the argument address the declared model without hidden restrictions?"
+  ],
+  "evidence_references": [
+    {
+      "role": "campaign_dossier",
+      "path": "artifacts/paper1-provenance-audit/dossiers/p-vs-np.json",
+      "resolution": "UNVERIFIED_REFERENCE_ONLY"
+    },
+    {
+      "role": "mathematical_evidence",
+      "path": "research/paper1/evidence/p-vs-np.json",
+      "resolution": "UNVERIFIED_REFERENCE_ONLY"
+    },
+    {
+      "role": "independent_reproduction",
+      "path": "research/paper1/reproductions/p-vs-np.json",
+      "resolution": "UNVERIFIED_REFERENCE_ONLY"
+    }
+  ],
+  "claim_promotion_authorized": false,
+  "lean_intake_status": "COMMENT_ONLY_NOT_FORMALIZED"
+}
