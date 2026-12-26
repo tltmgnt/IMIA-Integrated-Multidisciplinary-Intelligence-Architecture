@@ -162,6 +162,118 @@ class FullCycleOrchestratorTests(unittest.TestCase):
         self.assertGreaterEqual(result["external_replay"]["wall_time_seconds"], 0)
 
 
+    def test_resume_reuses_only_hash_verified_passed_campaign(self):
+        manifest = {
+            "schema": "imia.external-replay-manifest.v1",
+            "campaigns": [
+                {"id": "P1-A", "name": "A", "repository": "https://github.com/a/a.git",
+                 "commit": "a" * 40, "commands": []},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            resume_root = root / "prior-artifact"
+            replay = resume_root / "external-replay"
+            attempt_dir = replay / "attempts" / "P1-A" / "attempt-1" / "P1-A" / "logs"
+            attempt_dir.mkdir(parents=True)
+            (attempt_dir / "evidence.log").write_text("verified", encoding="utf-8")
+            (replay / "manifest.json").write_bytes(manifest_path.read_bytes())
+            campaign = manifest["campaigns"][0]
+            record = {
+                "campaign_id": "P1-A", "status": "passed", "attempt_count": 1,
+                "attempt_history": [{"attempt": 1, "status": "passed"}],
+                "campaign_identity_sha256": MODULE.canonical_digest(campaign),
+                "evidence_sha256": MODULE.directory_sha256(replay / "attempts" / "P1-A"),
+            }
+            previous = {
+                "manifest_sha256": MODULE.sha256(replay / "manifest.json"),
+                "toolchain_identity": MODULE.toolchain_identity(),
+                "campaign_results": [record],
+            }
+            (replay / "results.json").write_text(json.dumps(previous), encoding="utf-8")
+            imia_report = {
+                "run_id": "resume-test", "campaigns": [{"problem_id": "test"}],
+                "counts": {"campaigns": 1}, "assurance": "BLOCKED",
+                "cross_problem": [], "digest": "b" * 64,
+            }
+            with (
+                patch.object(MODULE, "run_cycle", return_value=imia_report),
+                patch.object(MODULE, "write_cycle",
+                             side_effect=lambda report, directory: Path(directory) / "resume-test"),
+                patch.object(MODULE, "run_campaign",
+                             side_effect=AssertionError("verified campaign was replayed")),
+            ):
+                result = MODULE.execute_cycle(
+                    root / "out", manifest_path, researchos_assurance=False,
+                    resume_from=resume_root, resume_source_run_id="12345",
+                )
+        resumed = result["external_replay"]["campaign_results"][0]
+        self.assertTrue(resumed["resumed"])
+        self.assertEqual(resumed["resumed_from_run_id"], "12345")
+        self.assertEqual(result["external_replay"]["resumed_campaigns"], ["P1-A"])
+
+
+    def test_tampered_resume_evidence_is_not_reused(self):
+        manifest = {
+            "schema": "imia.external-replay-manifest.v1",
+            "campaigns": [
+                {"id": "P1-A", "name": "A", "repository": "https://github.com/a/a.git",
+                 "commit": "a" * 40, "commands": []},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            resume_root = root / "prior-artifact"
+            replay = resume_root / "external-replay"
+            attempt_dir = replay / "attempts" / "P1-A" / "attempt-1" / "P1-A" / "logs"
+            attempt_dir.mkdir(parents=True)
+            log = attempt_dir / "evidence.log"
+            log.write_text("original", encoding="utf-8")
+            (replay / "manifest.json").write_bytes(manifest_path.read_bytes())
+            campaign = manifest["campaigns"][0]
+            record = {
+                "campaign_id": "P1-A", "status": "passed", "attempt_count": 1,
+                "attempt_history": [{"attempt": 1, "status": "passed"}],
+                "campaign_identity_sha256": MODULE.canonical_digest(campaign),
+                "evidence_sha256": MODULE.directory_sha256(replay / "attempts" / "P1-A"),
+            }
+            log.write_text("tampered", encoding="utf-8")
+            previous = {
+                "manifest_sha256": MODULE.sha256(replay / "manifest.json"),
+                "toolchain_identity": MODULE.toolchain_identity(),
+                "campaign_results": [record],
+            }
+            (replay / "results.json").write_text(json.dumps(previous), encoding="utf-8")
+            imia_report = {
+                "run_id": "tamper-test", "campaigns": [{"problem_id": "test"}],
+                "counts": {"campaigns": 1}, "assurance": "BLOCKED",
+                "cross_problem": [], "digest": "c" * 64,
+            }
+            def rerun(campaign, attempt_root, timeout, git_timeout):
+                logs = attempt_root / campaign["id"] / "logs"
+                logs.mkdir(parents=True)
+                (logs / "fresh.log").write_text("fresh", encoding="utf-8")
+                return {"campaign_id": campaign["id"], "status": "passed", "commands": [],
+                        "result_boundary": "REPLAY_ONLY_NOT_INDEPENDENT_MATHEMATICAL_REPRODUCTION"}
+            with (
+                patch.object(MODULE, "run_cycle", return_value=imia_report),
+                patch.object(MODULE, "write_cycle",
+                             side_effect=lambda report, directory: Path(directory) / "tamper-test"),
+                patch.object(MODULE, "run_campaign", side_effect=rerun) as replay_mock,
+            ):
+                result = MODULE.execute_cycle(
+                    root / "out", manifest_path, researchos_assurance=False,
+                    resume_from=resume_root,
+                )
+        self.assertEqual(replay_mock.call_count, 1)
+        self.assertFalse(result["external_replay"]["campaign_results"][0]["resumed"])
+        self.assertEqual(result["external_replay"]["campaign_results"][0]["attempt_count"], 2)
+
+
     def test_only_failed_campaign_is_retried_and_first_attempt_is_preserved(self):
         manifest = {
             "schema": "imia.external-replay-manifest.v1",
