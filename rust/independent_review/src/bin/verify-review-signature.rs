@@ -182,11 +182,26 @@ fn verify_v2(root: &Path, receipt: &Value) {
     {
         fail("review comparison attestation or corrections array is invalid");
     }
-    if !matches!(
-        payload["decision"].as_str(),
-        Some("ACCEPT") | Some("REQUEST_CORRECTION")
-    ) {
+    let decision = payload["decision"]
+        .as_str()
+        .unwrap_or_else(|| fail("unsupported review decision"));
+    if decision != "ACCEPT" && decision != "REQUEST_CORRECTION" {
         fail("unsupported review decision");
+    }
+    if decision == "ACCEPT"
+        && ([
+            "quantifiers_preserved",
+            "hypotheses_preserved",
+            "domain_and_normalization_preserved",
+            "alternatives_and_exclusions_preserved",
+        ]
+        .iter()
+        .any(|field| payload["review"][*field] != true)
+            || !payload["review"]["corrections"]
+                .as_array()
+                .is_some_and(|corrections| corrections.is_empty()))
+    {
+        fail("ACCEPT requires every fidelity check true and no corrections");
     }
     required_string(&payload["evidence_artifact"], "signed_at_utc");
     required_string(
