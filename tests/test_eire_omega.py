@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 import pytest
+from jsonschema import Draft202012Validator
 from imia.eire_omega import *
 
 def ev(**kw):
@@ -149,3 +150,18 @@ def test_containment_evidence_is_serialized_as_a_contract_field():
     contained=transition_event(ev(),EventState.CONTAINED,
         containment_refs=["evidence://containment/e1"])
     assert contained.to_dict()["containment_evidence_refs"] == ["evidence://containment/e1"]
+
+ 
+def test_event_schema_enforces_critical_containment_evidence():
+    schema_path=Path(__file__).parents[1]/"schemas"/"eire-event.schema.json"
+    schema=json.loads(schema_path.read_text(encoding="utf-8"))
+    validator=Draft202012Validator(schema)
+    detected=ev().to_dict()
+    assert validator.is_valid(detected)
+    contained=transition_event(ev(),EventState.CONTAINED,
+        containment_refs=["evidence://containment/e1"]).to_dict()
+    assert validator.is_valid(contained)
+    missing_refs=dict(detected,state="INVESTIGATING")
+    assert not validator.is_valid(missing_refs)
+    classified=dict(detected,state="CLASSIFIED")
+    assert not validator.is_valid(classified)
