@@ -213,7 +213,7 @@ class DurableTrustRootStore:
             "store_id": store_id,
             "valid": True,
             "event_count": len(events),
-            "trust_root_count": sum(len(registry.to_dict()["records"]) > 0 for _ in [0]),
+            "trust_root_count": len(registry.to_dict()["records"]),
             "head_digest": head,
             "sqlite_quick_check": check,
             "external_head_anchor_required": True,
