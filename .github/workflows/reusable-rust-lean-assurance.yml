@@ -1,0 +1,84 @@
+name: Reusable Rust + Lean Assurance
+
+on:
+  workflow_call:
+    inputs:
+      run_rust:
+        description: Run Rust formatting and test checks.
+        required: false
+        type: boolean
+        default: true
+      rust_manifest_path:
+        description: Cargo manifest path, relative to repository root.
+        required: false
+        type: string
+        default: rust/eire_omega/Cargo.toml
+      run_lean:
+        description: Install the pinned Lean toolchain and build formal targets.
+        required: false
+        type: boolean
+        default: true
+      lean_working_directory:
+        description: Directory containing lakefile and lean-toolchain.
+        required: false
+        type: string
+        default: formal/lean
+      lean_target:
+        description: Lake target to build.
+        required: false
+        type: string
+        default: IMIA
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust format + tests
+    if: inputs.run_rust
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Check formatting
+        run: cargo fmt --manifest-path "${{ inputs.rust_manifest_path }}" --all -- --check
+
+      - name: Run Rust tests
+        run: cargo test --manifest-path "${{ inputs.rust_manifest_path }}" --all-targets
+
+  lean:
+    name: Lean formal build
+    if: inputs.run_lean
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify pinned Lean toolchain declaration
+        working-directory: ${{ inputs.lean_working_directory }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s lean-toolchain
+          echo "Using pinned toolchain: $(cat lean-toolchain)"
+
+      - name: Install elan with transient-network retries
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 180 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build formal target
+        working-directory: ${{ inputs.lean_working_directory }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake update
+          lake build "${{ inputs.lean_target }}"
