@@ -126,6 +126,12 @@ fn v2_signing_bytes(payload: &Value) -> Vec<u8> {
     bytes
 }
 
+fn required_string<'a>(value: &'a Value, field: &str) -> &'a str {
+    value.get(field).and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| fail("missing or empty required signed-payload field"))
+}
+
 fn verify_v2(root: &Path, receipt: &Value) {
     if receipt["schema"] != V2_SCHEMA {
         fail("unsupported v2 receipt schema");
@@ -134,12 +140,38 @@ fn verify_v2(root: &Path, receipt: &Value) {
     if !payload.is_object() {
         fail("missing v2 signed payload object");
     }
-    let reviewer_name = payload["reviewer"]["full_name"]
-        .as_str()
-        .unwrap_or_else(|| fail("missing reviewer name in signed payload"));
-    let reviewer_key_id = payload["reviewer"]["signing_key_id"]
-        .as_str()
-        .unwrap_or_else(|| fail("missing reviewer signing_key_id in signed payload"));
+    required_string(payload, "campaign_id");
+    required_string(&payload["source_pdf"], "url");
+    let source_hash = required_string(&payload["source_pdf"], "sha256");
+    if source_hash.len() != 64 || !source_hash.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {
+        fail("invalid source PDF SHA-256");
+    }
+    required_string(&payload["transcription"], "path");
+    required_string(&payload["transcription"], "git_commit");
+    let reviewer_name = required_string(&payload["reviewer"], "full_name");
+    let reviewer_key_id = required_string(&payload["reviewer"], "signing_key_id");
+    for field in ["affiliation", "expertise", "conflict_of_interest"] {
+        required_string(&payload["reviewer"], field);
+    }
+    for field in ["independent_of_transcription_author", "independent_of_first_pass_auditor"] {
+        if payload["reviewer"][field] != true {
+            fail("reviewer independence declarations must be true");
+        }
+    }
+    for field in ["compared_line_by_line", "quantifiers_preserved", "hypotheses_preserved",
+        "domain_and_normalization_preserved", "alternatives_and_exclusions_preserved"] {
+        if !payload["review"][field].is_boolean() {
+            fail("review checklist fields must be booleans");
+        }
+    }
+    if payload["review"]["compared_line_by_line"] != true || !payload["review"]["corrections"].is_array() {
+        fail("review comparison attestation or corrections array is invalid");
+    }
+    if !matches!(payload["decision"].as_str(), Some("ACCEPT") | Some("REQUEST_CORRECTION")) {
+        fail("unsupported review decision");
+    }
+    required_string(&payload["evidence_artifact"], "signed_at_utc");
+    required_string(&payload["evidence_artifact"], "signature_or_identity_verification");
     let signature_block = &receipt["signature"];
     if signature_block["algorithm"] != "Ed25519" {
         fail("signature algorithm must be Ed25519");
