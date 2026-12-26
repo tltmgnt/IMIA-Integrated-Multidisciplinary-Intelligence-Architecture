@@ -65,38 +65,62 @@ fn repo_file(root: &Path, relative: &str) -> PathBuf {
         let metadata = fs::symlink_metadata(&cursor)
             .unwrap_or_else(|e| fail(format!("cannot inspect {relative}: {e}")));
         if metadata.file_type().is_symlink() {
-            fail(format!("symlinked path component is not permitted: {relative}"));
+            fail(format!(
+                "symlinked path component is not permitted: {relative}"
+            ));
         }
     }
     let canonical = fs::canonicalize(&cursor)
         .unwrap_or_else(|e| fail(format!("cannot resolve {relative}: {e}")));
     if !canonical.starts_with(&canonical_root)
-        || !fs::metadata(&canonical).map(|m| m.is_file()).unwrap_or(false)
+        || !fs::metadata(&canonical)
+            .map(|m| m.is_file())
+            .unwrap_or(false)
     {
-        fail(format!("missing/non-regular/out-of-repository file: {relative}"));
+        fail(format!(
+            "missing/non-regular/out-of-repository file: {relative}"
+        ));
     }
     canonical
 }
 
 fn valid_utc_rfc3339(value: &str) -> bool {
     let bytes = value.as_bytes();
-    if bytes.len() < 20 || bytes[4] != b'-' || bytes[7] != b'-'
-        || bytes[10] != b'T' || bytes[13] != b':' || bytes[16] != b':'
+    if bytes.len() < 20
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || bytes[10] != b'T'
+        || bytes[13] != b':'
+        || bytes[16] != b':'
         || bytes.last() != Some(&b'Z')
     {
         return false;
     }
     let digits = |range: std::ops::Range<usize>| -> Option<u32> {
         let part = bytes.get(range)?;
-        if !part.iter().all(u8::is_ascii_digit) { return None; }
+        if !part.iter().all(u8::is_ascii_digit) {
+            return None;
+        }
         std::str::from_utf8(part).ok()?.parse().ok()
     };
-    let (Some(year), Some(month), Some(day), Some(hour), Some(minute), Some(second)) =
-        (digits(0..4), digits(5..7), digits(8..10), digits(11..13), digits(14..16), digits(17..19))
-    else { return false; };
-    if year == 0 || !(1..=12).contains(&month) || !(0..=23).contains(&hour)
-        || !(0..=59).contains(&minute) || !(0..=59).contains(&second)
-    { return false; }
+    let (Some(year), Some(month), Some(day), Some(hour), Some(minute), Some(second)) = (
+        digits(0..4),
+        digits(5..7),
+        digits(8..10),
+        digits(11..13),
+        digits(14..16),
+        digits(17..19),
+    ) else {
+        return false;
+    };
+    if year == 0
+        || !(1..=12).contains(&month)
+        || !(0..=23).contains(&hour)
+        || !(0..=59).contains(&minute)
+        || !(0..=59).contains(&second)
+    {
+        return false;
+    }
     let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
     let days = match month {
         2 if leap => 29,
@@ -104,9 +128,13 @@ fn valid_utc_rfc3339(value: &str) -> bool {
         4 | 6 | 9 | 11 => 30,
         _ => 31,
     };
-    if day == 0 || day > days { return false; }
+    if day == 0 || day > days {
+        return false;
+    }
     let suffix = &bytes[19..bytes.len() - 1];
-    if suffix.is_empty() { return true; }
+    if suffix.is_empty() {
+        return true;
+    }
     suffix[0] == b'.' && suffix.len() > 1 && suffix[1..].iter().all(u8::is_ascii_digit)
 }
 
