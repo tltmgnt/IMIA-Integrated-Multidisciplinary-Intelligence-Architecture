@@ -1,0 +1,159 @@
+name: IMIA six-campaign master research cycle
+
+on:
+  workflow_dispatch:
+    inputs:
+      command_timeout_seconds:
+        description: "Maximum duration for each external replay command (seconds)"
+        required: true
+        default: "21600"
+        type: string
+      git_timeout_seconds:
+        description: "Maximum duration for each Git checkout operation (seconds)"
+        required: true
+        default: "1800"
+        type: string
+      researchos_assurance:
+        description: "Run the optional ResearchOS assurance adapter when installed"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: imia-six-campaign-master-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  six-campaign-cycle:
+    name: Execute and validate all six research campaigns
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out updated IMIA repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install IMIA and validation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,annotation-test]"
+
+      - name: Validate orchestrator and campaign contracts
+        run: |
+          ruff check scripts/run_full_research_cycle.py tests/test_full_research_cycle.py
+          python -m pytest -q \
+            tests/test_full_research_cycle.py \
+            tests/test_six_campaign_cycle.py \
+            tests/test_domain_campaign_models.py
+
+      - name: Install pinned-replay runtime prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl git pkg-config libgmp-dev libssl-dev
+          curl --retry 5 --retry-all-errors --retry-delay 5 -sSf \
+            https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Record execution environment
+        run: |
+          python --version
+          pip --version
+          git --version
+          "$HOME/.elan/bin/elan" --version
+
+      - name: Validate execution limits
+        env:
+          COMMAND_TIMEOUT: ${{ inputs.command_timeout_seconds }}
+          GIT_TIMEOUT: ${{ inputs.git_timeout_seconds }}
+        run: |
+          python - <<'PY'
+          import os
+          for name in ("COMMAND_TIMEOUT", "GIT_TIMEOUT"):
+              value = int(os.environ[name])
+              if value < 1 or value > 21600:
+                  raise SystemExit(f"{name} must be between 1 and 21600 seconds")
+          PY
+
+      - name: Execute all six IMIA campaigns and pinned external replays
+        env:
+          COMMAND_TIMEOUT: ${{ inputs.command_timeout_seconds }}
+          GIT_TIMEOUT: ${{ inputs.git_timeout_seconds }}
+          RESEARCHOS_ASSURANCE: ${{ inputs.researchos_assurance }}
+        run: |
+          assurance=()
+          if [ "$RESEARCHOS_ASSURANCE" != "true" ]; then
+            assurance+=(--skip-researchos-assurance)
+          fi
+          python scripts/run_full_research_cycle.py \
+            --out "$RUNNER_TEMP/imia-six-campaign-cycle" \
+            --timeout-seconds "$COMMAND_TIMEOUT" \
+            --git-timeout-seconds "$GIT_TIMEOUT" \
+            "${assurance[@]}"
+
+      - name: Validate retained result manifest and six dossiers
+        if: always()
+        run: |
+          python - "$RUNNER_TEMP/imia-six-campaign-cycle" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          results_path = root / "results.json"
+          if not results_path.exists():
+              raise SystemExit("Master results.json was not produced")
+          result = json.loads(results_path.read_text(encoding="utf-8"))
+          cycle_dir = root / result["execution_phases"][0]["directory"]
+          cycle_result = json.loads((cycle_dir / "results.json").read_text(encoding="utf-8"))
+          expected = {
+              "riemann-hypothesis",
+              "navier-stokes",
+              "yang-mills-mass-gap",
+              "hodge-conjecture",
+              "birch-swinnerton-dyer",
+              "p-vs-np",
+          }
+          dossiers = {p.stem for p in cycle_dir.glob("*.json") if p.name != "results.json"}
+          if dossiers != expected:
+              raise SystemExit(
+                  "Six-dossier validation failed; "
+                  f"missing={sorted(expected-dossiers)}, extra={sorted(dossiers-expected)}"
+              )
+          replay = result["external_replay"]
+          replay_ids = {item["campaign_id"] for item in replay["campaign_results"]}
+          expected_replay = {"P1-RH", "P1-NS", "P1-YM", "P1-HODGE", "P1-BSD", "P1-PNP"}
+          if replay_ids != expected_replay:
+              raise SystemExit(
+                  "External replay selection mismatch; "
+                  f"missing={sorted(expected_replay-replay_ids)}, extra={sorted(replay_ids-expected_replay)}"
+              )
+          print(json.dumps({
+              "master_status": result["status"],
+              "internal_dossiers": sorted(dossiers),
+              "external_campaigns": sorted(replay_ids),
+              "cross_campaign_discovery": result["cross_campaign_discovery"]["status"],
+              "mathematical_solution_claims": result["mathematical_solution_claims"],
+              "formal_proofs_accepted": result["formal_proofs_accepted"],
+              "independent_reproductions_accepted": result["independent_reproductions_accepted"],
+          }, indent=2))
+          PY
+
+      - name: Upload six-campaign dossiers, JSON reports, replay logs, and hashes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: imia-six-campaign-master-${{ github.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/imia-six-campaign-cycle
+          if-no-files-found: warn
+          retention-days: 90
