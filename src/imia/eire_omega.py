@@ -62,6 +62,10 @@ class Event:
             if not getattr(self,n).strip(): raise ValueError(f"{n} must be non-empty")
         if not isinstance(self.severity,Severity): object.__setattr__(self,"severity",Severity(self.severity))
         if not isinstance(self.state,EventState): object.__setattr__(self,"state",EventState(self.state))
+        critical=(self.severity>=Severity.CRITICAL or bool(self.metadata.get("integrity_compromised"))
+                  or bool(self.metadata.get("unauthorized_action")))
+        if critical and self.state in {EventState.CLASSIFIED,EventState.REJECTED}:
+            raise ValueError("critical or integrity-compromised events must be contained before classification or rejection")
         if not self.scope or any(not x.strip() for x in self.scope): raise ValueError("scope must be non-empty")
         if not 1<=self.impact<=5 or not 1<=self.exposure<=5: raise ValueError("impact/exposure must be 1..5")
         if self.probability is not None: _unit(self.probability,"probability")
