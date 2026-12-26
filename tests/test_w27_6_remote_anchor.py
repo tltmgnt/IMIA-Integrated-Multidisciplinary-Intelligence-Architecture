@@ -308,6 +308,16 @@ def test_client_rejects_non_finite_or_non_positive_timeouts(tmp_path, timeout):
         )
 
 
+def test_client_rejects_integer_timeout_too_large_for_float_conversion(tmp_path):
+    _, _, service, _, _ = _setup(tmp_path)
+    with pytest.raises(RemoteAnchorError, match="timeout must be a finite positive number"):
+        RemoteTrustAnchorClient(
+            base_url="https://anchor.example",
+            service_public_key=service.public_key(),
+            timeout=10 ** 10000,
+        )
+
+
 @pytest.mark.parametrize("base_url", [
     "https://anchor.example:0",
     "https://anchor.example:65536",
