@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Validate integrity and claim boundaries of a completed IMIA six-campaign artifact."""
 from __future__ import annotations
 

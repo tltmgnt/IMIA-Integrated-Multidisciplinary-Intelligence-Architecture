@@ -179,7 +179,7 @@ def execute_cycle(
             attempt_root.mkdir(parents=True, exist_ok=True)
             try:
                 result = run_campaign(campaign, attempt_root, command_timeout, git_timeout)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - isolate campaign failures so sibling replays continue
                 result = {
                     "campaign_id": cid, "name": campaign["name"],
                     "repository": campaign["repository"], "requested_commit": campaign["commit"],
