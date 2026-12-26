@@ -788,3 +788,7 @@ mod lean_fixture_tests {
         assert!(verify_lean_fixtures(trailing).is_err());
     }
 }
+
+
+pub mod structural;
+pub use structural::{build_cnf_graphs, CnfGraphs, SimpleGraph};
