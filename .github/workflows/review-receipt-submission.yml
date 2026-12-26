@@ -44,4 +44,5 @@ jobs:
           fi
           for receipt in "${receipts[@]}"; do
             cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-review-receipt -- . "$receipt"
+            cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-review-signature -- . "$receipt"
           done
