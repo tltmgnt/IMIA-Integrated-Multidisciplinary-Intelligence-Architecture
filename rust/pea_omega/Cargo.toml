@@ -1,0 +1,9 @@
+[package]
+name = "imia-pea-omega"
+version = "0.1.0"
+edition = "2021"
+description = "Typed Rust contract for IMIA PEA-Ω measurement records"
+license = "MIT"
+
+[lib]
+path = "src/lib.rs"

@@ -1,0 +1,36 @@
+{
+  "gap_id": "research-assurance",
+  "label": "Research assurance system",
+  "current": {
+    "nodes": ["problem", "hypothesis", "experiment"],
+    "edges": [["problem", "hypothesis"], ["hypothesis", "experiment"]],
+    "constraints": {"independent_review": "pending"},
+    "evidence": {"reproduction": "MISSING"}
+  },
+  "target": {
+    "nodes": ["problem", "hypothesis", "experiment", "independent_review"],
+    "edges": [
+      ["problem", "hypothesis"],
+      ["hypothesis", "experiment"],
+      ["experiment", "independent_review"]
+    ],
+    "constraints": {"independent_review": "complete"},
+    "evidence": {"reproduction": "REPRODUCED"}
+  },
+  "children": [
+    {
+      "gap_id": "evidence-reproducibility",
+      "label": "Independent reproduction evidence",
+      "current": {
+        "nodes": ["result"],
+        "edges": [],
+        "evidence": {"reproduction_record": "MISSING"}
+      },
+      "target": {
+        "nodes": ["result", "reproduction_record"],
+        "edges": [["result", "reproduction_record"]],
+        "evidence": {"reproduction_record": "REPRODUCED"}
+      }
+    }
+  ]
+}

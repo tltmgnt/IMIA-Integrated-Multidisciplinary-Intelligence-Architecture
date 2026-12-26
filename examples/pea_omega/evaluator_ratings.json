@@ -1,0 +1,6 @@
+[
+  ["supported", "supported", "uncertain"],
+  ["rejected", "rejected", "rejected"],
+  ["supported", "uncertain", "supported"],
+  ["inconclusive", "inconclusive", "rejected"]
+]

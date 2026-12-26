@@ -20,6 +20,7 @@ world-model = ["torch>=2.2,<3"]
 
 [project.scripts]
 imia = "imia.cli:main"
+imia-pea = "imia.pea_omega:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

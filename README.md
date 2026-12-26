@@ -307,3 +307,27 @@ imia workspace link-evidence research-workspace.json PROJECT_ID EVIDENCE_ID \
 ## Research paper and submission materials
 
 A submission-development package for the IMIA Ω research architecture paper is maintained in [research/paper](research/paper/README.md). It includes the LaTeX manuscript, contribution/evidence matrix, TikZ architecture figures, comparative evaluation protocol, and supplementary-material release structure. The package is a manuscript draft and evaluation plan; it does not claim completed empirical validation or solutions to the six open mathematical problems.
+
+
+## PEA-Ω — Psychometric Epistemic Assurance
+
+The additive PEA-Ω adapter measures declared structural, connectivity,
+constraint, evidence, and descriptive-invariant gaps in complete recursive
+TGA-Ω∞ reports. It also computes descriptive Brier/ECE calibration metrics
+from supplied adjudicated outcomes and Fleiss' kappa from multi-rater matrices.
+Dynamic and causal gaps remain explicitly unassessed where TGA v1 does not
+supply those measurements. PEA records bind to the source TGA report digest
+and cannot promote claims or authorize TECT-X transitions.
+
+Run TGA first, then measure the report:
+
+```bash
+imia tga examples/pea_omega/research_gap.json --out tga-report.json
+python -m imia.pea_omega tga-report.json --measurement-id study-001 --calibration-cases examples/pea_omega/calibration_cases.json --ratings examples/pea_omega/evaluator_ratings.json --out pea-report.json --evidence-out pea-evidence.json --evidence-id pea-study-001 --source-id IMIA:TGA:research-assurance --locator tga-report.json --collected-at 2026-12-26T00:00:00+00:00 --reviewer reviewer-001
+pytest tests/test_pea_omega.py
+```
+
+The Python module is the executable statistical reference. A std-only Rust
+crate provides typed contract and non-promotion invariants; cross-language
+serialization and statistical differential conformance remain future work.
+See [docs/PEA_OMEGA.md](docs/PEA_OMEGA.md).
