@@ -1,0 +1,16 @@
+-- IMIA UBGE-Ω generated campaign obligation intake.
+-- NOT A THEOREM, NOT A PROOF, AND NOT A LEAN VERIFICATION RESULT.
+-- Campaign: yang-mills-mass-gap
+-- Name: Yang–Mills Existence and Mass Gap
+-- Existing review-only ledger: W27.37-YANG_MILLS_MASS_GAP
+-- Exact target transcription and independent review remain separate obligations.
+-- Required mathematical specifications:
+--   [ ] gauge group and spacetime dimension
+--   [ ] axioms and continuum theory construction
+--   [ ] observable algebra and state space
+--   [ ] precise positive spectral-gap statement
+-- Uniformity questions to resolve:
+--   [ ] Are estimates uniform as lattice spacing tends to zero?
+--   [ ] Is the lower spectral bound independent of volume and regulator?
+--   [ ] Are positivity and locality preserved in the continuum limit?
+-- Add a theorem declaration only after the exact proposition is frozen and reviewed.
