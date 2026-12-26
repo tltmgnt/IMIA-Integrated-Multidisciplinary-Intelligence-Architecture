@@ -367,10 +367,12 @@ def test_invalid_recovery_proposals_do_not_partially_advance_lineage():
             verifier.apply(
                 _proposal(
                     verifier,
-                    request_id="recovery-invalid",
-                    digest="recovery-genesis",
-                    recovery_authorized=True,
-                    **changes,
+                    **{
+                        "request_id": "recovery-invalid",
+                        "digest": "recovery-genesis",
+                        "recovery_authorized": True,
+                        **changes,
+                    },
                 )
             )
         except TransitionError as exc:
