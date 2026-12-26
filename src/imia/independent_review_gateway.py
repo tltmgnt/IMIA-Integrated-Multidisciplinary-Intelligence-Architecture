@@ -386,11 +386,14 @@ class IndependentReviewGateway:
         # Process the durable outbox. If this fails, the report and pending
         # operation remain committed and can be retried after restart.
         link_result = self.reconcile_evidence_links(report_id=report_id)
+        current_claim = next(
+            item for item in self.proof_registry.claims if item.id == invitation["claim_id"]
+        )
         return {"report": payload, "report_digest": report_digest,
-                "review_evidence_id": evidence.evidence_id,
-                "claim_status": link_result["claim_status"],
+                "review_evidence_id": f"irrl-review:{report_id}",
+                "claim_status": current_claim.status,
                 "claim_status_changed": False,
-                "evidence_link_state": link_result["state"]}
+                "evidence_link_state": link_result["results"][0]["state"]}
 
     def record_independent_audit(self, *, audit_id: str, review_id: str,
                                  auditor_id: str, report_digest: str,
