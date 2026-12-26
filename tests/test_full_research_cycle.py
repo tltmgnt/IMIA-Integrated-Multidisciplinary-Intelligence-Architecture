@@ -270,6 +270,59 @@ class FullCycleOrchestratorTests(unittest.TestCase):
         self.assertEqual(resumed["resumed_from_run_id"], "98765")
         self.assertEqual(result["external_replay"]["resumed_campaigns"], ["P1-A"])
 
+    def test_interrupted_running_campaign_advances_attempt_and_preserves_history(self):
+        manifest = {
+            "schema": "imia.external-replay-manifest.v1",
+            "campaigns": [
+                {"id": "P1-A", "name": "A", "repository": "https://github.com/a/a.git",
+                 "commit": "a" * 40, "commands": []},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            resume_root = root / "interrupted-artifact"
+            replay = resume_root / "external-replay"
+            checkpoint_dir = replay / "checkpoints"
+            partial = replay / "attempts" / "P1-A" / "attempt-1"
+            partial.mkdir(parents=True)
+            (partial / "partial.log").write_text("incomplete attempt", encoding="utf-8")
+            (replay / "manifest.json").write_bytes(manifest_path.read_bytes())
+            checkpoint_dir.mkdir(parents=True)
+            MODULE.atomic_write_json(checkpoint_dir / "metadata.json", {
+                "schema": "imia.campaign-checkpoints.v1",
+                "manifest_sha256": MODULE.sha256(replay / "manifest.json"),
+                "toolchain_identity": MODULE.toolchain_identity(),
+                "selected_campaigns": ["P1-A"],
+            })
+            MODULE.atomic_write_json(checkpoint_dir / "campaign-P1-A.json", {
+                "campaign_id": "P1-A", "status": "running", "active_attempt": 1,
+                "attempt_count": 0, "attempt_history": [],
+            })
+            imia_report = {
+                "run_id": "interrupted-resume-test", "campaigns": [{"problem_id": "test"}],
+                "counts": {"campaigns": 1}, "assurance": "BLOCKED",
+                "cross_problem": [], "digest": "e" * 64,
+            }
+            def rerun(campaign, attempt_root, timeout, git_timeout):
+                self.assertTrue(attempt_root.name == "attempt-2")
+                return {"campaign_id": campaign["id"], "status": "passed", "commands": []}
+            with (
+                patch.object(MODULE, "run_cycle", return_value=imia_report),
+                patch.object(MODULE, "write_cycle",
+                             side_effect=lambda report, directory: Path(directory) / "interrupted-resume-test"),
+                patch.object(MODULE, "run_campaign", side_effect=rerun),
+            ):
+                result = MODULE.execute_cycle(
+                    root / "out", manifest_path, researchos_assurance=False,
+                    resume_from=resume_root, resume_source_run_id="54321",
+                )
+        record = result["external_replay"]["campaign_results"][0]
+        self.assertEqual(record["attempt_count"], 2)
+        self.assertEqual(record["attempt_history"][0]["status"], "interrupted")
+        self.assertEqual(record["attempt_history"][1]["status"], "passed")
+
     def test_tampered_resume_evidence_is_not_reused(self):
         manifest = {
             "schema": "imia.external-replay-manifest.v1",
