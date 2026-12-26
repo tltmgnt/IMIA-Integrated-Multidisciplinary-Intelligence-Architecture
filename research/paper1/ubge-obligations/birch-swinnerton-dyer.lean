@@ -1,0 +1,16 @@
+-- IMIA UBGE-Ω generated campaign obligation intake.
+-- NOT A THEOREM, NOT A PROOF, AND NOT A LEAN VERIFICATION RESULT.
+-- Campaign: birch-swinnerton-dyer
+-- Name: Birch and Swinnerton-Dyer Conjecture
+-- Existing review-only ledger: W27.37-BIRCH_SWINNERTON_DYER
+-- Exact target transcription and independent review remain separate obligations.
+-- Required mathematical specifications:
+--   [ ] elliptic curve, base field, and hypotheses
+--   [ ] Mordell-Weil rank and Selmer-group conventions
+--   [ ] L-function normalization and analytic continuation domain
+--   [ ] order-of-vanishing claim and leading-term formula scope
+-- Uniformity questions to resolve:
+--   [ ] Are constants uniform across the declared family of curves?
+--   [ ] Are bounds independent of auxiliary primes and finite-level choices?
+--   [ ] Does the argument control the full rank and leading-term statement?
+-- Add a theorem declaration only after the exact proposition is frozen and reviewed.
