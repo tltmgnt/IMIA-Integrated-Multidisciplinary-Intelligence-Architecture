@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IMIA canonical signed independent statement review receipt v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "payload",
+    "signature"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.signed_independent_statement_review_receipt.v2"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "campaign_id",
+        "source_pdf",
+        "transcription",
+        "reviewer",
+        "review",
+        "decision",
+        "evidence_artifact"
+      ],
+      "properties": {
+        "campaign_id": {
+          "$ref": "review-receipt.schema.json#/properties/campaign_id"
+        },
+        "source_pdf": {
+          "$ref": "review-receipt.schema.json#/properties/source_pdf"
+        },
+        "transcription": {
+          "$ref": "review-receipt.schema.json#/properties/transcription"
+        },
+        "reviewer": {
+          "$ref": "review-receipt.schema.json#/properties/reviewer"
+        },
+        "review": {
+          "$ref": "review-receipt.schema.json#/properties/review"
+        },
+        "decision": {
+          "$ref": "review-receipt.schema.json#/properties/decision"
+        },
+        "evidence_artifact": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "sha256",
+            "signed_at_utc",
+            "signature_or_identity_verification"
+          ],
+          "properties": {
+            "path": {
+              "$ref": "review-receipt.schema.json#/properties/evidence_artifact/properties/path"
+            },
+            "sha256": {
+              "$ref": "review-receipt.schema.json#/properties/evidence_artifact/properties/sha256"
+            },
+            "signed_at_utc": {
+              "$ref": "review-receipt.schema.json#/properties/evidence_artifact/properties/signed_at_utc"
+            },
+            "signature_or_identity_verification": {
+              "$ref": "review-receipt.schema.json#/properties/evidence_artifact/properties/signature_or_identity_verification"
+            }
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "key_id",
+        "signature_hex"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "Ed25519"
+        },
+        "key_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "signature_hex": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{128}$"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "decision": {
+                "const": "ACCEPT"
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          }
+        },
+        "required": [
+          "payload"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "review": {
+                "properties": {
+                  "compared_line_by_line": {
+                    "const": true
+                  },
+                  "quantifiers_preserved": {
+                    "const": true
+                  },
+                  "hypotheses_preserved": {
+                    "const": true
+                  },
+                  "domain_and_normalization_preserved": {
+                    "const": true
+                  },
+                  "alternatives_and_exclusions_preserved": {
+                    "const": true
+                  },
+                  "corrections": {
+                    "maxItems": 0
+                  }
+                },
+                "required": [
+                  "compared_line_by_line",
+                  "quantifiers_preserved",
+                  "hypotheses_preserved",
+                  "domain_and_normalization_preserved",
+                  "alternatives_and_exclusions_preserved",
+                  "corrections"
+                ]
+              }
+            },
+            "required": [
+              "review"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

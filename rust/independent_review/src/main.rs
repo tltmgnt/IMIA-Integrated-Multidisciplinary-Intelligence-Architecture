@@ -1,7 +1,8 @@
 //! Fail-closed verifier for IMIA independent statement-review receipts.
-//! This verifies local byte integrity and version bindings only. It does not
-//! authenticate a reviewer, validate the transcription mathematically, or
-//! update the campaign ledger.
+//! This verifies receipt signatures (V2), local byte integrity, and version
+//! bindings. It does not validate the transcription mathematically or update
+//! the campaign ledger.
+use ed25519_dalek::{Signature, VerifyingKey};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
@@ -14,6 +15,9 @@ const REGISTER: &str = "research/paper1/official-source-register.json";
 const LEDGER: &str = "research/paper1/review/review-receipt-ledger.json";
 const MANIFEST: &str = "research/millennium/official_pdf_ingestion_manifest.json";
 const TRANSCRIPTION: &str = "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md";
+const V2_SCHEMA: &str = "imia.signed_independent_statement_review_receipt.v2";
+const V1_SCHEMA: &str = "imia.independent_statement_review_receipt.v1";
+const V2_DOMAIN: &[u8] = b"IMIA-INDEPENDENT-REVIEW-RECEIPT-V2\0";
 
 fn fail(message: impl AsRef<str>) -> ! {
     eprintln!("FAIL: {}", message.as_ref());
@@ -169,12 +173,102 @@ fn required_str<'a>(value: &'a Value, key: &str) -> &'a str {
         .unwrap_or_else(|| fail(format!("missing/empty string field: {key}")))
 }
 
-fn verify(root: &Path, receipt_path: &Path) {
-    let receipt = read_json(receipt_path);
-    if required_str(&receipt, "schema") != "imia.independent_statement_review_receipt.v1" {
-        fail("unsupported receipt schema");
+fn decode_hex<const N: usize>(value: &str, label: &str) -> [u8; N] {
+    if value.len() != 2 * N || value.bytes().any(|byte| byte.is_ascii_uppercase()) {
+        fail(format!("invalid {label} hex encoding"));
     }
-    let campaign = required_str(&receipt, "campaign_id");
+    let mut bytes = [0u8; N];
+    for (index, byte) in bytes.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&value[index * 2..index * 2 + 2], 16)
+            .unwrap_or_else(|_| fail(format!("invalid {label} hex encoding")));
+    }
+    bytes
+}
+
+fn reject_signed_payload_floats(value: &Value) {
+    match value {
+        Value::Number(number) if number.is_f64() => {
+            fail("V2 signed payload must not contain floating-point values")
+        }
+        Value::Array(items) => items.iter().for_each(reject_signed_payload_floats),
+        Value::Object(fields) => fields.values().for_each(reject_signed_payload_floats),
+        _ => {}
+    }
+}
+
+fn verify_v2_signature(root: &Path, document: &Value) {
+    let payload = document
+        .get("payload")
+        .filter(|value| value.is_object())
+        .unwrap_or_else(|| fail("V2 receipt payload must be an object"));
+    let signature_block = &document["signature"];
+    if required_str(signature_block, "algorithm") != "Ed25519" {
+        fail("V2 signature algorithm must be Ed25519");
+    }
+    let key_id = required_str(signature_block, "key_id");
+    let reviewer_key_id = required_str(&payload["reviewer"], "signing_key_id");
+    if key_id != reviewer_key_id {
+        fail("V2 signature key ID does not match signed reviewer key ID");
+    }
+    let reviewer_name = required_str(&payload["reviewer"], "full_name");
+    let registry = read_json(&root.join("research/paper1/review/trusted-reviewer-keys.json"));
+    if registry["schema"] != "imia.trusted_reviewer_keys.v1" {
+        fail("unsupported trusted reviewer key registry");
+    }
+    let keys = registry["keys"]
+        .as_array()
+        .unwrap_or_else(|| fail("trusted reviewer keys must be an array"));
+    let entry = keys
+        .iter()
+        .find(|entry| entry["key_id"] == key_id)
+        .unwrap_or_else(|| fail("V2 reviewer key is not enrolled"));
+    if entry["status"] != "ACTIVE" || entry["reviewer_full_name"] != reviewer_name {
+        fail("V2 reviewer key is inactive or reviewer name does not match");
+    }
+    let public_hex = required_str(entry, "public_key_hex");
+    let public = decode_hex::<32>(public_hex, "public key");
+    if sha256(&public) != key_id {
+        fail("V2 public key fingerprint does not match key ID");
+    }
+    let verifying_key =
+        VerifyingKey::from_bytes(&public).unwrap_or_else(|_| fail("invalid V2 Ed25519 public key"));
+    let signature_hex = required_str(signature_block, "signature_hex");
+    let signature = Signature::from_bytes(&decode_hex::<64>(signature_hex, "signature"));
+    reject_signed_payload_floats(payload);
+    let encoded =
+        serde_json::to_vec(payload).unwrap_or_else(|_| fail("cannot serialize V2 signed payload"));
+    let mut message = Vec::with_capacity(V2_DOMAIN.len() + encoded.len());
+    message.extend_from_slice(V2_DOMAIN);
+    message.extend_from_slice(&encoded);
+    verifying_key
+        .verify_strict(&message, &signature)
+        .unwrap_or_else(|_| fail("V2 Ed25519 signed payload verification failed"));
+}
+
+fn verify(root: &Path, receipt_path: &Path) {
+    let document = read_json(receipt_path);
+    let schema = required_str(&document, "schema");
+    let receipt = match schema {
+        V1_SCHEMA => &document,
+        V2_SCHEMA => {
+            verify_v2_signature(root, &document);
+            let signature = &document["signature"];
+            if required_str(signature, "algorithm") != "Ed25519"
+                || !valid_hex(required_str(signature, "key_id"), 64)
+                || !valid_hex(required_str(signature, "signature_hex"), 128)
+            {
+                fail(
+                    "invalid V2 signature envelope; run verify-review-signature for cryptographic verification",
+                );
+            }
+            document
+                .get("payload")
+                .filter(|payload| payload.is_object())
+                .unwrap_or_else(|| fail("V2 receipt payload must be an object"))
+        }
+        _ => fail("unsupported receipt schema"),
+    };
+    let campaign = required_str(receipt, "campaign_id");
     let register = read_json(&root.join(REGISTER));
     let problem = register["problems"]
         .as_object()
@@ -263,7 +357,7 @@ fn verify(root: &Path, receipt_path: &Path) {
     let corrections = review["corrections"]
         .as_array()
         .unwrap_or_else(|| fail("review corrections must be an array"));
-    let decision = required_str(&receipt, "decision");
+    let decision = required_str(receipt, "decision");
     if decision == "ACCEPT" {
         if fidelity.iter().any(|key| review[*key] != true) || !corrections.is_empty() {
             fail("ACCEPT requires all fidelity checks true and no corrections");
