@@ -1,6 +1,7 @@
 import copy
+import json
 import pytest
-from imia.pea_omega import (build_measurement, calibration_metrics, fleiss_kappa,\n                            to_evidence_record)
+from imia.pea_omega import (build_measurement, calibration_metrics, fleiss_kappa,\n                            main, to_evidence_record)
 
 def tga_report():
     return {
@@ -136,3 +137,27 @@ def test_evidence_bridge_rejects_modified_measurement():
             source_id="IMIA:TGA:test", locator="test://report",
             collected_at="2026-12-26T00:00:00+00:00",
         )
+
+
+
+def test_cli_runs_tga_measurement_and_exports_researchos_evidence(tmp_path):
+    report_path = tmp_path / "tga.json"
+    output_path = tmp_path / "pea.json"
+    evidence_path = tmp_path / "evidence.json"
+    report_path.write_text(json.dumps(tga_report()), encoding="utf-8")
+    main([
+        str(report_path),
+        "--measurement-id", "cli-study",
+        "--out", str(output_path),
+        "--evidence-out", str(evidence_path),
+        "--evidence-id", "pea-cli-evidence",
+        "--source-id", "IMIA:TGA:cli",
+        "--locator", "tga.json",
+        "--collected-at", "2026-12-26T00:00:00+00:00",
+        "--reviewer", "reviewer-1",
+    ])
+    measurement = json.loads(output_path.read_text(encoding="utf-8"))
+    evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+    assert measurement["schema"] == "imia.pea.measurement.v1"
+    assert evidence["evidence_type"] == "measurement"
+    assert evidence["metadata"]["claim_promotion"] == "NOT_AUTHORIZED"
