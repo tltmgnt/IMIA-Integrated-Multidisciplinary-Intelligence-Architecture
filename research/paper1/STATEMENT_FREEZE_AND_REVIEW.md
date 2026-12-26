@@ -9,7 +9,7 @@ CMI's 23 December 2026 update reports an announced RH proof, a proposed BSD solu
 ## P1-RH — Riemann Hypothesis
 
 Official source: E. Bombieri, https://www.claymath.org/wp-content/uploads/2022/05/riemann.pdf, 11 pages, target on page 1.
-
+Official source title: Problems of the Millennium: the Riemann Hypothesis.\n
 Let zeta(s) be the meromorphic continuation of sum(n^-s), initially defined for Re(s)>1. Its trivial zeros are -2,-4,... . Target:
 For every complex rho, if zeta(rho)=0 and rho is not a trivial zero, then Re(rho)=1/2.
 Equivalent Bombieri formulation: all zeros of the completed entire xi(t), with s=1/2+it, are real. The universal quantifier includes every nontrivial zero, not a finite height interval.
@@ -17,13 +17,13 @@ Equivalent Bombieri formulation: all zeros of the completed entire xi(t), with s
 ## P1-PNP — P versus NP
 
 Official source: Stephen Cook, https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf, 12 pages, §1.
-
+Official source title: The P Versus NP Problem.\n
 Fix a finite alphabet Sigma with at least two symbols and the standard deterministic/nondeterministic Turing-machine model. P consists of languages decided by deterministic machines in polynomial time. NP consists of languages L for which there exist a polynomial-time verifier R and constant k such that w is in L iff there exists y with |y| <= |w|^k and R(w,y). The target is P=NP or P!=NP. This is a uniform Turing-machine question; nonuniform circuit lower bounds are not substituted.
 
 ## P1-NS — Navier–Stokes existence and smoothness
 
 Official source: Charles L. Fefferman, https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf, 6 pages, alternatives (A)–(D), pages 1–2.
-
+Official source title: Existence and Smoothness of the Navier–Stokes Equation.\n
 For incompressible u,p on R^3 x [0,infinity), viscosity nu>0:
 partial_t u + (u dot grad)u = nu Delta u - grad p + f; div u=0; u(x,0)=u0(x).
 CMI accepts a proof of any one of four alternatives: (A) global smooth finite-energy solution for every smooth divergence-free rapidly decaying initial datum on R^3 with f=0; (B) corresponding global smooth periodic solution on R^3/Z^3 with f=0; (C) smooth rapidly decaying data and forcing on R^3 for which no solution satisfying Fefferman's smoothness and bounded-energy conditions exists globally; or (D) the corresponding periodic breakdown alternative. The exact decay, periodicity, smoothness and energy requirements are Fefferman's numbered conditions (4)–(11). No domain, forcing, or solution class may be changed.
@@ -31,13 +31,13 @@ CMI accepts a proof of any one of four alternatives: (A) global smooth finite-en
 ## P1-YM — Yang–Mills existence and mass gap
 
 Official source: Arthur Jaffe and Edward Witten, https://www.claymath.org/wp-content/uploads/2022/06/yangmills.pdf, 14 pages, §4.
-
+Official source title: Quantum Yang–Mills Theory.\n
 For every compact simple gauge group G, prove that a non-trivial quantum Yang–Mills theory exists on R^4 and has a mass gap Delta>0. Existence includes axiomatic properties at least as strong as those cited by Jaffe–Witten. The target includes local gauge-invariant quantum fields corresponding to curvature polynomials, prescribed short-distance behavior consistent with asymptotic freedom and perturbative renormalization, and the required quantum-field-theoretic axioms. A mass gap means the Hamiltonian spectrum has no spectrum in (0,Delta) above the vacuum energy, with the stated finite mass condition. A finite-volume or regulator-only gap is not the target.
 
 ## P1-BSD — Birch and Swinnerton-Dyer
 
 Official source: Andrew Wiles, https://www.claymath.org/wp-content/uploads/2022/05/birchswin.pdf, 5 pages, conjecture on page 2.
-
+Official source title: The Birch and Swinnerton-Dyer Conjecture.\n
 For an elliptic curve C/Q, Mordell–Weil rank r=rank C(Q), and Wiles's incomplete L-series L(C,s) (omitting Euler factors at primes dividing 2Delta), the target is:
 L(C,s)=c(s-1)^r + higher order terms, with c nonzero.
 Equivalently ord at s=1 of L(C,s) equals rank C(Q). Wiles separately describes a refined leading-coefficient formula for the completed L-series; it must not be conflated with the rank/order statement.
@@ -45,7 +45,7 @@ Equivalently ord at s=1 of L(C,s) equals rank C(Q). Wiles separately describes a
 ## P1-HODGE — Hodge Conjecture
 
 Official source: Pierre Deligne, https://www.claymath.org/wp-content/uploads/2022/06/hodge.pdf, 5 pages, conjecture on page 2.
-
+Official source title: The Hodge Conjecture.\n
 For every smooth projective algebraic variety X over C and every codimension p, every rational Hodge class alpha in H^(2p)(X,Q) intersect H^(p,p)(X) is a rational linear combination of cohomology classes cl(Z) of algebraic cycles Z of codimension p. Rational coefficients are essential: the integral Hodge conjecture is a different statement and is false in general. The universal quantifier over all X,p,alpha is part of the target.
 
 ## Freeze protocol
