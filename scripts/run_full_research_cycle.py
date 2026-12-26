@@ -108,7 +108,7 @@ def execute_cycle(
 
     for campaign, result in zip(selected_campaigns, campaign_results, strict=True):
         (replay_root / f"{campaign['id']}.result.json").write_text(
-            json.dumps(result, indent=2, sort_keys=True) + "\\n", encoding="utf-8"
+            json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
 
     replay_summary = {
