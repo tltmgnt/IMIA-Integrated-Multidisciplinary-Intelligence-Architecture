@@ -185,12 +185,8 @@ fn verify_v1(root: &Path, receipt: &Value) {
         .as_str()
         .unwrap_or_else(|| fail("missing signature_hex"));
     let signature = Signature::from_bytes(&decode::<64>(sig_hex, "invalid signature hex"));
-    let (_bytes, actual) = evidence_bytes(root, evidence);
+    let (bytes, actual) = evidence_bytes(root, evidence);
     let key = trusted_key(root, key_id, name);
-    let evidence_path = evidence["path"].as_str().unwrap_or_default();
-    let base = fs::canonicalize(root).unwrap_or_else(|_| fail("cannot resolve repository root"));
-    let path = base.join(evidence_path);
-    let bytes = fs::read(path).unwrap_or_else(|_| fail("cannot read evidence"));
     key.verify_strict(&bytes, &signature)
         .unwrap_or_else(|_| fail("Ed25519 signature verification failed"));
     println!("ED25519_SIGNATURE: VALID");
@@ -213,7 +209,7 @@ fn main() {
             .unwrap_or_else(|_| fail("invalid receipt JSON"));
     match receipt["schema"].as_str() {
         Some(V2_SCHEMA) => verify_v2(root, &receipt),
-        Some("imia.independent_statement_review_receipt.v1") => verify_v1(root, &receipt),
+        Some("imia.independent_statement_review_receipt.v1") | None => verify_v1(root, &receipt),
         _ => fail("unsupported receipt schema"),
     }
 }
