@@ -28,6 +28,16 @@ on:
         required: false
         default: "2"
         type: string
+      max_campaign_attempts:
+        description: "Maximum additional attempts per campaign (1-2)"
+        required: false
+        default: "2"
+        type: string
+      resume_from_run_id:
+        description: "Prior workflow run ID for cross-run campaign resume"
+        required: false
+        default: ""
+        type: string
       researchos_assurance:
         description: "Run the ResearchOS assurance adapter on six campaign dossiers"
         required: true
@@ -63,6 +73,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: imia-full-research-cycle-${{ github.ref }}
