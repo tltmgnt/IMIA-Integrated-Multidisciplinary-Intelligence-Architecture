@@ -124,12 +124,19 @@ jobs:
               "birch-swinnerton-dyer",
               "p-vs-np",
           }
-          dossiers = {p.stem for p in cycle_dir.glob("*.json") if p.name != "results.json"}
-          if dossiers != expected:
+          reported = {item["problem_id"] for item in cycle_result["campaigns"]}
+          missing_files = sorted(
+              problem_id for problem_id in expected
+              if not (cycle_dir / f"{problem_id}.json").is_file()
+          )
+          if reported != expected or missing_files:
               raise SystemExit(
                   "Six-dossier validation failed; "
-                  f"missing={sorted(expected-dossiers)}, extra={sorted(dossiers-expected)}"
+                  f"missing_files={missing_files}, "
+                  f"missing_campaigns={sorted(expected-reported)}, "
+                  f"unexpected_campaigns={sorted(reported-expected)}"
               )
+          dossiers = sorted(expected)
           replay = result["external_replay"]
           replay_ids = {item["campaign_id"] for item in replay["campaign_results"]}
           expected_replay = {"P1-RH", "P1-NS", "P1-YM", "P1-HODGE", "P1-BSD", "P1-PNP"}
