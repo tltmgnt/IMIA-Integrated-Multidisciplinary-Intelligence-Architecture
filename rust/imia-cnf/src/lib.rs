@@ -40,6 +40,11 @@ pub enum DecodeError {
         declared: usize,
     },
     TrailingBits,
+    /// A decoded literal refers to a variable outside the declared range.
+    VariableIndexOutOfRange {
+        variable_index: usize,
+        variable_count: usize,
+    },
     LengthOverflow,
 }
 
@@ -150,6 +155,27 @@ pub fn decode_formula(bits: &[bool]) -> Result<Formula, DecodeError> {
     Ok(formula)
 }
 
+/// Decode exactly one formula and require every literal index to be in range.
+///
+/// This is the validated boundary corresponding to Lean's
+/// `decodeCNFFormula`, which rejects out-of-range variable indices. The
+/// existing `decode_formula` remains syntax-only for API compatibility.
+pub fn decode_formula_well_formed(bits: &[bool]) -> Result<Formula, DecodeError> {
+    let formula = decode_formula(bits)?;
+    if let Some(literal) = formula
+        .clauses
+        .iter()
+        .flatten()
+        .find(|literal| literal.variable_index >= formula.variable_count)
+    {
+        return Err(DecodeError::VariableIndexOutOfRange {
+            variable_index: literal.variable_index,
+            variable_count: formula.variable_count,
+        });
+    }
+    Ok(formula)
+}
+
 /// Evaluate a literal using the same out-of-range default as the Lean model.
 /// Well-formed formulas never rely on this default.
 pub fn eval_literal(assignment: &[bool], literal: &Literal) -> bool {
@@ -233,6 +259,53 @@ mod tests {
         };
         let encoded = encode_formula(&formula);
         assert_eq!(decode_formula(&encoded), Ok(formula));
+    }
+
+    #[test]
+    fn validated_decoder_rejects_out_of_range_indices_without_changing_syntax_decoder() {
+        // variable_count=0, one clause, one positive literal at index 0.
+        let malformed = [false, true, false, true, false, false, true];
+        let parsed = decode_formula(&malformed).expect("syntax-only parser accepts structure");
+        assert!(!is_well_formed(&parsed));
+        assert_eq!(
+            decode_formula_well_formed(&malformed),
+            Err(DecodeError::VariableIndexOutOfRange {
+                variable_index: 0,
+                variable_count: 0,
+            })
+        );
+    }
+
+    #[test]
+    fn validated_decoder_accepts_well_formed_empty_and_nonempty_formulas() {
+        let empty = Formula {
+            variable_count: 0,
+            clauses: vec![],
+        };
+        let unit = Formula {
+            variable_count: 1,
+            clauses: vec![vec![lit(0, true)]],
+        };
+        assert_eq!(
+            decode_formula_well_formed(&encode_formula(&empty)),
+            Ok(empty)
+        );
+        assert_eq!(decode_formula_well_formed(&encode_formula(&unit)), Ok(unit));
+    }
+
+    #[test]
+    fn validated_decoder_preserves_truncation_and_trailing_bit_errors() {
+        let valid = encode_formula(&Formula {
+            variable_count: 1,
+            clauses: vec![vec![lit(0, true)]],
+        });
+        assert!(decode_formula_well_formed(&valid[..valid.len() - 1]).is_err());
+        let mut suffixed = valid;
+        suffixed.push(false);
+        assert_eq!(
+            decode_formula_well_formed(&suffixed),
+            Err(DecodeError::TrailingBits)
+        );
     }
 
     #[test]
