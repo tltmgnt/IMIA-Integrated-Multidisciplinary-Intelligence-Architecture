@@ -9,6 +9,7 @@ inductive EventState where
 
 def transitionAllowed : EventState → EventState → Bool
   | .detected, .classified => true
+  | .detected, .contained => true
   | .detected, .rejected => true
   | .classified, .contained => true
   | .classified, .investigating => true
