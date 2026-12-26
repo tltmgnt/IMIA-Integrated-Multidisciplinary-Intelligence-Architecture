@@ -163,3 +163,24 @@ def test_client_rejects_malformed_root_before_network_request(tmp_path):
     )
     with pytest.raises(RemoteAnchorError, match="root_fingerprint"):
         client.read_head(root_fingerprint="../not-a-fingerprint")
+
+
+
+def test_wsgi_rejects_excessively_nested_json_without_crashing(tmp_path):
+    _, _, _, _, anchor = _setup(tmp_path)
+    app = create_anchor_wsgi_app(anchor)
+    raw = (b"[" * 1500) + (b"]" * 1500)
+    environ = {
+        "REQUEST_METHOD": "POST",
+        "PATH_INFO": "/v1/compare-and-swap",
+        "CONTENT_LENGTH": str(len(raw)),
+        "wsgi.input": io.BytesIO(raw),
+    }
+    captured = {}
+
+    def start_response(status, headers):
+        captured["status"] = status
+
+    body = b"".join(app(environ, start_response))
+    assert captured["status"] == "400 Bad Request"
+    assert json.loads(body)["error"].startswith("invalid request:")
