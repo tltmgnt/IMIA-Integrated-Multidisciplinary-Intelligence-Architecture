@@ -212,6 +212,29 @@ mod tests {
     }
 
     #[test]
+    fn degree_summaries_and_shared_variable_pairs_are_deterministic() {
+        // Every pair of clauses shares at least one variable. The first two
+        // share both variables 0 and 1, but must still produce one dual edge.
+        let formula = Formula {
+            variable_count: 3,
+            clauses: vec![
+                vec![lit(0, true), lit(1, true)],
+                vec![lit(1, false), lit(0, false)],
+                vec![lit(0, true), lit(1, false), lit(2, true)],
+            ],
+        };
+        let graphs = build_cnf_graphs(&formula).unwrap();
+
+        assert_eq!(graphs.primal.degrees(), vec![2, 2, 2]);
+        assert_eq!(graphs.primal.edge_count(), 3);
+        assert_eq!(graphs.dual.degrees(), vec![2, 2, 2]);
+        assert_eq!(graphs.dual.edge_count(), 3);
+        assert_eq!(graphs.dual.adjacency, vec![vec![1, 2], vec![0, 2], vec![0, 1]]);
+        assert_eq!(graphs.incidence.degrees(), vec![3, 3, 1, 2, 2, 3]);
+        assert_eq!(graphs.incidence.edge_count(), 7);
+    }
+
+    #[test]
     fn rejects_out_of_range_variables() {
         let formula = Formula {
             variable_count: 1,
