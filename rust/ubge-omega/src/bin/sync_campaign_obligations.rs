@@ -81,13 +81,23 @@ fn validate_source_register(register: &Value) -> Result<(), Box<dyn Error>> {
         != "PROVISIONAL_TRANSCRIPTION_PENDING_INDEPENDENT_HUMAN_REVIEW"
         || required_string(policy, "independent_human_review")? != "PENDING"
     {
-        return Err("statement transcription cannot be marked independently reviewed by the generator".into());
+        return Err(
+            "statement transcription cannot be marked independently reviewed by the generator"
+                .into(),
+        );
     }
-    if !policy.get("source_bytes_sha256").is_some_and(Value::is_null) {
-        return Err("source PDF SHA-256 must remain null until original PDF bytes are ingested".into());
+    if !policy
+        .get("source_bytes_sha256")
+        .is_some_and(Value::is_null)
+    {
+        return Err(
+            "source PDF SHA-256 must remain null until original PDF bytes are ingested".into(),
+        );
     }
     if required_string(policy, "source_bytes_status")? != "NOT_INGESTED_NO_PDF_HASH_CLAIM" {
-        return Err("source PDF hash status must disclose that original bytes were not ingested".into());
+        return Err(
+            "source PDF hash status must disclose that original bytes were not ingested".into(),
+        );
     }
     let context = register
         .get("claim_status_context")
@@ -95,7 +105,9 @@ fn validate_source_register(register: &Value) -> Result<(), Box<dyn Error>> {
     if !required_string(context, "url")?.starts_with("https://www.claymath.org/")
         || required_string(context, "publication_date")?.is_empty()
     {
-        return Err("CMI claim-status context requires an official URL and publication date".into());
+        return Err(
+            "CMI claim-status context requires an official URL and publication date".into(),
+        );
     }
     Ok(())
 }
@@ -110,16 +122,28 @@ fn validate_official_source(
     }
     if required_string(source, "author")?.trim().is_empty()
         || required_string(source, "title")?.trim().is_empty()
-        || required_string(source, "statement_locator")?.trim().is_empty()
-        || required_string(source, "transcription_locator")?.trim().is_empty()
+        || required_string(source, "statement_locator")?
+            .trim()
+            .is_empty()
+        || required_string(source, "transcription_locator")?
+            .trim()
+            .is_empty()
     {
         return Err(format!("incomplete official source metadata for {slug}").into());
     }
     let url = required_string(source, "url")?;
     if !url.starts_with("https://www.claymath.org/") {
-        return Err(format!("official source URL must use the Clay Mathematics Institute HTTPS domain for {slug}").into());
+        return Err(format!(
+            "official source URL must use the Clay Mathematics Institute HTTPS domain for {slug}"
+        )
+        .into());
     }
-    if source.get("page_count").and_then(Value::as_u64).unwrap_or(0) == 0 {
+    if source
+        .get("page_count")
+        .and_then(Value::as_u64)
+        .unwrap_or(0)
+        == 0
+    {
         return Err(format!("official source page_count must be positive for {slug}").into());
     }
     Ok(())
@@ -291,7 +315,11 @@ fn resolve_source_commit(check: bool) -> Result<String, Box<dyn Error>> {
 
 /// Ensure every declared source input is byte-identical to the pinned commit.
 fn verify_source_snapshot(commit: &str) -> Result<(), Box<dyn Error>> {
-    let mut paths = vec![REGISTRY.to_string(), OFFICIAL_SOURCE_REGISTER.to_string(), STATEMENT_FREEZE.to_string()];
+    let mut paths = vec![
+        REGISTRY.to_string(),
+        OFFICIAL_SOURCE_REGISTER.to_string(),
+        STATEMENT_FREEZE.to_string(),
+    ];
     paths.extend(
         CAMPAIGN_SLUGS
             .iter()
@@ -333,7 +361,11 @@ fn run(check: bool) -> Result<(), Box<dyn Error>> {
         .and_then(Value::as_object)
         .ok_or("official source register has no problems object")?;
     if source_problems.len() != 6 {
-        return Err(format!("expected six official source entries, got {}", source_problems.len()).into());
+        return Err(format!(
+            "expected six official source entries, got {}",
+            source_problems.len()
+        )
+        .into());
     }
     let claim_status_context = source_register
         .get("claim_status_context")
@@ -357,8 +389,14 @@ fn run(check: bool) -> Result<(), Box<dyn Error>> {
         let official_source = source_problems
             .get(slug)
             .ok_or_else(|| format!("missing official source entry for {slug}"))?;
-        let (slug, record, lean) =
-            build_record(campaign, &ledger, official_source, claim_status_context, required_string(&source_register, "retrieved_on")?, &source_commit)?;
+        let (slug, record, lean) = build_record(
+            campaign,
+            &ledger,
+            official_source,
+            claim_status_context,
+            required_string(&source_register, "retrieved_on")?,
+            &source_commit,
+        )?;
         let json_path = output_dir.join(format!("{slug}.json"));
         let lean_path = output_dir.join(format!("{slug}.lean"));
         let json_text = serde_json::to_string_pretty(&record)? + "\n";
