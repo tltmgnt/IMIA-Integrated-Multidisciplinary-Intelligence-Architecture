@@ -14,7 +14,6 @@ struct Fixture {
     root: PathBuf,
     receipt: PathBuf,
     evidence: PathBuf,
-    signing_key: SigningKey,
     key_id: String,
 }
 
@@ -69,7 +68,6 @@ impl Fixture {
             root,
             receipt,
             evidence,
-            signing_key,
             key_id,
         }
     }
