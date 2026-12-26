@@ -32,12 +32,12 @@ def stateAllowedFor (severity : Nat) (hasContainmentEvidence : Bool) (state : Ev
       (state == .detected || hasContainmentEvidence)
   else true
 
-def transitionAllowedFor (severity : Nat) (from to : EventState)
+def transitionAllowedFor (severity : Nat) (previous next : EventState)
     (hasContainmentEvidence : Bool) : Bool :=
-  stateAllowedFor severity hasContainmentEvidence from &&
-    stateAllowedFor severity hasContainmentEvidence to &&
-    (if severity >= 4 && from == .detected then to == .contained
-     else transitionAllowed from to)
+  stateAllowedFor severity hasContainmentEvidence previous &&
+    stateAllowedFor severity hasContainmentEvidence next &&
+    (if severity >= 4 && previous == .detected then next == .contained
+     else transitionAllowed previous next)
 
 def mayClose : EventState → Bool → Bool
   | .verifying, hasVerificationEvidence => hasVerificationEvidence
