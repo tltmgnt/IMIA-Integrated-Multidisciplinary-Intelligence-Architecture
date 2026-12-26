@@ -138,6 +138,14 @@ class ReferenceVerifier:
             raise TransitionError("INVALID_PROPOSAL")
 
     def _recover(self, proposal: Proposal) -> str:
+        # Request IDs remain globally replay-bound across lineage changes.
+        prior = self.requests.get(proposal.request_id)
+        if prior is not None:
+            if prior == proposal:
+                return "NO_OP"
+            self.state = State.QUARANTINED
+            raise TransitionError("REPLAY_CONTENT_MISMATCH")
+
         if not proposal.recovery_authorized:
             raise TransitionError("RECOVERY_AUTHORITY_REQUIRED")
         if proposal.domain != self.expected_domain or not proposal.signature_valid:
@@ -154,7 +162,7 @@ class ReferenceVerifier:
         self.lineage += 1
         self.version, self.digest = 0, proposal.digest
         self.history = {0: proposal.digest}
-        self.requests = {proposal.request_id: proposal}
+        self.requests[proposal.request_id] = proposal
         self.state = State.TRUSTED
         return "RECOVERED_NEW_LINEAGE"
 
@@ -583,3 +591,38 @@ def test_recovery_request_id_reuse_with_changed_payload_quarantines_without_muta
     assert verifier.history == history
     assert verifier.requests == requests
     assert verifier.history == {0: "recovery-genesis", 1: "recovery-successor"}
+
+
+def test_old_recovery_request_cannot_be_replayed_after_a_later_recovery_lineage():
+    verifier = _verifier()
+
+    def recover(request_id: str, digest: str) -> Proposal:
+        verifier.mark_authority_compromised()
+        proposal = _proposal(
+            verifier,
+            request_id=request_id,
+            digest=digest,
+            recovery_authorized=True,
+        )
+        assert verifier.apply(proposal) == "RECOVERED_NEW_LINEAGE"
+        return proposal
+
+    first_recovery = recover("recovery-epoch-1", "recovery-genesis-1")
+    assert verifier.apply(
+        _proposal(verifier, request_id="epoch-1-successor", digest="epoch-1-policy")
+    ) == "COMMITTED"
+    second_recovery = recover("recovery-epoch-2", "recovery-genesis-2")
+    assert verifier.lineage == 2
+    assert verifier.apply(
+        _proposal(verifier, request_id="epoch-2-successor", digest="epoch-2-policy")
+    ) == "COMMITTED"
+
+    head = (verifier.lineage, verifier.version, verifier.digest)
+    history = dict(verifier.history)
+    requests = dict(verifier.requests)
+    assert verifier.apply(first_recovery) == "NO_OP"
+    assert verifier.apply(second_recovery) == "NO_OP"
+    assert (verifier.lineage, verifier.version, verifier.digest) == head
+    assert verifier.history == history
+    assert verifier.requests == requests
+    assert verifier.history == {0: "recovery-genesis-2", 1: "epoch-2-policy"}
