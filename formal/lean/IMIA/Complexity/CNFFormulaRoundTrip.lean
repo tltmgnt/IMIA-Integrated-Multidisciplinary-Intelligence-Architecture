@@ -18,7 +18,8 @@ theorem decodeCNFFormula_encodeCNFFormula
     (hwell : CNFWellFormed formula) :
     decodeCNFFormula (encodeCNFFormula formula) = some formula := by
   unfold decodeCNFFormula encodeCNFFormula
-  simp only [decodeUnaryNat_encodeUnaryNat_append]
+  rw [decodeUnaryNat_encodeUnaryNat_append]
+  rw [decodeUnaryNat_encodeUnaryNat_append]
   have hclauses :
       decodeCNFClauses formula.variableCount formula.clauses.length
         (formula.clauses.flatMap encodeCNFClause) =
