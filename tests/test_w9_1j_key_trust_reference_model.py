@@ -389,6 +389,63 @@ def test_invalid_recovery_proposals_do_not_partially_advance_lineage():
         ) == before
 
 
+def test_recovery_rejections_preserve_policy_head_and_lineage():
+    cases = (
+        (
+            {"recovery_authorized": False},
+            "RECOVERY_AUTHORITY_REQUIRED",
+            State.RECOVERY_REQUIRED,
+        ),
+        (
+            {"domain": "foreign-domain", "recovery_authorized": True},
+            "RECOVERY_EVIDENCE_INVALID",
+            State.QUARANTINED,
+        ),
+        (
+            {"signature_valid": False, "recovery_authorized": True},
+            "RECOVERY_EVIDENCE_INVALID",
+            State.QUARANTINED,
+        ),
+        (
+            {"witness_available": False, "recovery_authorized": True},
+            "WITNESS_UNAVAILABLE",
+            State.RECOVERY_REQUIRED,
+        ),
+    )
+    for index, (changes, expected_error, expected_state) in enumerate(cases):
+        verifier = _verifier()
+        verifier.apply(_proposal(verifier, digest="ordinary-successor"))
+        verifier.mark_authority_compromised()
+        before = (
+            verifier.lineage,
+            verifier.version,
+            verifier.digest,
+            dict(verifier.history),
+            dict(verifier.requests),
+        )
+        proposal = _proposal(
+            verifier,
+            request_id=f"recovery-rejected-{index}",
+            digest=f"recovery-candidate-{index}",
+            recovery_authorized=True,
+        )
+        proposal = Proposal(**{**proposal.__dict__, **changes})
+        try:
+            verifier.apply(proposal)
+        except TransitionError as exc:
+            assert exc.code == expected_error
+        else:
+            raise AssertionError(f"recovery rejection bypassed: {expected_error}")
+        assert verifier.state is expected_state
+        assert (
+            verifier.lineage,
+            verifier.version,
+            verifier.digest,
+            verifier.history,
+            verifier.requests,
+        ) == before
+
+
 def test_seeded_transition_sequences_preserve_reference_invariants():
     """Explore deterministic mixed commit/replay/rejection sequences."""
     import random
