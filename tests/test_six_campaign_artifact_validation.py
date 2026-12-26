@@ -56,14 +56,17 @@ def build_fixture(root: Path) -> None:
 
     external_manifest = {
         "schema": "imia.external-replay-manifest.v1",
-        "campaigns": [{"id": cid, "commit": (str(i + 1) * 40)[:40]} for i, cid in enumerate(REPLAY_IDS)],
+        "campaigns": [
+            {"id": cid, "commit": str(i + 1) * 40}
+            for i, cid in enumerate(REPLAY_IDS)
+        ],
     }
     write_json(replay / "manifest.json", external_manifest)
     replay_records = []
     for i, cid in enumerate(REPLAY_IDS):
         record = {
             "campaign_id": cid,
-            "requested_commit": (str(i + 1) * 40)[:40],
+            "requested_commit": str(i + 1) * 40,
             "status": "failed",
             "result_boundary": "REPLAY_ONLY_NOT_INDEPENDENT_MATHEMATICAL_REPRODUCTION",
             "commands": [],
@@ -124,11 +127,13 @@ class SixCampaignArtifactValidationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             build_fixture(root)
-            dossier = root / "imia-cycle" / "run-1" / f"{CAMPAIGNS[0]}.json"
-            record = json.loads(dossier.read_text(encoding="utf-8"))
-            record["solution_claim"] = True
-            write_json(dossier, record)
             cycle = root / "imia-cycle" / "run-1"
+            report_path = cycle / "results.json"
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            report["campaigns"][0]["solution_claim"] = True
+            report["digest"] = canonical_digest(report)
+            write_json(report_path, report)
+            write_json(cycle / f"{CAMPAIGNS[0]}.json", report["campaigns"][0])
             manifest = {
                 path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                 for path in sorted(cycle.glob("*.json")) if path.name != "manifest.json"
