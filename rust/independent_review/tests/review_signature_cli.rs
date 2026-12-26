@@ -158,7 +158,11 @@ fn unknown_key_is_rejected() {
     let mut registry: serde_json::Value =
         serde_json::from_slice(&fs::read(fixture.registry()).unwrap()).unwrap();
     registry["keys"] = json!([]);
-    fs::write(fixture.registry(), serde_json::to_vec_pretty(&registry).unwrap()).unwrap();
+    fs::write(
+        fixture.registry(),
+        serde_json::to_vec_pretty(&registry).unwrap(),
+    )
+    .unwrap();
     assert_rejected(&fixture);
 }
 
