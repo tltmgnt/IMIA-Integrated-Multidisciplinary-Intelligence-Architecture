@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EIRE-Ω Event Registry",
+  "type": "object",
+  "required": [
+    "schema",
+    "version",
+    "coverage_statement",
+    "events"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.eire.registry.v1"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "coverage_statement": {
+      "type": "string",
+      "minLength": 1
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "event",
+          "severity",
+          "response"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "event": {
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "response": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

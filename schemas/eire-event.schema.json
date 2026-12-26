@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EIRE-Ω Event",
+  "type": "object",
+  "required": [
+    "schema",
+    "event_id",
+    "event_type",
+    "source_id",
+    "severity",
+    "state",
+    "scope",
+    "impact",
+    "exposure"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.eire.event.v1"
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "severity": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "state": {
+      "enum": [
+        "DETECTED",
+        "CLASSIFIED",
+        "CONTAINED",
+        "INVESTIGATING",
+        "RECOVERING",
+        "VERIFYING",
+        "CLOSED",
+        "REJECTED"
+      ]
+    },
+    "scope": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "probability": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "probability_interval": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "impact": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "exposure": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "idempotency_key": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "containment_evidence_refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    }
+  },
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": {
+        "anyOf": [
+          {
+            "properties": {
+              "severity": {
+                "minimum": 4
+              }
+            },
+            "required": [
+              "severity"
+            ]
+          },
+          {
+            "properties": {
+              "metadata": {
+                "properties": {
+                  "integrity_compromised": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "integrity_compromised"
+                ]
+              }
+            },
+            "required": [
+              "metadata"
+            ]
+          },
+          {
+            "properties": {
+              "metadata": {
+                "properties": {
+                  "unauthorized_action": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "unauthorized_action"
+                ]
+              }
+            },
+            "required": [
+              "metadata"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "state": {
+                "not": {
+                  "enum": [
+                    "CLASSIFIED",
+                    "REJECTED"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "not": {
+                    "const": "DETECTED"
+                  }
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "required": [
+                "containment_evidence_refs"
+              ],
+              "properties": {
+                "containment_evidence_refs": {
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import IMIA.EIRE
 import IMIA.CanonicalCoefficients
 import IMIA.PolynomialEquivalence
 import IMIA.FiniteListPolynomialBridge
