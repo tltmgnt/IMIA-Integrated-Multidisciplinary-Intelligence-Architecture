@@ -71,7 +71,8 @@
         "expertise",
         "conflict_of_interest",
         "independent_of_transcription_author",
-        "independent_of_first_pass_auditor"
+        "independent_of_first_pass_auditor",
+        "signing_key_id"
       ],
       "properties": {
         "full_name": {
@@ -95,6 +96,10 @@
         },
         "independent_of_first_pass_auditor": {
           "const": true
+        },
+        "signing_key_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
         }
       }
     },
@@ -146,7 +151,9 @@
         "path",
         "sha256",
         "signed_at_utc",
-        "signature_or_identity_verification"
+        "signature_or_identity_verification",
+        "signature_algorithm",
+        "signature_hex"
       ],
       "properties": {
         "path": {
@@ -164,6 +171,13 @@
         "signature_or_identity_verification": {
           "type": "string",
           "minLength": 10
+        },
+        "signature_algorithm": {
+          "const": "Ed25519"
+        },
+        "signature_hex": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{128}$"
         }
       }
     },
