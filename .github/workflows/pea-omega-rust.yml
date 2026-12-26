@@ -1,14 +1,20 @@
-name: PEA-Ω Rust contract and independent reference
+name: PEA-Ω Rust contract and cross-language validation
 
 on:
   pull_request:
     paths:
       - "rust/pea_omega/**"
+      - "tests/test_pea_omega_differential.py"
+      - "tests/fixtures/pea_omega_differential.json"
+      - "src/imia/pea_omega.py"
       - "docs/PEA_OMEGA_INDEPENDENT_VALIDATION.md"
       - ".github/workflows/pea-omega-rust.yml"
   push:
     paths:
       - "rust/pea_omega/**"
+      - "tests/test_pea_omega_differential.py"
+      - "tests/fixtures/pea_omega_differential.json"
+      - "src/imia/pea_omega.py"
       - "docs/PEA_OMEGA_INDEPENDENT_VALIDATION.md"
       - ".github/workflows/pea-omega-rust.yml"
 
@@ -23,3 +29,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Test typed contract and independent statistical reference
         run: cargo test --manifest-path rust/pea_omega/Cargo.toml
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Compare Python estimators with Rust reference
+        run: pytest -q tests/test_pea_omega_differential.py
