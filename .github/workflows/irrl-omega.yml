@@ -6,7 +6,9 @@ on:
       - "rust/independent_review/**"
       - "schemas/independent-review/**"
       - "src/imia/independent_review_gateway.py"
+      - "src/imia/registry_snapshot_store.py"
       - "tests/test_independent_review_gateway.py"
+      - "tests/test_registry_snapshot_store.py"
       - "docs/IRRL_OMEGA_*.md"
       - ".github/workflows/irrl-omega.yml"
   push:
@@ -14,7 +16,9 @@ on:
       - "rust/independent_review/**"
       - "schemas/independent-review/**"
       - "src/imia/independent_review_gateway.py"
+      - "src/imia/registry_snapshot_store.py"
       - "tests/test_independent_review_gateway.py"
+      - "tests/test_registry_snapshot_store.py"
       - "docs/IRRL_OMEGA_*.md"
       - ".github/workflows/irrl-omega.yml"
 
@@ -48,7 +52,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
-      - name: Lint gateway and tests
-        run: ruff check src/imia/independent_review_gateway.py tests/test_independent_review_gateway.py
-      - name: Test gateway
-        run: python -m pytest tests/test_independent_review_gateway.py
+      - name: Lint gateway and registry persistence
+        run: ruff check src/imia/independent_review_gateway.py src/imia/registry_snapshot_store.py tests/test_independent_review_gateway.py tests/test_registry_snapshot_store.py
+      - name: Test gateway and registry persistence
+        run: python -m pytest tests/test_independent_review_gateway.py tests/test_registry_snapshot_store.py
