@@ -4,7 +4,7 @@ use sha2::{Digest, Sha256};
 use std::{fs, path::PathBuf, process::Command, sync::atomic::{AtomicUsize, Ordering}};
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
-const DOMAIN: &[u8] = b"IMIA-INDEPENDENT-REVIEW-RECEIPT-V2\\0";
+const DOMAIN: &[u8] = b"IMIA-INDEPENDENT-REVIEW-RECEIPT-V2\0";
 
 struct Fixture {
     root: PathBuf,
