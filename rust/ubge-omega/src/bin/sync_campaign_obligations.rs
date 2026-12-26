@@ -169,7 +169,10 @@ fn validate_transcription_locator(
         .split_once('#')
         .ok_or_else(|| format!("transcription locator has no anchor for {slug}"))?;
     if path != STATEMENT_FREEZE || anchor != expected_anchor {
-        return Err(format!("transcription locator does not resolve to the expected frozen section for {slug}").into());
+        return Err(format!(
+            "transcription locator does not resolve to the expected frozen section for {slug}"
+        )
+        .into());
     }
     let heading = format!("## {registry_id}");
     let start = transcription
@@ -556,19 +559,44 @@ mod tests {
             "transcription_locator": "research/paper1/STATEMENT_FREEZE_AND_REVIEW.md#p1-rh"
         });
         let transcription = "## P1-RH — Riemann Hypothesis\n\nOfficial source: E. Bombieri, https://www.claymath.org/wp-content/uploads/2022/05/riemann.pdf, 11 pages, target on page 1.\nOfficial source title: Problems of the Millennium: the Riemann Hypothesis.\n";
-        assert!(validate_transcription_locator(&source, "riemann-hypothesis", "P1-RH", transcription).is_ok());
+        assert!(validate_transcription_locator(
+            &source,
+            "riemann-hypothesis",
+            "P1-RH",
+            transcription
+        )
+        .is_ok());
 
         let mut wrong_anchor = source.clone();
-        wrong_anchor["transcription_locator"] = json!("research/paper1/STATEMENT_FREEZE_AND_REVIEW.md#p1-pnp");
-        assert!(validate_transcription_locator(&wrong_anchor, "riemann-hypothesis", "P1-RH", transcription).is_err());
+        wrong_anchor["transcription_locator"] =
+            json!("research/paper1/STATEMENT_FREEZE_AND_REVIEW.md#p1-pnp");
+        assert!(validate_transcription_locator(
+            &wrong_anchor,
+            "riemann-hypothesis",
+            "P1-RH",
+            transcription
+        )
+        .is_err());
 
         let mut wrong_title = source.clone();
         wrong_title["title"] = json!("A different title");
-        assert!(validate_transcription_locator(&wrong_title, "riemann-hypothesis", "P1-RH", transcription).is_err());
+        assert!(validate_transcription_locator(
+            &wrong_title,
+            "riemann-hypothesis",
+            "P1-RH",
+            transcription
+        )
+        .is_err());
 
         let mut wrong_url = source;
         wrong_url["url"] = json!("https://www.claymath.org/another.pdf");
-        assert!(validate_transcription_locator(&wrong_url, "riemann-hypothesis", "P1-RH", transcription).is_err());
+        assert!(validate_transcription_locator(
+            &wrong_url,
+            "riemann-hypothesis",
+            "P1-RH",
+            transcription
+        )
+        .is_err());
     }
 
     #[test]
