@@ -168,8 +168,8 @@ def verify_backend_attestation(
         if ((trust_root_registry is None and trust_root_store is None)
                 or key_resolver is None):
             errors.append(
-                "versioned attestation requires an in-memory or durable trust-root "
-                "registry and external key resolver"
+                "versioned attestation requires trust-root registry "
+                "(in-memory or durable) and external key resolver"
             )
             root = None
         else:
