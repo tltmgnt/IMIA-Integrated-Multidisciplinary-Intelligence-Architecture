@@ -5,12 +5,16 @@ on:
     paths:
       - "rust/independent_review/**"
       - "schemas/independent-review/**"
+      - "src/imia/independent_review_gateway.py"
+      - "tests/test_independent_review_gateway.py"
       - "docs/IRRL_OMEGA_*.md"
       - ".github/workflows/irrl-omega.yml"
   push:
     paths:
       - "rust/independent_review/**"
       - "schemas/independent-review/**"
+      - "src/imia/independent_review_gateway.py"
+      - "tests/test_independent_review_gateway.py"
       - "docs/IRRL_OMEGA_*.md"
       - ".github/workflows/irrl-omega.yml"
 
@@ -31,3 +35,20 @@ jobs:
         run: cargo test --manifest-path rust/independent_review/Cargo.toml --all-targets
       - name: Run Clippy
         run: cargo clippy --manifest-path rust/independent_review/Cargo.toml --all-targets -- -D warnings
+
+  python-gateway:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Lint gateway and tests
+        run: ruff check src/imia/independent_review_gateway.py tests/test_independent_review_gateway.py
+      - name: Test gateway
+        run: python -m pytest tests/test_independent_review_gateway.py
