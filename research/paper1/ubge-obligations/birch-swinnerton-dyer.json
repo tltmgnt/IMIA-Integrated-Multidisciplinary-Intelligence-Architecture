@@ -1,0 +1,64 @@
+{
+  "schema": "imia.ubge.campaign-obligation.v1",
+  "campaign_id": "birch-swinnerton-dyer",
+  "registry_campaign_id": "P1-BSD",
+  "problem": "Birch and Swinnerton-Dyer Conjecture",
+  "source_registry": "research/paper1/campaigns.json",
+  "source_registry_schema": "imia.paper1.campaign-registry.v1",
+  "source_commit": "UNRECORDED",
+  "source_obligation_ledger": "W27.37-BIRCH_SWINNERTON_DYER",
+  "proof_status": "NOT_A_PROOF",
+  "target_statement": {
+    "text": "For every elliptic curve E/Q, prove equality of algebraic and analytic ranks and the conjectural leading-term formula with the specified arithmetic factors.",
+    "source": "research/paper1/obligations/birch-swinnerton-dyer.json",
+    "review_status": "NOT_INDEPENDENTLY_REVIEWED"
+  },
+  "campaign_scope": "Unrestricted mathematical investigation of the exact registered target; finite or bounded computations are optional diagnostics only and cannot satisfy campaign acceptance.",
+  "open_bridge": "Establish both rank inequalities in full generality and separately prove the leading-term identity, including the Tate–Shafarevich contribution.",
+  "proof_obligations": [
+    "Freeze the exact L-series, period, regulator, Tamagawa, torsion, and Sha conventions.",
+    "Prove both rank inequalities without promoting conditional hypotheses.",
+    "Prove the leading coefficient formula and address finiteness of Sha as required by the target."
+  ],
+  "falsification_tests": [
+    "A conditional theorem is stated unconditionally.",
+    "Only one rank inequality is proved.",
+    "A normalization mismatch changes a leading-term factor or Sha is assumed finite without justification."
+  ],
+  "required_specifications": [
+    "elliptic curve, base field, and hypotheses",
+    "Mordell-Weil rank and Selmer-group conventions",
+    "L-function normalization and analytic continuation domain",
+    "order-of-vanishing claim and leading-term formula scope"
+  ],
+  "unresolved_specifications": [
+    "elliptic curve, base field, and hypotheses",
+    "Mordell-Weil rank and Selmer-group conventions",
+    "L-function normalization and analytic continuation domain",
+    "order-of-vanishing claim and leading-term formula scope"
+  ],
+  "uniformity_questions": [
+    "Are constants uniform across the declared family of curves?",
+    "Are bounds independent of auxiliary primes and finite-level choices?",
+    "Does the argument control the full rank and leading-term statement?"
+  ],
+  "evidence_references": [
+    {
+      "role": "campaign_dossier",
+      "path": "artifacts/paper1-provenance-audit/dossiers/birch-swinnerton-dyer.json",
+      "resolution": "UNVERIFIED_REFERENCE_ONLY"
+    },
+    {
+      "role": "mathematical_evidence",
+      "path": "research/paper1/evidence/birch-swinnerton-dyer.json",
+      "resolution": "UNVERIFIED_REFERENCE_ONLY"
+    },
+    {
+      "role": "independent_reproduction",
+      "path": "research/paper1/reproductions/birch-swinnerton-dyer.json",
+      "resolution": "UNVERIFIED_REFERENCE_ONLY"
+    }
+  ],
+  "claim_promotion_authorized": false,
+  "lean_intake_status": "COMMENT_ONLY_NOT_FORMALIZED"
+}
