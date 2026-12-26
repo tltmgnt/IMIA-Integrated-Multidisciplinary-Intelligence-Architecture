@@ -142,3 +142,26 @@ It accepts an existing `ProofRegistry` and `CampaignEvidenceRegistry` plus a SQL
 A successful report submission adds a typed review-evidence reference to the existing claim
 and provenance, but leaves its status unchanged. The review is not automatically accepted
 by governance, and the journal does not authenticate the reviewer or the original dossier.
+
+
+## Durable report-evidence outbox
+
+Report submission now inserts the report, its assignment-state transition, the
+`REPORT_SUBMITTED` journal event, and a pending evidence-link operation in one
+SQLite transaction. The outbox stores the target claim ID and the complete typed
+evidence-record payload. A failed in-memory registry update therefore does not
+erase the report or lose the work required to link it.
+
+`reconcile_evidence_links(report_id=..., max_items=...)` processes pending
+operations idempotently. It recognizes an already-registered matching evidence
+record, adds the evidence/provenance reference only if absent, validates the
+existing proof registry, and marks the operation complete with a journal event.
+Failures retain the operation as PENDING with an incremented attempt count and
+bounded error text. `evidence_outbox_status(report_id)` exposes retry metadata.
+
+The outbox is durable within the SQLite database and survives gateway-object
+recreation. Registry objects are still in-memory: deployments must persist their
+registry snapshots and restore them before reconciliation. This is not a
+distributed transaction or a guarantee against loss of unpersisted registry
+snapshots. The local SQLite journal and outbox also require normal database
+backup, access-control, and integrity protections.

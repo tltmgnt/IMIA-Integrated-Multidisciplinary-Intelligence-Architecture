@@ -151,6 +151,41 @@ class IndependentReviewGatewayTests(unittest.TestCase):
             self.gateway.get_report("report-rollback")["report"]["report_id"],
             "report-rollback"
         )
+        pending = self.gateway.evidence_outbox_status("report-rollback")
+        self.assertEqual(pending["state"], "PENDING")
+        self.assertEqual(pending["attempts"], 1)
+        self.assertIn("forced validation failure", pending["last_error"])
+
+        # Recovery retries the durable operation after the registry becomes healthy.
+        result = self.gateway.reconcile_evidence_links(report_id="report-rollback")
+        self.assertEqual(result["results"][0]["state"], "COMPLETE")
+        self.assertEqual(
+            self.gateway.evidence_outbox_status("report-rollback")["state"], "COMPLETE"
+        )
+        self.assertIn("irrl-review:report-rollback", self.proof.claims[0].evidence_ids)
+
+    def test_outbox_reconciliation_is_idempotent_after_gateway_restart(self):
+        self.reviewer()
+        self.gateway.assign(review_id="r-restart", invitation_id="invite-1", reviewer_id="reviewer-1")
+        self.gateway.submit_report(
+            report_id="report-restart", review_id="r-restart", reviewer_id="reviewer-1",
+            dossier_revision=3, dossier_digest="a" * 64,
+            scope=("analytic_number_theory",), findings=(),
+            build_outcome="NOT_RUN", experiment_outcome="NOT_RUN",
+            mathematical_assessment="NOT_ASSESSED",
+            conclusion="Restart recovery test.", limitations=("Test only.",)
+        )
+        restarted = IndependentReviewGateway(
+            Path(self.temp.name) / "irrl.sqlite", self.proof, self.evidence
+        )
+        result = restarted.reconcile_evidence_links(report_id="report-restart")
+        self.assertEqual(result["processed"], 0)
+        self.assertEqual(
+            restarted.evidence_outbox_status("report-restart")["state"], "COMPLETE"
+        )
+        self.assertEqual(
+            self.proof.claims[0].evidence_ids.count("irrl-review:report-restart"), 1
+        )
 
 
 if __name__ == "__main__":
