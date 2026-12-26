@@ -110,3 +110,13 @@ def test_committed_event_registry_is_valid_and_nontrivial():
     registry=json.loads(registry_path.read_text(encoding="utf-8"))
     assert validate_registry(registry)==[]
     assert len(registry["events"])>=50
+
+
+def test_critical_event_must_be_contained_before_classification():
+    critical=ev(severity=Severity.CRITICAL)
+    with pytest.raises(ValueError,match="must be contained"):
+        transition_event(critical,EventState.CLASSIFIED)
+    contained=transition_event(critical,EventState.CONTAINED)
+    assert contained.state is EventState.CONTAINED
+    classified=transition_event(ev(state=EventState.CONTAINED,severity=Severity.CRITICAL),EventState.INVESTIGATING)
+    assert classified.state is EventState.INVESTIGATING
