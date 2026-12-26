@@ -162,6 +162,54 @@ class FullCycleOrchestratorTests(unittest.TestCase):
         self.assertGreaterEqual(result["external_replay"]["wall_time_seconds"], 0)
 
 
+    def test_only_failed_campaign_is_retried_and_first_attempt_is_preserved(self):
+        manifest = {
+            "schema": "imia.external-replay-manifest.v1",
+            "campaigns": [
+                {"id": "P1-A", "name": "A", "repository": "https://github.com/a/a.git",
+                 "commit": "a" * 40, "commands": []},
+                {"id": "P1-B", "name": "B", "repository": "https://github.com/b/b.git",
+                 "commit": "b" * 40, "commands": []},
+            ],
+        }
+        imia_report = {
+            "run_id": "retry-test", "campaigns": [{"problem_id": "test"}],
+            "counts": {"campaigns": 1}, "assurance": "BLOCKED",
+            "cross_problem": [], "digest": "a" * 64,
+        }
+        calls = {"P1-A": 0, "P1-B": 0}
+
+        def fake_run_campaign(campaign, root, timeout, git_timeout):
+            cid = campaign["id"]
+            calls[cid] += 1
+            if cid == "P1-A" and calls[cid] == 1:
+                return {"campaign_id": cid, "status": "failed",
+                        "failure_reason": "transient", "commands": []}
+            return {"campaign_id": cid, "status": "passed", "commands": []}
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with (
+                patch.object(MODULE, "run_cycle", return_value=imia_report),
+                patch.object(MODULE, "write_cycle", side_effect=lambda report, directory: Path(directory) / "retry-test"),
+                patch.object(MODULE, "run_campaign", side_effect=fake_run_campaign),
+            ):
+                result = MODULE.execute_cycle(
+                    root / "out", manifest_path, researchos_assurance=False,
+                    parallel_campaigns=2, max_campaign_attempts=2,
+                )
+
+        self.assertEqual(calls, {"P1-A": 2, "P1-B": 1})
+        records = result["external_replay"]["campaign_results"]
+        self.assertEqual([record["status"] for record in records], ["passed", "passed"])
+        self.assertEqual(records[0]["attempt_count"], 2)
+        self.assertEqual(records[1]["attempt_count"], 1)
+        self.assertEqual(records[0]["attempt_history"][0]["status"], "failed")
+        self.assertEqual(records[0]["attempt_history"][1]["status"], "passed")
+
+
 if __name__ == "__main__":
     unittest.main()
 
