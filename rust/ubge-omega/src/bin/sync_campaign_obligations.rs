@@ -80,7 +80,7 @@ fn build_record(campaign: &Value, ledger: &Value, source_commit: &str) -> Result
         "registry_campaign_id": registry_id,
         "problem": problem,
         "source_registry": REGISTRY,
-        "source_registry_schema": required_string_from_parent(campaign, "schema_version").unwrap_or("imia.paper1.campaign-registry.v1"),
+        "source_registry_schema": "imia.paper1.campaign-registry.v1",
         "source_commit": source_commit,
         "source_obligation_ledger": ledger_id,
         "proof_status": "NOT_A_PROOF",
@@ -93,7 +93,7 @@ fn build_record(campaign: &Value, ledger: &Value, source_commit: &str) -> Result
         "open_bridge": open_bridge,
         "proof_obligations": proof_obligations,
         "falsification_tests": falsification_tests,
-        "required_specifications": specs,
+        "required_specifications": specs.clone(),
         "unresolved_specifications": specs,
         "uniformity_questions": questions,
         "evidence_references": evidence_references,
@@ -104,9 +104,6 @@ fn build_record(campaign: &Value, ledger: &Value, source_commit: &str) -> Result
     Ok((slug.to_string(), record, lean))
 }
 
-fn required_string_from_parent<'a>(_campaign: &'a Value, _key: &str) -> Option<&'a str> {
-    None
-}
 
 fn run(check: bool) -> Result<(), Box<dyn Error>> {
     let registry_text = fs::read_to_string(REGISTRY)?;
