@@ -7,7 +7,8 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = json.loads((ROOT / "research/paper1/review/review-receipt.schema.json").read_text())
+SCHEMA_V1 = json.loads((ROOT / "research/paper1/review/review-receipt.schema.json").read_text())
+SCHEMA_V2 = json.loads((ROOT / "research/paper1/review/signed-review-receipt-v2.schema.json").read_text())
 RECEIPTS = ROOT / "research/paper1/review/receipts"
 CAMPAIGNS = {"P1-RH", "P1-PNP", "P1-NS", "P1-YM", "P1-BSD", "P1-HODGE"}
 
@@ -23,7 +24,20 @@ def main() -> int:
             receipt = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise ValueError(f"{path.name}: invalid JSON: {exc}") from exc
-        campaign = receipt.get("campaign_id") if isinstance(receipt, dict) else None
+        if not isinstance(receipt, dict):
+            raise ValueError(f"{path.name}: receipt root must be an object")
+        version = receipt.get("schema")
+        if version == "imia.independent_statement_review_receipt.v1":
+            payload = receipt
+            validator = Draft202012Validator(SCHEMA_V1, format_checker=FormatChecker())
+        elif version == "imia.signed_independent_statement_review_receipt.v2":
+            payload = receipt.get("payload")
+            if not isinstance(payload, dict):
+                raise ValueError(f"{path.name}: V2 payload must be an object")
+            validator = Draft202012Validator(SCHEMA_V2, format_checker=FormatChecker())
+        else:
+            raise ValueError(f"{path.name}: unsupported receipt schema {version!r}")
+        campaign = payload.get("campaign_id")
         if campaign not in CAMPAIGNS:
             raise ValueError(f"{path.name}: unsupported campaign_id {campaign!r}")
         if path.stem != campaign:
