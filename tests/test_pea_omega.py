@@ -1,6 +1,6 @@
 import copy
 import pytest
-from imia.pea_omega import build_measurement, calibration_metrics, fleiss_kappa
+from imia.pea_omega import (build_measurement, calibration_metrics, fleiss_kappa,\n                            to_evidence_record)
 
 def tga_report():
     return {
@@ -106,3 +106,33 @@ def test_missing_data_is_not_zero():
     result = build_measurement(tga_report(), measurement_id="empty")
     assert result["calibration"]["status"] == "NOT_PROVIDED"
     assert result["inter_rater_reliability"]["status"] == "NOT_PROVIDED"
+
+
+
+def test_measurement_can_be_registered_as_researchos_evidence():
+    from imia.evidence import EvidenceRecord
+
+    measurement = build_measurement(tga_report(), measurement_id="evidence-bridge")
+    record = to_evidence_record(
+        measurement,
+        evidence_id="pea-evidence-001",
+        source_id="IMIA:TGA:research-assurance",
+        locator="sha256:" + measurement["tga_report_digest"],
+        collected_at="2026-12-26T00:00:00+00:00",
+        reviewer="independent-reviewer",
+    )
+    assert isinstance(record, EvidenceRecord)
+    assert record.evidence_type == "measurement"
+    assert record.validate() == []
+    assert record.metadata["claim_promotion"] == "NOT_AUTHORIZED"
+
+
+def test_evidence_bridge_rejects_modified_measurement():
+    measurement = build_measurement(tga_report(), measurement_id="tamper-check")
+    measurement["governance"]["claim_promotion"] = "AUTHORIZED"
+    with pytest.raises(ValueError, match="digest|non-promotion"):
+        to_evidence_record(
+            measurement, evidence_id="pea-evidence-002",
+            source_id="IMIA:TGA:test", locator="test://report",
+            collected_at="2026-12-26T00:00:00+00:00",
+        )
