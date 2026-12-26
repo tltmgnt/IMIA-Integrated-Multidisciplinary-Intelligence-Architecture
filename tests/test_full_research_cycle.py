@@ -3,6 +3,8 @@ from __future__ import annotations
 import importlib.util
 import json
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -69,6 +71,51 @@ class FullCycleOrchestratorTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "P1-UNKNOWN"):
                 MODULE.execute_cycle(root / "out", path, ["P1-UNKNOWN"],
                                      researchos_assurance=False)
+
+
+    def test_campaign_replays_use_bounded_parallel_workers(self):
+        manifest = {
+            "schema": "imia.external-replay-manifest.v1",
+            "campaigns": [
+                {"id": f"P1-{i}", "name": f"Campaign {i}",
+                 "repository": f"https://github.com/a/{i}.git",
+                 "commit": str(i) * 40, "commands": []}
+                for i in range(1, 7)
+            ],
+        }
+        imia_report = {
+            "run_id": "parallel-test", "campaigns": [{"problem_id": "test"}],
+            "counts": {"campaigns": 1}, "assurance": "BLOCKED",
+            "cross_problem": [], "digest": "e" * 64,
+        }
+        active = 0
+        peak = 0
+        lock = threading.Lock()
+
+        def fake_run_campaign(campaign, root, timeout, git_timeout):
+            nonlocal active, peak
+            with lock:
+                active += 1
+                peak = max(peak, active)
+            time.sleep(0.03)
+            with lock:
+                active -= 1
+            return {"campaign_id": campaign["id"], "status": "passed", "commands": []}
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with patch.object(MODULE, "run_cycle", return_value=imia_report), \\
+                 patch.object(MODULE, "write_cycle", side_effect=lambda report, directory: Path(directory) / "parallel-test"), \\
+                 patch.object(MODULE, "run_campaign", side_effect=fake_run_campaign):
+                result = MODULE.execute_cycle(
+                    root / "out", manifest_path, researchos_assurance=False,
+                    parallel_campaigns=3,
+                )
+        self.assertEqual(peak, 3)
+        self.assertEqual(result["external_replay"]["parallelism"], 3)
+        self.assertEqual(result["status"], "completed")
 
 
 if __name__ == "__main__":
