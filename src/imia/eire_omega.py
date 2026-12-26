@@ -66,6 +66,10 @@ class Event:
                   or bool(self.metadata.get("unauthorized_action")))
         if critical and self.state in {EventState.CLASSIFIED,EventState.REJECTED}:
             raise ValueError("critical or integrity-compromised events must be contained before classification or rejection")
+        if critical and self.state != EventState.DETECTED:
+            refs=self.metadata.get("containment_evidence_refs",())
+            if not isinstance(refs,(list,tuple)) or not refs or any(not isinstance(x,str) or not x.strip() for x in refs):
+                raise ValueError("critical event states after detection require containment evidence references")
         if not self.scope or any(not x.strip() for x in self.scope): raise ValueError("scope must be non-empty")
         if not 1<=self.impact<=5 or not 1<=self.exposure<=5: raise ValueError("impact/exposure must be 1..5")
         if self.probability is not None: _unit(self.probability,"probability")
@@ -110,7 +114,7 @@ def classify_response(event:Event):
     return {"action":action,"human_approval_required":critical,"affected_scope":list(event.scope),
             "automatic_claim_promotion":False}
 
-def transition_event(event:Event,new_state:EventState,verification_refs:Sequence[str]=()):
+def transition_event(event:Event,new_state:EventState,verification_refs:Sequence[str]=(),containment_refs:Sequence[str]=()):
     if not isinstance(new_state,EventState): new_state=EventState(new_state)
     critical=(event.severity>=Severity.CRITICAL or bool(event.metadata.get("integrity_compromised")) or bool(event.metadata.get("unauthorized_action")))
     if event.state==EventState.DETECTED and critical and new_state!=EventState.CONTAINED:
@@ -118,6 +122,10 @@ def transition_event(event:Event,new_state:EventState,verification_refs:Sequence
     if new_state not in _ALLOWED[event.state]: raise ValueError(f"invalid transition {event.state.value}->{new_state.value}")
     if new_state==EventState.CLOSED and not verification_refs: raise ValueError("closure requires verification evidence")
     meta=dict(event.metadata)
+    if critical and event.state==EventState.DETECTED and new_state==EventState.CONTAINED:
+        refs=[x for x in containment_refs if isinstance(x,str) and x.strip()]
+        if not refs: raise ValueError("critical containment requires evidence references")
+        meta["containment_evidence_refs"]=refs
     if verification_refs: meta["verification_refs"]=list(verification_refs)
     return Event(**{**event.__dict__,"state":new_state,"metadata":meta})
 
