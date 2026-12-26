@@ -194,7 +194,10 @@ def create_anchor_wsgi_app(anchor: Any):
                 try: length = int(environ.get("CONTENT_LENGTH") or "0")
                 except ValueError: raise TrustAnchorError("invalid content length")
                 if length < 1 or length > MAX_BODY: raise TrustAnchorError("request body size invalid")
-                raw = environ["wsgi.input"].read(length)
+                try:
+                    raw = environ["wsgi.input"].read(length)
+                except (OSError, http.client.HTTPException) as exc:
+                    raise TrustAnchorError(f"request body read failed: {exc}") from exc
                 if len(raw) != length: raise TrustAnchorError("truncated request body")
                 request = json.loads(raw.decode("utf-8"), object_pairs_hook=_reject_duplicate_json_keys)
                 if not isinstance(request, Mapping): raise TrustAnchorError("request must be a JSON object")
