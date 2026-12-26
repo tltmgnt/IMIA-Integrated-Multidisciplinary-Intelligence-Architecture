@@ -52,3 +52,26 @@ The candidate record preserves exact, analytic, structural, conditional, probabi
 ## Limitations and next steps
 
 This is a metadata and policy audit, not a theorem prover, symbolic estimator, numerical engine, sandbox, or Lean bridge. It does not infer uniformity from data, authenticate references, verify proofs, or solve any Millennium problem. A `CandidateForHumanReview` result must never be interpreted as a verified theorem. Next stages include typed JSON interchange with IMIA's Python registries, property-based cross-language tests, source/provenance resolution, and Lean proof-obligation export.
+
+ 
+## Six-campaign obligation intake
+
+The Rust module `campaigns` defines typed profiles for the six registered campaign IDs:
+Riemann, Navier–Stokes, Yang–Mills, Hodge, BSD, and P versus NP. Each profile lists
+the mathematical specifications that must be frozen and campaign-specific uniformity
+questions. These are intake requirements, not claims that the underlying estimates
+exist or hold.
+
+Use `campaign_profiles()` to enumerate the profiles and
+`obligation_draft(CampaignId::...)` to create a fail-closed draft. A draft starts
+with every specification unresolved and no theorem statement. It cannot report
+specification completeness until a reviewed statement is supplied and every
+required field is explicitly resolved.
+
+`lean_intake_scaffold()` emits a comment-only Lean intake file. It deliberately
+contains no theorem declaration, no admitted proof, and no proof-check result.
+A human-reviewed proposition must be formalized separately; Lean compilation and
+proof review remain distinct from this metadata intake.
+
+Validation includes registry-ID parity, fail-closed draft behavior for all six
+campaigns, and a check that the Lean scaffold is comment-only.
