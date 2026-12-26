@@ -216,7 +216,18 @@ def execute_cycle(
             history.extend(prior_history)
         existing_attempts = [path for path in attempt_root_base.glob("attempt-*") if path.is_dir()] if attempt_root_base.is_dir() else []
         prior_count = max(int(previous.get("attempt_count", 0) or 0), len(history), len(existing_attempts))
-        if prior_count > len(history):
+        interrupted_attempt = previous.get("active_attempt")
+        if previous.get("status") == "running" and isinstance(interrupted_attempt, int):
+            known_attempts = {item.get("attempt") for item in history}
+            if interrupted_attempt not in known_attempts:
+                history.append({
+                    "attempt": interrupted_attempt,
+                    "status": "interrupted",
+                    "directory": f"attempts/{cid}/attempt-{interrupted_attempt}",
+                    "failure_reason": "prior workflow ended before this attempt completed",
+                })
+            prior_count = max(prior_count, interrupted_attempt)
+        elif prior_count > len(history):
             known_attempts = {item.get("attempt") for item in history}
             for attempt_path in sorted(existing_attempts):
                 try:
