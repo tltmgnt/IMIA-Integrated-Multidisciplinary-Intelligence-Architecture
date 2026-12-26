@@ -28,7 +28,12 @@ theorem decodeCNFFormula_encodeCNFFormula
   have hclauses :=
     decodeCNFClauses_encode_append formula.variableCount
       formula.clauses [] hrange
-  rw [hclauses]
+  have hclauses' :
+      decodeCNFClauses formula.variableCount formula.clauses.length
+        (List.flatMap encodeCNFClause formula.clauses) =
+          some (formula.clauses, []) := by
+    simpa using hclauses
+  rw [hclauses']
   rfl
 
 end IMIA.Complexity
