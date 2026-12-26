@@ -26,12 +26,16 @@ def transitionAllowed : EventState → EventState → Bool
   | .verifying, .contained => true
   | _, _ => false
 
-def stateAllowedFor (severity : Nat) (state : EventState) : Bool :=
-  if severity >= 4 then state != .classified && state != .rejected
+def stateAllowedFor (severity : Nat) (hasContainmentEvidence : Bool) (state : EventState) : Bool :=
+  if severity >= 4 then
+    state != .classified && state != .rejected &&
+      (state == .detected || hasContainmentEvidence)
   else true
 
-def transitionAllowedFor (severity : Nat) (from to : EventState) : Bool :=
-  stateAllowedFor severity from && stateAllowedFor severity to &&
+def transitionAllowedFor (severity : Nat) (from to : EventState)
+    (hasContainmentEvidence : Bool) : Bool :=
+  stateAllowedFor severity hasContainmentEvidence from &&
+    stateAllowedFor severity hasContainmentEvidence to &&
     (if severity >= 4 && from == .detected then to == .contained
      else transitionAllowed from to)
 
@@ -46,23 +50,27 @@ def mayPromoteClaim
 def mayExecuteExternalAction (authorized : Bool) : Bool := authorized
 
 theorem critical_detected_event_must_be_contained (next : EventState) :
-    transitionAllowedFor 4 .detected next = (next == .contained) := by
-  simp [transitionAllowedFor]
+    transitionAllowedFor 4 .detected next true = (next == .contained) := by
+  simp [transitionAllowedFor, stateAllowedFor]
 
 theorem critical_event_can_enter_containment :
-    transitionAllowedFor 5 .detected .contained = true := by
+    transitionAllowedFor 5 .detected .contained true = true := by
   simp [transitionAllowedFor]
 
 theorem critical_event_cannot_skip_containment :
-    transitionAllowedFor 5 .detected .classified = false := by
+    transitionAllowedFor 5 .detected .classified false = false := by
   simp [transitionAllowedFor, stateAllowedFor]
 
 theorem critical_classified_state_is_invalid :
-    stateAllowedFor 4 .classified = false := by
+    stateAllowedFor 4 false .classified = false := by
   simp [stateAllowedFor]
 
 theorem critical_rejected_state_is_invalid :
-    stateAllowedFor 5 .rejected = false := by
+    stateAllowedFor 5 false .rejected = false := by
+  simp [stateAllowedFor]
+
+theorem critical_advanced_state_requires_containment_evidence :
+    stateAllowedFor 5 false .investigating = false := by
   simp [stateAllowedFor]
 
 theorem closed_state_is_terminal (next : EventState) :
