@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 import pytest
 from imia.eire_omega import *
 
@@ -101,3 +103,10 @@ def test_registry_validation():
         {"id":"E2","category":"software"}]}
     errors=validate_registry(r)
     assert any("duplicate" in e for e in errors) and any("response is required" in e for e in errors)
+
+
+def test_committed_event_registry_is_valid_and_nontrivial():
+    registry_path=Path(__file__).parents[1]/"event_engine"/"event_registry.json"
+    registry=json.loads(registry_path.read_text(encoding="utf-8"))
+    assert validate_registry(registry)==[]
+    assert len(registry["events"])>=50
