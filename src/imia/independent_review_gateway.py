@@ -495,14 +495,16 @@ class IndependentReviewGateway:
         for row in rows:
             evidence = EvidenceRecord(**json.loads(row["evidence_json"]))
             claim_id = row["claim_id"]
+            claims = list(self.proof_registry.claims)
+            registered_new = False
             try:
-                claims = list(self.proof_registry.claims)
                 claim = next((item for item in claims if item.id == claim_id), None)
                 if claim is None:
                     raise ReviewGatewayError(f"claim missing during evidence-link reconciliation: {claim_id}")
                 registered = self.evidence_registry.evidence.get(evidence.evidence_id)
                 if registered is None:
                     self.evidence_registry.register_evidence(evidence)
+                    registered_new = True
                 elif registered.digest() != evidence.digest():
                     raise ReviewGatewayError(
                         f"evidence ID collision during reconciliation: {evidence.evidence_id}"
@@ -519,7 +521,7 @@ class IndependentReviewGateway:
                 errors = self.proof_registry.validate()
                 if errors:
                     self.proof_registry.claims = claims
-                    if registered is None:
+                    if registered_new:
                         self.evidence_registry.evidence.pop(evidence.evidence_id, None)
                     raise ReviewGatewayError(
                         "claim registry invalid during evidence-link reconciliation: "
@@ -540,6 +542,9 @@ class IndependentReviewGateway:
                     )
                 results.append({"report_id": row["report_id"], "state": "COMPLETE"})
             except Exception as exc:
+                self.proof_registry.claims = claims
+                if registered_new:
+                    self.evidence_registry.evidence.pop(evidence.evidence_id, None)
                 with self._connect() as db:
                     db.execute("BEGIN IMMEDIATE")
                     db.execute(
