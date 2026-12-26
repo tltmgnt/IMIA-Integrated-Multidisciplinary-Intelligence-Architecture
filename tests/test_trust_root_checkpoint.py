@@ -4,6 +4,7 @@ import pytest
 
 from imia.trust_root_checkpoint import (
     TrustRootCheckpointAnchorConflict,
+    TrustRootCheckpointError,
     TrustRootCheckpointRollbackError,
     TrustRootCheckpointSignatureError,
     sign_trust_root_snapshot,
@@ -125,13 +126,13 @@ def test_checkpoint_rejects_malformed_sequence_and_digest():
     anchor = TestAnchor()
     bad_count = snapshot()
     bad_count["event_count"] = True
-    with pytest.raises(ValueError, match="event_count"):
+    with pytest.raises(TrustRootCheckpointError, match="event_count"):
         verify_and_anchor_trust_root_snapshot(
             bad_count, signed(bad_count), fake_verifier, anchor,
         )
     bad_digest = snapshot()
     bad_digest["head_digest"] = "not-a-digest"
-    with pytest.raises(ValueError, match="head_digest"):
+    with pytest.raises(TrustRootCheckpointError, match="head_digest"):
         verify_and_anchor_trust_root_snapshot(
             bad_digest, signed(bad_digest), fake_verifier, anchor,
         )
