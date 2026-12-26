@@ -1,0 +1,47 @@
+name: Independent review receipt submission
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'research/paper1/review/receipts/**'
+      - 'research/paper1/review/review-receipt.schema.json'
+      - 'research/paper1/review/review-receipt-ledger.json'
+      - 'scripts/validate_review_receipts.py'
+      - '.github/workflows/review-receipt-submission.yml'
+permissions:
+  actions: read
+  contents: read
+jobs:
+  validate-receipts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Download verified official PDF ingestion bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: official-clay-millennium-pdfs
+          repository: ${{ github.repository }}
+          run-id: 52011320951
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: .
+      - name: Install JSON Schema validator
+        run: python3 -m pip install 'jsonschema>=4.20,<5'
+      - name: Validate receipt JSON Schema
+        run: python3 scripts/validate_review_receipts.py
+      - name: Run Rust verifier tests
+        working-directory: rust/independent_review
+        run: cargo test
+      - name: Verify each submitted receipt against source bytes and pending ledger
+        shell: bash
+        run: |
+          shopt -s nullglob
+          receipts=(research/paper1/review/receipts/*.json)
+          if [ "${#receipts[@]}" -eq 0 ]; then
+            echo "No submitted receipts in this PR; schema and Rust unit-test stages still run."
+            exit 0
+          fi
+          for receipt in "${receipts[@]}"; do
+            cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-review-receipt -- . "$receipt"
+          done
