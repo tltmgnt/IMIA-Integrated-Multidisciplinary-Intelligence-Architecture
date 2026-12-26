@@ -169,7 +169,11 @@ fn changing_reviewer_scope_or_limitation_after_signing_is_rejected() {
     let fixture = Fixture::new();
     let mut envelope: Value = serde_json::from_slice(&fs::read(&fixture.receipt).unwrap()).unwrap();
     envelope["payload"]["limitations"][0] = json!("No limitations");
-    fs::write(&fixture.receipt, serde_json::to_vec_pretty(&envelope).unwrap()).unwrap();
+    fs::write(
+        &fixture.receipt,
+        serde_json::to_vec_pretty(&envelope).unwrap(),
+    )
+    .unwrap();
     assert_rejected(&fixture);
 }
 
@@ -178,7 +182,11 @@ fn signer_key_id_must_match_the_signed_reviewer_identity() {
     let fixture = Fixture::new();
     let mut envelope: Value = serde_json::from_slice(&fs::read(&fixture.receipt).unwrap()).unwrap();
     envelope["signature"]["key_id"] = json!("0".repeat(64));
-    fs::write(&fixture.receipt, serde_json::to_vec_pretty(&envelope).unwrap()).unwrap();
+    fs::write(
+        &fixture.receipt,
+        serde_json::to_vec_pretty(&envelope).unwrap(),
+    )
+    .unwrap();
     assert_rejected(&fixture);
 }
 
@@ -192,7 +200,11 @@ fn canonical_serialization_is_independent_of_json_whitespace_and_input_key_order
     // Reformatting the outer envelope cannot affect the signed payload bytes.
     envelope["payload"] =
         serde_json::from_str(&serde_json::to_string(&envelope["payload"]).unwrap()).unwrap();
-    fs::write(&fixture.receipt, serde_json::to_vec_pretty(&envelope).unwrap()).unwrap();
+    fs::write(
+        &fixture.receipt,
+        serde_json::to_vec_pretty(&envelope).unwrap(),
+    )
+    .unwrap();
     assert!(fixture.run().status.success());
 }
 
