@@ -171,7 +171,7 @@ def create_anchor_wsgi_app(anchor: Any):
         except TrustAnchorError as exc:
             code = "409 Conflict" if "compare-and-swap conflict" in str(exc) else "400 Bad Request"
             body, status = {"error": str(exc)}, code
-        except (UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+        except (UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError, ValueError, RecursionError) as exc:
             body, status = {"error": f"invalid request: {exc}"}, "400 Bad Request"
         encoded = json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
         start_response(status, [("Content-Type", "application/json"),
