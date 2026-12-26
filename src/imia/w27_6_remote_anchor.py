@@ -133,7 +133,12 @@ class RemoteTrustAnchorClient:
             if len(raw) > MAX_BODY: raise RemoteAnchorError("remote response exceeds size limit")
             return json.loads(raw.decode("utf-8"), object_pairs_hook=_reject_duplicate_json_keys)
         except HTTPError as exc:
-            detail = exc.read(MAX_BODY).decode("utf-8", errors="replace")
+            try:
+                detail = exc.read(MAX_BODY).decode("utf-8", errors="replace")
+            except OSError as body_exc:
+                raise RemoteAnchorError(
+                    f"remote HTTP {exc.code}: error body unavailable ({body_exc})"
+                ) from exc
             if exc.code == 409: raise RemoteAnchorError("remote compare-and-swap conflict") from exc
             raise RemoteAnchorError(f"remote HTTP {exc.code}: {detail[:500]}") from exc
         except (URLError, TimeoutError, OSError, ValueError, RecursionError) as exc:
