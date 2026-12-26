@@ -12,7 +12,7 @@ pub enum ContractError {
     EmptyField(&'static str), InvalidSha256, DuplicateArtifact, DuplicateScope,
     DuplicateFinding, MissingConflictDeclaration, ConflictedReviewer,
     ReviewerIsAuthor, DossierRevisionMismatch, InvalidTransition,
-    MissingEvidenceReference, InvalidReproductionRecord,
+    MissingEvidenceReference, InvalidReproductionRecord, InvalidVocabulary,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,6 +61,7 @@ pub struct ReviewerAttestation {
 impl ReviewerAttestation {
     pub fn validate_for_assignment(&self, dossier: &ResearchDossier) -> Result<(), ContractError> {
         required(&self.reviewer_id, "reviewer_id")?;
+        required(&self.identity_assurance, "identity_assurance")?;
         if self.expertise.is_empty() { return Err(ContractError::EmptyField("expertise")); }
         match self.conflict_declaration {
             ConflictDeclaration::NotDeclared => return Err(ContractError::MissingConflictDeclaration),
@@ -122,7 +123,8 @@ impl ReproductionRecord {
         for d in [&self.environment_digest, &self.input_digest, &self.output_digest].into_iter().flatten() {
             validate_sha256(d)?;
         }
-        if self.experiment == ExecutionReproduction::Reproduced &&
+        if (self.build == ExecutionReproduction::Reproduced ||
+            self.experiment == ExecutionReproduction::Reproduced) &&
             (self.environment_digest.is_none() || self.input_digest.is_none() ||
              self.output_digest.is_none() || self.execution_log_artifact_id.is_none()) {
             return Err(ContractError::InvalidReproductionRecord);
@@ -146,10 +148,15 @@ pub struct ReviewReport {
 impl ReviewReport {
     pub fn validate(&self, dossier: &ResearchDossier, lifecycle: &ReviewLifecycle)
         -> Result<(), ContractError> {
+        dossier.validate()?;
         if self.schema != REVIEW_SCHEMA { return Err(ContractError::EmptyField("schema")); }
         for (v, n) in [(&self.report_id, "report_id"), (&self.review_id, "review_id"),
             (&self.reviewer_id, "reviewer_id"), (&self.conclusion, "conclusion")] { required(v, n)?; }
         validate_sha256(&self.dossier_digest)?;
+        if !["CHALLENGED", "REPRODUCED", "INCONCLUSIVE", "NO_ISSUES_FOUND_WITHIN_SCOPE"]
+            .contains(&self.conclusion.as_str()) {
+            return Err(ContractError::InvalidVocabulary);
+        }
         if self.dossier_revision != dossier.revision || lifecycle.dossier_revision != dossier.revision {
             return Err(ContractError::DossierRevisionMismatch);
         }
@@ -171,13 +178,23 @@ impl ReviewReport {
             required(&f.finding_id, "finding_id")?;
             required(&f.category, "finding_category")?;
             required(&f.statement, "finding_statement")?;
+            required(&f.disposition, "finding_disposition")?;
+            if !["INFO", "LOW", "MODERATE", "HIGH", "CRITICAL"].contains(&f.severity.as_str()) {
+                return Err(ContractError::InvalidVocabulary);
+            }
             if !ids.insert(&f.finding_id) { return Err(ContractError::DuplicateFinding); }
             if f.evidence_artifact_ids.is_empty() ||
                 f.evidence_artifact_ids.iter().any(|id| dossier.artifact(id).is_none()) {
                 return Err(ContractError::MissingEvidenceReference);
             }
         }
-        self.reproduction.validate()
+        self.reproduction.validate()?;
+        if let Some(log_id) = &self.reproduction.execution_log_artifact_id {
+            if dossier.artifact(log_id).is_none() {
+                return Err(ContractError::MissingEvidenceReference);
+            }
+        }
+        Ok(())
     }
 
     /// Validate the report and bind its declared digest to caller-supplied canonical dossier bytes.
