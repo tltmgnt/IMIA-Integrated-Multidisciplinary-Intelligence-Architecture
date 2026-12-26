@@ -1,6 +1,7 @@
 //! Independent std-only statistical reference calculations for PEA-Ω.
  //! These routines are a known-truth oracle, not evidence of psychometric validity.
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 
 const WILSON_Z_95: f64 = 1.959_963_984_540_054;
 
@@ -25,6 +26,14 @@ pub enum ValidationError {
     RaggedRatings, TooFewRaters, InvalidRatingLabel, TooFewCategories,
     UndefinedChanceAgreement,
 }
+
+impl fmt::Display for ValidationError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{self:?}")
+    }
+}
+
+impl std::error::Error for ValidationError {}
 
 fn wilson_interval(successes: usize, count: usize) -> (f64, f64) {
     let n = count as f64;
