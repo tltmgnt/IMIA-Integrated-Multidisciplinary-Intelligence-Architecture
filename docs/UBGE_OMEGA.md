@@ -96,3 +96,35 @@ revision rather than substituting the synthetic pull-request merge SHA. It
 detects drift in the registry and six ledgers; it does not authenticate the
 authors, validate external references, prove the target statements, or certify
 mathematical correctness. A source pin is provenance, not proof.
+## Official statement-source provenance
+
+The six generated campaign records now include an official_statement_source
+object populated from research/paper1/official-source-register.json. Each entry records the Clay
+Mathematics Institute publisher, author, official PDF URL, document title,
+page count, precise statement locator, retrieval date, and the corresponding
+provisional transcription location in
+research/paper1/STATEMENT_FREEZE_AND_REVIEW.md.
+
+The Rust synchronizer fails closed if a source entry has the wrong campaign
+identifier, a non-CMI URL, a missing author/title/locator, or a non-positive
+page count. It also pins the source register and statement-freeze document in
+the same Git source snapshot as the canonical campaign registry and six
+obligation ledgers.
+
+**Integrity boundary:** the official URLs and document metadata have been
+checked, but the original PDF bytes have not been ingested into the repository.
+Accordingly, source_bytes_sha256 is deliberately null and the records state
+NOT_INGESTED_NO_PDF_HASH_CLAIM. A Git commit hash is not a PDF content hash.
+The transcriptions remain
+PROVISIONAL_TRANSCRIPTION_PENDING_INDEPENDENT_HUMAN_REVIEW; no human
+reviewer signature is inferred from automated checks.
+
+Each record also links the CMI update dated 2026-12-23. It distinguishes
+announcements and ongoing scrutiny from accepted solutions or prize awards.
+That context is provenance for institutional status reporting, not evidence
+for or against any mathematical proposition.
+
+The existing target_statement text remains the W27.37 ledger's draft target.
+The official source is separately identified; the two must not be conflated.
+All six records remain NOT_A_PROOF, all Lean intake files remain
+comment-only, and claim promotion remains unauthorized.
