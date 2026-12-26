@@ -1,0 +1,12 @@
+[package]
+name = "ubge-omega"
+version = "0.1.0"
+edition = "2021"
+description = "Uniform-Bound and Generalization Engine for IMIA research obligations"
+license = "MIT"
+
+[lib]
+name = "ubge_omega"
+path = "src/lib.rs"
+
+[dependencies]

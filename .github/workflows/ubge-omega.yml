@@ -1,0 +1,31 @@
+name: UBGE-Omega Rust checks
+
+on:
+  pull_request:
+    paths:
+      - "rust/ubge-omega/**"
+      - ".github/workflows/ubge-omega.yml"
+  push:
+    branches: [main]
+    paths:
+      - "rust/ubge-omega/**"
+      - ".github/workflows/ubge-omega.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Format
+        run: cargo fmt --manifest-path rust/ubge-omega/Cargo.toml -- --check
+      - name: Test
+        run: cargo test --manifest-path rust/ubge-omega/Cargo.toml
+      - name: Clippy
+        run: cargo clippy --manifest-path rust/ubge-omega/Cargo.toml --all-targets -- -D warnings
