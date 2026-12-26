@@ -133,15 +133,29 @@ pub fn verify_tree_decomposition(
         }
     }
 
+    // Start with every graph edge uncovered, then remove edges witnessed
+    // together in a bag. This avoids scanning every bag separately for every
+    // graph edge (which would cost O(|E| * number_of_bags)).
+    let mut uncovered_edges = BTreeSet::new();
     for (vertex, neighbors) in graph.adjacency.iter().enumerate() {
         for &neighbor in neighbors.iter().filter(|&&neighbor| vertex < neighbor) {
-            let covered = bag_sets
+            uncovered_edges.insert((vertex, neighbor));
+        }
+    }
+
+    for bag in &bag_sets {
+        for &vertex in bag {
+            for &neighbor in graph.adjacency[vertex]
                 .iter()
-                .any(|bag| bag.contains(&vertex) && bag.contains(&neighbor));
-            if !covered {
-                return Err(format!("graph edge ({vertex}, {neighbor}) is not covered by any bag"));
+                .filter(|&&neighbor| vertex < neighbor && bag.contains(&neighbor))
+            {
+                uncovered_edges.remove(&(vertex, neighbor));
             }
         }
+    }
+
+    if let Some(&(vertex, neighbor)) = uncovered_edges.iter().next() {
+        return Err(format!("graph edge ({vertex}, {neighbor}) is not covered by any bag"));
     }
 
     let max_bag_size = bag_sets.iter().map(BTreeSet::len).max().unwrap_or(0);
