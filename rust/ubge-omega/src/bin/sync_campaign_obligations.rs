@@ -159,7 +159,6 @@ fn build_record(
     Ok((slug.to_string(), record, lean))
 }
 
-
 const CAMPAIGN_SLUGS: [&str; 6] = [
     "riemann-hypothesis",
     "p-vs-np",
@@ -199,7 +198,9 @@ fn resolve_source_commit(check: bool) -> Result<String, Box<dyn Error>> {
             .to_string()
     };
     if !is_full_git_sha(&commit) {
-        return Err(format!("source_commit must be a full 40-character Git SHA, got {commit:?}").into());
+        return Err(
+            format!("source_commit must be a full 40-character Git SHA, got {commit:?}").into(),
+        );
     }
     let object = format!("{commit}^{{commit}}");
     git_output(&["cat-file", "-e", &object])?;
@@ -219,10 +220,7 @@ fn verify_source_snapshot(commit: &str) -> Result<(), Box<dyn Error>> {
         let pinned = git_output(&["show", &object_path])?;
         let working = fs::read(&path)?;
         if pinned != working {
-            return Err(format!(
-                "source input differs from pinned commit {commit}: {path}"
-            )
-            .into());
+            return Err(format!("source input differs from pinned commit {commit}: {path}").into());
         }
     }
     Ok(())
@@ -265,7 +263,9 @@ fn run(check: bool) -> Result<(), Box<dyn Error>> {
         if check {
             let existing: Value = serde_json::from_str(&fs::read_to_string(&json_path)?)?;
             if required_string(&existing, "source_commit")? != source_commit {
-                return Err(format!("inconsistent source_commit in {}", json_path.display()).into());
+                return Err(
+                    format!("inconsistent source_commit in {}", json_path.display()).into(),
+                );
             }
             if existing != record {
                 return Err(
