@@ -56,14 +56,14 @@ fn lean_intake(
     for item in specs {
         lines.push(format!(
             "--   [ ] {}",
-            item.replace('\n', " ").replace('\r', " ")
+            item.replace(['\n', '\r'], " ")
         ));
     }
     lines.push("-- Uniformity questions to resolve:".to_string());
     for item in questions {
         lines.push(format!(
             "--   [ ] {}",
-            item.replace('\n', " ").replace('\r', " ")
+            item.replace(['\n', '\r'], " ")
         ));
     }
     lines.push(
@@ -192,7 +192,7 @@ fn run(check: bool) -> Result<(), Box<dyn Error>> {
         }
         let ledger_path = PathBuf::from(LEDGER_DIR).join(format!("{slug}.json"));
         let ledger: Value = serde_json::from_slice(&fs::read(&ledger_path)?)?;
-        let (slug, record, lean) = build_record(campaign, &ledger, &source_commit)?;
+        let (slug, record, lean) = build_record(campaign, &ledger, source_commit)?;
         let json_path = output_dir.join(format!("{slug}.json"));
         let lean_path = output_dir.join(format!("{slug}.lean"));
         let json_text = serde_json::to_string_pretty(&record)? + "\n";
