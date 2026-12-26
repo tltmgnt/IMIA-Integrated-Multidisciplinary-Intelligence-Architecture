@@ -142,6 +142,7 @@ jobs:
             --out "$RUNNER_TEMP/imia-full-cycle" \
             --timeout-seconds "$COMMAND_TIMEOUT" \
             --git-timeout-seconds "$GIT_TIMEOUT" \
+            --parallel-campaigns "$PARALLEL_CAMPAIGNS" \\
             "${args[@]}" "${assurance[@]}"
 
       - name: Retain complete cycle, campaign dossiers, logs, and JSON
