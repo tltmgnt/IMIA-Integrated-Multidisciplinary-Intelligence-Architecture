@@ -21,10 +21,8 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let id = NEXT.fetch_add(1, Ordering::Relaxed);
-        let root = std::env::temp_dir().join(format!(
-            "imia-review-signature-{}-{id}",
-            std::process::id()
-        ));
+        let root =
+            std::env::temp_dir().join(format!("imia-review-signature-{}-{id}", std::process::id()));
         fs::create_dir_all(root.join("research/paper1/review")).unwrap();
         fs::create_dir_all(root.join("evidence")).unwrap();
 
@@ -67,11 +65,18 @@ impl Fixture {
         });
         fs::write(&receipt, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
 
-        Self { root, receipt, evidence, signing_key, key_id }
+        Self {
+            root,
+            receipt,
+            evidence,
+            signing_key,
+            key_id,
+        }
     }
 
     fn registry(&self) -> PathBuf {
-        self.root.join("research/paper1/review/trusted-reviewer-keys.json")
+        self.root
+            .join("research/paper1/review/trusted-reviewer-keys.json")
     }
 
     fn read_receipt(&self) -> serde_json::Value {
@@ -105,7 +110,11 @@ fn set_registry_status(fixture: &Fixture, status: &str) {
     let mut registry: serde_json::Value =
         serde_json::from_slice(&fs::read(fixture.registry()).unwrap()).unwrap();
     registry["keys"][0]["status"] = json!(status);
-    fs::write(fixture.registry(), serde_json::to_vec_pretty(&registry).unwrap()).unwrap();
+    fs::write(
+        fixture.registry(),
+        serde_json::to_vec_pretty(&registry).unwrap(),
+    )
+    .unwrap();
 }
 
 fn assert_rejected(fixture: &Fixture) {
