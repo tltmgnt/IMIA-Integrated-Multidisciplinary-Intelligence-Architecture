@@ -100,8 +100,10 @@ pub fn build_cnf_graphs(formula: &Formula) -> Result<CnfGraphs, String> {
     let mut clauses_by_variable = vec![Vec::new(); n];
 
     for (clause_index, clause) in formula.clauses.iter().enumerate() {
-        let variables: BTreeSet<usize> =
-            clause.iter().map(|literal| literal.variable_index).collect();
+        let variables: BTreeSet<usize> = clause
+            .iter()
+            .map(|literal| literal.variable_index)
+            .collect();
 
         for &variable in &variables {
             incidence_edges.insert((variable, n + clause_index));
@@ -139,7 +141,10 @@ mod tests {
     use crate::{Formula, Literal};
 
     fn lit(variable_index: usize, positive: bool) -> Literal {
-        Literal { variable_index, positive }
+        Literal {
+            variable_index,
+            positive,
+        }
     }
 
     #[test]
@@ -196,7 +201,10 @@ mod tests {
         assert_eq!(graphs.dual.component_count(), 1);
         assert_eq!(graphs.incidence.component_count(), 4);
 
-        let empty = Formula { variable_count: 0, clauses: vec![] };
+        let empty = Formula {
+            variable_count: 0,
+            clauses: vec![],
+        };
         let empty_graphs = build_cnf_graphs(&empty).unwrap();
         assert_eq!(empty_graphs.primal.component_count(), 0);
         assert_eq!(empty_graphs.dual.component_count(), 0);
