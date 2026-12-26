@@ -285,6 +285,9 @@ def validate_registry(registry:Mapping[str,Any]):
         if not isinstance(eid,str) or not eid.strip(): errors.append("event id must be non-empty")
         elif eid in seen: errors.append("duplicate event id: "+eid)
         else: seen.add(eid)
-        for key in ("category","response"):
+        for key in ("category","event","response"):
             if not isinstance(item.get(key),str) or not item.get(key): errors.append(f"{eid}: {key} is required")
+        severity=item.get("severity")
+        if isinstance(severity,bool) or not isinstance(severity,int) or not 0<=severity<=5:
+            errors.append(f"{eid}: severity must be an integer from 0 through 5")
     return errors
