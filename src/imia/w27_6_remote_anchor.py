@@ -21,6 +21,16 @@ MAX_BODY = 65536
 _HEX = re.compile(r"^[0-9a-f]{64}$")
 
 
+def _reject_duplicate_json_keys(pairs):
+    """Reject ambiguous JSON objects instead of silently keeping the last key."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON object key: {key!r}")
+        result[key] = value
+    return result
+
+
 class RemoteAnchorError(RuntimeError):
     """Remote service, transport, response-integrity, or reconciliation failure."""
 
@@ -102,7 +112,7 @@ class RemoteTrustAnchorClient:
             with response:
                 raw = response.read(MAX_BODY + 1)
             if len(raw) > MAX_BODY: raise RemoteAnchorError("remote response exceeds size limit")
-            return json.loads(raw.decode("utf-8"))
+            return json.loads(raw.decode("utf-8"), object_pairs_hook=_reject_duplicate_json_keys)
         except HTTPError as exc:
             detail = exc.read(MAX_BODY).decode("utf-8", errors="replace")
             if exc.code == 409: raise RemoteAnchorError("remote compare-and-swap conflict") from exc
@@ -162,7 +172,7 @@ def create_anchor_wsgi_app(anchor: Any):
                 if length < 1 or length > MAX_BODY: raise TrustAnchorError("request body size invalid")
                 raw = environ["wsgi.input"].read(length)
                 if len(raw) != length: raise TrustAnchorError("truncated request body")
-                request = json.loads(raw.decode("utf-8"))
+                request = json.loads(raw.decode("utf-8"), object_pairs_hook=_reject_duplicate_json_keys)
                 if not isinstance(request, Mapping): raise TrustAnchorError("request must be a JSON object")
                 body = anchor.compare_and_swap(request=request)
                 status = "200 OK"

@@ -254,3 +254,44 @@ def test_client_retry_after_lost_cas_response_reuses_original_receipt(tmp_path):
     }
     assert anchor.verify_history(root_fingerprint=fp)["valid"]
 
+
+
+def test_wsgi_rejects_duplicate_json_object_keys(tmp_path):
+    _, _, _, _, anchor = _setup(tmp_path)
+    app = create_anchor_wsgi_app(anchor)
+    raw = b'{"request_id":"first","request_id":"second"}'
+    environ = {
+        "REQUEST_METHOD": "POST",
+        "PATH_INFO": "/v1/compare-and-swap",
+        "CONTENT_LENGTH": str(len(raw)),
+        "wsgi.input": io.BytesIO(raw),
+    }
+    captured = {}
+
+    def start_response(status, headers):
+        captured["status"] = status
+
+    body = b"".join(app(environ, start_response))
+    assert captured["status"] == "400 Bad Request"
+    assert "duplicate JSON object key" in json.loads(body)["error"]
+
+
+def test_remote_client_rejects_duplicate_json_object_keys_in_response(tmp_path):
+    _, _, service, fp, _ = _setup(tmp_path)
+    raw = b'{"schema":"first","schema":"second"}'
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def read(self, n): return raw[:n]
+
+    class Opener:
+        def open(self, req, timeout): return Response()
+
+    client = RemoteTrustAnchorClient(
+        base_url="https://anchor.example",
+        service_public_key=service.public_key(),
+        opener=Opener(),
+    )
+    with pytest.raises(RemoteAnchorError, match="duplicate JSON object key"):
+        client.read_head(root_fingerprint=fp)
