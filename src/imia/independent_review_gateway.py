@@ -486,12 +486,12 @@ class IndependentReviewGateway:
             if report_id is None:
                 rows = db.execute(
                     """SELECT * FROM irrl_evidence_outbox
-                       WHERE state != 'COMPLETE' ORDER BY created_at LIMIT ?""",
+                       WHERE state = 'PENDING' ORDER BY created_at LIMIT ?""",
                     (max_items,),
                 ).fetchall()
             else:
                 rows = db.execute(
-                    "SELECT * FROM irrl_evidence_outbox WHERE report_id=?",
+                    "SELECT * FROM irrl_evidence_outbox WHERE report_id=? AND state='PENDING'",
                     (report_id,),
                 ).fetchall()
         results = []
