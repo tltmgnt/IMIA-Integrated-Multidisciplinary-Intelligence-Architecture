@@ -129,7 +129,10 @@ def verify_and_anchor_trust_root_snapshot(
     payload_digest = signed_checkpoint.get("payload_sha256")
     if not isinstance(signer_id, str) or not signer_id.strip():
         raise TrustRootCheckpointSignatureError("checkpoint signer_id is required")
-    valid_hex = isinstance(signature_hex, str) and re.fullmatch(r"(?:[0-9a-f]{2})+", signature_hex) is not None
+    valid_hex = (
+        isinstance(signature_hex, str)
+        and re.fullmatch(r"(?:[0-9a-f]{2})+", signature_hex) is not None
+    )
     if not valid_hex:
         raise TrustRootCheckpointSignatureError("checkpoint signature encoding is invalid")
 
