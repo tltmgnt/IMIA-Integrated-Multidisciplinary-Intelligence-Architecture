@@ -165,12 +165,12 @@ jobs:
                 echo "pids_limit=256"
               } > /evidence/manifest.txt
               set +e
-              lake build IMIA.PvsNP.BooleanDNFCompiler 2>&1 | tee /evidence/build.log
+              lake build IMIA.PvsNP.SingleTapeFiniteWindowCircuitUnrolling IMIA.PvsNPAssurance IMIA 2>&1 | tee /evidence/build.log
               status=${PIPESTATUS[0]}
               set -e
               echo "exit_status=$status" >> /evidence/manifest.txt
               if [ "$status" -eq 0 ]; then
-                sha256sum .lake/build/lib/lean/IMIA/PvsNP/BooleanDNFCompiler.olean >> /evidence/manifest.txt
+                sha256sum .lake/build/lib/lean/IMIA/PvsNP/SingleTapeFiniteWindowCircuitUnrolling.olean .lake/build/lib/lean/IMIA.olean >> /evidence/manifest.txt
                 echo "result=PASS" >> /evidence/manifest.txt
               else
                 echo "result=FAIL" >> /evidence/manifest.txt
