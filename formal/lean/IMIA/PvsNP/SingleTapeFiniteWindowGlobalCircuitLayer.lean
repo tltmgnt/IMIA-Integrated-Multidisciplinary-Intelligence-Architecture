@@ -56,24 +56,25 @@ theorem compileFiniteWindowGlobalCircuitLayer_eval
       (encodeFiniteWindowAssignment width cells) index =
     encodeFiniteWindowAssignment width (finiteWindowStep width δ blank cells)
       index := by
-  rcases (finiteWindowWireEquivFin width Q Γ).symm index with
+  rcases hdecomp : (finiteWindowWireEquivFin width Q Γ).symm index with
     ⟨position, wire⟩
   have hindex :
-      finiteWindowWireEquivFin width Q Γ (position, wire) = index :=
-    Equiv.apply_symm_apply (finiteWindowWireEquivFin width Q Γ) index
+      finiteWindowWireEquivFin width Q Γ (position, wire) = index := by
+    rw [← hdecomp]
+    exact Equiv.apply_symm_apply (finiteWindowWireEquivFin width Q Γ) index
   rw [← hindex]
   cases wire with
   | inl symbol =>
       simp [CircuitLayer.eval, compileFiniteWindowGlobalCircuitLayer,
-        compileFiniteWindowGlobalOutput, BoolCircuit.eval,
+        compileFiniteWindowGlobalOutput,
         finiteWindowSubstitution_localNeighborhood, hblank,
         compileFiniteWindowCellOutput_eq_encodedCellBit,
         encodeFiniteWindowAssignment, encodeTMCell, finiteWindowWireEquivFin]
   | inr state =>
       simp [CircuitLayer.eval, compileFiniteWindowGlobalCircuitLayer,
-        compileFiniteWindowGlobalOutput, BoolCircuit.eval,
+        compileFiniteWindowGlobalOutput,
         finiteWindowSubstitution_localNeighborhood, hblank,
         compileFiniteWindowCellOutput_eq_encodedCellBit,
-        encodeFiniteWindowAssignment, finiteWindowWireEquivFin]
+        encodeFiniteWindowAssignment, encodeTMCell, finiteWindowWireEquivFin]
 
 end IMIA.PvsNP
