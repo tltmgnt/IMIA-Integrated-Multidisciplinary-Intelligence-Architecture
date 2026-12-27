@@ -9,15 +9,6 @@ one adjacent-or-current position. Every other output cell is head-free.
 
 namespace IMIA.PvsNP
 
-/-- The unique head's destination under its deterministic transition. -/
-def headDestination {Q Γ : Type} (δ : TMTransition Q Γ)
-    (config : TMConfig Q Γ) (position : ℤ) : ℤ :=
-  match (δ ((config position).head.getD (Classical.choice inferInstance))
-      (config position).symbol).move with
-  | .left => position - 1
-  | .stay => position
-  | .right => position + 1
-
 /-- The step preserves the global exactly-one-head invariant. -/
 theorem stepConfig_preserves_exactly_one_head
     {Q Γ : Type} [Nonempty Q] (δ : TMTransition Q Γ)
