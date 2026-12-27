@@ -54,8 +54,24 @@ A row is not marked closed merely because a related broad theorem exists. The ev
 | E28 | Independent reproduction | Separate evaluator/reference agrees without importing compiler implementation | Independent Rust/Python/Sage reference and retained output | Open for this compiler increment |
 | E29 | Adversarial falsification | Boundary and counterexample search finds no mismatch in declared finite test domain | Small-width exhaustive enumeration and mutation tests | Open |
 | E30 | Claim governance | No bounded or representation-level result is promoted to a general complexity theorem | Scope audit and artifact consistency check | Scope limitation explicitly retained |
+| E31 | Pre-adversarial sandbox | Candidate completes declared baseline checks in isolation before adversarial exposure | Isolated runner; pinned toolchain; deterministic fixture set; no ambient credentials; network denied by default; CPU/memory/time bounds; exact commit and artifact hashes; explicit pass/fail manifest | New mandatory gate; implementation and CI wiring pending |
 
-## 3. Universal versus exhaustive coverage
+## 3. Pre-adversarial sandbox contract
+
+The sandbox is a mandatory transition gate between baseline validation and adversarial testing; it is not a substitute for either. It must:
+
+- check out and identify the exact immutable commit under test;
+- use the repository-pinned Lean toolchain and locked dependencies;
+- run the declared baseline compiler build and deterministic regression suite;
+- execute without inherited secrets or credentials and with network access disabled by default;
+- apply explicit time, memory, and process limits;
+- preserve command lines, environment/toolchain identifiers, test inputs, exit codes, logs, and artifact hashes in a machine-readable manifest;
+- distinguish `PASS`, `FAIL`, and `INCONCLUSIVE` (including infrastructure failure);
+- allow transition to `ATTACKED` only on `PASS`; `FAIL` returns to repair, and `INCONCLUSIVE` requires rerun or investigation.
+
+A sandbox pass establishes only that the declared baseline completed in that controlled environment. It does not establish correctness beyond the formal theorem and tests actually run, nor does it imply adversarial resistance. CI wiring and a separately auditable sandbox manifest remain open until implemented and exercised on an exact PR head.
+
+## 4. Universal versus exhaustive coverage
 
 The theorem `eval_compileDNF` is quantified over every assignment and every explicit finite term list at width m. If it compiles successfully, it establishes semantic preservation for those inputs parametrically; it is stronger than testing a handful of assignments.
 
@@ -63,7 +79,7 @@ That theorem does **not** automatically establish the separately listed properti
 
 For finite regression, exhaustively enumerate all assignments for small widths (at minimum m = 0, 1, 2, 3) over a deliberately selected family of term lists containing empty lists, repeated literals, contradictory literals, duplicate terms, and reordered terms. Record the number of cases, deterministic seed if randomized generation is added, and exact commit SHA. Finite exhaustive checks are falsification evidence, not replacements for the universal Lean theorem.
 
-## 4. Alternative solution paths
+## 5. Alternative solution paths
 
 Keep multiple mathematically distinct routes alive rather than forcing every obligation through the explicit DNF representation:
 
@@ -75,9 +91,11 @@ Keep multiple mathematically distinct routes alive rather than forcing every obl
 
 No route may inherit another route's proof obligations without an explicit refinement or equivalence theorem.
 
-## 5. Acceptance gates
+## 6. Acceptance gates
 
 - [ ] Pinned Lean compilation succeeds for the exact PR head.
+- [ ] Pre-adversarial sandbox returns PASS with an immutable manifest for the exact PR head.
+- [ ] Sandbox failure and inconclusive states demonstrably block adversarial-stage promotion.
 - [ ] All eight required workflows succeed on that exact head.
 - [ ] Empty DNF and empty term identities have explicit regression coverage.
 - [ ] Positive and negative literal cases are explicitly exercised.
@@ -88,7 +106,7 @@ No route may inherit another route's proof obligations without an explicit refin
 - [ ] Independent reproduction artifact is retained and tied to the same commit.
 - [ ] D11-R03 claim remains IN_PROGRESS until machine configuration, one-step, unrolling, and uniformity obligations are closed.
 
-## 6. Evidence ledger
+## 7. Evidence ledger
 
 For every run, retain:
 - PR number and exact head SHA;
@@ -100,4 +118,4 @@ For every run, retain:
 - failed rows, counterexamples, and unresolved assumptions;
 - whether evidence is formal proof, executable test, independent reproduction, or conditional derivation.
 
-**Current decision:** The matrix is a coverage plan, not a proof certificate. The current compiler theorem addresses explicit-list semantic preservation only. The complete D11-R03 machine-to-circuit claim remains **IN_PROGRESS**.
+**Current decision:** The matrix is a coverage plan, not a proof certificate. The pre-adversarial sandbox is specified as a mandatory gate; its runner/CI integration is not yet implemented and must not be represented as passing. The current compiler theorem addresses explicit-list semantic preservation only. The complete D11-R03 machine-to-circuit claim remains **IN_PROGRESS**.
