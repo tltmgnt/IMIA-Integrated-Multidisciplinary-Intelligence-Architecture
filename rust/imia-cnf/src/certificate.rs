@@ -14,6 +14,16 @@ const FORMAT: &str = "imia-tree-decomposition-v1";
 struct Certificate { format: String, graph: GraphRecord, decomposition: DecompositionRecord, provenance: Option<serde_json::Value> }
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct Provenance {
+    tool: Option<String>,
+    tool_version: Option<String>,
+    command: Option<String>,
+    started_at_utc: Option<String>,
+    notes: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct GraphRecord { kind: String, vertex_count: usize, adjacency: Vec<Vec<usize>>, source_dimacs_sha256: Option<String>, graph_sha256: String }
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -96,7 +106,7 @@ fn verify_against_graph(certificate: Certificate, expected: &SimpleGraph, dimacs
     if certificate.decomposition.width != width {
         return Err(format!("declared width {} does not match computed width {width}", certificate.decomposition.width));
     }
-    let _untrusted_provenance = certificate.provenance;
+    let _untrusted_provenance = certificate.provenance; // Metadata never affects acceptance.
     Ok(VerifiedCertificate {
         graph_kind, vertex_count: expected.vertex_count(),
         edge_count: expected.edge_count(), width, graph_sha256: digest,
