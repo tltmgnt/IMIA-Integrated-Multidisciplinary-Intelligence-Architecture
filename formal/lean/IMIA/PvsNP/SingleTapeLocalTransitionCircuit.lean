@@ -24,16 +24,6 @@ then connect the Boolean outputs to the semantic global step.
 
 namespace IMIA.PvsNP
 
-/-- The semantic cell type is finite whenever its state and alphabet types
-    are finite. -/
-noncomputable instance instFintypeTMCell {Q Γ : Type}
-    [Fintype Q] [Fintype Γ] : Fintype (TMCell Q Γ) :=
-  Fintype.ofEquiv (Γ × Option Q)
-    { toFun := fun pair => ⟨pair.1, pair.2⟩
-      invFun := fun cell => (cell.symbol, cell.head)
-      left_inv := by intro pair; rfl
-      right_inv := by intro cell; cases cell; rfl }
-
 /-- The three semantic cells read by one local transition. -/
 abbrev LocalNeighborhood (Q Γ : Type) :=
   TMCell Q Γ × TMCell Q Γ × TMCell Q Γ
