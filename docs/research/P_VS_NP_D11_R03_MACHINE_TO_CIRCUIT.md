@@ -284,3 +284,45 @@ bounds the sum of term lengths by `terms.length * m`. The issue was
 arithmetic normalization of the successor multiplier, not a counterexample
 to the bound. A proof-only repair was committed; exact-head replay is
 required before marking this increment reproduced.
+
+
+## Concrete local transition specification increment
+
+The new Lean module `IMIA.PvsNP.SingleTapeLocalTransition` freezes the
+semantic local update interface for a deterministic two-way-infinite,
+single-tape machine:
+
+- `TMCell` stores a tape symbol and an optional state/head marker.
+- `TMAction` stores the next state, written symbol, and one of left/stay/right.
+- `TMTransition` is a total deterministic state/symbol transition table.
+- `localStepCell` computes the next symbol at the center and the incoming
+  head marker from the left, center, or right source cell.
+- `stepConfig` applies this three-cell rule at each integer tape position.
+
+Lean theorems establish the three possible head-arrival cases under explicit
+single-head local hypotheses, the scanned-symbol write rule, preservation
+of unscanned symbols, and that the global update is the declared local rule.
+
+This is a semantic specification of the local dependency window. It does
+**not** yet encode finite states/symbols as one-hot Boolean wires, establish
+global configuration well-formedness preservation, compile the transition
+table into `BoolCircuit`, or prove that a circuit layer equals `stepConfig`.
+The total transition table must be instantiated with absorbing halting
+states. The `firstHead` priority convention is only semantically faithful
+under the one-head invariant; the global uniqueness invariant and its
+preservation remain explicit proof obligations.
+
+### Next proof obligations
+
+1. Instantiate finite types `Q` and `Γ` and a concrete transition table.
+2. Define one-hot encodings for symbols and optional head/state markers.
+3. Prove encoding validity and uniqueness of the head in reachable configurations.
+4. Define the Boolean local input/output interface and prove it agrees with
+   `localStepCell`.
+5. Compile each Boolean output using the truth-table circuit compiler and
+   apply the formula-tree gate-count bound at the fixed machine width.
+6. Prove the layer circuit computes `stepConfig`, then induct over the
+   time layers and establish the uniform generator.
+
+**Status:** local semantic rule formalized; Boolean encoding and circuit
+correspondence remain open. D11-R03 remains IN_PROGRESS.
