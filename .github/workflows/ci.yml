@@ -135,6 +135,10 @@ jobs:
           set -euo pipefail
           evidence="$RUNNER_TEMP/pre-adversarial-sandbox"
           mkdir -p "$evidence"
+          printf "commit=%s\nresult=IN_PROGRESS\n" "$GITHUB_SHA" > "$evidence/manifest.txt"
+          # Pre-create the tmpfs mountpoint: Docker cannot reliably create it
+          # beneath the read-only workspace bind mount.
+          mkdir -p "$GITHUB_WORKSPACE/formal/lean/.lake/build"
           docker pull ubuntu:24.04
           sandbox_image="$(docker image inspect --format '{{index .RepoDigests 0}}' ubuntu:24.04)"
           if [ -z "$sandbox_image" ] || [ "$sandbox_image" = "<no value>" ]; then
@@ -145,7 +149,7 @@ jobs:
             --network none \
             --memory=6g --cpus=2 --pids-limit=256 \
             --read-only --tmpfs /tmp:rw,nosuid,nodev,size=1g \
-            --tmpfs /work/formal/lean/.lake/build:rw,nosuid,nodev,size=4g \
+            --tmpfs "/work/formal/lean/.lake/build:rw,nosuid,nodev,size=4g,uid=$(id -u),gid=$(id -g),mode=0755" \
             --user "$(id -u):$(id -g)" \
             -e HOME="$HOME" \
             -e XDG_CACHE_HOME=/tmp/cache \
