@@ -1,0 +1,83 @@
+{
+  "schema": "imia.p-vs-np-d11-r03-machine-circuit/1.0",
+  "artifact_id": "IMIA-PVNP-D11-R03-001",
+  "source_case": "D11-R03",
+  "source_claim": "D8-T1",
+  "reproduction_state": "IN_PROGRESS",
+  "claim_state": "PROPOSED",
+  "solution_claim": false,
+  "evidence_class": "INDEPENDENT_DERIVATION",
+  "machine_model": {
+    "kind": "deterministic single-tape Turing machine",
+    "tape": "two-way-infinite",
+    "input": "n bits at cells 0 through n-1; head starts at 0",
+    "head_motion": [
+      -1,
+      0,
+      1
+    ],
+    "states": "finite fixed Q with absorbing accept/reject states",
+    "alphabet": "finite fixed Gamma",
+    "time": "fixed global T(n), total on every length-n input",
+    "assumption": "T(n)>=n"
+  },
+  "circuit_model": {
+    "basis": [
+      "AND2",
+      "OR2",
+      "NOT"
+    ],
+    "size": "gate count",
+    "family": "one n-input decision circuit per input length"
+  },
+  "construction": {
+    "window": "cells -T through n+T inclusive",
+    "cells": "n+2T+1",
+    "cell_encoding": "one-hot tape-symbol indicators and one-hot head/state indicators",
+    "local_dependency": "next symbol uses current cell; next head/state uses current cell and immediate neighbors",
+    "local_gate_bound": "machine-dependent constant K_M because Q and Gamma are fixed finite sets",
+    "gate_bound": "|C_n| <= K_M*(T+1)*(n+2*T+1)",
+    "quadratic_bound": "if T>=n then |C_n| <= 3*K_M*(T+1)^2",
+    "polynomial_bound": "if T<=c*(n+1)^d then |C_n| <= 3*K_M*(c+1)^2*(n+1)^(2*d)",
+    "uniformity": "P-uniform when T(n) is effectively computable in polynomial time; otherwise only circuit existence is asserted"
+  },
+  "formal_artifact": {
+    "language": "Lean",
+    "path": "formal/lean/IMIA/PvsNP/SingleTapeCircuitArithmetic.lean",
+    "proves": [
+      "single_tape_unrolling_rectangle_bound",
+      "single_tape_polynomial_area_bound"
+    ],
+    "does_not_prove": [
+      "configuration encoding",
+      "local transition circuit",
+      "machine/circuit semantic correspondence",
+      "FinTM2-to-single-tape transfer"
+    ],
+    "compile_status": "PENDING_CI"
+  },
+  "falsification_checks": [
+    "machine model mismatch",
+    "output convention mismatch",
+    "nonuniformity confusion",
+    "size overhead omission",
+    "boundary/window truncation",
+    "halting before T",
+    "input length/time-bound dependency"
+  ],
+  "independent_review": {
+    "second_person_review": "PENDING",
+    "reviewer_attested": false
+  },
+  "limitations": [
+    "No formal Lean proof of the full machine-to-circuit construction yet.",
+    "No transfer from Mathlib FinTM2 to the frozen single-tape model.",
+    "No P versus NP theorem is established."
+  ],
+  "governance": {
+    "automatic_claim_promotion": false,
+    "failed_and_conflicting_evidence_retained": true,
+    "human_review_required": true
+  },
+  "conclusion": "Concrete standard single-tape construction documented; Lean verifies arithmetic only; D11-R03 remains IN_PROGRESS."
+}
