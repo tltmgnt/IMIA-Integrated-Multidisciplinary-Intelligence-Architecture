@@ -140,3 +140,31 @@ machine's local input width is frozen as a machine-dependent constant.
 
 **Compiler status:** semantics formalized for explicit DNF lists; pinned Lean
 compilation and proof replay pending. D11-R03 remains IN_PROGRESS.
+
+
+## Full finite truth-table compiler increment
+
+The new Lean module `IMIA.PvsNP.TruthTableCircuitCompiler` connects a finite
+Boolean function to the explicit DNF compiler:
+
+1. Each Boolean assignment is encoded as a complete signed-literal minterm.
+2. The finite set of assignments on which the function is true is enumerated.
+3. The explicit DNF compiler turns those minterms into formula-tree syntax.
+4. A correctness theorem states that the resulting formula evaluates to the
+   original Boolean function on every assignment.
+
+The proof obligations separately characterize an assignment's own minterm
+and show that no other assignment satisfies it. This is a semantic finite
+truth-table construction, not yet a machine-transition instantiation.
+
+**Size limitation:** the satisfying-assignment list can contain up to
+`2^m` terms for an input width of `m`, with `m` literals per term.
+The formula-tree compiler duplicates all occurrences. Thus the generic
+bound is exponential in variable `m`; a constant local gate bound follows
+only after the local interface width is fixed as a machine-dependent
+constant. No DAG sharing or machine-specific constant calculation is
+claimed here.
+
+**Validation status:** exact-head pinned Lean compilation and CI pending.
+D11-R03 remains IN_PROGRESS until the local transition interface is
+instantiated and the configuration/unrolling/uniformity bridges are proved.
