@@ -112,7 +112,7 @@
         "nonuniformity confusion",
         "size overhead omission"
       ],
-      "limitations": "Arithmetic and truth-table/DNF semantic lemmas, Boolean formula-tree syntax, and explicit DNF-list compiler correctness are partial foundations only. The compiler consumes an explicit term list; complete satisfying-assignment enumeration and its connection to arbitrary local Boolean functions remain open. Formula-tree size does not exploit DAG sharing. Configuration encoding, one-step transition correspondence, repeated-step unrolling, effective uniform generation, and transfer from FinTM2 remain unformalized.",
+      "limitations": "Arithmetic and truth-table/DNF semantic lemmas, Boolean formula-tree syntax, and explicit DNF-list compiler correctness are partial foundations only. No DNF compiler yet derives the complete satisfying-assignment term list for an arbitrary truth-table function; the compiler consumes an explicit term list, and the complete truth-table-to-DNF compiler correctness/gate-count theorem remains unproved. Formula-tree size does not exploit DAG sharing. Configuration encoding, one-step transition correspondence, repeated-step unrolling, effective uniform generation, and transfer from FinTM2 remain unformalized.",
       "d9_attacks": [
         "A2",
         "A4",
