@@ -353,3 +353,21 @@ instantiated.
 left/center/right cells, construct its finite truth-table functions, and
 prove output-by-output correspondence with `localStepCell`. D11-R03
 remains IN_PROGRESS.
+
+
+## Global one-head invariant representation increment
+
+The new module `IMIA.PvsNP.SingleTapeGlobalHeadInvariant` defines the
+semantic predicate `HasExactlyOneHead` over the full integer-indexed tape
+and the encoded predicate `EncodedHasExactlyOneHead` over all position/state
+head wires. It defines `encodeTMConfig` and proves that the cell encoding
+preserves and reflects the global exactly-one-head invariant.
+
+This closes a representation question: a semantic configuration has one
+head if and only if its encoded configuration has exactly one active
+position/state head wire. It does **not** yet prove that `stepConfig`
+preserves this invariant. The transition-preservation theorem remains the
+next semantic obligation, before the local Boolean transition is compiled.
+
+The result is not a finite-window theorem and does not itself bound the
+circuit construction. D11-R03 remains IN_PROGRESS.
