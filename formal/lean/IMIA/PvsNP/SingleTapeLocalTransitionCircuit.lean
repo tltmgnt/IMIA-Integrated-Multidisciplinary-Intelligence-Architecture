@@ -27,7 +27,7 @@ namespace IMIA.PvsNP
 /-- The semantic cell type is finite whenever its state and alphabet types
     are finite. -/
 noncomputable instance instFintypeTMCell {Q Γ : Type}
-    [Fintype Q] [Fintype Γ] [DecidableEq Q] [DecidableEq Γ] : Fintype (TMCell Q Γ) :=
+    [Fintype Q] [Fintype Γ] : Fintype (TMCell Q Γ) :=
   Fintype.ofEquiv (Γ × Option Q)
     { toFun := fun pair => ⟨pair.1, pair.2⟩
       invFun := fun cell => (cell.symbol, cell.head)
