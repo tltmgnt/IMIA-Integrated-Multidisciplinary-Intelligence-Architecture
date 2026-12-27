@@ -1,0 +1,51 @@
+{
+  "schema": "imia.p-vs-np-d12-evidence-certification/1.0",
+  "artifact_id": "IMIA-PVNP-D12-001",
+  "status": "CERTIFICATION_FRAMEWORK_IMPLEMENTED_PENDING_EVIDENCE",
+  "claim_state": "PROPOSED",
+  "solution_claim": false,
+  "certificate_scope": "EVIDENCE_INTEGRITY_AND_SCOPE_ONLY",
+  "governance": {
+    "automatic_claim_promotion": false,
+    "mathematical_validity_asserted": false,
+    "human_authorization_required": true,
+    "failed_and_conflicting_evidence_retained": true,
+    "missing_provenance_fails_closed": true
+  },
+  "evidence_classes": [
+    "COMPUTATIONAL_REPRODUCTION",
+    "FORMAL_REPLAY",
+    "INDEPENDENT_DERIVATION",
+    "STATEMENT_FIDELITY_REVIEW"
+  ],
+  "certificate_requirements": [
+    "frozen claim statement and SHA-256 digest",
+    "explicit domain, quantifiers, assumptions, model, encoding, and intended scope",
+    "full source commit and dependency digests",
+    "artifact paths and verified SHA-256 digests",
+    "coverage of every required evidence class",
+    "independent reviewer conflict and scope declarations",
+    "explicit non-assertion of mathematical validity",
+    "human authorization remains required"
+  ],
+  "cases": [
+    {"id":"D12-C01","source_case":"D11-R01","status":"BLOCKED_PENDING_INDEPENDENT_REGISTRY_CHECK","required_classes":["COMPUTATIONAL_REPRODUCTION","STATEMENT_FIDELITY_REVIEW"]},
+    {"id":"D12-C02","source_case":"D11-R02","status":"BLOCKED_PENDING_INDEPENDENT_DERIVATION","required_classes":["INDEPENDENT_DERIVATION","STATEMENT_FIDELITY_REVIEW"]},
+    {"id":"D12-C03","source_case":"D11-R03","status":"BLOCKED_PENDING_CONCRETE_MACHINE_CIRCUIT_ARTIFACT","required_classes":["INDEPENDENT_DERIVATION","STATEMENT_FIDELITY_REVIEW"]},
+    {"id":"D12-C04","source_case":"D11-R04","status":"BLOCKED_PENDING_CONCRETE_3SAT_REDUCTION","required_classes":["INDEPENDENT_DERIVATION","STATEMENT_FIDELITY_REVIEW"]},
+    {"id":"D12-C05","source_case":"D11-R05","status":"BLOCKED_PENDING_INDEPENDENT_COMPOSITION_DERIVATION","required_classes":["INDEPENDENT_DERIVATION","STATEMENT_FIDELITY_REVIEW"]},
+    {"id":"D12-C06","source_case":"D11-R06","status":"BLOCKED_PENDING_LEAN_AXIOM_AND_FIDELITY_AUDIT","required_classes":["FORMAL_REPLAY","STATEMENT_FIDELITY_REVIEW"]}
+  ],
+  "verifier": {
+    "language": "Rust",
+    "crate": "rust/independent_review",
+    "binary": "verify-evidence-certificate",
+    "read_only": true,
+    "checks_artifact_bytes": true,
+    "checks_source_commit_exists": true,
+    "checks_required_evidence_class_coverage": true,
+    "checks_reviewer_and_governance_gates": true,
+    "mutates_claim_ledger": false
+  },
+  "conclusion": "D12 verifies certificate integrity and declared evidence scope only. It does not prove a theorem or resolve P versus NP."
+}
