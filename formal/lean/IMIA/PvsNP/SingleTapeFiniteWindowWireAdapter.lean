@@ -87,7 +87,8 @@ theorem finiteWindowSubstitution_eval
   rw [BoolCircuit.eval_substitute]
   apply BoolCircuit.eval_congr
   intro localIndex
-  simp [finiteWindowWireReplacements, finiteWindowLocalAssignment,
-    BoolCircuit.eval]
+  cases hmap : wireMap (perCellWireEquivFin.symm localIndex) <;>
+    simp [finiteWindowWireReplacements, finiteWindowLocalAssignment, hmap,
+      BoolCircuit.eval]
 
 end IMIA.PvsNP
