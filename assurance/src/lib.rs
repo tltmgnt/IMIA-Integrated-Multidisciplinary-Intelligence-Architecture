@@ -296,4 +296,16 @@ mod tests {
         let _ = fs::remove_dir_all(root);
     }
 
+    #[test]
+    fn rejects_invalid_ed25519_signature() {
+        let (root, approval, manifest, commit) = signed_approval_fixture();
+        let signature = root.join("governance/approval.sig");
+        let mut bytes = fs::read(&signature).unwrap();
+        bytes[0] ^= 0x01;
+        fs::write(&signature, bytes).unwrap();
+        let err = verify_governance_approval(&root, &commit, &approval, &manifest).unwrap_err();
+        assert!(err.contains("signature verification failed"));
+        let _ = fs::remove_dir_all(root);
+    }
+
 }
