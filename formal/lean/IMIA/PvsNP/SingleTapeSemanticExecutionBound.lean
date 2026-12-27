@@ -54,12 +54,12 @@ noncomputable def advanceSemanticHeadFrame {Q Γ : Type} [Nonempty Q]
       (stepConfig δ frame.config other).head = none := hnextSpec.2
   have hposition : nextPosition = destination := by
     by_contra hne
-    have hnone := hnextOther destination hne
+    have hne' : destination ≠ nextPosition := by
+      intro heq
+      exact hne heq.symm
+    have hnone := hnextOther destination hne'
     rw [hdestination] at hnone
     cases hnone
-  have hstate : nextState = action.nextState := by
-    subst nextPosition
-    exact Option.some.inj (hnext.symm.trans hdestination)
   refine
     { config := stepConfig δ frame.config
       position := destination
@@ -68,7 +68,7 @@ noncomputable def advanceSemanticHeadFrame {Q Γ : Type} [Nonempty Q]
       no_other_head := ?_ }
   intro other hne
   have h := hnextOther other ?_
-  · simpa [hposition, hstate] using h
+  · simpa [hposition] using h
   · intro heq
     apply hne
     calc
@@ -76,7 +76,7 @@ noncomputable def advanceSemanticHeadFrame {Q Γ : Type} [Nonempty Q]
       _ = destination := hposition
 
 /-- Repeatedly advance a semantic head frame by actual machine steps. -/
-def iterateSemanticHeadFrame {Q Γ : Type} [Nonempty Q]
+noncomputable def iterateSemanticHeadFrame {Q Γ : Type} [Nonempty Q]
     (δ : TMTransition Q Γ) : ℕ → SemanticHeadFrame Q Γ →
       SemanticHeadFrame Q Γ
   | 0, frame => frame
@@ -107,7 +107,7 @@ theorem iterateSemanticHeadFrame_displacement_bound
             moveHeadPosition
               (δ frame.state (frame.config frame.position).symbol).move
               frame.position := by
-        simp [next, advanceSemanticHeadFrame]
+        rfl
       have hdecomp :
           (iterateSemanticHeadFrame δ n next).position - frame.position =
             ((iterateSemanticHeadFrame δ n next).position - next.position) +
