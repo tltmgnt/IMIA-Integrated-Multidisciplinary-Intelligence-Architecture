@@ -78,6 +78,11 @@ theorem finiteWindowLocalAssignment_eq_encodeNeighborhood
         simp [finiteWindowLocalAssignment, finiteWindowSymbolWireMap,
           finiteWindowSourceIndex, finiteWindowBlankBoundaryValue,
           encodeFiniteWindowAssignment, encodePerCellNeighborhood,
+          neighborhoodCell, finiteWindowLeft, finiteWindowRight, hblank] <;>
+        split_ifs <;>
+        simp_all [finiteWindowLocalAssignment, finiteWindowSymbolWireMap,
+          finiteWindowSourceIndex, finiteWindowBlankBoundaryValue,
+          encodeFiniteWindowAssignment, encodePerCellNeighborhood,
           neighborhoodCell, finiteWindowLeft, finiteWindowRight, hblank]
 
 /-- After substitution, the local circuit sees the same assignment as the
