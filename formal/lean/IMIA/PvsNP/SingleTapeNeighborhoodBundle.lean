@@ -39,13 +39,56 @@ theorem encodeLocalNeighborhood_valid {Q Γ : Type}
     (encodeLocalNeighborhood neighborhood).right.Valid := by
   exact ⟨encodeTMCell_valid _, encodeTMCell_valid _, encodeTMCell_valid _⟩
 
+/-- The canonical one-hot encoding is injective: its symbol and
+    head wire families determine the semantic cell. -/
+theorem encodeTMCell_injective {Q Γ : Type}
+    [Fintype Q] [Fintype Γ] [DecidableEq Q] [DecidableEq Γ] :
+    Function.Injective (@encodeTMCell Q Γ _ _ _ _) := by
+  intro a b h
+  have hs := congrArg EncodedTMCell.symbolBits h
+  have hh := congrArg EncodedTMCell.headBits h
+  cases a with
+  | mk aSymbol aHead =>
+    cases b with
+    | mk bSymbol bHead =>
+      change (fun symbol : Γ => decide (aSymbol = symbol)) =
+        (fun symbol : Γ => decide (bSymbol = symbol)) at hs
+      change (fun state : Q => decide (aHead = some state)) =
+        (fun state : Q => decide (bHead = some state)) at hh
+      have hsymbol := congrFun hs aSymbol
+      have hsymbolEq : bSymbol = aSymbol :=
+        of_decide_eq_true (by simpa using hsymbol.symm)
+      have hheadEq : aHead = bHead := by
+        cases aHead with
+        | none =>
+          cases bHead with
+          | none => rfl
+          | some state =>
+            have hstate := congrFun hh state
+            simp at hstate
+        | some state =>
+          have hstate := congrFun hh state
+          have hb : bHead = some state :=
+            of_decide_eq_true (by simpa using hstate.symm)
+          rw [hb]
+      subst bSymbol
+      subst bHead
+      rfl
+
+/-- Equality of canonical one-hot encodings is equivalent to equality
+    of the represented semantic cells. -/
+theorem encodeTMCell_eq_iff {Q Γ : Type}
+    [Fintype Q] [Fintype Γ] [DecidableEq Q] [DecidableEq Γ]
+    (a b : TMCell Q Γ) :
+    encodeTMCell a = encodeTMCell b ↔ a = b :=
+  ⟨encodeTMCell_injective, congrArg encodeTMCell⟩
+
 /-- A component bundle matches a semantic cell exactly when it is the
     canonical symbol/head one-hot encoding of that cell. -/
 noncomputable def cellBundleMatches {Q Γ : Type}
     [Fintype Q] [Fintype Γ] [DecidableEq Q] [DecidableEq Γ]
     (bundle : EncodedTMCell Q Γ) (cell : TMCell Q Γ) : Bool :=
-  decide (bundle.symbolBits = (encodeTMCell cell).symbolBits) &&
-    decide (bundle.headBits = (encodeTMCell cell).headBits)
+  decide (bundle = encodeTMCell cell)
 
 /-- The per-cell bundle tuple matches a semantic neighborhood componentwise. -/
 noncomputable def localBundleMatches {Q Γ : Type}
@@ -77,7 +120,7 @@ theorem encodeLocalNeighborhood_to_assignment {Q Γ : Type}
   funext wire
   simp [localBundleToNeighborhoodAssignment, localBundleMatches,
     cellBundleMatches, encodeLocalNeighborhood, encodeNeighborhood,
-    neighborhoodEquivFin]
+    neighborhoodEquivFin, encodeTMCell_eq_iff]
 
 /-- The compiled local transition circuit can be fed by the separate
     per-cell one-hot bundles through the proved neighborhood adapter. -/
