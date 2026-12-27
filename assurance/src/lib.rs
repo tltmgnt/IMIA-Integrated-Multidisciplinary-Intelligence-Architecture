@@ -31,6 +31,7 @@ pub struct Evidence { pub gate: Gate, pub commit: String, pub agent: String, pub
 pub enum Decision { Pending, Blocked, NotPassed, EligibleForGovernance, Certified }
 
 /// Opaque proof that an approval was checked against a trusted, repository-pinned approver key.
+#[derive(Debug)]
 pub struct GovernanceAuthorization { commit: String, approver_id: String, role: String, approval_path: String }
 impl GovernanceAuthorization {
     pub fn approver_id(&self) -> &str { &self.approver_id }
