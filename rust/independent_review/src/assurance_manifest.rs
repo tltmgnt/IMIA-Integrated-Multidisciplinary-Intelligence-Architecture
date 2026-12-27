@@ -140,9 +140,7 @@ pub fn validate_assurance_manifest(document: &Value) -> Result<(), String> {
                     ));
                 }
                 if level == "FORMALLY_VERIFIED" && lean_state != "KERNEL_CHECKED" {
-                    return Err(format!(
-                        "claim {id} requires KERNEL_CHECKED Lean evidence"
-                    ));
+                    return Err(format!("claim {id} requires KERNEL_CHECKED Lean evidence"));
                 }
             }
             _ => {}
@@ -204,54 +202,44 @@ mod tests {
     fn rejects_formal_claim_without_kernel_check() {
         let mut document = manifest();
         document["layers"]["lean"]["state"] = json!("BUILD_PASSED");
-        assert!(
-            validate_assurance_manifest(&document)
-                .unwrap_err()
-                .contains("KERNEL_CHECKED")
-        );
+        assert!(validate_assurance_manifest(&document)
+            .unwrap_err()
+            .contains("KERNEL_CHECKED"));
     }
 
     #[test]
     fn rejects_unregistered_theorem() {
         let mut document = manifest();
         document["claims"][2]["theorem_id"] = json!("IMIA.Unknown.theorem");
-        assert!(
-            validate_assurance_manifest(&document)
-                .unwrap_err()
-                .contains("unregistered Lean theorem")
-        );
+        assert!(validate_assurance_manifest(&document)
+            .unwrap_err()
+            .contains("unregistered Lean theorem"));
     }
 
     #[test]
     fn rejects_experiment_without_python_evidence() {
         let mut document = manifest();
         document["layers"]["python"]["state"] = json!("NOT_RUN");
-        assert!(
-            validate_assurance_manifest(&document)
-                .unwrap_err()
-                .contains("Python evidence")
-        );
+        assert!(validate_assurance_manifest(&document)
+            .unwrap_err()
+            .contains("Python evidence"));
     }
 
     #[test]
     fn rejects_implementation_without_rust_evidence() {
         let mut document = manifest();
         document["layers"]["rust"]["state"] = json!("FAILED");
-        assert!(
-            validate_assurance_manifest(&document)
-                .unwrap_err()
-                .contains("Rust evidence")
-        );
+        assert!(validate_assurance_manifest(&document)
+            .unwrap_err()
+            .contains("Rust evidence"));
     }
 
     #[test]
     fn rejects_duplicate_claims() {
         let mut document = manifest();
         document["claims"][1]["claim_id"] = json!("exp");
-        assert!(
-            validate_assurance_manifest(&document)
-                .unwrap_err()
-                .contains("duplicate claim_id")
-        );
+        assert!(validate_assurance_manifest(&document)
+            .unwrap_err()
+            .contains("duplicate claim_id"));
     }
 }
