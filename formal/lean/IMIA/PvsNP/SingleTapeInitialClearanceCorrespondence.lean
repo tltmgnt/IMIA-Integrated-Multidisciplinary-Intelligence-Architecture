@@ -41,7 +41,9 @@ theorem iterateFiniteWindow_eq_semantic_restriction_of_initial_clearance
   have hrightSemanticBlank :
       frame.config (origin + (width : ℤ) - 1) = blank := by
     have h := (hinitial ⟨width - 1, by omega⟩).symm.trans hrightBlank
-    convert h using 1 <;> congr 1 <;> omega
+    convert h using 1 <;>
+      simp only [finiteWindowSlice, Fin.val_mk] <;>
+      congr 1 <;> omega
   intro k
   induction k with
   | zero =>
@@ -116,8 +118,7 @@ theorem iterateFiniteWindow_eq_semantic_restriction_of_initial_clearance
             (iterateSemanticHeadFrameForward δ (k + 1) frame).config
             width position
         rw [honeStep position]
-        simp [finiteWindowSlice, iterateSemanticHeadFrameForward,
-          advanceSemanticHeadFrame]
+        simpa [hframe]
       have hleftNext :=
         finiteWindowStep_preserves_blank_left_of_semantic_frame
           width origin δ blank
