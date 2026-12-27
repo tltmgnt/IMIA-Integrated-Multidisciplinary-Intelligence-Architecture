@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IMIA Three-Language Assurance Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "run_id",
+    "source_commit",
+    "layers",
+    "claims"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.three_language_assurance.v1"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "layers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "python",
+        "rust",
+        "lean"
+      ],
+      "properties": {
+        "python": {
+          "$ref": "#/$defs/runtimeLayer"
+        },
+        "rust": {
+          "$ref": "#/$defs/runtimeLayer"
+        },
+        "lean": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "NOT_RUN",
+                "FAILED",
+                "BUILD_PASSED",
+                "KERNEL_CHECKED"
+              ]
+            },
+            "toolchain": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target": {
+              "type": "string",
+              "minLength": 1
+            },
+            "evidence_sha256": {
+              "$ref": "#/$defs/digest"
+            },
+            "theorem_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          }
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "claim_id",
+          "evidence_level"
+        ],
+        "properties": {
+          "claim_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_level": {
+            "enum": [
+              "EXPERIMENTAL",
+              "IMPLEMENTED",
+              "FORMALLY_SPECIFIED",
+              "FORMALLY_VERIFIED"
+            ]
+          },
+          "theorem_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "runtimeLayer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "PASSED",
+            "FAILED",
+            "NOT_RUN"
+          ]
+        },
+        "artifact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    }
+  }
+}

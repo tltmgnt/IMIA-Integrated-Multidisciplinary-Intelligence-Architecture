@@ -35,6 +35,7 @@ import IMIA.PvsNP.SingleTapeFiniteWindowHeadSafety
 import IMIA.PvsNP.SingleTapeFiniteWindowBoundaryStability
 import IMIA.PvsNP.SingleTapeSemanticBoundaryPreservation
 import IMIA.EIRE
+import IMIA.LanguageBoundary
 import IMIA.CanonicalCoefficients
 import IMIA.PolynomialEquivalence
 import IMIA.FiniteListPolynomialBridge
@@ -54,10 +55,6 @@ import IMIA.Complexity.CNFDecoder
 import IMIA.Complexity.CNFDecoderRoundTrip
 import IMIA.Complexity.CNFClauseListRoundTrip
 import IMIA.Complexity.CNFFormulaRoundTrip
-
 import IMIA.PvsNP.SingleTapeMultiLayerWindowCorrespondence
 import IMIA.PvsNP.SingleTapeInitialClearanceCorrespondence
-
-/-!
-Aggregate import target for the IMIA formal library.
--/
+/-! Aggregate import target for the IMIA formal library. -/
