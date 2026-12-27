@@ -169,3 +169,38 @@ fn main() {
         }
     }
 }
+
+
+#[cfg(test)]
+mod report_tests {
+    use super::*;
+
+    #[test]
+    fn accepted_report_states_upper_bound_only() {
+        let verified = VerifiedCertificate {
+            graph_kind: "primal".into(),
+            vertex_count: 3,
+            edge_count: 2,
+            width: 1,
+            graph_sha256: "a".repeat(64),
+            source_dimacs_sha256: Some("b".repeat(64)),
+        };
+        let (report, exit_code) =
+            tree_decomposition_report(Ok(verified), b"dimacs", b"certificate", 7);
+        assert_eq!(exit_code, 0);
+        assert_eq!(report.status, "accepted_upper_bound");
+        assert!(report.claim.contains("not an optimality"));
+        assert_eq!(report.width_upper_bound, Some(1));
+        assert!(report.rejection_reason.is_none());
+    }
+
+    #[test]
+    fn rejected_report_never_emits_a_width_claim() {
+        let (report, exit_code) =
+            tree_decomposition_report(Err("invalid decomposition".into()), b"dimacs", b"bad", 2);
+        assert_eq!(exit_code, 1);
+        assert_eq!(report.status, "rejected");
+        assert_eq!(report.width_upper_bound, None);
+        assert_eq!(report.rejection_reason.as_deref(), Some("invalid decomposition"));
+    }
+}
