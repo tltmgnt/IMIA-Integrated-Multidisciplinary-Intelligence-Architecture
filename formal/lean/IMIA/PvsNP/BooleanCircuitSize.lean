@@ -112,9 +112,9 @@ theorem compileDNF_gateCount_le_truth_table_bound {m : ℕ}
           intro row hrow
           exact hwidth row (by simp [hrow])
         have hrestcount : rest.length ≤ 2 ^ m := by
-          have hdrop : rest.length ≤ terms.length := by simp
+          have hdrop : rest.length ≤ (term :: rest).length := by simp
           omega
-        have htail := ih hrestcount hrest
+        have htail := ih hrest hrestcount
         calc
           term.length + (rest.map List.length).sum
               ≤ m + rest.length * m := Nat.add_le_add hterm htail
