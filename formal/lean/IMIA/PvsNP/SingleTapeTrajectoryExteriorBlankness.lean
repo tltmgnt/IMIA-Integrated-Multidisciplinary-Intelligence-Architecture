@@ -78,13 +78,21 @@ theorem iterateSemanticHeadFrameForward_preserves_blank_right
       have hprevBlank := ih frame hblank hfarPrev
       have hdisp := iterateSemanticHeadFrameForward_displacement_bound
         δ n frame
+      dsimp [prev] at hdisp
       have hfarHead : prev.position + 1 < position := by
-        dsimp [prev]
         omega
       have hnextBlank :=
         stepConfig_preserves_blank_of_head_distance_gt_one
           δ prev position blank hprevBlank (Or.inl hfarHead)
-      simpa [iterateSemanticHeadFrameForward, prev] using hnextBlank
+      have hnextBlank' :
+          (advanceSemanticHeadFrame δ prev).config position = blank := by
+        change stepConfig δ prev.config position = blank
+        exact hnextBlank
+      have hnextBlank' :
+          (advanceSemanticHeadFrame δ prev).config position = blank := by
+        change stepConfig δ prev.config position = blank
+        exact hnextBlank
+      simpa [iterateSemanticHeadFrameForward, prev] using hnextBlank''
 
 /-- An initially blank cell more than n+1 positions to the left of the
 initial head remains blank after n actual semantic transitions. -/
