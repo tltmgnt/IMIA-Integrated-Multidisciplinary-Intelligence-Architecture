@@ -112,7 +112,12 @@ theorem compileDNF_gateCount_le_truth_table_bound {m : ℕ}
           intro row hrow
           exact hwidth row (by simp [hrow])
         have htail := ih hrest
-        omega
+        calc
+          term.length + (rest.map List.length).sum
+              ≤ m + rest.length * m := Nat.add_le_add hterm htail
+          _ = (rest.length + 1) * m := by
+                rw [Nat.add_mul, Nat.one_mul]
+                omega
   have hgeneric := compileDNF_gateCount_le terms
   have hscaled : terms.length * m ≤ 2 ^ m * m :=
     Nat.mul_le_mul_right m hcount'
