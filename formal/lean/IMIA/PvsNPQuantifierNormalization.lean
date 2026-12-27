@@ -34,8 +34,10 @@ theorem strengthened_implies_canonical
   have hmono : (n : ℝ) ^ k ≤ ((n : ℝ) + 1) ^ k := by
     gcongr
     linarith
-  have hstrict := hN n hn
-  exact lt_of_le_of_lt (by exact_mod_cast hmono) (by exact_mod_cast hstrict)
+  have hstrictReal : ((n : ℝ) + 1) ^ k < (s n : ℝ) := by
+    simpa using hN n hn
+  have hmonoNat : (n : ℝ) ^ k ≤ ((n : ℝ) + 1) ^ k := hmono
+  exact_mod_cast lt_of_le_of_lt hmonoNat hstrictReal
 
 /--
 The canonical form implies the constant-strengthened form.
@@ -60,6 +62,7 @@ theorem canonical_implies_strengthened
   have hnOne : 1 ≤ n := le_trans (le_max_right _ _) (le_trans (le_max_right _ _) hn)
   have hnLarge : c * (2 : ℝ) ^ k < (n : ℝ) := by
     exact lt_of_lt_of_le hN₂ (by exact_mod_cast hnN₂)
+  have hnReal : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hnOne
   have hsum : (n : ℝ) + 1 ≤ 2 * (n : ℝ) := by nlinarith
   have hpow : ((n : ℝ) + 1) ^ k ≤ (2 : ℝ) ^ k * (n : ℝ) ^ k := by
     calc
