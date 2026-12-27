@@ -117,24 +117,23 @@ theorem finiteWindowStep_eq_stepConfig_of_layer_agreement
       rw [hcells]
       exact finiteWindowStep_slice_eq_stepConfig
         width origin δ blank frame.config position hleft hright
-    · have hpos := position.isLt
+    · have hpos : position.val < width := position.isLt
+      have hval : position.val = width - 1 := by omega
       have hposition : position = ⟨width - 1, by omega⟩ :=
-        Fin.ext (by omega)
+        Fin.ext hval
       rw [hposition]
-      have hcenterCoord :
-          ((width - 1 : ℕ) : ℤ) = (width : ℤ) - 1 := by omega
-      have hneighborCoord :
-          ((width - 2 : ℕ) : ℤ) = (width : ℤ) - 2 := by omega
       have hcenterMatch :
           cells ⟨width - 1, by omega⟩ =
             frame.config (origin + (width : ℤ) - 1) := by
-        simpa [finiteWindowSlice, hcenterCoord] using
-          hlayer ⟨width - 1, by omega⟩
+        convert hlayer ⟨width - 1, by omega⟩ using 1 <;>
+          simp only [finiteWindowSlice, Fin.val_mk] <;>
+          congr 1 <;> omega
       have hneighborMatch :
           cells ⟨width - 2, by omega⟩ =
             frame.config (origin + (width : ℤ) - 2) := by
-        simpa [finiteWindowSlice, hneighborCoord] using
-          hlayer ⟨width - 2, by omega⟩
+        convert hlayer ⟨width - 2, by omega⟩ using 1 <;>
+          simp only [finiteWindowSlice, Fin.val_mk] <;>
+          congr 1 <;> omega
       have hfinite :=
         finiteWindowStep_preserves_blank_right_of_semantic_frame
           width origin δ blank cells frame hwidth hblank hrightBlank
