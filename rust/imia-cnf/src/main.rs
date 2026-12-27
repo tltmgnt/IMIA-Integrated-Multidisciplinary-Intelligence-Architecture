@@ -1,6 +1,121 @@
-use std::{env, fs, process};
+use std::{env, fs, process, time::Instant};
 
-use imia_cnf::{parse_assignment, parse_dimacs, verify_assignment, verify_lean_fixtures};
+use imia_cnf::{
+    certificate::{sha256_hex, verify_cnf_certificate_json, VerifiedCertificate},
+    parse_assignment, parse_dimacs, verify_assignment, verify_lean_fixtures,
+};
+use serde::Serialize;
+
+#[derive(Serialize)]
+struct TreeDecompositionReport<'a> {
+    schema: &'static str,
+    status: &'static str,
+    claim: &'static str,
+    checker_version: &'static str,
+    source_dimacs_sha256: String,
+    certificate_sha256: String,
+    graph_kind: Option<&'a str>,
+    graph_sha256: Option<&'a str>,
+    vertex_count: Option<usize>,
+    edge_count: Option<usize>,
+    width_upper_bound: Option<usize>,
+    verification_time_ms: u128,
+    rejection_reason: Option<String>,
+}
+
+fn tree_decomposition_report(
+    result: Result<VerifiedCertificate, String>,
+    dimacs: &[u8],
+    certificate: &[u8],
+    elapsed_ms: u128,
+) -> (TreeDecompositionReport<'static>, i32) {
+    let source_hash = sha256_hex(dimacs);
+    let certificate_hash = sha256_hex(certificate);
+    match result {
+        Ok(verified) => (
+            TreeDecompositionReport {
+                schema: "imia-tree-decomposition-verification-report-v1",
+                status: "accepted_upper_bound",
+                claim: "The supplied decomposition is valid; reported width is an upper bound on treewidth, not an optimality or exact-treewidth proof.",
+                checker_version: env!("CARGO_PKG_VERSION"),
+                source_dimacs_sha256: source_hash,
+                certificate_sha256: certificate_hash,
+                graph_kind: Some(Box::leak(verified.graph_kind.into_boxed_str())),
+                graph_sha256: Some(Box::leak(verified.graph_sha256.into_boxed_str())),
+                vertex_count: Some(verified.vertex_count),
+                edge_count: Some(verified.edge_count),
+                width_upper_bound: Some(verified.width),
+                verification_time_ms: elapsed_ms,
+                rejection_reason: None,
+            },
+            0,
+        ),
+        Err(reason) => (
+            TreeDecompositionReport {
+                schema: "imia-tree-decomposition-verification-report-v1",
+                status: "rejected",
+                claim: "No treewidth upper-bound claim is accepted.",
+                checker_version: env!("CARGO_PKG_VERSION"),
+                source_dimacs_sha256: source_hash,
+                certificate_sha256: certificate_hash,
+                graph_kind: None,
+                graph_sha256: None,
+                vertex_count: None,
+                edge_count: None,
+                width_upper_bound: None,
+                verification_time_ms: elapsed_ms,
+                rejection_reason: Some(reason),
+            },
+            1,
+        ),
+    }
+}
+
+fn write_report(report: &TreeDecompositionReport<'_>, destination: Option<&str>) -> Result<(), String> {
+    let json = serde_json::to_string_pretty(report)
+        .map_err(|error| format!("cannot serialize verification report: {error}"))?;
+    if let Some(path) = destination {
+        fs::write(path, format!("{json}\n"))
+            .map_err(|error| format!("cannot write report {path}: {error}"))?;
+    } else {
+        println!("{json}");
+    }
+    Ok(())
+}
+
+fn verify_tree_decomposition_command(args: &[String]) -> Result<i32, String> {
+    if args.len() < 5 || args[3] != "--dimacs" {
+        return Err(
+            "Usage: imia-cnf verify-tree-decomposition <certificate.json> --dimacs <file.cnf> [--report <report.json>]".into(),
+        );
+    }
+    let certificate_path = &args[2];
+    let dimacs_path = &args[4];
+    let mut report_path: Option<&str> = None;
+    if args.len() != 5 {
+        if args.len() != 7 || args[5] != "--report" {
+            return Err(
+                "Usage: imia-cnf verify-tree-decomposition <certificate.json> --dimacs <file.cnf> [--report <report.json>]".into(),
+            );
+        }
+        report_path = Some(&args[6]);
+    }
+
+    let certificate_bytes = fs::read(certificate_path)
+        .map_err(|error| format!("cannot read {certificate_path}: {error}"))?;
+    let certificate_text = std::str::from_utf8(&certificate_bytes)
+        .map_err(|error| format!("certificate is not UTF-8: {error}"))?;
+    let dimacs_bytes = fs::read(dimacs_path)
+        .map_err(|error| format!("cannot read {dimacs_path}: {error}"))?;
+
+    let started = Instant::now();
+    let result = verify_cnf_certificate_json(certificate_text, &dimacs_bytes);
+    let elapsed_ms = started.elapsed().as_millis();
+    let (report, exit_code) =
+        tree_decomposition_report(result, &dimacs_bytes, &certificate_bytes, elapsed_ms);
+    write_report(&report, report_path)?;
+    Ok(exit_code)
+}
 
 fn run() -> Result<i32, String> {
     let args: Vec<String> = env::args().collect();
@@ -11,10 +126,12 @@ fn run() -> Result<i32, String> {
         println!("VERIFIED {count} Lean-generated CNF fixtures");
         return Ok(0);
     }
+    if args.get(1).map(String::as_str) == Some("verify-tree-decomposition") {
+        return verify_tree_decomposition_command(&args);
+    }
     if args.len() != 5 || args[1] != "verify" || args[3] != "--assignment" {
         return Err(
-            "Usage: imia-cnf verify <file.cnf> --assignment <signed-literals>\n       imia-cnf verify-lean-fixtures <fixture-file>"
-                .into(),
+            "Usage: imia-cnf verify <file.cnf> --assignment <signed-literals>\n       imia-cnf verify-lean-fixtures <fixture-file>\n       imia-cnf verify-tree-decomposition <certificate.json> --dimacs <file.cnf> [--report <report.json>]".into(),
         );
     }
 
@@ -40,7 +157,9 @@ fn main() {
             }
         }
         Ok(1) => {
-            println!("REJECTED");
+            if env::args().nth(1).as_deref() == Some("verify") {
+                println!("REJECTED");
+            }
             process::exit(1);
         }
         Ok(code) => process::exit(code),
