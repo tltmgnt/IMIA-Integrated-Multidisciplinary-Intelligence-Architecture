@@ -51,7 +51,8 @@ import IMIA.Complexity.CNFDecoderRoundTrip
 import IMIA.Complexity.CNFClauseListRoundTrip
 import IMIA.Complexity.CNFFormulaRoundTrip
 
+import IMIA.PvsNP.SingleTapeMultiLayerWindowCorrespondence
+
 /-!
 Aggregate import target for the IMIA formal library.
 -/
-import IMIA.PvsNP.SingleTapeMultiLayerWindowCorrespondence
