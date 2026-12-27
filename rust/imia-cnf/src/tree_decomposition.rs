@@ -42,7 +42,9 @@ pub fn verify_tree_decomposition(
                 return Err(format!("graph has self-loop at vertex {vertex}"));
             }
             if !graph.adjacency[neighbor].contains(&vertex) {
-                return Err(format!("graph edge ({vertex}, {neighbor}) is not symmetric"));
+                return Err(format!(
+                    "graph edge ({vertex}, {neighbor}) is not symmetric"
+                ));
             }
         }
     }
@@ -59,7 +61,9 @@ pub fn verify_tree_decomposition(
             return Err(format!("bag {bag_index} contains duplicate vertices"));
         }
         if let Some(&vertex) = set.iter().find(|&&v| v >= vertex_count) {
-            return Err(format!("bag {bag_index} contains out-of-range vertex {vertex}"));
+            return Err(format!(
+                "bag {bag_index} contains out-of-range vertex {vertex}"
+            ));
         }
         bag_sets.push(set);
     }
@@ -68,14 +72,23 @@ pub fn verify_tree_decomposition(
     let mut normalized_edges = BTreeSet::new();
     for &(left, right) in &decomposition.tree_edges {
         if left >= bag_count || right >= bag_count {
-            return Err(format!("decomposition-tree edge ({left}, {right}) is out of range"));
+            return Err(format!(
+                "decomposition-tree edge ({left}, {right}) is out of range"
+            ));
         }
         if left == right {
             return Err(format!("decomposition tree has self-loop at bag {left}"));
         }
-        let edge = if left < right { (left, right) } else { (right, left) };
+        let edge = if left < right {
+            (left, right)
+        } else {
+            (right, left)
+        };
         if !normalized_edges.insert(edge) {
-            return Err(format!("decomposition tree repeats edge ({}, {})", edge.0, edge.1));
+            return Err(format!(
+                "decomposition tree repeats edge ({}, {})",
+                edge.0, edge.1
+            ));
         }
         tree_adjacency[left].push(right);
         tree_adjacency[right].push(left);
@@ -155,7 +168,9 @@ pub fn verify_tree_decomposition(
     }
 
     if let Some(&(vertex, neighbor)) = uncovered_edges.iter().next() {
-        return Err(format!("graph edge ({vertex}, {neighbor}) is not covered by any bag"));
+        return Err(format!(
+            "graph edge ({vertex}, {neighbor}) is not covered by any bag"
+        ));
     }
 
     let max_bag_size = bag_sets.iter().map(BTreeSet::len).max().unwrap_or(0);
