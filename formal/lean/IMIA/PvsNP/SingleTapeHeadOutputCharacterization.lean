@@ -21,7 +21,10 @@ theorem localStepCell_head_none_iff_no_incoming
       incomingHead δ left .right = none ∧
       incomingHead δ center .stay = none ∧
       incomingHead δ right .left = none := by
-  simp [localStepCell, firstHead]
+  cases hleft : incomingHead δ left .right <;>
+    cases hcenter : incomingHead δ center .stay <;>
+    cases hright : incomingHead δ right .left <;>
+    simp [localStepCell, firstHead, hleft, hcenter, hright]
 
 /-- The updated center contains a head iff at least one of the three
 directional incoming markers is present. -/
@@ -32,7 +35,10 @@ theorem localStepCell_head_ne_none_iff_some_incoming
       incomingHead δ left .right ≠ none ∨
       incomingHead δ center .stay ≠ none ∨
       incomingHead δ right .left ≠ none := by
-  simp [localStepCell, firstHead]
+  cases hleft : incomingHead δ left .right <;>
+    cases hcenter : incomingHead δ center .stay <;>
+    cases hright : incomingHead δ right .left <;>
+    simp [localStepCell, firstHead, hleft, hcenter, hright]
 
 /-- Global form of the exact local output equation. -/
 theorem stepConfig_head_none_iff_no_incoming
