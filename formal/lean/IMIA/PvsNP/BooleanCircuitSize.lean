@@ -100,6 +100,7 @@ theorem compileDNF_gateCount_le_truth_table_bound {m : ℕ}
     (hcount : terms.length ≤ 2 ^ m)
     (hwidth : ∀ term ∈ terms, term.length ≤ m) :
     (compileDNF terms).gateCount ≤ (2 * m + 1) * 2 ^ m := by
+  have hcount' := hcount
   clear hcount
   have hlengths : (terms.map List.length).sum ≤ terms.length * m := by
     induction terms with
@@ -114,7 +115,7 @@ theorem compileDNF_gateCount_le_truth_table_bound {m : ℕ}
         omega
   have hgeneric := compileDNF_gateCount_le terms
   have hscaled : terms.length * m ≤ 2 ^ m * m :=
-    Nat.mul_le_mul_right m (by assumption)
+    Nat.mul_le_mul_right m hcount'
   have hscaled' : 2 * (terms.length * m) ≤ 2 * (2 ^ m * m) :=
     Nat.mul_le_mul_left 2 hscaled
   have hsum' : 2 * (terms.map List.length).sum ≤
@@ -125,7 +126,7 @@ theorem compileDNF_gateCount_le_truth_table_bound {m : ℕ}
     _ ≤ 2 * (terms.length * m) + terms.length :=
       Nat.add_le_add_right hsum' _
     _ ≤ 2 * (2 ^ m * m) + 2 ^ m :=
-      Nat.add_le_add hscaled' (by assumption)
+      Nat.add_le_add hscaled' hcount'
     _ = (2 * m + 1) * 2 ^ m := by ring
 
 /-- A full truth-table DNF has at most 2^m rows, each with m literals;
