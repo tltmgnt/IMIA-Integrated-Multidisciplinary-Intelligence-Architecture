@@ -78,7 +78,8 @@ theorem iterateSemanticHeadFrameForward_preserves_blank_right
       have hprevBlank := ih frame hblank hfarPrev
       have hdisp := iterateSemanticHeadFrameForward_displacement_bound
         δ n frame
-      dsimp [prev] at hdisp
+      change -(n : ℤ) ≤ prev.position - frame.position ∧
+        prev.position - frame.position ≤ (n : ℤ) at hdisp
       have hfarHead : prev.position + 1 < position := by
         omega
       have hnextBlank :=
