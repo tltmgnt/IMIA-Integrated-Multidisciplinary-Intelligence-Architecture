@@ -74,7 +74,15 @@ theorem runFiniteWindowCircuitLayers_eq_encode_iterate
       rw [List.replicate_succ']
       rw [runCircuitLayers_append]
       rw [runCircuitLayers_singleton]
-      rw [ih cells]
+      have hprevious :
+          runCircuitLayers
+              (List.replicate horizon
+                (compileFiniteWindowGlobalCircuitLayer width δ blank))
+              (encodeFiniteWindowAssignment width cells) =
+            encodeFiniteWindowAssignment width
+              (iterateFiniteWindow width δ blank horizon cells) := by
+        simpa [compileFiniteWindowCircuitLayers] using ih cells
+      rw [hprevious]
       funext index
       exact compileFiniteWindowGlobalCircuitLayer_eval
         width δ blank hblank
