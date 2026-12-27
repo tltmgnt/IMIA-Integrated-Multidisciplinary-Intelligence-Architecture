@@ -21,7 +21,7 @@ namespace IMIA.PvsNP
 /-- Replace a local input wire by its explicit global wire index, or by the
 specified constant when the local source lies outside the finite window. -/
 def explicitFiniteWindowWireReplacements
-    {width m n : ℕ} {Q Γ : Type}
+    {width m n : ℕ} {Q Γ : Type} [DecidableEq Γ]
     (localIndex : PerCellWire Q Γ ≃ Fin m)
     (globalIndex : FiniteWindowWire width Q Γ ≃ Fin n)
     (wireMap : PerCellWire Q Γ → Option (FiniteWindowWire width Q Γ))
@@ -35,7 +35,7 @@ def explicitFiniteWindowWireReplacements
 /-- The Boolean assignment seen by a local circuit under the same explicit
 wire indexing, source map, and boundary constants. -/
 def explicitFiniteWindowLocalAssignment
-    {width m n : ℕ} {Q Γ : Type}
+    {width m n : ℕ} {Q Γ : Type} [DecidableEq Γ]
     (localIndex : PerCellWire Q Γ ≃ Fin m)
     (globalIndex : FiniteWindowWire width Q Γ ≃ Fin n)
     (wireMap : PerCellWire Q Γ → Option (FiniteWindowWire width Q Γ))
@@ -89,7 +89,7 @@ theorem explicitFiniteWindowSubstitution_gateCount_eq
 /-- Generate one global synchronous layer from a supplied family of local
 output circuits and explicit finite wire enumerations. -/
 def generateFiniteWindowCircuitLayer
-    {width m n : ℕ} {Q Γ : Type}
+    {width m n : ℕ} {Q Γ : Type} [DecidableEq Γ]
     (localIndex : PerCellWire Q Γ ≃ Fin m)
     (globalIndex : FiniteWindowWire width Q Γ ≃ Fin n)
     (localOutputs : (Γ ⊕ Q) → BoolCircuit m)
@@ -104,7 +104,7 @@ def generateFiniteWindowCircuitLayer
 /-- Every generated output evaluates as its supplied local circuit on the
 explicitly induced local assignment. -/
 theorem generateFiniteWindowCircuitLayer_eval
-    {width m n : ℕ} {Q Γ : Type}
+    {width m n : ℕ} {Q Γ : Type} [DecidableEq Γ]
     (localIndex : PerCellWire Q Γ ≃ Fin m)
     (globalIndex : FiniteWindowWire width Q Γ ≃ Fin n)
     (localOutputs : (Γ ⊕ Q) → BoolCircuit m)
@@ -125,7 +125,7 @@ theorem generateFiniteWindowCircuitLayer_eval
 /-- The generated layer's gate count is exactly the sum of the supplied
 local output circuit gate counts, one for each global output coordinate. -/
 theorem generateFiniteWindowCircuitLayer_gateCount_eq
-    {width m n : ℕ} {Q Γ : Type}
+    {width m n : ℕ} {Q Γ : Type} [DecidableEq Γ]
     (localIndex : PerCellWire Q Γ ≃ Fin m)
     (globalIndex : FiniteWindowWire width Q Γ ≃ Fin n)
     (localOutputs : (Γ ⊕ Q) → BoolCircuit m)
@@ -206,9 +206,15 @@ theorem generateFiniteWindowCircuitNetwork_gateCount_le
   | succ horizon ih =>
       simp only [generateFiniteWindowCircuitNetwork, List.replicate_succ,
         circuitLayersGateCount, List.map_cons, List.sum_cons]
-      rw [generateFiniteWindowCircuitLayer_gateCount_le]
       have hlayer := generateFiniteWindowCircuitLayer_gateCount_le
         localIndex globalIndex localOutputs blank hbound
-      omega
+      calc
+        (generateFiniteWindowCircuitLayer localIndex globalIndex
+            localOutputs blank).gateCount +
+            circuitLayersGateCount
+              (generateFiniteWindowCircuitNetwork horizon localIndex
+                globalIndex localOutputs blank)
+            ≤ n * B + horizon * (n * B) := Nat.add_le_add hlayer ih
+        _ = (horizon + 1) * (n * B) := by omega
 
 end IMIA.PvsNP
