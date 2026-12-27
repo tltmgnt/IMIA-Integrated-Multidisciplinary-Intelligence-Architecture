@@ -165,7 +165,7 @@ pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Pat
     let signature_rel = safe_relative(get("signature_file"))?;
     let signature = repo.join(signature_rel);
     if !signature.is_file() { return Err("detached governance signature file is missing".into()); }
-        let payload = format!("IMIA-OMEGA-GOVERNANCE-APPROVAL-V1\ncommit={commit}\napprover_id=human-reviewer\nkey_id=test-reviewer\nrole=independent-reviewer\ndecision=approve\nsigned_at_utc={timestamp}\nevidence_sha256={digest_hex}\n");
+    let payload = format!("IMIA-OMEGA-GOVERNANCE-APPROVAL-V1\ncommit={}\napprover_id={}\nkey_id={}\nrole={}\ndecision=approve\nsigned_at_utc={}\nevidence_sha256={}\n",
         canonical_commit, get("approver_id"), get("key_id"), get("role"), get("signed_at_utc"), get("evidence_sha256"));
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?.as_nanos();
     let payload_path = std::env::temp_dir().join(format!("imia-governance-{}-{nonce}.payload", std::process::id()));
