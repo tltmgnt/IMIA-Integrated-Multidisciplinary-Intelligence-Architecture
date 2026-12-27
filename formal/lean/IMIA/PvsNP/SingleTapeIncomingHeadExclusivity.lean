@@ -32,41 +32,40 @@ theorem incomingHead_exclusive_of_exactly_one_head
     ¬ (incomingHead δ (config (position - 1)) .right ≠ none ∧
        incomingHead δ (config (position + 1)) .left ≠ none) := by
   rcases hunique with ⟨headPosition, headState, hhead, hother⟩
-  have hleft : config (position - 1) |>.head ≠ none := by
-    intro hnone
-    have : (config (position - 1)).head = none := hnone
-    exact (by
-      have h := incomingHead_ne_none_iff_source_head_ne_none δ
-        (config (position - 1)) .right
-      exact (h.2 (by simpa using this)))
-  have hcenter : (config position).head ≠ none := by
-    intro hnone
-    have h := incomingHead_ne_none_iff_source_head_ne_none δ
-      (config position) .stay
-    exact h.2 (by simpa using hnone)
-  have hright : (config (position + 1)).head ≠ none := by
-    intro hnone
-    have h := incomingHead_ne_none_iff_source_head_ne_none δ
-      (config (position + 1)) .left
-    exact h.2 (by simpa using hnone)
-  have hleftCenter : position - 1 ≠ position := by omega
-  have hcenterRight : position ≠ position + 1 := by omega
-  have hleftRight : position - 1 ≠ position + 1 := by omega
   constructor
-  · rintro ⟨_, _⟩
-    have hleftOther := hother (position - 1) (by omega)
-    have hcenterOther := hother position (by omega)
-    have hleftNone : (config (position - 1)).head = none :=
-      hleftOther
-    exact hleft hleftNone
+  · rintro ⟨hleft, hcenter⟩
+    have hleftHead :=
+      (incomingHead_ne_none_iff_source_head_ne_none δ
+        (config (position - 1)) .right).mp hleft
+    have hcenterHead :=
+      (incomingHead_ne_none_iff_source_head_ne_none δ
+        (config position) .stay).mp hcenter
+    by_cases hpos : position - 1 = headPosition
+    · subst headPosition
+      exact hcenterHead (hother position (by omega))
+    · exact hleftHead (hother (position - 1) hpos)
   constructor
-  · rintro ⟨_, _⟩
-    have hcenterOther := hother position (by omega)
-    have hcenterNone : (config position).head = none := hcenterOther
-    exact hcenter hcenterNone
-  · rintro ⟨_, _⟩
-    have hleftOther := hother (position - 1) (by omega)
-    have hleftNone : (config (position - 1)).head = none := hleftOther
-    exact hleft hleftNone
+  · rintro ⟨hcenter, hright⟩
+    have hcenterHead :=
+      (incomingHead_ne_none_iff_source_head_ne_none δ
+        (config position) .stay).mp hcenter
+    have hrightHead :=
+      (incomingHead_ne_none_iff_source_head_ne_none δ
+        (config (position + 1)) .left).mp hright
+    by_cases hpos : position = headPosition
+    · subst headPosition
+      exact hrightHead (hother (position + 1) (by omega))
+    · exact hcenterHead (hother position hpos)
+  · rintro ⟨hleft, hright⟩
+    have hleftHead :=
+      (incomingHead_ne_none_iff_source_head_ne_none δ
+        (config (position - 1)) .right).mp hleft
+    have hrightHead :=
+      (incomingHead_ne_none_iff_source_head_ne_none δ
+        (config (position + 1)) .left).mp hright
+    by_cases hpos : position - 1 = headPosition
+    · subst headPosition
+      exact hrightHead (hother (position + 1) (by omega))
+    · exact hleftHead (hother (position - 1) hpos)
 
 end IMIA.PvsNP
