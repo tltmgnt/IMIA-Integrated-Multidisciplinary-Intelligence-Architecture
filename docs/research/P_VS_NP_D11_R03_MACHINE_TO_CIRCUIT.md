@@ -93,3 +93,23 @@ Accordingly, this D11-R03 artifact is scoped to the conventional deterministic o
 The written construction supplies a concrete standard-model derivation and the Lean arithmetic file checks its asymptotic size step. The full machine-to-circuit theorem is not marked formally verified because the configuration encoding, concrete transition-table instantiation, gate-level circuit construction, and local transition correspondence have not yet been formalized in Lean. The DNF result is a semantic representation theorem, not yet a circuit implementation theorem. It does not prove any lower bound, and it does not establish P≠NP.
 
 **D11-R03 state:** IN_PROGRESS — mathematical construction documented; formal correspondence and independent review outstanding.
+
+
+## D11-R03 circuit syntax increment
+
+The formal library now includes `IMIA.PvsNP.BooleanCircuit`, an explicit
+formula-tree language with input wires, Boolean constant sources, NOT, AND,
+and OR constructors. It defines a Boolean evaluator and a logical gate-count
+measure (input and constant sources contribute zero; each logical connective
+contributes one). A pointwise input-extensionality theorem establishes that
+equal input assignments produce equal circuit outputs.
+
+This is a representation/evaluator foundation, not yet a DNF compiler. The
+following obligations remain open: compile finite truth-table DNF into this
+gate language; prove compiler correctness and a gate-count upper bound;
+instantiate the local transition function; encode machine configurations;
+prove one-step and repeated-step correspondence; and establish effective
+uniform generation from a supplied time-bound algorithm. The formula-tree
+representation also does not yet exploit DAG sharing, so any eventual size
+claim must state whether it measures formula trees or circuits with shared
+subexpressions.
