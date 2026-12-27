@@ -110,43 +110,77 @@ theorem directPerCellTransitionOutputFunction_encode {Q Γ : Type}
   · rintro ⟨other, hmem, hmatch, houtput⟩
     have hencoded :
         encodePerCellNeighborhood neighborhood =
-          encodePerCellNeighborhood other := hmatch
-    have hleft : encodeTMCell neighborhood.1 = encodeTMCell other.1 := by
-      apply EncodedTMCell.ext
-      · funext symbol
+          encodePerCellNeighborhood other :=
+      of_decide_eq_true hmatch
+    have cell_eq :
+        ∀ (a b : TMCell Q Γ),
+          (∀ symbol, decide (a.symbol = symbol) = decide (b.symbol = symbol)) →
+          (∀ state, decide (a.head = some state) = decide (b.head = some state)) →
+          a = b := by
+      intro a b hsymbols hheads
+      cases a with
+      | mk aSymbol aHead =>
+        cases b with
+        | mk bSymbol bHead =>
+          have hsymbol : bSymbol = aSymbol := by
+            have h := hsymbols aSymbol
+            simpa using (of_decide_eq_true (by simpa using h.symm))
+          have hhead : aHead = bHead := by
+            cases aHead with
+            | none =>
+              cases bHead with
+              | none => rfl
+              | some q =>
+                have h := hheads q
+                simp at h
+            | some q =>
+              cases bHead with
+              | none =>
+                have h := hheads q
+                simp at h
+              | some r =>
+                have hqr : q = r := by
+                  have h := hheads q
+                  simpa using (of_decide_eq_true (by simpa using h))
+                subst r
+                rfl
+          subst bSymbol
+          subst bHead
+          rfl
+    have hleft : neighborhood.1 = other.1 := by
+      apply cell_eq
+      · intro symbol
         have hwire := congrFun hencoded
           (perCellWireEquivFin (Sum.inl ((0 : Fin 3), symbol)))
         simpa [encodePerCellNeighborhood, neighborhoodCell] using hwire
-      · funext state
+      · intro state
         have hwire := congrFun hencoded
           (perCellWireEquivFin (Sum.inr ((0 : Fin 3), state)))
         simpa [encodePerCellNeighborhood, neighborhoodCell] using hwire
-    have hcenter : encodeTMCell neighborhood.2.1 = encodeTMCell other.2.1 := by
-      apply EncodedTMCell.ext
-      · funext symbol
+    have hcenter : neighborhood.2.1 = other.2.1 := by
+      apply cell_eq
+      · intro symbol
         have hwire := congrFun hencoded
           (perCellWireEquivFin (Sum.inl ((1 : Fin 3), symbol)))
         simpa [encodePerCellNeighborhood, neighborhoodCell] using hwire
-      · funext state
+      · intro state
         have hwire := congrFun hencoded
           (perCellWireEquivFin (Sum.inr ((1 : Fin 3), state)))
         simpa [encodePerCellNeighborhood, neighborhoodCell] using hwire
-    have hright : encodeTMCell neighborhood.2.2 = encodeTMCell other.2.2 := by
-      apply EncodedTMCell.ext
-      · funext symbol
+    have hright : neighborhood.2.2 = other.2.2 := by
+      apply cell_eq
+      · intro symbol
         have hwire := congrFun hencoded
           (perCellWireEquivFin (Sum.inl ((2 : Fin 3), symbol)))
         simpa [encodePerCellNeighborhood, neighborhoodCell] using hwire
-      · funext state
+      · intro state
         have hwire := congrFun hencoded
           (perCellWireEquivFin (Sum.inr ((2 : Fin 3), state)))
         simpa [encodePerCellNeighborhood, neighborhoodCell] using hwire
     have hneighborhood : neighborhood = other := by
       apply Prod.ext
-      · apply Prod.ext
-        · exact encodeTMCell_injective hleft
-        · exact encodeTMCell_injective hcenter
-      · exact encodeTMCell_injective hright
+      · exact Prod.ext hleft hcenter
+      · exact hright
     subst other
     exact houtput
   · intro houtput
