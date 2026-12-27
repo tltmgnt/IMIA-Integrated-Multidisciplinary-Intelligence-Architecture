@@ -1,0 +1,94 @@
+# D11-R03 — Concrete single-tape machine-to-circuit construction
+
+**Artifact:** IMIA-PVNP-D11-R03-001  
+**Status:** construction derived; formal machine-to-circuit transfer remains open  
+**Evidence class:** independent derivation (mathematical construction + Lean arithmetic sublemma)  
+**Claim state:** PROPOSED  
+**Solution claim:** false
+
+## 1. Frozen machine and circuit models
+
+Fix one deterministic, one-tape Turing machine M with:
+- finite state set Q and finite tape alphabet Γ;
+- a two-way-infinite tape, head initially at cell 0;
+- input word x of length n initially written in cells 0,...,n-1, with blanks elsewhere;
+- head movement in {-1,0,+1};
+- deterministic transition function;
+- designated accepting and rejecting halting states.
+
+Make halting states absorbing without changing the decision: after halting, the state, head, and tape remain unchanged. Let T=T(n) be a fixed integer upper bound on the number of transitions before M halts on every input of length n. Assume T(n)≥n.
+
+The circuit basis is fan-in-two AND and OR plus NOT. Circuit size is gate count. The circuit C_n has n input bits and one output bit, and must compute M's decision on every n-bit input.
+
+## 2. Configuration window
+
+Only cells in I_{n,T}={-T,-T+1,...,n+T} are needed. The window has W=n+2T+1 cells. The head starts at 0 and moves at most one cell per transition, so during the first T transitions it cannot leave [-T,T], which is contained in I_{n,T}. The input cells are also contained in the window.
+
+At every time layer t, encode each cell j by:
+- one-hot symbol indicators S(t,j,a), for a∈Γ;
+- one-hot head/state indicators H(t,j,q), for q∈Q, meaning that the head is at j and the machine state is q.
+
+The machine and alphabets are fixed, so the number of indicators per cell is a constant independent of n and T.
+
+## 3. Local transition circuit
+
+For each cell j, its next symbol is a fixed Boolean function of the current symbol at j and whether the head/state marker is at j. If the head is absent, the symbol is copied; if present, the finite transition table determines the written symbol.
+
+The next head/state marker at j is a fixed Boolean function of the current head/state markers and scanned symbols at j-1, j, and j+1. A transition can move the head by at most one cell. The finite state set and tape alphabet are fixed, so each output indicator is a Boolean function of a fixed number m_M of input indicators.
+
+Every Boolean function on a fixed number m_M of bits has a fan-in-two AND/OR/NOT circuit of constant size: use its disjunctive normal form, with at most 2^{m_M} minterms and at most m_M literals per minterm. The resulting gate bound depends on M but not on n,T,j,or t. Let K_M be a single constant large enough for all local outputs and the final output reduction per cell.
+
+Unroll this local circuit for T layers and all W cells. The initial layer is wired directly from the n input variables and blank/state/head constants. The final output is the OR of the accepting-state head indicators over all cells; a binary OR tree uses at most W-1 gates. Absorbing halting states ensure this output is correct even if M halts before exactly T steps.
+
+Boundary cells cause no missing transition: at every layer t<T the head is at distance at least one from the outer reachable boundary, so the local update for all reachable configurations is determined by cells in the declared window.
+
+## 4. Gate-count bound
+
+There are W cells and T transition layers. Each cell/layer uses at most a machine-dependent constant number of gates. Initialization and final acceptance aggregation are O(W). Increasing K_M if necessary gives
+
+|C_n| ≤ K_M (T+1)(n+2T+1).
+
+Because T≥n,
+
+n+2T+1 ≤ 3(T+1),
+
+so
+
+|C_n| ≤ 3K_M(T+1)^2.
+
+The Lean file formal/lean/IMIA/PvsNP/SingleTapeCircuitArithmetic.lean proves the rectangle inequality and its polynomial-bound corollary. It does not formalize the configuration encoding, local Boolean transition construction, or the correspondence between circuit layers and machine configurations.
+
+If T(n)≤c(n+1)^d for fixed c,d, then T(n)+1≤(c+1)(n+1)^d and hence
+
+|C_n|≤3K_M(c+1)^2(n+1)^(2d).
+
+This is a polynomial-size circuit family.
+
+## 5. Uniformity
+
+The construction is uniform for a fixed machine M when the integer time bound T(n) is itself computable from n in polynomial time: output the regular layered wiring pattern, the fixed local transition subcircuits, and the initial/final wiring. The description length and construction time are polynomial in |C_n|. If a time-bound function is supplied only existentially and is not effectively computable, the argument as stated gives an existence family but does not by itself certify a uniform circuit generator. This dependency must remain explicit.
+
+## 6. Relation to the repository's Lean machine model
+
+The repository's Turing.FinTM2 interface models finitely many stacks and its time-bounded output relation. It is not definitionally the one-tape machine fixed above. No theorem in this artifact transfers arbitrary FinTM2 executions to the one-tape model or proves a polynomial-overhead compiler between them.
+
+Accordingly, this D11-R03 artifact is scoped to the conventional deterministic one-tape model above. A separate formalization/transfer obligation is required before using it as a theorem about FinTM2 or any different machine convention.
+
+## 7. Falsification and acceptance checklist
+
+- [x] Freeze deterministic one-tape model, tape alphabet, state set, head movement, input/output convention, and circuit basis.
+- [x] Bound the relevant tape window by n+2T+1 cells.
+- [x] Give local transition dependencies and explain why their circuit size is machine-constant.
+- [x] Account for initialization, all T layers, halting, and final output reduction.
+- [x] Derive an explicit O(T²) gate-count bound under T≥n.
+- [x] Formalize the size arithmetic independently in Lean.
+- [ ] Compile the Lean artifact in the pinned repository toolchain.
+- [ ] Independently formalize the configuration-to-circuit correspondence.
+- [ ] Independently verify the uniform circuit generator and its encoding.
+- [ ] Complete second-person statement-fidelity review.
+
+## 8. Status and limitations
+
+The written construction supplies a concrete standard-model derivation and the Lean arithmetic file checks its asymptotic size step. The full machine-to-circuit theorem is not marked formally verified because the configuration encoding and local transition correspondence have not yet been formalized in Lean. It does not prove any lower bound, and it does not establish P≠NP.
+
+**D11-R03 state:** IN_PROGRESS — mathematical construction documented; formal correspondence and independent review outstanding.

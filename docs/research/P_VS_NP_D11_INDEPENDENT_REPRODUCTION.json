@@ -57,9 +57,9 @@
       "id": "D11-R02",
       "claim_id": "D8-T2_QUANTIFIER_NORMALIZATION",
       "evidence_class": "INDEPENDENT_DERIVATION",
-      "reproduction_state": "NOT_STARTED",
+      "reproduction_state": "REPRODUCED_SAME_RESULT",
       "scope": "Equivalence of for every k>=1 and c>0 eventually size>c(n+1)^k with for every k>=1 eventually size>n^k, under the same fixed circuit model",
-      "independent_method": "Independent arithmetic derivation of both implications with explicit thresholds",
+      "independent_method": "Separate written derivation plus Lean proof of both implications and equivalence over an arbitrary fixed size function; reverse implication uses exponent k+1 and explicit threshold.",
       "expected_result": "Forward direction uses c=1; reverse direction uses exponent k+1 and n>c*2^k after increasing the threshold",
       "falsification_checks": [
         "check n>=1 premise",
@@ -67,34 +67,42 @@
         "check threshold depends on fixed k and c only",
         "check same circuit model"
       ],
-      "limitations": "Does not establish the circuit lower-bound premise",
+      "limitations": "Independent second-person statement-fidelity review and reviewer receipt remain pending; theorem proves quantifier equivalence only, not the lower-bound premise.",
       "d9_attacks": [
         "A1",
         "A8",
         "A15"
+      ],
+      "observed_result": "Both implications and the iff theorem compile in the pinned Lean CI on merged PR #906 head 8e9b6da7fee162cb0e90f866859731e41be5ec00; all 8 associated workflows succeeded.",
+      "source_commit": "fe78f6a8c100fca4e7dac7eab7082eb64259bce9",
+      "originating_artifact": "docs/research/P_VS_NP_D11_R02_INDEPENDENT_DERIVATION.md",
+      "toolchain": "Lean 4.37.1 with pinned Mathlib v4.37.1",
+      "commands": [
+        "lake build IMIA.PvsNPQuantifierNormalization IMIA"
       ]
     },
     {
       "id": "D11-R03",
       "claim_id": "D8-T1",
       "evidence_class": "INDEPENDENT_DERIVATION",
-      "reproduction_state": "NOT_STARTED",
+      "reproduction_state": "IN_PROGRESS",
       "scope": "Concrete deterministic machine-to-circuit simulation",
-      "independent_method": "Independent construction and size analysis for a frozen machine model and encoding",
-      "expected_result": "Explicit circuit family and polynomial gate-count bound",
+      "independent_method": "Frozen deterministic single-tape construction with one-hot configuration layers, local transition circuits, explicit O(T(n)^2) gate accounting, and separate Lean arithmetic check.",
+      "expected_result": "A concrete n-input circuit family for each fixed deterministic single-tape decider and total time bound T(n)>=n, with gate count <= K_M*(T(n)+1)*(n+2*T(n)+1), hence polynomial size.",
       "falsification_checks": [
         "machine model mismatch",
         "output convention mismatch",
         "nonuniformity confusion",
         "size overhead omission"
       ],
-      "limitations": "D8 bridge schema is not yet a concrete instantiation",
+      "limitations": "Lean arithmetic sublemma and written construction do not yet formalize configuration encoding, local transition correctness, circuit uniformity, or transfer from FinTM2.",
       "d9_attacks": [
         "A2",
         "A4",
         "A9",
         "A11"
-      ]
+      ],
+      "formal_artifact": "docs/research/P_VS_NP_D11_R03_MACHINE_TO_CIRCUIT.md; formal/lean/IMIA/PvsNP/SingleTapeCircuitArithmetic.lean"
     },
     {
       "id": "D11-R04",
