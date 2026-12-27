@@ -113,7 +113,8 @@ fn valid_hex(s: &str, n: usize) -> bool { s.len() == n && s.bytes().all(|b| b.is
 /// Verify a signed, commit- and evidence-manifest-bound human approval.
 /// Trust is anchored in assurance/trust/governance-approvers.tsv and its matching PEM key.
 pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Path, manifest_path: &Path) -> Result<GovernanceAuthorization, String> {
-    let fields = parse_kv(approval_path)?;
+    let approval_file = if approval_path.is_absolute() { approval_path.to_path_buf() } else { repo.join(approval_path) };
+    let fields = parse_kv(&approval_file)?;
     let expected = ["approver_id", "key_id", "role", "commit", "decision", "signed_at_utc", "evidence_sha256", "signature_file"];
     if fields.len() != expected.len() || expected.iter().any(|k| !fields.contains_key(*k)) {
         return Err("approval record must contain exactly the eight documented fields".into());
@@ -127,12 +128,15 @@ pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Pat
     if !valid_hex(get("evidence_sha256"), 64) { return Err("evidence_sha256 must be 64 hexadecimal characters".into()); }
 
     let registry = fs::read_to_string(repo.join("assurance/trust/governance-approvers.tsv")).map_err(|e| format!("read trusted approver registry: {e}"))?;
-    let mut trusted = false;
+    let mut matching_rows = Vec::new();
     for line in registry.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
         let cols: Vec<_> = line.split('\t').collect();
-        if cols.len() == 4 && cols[0] == get("key_id") && cols[1] == get("approver_id") && cols[2] == get("role") && cols[3] == "active" { trusted = true; }
+        if cols.len() == 4 && cols[0] == get("key_id") { matching_rows.push(cols); }
     }
-    if !trusted { return Err("approver/key/role is not active in the trusted registry".into()); }
+    if matching_rows.len() != 1 || matching_rows[0][1] != get("approver_id") ||
+        matching_rows[0][2] != get("role") || matching_rows[0][3] != "active" {
+        return Err("approver/key/role is not uniquely active in the trusted registry".into());
+    }
     let key_path = repo.join("assurance/trust/governance-approvers").join(format!("{}.pem", get("key_id")));
     if !key_path.is_file() { return Err("trusted approver public key is missing".into()); }
 
@@ -157,7 +161,7 @@ pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Pat
     let output = verified?;
     if !output.status.success() { return Err("Ed25519 governance signature verification failed".into()); }
     Ok(GovernanceAuthorization { commit: commit.to_ascii_lowercase(), approver_id: get("approver_id").into(),
-        role: get("role").into(), approval_path: approval_path.display().to_string() })
+        role: get("role").into(), approval_path: approval_file.display().to_string() })
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
