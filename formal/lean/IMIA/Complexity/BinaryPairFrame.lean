@@ -57,7 +57,7 @@ theorem parseBinaryPairPrefix_encode (word certificate : List Bool) :
   have hbits :
       List.replicate word.length true ++ [false] ++ word ++ certificate =
         List.replicate word.length true ++ false :: (word ++ certificate) := by
-    simp only [List.append_assoc, List.singleton_append]
+    simp only [List.append_assoc, List.singleton_append, List.cons_append]
   rw [hbits, parseUnaryPrefix_replicate]
   simp [List.length_append]
 
