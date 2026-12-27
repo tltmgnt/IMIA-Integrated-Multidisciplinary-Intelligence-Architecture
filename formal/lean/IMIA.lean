@@ -30,6 +30,7 @@ import IMIA.PvsNP.SingleTapeSemanticHeadDistanceStability
 import IMIA.PvsNP.SingleTapeTrajectoryExteriorBlankness
 import IMIA.PvsNP.SingleTapeFiniteWindowHeadSafety
 import IMIA.PvsNP.SingleTapeFiniteWindowBoundaryStability
+import IMIA.PvsNP.SingleTapeSemanticBoundaryPreservation
 import IMIA.EIRE
 import IMIA.CanonicalCoefficients
 import IMIA.PolynomialEquivalence
