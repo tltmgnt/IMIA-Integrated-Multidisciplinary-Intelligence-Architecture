@@ -30,6 +30,23 @@ noncomputable def compileFiniteWindowCircuitLayers
   List.replicate horizon
     (compileFiniteWindowGlobalCircuitLayer width δ blank)
 
+/-- Repeated applications of the same finite-window transition commute
+with one additional application of that transition. -/
+theorem iterateFiniteWindow_step_commute
+    {Q Γ : Type}
+    (width : ℕ) (δ : TMTransition Q Γ) (blank : TMCell Q Γ)
+    (horizon : ℕ) (cells : Fin width → TMCell Q Γ) :
+    iterateFiniteWindow width δ blank horizon
+        (finiteWindowStep width δ blank cells) =
+      finiteWindowStep width δ blank
+        (iterateFiniteWindow width δ blank horizon cells) := by
+  induction horizon with
+  | zero =>
+      rfl
+  | succ horizon ih =>
+      simp only [iterateFiniteWindow]
+      rw [ih]
+
 /-- The repeated global circuit layer computes exactly the repeated
 finite-window transition on canonical assignments. -/
 theorem runFiniteWindowCircuitLayers_eq_encode_iterate
@@ -48,19 +65,18 @@ theorem runFiniteWindowCircuitLayers_eq_encode_iterate
       rfl
   | succ horizon ih =>
       simp only [compileFiniteWindowCircuitLayers, List.replicate_succ,
-        iterateFiniteWindow]
-      rw [runCircuitLayers_append]
-      simp only [runCircuitLayers_singleton]
-      -- The first horizon layers run on the original input. The
-      -- final layer then performs the successor transition. Applying the
-      -- induction hypothesis to an already-stepped tape would shift the
-      -- semantic state by one transition.
-      have hprevious := ih cells
-      rw [hprevious]
-      funext index
-      exact compileFiniteWindowGlobalCircuitLayer_eval
-        width δ blank hblank
-        (iterateFiniteWindow width δ blank horizon cells) index
+        runCircuitLayers]
+      have hfirst :
+          (compileFiniteWindowGlobalCircuitLayer width δ blank).eval
+              (encodeFiniteWindowAssignment width cells) =
+            encodeFiniteWindowAssignment width
+              (finiteWindowStep width δ blank cells) := by
+        funext index
+        exact compileFiniteWindowGlobalCircuitLayer_eval
+          width δ blank hblank cells index
+      rw [hfirst]
+      rw [ih (finiteWindowStep width δ blank cells)]
+      rw [iterateFiniteWindow_step_commute]
 
 /-- The unrolled layered-network gate count is the horizon multiplied by
 the proved one-layer aggregate bound. This is a compositional sum: prior
@@ -79,8 +95,25 @@ theorem compileFiniteWindowCircuitLayers_gateCount_le
       simp [compileFiniteWindowCircuitLayers, circuitLayersGateCount]
   | succ horizon ih =>
       simp only [compileFiniteWindowCircuitLayers, List.replicate_succ,
-        circuitLayersGateCount, List.map_append, List.sum_append]
-      rw [compileFiniteWindowGlobalCircuitLayer_gateCount_le]
-      omega
+        circuitLayersGateCount, List.map_cons, List.sum_cons]
+      have hone :=
+        compileFiniteWindowGlobalCircuitLayer_gateCount_le
+          width δ blank
+      calc
+        _ ≤
+            finiteWindowLocalGateBound (Q := Q) (Γ := Γ) *
+                Fintype.card (FiniteWindowWire width Q Γ) +
+              horizon *
+                (Fintype.card (FiniteWindowWire width Q Γ) *
+                  finiteWindowLocalGateBound (Q := Q) (Γ := Γ)) := by
+                  exact Nat.add_le_add
+                    (by
+                      simpa [Nat.mul_comm] using hone)
+                    ih
+        _ =
+            (horizon + 1) *
+              (Fintype.card (FiniteWindowWire width Q Γ) *
+                finiteWindowLocalGateBound (Q := Q) (Γ := Γ)) := by
+                  omega
 
 end IMIA.PvsNP
