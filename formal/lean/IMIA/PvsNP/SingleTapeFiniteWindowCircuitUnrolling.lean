@@ -51,13 +51,16 @@ theorem runFiniteWindowCircuitLayers_eq_encode_iterate
         iterateFiniteWindow]
       rw [runCircuitLayers_append]
       simp only [runCircuitLayers_singleton]
-      have hprevious := ih (finiteWindowStep width δ blank cells)
+      -- The first horizon layers run on the original input. The
+      -- final layer then performs the successor transition. Applying the
+      -- induction hypothesis to an already-stepped tape would shift the
+      -- semantic state by one transition.
+      have hprevious := ih cells
       rw [hprevious]
       funext index
       exact compileFiniteWindowGlobalCircuitLayer_eval
         width δ blank hblank
-        (iterateFiniteWindow width δ blank horizon
-          (finiteWindowStep width δ blank cells)) index
+        (iterateFiniteWindow width δ blank horizon cells) index
 
 /-- The unrolled layered-network gate count is the horizon multiplied by
 the proved one-layer aggregate bound. This is a compositional sum: prior
