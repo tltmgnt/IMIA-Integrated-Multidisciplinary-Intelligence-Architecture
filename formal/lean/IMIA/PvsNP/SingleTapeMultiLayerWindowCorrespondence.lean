@@ -53,7 +53,6 @@ theorem iterateFiniteWindow_eq_semantic_restriction
         hinitial position
   | succ n ih =>
       have hprev := ih
-        (fun position => hinitial position)
         (fun k hk => hboundary k (by omega))
         (fun k hk => hclear k (by omega))
       have hleft := (hboundary n (by omega)).1
