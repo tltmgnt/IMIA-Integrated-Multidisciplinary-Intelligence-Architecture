@@ -54,3 +54,4 @@ import IMIA.Complexity.CNFFormulaRoundTrip
 /-!
 Aggregate import target for the IMIA formal library.
 -/
+import IMIA.PvsNP.SingleTapeMultiLayerWindowCorrespondence
