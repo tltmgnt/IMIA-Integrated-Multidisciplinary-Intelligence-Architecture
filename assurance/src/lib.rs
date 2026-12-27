@@ -53,16 +53,20 @@ impl Assessment {
     fn record_checked(&mut self, e: Evidence) -> Result<(), String> {
         if e.commit.to_ascii_lowercase() != self.expected_commit { return Err(format!("stale evidence for {}: expected {}, got {}", e.gate.id(), self.expected_commit, e.commit)); }
         if e.agent.trim().is_empty() || e.command.trim().is_empty() { return Err("agent and command must be recorded".into()); }
+        if self.records.values().any(|prior| prior.agent.eq_ignore_ascii_case(&e.agent)) {
+            return Err("each technical gate must have a distinct agent identity".into());
+        }
         if e.status == Status::Pass && (e.exit_code != Some(0) || e.artifact.trim().is_empty()) { return Err("PASS requires exit_code=0 and a retained artifact path".into()); }
         self.records.insert(e.gate, e); Ok(())
     }
     pub fn authorize_governance(&mut self, auth: GovernanceAuthorization) -> Result<(), String> {
+        if self.records.contains_key(&Gate::Governance) { return Err("governance authorization is immutable once recorded".into()); }
         if auth.commit != self.expected_commit { return Err("governance authorization is bound to a different commit".into()); }
         if !Gate::TECHNICAL.iter().all(|g| self.records.get(g).map(|e| e.status) == Some(Status::Pass)) {
             return Err("human governance authorization cannot be applied before all seven technical gates pass".into());
         }
-        let agents: Vec<String> = [Gate::CleanRoomReproduction, Gate::Adversarial, Gate::Differential]
-            .iter().filter_map(|g| self.records.get(g).map(|e| e.agent.clone())).collect();
+        let agents: Vec<String> = Gate::TECHNICAL.iter()
+            .filter_map(|g| self.records.get(g).map(|e| e.agent.clone())).collect();
         if agents.iter().any(|a| a.eq_ignore_ascii_case(&auth.approver_id)) {
             return Err("governance approver must be independent of technical evidence agents".into());
         }
