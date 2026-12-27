@@ -259,7 +259,7 @@ mod tests {
         let base = Command::new("git").arg("-C").arg(&root).args(["rev-parse", "HEAD"]).output().unwrap();
         assert!(base.status.success());
         let commit = String::from_utf8(base.stdout).unwrap().trim().to_owned();
-        assert!(Command::new("git").arg("-C").arg(&root).args(["update-ref", "refs/remotes/origin/main", &commit]).status().unwrap().success());
+        assert!(Command::new("git").arg("-C").arg(&root).arg("update-ref").arg("refs/remotes/origin/main").arg(&commit).status().unwrap().success());
         let manifest = root.join("evidence.json");
         fs::write(&manifest, r#"{"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}"#).unwrap();
         let digest = Command::new("openssl").args(["dgst", "-sha256", "-binary"]).arg(&manifest).output().unwrap();
