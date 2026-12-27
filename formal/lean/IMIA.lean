@@ -9,6 +9,7 @@ import IMIA.PvsNP.SingleTapeConcreteWindowWireMap
 import IMIA.PvsNP.SingleTapeFiniteWindowAssignmentCorrespondence
 import IMIA.PvsNP.SingleTapeFiniteWindowGlobalCircuitLayer
 import IMIA.PvsNP.SingleTapeFiniteWindowGlobalCircuitLayerSize
+import IMIA.PvsNP.SingleTapeFiniteWindowCircuitUnrolling
 import IMIA.PvsNP.BooleanDNFCompiler
 import IMIA.PvsNP.TruthTableCircuitCompiler
 import IMIA.PvsNP.BooleanCircuitSize
