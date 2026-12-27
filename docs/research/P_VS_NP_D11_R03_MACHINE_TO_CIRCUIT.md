@@ -82,7 +82,7 @@ Accordingly, this D11-R03 artifact is scoped to the conventional deterministic o
 - [x] Account for initialization, all T layers, halting, and final output reduction.
 - [x] Derive an explicit O(T²) gate-count bound under T≥n.
 - [x] Formalize the size arithmetic independently in Lean.
-- [ ] Compile both Lean artifacts in the pinned repository toolchain.
+- [ ] Compile all D11-R03 Lean artifacts in the pinned repository toolchain.
 - [x] Prove the generic finite-input truth-table/DNF representation theorem for each local Boolean output.
 - [ ] Independently formalize the configuration-to-circuit correspondence.
 - [ ] Independently verify the uniform circuit generator and its encoding.
@@ -113,3 +113,30 @@ uniform generation from a supplied time-bound algorithm. The formula-tree
 representation also does not yet exploit DAG sharing, so any eventual size
 claim must state whether it measures formula trees or circuits with shared
 subexpressions.
+
+
+## D11-R03 explicit DNF-to-formula compiler increment
+
+The formal library now includes `IMIA.PvsNP.BooleanDNFCompiler`. Its input
+is an explicit finite list of terms, each represented as a list of signed
+input literals. It compiles each literal to an input or negated input,
+conjoins each term, and disjoins the terms using the formula-tree syntax from
+`BooleanCircuit`.
+
+The Lean obligations state:
+- literal evaluation agrees with the signed-literal predicate;
+- each compiled minterm evaluates as the conjunction of its listed literals;
+- the compiled DNF evaluates as the disjunction of the supplied terms.
+
+The theorem is intentionally about the explicit term-list representation.
+It does not yet enumerate all satisfying assignments of an arbitrary Boolean
+function, connect that enumeration to `TruthTableDNF`, or prove a general
+machine-dependent constant gate bound. The representation is a formula tree:
+repeated literals and subexpressions are counted repeatedly, with no DAG
+sharing. For an input width m, a full truth-table DNF can contain up to 2^m
+terms, each with up to m literals; it is exponential in variable m. The
+constant-size local-transition conclusion is available only after the
+machine's local input width is frozen as a machine-dependent constant.
+
+**Compiler status:** semantics formalized for explicit DNF lists; pinned Lean
+compilation and proof replay pending. D11-R03 remains IN_PROGRESS.

@@ -3,6 +3,7 @@ import IMIA.PvsNPQuantifierNormalization
 import IMIA.PvsNP.SingleTapeCircuitArithmetic
 import IMIA.PvsNP.LocalBooleanDNF
 import IMIA.PvsNP.BooleanCircuit
+import IMIA.PvsNP.BooleanDNFCompiler
 import IMIA.EIRE
 import IMIA.CanonicalCoefficients
 import IMIA.PolynomialEquivalence

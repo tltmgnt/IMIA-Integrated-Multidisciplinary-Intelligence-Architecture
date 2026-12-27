@@ -129,6 +129,62 @@ jobs:
           lake --version
       - name: Resolve pinned Lake dependencies
         run: lake update
+      - name: Pre-adversarial sandbox (network-isolated baseline build)
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/pre-adversarial-sandbox"
+          mkdir -p "$evidence"
+          docker run --rm --pull=always \
+            --network none \
+            --memory=6g --cpus=2 --pids-limit=256 \
+            --read-only --tmpfs /tmp:rw,nosuid,nodev,size=1g \
+            --user "$(id -u):$(id -g)" \
+            -e HOME="$HOME" \
+            -e XDG_CACHE_HOME=/tmp/cache \
+            -e ELAN_NO_UPDATE_CHECK=1 \
+            -e GIT_EXEC_PATH=/usr/lib/git-core \
+            -e GITHUB_SHA="$GITHUB_SHA" \
+            -e PATH="$HOME/.elan/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+            -v "$GITHUB_WORKSPACE:/work" \
+            -v "$HOME/.elan:$HOME/.elan:ro" \
+            -v /usr/bin/git:/usr/bin/git:ro \
+            -v /usr/lib/git-core:/usr/lib/git-core:ro \
+            -v "$evidence:/evidence" \
+            -w /work/formal/lean \
+            ubuntu:24.04 bash -c '
+              set -euo pipefail
+              mkdir -p "$XDG_CACHE_HOME"
+              {
+                echo "commit=$GITHUB_SHA"
+                echo "lean_toolchain=$(lean --version)"
+                echo "lake_version=$(lake --version)"
+                echo "network=disabled"
+                echo "memory_limit=6g"
+                echo "cpu_limit=2"
+                echo "pids_limit=256"
+              } > /evidence/manifest.txt
+              set +e
+              lake build IMIA.PvsNP.BooleanDNFCompiler 2>&1 | tee /evidence/build.log
+              status=${PIPESTATUS[0]}
+              set -e
+              echo "exit_status=$status" >> /evidence/manifest.txt
+              if [ "$status" -eq 0 ]; then
+                sha256sum .lake/build/lib/lean/IMIA/PvsNP/BooleanDNFCompiler.olean >> /evidence/manifest.txt
+                echo "result=PASS" >> /evidence/manifest.txt
+              else
+                echo "result=FAIL" >> /evidence/manifest.txt
+                exit "$status"
+              fi
+            '
+      - name: Retain pre-adversarial sandbox evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pre-adversarial-sandbox-${{ github.sha }}
+          path: ${{ runner.temp }}/pre-adversarial-sandbox/
+          if-no-files-found: warn
+          retention-days: 90
       - name: Compile D5 module and aggregate formal library
         run: lake build IMIA.PvsNPAssurance IMIA
       - name: Audit D5 declaration axioms
