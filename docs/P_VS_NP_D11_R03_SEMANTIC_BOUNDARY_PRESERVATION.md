@@ -1,30 +1,34 @@
-# D11-R03: semantic head separation protects finite-window boundaries
+# D11-R03: semantic finite-window one-step correspondence
 
 ## Result
 
-This increment connects the finite-window boundary rule to the unique-head
-semantic frame. It proves symmetric left- and right-boundary preservation
-lemmas under explicit assumptions:
+PR #941 established conditional semantic preservation at the two finite
+boundaries. This increment combines those boundary lemmas with the
+strict-interior restriction theorem.
 
-- the boundary center and its adjacent in-window cell agree with the
-  corresponding infinite-tape semantic cells;
-- the designated padding cell and boundary center are blank/head-free;
-- the unique semantic head lies strictly beyond the two-cell boundary
-  neighborhood.
+`finiteWindowStep_eq_stepConfig_of_layer_agreement` proves that a
+finite-window update agrees with the infinite-tape semantic update at every
+cell when:
 
-The proof transfers head-freeness through the supplied cell equalities and
-applies the established three-cell local stability theorem.
+- the current finite layer is exactly the restriction of the semantic tape;
+- both finite boundary cells are designated blank cells;
+- the semantic head is separated from each boundary's two-cell neighborhood;
+- the window has width at least two.
+
+Interior cells use the exact restriction correspondence. Boundary cells
+remain blank on both sides by semantic head-distance stability and the
+finite-window boundary lemmas.
 
 ## Why this matters
 
-PR #940 isolated the one-step boundary rule with explicit head-free
-hypotheses. This increment shows how those hypotheses can be discharged
-from the semantic unique-head witness, provided the finite and infinite
-layers already agree on the boundary neighborhood.
+This closes the one-step local correspondence gap across the *entire*
+finite window, rather than only its strict interior. It is the candidate
+induction step for a multi-layer finite/infinite configuration theorem.
 
-## Scope
+## Scope and remaining obligations
 
-This is still a conditional one-step lemma. It does not establish the
-required layer agreement, its induction over time, or full finite/infinite
-trajectory correspondence. It does not prove circuit correctness,
-uniformity, polynomial circuit size, or any P-vs-NP conclusion.
+The theorem is conditional on layer agreement and boundary blankness at the
+current time. It does not yet prove those invariants for all layers, nor does
+it establish a T-step simulation, circuit acceptance correctness, uniform
+circuit generation, or polynomial circuit size. No P-vs-NP conclusion is
+claimed.
