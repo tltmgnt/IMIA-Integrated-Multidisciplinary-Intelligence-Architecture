@@ -145,6 +145,10 @@ theorem finiteWindowStep_eq_stepConfig_of_layer_agreement
         stepConfig_preserves_blank_of_head_distance_gt_one
           δ frame (origin + (width : ℤ) - 1) blank hinitial
           (Or.inl (by omega))
+      have hcenterCoord :
+          origin + ((width - 1 : ℕ) : ℤ) =
+            origin + (width : ℤ) - 1 := by
+        omega
       simpa [hcenterCoord] using hfinite.trans hinfinite.symm
 
 end IMIA.PvsNP
