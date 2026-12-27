@@ -44,9 +44,11 @@ theorem finiteWindowStep_preserves_blank_right_boundary
     finiteWindowStep width δ blank cells ⟨width - 1, by omega⟩ = blank := by
   have hleftIndex : width - 1 ≠ 0 := by omega
   have hrightBoundary : ¬ (width - 1) + 1 < width := by omega
+  have hleft' : (cells ⟨width - 1 - 1, by omega⟩).head = none := by
+    simpa only [show width - 2 = width - 1 - 1 by omega] using hleft
   have hlocal := localStepCell_eq_center_of_head_free δ
-    (cells ⟨width - 2, by omega⟩) blank blank
-    hleft hblank hblank
+    (cells ⟨width - 1 - 1, by omega⟩) blank blank
+    hleft' hblank hblank
   simpa [finiteWindowStep, finiteWindowLeft, finiteWindowRight,
     hleftIndex, hrightBoundary, hcenter] using hlocal
 
