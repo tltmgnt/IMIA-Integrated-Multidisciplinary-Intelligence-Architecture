@@ -61,7 +61,17 @@ theorem finiteWindowLocalAssignment_eq_encodeNeighborhood
         simp [finiteWindowLocalAssignment, finiteWindowSymbolWireMap,
           finiteWindowSourceIndex, finiteWindowBlankBoundaryValue,
           encodeFiniteWindowAssignment, encodePerCellNeighborhood,
-          neighborhoodCell, finiteWindowLeft, finiteWindowRight, hblank]
+          neighborhoodCell, finiteWindowLeft, finiteWindowRight, hblank] <;>
+        split_ifs <;> simp_all [finiteWindowLocalAssignment,
+          finiteWindowSymbolWireMap, finiteWindowSourceIndex,
+          finiteWindowBlankBoundaryValue, encodeFiniteWindowAssignment,
+          encodePerCellNeighborhood, neighborhoodCell,
+          finiteWindowLeft, finiteWindowRight, hblank] <;>
+        split_ifs <;> simp_all [finiteWindowLocalAssignment,
+          finiteWindowSymbolWireMap, finiteWindowSourceIndex,
+          finiteWindowBlankBoundaryValue, encodeFiniteWindowAssignment,
+          encodePerCellNeighborhood, neighborhoodCell,
+          finiteWindowLeft, finiteWindowRight, hblank]
   | inr pair =>
       rcases pair with ⟨slot, state⟩
       fin_cases slot <;>
