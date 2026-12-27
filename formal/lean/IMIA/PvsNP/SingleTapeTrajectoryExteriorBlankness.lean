@@ -37,6 +37,10 @@ theorem iterateSemanticHeadFrameForward_displacement_bound
   | succ n ih =>
       let prev := iterateSemanticHeadFrameForward δ n frame
       have hprev := ih frame
+      have hprevBound :
+          -(n : ℤ) ≤ prev.position - frame.position ∧
+            prev.position - frame.position ≤ (n : ℤ) := by
+        simpa [prev] using hprev
       have hmove := moveHeadPosition_displacement
         (δ prev.state (prev.config prev.position).symbol).move
         prev.position
