@@ -28,7 +28,7 @@ fn tree_decomposition_report(
     dimacs: &[u8],
     certificate: &[u8],
     elapsed_ms: u128,
-) -> (TreeDecompositionReport<'static>, i32) {
+) -> (TreeDecompositionReport, i32) {
     let source_hash = sha256_hex(dimacs);
     let certificate_hash = sha256_hex(certificate);
     match result {
