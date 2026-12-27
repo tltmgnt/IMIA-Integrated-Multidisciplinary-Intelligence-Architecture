@@ -34,9 +34,9 @@ theorem BoolCircuit.substitute_gateCount_eq_of_replacements_zero
     (hzero : ∀ wire, (replacements wire).gateCount = 0) :
     (BoolCircuit.substitute circuit replacements).gateCount =
       circuit.gateCount := by
-  induction circuit generalizing replacements with
+  induction circuit with
   | input wire =>
-      simp [BoolCircuit.substitute, hzero]
+      simpa [BoolCircuit.substitute, BoolCircuit.gateCount] using hzero wire
   | const value =>
       rfl
   | neg inner ih =>
