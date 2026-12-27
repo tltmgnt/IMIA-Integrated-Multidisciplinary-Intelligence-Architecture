@@ -143,10 +143,13 @@ jobs:
             -e HOME="$HOME" \
             -e XDG_CACHE_HOME=/tmp/cache \
             -e ELAN_NO_UPDATE_CHECK=1 \
+            -e GIT_EXEC_PATH=/usr/lib/git-core \
             -e GITHUB_SHA="$GITHUB_SHA" \
             -e PATH="$HOME/.elan/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
             -v "$GITHUB_WORKSPACE:/work" \
             -v "$HOME/.elan:$HOME/.elan:ro" \
+            -v /usr/bin/git:/usr/bin/git:ro \
+            -v /usr/lib/git-core:/usr/lib/git-core:ro \
             -v "$evidence:/evidence" \
             -w /work/formal/lean \
             ubuntu:24.04 bash -c '
