@@ -48,6 +48,20 @@ def test_no_reproduction_or_theorem_is_falsely_claimed_complete():
     assert data["governance"]["finite_computation_proves_unrestricted_theorem"] is False
 
 
+def test_reproduction_transition_graph_is_explicit_and_fail_closed():
+    transitions = load(REGISTRY)["reproduction_transitions"]
+    assert set(transitions) == {
+        "NOT_STARTED", "IN_PROGRESS", "REPRODUCED_SAME_RESULT",
+        "REPRODUCED_WITH_DIFFERENCES", "FAILED", "BLOCKED", "REVIEWED"
+    }
+    assert transitions["NOT_STARTED"] == ["IN_PROGRESS", "BLOCKED"]
+    assert "REVIEWED" in transitions["REPRODUCED_SAME_RESULT"]
+    assert transitions["FAILED"] == []
+    assert transitions["REVIEWED"] == []
+    assert load(REGISTRY)["governance"]["state_transition_history_append_only"] is True
+    assert load(REGISTRY)["governance"]["reopening_requires_new_attempt_record"] is True
+
+
 def test_every_reproduction_case_has_scope_method_and_falsification():
     for record in load(REGISTRY)["records"]:
         assert record["claim_id"]
