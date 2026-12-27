@@ -20,8 +20,8 @@ fn strings(value: &Value, field: &str) -> Result<Vec<String>, String> {
         .collect()
 }
 
-fn unique_index<'a>(items: &'a [Value], field: &str, expected: usize)
-    -> Result<BTreeMap<String, &'a Value>, String>
+fn unique_index(items: &[Value], field: &str, expected: usize)
+    -> Result<BTreeMap<String, &Value>, String>
 {
     if items.len() != expected {
         return Err(format!("{field}: expected {expected} entries, found {}", items.len()));
@@ -189,10 +189,16 @@ mod tests {
 
     #[test]
     fn detects_dangling_and_nonreciprocal_edges() {
-        let route = serde_json::json!({"theorems":["T9"]});
+        let dangling_route = serde_json::json!({"theorems":["T9"]});
+        let dangling_routes = BTreeMap::from([("R1".to_string(), &dangling_route)]);
+        let no_targets = BTreeMap::new();
+        assert!(check_reciprocal(&dangling_routes, &no_targets, "routes", "theorems").is_err());
+
+        let route = serde_json::json!({"theorems":["T1"]});
+        let theorem = serde_json::json!({"routes":[]});
         let routes = BTreeMap::from([("R1".to_string(), &route)]);
-        let linked = BTreeMap::new();
-        assert!(check_reciprocal(&routes, &linked, "routes", "theorems").is_err());
+        let theorems = BTreeMap::from([("T1".to_string(), &theorem)]);
+        assert!(check_reciprocal(&routes, &theorems, "routes", "theorems").is_err());
     }
 
     #[test]
