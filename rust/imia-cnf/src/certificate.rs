@@ -12,6 +12,7 @@ const FORMAT: &str = "imia-tree-decomposition-v1";
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Certificate { format: String, graph: GraphRecord, decomposition: DecompositionRecord, provenance: Option<serde_json::Value> }
+#[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Provenance {
