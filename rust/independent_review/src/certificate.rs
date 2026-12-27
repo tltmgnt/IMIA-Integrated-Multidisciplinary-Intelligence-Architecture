@@ -162,7 +162,7 @@ pub fn verify_certificate(root: &Path, certificate_path: &Path) -> Result<(), Ce
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{fs, process::Command, time::{SystemTime, UNIX_EPOCH}};
+    use std::{fs, path::PathBuf, process::Command, time::{SystemTime, UNIX_EPOCH}};
 
     fn temp_repo() -> std::path::PathBuf {
         let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
