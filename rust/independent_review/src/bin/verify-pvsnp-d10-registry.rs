@@ -196,7 +196,7 @@ mod tests {
     }
 
     #[test]
-    fn detects_collapsed_opposing_branches_and_unsafe_promotion() {
+    fn identifies_opposing_branch_labels_as_distinct_values() {
         let routes = vec![
             serde_json::json!({"id":"R1","branch":"P_EQUALS_NP"}),
             serde_json::json!({"id":"R2","branch":"P_EQUALS_NP"})
