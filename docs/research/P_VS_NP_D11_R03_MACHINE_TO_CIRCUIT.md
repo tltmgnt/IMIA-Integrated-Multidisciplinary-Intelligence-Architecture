@@ -56,7 +56,7 @@ so
 
 |C_n| ≤ 3K_M(T+1)^2.
 
-The Lean file formal/lean/IMIA/PvsNP/SingleTapeCircuitArithmetic.lean proves the rectangle inequality and its polynomial-bound corollary. It does not formalize the configuration encoding, local Boolean transition construction, or the correspondence between circuit layers and machine configurations.
+The Lean file formal/lean/IMIA/PvsNP/SingleTapeCircuitArithmetic.lean proves the rectangle inequality and its polynomial-bound corollary. The additional formal/lean/IMIA/PvsNP/LocalBooleanDNF.lean proves that every fixed finite Boolean local-update output has an exact semantic truth-table/DNF representation. This establishes existence and correctness of a truth-table representation for a finite local Boolean function, but it does not yet define a gate-level circuit DAG, prove a gate-count bound, instantiate the Turing-machine transition table, or establish configuration-to-circuit correspondence.
 
 If T(n)≤c(n+1)^d for fixed c,d, then T(n)+1≤(c+1)(n+1)^d and hence
 
@@ -82,13 +82,14 @@ Accordingly, this D11-R03 artifact is scoped to the conventional deterministic o
 - [x] Account for initialization, all T layers, halting, and final output reduction.
 - [x] Derive an explicit O(T²) gate-count bound under T≥n.
 - [x] Formalize the size arithmetic independently in Lean.
-- [ ] Compile the Lean artifact in the pinned repository toolchain.
+- [ ] Compile both Lean artifacts in the pinned repository toolchain.
+- [x] Prove the generic finite-input truth-table/DNF representation theorem for each local Boolean output.
 - [ ] Independently formalize the configuration-to-circuit correspondence.
 - [ ] Independently verify the uniform circuit generator and its encoding.
 - [ ] Complete second-person statement-fidelity review.
 
 ## 8. Status and limitations
 
-The written construction supplies a concrete standard-model derivation and the Lean arithmetic file checks its asymptotic size step. The full machine-to-circuit theorem is not marked formally verified because the configuration encoding and local transition correspondence have not yet been formalized in Lean. It does not prove any lower bound, and it does not establish P≠NP.
+The written construction supplies a concrete standard-model derivation and the Lean arithmetic file checks its asymptotic size step. The full machine-to-circuit theorem is not marked formally verified because the configuration encoding, concrete transition-table instantiation, gate-level circuit construction, and local transition correspondence have not yet been formalized in Lean. The DNF result is a semantic representation theorem, not yet a circuit implementation theorem. It does not prove any lower bound, and it does not establish P≠NP.
 
 **D11-R03 state:** IN_PROGRESS — mathematical construction documented; formal correspondence and independent review outstanding.
