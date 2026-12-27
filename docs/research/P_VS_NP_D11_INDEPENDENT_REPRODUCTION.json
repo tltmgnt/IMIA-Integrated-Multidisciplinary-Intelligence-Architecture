@@ -112,7 +112,7 @@
         "nonuniformity confusion",
         "size overhead omission"
       ],
-      "limitations": "The finite truth-table compiler now enumerates satisfying assignments as complete minterms and states pointwise formula correctness. Its generic formula-tree size can be exponential in variable input width m, and it does not instantiate a machine-specific local transition function. The initial exact-head Lean build exposed a noncomputable Finset.toList definition and two proof failures; the definition and proofs have been revised. The revised exact-head pinned Lean replay and pre-adversarial sandbox are pending. Configuration encoding, one-step transition correspondence, repeated-step unrolling, effective uniform generation, and transfer from FinTM2 remain unformalized.",
+      "limitations": "The finite truth-table compiler now enumerates satisfying assignments as complete minterms and states pointwise formula correctness. Its generic formula-tree size can be exponential in variable input width m, and it does not instantiate a machine-specific local transition function. The initial exact-head Lean build exposed a noncomputable Finset.toList definition and two proof failures; the definition and proofs have been revised. The revised exact-head pinned Lean replay and pre-adversarial sandbox are pending. Configuration encoding, one-step transition correspondence, repeated-step unrolling, effective uniform generation, and transfer from FinTM2 remain unformalized. This finite formula compiler has a pointwise semantic-correctness theorem, but it is not a machine-specific gate-count theorem.",
       "d9_attacks": [
         "A2",
         "A4",
