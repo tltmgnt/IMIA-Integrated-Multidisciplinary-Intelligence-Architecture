@@ -360,14 +360,14 @@ mod tests {
         let root = temp_repo();
         let mut doc = make_doc(&root);
         doc["provenance"]["source_commit"] = commit(&root).into();
-        doc["governance"]["automatic_claim_promotion"] = true;
+        doc["governance"]["automatic_claim_promotion"] = serde_json::Value::Bool(true);
         let path = write_doc(&root, &doc);
         assert_eq!(
             verify_certificate(&root, &path),
             Err(CertificateError::InvalidGovernance)
         );
-        doc["governance"]["automatic_claim_promotion"] = false;
-        doc["independent_review"]["conflict_of_interest"] = true;
+        doc["governance"]["automatic_claim_promotion"] = serde_json::Value::Bool(false);
+        doc["independent_review"]["conflict_of_interest"] = serde_json::Value::Bool(true);
         let path = write_doc(&root, &doc);
         assert_eq!(
             verify_certificate(&root, &path),
