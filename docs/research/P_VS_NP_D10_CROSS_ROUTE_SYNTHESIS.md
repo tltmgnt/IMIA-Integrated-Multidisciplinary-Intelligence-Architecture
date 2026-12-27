@@ -5,6 +5,12 @@
 **Claim state:** PROPOSED  
 **Solution claim:** false
 
+## Frozen target and quantifier normalization
+
+The shared negative-branch target is the unrestricted circuit lower bound for the fixed encoded 3SAT characteristic function, using fan-in-two AND2/OR2 and NOT gates and gate-count size. D7 states the bound with the additional constant: for every integer `k >= 1` and every real `c > 0`, eventually every length-`n` circuit has size greater than `c(n+1)^k`. D8/D10 use the canonical form: for every integer `k >= 1`, eventually every length-`n` circuit has size greater than `n^k`.
+
+These forms are equivalent under the same circuit model and encoding. D7 implies the canonical form by setting `c = 1`. Conversely, for fixed `k,c`, apply the canonical form at exponent `k+1`; since `(n+1)^k <= 2^k n^k` for `n >= 1`, any `n > c 2^k` gives `n^(k+1) > c(n+1)^k`. The threshold is increased to satisfy both the canonical theorem's threshold and this arithmetic bound. This is a quantifier normalization, not evidence that the lower-bound theorem is true.
+
 ## Purpose
 
 D10 connects the seven independent D7 workstreams to the eight D8 theorem/bridge entries and the sixteen D9 adversarial attacks. It identifies reusable proof obligations, route-specific transfer requirements, and incompatible assumptions. It is a dependency and review map—not a proof, proof search result, or theorem-resolution claim.
@@ -24,8 +30,8 @@ D10 connects the seven independent D7 workstreams to the eight D8 theorem/bridge
 | Route | Main theorem/bridge links | Adversarial links | Cross-route role | Current status |
 |---|---|---|---|---|
 | R1 Uniform algorithm | T1, T3, T4, T8 | A2, A4–A7, A11, A14, A15 | Positive branch; must produce one total deterministic decider with one global polynomial bound | OPEN; no candidate algorithm |
-| R2 Unrestricted circuits | T1, T2, T3, T4, T7 | A1–A4, A8, A9, A11–A15 | Negative branch; all circuits, every exponent, all sufficiently large lengths | OPEN; no unrestricted lower bound |
-| R3 Proof complexity | T6, T3, T4 | A5, A10, A11, A13 | Potential stronger route through universal proof-system lower bounds | OPEN; no universal lower bound |
+| R2 Unrestricted circuits | T1, T2, T3, T4, T7 | A1–A4, A6, A8, A9, A11–A15 | Negative branch; all circuits, every exponent, all sufficiently large lengths | OPEN; no unrestricted lower bound |
+| R3 Proof complexity | T6, T3, T4 | A5, A10, A11, A13, A15 | Potential stronger route through universal proof-system lower bounds | OPEN; no universal lower bound |
 | R4 Communication/lifting | T5, T7, T3, T4, T8 | A3–A8, A11, A15 | Candidate source of lower bounds only after concrete lifting and target transfer | EXPLORATORY; no instantiated lifting |
 | R5 Diagonalization/oracles | T1, T2, T3, T4 | A4, A11, A13, A16 | Search for a sound non-relativizing step; oracle results constrain methods | OPEN; no non-relativizing lemma |
 | R6 Algebraic/geometric/structural | T5, T2, T3, T4, T7 | A3–A8, A11–A13, A15 | Structural obstruction route requiring faithful unrestricted transfer | OPEN; no unrestricted transfer |
@@ -62,7 +68,9 @@ Permitted workstream outcomes remain `PROVED_LEMMA`, `CONDITIONAL_LEMMA`, `COUNT
 
 - All seven D7 routes are represented exactly once.
 - All eight D8 theorem/bridge entries are represented and their open/conditional status is preserved.
-- All sixteen D9 attacks are linked to at least one route or theorem obligation.
+- All sixteen D9 attack identifiers are represented; route-to-attack and attack-to-route links are reciprocal.
+- D10 route identifiers map to D7 workstreams, theorem identifiers map to D8 entries, and attack identifiers map to D9 entries.
+- The D7 constant-strengthened lower-bound quantifiers and D8 canonical quantifiers are explicitly normalized with both implications documented.
 - Opposing R1/R2 branches remain distinct.
 - R3 universal proof-system quantifier and R4/R6 transfer requirements remain explicit.
 - No route is marked proved; no automatic promotion is enabled.
