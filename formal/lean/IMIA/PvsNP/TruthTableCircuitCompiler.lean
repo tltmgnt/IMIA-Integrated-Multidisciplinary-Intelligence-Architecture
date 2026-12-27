@@ -55,8 +55,47 @@ theorem satisfyingMinterms_correct {m : ℕ}
     (f : BoolAssignment m → Bool) (assignment : BoolAssignment m) :
     dnfSatisfied assignment (satisfyingMinterms f) = f assignment := by
   classical
-  simp [dnfSatisfied, satisfyingMinterms, List.any_map,
-    Finset.mem_toList, assignment_term_characterizes]
+  unfold dnfSatisfied satisfyingMinterms
+  rw [List.any_map]
+  cases hf : f assignment with
+  | false =>
+      cases hd : (Finset.univ.filter
+          (fun term : BoolAssignment m => f term = true)).toList.any
+          (fun term => termSatisfied assignment (assignmentTerm term)) with
+      | false => rfl
+      | true =>
+          have hExists := List.any_eq_true.mp hd
+          obtain ⟨term, hmem, hsat⟩ := hExists
+          have hFiltered : term ∈
+              Finset.univ.filter
+                (fun row : BoolAssignment m => f row = true) :=
+            Finset.mem_toList.mp hmem
+          have hRow := Finset.mem_filter.mp hFiltered
+          have hSame := (assignment_term_characterizes assignment term).mp hsat
+          subst term
+          simp [hf] at hRow
+  | true =>
+      cases hd : (Finset.univ.filter
+          (fun term : BoolAssignment m => f term = true)).toList.any
+          (fun term => termSatisfied assignment (assignmentTerm term)) with
+      | true => rfl
+      | false =>
+          have hMember : assignment ∈
+              Finset.univ.filter
+                (fun term : BoolAssignment m => f term = true) :=
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hf⟩
+          have hList : assignment ∈
+              (Finset.univ.filter
+                (fun term : BoolAssignment m => f term = true)).toList :=
+            Finset.mem_toList.mpr hMember
+          have hAny : (Finset.univ.filter
+              (fun term : BoolAssignment m => f term = true)).toList.any
+              (fun term => termSatisfied assignment (assignmentTerm term)) =
+              true :=
+            List.any_eq_true.mpr
+              ⟨assignment, hList, assignment_satisfies_own_term assignment⟩
+          rw [hd] at hAny
+          contradiction
 
 /-- Compiling all satisfying truth-table rows yields a formula with exactly
     the same Boolean function. -/
