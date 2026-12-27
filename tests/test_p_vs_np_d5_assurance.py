@@ -33,5 +33,5 @@ def test_d5_manifest_preserves_open_obligations_and_scope():
 def test_d5_document_does_not_overstate_abstract_formalization():
     doc = DOC.read_text(encoding="utf-8")
     assert "does not itself encode 3SAT" in doc
-    assert "No unrestricted 3SAT circuit lower bound" in doc
+    assert "no unrestricted 3SAT circuit lower bound" in doc
     assert "no new P-versus-NP result" in doc
