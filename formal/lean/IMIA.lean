@@ -21,6 +21,7 @@ import IMIA.PvsNP.SingleTapeDirectCellCircuit
 import IMIA.PvsNP.SingleTapeLocalCircuitCorrespondence
 import IMIA.PvsNP.SingleTapeLayeredCircuit
 import IMIA.PvsNP.SingleTapeFiniteWindow
+import IMIA.PvsNP.SingleTapeFiniteWindowRestriction
 import IMIA.PvsNP.SingleTapeHeadDisplacementBound
 import IMIA.PvsNP.SingleTapeSemanticHeadStep
 import IMIA.PvsNP.SingleTapeSemanticExecutionBound
