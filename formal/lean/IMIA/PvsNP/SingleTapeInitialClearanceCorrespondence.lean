@@ -118,7 +118,7 @@ theorem iterateFiniteWindow_eq_semantic_restriction_of_initial_clearance
             (iterateSemanticHeadFrameForward δ (k + 1) frame).config
             width position
         rw [honeStep position]
-        simpa [hframe]
+        simp [hframe, iterateSemanticHeadFrameForward, advanceSemanticHeadFrame]
       have hleftNext :=
         finiteWindowStep_preserves_blank_left_of_semantic_frame
           width origin δ blank
