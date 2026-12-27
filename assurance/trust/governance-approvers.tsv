@@ -1,0 +1,2 @@
+# key_id<TAB>approver_id<TAB>role<TAB>status
+# No approvers are pre-authorized. Add active identities only through reviewed trust-registry changes.
