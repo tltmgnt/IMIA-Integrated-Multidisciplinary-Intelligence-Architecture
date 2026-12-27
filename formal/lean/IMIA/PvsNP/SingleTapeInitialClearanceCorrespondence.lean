@@ -41,7 +41,7 @@ theorem iterateFiniteWindow_eq_semantic_restriction_of_initial_clearance
   have hrightSemanticBlank :
       frame.config (origin + (width : ℤ) - 1) = blank := by
     have h := (hinitial ⟨width - 1, by omega⟩).symm.trans hrightBlank
-    simpa [finiteWindowSlice] using h
+    convert h using 1 <;> congr 1 <;> omega
   intro k
   induction k with
   | zero =>
@@ -57,7 +57,7 @@ theorem iterateFiniteWindow_eq_semantic_restriction_of_initial_clearance
       have hk' : k ≤ horizon := by omega
       have hprev := ih hk'
       have hdisp := iterateSemanticHeadFrameForward_displacement_bound δ k frame
-      have hframe := iterateSemanticHeadFrameForward δ k frame
+      let hframe := iterateSemanticHeadFrameForward δ k frame
       have hleftHead : origin + 1 < hframe.position := by
         dsimp [hframe]
         omega
@@ -69,18 +69,18 @@ theorem iterateFiniteWindow_eq_semantic_restriction_of_initial_clearance
       have hrightNow :
           frame.config (origin + (width : ℤ) - 1) = blank :=
         hrightSemanticBlank
+      have hleftFar : origin < frame.position - (k : ℤ) - 1 := by
+        omega
+      have hrightFar :
+          frame.position + (k : ℤ) + 1 <
+            origin + (width : ℤ) - 1 := by
+        omega
       have hleftTrajectory :=
         iterateSemanticHeadFrameForward_preserves_blank_left
-          δ k frame origin blank hleftNow (by
-            have := hdisp
-            dsimp [hframe] at *
-            omega)
+          δ k frame origin blank hleftNow hleftFar
       have hrightTrajectory :=
         iterateSemanticHeadFrameForward_preserves_blank_right
-          δ k frame (origin + (width : ℤ) - 1) blank hrightNow (by
-            have := hdisp
-            dsimp [hframe] at *
-            omega)
+          δ k frame (origin + (width : ℤ) - 1) blank hrightNow hrightFar
       have hleftFinite :
           iterateFiniteWindow width δ blank k initial ⟨0, by omega⟩ = blank := by
         calc
