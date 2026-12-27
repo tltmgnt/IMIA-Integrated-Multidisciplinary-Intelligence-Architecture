@@ -5,6 +5,7 @@ import IMIA.PvsNP.LocalBooleanDNF
 import IMIA.PvsNP.BooleanCircuit
 import IMIA.PvsNP.BooleanCircuitSubstitution
 import IMIA.PvsNP.SingleTapeFiniteWindowWireAdapter
+import IMIA.PvsNP.SingleTapeConcreteWindowWireMap
 import IMIA.PvsNP.BooleanDNFCompiler
 import IMIA.PvsNP.TruthTableCircuitCompiler
 import IMIA.PvsNP.BooleanCircuitSize
