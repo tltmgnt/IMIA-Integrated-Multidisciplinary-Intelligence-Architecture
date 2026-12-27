@@ -21,7 +21,7 @@ New module: `formal/lean/IMIA/PvsNPAssurance.lean`.
 1. `pvnp_A1_two_stage_runtime_composition` applies `PolyTime.comp` to two monotone polynomially bounded cost functions. This verifies a two-stage cost-composition lemma only. It does not provide a SAT solver, establish correctness, or prove a machine implementation's cost model.
 2. `pvnp_abstract_np_complete_anchor` exposes the abstract NP-complete anchor from `ManyOneReduction`. It is conditional on a supplied `ComplexityModel` and `NPComplete` witness. It does not itself encode 3SAT, prove Cook–Levin, or establish that a concrete implementation satisfies the abstract interface.
 
-The module is added to the aggregate `IMIA.lean` import target so the existing Lean library build checks it.
+The module is added to the aggregate `IMIA.lean` import target. CI must build both `IMIA.PvsNPAssurance` directly and the aggregate `IMIA` target; building only `IMIA.Basic` does not compile this module. The D5 axiom inventory is emitted by `IMIA/PvsNPAxiomAudit.lean` and retained as a commit-specific CI artifact.
 
 ## 3. Explicitly not formalized
 
@@ -33,11 +33,11 @@ These open obligations are not represented by axioms, placeholders, `sorry`, or 
 
 ## 4. Required verification record
 
-The PR's exact-head CI must run the pinned `lake build`. Before a theorem is treated as verified, record:
+The exact-head CI must compile `IMIA.PvsNPAssurance` and the aggregate `IMIA` target with the pinned Lean toolchain, and retain the declaration-level axiom inventory. The CI build is evidence for the actual imported declarations, not just the separate `IMIA.Basic` smoke test. Before a theorem is treated as verified, record:
 - exact repository commit and Lean toolchain;
-- Mathlib dependency revision from the lock manifest;
+- resolved Mathlib dependency revision from the CI log (the current project does not commit a Lake lock manifest);
 - declaration and import inventory;
-- `#print axioms` or equivalent axiom audit for each target declaration;
+- the retained `#print axioms` artifact for each target declaration;
 - successful kernel build output;
 - independent statement-fidelity review.
 

@@ -54,12 +54,16 @@
     "declaration/import inventory",
     "axiom audit",
     "statement-fidelity review",
-    "artifact hash"
+    "artifact hash",
+    "resolved Mathlib dependency commit recorded by CI",
+    "direct D5 module and aggregate IMIA build results",
+    "commit-specific D5 declaration axiom audit artifact"
   ],
   "governance": {
     "no_sorry_or_admit_in_verified_claims": true,
     "automatic_claim_promotion": false,
     "formalization_is_not_statement_fidelity": true,
-    "rust_tests_are_not_lean_proofs": true
+    "rust_tests_are_not_lean_proofs": true,
+    "ci_builds_exact_d5_target": true
   }
 }

@@ -107,8 +107,19 @@ jobs:
           lake --version
       - name: Resolve pinned Lake dependencies
         run: lake update
-      - name: Compile formal proof project
-        run: lake build IMIA.Basic
+      - name: Compile D5 module and aggregate formal library
+        run: lake build IMIA.PvsNPAssurance IMIA
+      - name: Audit D5 declaration axioms
+        run: |
+          set -o pipefail
+          lake env lean IMIA/PvsNPAxiomAudit.lean | tee /tmp/pvnp-d5-axioms.txt
+      - name: Retain D5 axiom audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: pvnp-d5-axiom-audit-${{ github.sha }}
+          path: /tmp/pvnp-d5-axioms.txt
+          if-no-files-found: error
+          retention-days: 90
 
 
   independent-gudhi-reference:

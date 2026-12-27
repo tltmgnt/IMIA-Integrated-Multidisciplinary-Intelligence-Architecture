@@ -5,6 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LEAN = ROOT / "formal" / "lean" / "IMIA" / "PvsNPAssurance.lean"
 AGGREGATE = ROOT / "formal" / "lean" / "IMIA.lean"
+AXIOM_AUDIT = ROOT / "formal" / "lean" / "IMIA" / "PvsNPAxiomAudit.lean"
+WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 MANIFEST = ROOT / "docs" / "research" / "P_VS_NP_D5_FORMAL_ASSURANCE.json"
 DOC = ROOT / "docs" / "research" / "P_VS_NP_D5_FORMAL_ASSURANCE.md"
 
@@ -35,3 +37,15 @@ def test_d5_document_does_not_overstate_abstract_formalization():
     assert "does not itself encode 3SAT" in doc
     assert "no unrestricted 3SAT circuit lower bound" in doc
     assert "no new P-versus-NP result" in doc
+
+
+def test_d5_ci_compiles_the_actual_module_and_aggregate():
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    assert "lake build IMIA.PvsNPAssurance IMIA" in workflow
+    assert "lake build IMIA.Basic" not in workflow
+
+
+def test_d5_axiom_audit_covers_both_formalized_declarations():
+    audit = AXIOM_AUDIT.read_text(encoding="utf-8")
+    assert "#print axioms IMIA.Complexity.pvnp_A1_two_stage_runtime_composition" in audit
+    assert "#print axioms IMIA.Complexity.pvnp_abstract_np_complete_anchor" in audit
