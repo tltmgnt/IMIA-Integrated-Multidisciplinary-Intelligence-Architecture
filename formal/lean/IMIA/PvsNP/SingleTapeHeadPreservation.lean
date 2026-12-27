@@ -39,8 +39,7 @@ theorem stepConfig_preserves_exactly_one_head
             simp [incomingHead, hn]
         have hcenter : incomingHead δ (config other) .stay = none := by
           by_cases heq : other = headPosition
-          · subst headPosition
-            simp [incomingHead, hhead, action, hmove]
+          · exact False.elim (hne heq)
           · have hn := hother other heq
             simp [incomingHead, hn]
         have hright : incomingHead δ (config (other + 1)) .left = none := by
