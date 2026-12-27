@@ -31,7 +31,7 @@ theorem parseUnaryPrefix_replicate (n : ℕ) (suffix : List Bool) :
   induction n with
   | zero => rfl
   | succ n ih =>
-      simpa [List.replicate_succ, parseUnaryPrefix, ih]
+      simp [List.replicate_succ, parseUnaryPrefix, ih]
 
 /-- Parse and validate the unary word-length frame. The suffix must contain
 at least the declared number of word bits; any remaining bits are the
@@ -54,6 +54,7 @@ theorem parseBinaryPairPrefix_encode (word certificate : List Bool) :
     parseBinaryPairPrefix (encodeBinaryPair word certificate) =
       some (word.length, word ++ certificate) := by
   unfold parseBinaryPairPrefix encodeBinaryPair
+  simp only [List.singleton_append]
   rw [parseUnaryPrefix_replicate]
   have hlen : word.length ≤ (word ++ certificate).length := by
     simp
@@ -66,16 +67,20 @@ theorem parseBinaryPairPrefix_length_valid
     (h : parseBinaryPairPrefix bits = some (n, suffix)) :
     n ≤ suffix.length := by
   unfold parseBinaryPairPrefix at h
-  split at h
-  · contradiction
-  · rename_i parsed hparsed
-    cases parsed with
-    | mk parsedLength parsedSuffix =>
-        simp only [Option.some.injEq, Prod.mk.injEq] at h
-        subst n
-        subst suffix
-        split at h
-        · assumption
-        · contradiction
+  cases hp : parseUnaryPrefix bits with
+  | none =>
+      simp [hp] at h
+  | some parsed =>
+      rcases parsed with ⟨parsedLength, parsedSuffix⟩
+      have h' :
+          (if parsedLength ≤ parsedSuffix.length then
+            some (parsedLength, parsedSuffix) else none) =
+              some (n, suffix) := by
+        simpa [hp] using h
+      by_cases hb : parsedLength ≤ parsedSuffix.length
+      · simp [hb] at h'
+        rcases h' with ⟨rfl, rfl⟩
+        exact hb
+      · simp [hb] at h'
 
 end IMIA.Complexity
