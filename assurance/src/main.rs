@@ -95,3 +95,39 @@ fn main() {
         Err(e) => { eprintln!("assurance error: {e}"); std::process::exit(1); }
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn temp_file(contents: &str) -> PathBuf {
+        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let path = std::env::temp_dir().join(format!("imia-gates-{}-{nonce}.tsv", std::process::id()));
+        fs::write(&path, contents).unwrap();
+        path
+    }
+    fn seven_gates() -> String {
+        Gate::TECHNICAL.iter().map(|g| format!("{}\tagent-{}\t.\ttrue\t\tfalse\n", g.id(), g.id())).collect()
+    }
+    #[test]
+    fn config_accepts_exactly_seven_technical_gates() {
+        let path = temp_file(&seven_gates());
+        let parsed = parse_specs(&path).unwrap();
+        assert_eq!(parsed.len(), 7);
+        let _ = fs::remove_file(path);
+    }
+    #[test]
+    fn config_rejects_command_based_governance() {
+        let path = temp_file(&(seven_gates() + "governance\tfake-human\t.\ttrue\t\ttrue\n"));
+        assert!(parse_specs(&path).unwrap_err().contains("signed human approval"));
+        let _ = fs::remove_file(path);
+    }
+    #[test]
+    fn config_rejects_missing_technical_gate() {
+        let path = temp_file("lean_formal\tlean-agent\t.\ttrue\t\tfalse\n");
+        assert!(parse_specs(&path).unwrap_err().contains("missing required technical gate"));
+        let _ = fs::remove_file(path);
+    }
+}
