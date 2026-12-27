@@ -36,7 +36,7 @@
       "id": "D11-R01",
       "claim_id": "IMIA-PVNP-D10-001",
       "evidence_class": "COMPUTATIONAL_REPRODUCTION",
-      "reproduction_state": "IN_PROGRESS",
+      "reproduction_state": "REPRODUCED_SAME_RESULT",
       "scope": "D10 route/theorem/attack registry integrity and reciprocal references",
       "independent_method": "Standalone Rust JSON parser/graph checker, separate from the Python D10 test implementation; checks identifier sets, reciprocal route edges, D7/D8/D9 source coverage, branch separation, and fail-closed governance.",
       "expected_result": "All seven routes, eight theorem entries, sixteen attacks, reciprocal edges, and separate R1/R2 branches validate",
@@ -47,12 +47,28 @@
         "duplicate identifier",
         "branch collapse"
       ],
-      "limitations": "Rust implementation and adversarial unit tests are added; exact-head CI execution and observed repository result are pending. This is registry-structure evidence only, not mathematical evidence.",
+      "limitations": "Reproduction is limited to deterministic software-structure integrity and exact source-link consistency. It does not assess mathematical validity or prove any theorem. Second-person statement-fidelity review and reviewer receipt remain separate.",
       "d9_attacks": [
         "A11",
         "A14"
       ],
-      "formal_artifact": "docs/research/P_VS_NP_D11_R01_INDEPENDENT_REGISTRY_AUDIT.md; rust/independent_review/src/bin/verify-pvsnp-d10-registry.rs"
+      "formal_artifact": "docs/research/P_VS_NP_D11_R01_INDEPENDENT_REGISTRY_AUDIT.md; rust/independent_review/src/bin/verify-pvsnp-d10-registry.rs",
+      "source_commit": "2c4cd53359ac6ffc07a1834c77e8fb95d95652dc",
+      "observed_result": "The independent Rust validator was compiled and executed by the repository Python integration test against the checked-out D7/D8/D9/D10 registry; the test asserted D11-R01_REGISTRY_INTEGRITY: PASS, ROUTES: 7 | THEOREMS: 8 | ATTACKS: 16, and MATHEMATICAL_VALIDITY: NOT_ASSESSED. The Rust adversarial unit suite passed 5/5; the Python D11 reproduction test module passed 12/12; Rust formatting, contract tests, and Clippy passed. All 10 workflows on PR #908 exact head succeeded.",
+      "exit_status": 0,
+      "artifact_digest": "CI-PR908-HEAD-2c4cd53359ac6ffc07a1834c77e8fb95d95652dc",
+      "review_evidence": {
+        "pull_request": 908,
+        "merged_commit": "a39795e677908296397e2a8b0c5823c450a146c0",
+        "exact_head": "2c4cd53359ac6ffc07a1834c77e8fb95d95652dc",
+        "workflows_total": 10,
+        "workflows_successful": 10,
+        "workflows_failed": 0,
+        "rust_registry_unit_tests": "5 passed; 0 failed",
+        "python_d11_test_module": "12 passed",
+        "rust_format_contract_tests_clippy": "passed",
+        "independent_review_scope": "registry structure only"
+      }
     },
     {
       "id": "D11-R02",
@@ -104,7 +120,7 @@
         "A11"
       ],
       "formal_artifact": "docs/research/P_VS_NP_D11_R03_MACHINE_TO_CIRCUIT.md; formal/lean/IMIA/PvsNP/SingleTapeCircuitArithmetic.lean; formal/lean/IMIA/PvsNP/LocalBooleanDNF.lean",
-      "observed_result": "Generic theorem authored and imported into aggregate Lean target; pinned-toolchain compilation and exact-head CI are pending. This theorem is semantic truth-table representation only, not gate-level circuit construction or machine-configuration correspondence."
+      "observed_result": "The generic truth-table/DNF semantic representation theorem compiles in the pinned Lean toolchain on PR #910 exact head 8312ce4a4f0200d6c73940cccaa15c5cbedfbd0d. The dedicated Lean formal-check, Lean identity obligation, and real Lean replay workflows succeeded. Full Python CI remains blocked by a stale reproduction-registry assertion; no gate-level circuit construction or machine-configuration correspondence is established."
     },
     {
       "id": "D11-R04",
