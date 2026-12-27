@@ -54,8 +54,9 @@ theorem satBinUnaryScan_label_count :
 
 /-- Exact one-step behavior on a leading true: the input head is removed,
 one true bit is pushed onto the counter stack, and control loops to scan. -/
-theorem satBinUnaryScan_true_step (rest counter : List Bool)
-    (stacks : SATBinStack → List Bool) :
+theorem satBinUnaryScan_true_step (rest : List Bool)
+    (stacks : SATBinStack → List Bool)
+    (hinput : stacks SATBinStack.input = true :: rest) :
     Turing.TM2.stepAux (satBinUnaryScan.m SATBinUnaryScanLabel.scan)
       none stacks =
       { l := some SATBinUnaryScanLabel.scan
