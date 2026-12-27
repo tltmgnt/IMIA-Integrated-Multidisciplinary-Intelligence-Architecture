@@ -9,6 +9,7 @@ import IMIA.PvsNP.BooleanCircuitSize
 import IMIA.PvsNP.SingleTapeLocalTransition
 import IMIA.PvsNP.SingleTapeOneHotEncoding
 import IMIA.PvsNP.SingleTapeGlobalHeadInvariant
+import IMIA.PvsNP.SingleTapeEncodedHeadPreservation
 import IMIA.PvsNP.SingleTapeHeadExclusion
 import IMIA.PvsNP.SingleTapeHeadSourceCharacterization
 import IMIA.PvsNP.SingleTapeDirectionalHeadAccounting
