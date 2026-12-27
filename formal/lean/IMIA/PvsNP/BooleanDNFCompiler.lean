@@ -100,28 +100,4 @@ theorem eval_compileDNF {m : ℕ} (assignment : BoolAssignment m)
   simp [compileDNF, dnfSatisfied, BoolCircuit.eval_orAll,
     List.any_map, eval_mintermCircuit]
 
-/-- The formula-tree gate count is bounded by the number of emitted
-    conjunction and disjunction nodes plus literal negations. This exact
-    structural recurrence is useful for later explicit size accounting. -/
-theorem gateCount_andAll_le {m : ℕ} (circuits : List (BoolCircuit m)) :
-    (BoolCircuit.andAll circuits).gateCount ≤
-      circuits.length + circuits.foldr (fun circuit total =>
-        circuit.gateCount + total) 0 := by
-  induction circuits with
-  | nil => simp [BoolCircuit.andAll, BoolCircuit.gateCount]
-  | cons circuit rest ih =>
-      simp [BoolCircuit.andAll, BoolCircuit.gateCount, ih]
-      omega
-
-/-- Analogous structural bound for disjunction folds. -/
-theorem gateCount_orAll_le {m : ℕ} (circuits : List (BoolCircuit m)) :
-    (BoolCircuit.orAll circuits).gateCount ≤
-      circuits.length + circuits.foldr (fun circuit total =>
-        circuit.gateCount + total) 0 := by
-  induction circuits with
-  | nil => simp [BoolCircuit.orAll, BoolCircuit.gateCount]
-  | cons circuit rest ih =>
-      simp [BoolCircuit.orAll, BoolCircuit.gateCount, ih]
-      omega
-
 end IMIA.PvsNP
