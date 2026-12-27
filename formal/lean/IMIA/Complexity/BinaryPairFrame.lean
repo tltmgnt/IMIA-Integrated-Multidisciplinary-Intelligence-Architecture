@@ -56,9 +56,7 @@ theorem parseBinaryPairPrefix_encode (word certificate : List Bool) :
   unfold parseBinaryPairPrefix encodeBinaryPair
   simp only [List.singleton_append]
   rw [parseUnaryPrefix_replicate]
-  have hlen : word.length ≤ (word ++ certificate).length := by
-    simp
-  simp [hlen]
+  simp [List.length_append]
 
 /-- The frame parser never accepts a delimiter whose declared word length
 exceeds the available suffix length. -/
