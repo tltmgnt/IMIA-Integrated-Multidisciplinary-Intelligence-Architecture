@@ -22,6 +22,7 @@ import IMIA.PvsNP.SingleTapeLocalCircuitCorrespondence
 import IMIA.PvsNP.SingleTapeLayeredCircuit
 import IMIA.PvsNP.SingleTapeFiniteWindow
 import IMIA.PvsNP.SingleTapeHeadDisplacementBound
+import IMIA.PvsNP.SingleTapeSemanticHeadStep
 import IMIA.EIRE
 import IMIA.CanonicalCoefficients
 import IMIA.PolynomialEquivalence
