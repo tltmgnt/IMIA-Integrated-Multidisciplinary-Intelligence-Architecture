@@ -3,6 +3,7 @@ import IMIA.PvsNPQuantifierNormalization
 import IMIA.PvsNP.SingleTapeCircuitArithmetic
 import IMIA.PvsNP.LocalBooleanDNF
 import IMIA.PvsNP.BooleanCircuit
+import IMIA.PvsNP.BooleanCircuitSubstitution
 import IMIA.PvsNP.BooleanDNFCompiler
 import IMIA.PvsNP.TruthTableCircuitCompiler
 import IMIA.PvsNP.BooleanCircuitSize
@@ -47,6 +48,7 @@ import IMIA.Complexity.BinaryCertificateRuntime
 import IMIA.Complexity.CNFCertificate
 import IMIA.Complexity.CNFSerialization
 import IMIA.Complexity.CNFUnaryDecoder
+import IMIA.PvsNP.SingleTapeFiniteWindowCircuitCorrespondence
 import IMIA.Complexity.CNFDecoder
 import IMIA.Complexity.CNFDecoderRoundTrip
 import IMIA.Complexity.CNFClauseListRoundTrip
@@ -54,7 +56,6 @@ import IMIA.Complexity.CNFFormulaRoundTrip
 
 import IMIA.PvsNP.SingleTapeMultiLayerWindowCorrespondence
 import IMIA.PvsNP.SingleTapeInitialClearanceCorrespondence
-import IMIA.PvsNP.SingleTapeFiniteWindowCircuitCorrespondence
 
 /-!
 Aggregate import target for the IMIA formal library.
