@@ -31,7 +31,7 @@ The runner checks the checkout HEAD before executing any gate. It records comman
 
 ## Human approval trust model
 
-The trust anchor is maintained in:
+The trust anchor is maintained on the locally fetched protected `origin/main` ref, not read from the candidate working tree. Run `git fetch origin main` before verification. The verifier requires `origin/main` to be an ancestor of the target commit and loads the registry and PEM key with `git show` from that trusted snapshot. This prevents a pull request from adding a key and using it to authorize itself. A key/role change must first be reviewed and merged to protected `main`; only then can a descendant commit be authorized.\n\nThe trust anchor files are:
 - `assurance/trust/governance-approvers.tsv`: tab-separated `key_id, approver_id, role, status` records.
 - `assurance/trust/governance-approvers/<key_id>.pem`: the corresponding trusted Ed25519 public key.
 
