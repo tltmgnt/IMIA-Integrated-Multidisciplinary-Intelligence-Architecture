@@ -22,7 +22,7 @@ structure SemanticHeadFrame (Q Γ : Type) where
     (config other).head = none
 
 /-- Advance one frame by the actual semantic transition. -/
-def advanceSemanticHeadFrame {Q Γ : Type} [Nonempty Q]
+noncomputable def advanceSemanticHeadFrame {Q Γ : Type} [Nonempty Q]
     (δ : TMTransition Q Γ) (frame : SemanticHeadFrame Q Γ) :
     SemanticHeadFrame Q Γ := by
   let action := δ frame.state (frame.config frame.position).symbol
@@ -39,7 +39,19 @@ def advanceSemanticHeadFrame {Q Γ : Type} [Nonempty Q]
     stepConfig_preserves_exactly_one_head δ frame.config
       ⟨frame.position, frame.state, frame.head_at_position,
         frame.no_other_head⟩
-  rcases hpreserved with ⟨nextPosition, nextState, hnext, hnextOther⟩
+  let nextPosition := Classical.choose hpreserved
+  let nextStateExists :
+      ∃ state,
+        (stepConfig δ frame.config nextPosition).head = some state ∧
+          ∀ other, other ≠ nextPosition →
+            (stepConfig δ frame.config other).head = none :=
+    Classical.choose_spec hpreserved
+  let nextState := Classical.choose nextStateExists
+  have hnextSpec := Classical.choose_spec nextStateExists
+  have hnext : (stepConfig δ frame.config nextPosition).head =
+      some nextState := hnextSpec.1
+  have hnextOther : ∀ other, other ≠ nextPosition →
+      (stepConfig δ frame.config other).head = none := hnextSpec.2
   have hposition : nextPosition = destination := by
     by_contra hne
     have hnone := hnextOther destination hne
@@ -90,6 +102,12 @@ theorem iterateSemanticHeadFrame_displacement_bound
         (δ frame.state (frame.config frame.position).symbol).move
         frame.position
       have htail := ih next
+      have hnextpos :
+          next.position - frame.position =
+            moveHeadPosition
+              (δ frame.state (frame.config frame.position).symbol).move
+              frame.position := by
+        simp [next, advanceSemanticHeadFrame]
       have hdecomp :
           (iterateSemanticHeadFrame δ n next).position - frame.position =
             ((iterateSemanticHeadFrame δ n next).position - next.position) +
@@ -100,6 +118,7 @@ theorem iterateSemanticHeadFrame_displacement_bound
             (iterateSemanticHeadFrame δ n next).position - frame.position ∧
           (iterateSemanticHeadFrame δ n next).position - frame.position ≤
             ((n + 1 : ℕ) : ℤ)
+      rw [hdecomp, hnextpos]
       constructor <;> omega
 
 /-- The trajectory bound also gives an explicit interval containing the
