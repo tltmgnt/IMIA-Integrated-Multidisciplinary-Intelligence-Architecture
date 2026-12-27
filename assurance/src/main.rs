@@ -39,7 +39,7 @@ fn write_report(path: &Path, commit: &str, assessment: &Assessment) -> Result<()
     s.push_str("\n  ]\n}\n");
     fs::write(path, s).map_err(|e| format!("write report: {e}"))
 }
-fn run(repo: &Path, commit: &str, config: &Path, out: &Path, approval: &Path, manifest: &Path) -> Result<Decision, String> {
+fn run(repo: &Path, commit: &str, config: &Path, out: &Path, approval: Option<&Path>, manifest: Option<&Path>) -> Result<Decision, String> {
     let head = Command::new("git").arg("-C").arg(repo).args(["rev-parse", "HEAD"])
         .output().map_err(|e| format!("git rev-parse: {e}"))?;
     if !head.status.success() { return Err("unable to read repository HEAD".into()); }
@@ -68,32 +68,49 @@ fn run(repo: &Path, commit: &str, config: &Path, out: &Path, approval: &Path, ma
         write_report(out, commit, &assessment)?;
         return Ok(assessment.decision());
     }
-    let auth = match verify_governance_approval(repo, commit, approval, manifest) {
-        Ok(auth) => auth,
-        Err(error) => { write_report(out, commit, &assessment)?; return Err(error); }
-    };
-    println!("governance: verified signed approval by {} ({})", auth.approver_id(), auth.role());
-    assessment.authorize_governance(auth)?;
-    write_report(out, commit, &assessment)?;
-    println!("score: {}/100; decision: {:?}", assessment.score(), assessment.decision());
-    Ok(assessment.decision())
+    match (approval, manifest) {
+        (None, None) => {
+            write_report(out, commit, &assessment)?;
+            println!("score: {}/100; decision: {:?} (technical gates passed; governance certification not requested)",
+                assessment.score(), assessment.decision());
+            Ok(assessment.decision())
+        }
+        (Some(approval), Some(manifest)) => {
+            let auth = match verify_governance_approval(repo, commit, approval, manifest) {
+                Ok(auth) => auth,
+                Err(error) => { write_report(out, commit, &assessment)?; return Err(error); }
+            };
+            println!("governance: verified signed approval by {} ({})", auth.approver_id(), auth.role());
+            assessment.authorize_governance(auth)?;
+            write_report(out, commit, &assessment)?;
+            println!("score: {}/100; decision: {:?}", assessment.score(), assessment.decision());
+            Ok(assessment.decision())
+        }
+        _ => {
+            write_report(out, commit, &assessment)?;
+            Err("approval.tsv and evidence-manifest must be supplied together; omit both for a technical-only run".into())
+        }
+    }
 }
 fn usage() {
-    eprintln!("IMIA Ω∞ assurance orchestrator\n  imia-assure plan\n  imia-assure run <repo> <full-commit-sha> <gates.tsv> <report.json> <approval.tsv> <evidence-manifest>");
+    eprintln!("IMIA Ω∞ assurance orchestrator\n  imia-assure plan\n  imia-assure run <repo> <full-commit-sha> <gates.tsv> <report.json> [<approval.tsv> <evidence-manifest>]");
 }
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.get(1).map(String::as_str) == Some("plan") {
-        for g in Gate::ALL { println!("{}\tweight={}\tcritical", g.id(), g.weight()); }
+        for g in Gate::TECHNICAL { println!("{}\tweight={}\tcritical", g.id(), g.weight()); }
+        println!("{}\tweight={}\toptional-release-certification", Gate::Governance.id(), Gate::Governance.weight());
         return;
     }
     let result = match args.get(1).map(String::as_str) {
+        Some("run") if args.len() == 6 => run(&PathBuf::from(&args[2]), &args[3], &PathBuf::from(&args[4]),
+            &PathBuf::from(&args[5]), None, None),
         Some("run") if args.len() == 8 => run(&PathBuf::from(&args[2]), &args[3], &PathBuf::from(&args[4]),
-            &PathBuf::from(&args[5]), &PathBuf::from(&args[6]), &PathBuf::from(&args[7])),
+            &PathBuf::from(&args[5]), Some(Path::new(&args[6])), Some(Path::new(&args[7]))),
         _ => { usage(); std::process::exit(64); }
     };
     match result {
-        Ok(Decision::Certified) => std::process::exit(0),
+        Ok(Decision::Certified | Decision::EligibleForGovernance) => std::process::exit(0),
         Ok(_) => std::process::exit(2),
         Err(e) => { eprintln!("assurance error: {e}"); std::process::exit(1); }
     }
