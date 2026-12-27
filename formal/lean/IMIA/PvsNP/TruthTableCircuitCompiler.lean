@@ -45,7 +45,7 @@ theorem assignment_term_characterizes {m : ℕ}
     have hi : (i, term i) ∈ assignmentTerm term := by
       exact List.mem_ofFn.mpr ⟨i, rfl⟩
     have hLiteral := (List.all_eq_true.mp h) (i, term i) hi
-    simpa [literalSatisfied] using hLiteral
+    cases hterm : term i <;> simp [literalSatisfied, hterm] at hLiteral ⊢
   · rintro rfl
     exact assignment_satisfies_own_term assignment
 
@@ -57,45 +57,38 @@ theorem satisfyingMinterms_correct {m : ℕ}
   classical
   unfold dnfSatisfied satisfyingMinterms
   rw [List.any_map]
+  let rows := (Finset.univ.filter
+    (fun term : BoolAssignment m => f term = true)).toList
+  change rows.any (fun term => termSatisfied assignment (assignmentTerm term)) =
+    f assignment
   cases hf : f assignment with
   | false =>
-      cases hd : (Finset.univ.filter
-          (fun term : BoolAssignment m => f term = true)).toList.any
+      cases hAny : rows.any
           (fun term => termSatisfied assignment (assignmentTerm term)) with
-      | false => rfl
+      | false => simp [hAny, hf]
       | true =>
-          have hExists := List.any_eq_true.mp hd
+          have hExists := List.any_eq_true.mp hAny
           obtain ⟨term, hmem, hsat⟩ := hExists
           have hFiltered : term ∈
               Finset.univ.filter
                 (fun row : BoolAssignment m => f row = true) :=
-            Finset.mem_toList.mp hmem
+            Finset.mem_toList.mp (by simpa [rows] using hmem)
           have hRow := Finset.mem_filter.mp hFiltered
           have hSame := (assignment_term_characterizes assignment term).mp hsat
           subst term
           simp [hf] at hRow
   | true =>
-      cases hd : (Finset.univ.filter
-          (fun term : BoolAssignment m => f term = true)).toList.any
-          (fun term => termSatisfied assignment (assignmentTerm term)) with
-      | true => rfl
-      | false =>
-          have hMember : assignment ∈
-              Finset.univ.filter
-                (fun term : BoolAssignment m => f term = true) :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, hf⟩
-          have hList : assignment ∈
-              (Finset.univ.filter
-                (fun term : BoolAssignment m => f term = true)).toList :=
-            Finset.mem_toList.mpr hMember
-          have hAny : (Finset.univ.filter
-              (fun term : BoolAssignment m => f term = true)).toList.any
-              (fun term => termSatisfied assignment (assignmentTerm term)) =
-              true :=
-            List.any_eq_true.mpr
-              ⟨assignment, hList, assignment_satisfies_own_term assignment⟩
-          rw [hd] at hAny
-          contradiction
+      have hMember : assignment ∈
+          Finset.univ.filter
+            (fun term : BoolAssignment m => f term = true) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hf⟩
+      have hList : assignment ∈ rows := by
+        exact Finset.mem_toList.mpr (by simpa [rows] using hMember)
+      have hAny : rows.any
+          (fun term => termSatisfied assignment (assignmentTerm term)) = true :=
+        List.any_eq_true.mpr
+          ⟨assignment, hList, assignment_satisfies_own_term assignment⟩
+      simp [hAny, hf]
 
 /-- Compiling all satisfying truth-table rows yields a formula with exactly
     the same Boolean function. -/
