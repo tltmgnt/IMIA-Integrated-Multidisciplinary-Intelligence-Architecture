@@ -3,28 +3,28 @@ import Mathlib.Computability.TuringMachine.Computable
 import IMIA.Complexity.SATBinTM2Skeleton
 
 /-!
-# W27.71 — Gate B3b.3: executable TM2 unary-prefix scan primitive
+# W27.72 — Gate B3b.4: distinguish unary delimiter from unexpected EOF
 
-Unlike the finite-structure scaffold, this module defines a nontrivial TM2
-program. Each true input symbol is popped, copied to the frame-counter stack,
-and control returns to the scan label. A false symbol is consumed as the
-delimiter and halts. Empty input also halts; distinguishing malformed EOF
-from a delimiter and validating the payload are later obligations.
+The scan consumes each leading true bit and copies it to the frame counter.
+A false symbol is consumed and enters the delimiter-complete label. An empty
+input stack enters a distinct reject label. This separates a valid delimiter
+from a truncated unary prefix at the machine-control level.
 
-The theorems below establish exact one-transition semantics, not a complete
-framing simulation or a polynomial-time verifier.
+This is still only a scanner primitive: payload-length validation, suffix
+preservation, end-to-end framing correctness, and a polynomial-time witness
+remain separate obligations.
 -/
 
 namespace IMIA.Complexity
 
-/-- The two finite control labels for the unary-prefix scan. -/
+/-- The finite control labels distinguish scanning, valid delimiter, and EOF rejection. -/
 inductive SATBinUnaryScanLabel
   | scan
-  | halted
+  | delimiter
+  | rejected
   deriving DecidableEq, Fintype, Repr
 
-/-- TM2 program: transfer each leading true bit from input to frameCounter.
-A false head is consumed as the delimiter; EOF halts as an incomplete frame. -/
+/-- Scan unary true bits, then branch separately on false delimiter versus EOF. -/
 def satBinUnaryScan : Turing.FinTM2 where
   K := SATBinStack
   k₀ := SATBinStack.input
@@ -42,18 +42,20 @@ def satBinUnaryScan : Turing.FinTM2 where
             (fun symbol => symbol == some true)
             (Turing.TM2.Stmt.push SATBinStack.frameCounter
               (fun _ => true)
-              (Turing.TM2.Stmt.goto (fun _ => SATBinUnaryScanLabel.scan))
-            )
-            Turing.TM2.Stmt.halt)
-    | SATBinUnaryScanLabel.halted => Turing.TM2.Stmt.halt
+              (Turing.TM2.Stmt.goto (fun _ => SATBinUnaryScanLabel.scan)))
+            (Turing.TM2.Stmt.branch
+              (fun symbol => symbol == some false)
+              (Turing.TM2.Stmt.goto (fun _ => SATBinUnaryScanLabel.delimiter))
+              (Turing.TM2.Stmt.goto (fun _ => SATBinUnaryScanLabel.rejected)))
+    | SATBinUnaryScanLabel.delimiter => Turing.TM2.Stmt.halt
+    | SATBinUnaryScanLabel.rejected => Turing.TM2.Stmt.halt
 
-/-- The scan machine has two finite labels. -/
+/-- The scanner has three finite control labels. -/
 theorem satBinUnaryScan_label_count :
-    Fintype.card SATBinUnaryScanLabel = 2 := by
+    Fintype.card SATBinUnaryScanLabel = 3 := by
   decide
 
-/-- Exact one-step behavior on a leading true: the input head is removed,
-one true bit is pushed onto the counter stack, and control loops to scan. -/
+/-- A leading true bit is consumed, copied to the frame counter, and loops. -/
 theorem satBinUnaryScan_true_step (rest : List Bool)
     (stackState : SATBinStack → List Bool)
     (hinput : stackState SATBinStack.input = true :: rest) :
@@ -66,16 +68,25 @@ theorem satBinUnaryScan_true_step (rest : List Bool)
           SATBinStack.frameCounter (true :: stackState SATBinStack.frameCounter) } := by
   simp [satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update]
 
-/-- Exact one-step behavior on the false delimiter: it is consumed and
-the machine halts without changing the counter stack. -/
+/-- A false delimiter is consumed and enters the delimiter-complete label. -/
 theorem satBinUnaryScan_false_step (rest : List Bool)
     (stackState : SATBinStack → List Bool)
     (hinput : stackState SATBinStack.input = false :: rest) :
     Turing.TM2.stepAux (satBinUnaryScan.m SATBinUnaryScanLabel.scan)
       none stackState =
-      { l := none
+      { l := some SATBinUnaryScanLabel.delimiter
         var := some false
         stk := Function.update stackState SATBinStack.input rest } := by
+  simp [satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update]
+
+/-- Empty input is not accepted as a delimiter: it enters the reject label. -/
+theorem satBinUnaryScan_eof_step (stackState : SATBinStack → List Bool)
+    (hinput : stackState SATBinStack.input = []) :
+    Turing.TM2.stepAux (satBinUnaryScan.m SATBinUnaryScanLabel.scan)
+      none stackState =
+      { l := some SATBinUnaryScanLabel.rejected
+        var := none
+        stk := Function.update stackState SATBinStack.input [] } := by
   simp [satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update]
 
 end IMIA.Complexity
