@@ -46,7 +46,7 @@ fn certificate(width: usize) -> String {
         "graph": {
             "kind": "primal",
             "vertex_count": graph.vertex_count(),
-            "adjacency": graph.adjacency,
+            "adjacency": graph.adjacency.clone(),
             "source_dimacs_sha256": sha256_hex(DIMACS),
             "graph_sha256": graph_sha256(&graph)
         },
