@@ -78,23 +78,24 @@
       "id": "D11-R03",
       "claim_id": "D8-T1",
       "evidence_class": "INDEPENDENT_DERIVATION",
-      "reproduction_state": "NOT_STARTED",
+      "reproduction_state": "IN_PROGRESS",
       "scope": "Concrete deterministic machine-to-circuit simulation",
-      "independent_method": "Independent construction and size analysis for a frozen machine model and encoding",
-      "expected_result": "Explicit circuit family and polynomial gate-count bound",
+      "independent_method": "Frozen deterministic single-tape construction with one-hot configuration layers, local transition circuits, explicit O(T(n)^2) gate accounting, and separate Lean arithmetic check.",
+      "expected_result": "A concrete n-input circuit family for each fixed deterministic single-tape decider and total time bound T(n)>=n, with gate count <= K_M*(T(n)+1)*(n+2*T(n)+1), hence polynomial size.",
       "falsification_checks": [
         "machine model mismatch",
         "output convention mismatch",
         "nonuniformity confusion",
         "size overhead omission"
       ],
-      "limitations": "D8 bridge schema is not yet a concrete instantiation",
+      "limitations": "Lean arithmetic sublemma and written construction do not yet formalize configuration encoding, local transition correctness, circuit uniformity, or transfer from FinTM2.",
       "d9_attacks": [
         "A2",
         "A4",
         "A9",
         "A11"
-      ]
+      ],
+      "formal_artifact": "docs/research/P_VS_NP_D11_R03_MACHINE_TO_CIRCUIT.md; formal/lean/IMIA/PvsNP/SingleTapeCircuitArithmetic.lean"
     },
     {
       "id": "D11-R04",
