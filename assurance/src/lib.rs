@@ -279,6 +279,9 @@ mod tests {
     #[test]
     fn verifies_real_ed25519_human_approval_and_manifest_binding() {
         let (root, approval, manifest, commit) = signed_approval_fixture();
+        // Candidate working-tree edits cannot add or replace their own trust anchor.
+        fs::write(root.join("assurance/trust/governance-approvers.tsv"), "# untrusted candidate change\\n").unwrap();
+        fs::remove_file(root.join("assurance/trust/governance-approvers/test-reviewer.pem")).unwrap();
         let auth = verify_governance_approval(&root, &commit, &approval, &manifest).unwrap();
         assert_eq!(auth.approver_id(), "human-reviewer");
         assert_eq!(auth.role(), "independent-reviewer");
