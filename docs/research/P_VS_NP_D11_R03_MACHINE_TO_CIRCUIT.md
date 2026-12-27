@@ -211,3 +211,76 @@ The corrected candidate requires a fresh exact-head sandbox and pinned Lean
 build. D11-R03 remains IN_PROGRESS until those checks and the remaining
 machine-configuration, transition, unrolling, and uniformity obligations
 are closed.
+
+
+## Explicit formula-tree gate-count increment
+
+The new Lean module `IMIA.PvsNP.BooleanCircuitSize` adds a separate size
+analysis for the actual formula-tree compiler. It proves compositional bounds
+for conjunction and disjunction folds, at most one NOT gate per signed
+literal, and at most two gates per literal for each compiled minterm. For an
+explicit DNF with `r` terms and total literal count `L`, the compiler bound
+is
+
+```
+gateCount(compileDNF(terms)) ≤ 2L + r.
+```
+
+For a truth-table DNF over `m` Boolean inputs, there are at most `2^m`
+satisfying rows and each complete minterm has exactly `m` literals. The
+resulting formula-tree upper bound is therefore
+
+```
+gateCount(compileTruthTableDNF(f)) ≤ (2m + 1) 2^m.
+```
+
+This makes the dependence on the local interface width explicit. For a
+particular fixed machine, if the local transition function is represented on
+a fixed number `m_M` of Boolean inputs, this expression is a constant
+depending on that machine. It is still not a polynomial bound when `m` is
+treated as an unrestricted input parameter. The theorem counts formula-tree
+gates and does not use DAG sharing.
+
+**Remaining bridge:** define the frozen machine's concrete local Boolean
+input/output interface, instantiate its transition table, and prove that
+the local outputs agree with the one-step configuration update. This size
+lemma alone does not establish that correspondence, the T-layer simulation,
+or uniform generation. D11-R03 remains IN_PROGRESS.
+
+
+## Compiler pipeline — visual audit
+
+```mermaid
+flowchart TD
+  A["Boolean function f : {0,1}^m → {0,1}"] --> B["Enumerate satisfying assignments"]
+  B --> C["At most 2^m complete minterms"]
+  C --> D["Compile signed literals"]
+  D --> E["AND-fold each minterm"]
+  E --> F["OR-fold the term list"]
+  F --> G["Formula tree"]
+  G --> H["Gate bound: 2L + r"]
+  H --> I["Truth-table bound: (2m + 1)·2^m"]
+```
+
+### Inductive accounting
+
+For a fold over a list of formula trees, each cons step combines the head
+with the recursively folded tail using at most one new connective. Hence
+`gateCount(fold xs) ≤ sum(map gateCount xs) + length xs`. The empty-list
+base case has zero gates. This deliberately loose fold estimate also covers
+the singleton case and is sufficient for the stated compiler bounds.
+
+For a term of length k, each signed literal contributes at most one NOT
+gate and the conjunction fold contributes at most k additional gates, so
+the minterm costs at most 2k. Summing over all terms gives at most 2L
+literal/minterm gates; the outer OR fold contributes at most r further
+gates. The result is 2L+r.
+
+The truth-table specialization uses r≤2^m and L=mr, giving
+2L+r≤2m·2^m+2^m=(2m+1)·2^m.
+
+**Replay note:** the first exact-head build failed in the induction that
+bounds the sum of term lengths by `terms.length * m`. The issue was
+arithmetic normalization of the successor multiplier, not a counterexample
+to the bound. A proof-only repair was committed; exact-head replay is
+required before marking this increment reproduced.
