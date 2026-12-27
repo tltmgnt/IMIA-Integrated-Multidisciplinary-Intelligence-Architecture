@@ -24,10 +24,12 @@ theorem finiteWindowStep_preserves_blank_left_boundary
     (hcenter : cells ⟨0, by omega⟩ = blank)
     (hright : (cells ⟨1, by omega⟩).head = none) :
     finiteWindowStep width δ blank cells ⟨0, by omega⟩ = blank := by
+  have hrightIndex : 1 < width := by omega
   have hlocal := localStepCell_eq_center_of_head_free δ
-    blank (cells ⟨0, by omega⟩) (cells ⟨1, by omega⟩)
-    hblank (by simpa [hcenter] using hblank) hright
-  simpa [finiteWindowStep, finiteWindowLeft, finiteWindowRight, hwidth] using hlocal
+    blank blank (cells ⟨1, hrightIndex⟩)
+    hblank hblank hright
+  simpa [finiteWindowStep, finiteWindowLeft, finiteWindowRight,
+    hrightIndex, hcenter] using hlocal
 
 /-- The right boundary remains blank when its center and the last
 in-window neighbor are head-free and the padding cell is head-free. -/
@@ -40,9 +42,12 @@ theorem finiteWindowStep_preserves_blank_right_boundary
     (hcenter : cells ⟨width - 1, by omega⟩ = blank)
     (hleft : (cells ⟨width - 2, by omega⟩).head = none) :
     finiteWindowStep width δ blank cells ⟨width - 1, by omega⟩ = blank := by
+  have hleftIndex : width - 1 ≠ 0 := by omega
+  have hrightBoundary : ¬ (width - 1) + 1 < width := by omega
   have hlocal := localStepCell_eq_center_of_head_free δ
-    (cells ⟨width - 2, by omega⟩) (cells ⟨width - 1, by omega⟩) blank
-    hleft (by simpa [hcenter] using hblank) hblank
-  simpa [finiteWindowStep, finiteWindowLeft, finiteWindowRight, hwidth] using hlocal
+    (cells ⟨width - 2, by omega⟩) blank blank
+    hleft hblank hblank
+  simpa [finiteWindowStep, finiteWindowLeft, finiteWindowRight,
+    hleftIndex, hrightBoundary, hcenter] using hlocal
 
 end IMIA.PvsNP
