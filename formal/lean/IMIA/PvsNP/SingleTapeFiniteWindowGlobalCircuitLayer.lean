@@ -56,8 +56,8 @@ theorem compileFiniteWindowGlobalCircuitLayer_eval
       (encodeFiniteWindowAssignment width cells) index =
     encodeFiniteWindowAssignment width (finiteWindowStep width δ blank cells)
       index := by
-  let output := (finiteWindowWireEquivFin width Q Γ).symm index
-  rcases output with ⟨position, wire⟩
+  rcases (finiteWindowWireEquivFin width Q Γ).symm index with
+    ⟨position, wire⟩
   have hindex :
       finiteWindowWireEquivFin width Q Γ (position, wire) = index :=
     Equiv.apply_symm_apply (finiteWindowWireEquivFin width Q Γ) index
@@ -68,7 +68,7 @@ theorem compileFiniteWindowGlobalCircuitLayer_eval
         compileFiniteWindowGlobalOutput, BoolCircuit.eval,
         finiteWindowSubstitution_localNeighborhood, hblank,
         compileFiniteWindowCellOutput_eq_encodedCellBit,
-        encodeFiniteWindowAssignment, finiteWindowWireEquivFin]
+        encodeFiniteWindowAssignment, encodeTMCell, finiteWindowWireEquivFin]
   | inr state =>
       simp [CircuitLayer.eval, compileFiniteWindowGlobalCircuitLayer,
         compileFiniteWindowGlobalOutput, BoolCircuit.eval,
