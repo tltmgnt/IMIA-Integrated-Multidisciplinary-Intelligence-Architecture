@@ -73,7 +73,7 @@ theorem localTransitionOutputFunction_encode
       output (localStepCell δ neighborhood.1 neighborhood.2.1 neighborhood.2.2) := by
   classical
   unfold localTransitionOutputFunction encodeNeighborhood
-  simp only [List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq]
+  simp [List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq]
   constructor
   · rintro ⟨other, hmem, hwire, houtput⟩
     have _hfinite : other ∈ (Finset.univ : Finset (LocalNeighborhood Q Γ)) :=
