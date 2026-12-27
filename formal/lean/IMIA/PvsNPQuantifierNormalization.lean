@@ -78,7 +78,9 @@ theorem canonical_implies_strengthened
       mul_le_mul_of_nonneg_left hpow hc.le
     _ = (c * (2 : ℝ) ^ k) * (n : ℝ) ^ k := by ring
     _ < (n : ℝ) * (n : ℝ) ^ k := hmul
-    _ = (n : ℝ) ^ (k + 1) := by rw [pow_succ]
+    _ = (n : ℝ) ^ (k + 1) := by
+      rw [pow_succ]
+      exact mul_comm _ _
     _ < (s n : ℝ) := by exact_mod_cast hN
 
 /-- Exact equivalence, for a fixed size function and fixed indexing. -/
