@@ -45,7 +45,18 @@ theorem applyHeadMoves_displacement_bound
   | cons move rest ih =>
       have hmove := moveHeadPosition_displacement move start
       have hrest := ih (moveHeadPosition move start)
-      simp only [applyHeadMoves]
+      have hdecomp :
+          applyHeadMoves rest (moveHeadPosition move start) - start =
+            (applyHeadMoves rest (moveHeadPosition move start) -
+              moveHeadPosition move start) +
+              (moveHeadPosition move start - start) := by
+        ring
+      change
+        -( ((move :: rest).length : ℤ)) ≤
+            applyHeadMoves rest (moveHeadPosition move start) - start ∧
+          applyHeadMoves rest (moveHeadPosition move start) - start ≤
+            ((move :: rest).length : ℤ)
+      simp only [List.length_cons]
       constructor <;> omega
 
 /-- A window with k cells of margin on either side of the starting head
