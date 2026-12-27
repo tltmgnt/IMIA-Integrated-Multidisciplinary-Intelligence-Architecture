@@ -141,14 +141,17 @@ jobs:
             --read-only --tmpfs /tmp:rw,nosuid,nodev,size=1g \
             --user "$(id -u):$(id -g)" \
             -e HOME="$HOME" \
+            -e XDG_CACHE_HOME=/tmp/cache \
+            -e ELAN_NO_UPDATE_CHECK=1 \
             -e GITHUB_SHA="$GITHUB_SHA" \
             -e PATH="$HOME/.elan/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
             -v "$GITHUB_WORKSPACE:/work" \
             -v "$HOME/.elan:$HOME/.elan:ro" \
             -v "$evidence:/evidence" \
             -w /work/formal/lean \
-            ubuntu:24.04 bash -lc '
+            ubuntu:24.04 bash -c '
               set -euo pipefail
+              mkdir -p "$XDG_CACHE_HOME"
               {
                 echo "commit=$GITHUB_SHA"
                 echo "lean_toolchain=$(lean --version)"
