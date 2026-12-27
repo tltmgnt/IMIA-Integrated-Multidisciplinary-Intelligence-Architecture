@@ -1,0 +1,75 @@
+# IMIA Ω — Unbounded Mathematical Research Cycle
+
+**Status:** Implemented planning interface; no mathematical campaign is automatically executed and no Millennium problem is claimed solved.
+
+## Why this cycle differs
+
+Earlier cycles emphasized bounded campaign experiments, replay, formal builds, and verification infrastructure. This cycle separates three complementary tracks so that engineering validation supports mathematical discovery instead of displacing it.
+
+1. **Mathematical discovery:** exact, analytic, structural, constructive, probabilistic, and conditional routes toward the full target statement.
+2. **Verification engineering:** Rust for executable components and reproducible tooling; Lean for formal theorem statements and proof checking; exact computation, validated numerics, and independent checkers where appropriate.
+3. **ResearchOS governance:** assumptions, source provenance, counterexamples, dependencies, falsification, independent review, and human-controlled claim-state decisions.
+
+## Generate the cycle plan
+
+After installing the project:
+
+```python
+from imia.millennium_cycle import research_cycle_plan, validate_research_cycle_plan
+
+plan = research_cycle_plan(
+    "2026-12-unbounded-cycle-01",
+    total_execution_budget=600,
+    per_problem_budget=100,
+)
+assert validate_research_cycle_plan(plan) == []
+```
+
+The returned plan includes all six registered campaigns, at least two materially different routes per problem, bridge obligations, falsification strategies, seven common deliverables, and governance controls. It is a plan, not an autonomous proof search or execution result.
+
+## Campaign route portfolio
+
+| Campaign | Route A | Route B |
+|---|---|---|
+| Riemann | Global analytic identities and zero-counting | Equivalent criteria and uniform positivity |
+| Navier–Stokes | Scale-invariant a priori estimates | Vorticity, concentration, and depletion |
+| Yang–Mills | Constructive continuum limit and RG | Nonperturbative spectral/correlation bounds |
+| Hodge | Geometric cycle construction | Hodge structures, motives, and deformation |
+| BSD | Descent and Selmer groups | L-functions, heights, and leading term |
+| P versus NP | Uniform polynomial-time algorithm (P = NP) | General lower bounds (P != NP) |
+
+The routes are research strategies, not claims that a known proof exists. Each includes a target, an unrestricted bridge obligation, and a falsification strategy. P versus NP deliberately retains both opposing directions.
+
+## Required deliverables
+
+- **D1 — Claim and quantifier specification:** exact domain, objects, quantifiers, hypotheses, and success criteria.
+- **D2 — Proof-obligation graph:** dependencies, missing bridge lemmas, and explicit incomplete status until reviewed.
+- **D3 — Unbounded route portfolio:** at least two distinct approaches per campaign, with assumptions and failure modes.
+- **D4 — Uniform-bound program:** identify how dependence on truncation, discretization, prime cutoff, instance size, or time horizon is removed.
+- **D5 — Formal assurance package:** pinned toolchains, exact theorem statements, axiom/dependency inventory, artifacts, and statement-fidelity review.
+- **D6 — Evidence and counterexample dossier:** scope, parameters, provenance, reproducibility, adversarial cases, and non-implications.
+- **D7 — Research decision report:** prioritize mathematical leverage, feasibility, and falsifiability rather than benchmark scores alone.
+
+## Scope and execution policy
+
+“Unbounded” means that the target domain and future mathematical routes are not restricted to the finite seed experiments. It does **not** mean infinite computation. Each execution has explicit resource budgets; those budgets constrain the run, not the theorem's quantifiers or the research scope.
+
+A bounded result may serve as a lemma candidate, counterexample search, conjecture generator, certificate, or diagnostic. It cannot be promoted to a universal conclusion without a valid theorem-level bridge.
+
+## Engineering and governance boundaries
+
+- Rust remains the primary executable engineering language where appropriate.
+- Lean remains the formal proof and theorem-verification environment; Rust tests are not Lean proofs.
+- Formal compilation verifies an encoded artifact relative to its kernel, axioms, imports, and statement. Human review must establish that the statement matches the intended problem.
+- Failed, inconclusive, and interrupted runs remain in the evidence record.
+- No automatic claim promotion is permitted.
+- Recheck official Clay problem status and formulations before each campaign.
+- A merged PR, passing CI, finite experiment, or certificate verification is not a Millennium solution.
+
+## Current implementation status
+
+- **Implementation:** implemented as `src/imia/millennium_cycle.py`.
+- **Validation:** covered by unit tests for six-track coverage, route diversity, P-versus-NP dual direction, budget/scope separation, and fail-closed validation.
+- **Evidence:** this PR and its CI checks; no mathematical theorem is established by this software.
+- **Limitations:** the planner does not fetch literature, execute proof searches, infer dependencies, run Lean, or decide theorem validity. Those require subsequent tool adapters and expert review.
+- **Next action:** populate D1/D2 for one selected campaign and attach sourced mathematical references before proposing new lemmas.

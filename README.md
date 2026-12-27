@@ -76,6 +76,10 @@ assert replay["valid"] and replay["reproduced"]
 
 Replay validates retained record/artifact digests and the hash-linked event sequence, then re-executes the bounded integer workflow using the recorded state budget. It does not execute arbitrary code or reproduce external/laboratory experiments. See docs/COMPUTATIONAL_EXPERIMENTS.md.
 
+## Unbounded mathematical research cycle
+
+The three-track cycle coordinates unrestricted mathematical routes, Rust/Lean verification engineering, and ResearchOS evidence governance across all six Millennium campaigns. It includes at least two distinct routes per problem, explicit theorem-level bridge obligations, falsification strategies, seven deliverables, and finite execution budgets that do not restrict mathematical scope. Generate a non-executing plan with `imia.millennium_cycle.research_cycle_plan(...)`. See [docs/UNBOUNDED_MATHEMATICAL_RESEARCH_CYCLE.md](docs/UNBOUNDED_MATHEMATICAL_RESEARCH_CYCLE.md).
+
 ## Millennium research program
 
 IMIA includes a structured research registry for the six non-Poincaré Millennium Prize Problems. It organizes proof obligations, bounded computational support, formal-verification boundaries, and non-certifying research plans; it does not claim to solve any of the problems.
