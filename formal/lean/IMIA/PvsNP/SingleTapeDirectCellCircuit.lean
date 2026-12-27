@@ -110,30 +110,43 @@ theorem directPerCellTransitionOutputFunction_encode {Q Γ : Type}
   · rintro ⟨other, hmem, hmatch, houtput⟩
     have hencoded :
         encodePerCellNeighborhood neighborhood =
-          encodePerCellNeighborhood other := hmatch.symm
+          encodePerCellNeighborhood other := hmatch
+    have hleft : encodeTMCell neighborhood.1 = encodeTMCell other.1 := by
+      apply EncodedTMCell.ext
+      · funext symbol
+        have hwire := congrFun hencoded
+          (perCellWireEquivFin (Sum.inl ((0 : Fin 3), symbol)))
+        simpa [encodePerCellNeighborhood, neighborhoodCell] using hwire
+      · funext state
+        have hwire := congrFun hencoded
+          (perCellWireEquivFin (Sum.inr ((0 : Fin 3), state)))
+        simpa [encodePerCellNeighborhood, neighborhoodCell] using hwire
+    have hcenter : encodeTMCell neighborhood.2.1 = encodeTMCell other.2.1 := by
+      apply EncodedTMCell.ext
+      · funext symbol
+        have hwire := congrFun hencoded
+          (perCellWireEquivFin (Sum.inl ((1 : Fin 3), symbol)))
+        simpa [encodePerCellNeighborhood, neighborhoodCell] using hwire
+      · funext state
+        have hwire := congrFun hencoded
+          (perCellWireEquivFin (Sum.inr ((1 : Fin 3), state)))
+        simpa [encodePerCellNeighborhood, neighborhoodCell] using hwire
+    have hright : encodeTMCell neighborhood.2.2 = encodeTMCell other.2.2 := by
+      apply EncodedTMCell.ext
+      · funext symbol
+        have hwire := congrFun hencoded
+          (perCellWireEquivFin (Sum.inl ((2 : Fin 3), symbol)))
+        simpa [encodePerCellNeighborhood, neighborhoodCell] using hwire
+      · funext state
+        have hwire := congrFun hencoded
+          (perCellWireEquivFin (Sum.inr ((2 : Fin 3), state)))
+        simpa [encodePerCellNeighborhood, neighborhoodCell] using hwire
     have hneighborhood : neighborhood = other := by
       apply Prod.ext
       · apply Prod.ext
-        · apply encodeTMCell_injective
-          -- Equality of the raw assignments gives equality of each symbol
-          -- and head wire in the left cell.
-          apply funext
-          intro wire
-          have := congrFun hencoded
-            (perCellWireEquivFin (Sum.inl ((0 : Fin 3), wire)))
-          simpa [encodePerCellNeighborhood, neighborhoodCell] using this
-        · apply encodeTMCell_injective
-          apply funext
-          intro wire
-          have := congrFun hencoded
-            (perCellWireEquivFin (Sum.inl ((1 : Fin 3), wire)))
-          simpa [encodePerCellNeighborhood, neighborhoodCell] using this
-      · apply encodeTMCell_injective
-        apply funext
-        intro wire
-        have := congrFun hencoded
-          (perCellWireEquivFin (Sum.inl ((2 : Fin 3), wire)))
-        simpa [encodePerCellNeighborhood, neighborhoodCell] using this
+        · exact encodeTMCell_injective hleft
+        · exact encodeTMCell_injective hcenter
+      · exact encodeTMCell_injective hright
     subst other
     exact houtput
   · intro houtput
