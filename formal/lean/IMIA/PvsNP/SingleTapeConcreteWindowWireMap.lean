@@ -93,15 +93,15 @@ theorem finiteWindowBlankBoundaryValue_symbol
 blank cell with no head. -/
 theorem finiteWindowBlankBoundaryValue_head
     [Fintype Q] [Fintype Γ] [DecidableEq Q] [DecidableEq Γ]
-    (blank : TMCell Q Γ) (state : Q) :
+    (blank : TMCell Q Γ) (hblank : blank.head = none) (state : Q) :
     finiteWindowBlankBoundaryValue blank (Sum.inr ((0 : Fin 3), state)) =
       (encodeTMCell blank).headBits state := by
-  simp [finiteWindowBlankBoundaryValue, encodeTMCell]
+  simp [finiteWindowBlankBoundaryValue, encodeTMCell, hblank]
 
 /-- The concrete map and boundary constants are ready to be passed to the
 generic substitution theorem for each output position. -/
 theorem finiteWindowConcreteSubstitution_eval
-    [Fintype Q] [Fintype Γ]
+    [Fintype Q] [Fintype Γ] [DecidableEq Γ]
     (width : ℕ) (position : Fin width)
     (localCircuit : BoolCircuit (Fintype.card (PerCellWire Q Γ)))
     (blank : TMCell Q Γ)
