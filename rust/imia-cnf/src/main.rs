@@ -7,15 +7,15 @@ use imia_cnf::{
 use serde::Serialize;
 
 #[derive(Serialize)]
-struct TreeDecompositionReport<'a> {
+struct TreeDecompositionReport {
     schema: &'static str,
     status: &'static str,
     claim: &'static str,
     checker_version: &'static str,
     source_dimacs_sha256: String,
     certificate_sha256: String,
-    graph_kind: Option<&'a str>,
-    graph_sha256: Option<&'a str>,
+    graph_kind: Option<String>,
+    graph_sha256: Option<String>,
     vertex_count: Option<usize>,
     edge_count: Option<usize>,
     width_upper_bound: Option<usize>,
@@ -40,8 +40,8 @@ fn tree_decomposition_report(
                 checker_version: env!("CARGO_PKG_VERSION"),
                 source_dimacs_sha256: source_hash,
                 certificate_sha256: certificate_hash,
-                graph_kind: Some(Box::leak(verified.graph_kind.into_boxed_str())),
-                graph_sha256: Some(Box::leak(verified.graph_sha256.into_boxed_str())),
+                graph_kind: Some(verified.graph_kind),
+                graph_sha256: Some(verified.graph_sha256),
                 vertex_count: Some(verified.vertex_count),
                 edge_count: Some(verified.edge_count),
                 width_upper_bound: Some(verified.width),
@@ -71,7 +71,7 @@ fn tree_decomposition_report(
     }
 }
 
-fn write_report(report: &TreeDecompositionReport<'_>, destination: Option<&str>) -> Result<(), String> {
+fn write_report(report: &TreeDecompositionReport, destination: Option<&str>) -> Result<(), String> {
     let json = serde_json::to_string_pretty(report)
         .map_err(|error| format!("cannot serialize verification report: {error}"))?;
     if let Some(path) = destination {
