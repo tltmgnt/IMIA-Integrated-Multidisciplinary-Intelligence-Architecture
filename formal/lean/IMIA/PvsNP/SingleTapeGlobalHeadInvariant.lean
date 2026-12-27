@@ -56,6 +56,7 @@ theorem encodeTMConfig_preserves_exactly_one_head
       simp [hnone] at hsemantic
     subst other
     injection hactive.symm.trans hsemantic with heq
+    exact ⟨rfl, heq.symm⟩
 
 /-- If the encoded configuration has exactly one active head-state wire,
 then its semantic configuration has exactly one head marker. -/
