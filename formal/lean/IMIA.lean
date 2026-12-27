@@ -1,4 +1,5 @@
 import IMIA.PvsNPAssurance
+import IMIA.PvsNPQuantifierNormalization
 import IMIA.EIRE
 import IMIA.CanonicalCoefficients
 import IMIA.PolynomialEquivalence
