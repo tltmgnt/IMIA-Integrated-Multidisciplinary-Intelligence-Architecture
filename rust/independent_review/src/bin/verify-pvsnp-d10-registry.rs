@@ -31,11 +31,11 @@ fn strings(value: &Value, field: &str) -> Result<Vec<String>, String> {
         .collect()
 }
 
-fn unique_index(
-    items: &[Value],
+fn unique_index<'a>(
+    items: &'a [Value],
     field: &str,
     expected: usize,
-) -> Result<BTreeMap<String, &Value>, String> {
+) -> Result<BTreeMap<String, &'a Value>, String> {
     if items.len() != expected {
         return Err(format!(
             "{field}: expected {expected} entries, found {}",
