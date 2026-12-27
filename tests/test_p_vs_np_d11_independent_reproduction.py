@@ -37,9 +37,12 @@ def test_registry_has_six_unique_reproduction_cases_with_expected_progress():
     assert by_id["D11-R02"]["commands"]
     assert by_id["D11-R03"]["formal_artifact"]
     limitations = by_id["D11-R03"]["limitations"].lower()
-    assert "does not define a circuit dag" in limitations
-    assert "one-step configuration correspondence" in limitations
-    assert "uniform circuit generation" in limitations
+    # Assert the current evidence boundary semantically, not by stale prose.
+    assert "no dnf compiler" in limitations
+    assert "compiler correctness/gate-count theorem" in limitations
+    assert "one-step transition correspondence" in limitations
+    assert "effective uniform generation" in limitations
+    assert "repeated-step unrolling" in limitations
 
 
 def test_reproduction_states_and_evidence_classes_are_closed_sets():
