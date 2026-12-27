@@ -27,11 +27,13 @@ inductive BoolCircuit (m : ℕ) : Type
 
 /-- Interpret a circuit on a Boolean input assignment. -/
 def BoolCircuit.eval {m : ℕ} : BoolCircuit m → BoolAssignment m → Bool
-  | .input i, input => input i
-  | .const value, _ => value
-  | .neg circuit, input => !(circuit.eval input)
-  | .conj left right, input => left.eval input && right.eval input
-  | .disj left right, input => left.eval input || right.eval input
+  | .input i, assignment => assignment i
+  | .const value, _assignment => value
+  | .neg circuit, assignment => !(circuit.eval assignment)
+  | .conj left right, assignment =>
+      left.eval assignment && right.eval assignment
+  | .disj left right, assignment =>
+      left.eval assignment || right.eval assignment
 
 /-- Count logical gates; input and constant sources are not gates. -/
 def BoolCircuit.gateCount {m : ℕ} : BoolCircuit m → ℕ
@@ -48,18 +50,15 @@ theorem BoolCircuit.eval_congr {m : ℕ} (circuit : BoolCircuit m)
     circuit.eval left = circuit.eval right := by
   induction circuit with
   | input i =>
-      exact h i
+      simpa [BoolCircuit.eval] using h i
   | const value =>
       rfl
   | neg circuit ih =>
-      simp only [BoolCircuit.eval]
-      rw [ih h]
+      simp [BoolCircuit.eval, ih h]
   | conj leftCircuit rightCircuit leftIh rightIh =>
-      simp only [BoolCircuit.eval]
-      rw [leftIh h, rightIh h]
+      simp [BoolCircuit.eval, leftIh h, rightIh h]
   | disj leftCircuit rightCircuit leftIh rightIh =>
-      simp only [BoolCircuit.eval]
-      rw [leftIh h, rightIh h]
+      simp [BoolCircuit.eval, leftIh h, rightIh h]
 
 /-- Every circuit has a nonnegative logical gate count. -/
 theorem BoolCircuit.gateCount_nonnegative {m : ℕ}
