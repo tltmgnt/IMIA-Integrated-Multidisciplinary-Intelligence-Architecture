@@ -129,10 +129,10 @@ Every route must identify (i) its actual theorem target, (ii) the model and quan
 1. T. Baker, J. Gill, and R. Solovay, “Relativizations of the P =? NP Question,” *SIAM Journal on Computing* 4(4), 431–442 (1975), DOI: [10.1137/0204037](https://doi.org/10.1137/0204037).
 2. A. A. Razborov and S. Rudich, “Natural Proofs,” *Journal of Computer and System Sciences* 55(1), 24–35 (1997), DOI: [10.1006/jcss.1997.1494](https://doi.org/10.1006/jcss.1997.1494).
 3. S. Aaronson and A. Wigderson, “Algebrization: A New Barrier in Complexity Theory,” *ACM Transactions on Computation Theory* 1(1), Article 2 (2009), DOI: [10.1145/1490270.1490272](https://doi.org/10.1145/1490270.1490272).
-4. R. Williams, “Non-uniform ACC Circuit Lower Bounds,” *Journal of the ACM* 61(1), Article 3 (2014), DOI: [10.1145/255990p]. **Bibliographic identifier requires verification before treating this entry as canonical; use the author’s publication page or the published JACM record.**
+4. R. Williams, “Non-uniform ACC Circuit Lower Bounds,” *Journal of the ACM* 61(1), Article 2:1–2:32 (2014), DOI: [10.1145/2559903](https://doi.org/10.1145/2559903). The earlier conference version appeared at CCC 2011, DOI: [10.1109/CCC.2011.36](https://doi.org/10.1109/CCC.2011.36).
 5. R. Ryan Williams, “Why Are Circuit Lower Bounds So Difficult?” *ACM SIGLOG News* 4(3) (2017), a survey/contextual reference: https://web.cs.umass.edu/~immerman/pub/RyanWilliams7-1-17.pdf.
 
-The portfolio deliberately records the Williams bibliographic item as needing verification rather than silently relying on a potentially malformed DOI. The theorem-scope statement is included as a route illustration and must be cross-checked against the original paper during expert review.
+The Williams result is specifically NEXP not contained in non-uniform ACC circuits of polynomial size. This is a substantial restricted-class lower bound, not an NP-versus-P separation.
 
 ## 7. Acceptance status
 
