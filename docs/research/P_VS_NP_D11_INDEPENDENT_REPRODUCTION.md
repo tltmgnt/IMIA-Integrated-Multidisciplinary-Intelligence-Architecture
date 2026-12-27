@@ -56,7 +56,7 @@ Allowed transitions are explicit and fail-closed: `NOT_STARTED → IN_PROGRESS |
 - **D11-R05 — D8-T4 polynomial composition:** independently derive the runtime and intermediate-output-length bounds with explicit constants and exponents.
 - **D11-R06 — D5 Lean assurance:** independently replay the formal declarations under pinned Lean/Mathlib, enumerate declarations and transitive axioms, and compare the encoded statements with the intended mathematical claims.
 
-D11-R01 is now IN_PROGRESS as an independent software-structure audit; D11-R02 is recorded as REPRODUCED_SAME_RESULT with second-person statement-fidelity review pending; D11-R03 remains IN_PROGRESS. D11-R04 through D11-R06 remain NOT_STARTED. A case's presence or CI execution is not evidence that an open theorem or bridge has been reproduced.
+D11-R01 is recorded as REPRODUCED_SAME_RESULT for registry structure only, based on the separate Rust implementation, adversarial unit tests, and exact-head CI. Its second-person statement-fidelity review remains pending. D11-R02 is recorded as REPRODUCED_SAME_RESULT with second-person statement-fidelity review pending; D11-R03 remains IN_PROGRESS. Its generic truth-table/DNF semantic theorem has passed pinned Lean compilation, but gate-level circuit construction, concrete transition instantiation, configuration correspondence, unrolling semantics, uniform generation, and FinTM2 transfer remain open. D11-R04 through D11-R06 remain NOT_STARTED. A case's presence or CI execution is not evidence that an open theorem or bridge has been reproduced.
 
 ## Independent reproduction procedure
 
