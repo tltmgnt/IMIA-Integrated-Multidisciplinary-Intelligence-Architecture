@@ -35,7 +35,7 @@ def test_registry_has_six_unique_reproduction_cases_with_expected_progress():
     assert by_id["D11-R02"]["source_commit"]
     assert by_id["D11-R02"]["commands"]
     assert by_id["D11-R03"]["formal_artifact"]
-    assert "formal machine-to-circuit" in by_id["D11-R03"]["limitations"].lower()
+    assert "do not yet formalize configuration encoding" in by_id["D11-R03"]["limitations"].lower()
 
 
 def test_reproduction_states_and_evidence_classes_are_closed_sets():
