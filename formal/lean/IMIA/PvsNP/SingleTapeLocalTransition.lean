@@ -122,7 +122,7 @@ theorem localStepCell_head_arrives_from_left
     (hmove : (δ q left.symbol).move = .right) :
     (localStepCell δ left center right).head =
       some (δ q left.symbol).nextState := by
-  simp [localStepCell, incomingHead, hleft, hcenter, hright, hmove]
+  simp [localStepCell, incomingHead, firstHead, hleft, hcenter, hright, hmove]
 
 /-- A head staying at the center is represented by the center transition. -/
 theorem localStepCell_head_stays_at_center
@@ -134,7 +134,7 @@ theorem localStepCell_head_stays_at_center
     (hmove : (δ q center.symbol).move = .stay) :
     (localStepCell δ left center right).head =
       some (δ q center.symbol).nextState := by
-  simp [localStepCell, incomingHead, hleft, hcenter, hright, hmove]
+  simp [localStepCell, incomingHead, firstHead, hleft, hcenter, hright, hmove]
 
 /-- A head arriving from the right is represented when the right source
     contains the head and its transition moves left, provided the other
@@ -148,6 +148,6 @@ theorem localStepCell_head_arrives_from_right
     (hmove : (δ q right.symbol).move = .left) :
     (localStepCell δ left center right).head =
       some (δ q right.symbol).nextState := by
-  simp [localStepCell, incomingHead, hleft, hcenter, hright, hmove]
+  simp [localStepCell, incomingHead, firstHead, hleft, hcenter, hright, hmove]
 
 end IMIA.PvsNP
