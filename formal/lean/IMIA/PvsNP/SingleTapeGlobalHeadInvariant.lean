@@ -57,7 +57,6 @@ theorem encodeTMConfig_preserves_exactly_one_head
     subst other
     have hstate : state = otherState := by
       injection hactive.symm.trans hsemantic with heq
-      exact heq.symm
     exact ⟨rfl, hstate.symm⟩
 
 /-- If the encoded configuration has exactly one active head-state wire,
