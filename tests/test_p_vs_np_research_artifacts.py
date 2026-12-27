@@ -63,7 +63,7 @@ def test_d3_proof_complexity_does_not_conflate_system_specific_and_universal_bou
 
 def test_d3_document_keeps_all_routes_proposed():
     document = D3_DOC_PATH.read_text(encoding="utf-8")
-    assert "no solution" in document.lower()
+    assert "neither P = NP nor P != NP is claimed" in document
     assert "relativization" in document.lower()
     assert "natural proofs" in document.lower()
     assert "algebrization" in document.lower()
