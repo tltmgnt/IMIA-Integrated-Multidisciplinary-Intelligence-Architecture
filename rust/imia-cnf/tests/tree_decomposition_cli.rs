@@ -118,8 +118,7 @@ fn rejected_certificate_writes_rejection_report_and_exits_one() {
     ]);
 
     assert_eq!(output.status.code(), Some(1));
-    let report: serde_json::Value =
-        serde_json::from_slice(&fs::read(report).unwrap()).unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&fs::read(report).unwrap()).unwrap();
     assert_eq!(report["status"], "rejected");
     assert!(report["width_upper_bound"].is_null());
     assert!(report["rejection_reason"]
