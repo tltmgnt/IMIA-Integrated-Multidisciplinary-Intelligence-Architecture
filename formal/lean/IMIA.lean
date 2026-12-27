@@ -27,6 +27,7 @@ import IMIA.PvsNP.SingleTapeSemanticHeadStep
 import IMIA.PvsNP.SingleTapeSemanticExecutionBound
 import IMIA.PvsNP.SingleTapeBoundaryLocalStability
 import IMIA.PvsNP.SingleTapeSemanticHeadDistanceStability
+import IMIA.PvsNP.SingleTapeTrajectoryExteriorBlankness
 import IMIA.EIRE
 import IMIA.CanonicalCoefficients
 import IMIA.PolynomialEquivalence
