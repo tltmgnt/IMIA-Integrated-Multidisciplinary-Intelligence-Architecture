@@ -1,4 +1,5 @@
 import Mathlib
+import IMIA.PvsNP.LocalBooleanDNF
 
 /-!
 # D11-R03: explicit Boolean circuit syntax
