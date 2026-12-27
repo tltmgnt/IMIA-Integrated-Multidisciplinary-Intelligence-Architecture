@@ -10,6 +10,7 @@ import IMIA.PvsNP.SingleTapeLocalTransition
 import IMIA.PvsNP.SingleTapeOneHotEncoding
 import IMIA.PvsNP.SingleTapeGlobalHeadInvariant
 import IMIA.PvsNP.SingleTapeHeadExclusion
+import IMIA.PvsNP.SingleTapeHeadSourceCharacterization
 import IMIA.EIRE
 import IMIA.CanonicalCoefficients
 import IMIA.PolynomialEquivalence
