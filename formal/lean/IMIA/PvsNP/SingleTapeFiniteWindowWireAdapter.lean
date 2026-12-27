@@ -85,6 +85,9 @@ theorem finiteWindowSubstitution_eval
       localCircuit.eval
         (finiteWindowLocalAssignment wireMap boundaryValue globalAssignment) := by
   rw [BoolCircuit.eval_substitute]
-  rfl
+  apply BoolCircuit.eval_congr
+  intro localIndex
+  simp [finiteWindowWireReplacements, finiteWindowLocalAssignment,
+    BoolCircuit.eval]
 
 end IMIA.PvsNP
