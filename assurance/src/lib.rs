@@ -165,7 +165,7 @@ pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Pat
     let signature_rel = safe_relative(get("signature_file"))?;
     let signature = repo.join(signature_rel);
     if !signature.is_file() { return Err("detached governance signature file is missing".into()); }
-    let payload = format!("IMIA-OMEGA-GOVERNANCE-APPROVAL-V1\ncommit={}\napprover_id={}\nkey_id={}\nrole={}\ndecision=approve\nsigned_at_utc={}\nevidence_sha256={}\n",
+        let payload = format!("IMIA-OMEGA-GOVERNANCE-APPROVAL-V1\ncommit={commit}\napprover_id=human-reviewer\nkey_id=test-reviewer\nrole=independent-reviewer\ndecision=approve\nsigned_at_utc={timestamp}\nevidence_sha256={digest_hex}\n");
         canonical_commit, get("approver_id"), get("key_id"), get("role"), get("signed_at_utc"), get("evidence_sha256"));
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?.as_nanos();
     let payload_path = std::env::temp_dir().join(format!("imia-governance-{}-{nonce}.payload", std::process::id()));
@@ -232,22 +232,22 @@ mod tests {
         assert!(Command::new("openssl").args(["genpkey", "-algorithm", "ED25519", "-out"]).arg(&private).status().unwrap().success());
         assert!(Command::new("openssl").args(["pkey", "-in"]).arg(&private).args(["-pubout", "-out"]).arg(&public).status().unwrap().success());
         fs::write(root.join("assurance/trust/governance-approvers.tsv"),
-            "test-reviewer\\thuman-reviewer\\tindependent-reviewer\\tactive\\n").unwrap();
+            "test-reviewer\thuman-reviewer\tindependent-reviewer\tactive\n").unwrap();
         let manifest = root.join("evidence.json");
-        fs::write(&manifest, "{\\"commit\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\"}\\n").unwrap();
+        fs::write(&manifest, r#"{"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}"#).unwrap();
         let digest = Command::new("openssl").args(["dgst", "-sha256", "-binary"]).arg(&manifest).output().unwrap();
         assert!(digest.status.success());
         let digest_hex = hex(&digest.stdout);
         let commit = "a".repeat(40);
         let timestamp = "2026-12-27T18:30:00Z";
-        let payload = format!("IMIA-OMEGA-GOVERNANCE-APPROVAL-V1\\ncommit={commit}\\napprover_id=human-reviewer\\nkey_id=test-reviewer\\nrole=independent-reviewer\\ndecision=approve\\nsigned_at_utc={timestamp}\\nevidence_sha256={digest_hex}\\n");
+        let payload = format!("IMIA-OMEGA-GOVERNANCE-APPROVAL-V1\ncommit={commit}\napprover_id=human-reviewer\nkey_id=test-reviewer\nrole=independent-reviewer\ndecision=approve\nsigned_at_utc={timestamp}\nevidence_sha256={digest_hex}\n");
         let payload_path = root.join("approval.payload");
         fs::write(&payload_path, payload).unwrap();
         let signature = signatures.join("approval.sig");
         assert!(Command::new("openssl").args(["pkeyutl", "-sign", "-rawin", "-inkey"]).arg(&private)
             .arg("-in").arg(&payload_path).arg("-out").arg(&signature).status().unwrap().success());
         let approval = root.join("approval.tsv");
-        fs::write(&approval, format!("approver_id=human-reviewer\\nkey_id=test-reviewer\\nrole=independent-reviewer\\ncommit={commit}\\ndecision=approve\\nsigned_at_utc={timestamp}\\nevidence_sha256={digest_hex}\\nsignature_file=governance/approval.sig\\n")).unwrap();
+        fs::write(&approval, format!("approver_id=human-reviewer\nkey_id=test-reviewer\nrole=independent-reviewer\ncommit={commit}\ndecision=approve\nsigned_at_utc={timestamp}\nevidence_sha256={digest_hex}\nsignature_file=governance/approval.sig\n")).unwrap();
         (root, approval, manifest)
     }
     #[test]
