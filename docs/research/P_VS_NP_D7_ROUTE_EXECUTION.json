@@ -1,0 +1,134 @@
+{
+  "schema": "imia.p-vs-np-d7-route-execution/1.0",
+  "artifact_id": "IMIA-PVNP-D7-001",
+  "status": "INITIAL_WORKSTREAMS_OPEN",
+  "claim_state": "PROPOSED",
+  "solution_claim": false,
+  "target": {
+    "language": "3SAT",
+    "encoding": "fixed polynomially balanced binary encoding; malformed strings rejected",
+    "positive": "one deterministic TM decides every input correctly in one global polynomial worst-case time bound",
+    "negative": "for every k>=1 and c>0, eventually every n-bit circuit computing the fixed 3SAT characteristic function has size > c(n+1)^k",
+    "circuit_model": "fan-in-two AND/OR and NOT; gate-count size"
+  },
+  "workstreams": [
+    {
+      "id": "D7-R1",
+      "route": "R1",
+      "branch": "P_EQUALS_NP",
+      "status": "OPEN_NO_CANDIDATE_ALGORITHM",
+      "first_task": "Derive phase-by-phase time and output-size recurrences for preprocessing, parameter computation, solver, and fallback.",
+      "deliverable": "Pseudocode, total correctness, one global polynomial bound.",
+      "bridge": "Uniform deterministic polynomial-time 3SAT decider.",
+      "falsification": [
+        "growing treewidth/pathwidth",
+        "growing backdoor size",
+        "hidden preprocessing costs",
+        "fallback worst-case cost"
+      ]
+    },
+    {
+      "id": "D7-R2",
+      "route": "R2",
+      "branch": "P_NOT_EQUAL_NP",
+      "status": "OPEN_NO_UNRESTRICTED_LOWER_BOUND",
+      "first_task": "Audit conditional chain from P algorithm to polynomial circuits and from unrestricted lower bound to P != NP.",
+      "deliverable": "Fixed circuit model, all-length lower-bound theorem, TM-to-circuit simulation, implication proof.",
+      "bridge": "Unrestricted superpolynomial circuit lower bound for fixed 3SAT function.",
+      "falsification": [
+        "basis and size audit",
+        "all-length quantifier audit",
+        "arbitrary circuit coverage",
+        "oracle/algebrization/naturalness audit"
+      ]
+    },
+    {
+      "id": "D7-R3",
+      "route": "R3",
+      "branch": "P_NOT_EQUAL_NP_STRONGER_TARGET",
+      "status": "OPEN_NO_UNIVERSAL_LOWER_BOUND",
+      "first_task": "Separate system-specific proof lower bounds from universal quantification over all Cook-Reckhow proof systems.",
+      "deliverable": "Exact proof-system definitions and universal theorem quantifiers.",
+      "bridge": "No polynomially bounded Cook-Reckhow proof system; implies NP != coNP and hence P != NP.",
+      "falsification": [
+        "alternate proof systems",
+        "simulation theorems",
+        "encoding sensitivity"
+      ]
+    },
+    {
+      "id": "D7-R4",
+      "route": "R4",
+      "branch": "INTERMEDIATE_NEGATIVE",
+      "status": "EXPLORATORY_NO_INSTANTIATED_LIFTING",
+      "first_task": "Select a concrete lifting theorem only after recording gadget and theorem hypotheses.",
+      "deliverable": "Complete lifting instantiation and target-model transfer.",
+      "bridge": "Lower bound in a model that excludes polynomial-time 3SAT.",
+      "falsification": [
+        "simulation direction",
+        "gadget assumptions",
+        "parameter losses",
+        "restricted-model leakage"
+      ]
+    },
+    {
+      "id": "D7-R5",
+      "route": "R5",
+      "branch": "POTENTIAL_BOTH",
+      "status": "OPEN_NO_NONRELATIVIZING_LEMMA",
+      "first_task": "Relativize each proposed diagonal lemma and isolate a valid non-relativizing step.",
+      "deliverable": "Machine enumeration, resource accounting, non-relativizing lemma.",
+      "bridge": "Sound unrelativized separation of P and NP.",
+      "falsification": [
+        "oracle relativization",
+        "resource overhead",
+        "wrong hierarchy target"
+      ]
+    },
+    {
+      "id": "D7-R6",
+      "route": "R6",
+      "branch": "INTERMEDIATE_STRUCTURAL",
+      "status": "OPEN_NO_UNRESTRICTED_TRANSFER",
+      "first_task": "Fix field, representation, symmetry assumptions, object-size measure, and encoding map.",
+      "deliverable": "Structural theorem and faithful transfer theorem.",
+      "bridge": "Obstruction for unrestricted Boolean circuits or Turing machines.",
+      "falsification": [
+        "remove symmetry restrictions",
+        "search evading unrestricted circuits",
+        "field/characteristic audit"
+      ]
+    },
+    {
+      "id": "D7-R7",
+      "route": "R7",
+      "branch": "INTERMEDIATE_ALGORITHMIC_LOWER_BOUND",
+      "status": "OPEN_NO_TARGET_CLASS_REDUCTION",
+      "first_task": "Map source/target classes, uniformity, advice, and reduction direction on every theorem edge.",
+      "deliverable": "Class-preserving reduction to target or direct separation.",
+      "bridge": "Reach NP versus P or unrestricted 3SAT circuit lower bound.",
+      "falsification": [
+        "NEXP versus NP confusion",
+        "ACC versus general circuits",
+        "uniformity/advice",
+        "simulation overhead"
+      ]
+    }
+  ],
+  "result_states": [
+    "PROVED_LEMMA",
+    "CONDITIONAL_LEMMA",
+    "COUNTEREXAMPLE",
+    "BLOCKED",
+    "NO_PROGRESS"
+  ],
+  "governance": {
+    "both_resolution_branches_preserved": true,
+    "independent_discovery_active": true,
+    "automatic_claim_promotion": false,
+    "route_initialization_is_not_proof": true,
+    "restricted_results_need_transfer": true,
+    "independent_reproduction_required": true
+  },
+  "next": "D8 concrete intermediate theorem candidate generation"
+}
