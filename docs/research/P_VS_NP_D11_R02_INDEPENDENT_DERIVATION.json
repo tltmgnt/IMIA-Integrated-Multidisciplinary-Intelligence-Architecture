@@ -1,0 +1,56 @@
+{
+  "schema": "imia.p-vs-np-d11-r02-independent-derivation/1.0",
+  "artifact_id": "IMIA-PVNP-D11-R02-001",
+  "source_case": "D11-R02",
+  "source_claim": "D8-T2_QUANTIFIER_NORMALIZATION",
+  "status": "FORMALIZED_PENDING_INDEPENDENT_REVIEW",
+  "claim_state": "PROPOSED",
+  "solution_claim": false,
+  "evidence_class": "INDEPENDENT_DERIVATION",
+  "frozen_scope": {
+    "size_function": "s:Nat->Nat, fixed throughout both predicates",
+    "circuit_model": "same fixed model throughout",
+    "language_and_encoding": "same fixed language and encoding throughout",
+    "length_indexing": "same n-length slice indexing throughout",
+    "canonical": "for every integer k>=1, exists N_k, for all n>=N_k, n^k < s(n)",
+    "strengthened": "for every integer k>=1 and real c>0, exists N_{k,c}, for all n>=N_{k,c}, c*(n+1)^k < s(n)"
+  },
+  "derivation": {
+    "strengthened_to_canonical": "Set c=1; use n^k <= (n+1)^k.",
+    "canonical_to_strengthened": "For fixed k,c, use canonical exponent k+1; choose N2 natural with N2>c*2^k; take N=max(N1,N2,1); use n+1<=2n to derive c*(n+1)^k<=c*2^k*n^k<n^(k+1)<s(n).",
+    "threshold_dependencies": [
+      "k",
+      "c",
+      "canonical threshold for exponent k+1"
+    ],
+    "threshold_independent_of_individual_circuit": true
+  },
+  "formal_artifact": {
+    "language": "Lean",
+    "path": "formal/lean/IMIA/PvsNPQuantifierNormalization.lean",
+    "declarations": [
+      "IMIA.PvsNP.CanonicalLowerBound",
+      "IMIA.PvsNP.StrengthenedLowerBound",
+      "IMIA.PvsNP.strengthened_implies_canonical",
+      "IMIA.PvsNP.canonical_implies_strengthened",
+      "IMIA.PvsNP.lower_bound_quantifier_forms_iff"
+    ],
+    "compile_status": "PENDING_CI"
+  },
+  "independent_review": {
+    "second_person_statement_fidelity_review": "PENDING",
+    "reviewer_identity_attested": false,
+    "review_receipt": "MISSING"
+  },
+  "limitations": [
+    "Does not establish either lower-bound premise for the actual 3SAT circuit-size function.",
+    "Does not instantiate or transfer between circuit models.",
+    "Does not prove P!=NP."
+  ],
+  "governance": {
+    "automatic_claim_promotion": false,
+    "failed_and_conflicting_evidence_retained": true,
+    "human_authorization_required": true
+  },
+  "conclusion": "Quantifier-form equivalence only; no P=NP or P!=NP result is claimed."
+}
