@@ -119,6 +119,7 @@ theorem encodeLocalNeighborhood_to_assignment {Q Γ : Type}
       encodeNeighborhood neighborhood := by
   classical
   funext wire
+  apply Bool.eq_iff_iff.mpr
   simp [localBundleToNeighborhoodAssignment, localBundleMatches,
     cellBundleMatches, encodeLocalNeighborhood, encodeNeighborhood,
     neighborhoodEquivFin, encodeTMCell_eq_iff]
