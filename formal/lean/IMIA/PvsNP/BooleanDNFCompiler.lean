@@ -92,7 +92,13 @@ theorem eval_mintermCircuit {m : ℕ} (assignment : BoolAssignment m)
   change (BoolCircuit.andAll (term.map literalCircuit)).eval assignment =
     termSatisfied assignment term
   rw [BoolCircuit.eval_andAll]
-  simp [termSatisfied, List.all_map, eval_literalCircuit]
+  change term.all (fun literal => (literalCircuit literal).eval assignment) =
+    term.all (literalSatisfied assignment)
+  have h : (fun literal => (literalCircuit literal).eval assignment) =
+      literalSatisfied assignment := by
+    funext literal
+    exact eval_literalCircuit assignment literal
+  rw [h]
 
 /-- The explicit DNF compiler preserves the semantics of every input term list. -/
 theorem eval_compileDNF {m : ℕ} (assignment : BoolAssignment m)
@@ -102,6 +108,12 @@ theorem eval_compileDNF {m : ℕ} (assignment : BoolAssignment m)
   change (BoolCircuit.orAll (terms.map mintermCircuit)).eval assignment =
     dnfSatisfied assignment terms
   rw [BoolCircuit.eval_orAll]
-  simp [dnfSatisfied, List.any_map, eval_mintermCircuit]
+  change terms.any (fun term => (mintermCircuit term).eval assignment) =
+    terms.any (termSatisfied assignment)
+  have h : (fun term => (mintermCircuit term).eval assignment) =
+      termSatisfied assignment := by
+    funext term
+    exact eval_mintermCircuit assignment term
+  rw [h]
 
 end IMIA.PvsNP
