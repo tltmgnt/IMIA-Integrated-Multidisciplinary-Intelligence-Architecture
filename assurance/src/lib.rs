@@ -116,7 +116,7 @@ fn safe_relative(path: &str) -> Result<PathBuf, String> {
 fn valid_hex(s: &str, n: usize) -> bool { s.len() == n && s.bytes().all(|b| b.is_ascii_hexdigit()) }
 
 /// Verify a signed, commit- and evidence-manifest-bound human approval.
-/// Trust is anchored in assurance/trust/governance-approvers.tsv and its matching PEM key.
+/// Trust is anchored in the locally fetched protected refs/remotes/origin/main snapshot.
 pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Path, manifest_path: &Path) -> Result<GovernanceAuthorization, String> {
     let approval_file = if approval_path.is_absolute() { approval_path.to_path_buf() } else { repo.join(approval_path) };
     let canonical_commit = commit.to_ascii_lowercase();
@@ -143,7 +143,21 @@ pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Pat
     }
     if !valid_hex(get("evidence_sha256"), 64) { return Err("evidence_sha256 must be 64 hexadecimal characters".into()); }
 
-    let registry = fs::read_to_string(repo.join("assurance/trust/governance-approvers.tsv")).map_err(|e| format!("read trusted approver registry: {e}"))?;
+    // Trust anchors are read from the locally fetched protected main branch, never from
+    // the candidate checkout. This prevents a PR from authorizing its own signing key.
+    let base = Command::new("git").arg("-C").arg(repo).args(["rev-parse", "refs/remotes/origin/main"])
+        .output().map_err(|e| format!("resolve trusted origin/main: {e}"))?;
+    if !base.status.success() { return Err("trusted refs/remotes/origin/main is unavailable; fetch origin main first".into()); }
+    let trust_base = String::from_utf8_lossy(&base.stdout).trim().to_owned();
+    if !valid_hex(&trust_base, 40) { return Err("trusted origin/main did not resolve to a full commit SHA".into()); }
+    let ancestor = Command::new("git").arg("-C").arg(repo).args(["merge-base", "--is-ancestor", &trust_base, &canonical_commit])
+        .status().map_err(|e| format!("check trusted base ancestry: {e}"))?;
+    if !ancestor.success() { return Err("trusted origin/main must be an ancestor of the target commit; rebase before governance".into()); }
+    let registry_output = Command::new("git").arg("-C").arg(repo)
+        .arg("show").arg(format!("{trust_base}:assurance/trust/governance-approvers.tsv"))
+        .output().map_err(|e| format!("read trusted approver registry from origin/main: {e}"))?;
+    if !registry_output.status.success() { return Err("trusted approver registry is absent from origin/main".into()); }
+    let registry = String::from_utf8(registry_output.stdout).map_err(|e| format!("trusted registry is not UTF-8: {e}"))?;
     let mut matching_rows = Vec::new();
     for line in registry.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
         let cols: Vec<_> = line.split('\t').collect();
@@ -153,8 +167,13 @@ pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Pat
         matching_rows[0][2] != get("role") || matching_rows[0][3] != "active" {
         return Err("approver/key/role is not uniquely active in the trusted registry".into());
     }
-    let key_path = repo.join("assurance/trust/governance-approvers").join(format!("{}.pem", get("key_id")));
-    if !key_path.is_file() { return Err("trusted approver public key is missing".into()); }
+    let key_output = Command::new("git").arg("-C").arg(repo)
+        .arg("show").arg(format!("{trust_base}:assurance/trust/governance-approvers/{}.pem", get("key_id")))
+        .output().map_err(|e| format!("read trusted approver key from origin/main: {e}"))?;
+    if !key_output.status.success() { return Err("trusted approver public key is absent from origin/main".into()); }
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?.as_nanos();
+    let key_path = std::env::temp_dir().join(format!("imia-governance-key-{}-{nonce}.pem", std::process::id()));
+    fs::write(&key_path, key_output.stdout).map_err(|e| format!("write trusted public key: {e}"))?;
 
     let manifest = if manifest_path.is_absolute() { manifest_path.to_path_buf() } else { repo.join(manifest_path) };
     let digest = Command::new("openssl").args(["dgst", "-sha256", "-binary"]).arg(&manifest)
@@ -167,13 +186,13 @@ pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Pat
     if !signature.is_file() { return Err("detached governance signature file is missing".into()); }
     let payload = format!("IMIA-OMEGA-GOVERNANCE-APPROVAL-V1\ncommit={}\napprover_id={}\nkey_id={}\nrole={}\ndecision=approve\nsigned_at_utc={}\nevidence_sha256={}\n",
         canonical_commit, get("approver_id"), get("key_id"), get("role"), get("signed_at_utc"), get("evidence_sha256"));
-    let nonce = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?.as_nanos();
     let payload_path = std::env::temp_dir().join(format!("imia-governance-{}-{nonce}.payload", std::process::id()));
     fs::write(&payload_path, payload.as_bytes()).map_err(|e| format!("write signed payload: {e}"))?;
     let verified = Command::new("openssl").args(["pkeyutl", "-verify", "-pubin", "-inkey"])
         .arg(&key_path).args(["-rawin", "-in"]).arg(&payload_path).arg("-sigfile").arg(&signature).output()
         .map_err(|e| format!("launch openssl signature verification: {e}"));
     let _ = fs::remove_file(&payload_path);
+    let _ = fs::remove_file(&key_path);
     let output = verified?;
     if !output.status.success() { return Err("Ed25519 governance signature verification failed".into()); }
     Ok(GovernanceAuthorization { commit: canonical_commit, approver_id: get("approver_id").into(),
