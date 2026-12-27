@@ -139,11 +139,10 @@ theorem directPerCellTransitionOutputFunction_encode {Q Γ : Type}
                 have h := hheads q
                 simp at h
               | some r =>
-                have hqr : q = r := by
+                have hrq : r = q := by
                   have h := hheads q
-                  simpa using (of_decide_eq_true (by simpa using h))
-                subst r
-                rfl
+                  exact of_decide_eq_true (by simpa using h)
+                exact congrArg some hrq.symm
           subst bSymbol
           subst bHead
           rfl
@@ -179,8 +178,8 @@ theorem directPerCellTransitionOutputFunction_encode {Q Γ : Type}
         simpa [encodePerCellNeighborhood, neighborhoodCell] using hwire
     have hneighborhood : neighborhood = other := by
       apply Prod.ext
-      · exact Prod.ext hleft hcenter
-      · exact hright
+      · exact hleft
+      · exact Prod.ext hcenter hright
     subst other
     exact houtput
   · intro houtput
