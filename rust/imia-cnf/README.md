@@ -58,3 +58,22 @@ This is a graph-construction baseline only. It does not implement treewidth,
 h-modularity, consensus/conflict width, OBDD width, or a SAT solver. Those
 measures must be added only with verified definitions and explicit algorithmic
 and certificate boundaries.
+
+
+## Tree-decomposition certificate verification
+
+The `tree_decomposition` module accepts a proposed bag family and an
+undirected tree over bag indices. It checks graph validity, vertex coverage,
+edge coverage, the tree condition, and the running-intersection property.
+On success it returns the decomposition width (maximum bag size minus one).
+
+This result is a **certified upper bound** on treewidth. It is not an exact
+treewidth computation and does not prove that a smaller decomposition is
+impossible. The cost of finding the decomposition is not included in the
+verification result. For the empty graph, this crate adopts width 0 by
+convention and accepts any nonempty bag-index tree whose bags are all empty.
+
+The verifier is deliberately independent of a decomposition generator: callers
+can supply certificates from external tools, and malformed certificates are
+rejected. Rust tests provide executable validation of the implementation; a
+formal Lean correspondence/proof remains a separate obligation.
