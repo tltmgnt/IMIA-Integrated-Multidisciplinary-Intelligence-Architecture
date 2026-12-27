@@ -1,0 +1,224 @@
+{
+  "schema": "imia.p-vs-np-d11-independent-reproduction/1.0",
+  "artifact_id": "IMIA-PVNP-D11-001",
+  "status": "REPRODUCTION_PROTOCOL_PENDING_CASES",
+  "claim_state": "PROPOSED",
+  "solution_claim": false,
+  "reproduction_states": [
+    "NOT_STARTED",
+    "IN_PROGRESS",
+    "REPRODUCED_SAME_RESULT",
+    "REPRODUCED_WITH_DIFFERENCES",
+    "FAILED",
+    "BLOCKED",
+    "REVIEWED"
+  ],
+  "evidence_classes": [
+    "COMPUTATIONAL_REPRODUCTION",
+    "FORMAL_REPLAY",
+    "INDEPENDENT_DERIVATION",
+    "STATEMENT_FIDELITY_REVIEW"
+  ],
+  "governance": {
+    "independent_reconstruction_required": true,
+    "same_implementation_rerun_is_independent": false,
+    "ci_replay_is_independent_mathematical_reproduction": false,
+    "lean_replay_implies_statement_fidelity": false,
+    "rust_test_is_lean_proof": false,
+    "finite_computation_proves_unrestricted_theorem": false,
+    "automatic_claim_promotion": false,
+    "failed_and_discrepant_evidence_retained": true,
+    "state_transition_history_append_only": true,
+    "reopening_requires_new_attempt_record": true
+  },
+  "records": [
+    {
+      "id": "D11-R01",
+      "claim_id": "IMIA-PVNP-D10-001",
+      "evidence_class": "COMPUTATIONAL_REPRODUCTION",
+      "reproduction_state": "NOT_STARTED",
+      "scope": "D10 route/theorem/attack registry integrity and reciprocal references",
+      "independent_method": "Separate JSON parser and graph-integrity checker",
+      "expected_result": "All seven routes, eight theorem entries, sixteen attacks, reciprocal edges, and separate R1/R2 branches validate",
+      "falsification_checks": [
+        "missing route",
+        "dangling theorem reference",
+        "non-reciprocal edge",
+        "duplicate identifier",
+        "branch collapse"
+      ],
+      "limitations": "Software-structure evidence only; not mathematical evidence",
+      "d9_attacks": [
+        "A11",
+        "A14"
+      ]
+    },
+    {
+      "id": "D11-R02",
+      "claim_id": "D8-T2_QUANTIFIER_NORMALIZATION",
+      "evidence_class": "INDEPENDENT_DERIVATION",
+      "reproduction_state": "NOT_STARTED",
+      "scope": "Equivalence of for every k>=1 and c>0 eventually size>c(n+1)^k with for every k>=1 eventually size>n^k, under the same fixed circuit model",
+      "independent_method": "Independent arithmetic derivation of both implications with explicit thresholds",
+      "expected_result": "Forward direction uses c=1; reverse direction uses exponent k+1 and n>c*2^k after increasing the threshold",
+      "falsification_checks": [
+        "check n>=1 premise",
+        "check exponent quantifiers",
+        "check threshold depends on fixed k and c only",
+        "check same circuit model"
+      ],
+      "limitations": "Does not establish the circuit lower-bound premise",
+      "d9_attacks": [
+        "A1",
+        "A8",
+        "A15"
+      ]
+    },
+    {
+      "id": "D11-R03",
+      "claim_id": "D8-T1",
+      "evidence_class": "INDEPENDENT_DERIVATION",
+      "reproduction_state": "NOT_STARTED",
+      "scope": "Concrete deterministic machine-to-circuit simulation",
+      "independent_method": "Independent construction and size analysis for a frozen machine model and encoding",
+      "expected_result": "Explicit circuit family and polynomial gate-count bound",
+      "falsification_checks": [
+        "machine model mismatch",
+        "output convention mismatch",
+        "nonuniformity confusion",
+        "size overhead omission"
+      ],
+      "limitations": "D8 bridge schema is not yet a concrete instantiation",
+      "d9_attacks": [
+        "A2",
+        "A4",
+        "A9",
+        "A11"
+      ]
+    },
+    {
+      "id": "D11-R04",
+      "claim_id": "D8-T3",
+      "evidence_class": "INDEPENDENT_DERIVATION",
+      "reproduction_state": "NOT_STARTED",
+      "scope": "Concrete polynomial-time many-one reduction to fixed encoded 3SAT",
+      "independent_method": "Independent reduction reconstruction and yes/no/output-size/runtime audit",
+      "expected_result": "Total reduction preserving membership with explicit polynomial bounds",
+      "falsification_checks": [
+        "partial reduction",
+        "incorrect yes/no direction",
+        "malformed encoding",
+        "superpolynomial output length",
+        "runtime omission"
+      ],
+      "limitations": "Generic reduction schema is not a concrete reduction artifact",
+      "d9_attacks": [
+        "A4",
+        "A5",
+        "A11",
+        "A15"
+      ]
+    },
+    {
+      "id": "D11-R05",
+      "claim_id": "D8-T4",
+      "evidence_class": "INDEPENDENT_DERIVATION",
+      "reproduction_state": "NOT_STARTED",
+      "scope": "Composition of a fixed number of polynomial-time procedures with polynomial intermediate output lengths",
+      "independent_method": "Independent symbolic derivation with explicit constants, exponents, and output-length recurrence",
+      "expected_result": "One global polynomial runtime bound under frozen hypotheses",
+      "falsification_checks": [
+        "unbounded number of stages",
+        "hidden intermediate output growth",
+        "nonuniform constants",
+        "incorrect exponent composition"
+      ],
+      "limitations": "Does not cover parameterized composition unless parameter growth is separately bounded",
+      "d9_attacks": [
+        "A7",
+        "A15"
+      ]
+    },
+    {
+      "id": "D11-R06",
+      "claim_id": "IMIA-PVNP-D5-001",
+      "evidence_class": "FORMAL_REPLAY",
+      "reproduction_state": "NOT_STARTED",
+      "scope": "D5 Lean declarations, transitive axioms, pinned toolchain, and intended-statement correspondence",
+      "independent_method": "Clean checkout, pinned Lean/Mathlib replay, declaration inventory, #print axioms, and independent statement-fidelity review",
+      "expected_result": "Reproducible kernel-checked declarations with complete dependency/axiom report and no unreviewed trust escape",
+      "falsification_checks": [
+        "toolchain drift",
+        "unreviewed axiom",
+        "placeholder/admit",
+        "statement mismatch",
+        "missing dependency"
+      ],
+      "limitations": "Kernel replay alone does not establish intended statement fidelity or concrete P-vs-NP result",
+      "d9_attacks": [
+        "A11",
+        "A12"
+      ]
+    }
+  ],
+  "d10_ci_lineage": {
+    "pr": 903,
+    "final_head": "6ac862e42283bf58728617b1e867989984555b76",
+    "merged_commit": "f9f75683ac2a45476ea0f4ca66651c95ef724417",
+    "final_head_workflows": 8,
+    "successful_workflows": 8,
+    "failed_workflows": 0,
+    "note": "Final exact-head CI succeeded. An earlier superseded head had a documentation-coverage assertion failure; that failure is not attributed to the final merged head."
+  },
+  "required_record_fields": [
+    "record_id",
+    "claim_id",
+    "evidence_class",
+    "reproduction_state",
+    "statement_version",
+    "statement_digest",
+    "assumptions",
+    "domain_and_quantifiers",
+    "encoding_and_model",
+    "source_commit",
+    "dependency_digests",
+    "originating_artifact",
+    "independent_method",
+    "toolchain",
+    "commands",
+    "environment_fingerprint",
+    "expected_result",
+    "observed_result",
+    "exit_status",
+    "artifact_digest",
+    "falsification_checks",
+    "limitations",
+    "reviewer",
+    "independent_review_reference"
+  ],
+  "conclusion": "No P=NP or P!=NP result is claimed.",
+  "reproduction_transitions": {
+    "NOT_STARTED": [
+      "IN_PROGRESS",
+      "BLOCKED"
+    ],
+    "IN_PROGRESS": [
+      "REPRODUCED_SAME_RESULT",
+      "REPRODUCED_WITH_DIFFERENCES",
+      "FAILED",
+      "BLOCKED"
+    ],
+    "REPRODUCED_SAME_RESULT": [
+      "REVIEWED"
+    ],
+    "REPRODUCED_WITH_DIFFERENCES": [
+      "IN_PROGRESS",
+      "REVIEWED"
+    ],
+    "FAILED": [],
+    "BLOCKED": [
+      "IN_PROGRESS"
+    ],
+    "REVIEWED": []
+  }
+}

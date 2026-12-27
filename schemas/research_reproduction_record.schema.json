@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.invalid/schemas/research_reproduction_record.schema.json",
+  "title": "IMIA ResearchOS Independent Reproduction Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record_id",
+    "claim_id",
+    "evidence_class",
+    "reproduction_state",
+    "statement_version",
+    "statement_digest",
+    "assumptions",
+    "domain_and_quantifiers",
+    "encoding_and_model",
+    "source_commit",
+    "dependency_digests",
+    "originating_artifact",
+    "independent_method",
+    "toolchain",
+    "commands",
+    "environment_fingerprint",
+    "expected_result",
+    "observed_result",
+    "exit_status",
+    "artifact_digest",
+    "falsification_checks",
+    "limitations",
+    "reviewer",
+    "independent_review_reference"
+  ],
+  "properties": {
+    "record_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "claim_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence_class": {
+      "enum": [
+        "COMPUTATIONAL_REPRODUCTION",
+        "FORMAL_REPLAY",
+        "INDEPENDENT_DERIVATION",
+        "STATEMENT_FIDELITY_REVIEW"
+      ]
+    },
+    "reproduction_state": {
+      "enum": [
+        "NOT_STARTED",
+        "IN_PROGRESS",
+        "REPRODUCED_SAME_RESULT",
+        "REPRODUCED_WITH_DIFFERENCES",
+        "FAILED",
+        "BLOCKED",
+        "REVIEWED"
+      ]
+    },
+    "statement_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "statement_digest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^([a-fA-F0-9]{64})?$"
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "domain_and_quantifiers": {
+      "type": "string",
+      "minLength": 1
+    },
+    "encoding_and_model": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_commit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dependency_digests": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-fA-F0-9]{40,64}$"
+      }
+    },
+    "originating_artifact": {
+      "type": "string",
+      "minLength": 1
+    },
+    "independent_method": {
+      "type": "string",
+      "minLength": 1
+    },
+    "toolchain": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "environment_fingerprint": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "expected_result": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observed_result": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "exit_status": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "artifact_digest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^([a-fA-F0-9]{64})?$"
+    },
+    "falsification_checks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "limitations": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "independent_review_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
