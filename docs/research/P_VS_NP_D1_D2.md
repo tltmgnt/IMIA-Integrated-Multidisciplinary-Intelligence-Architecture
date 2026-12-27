@@ -1,8 +1,8 @@
 # P versus NP — D1 Claim Specification and D2 Proof-Obligation Graph
 
-**Artifact:** \`IMIA-PVNP-D1-D2-001\`  
+**Artifact:** `IMIA-PVNP-D1-D2-001`  
 **Status:** Proposed and intentionally incomplete  
-**Claim state:** \`PROPOSED\`  
+**Claim state:** `PROPOSED`  
 **Solution claim:** None
 
 ## 1. Official target and status
@@ -71,9 +71,9 @@ A lower bound for a restricted circuit or proof system is not enough unless a se
 
 ## 3. D2 — proof-obligation graph
 
-The machine-readable graph is in [\`P_VS_NP_PROOF_OBLIGATION_GRAPH.json\`](P_VS_NP_PROOF_OBLIGATION_GRAPH.json).
+The machine-readable graph is in [`P_VS_NP_PROOF_OBLIGATION_GRAPH.json`](P_VS_NP_PROOF_OBLIGATION_GRAPH.json).
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
   E[Fix binary encoding and input length] --> K[Record P subset NP and 3SAT NP-completeness]
   K --> EQ[Prove P = NP iff 3SAT in P]
@@ -87,7 +87,7 @@ flowchart TD
   PT --> SF
   NB --> SF
   SF --> LF[Lean formalization and kernel verification]
-\`\`\`
+```
 
 ### Known foundation versus open work
 
