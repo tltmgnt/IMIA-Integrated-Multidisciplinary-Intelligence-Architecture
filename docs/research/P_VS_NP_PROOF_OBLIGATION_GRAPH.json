@@ -1,0 +1,120 @@
+{
+  "schema": "imia.p-vs-np-proof-obligation-graph/1.0",
+  "artifact_id": "IMIA-PVNP-D1-D2-001",
+  "status": "PROPOSED_INCOMPLETE",
+  "mathematical_claim": {
+    "id": "PVNP-GOAL",
+    "statement": "Determine whether P = NP for the standard deterministic and nondeterministic polynomial-time Turing-machine classes over a fixed finite alphabet with at least two symbols.",
+    "definitions": {
+      "P": "Languages decided by a deterministic Turing machine in worst-case time n^k + k for some fixed k and all input lengths n.",
+      "NP": "Languages decided by a nondeterministic Turing machine in polynomial time; equivalently, languages with polynomially bounded certificates checked by a deterministic polynomial-time verifier.",
+      "input_model": "Finite strings over a fixed alphabet; binary encoding is canonical. Standard polynomially equivalent Turing-machine conventions do not change the class equality question."
+    },
+    "known_facts": [
+      {
+        "id": "PVNP-KNOWN-001",
+        "statement": "P is a subset of NP.",
+        "status": "KNOWN",
+        "reason": "A deterministic polynomial-time computation is a special case of a nondeterministic polynomial-time computation."
+      },
+      {
+        "id": "PVNP-KNOWN-002",
+        "statement": "3SAT is NP-complete under polynomial-time many-one reductions.",
+        "status": "KNOWN",
+        "reason": "Cook-Levin theorem and standard polynomial-time reduction from SAT to 3SAT."
+      },
+      {
+        "id": "PVNP-KNOWN-003",
+        "statement": "P = NP if and only if 3SAT belongs to P.",
+        "status": "KNOWN",
+        "reason": "If P = NP, 3SAT is in P because 3SAT is in NP. Conversely, if 3SAT is in P, NP-completeness gives a polynomial-time algorithm for every language in NP."
+      }
+    ],
+    "complementary_resolution_branches": [
+      {
+        "id": "PVNP-POSITIVE",
+        "target": "P = NP",
+        "equivalent_target": "3SAT is decidable by one uniform deterministic polynomial-time algorithm.",
+        "quantifiers": "There exist a deterministic Turing machine M and constants c > 0 and k >= 1 such that for every encoded 3CNF formula x, M halts within c(|x|+1)^k steps and accepts exactly when x is satisfiable.",
+        "required": [
+          "A fully specified deterministic algorithm.",
+          "A proof of correctness for every valid and invalid encoded input.",
+          "A single polynomial worst-case bound with fixed constants, uniform across all input lengths.",
+          "A proof that parsing, arithmetic, data structures, and all subroutines fit inside the stated machine-time bound."
+        ]
+      },
+      {
+        "id": "PVNP-NEGATIVE",
+        "target": "P != NP",
+        "equivalent_target": "3SAT is not in P.",
+        "quantifiers": "For every deterministic Turing machine M that halts on all inputs within c(|x|+1)^k steps for some fixed c and k, there exists an input x on which M does not decide 3SAT correctly.",
+        "sufficient_route_examples": [
+          "A superpolynomial lower bound for the unrestricted deterministic time complexity of 3SAT.",
+          "A superpolynomial circuit-size lower bound for the 3SAT characteristic function, strong enough to exclude every polynomial-size circuit family; every polynomial-time deterministic algorithm induces polynomial-size circuits."
+        ],
+        "required": [
+          "The lower bound must apply to an unrestricted standard model sufficient to exclude all polynomial-time algorithms, not merely a restricted algorithm family.",
+          "All encoding and model-simulation overheads must be accounted for.",
+          "The argument must not rely on an unproved separation or conceal nonuniformity, oracle access, or stronger hypotheses."
+        ]
+      }
+    ],
+    "scope_exclusions": [
+      "Finite SAT benchmarks do not establish a worst-case asymptotic bound.",
+      "A lower bound for a restricted circuit, proof, formula, branching-program, or machine model does not by itself establish P != NP.",
+      "A polynomial algorithm for selected instances, distributions, promise problems, or bounded input lengths does not establish 3SAT in P.",
+      "A formalized statement proves only the encoded proposition relative to its axioms, imports, and trusted kernel; statement fidelity must be reviewed."
+    ]
+  },
+  "proof_obligations": [
+    {"id":"PVNP-O-001","kind":"FOUNDATION","description":"Fix and document the exact binary encoding of 3CNF formulas and the input-length measure; prove polynomial equivalence with the standard encoding.","status":"KNOWN_OR_ROUTINE","dependencies":[]},
+    {"id":"PVNP-O-002","kind":"FOUNDATION","description":"Record the P subseteq NP inclusion and the Cook-Levin NP-completeness bridge for 3SAT with precise reduction conventions.","status":"KNOWN","dependencies":["PVNP-O-001"]},
+    {"id":"PVNP-O-003","kind":"EQUIVALENCE","description":"Derive and document P = NP iff 3SAT is in P, including polynomial composition bounds for reductions.","status":"KNOWN_OR_ROUTINE","dependencies":["PVNP-O-002"]},
+    {"id":"PVNP-O-004","kind":"POSITIVE_BRANCH","description":"Construct a single deterministic 3SAT decider that is correct on every encoded input.","status":"OPEN","dependencies":["PVNP-O-001"]},
+    {"id":"PVNP-O-005","kind":"POSITIVE_BRANCH","description":"Prove a uniform worst-case polynomial runtime bound for the complete decider, including every subroutine and encoding operation.","status":"OPEN","dependencies":["PVNP-O-004"]},
+    {"id":"PVNP-O-006","kind":"NEGATIVE_BRANCH","description":"Prove that no deterministic polynomial-time Turing machine decides 3SAT; quantify over all such machines and all fixed polynomial exponents/constants.","status":"OPEN","dependencies":["PVNP-O-001"]},
+    {"id":"PVNP-O-007","kind":"NEGATIVE_BRANCH","description":"If using circuit lower bounds, establish a superpolynomial lower bound for unrestricted circuit families computing 3SAT, with the input-length convention and all circuit models specified.","status":"OPEN","dependencies":["PVNP-O-001"]},
+    {"id":"PVNP-O-008","kind":"NEGATIVE_BRANCH","description":"Audit model restrictions, nonuniformity, oracle assumptions, and relevant known barriers for the chosen lower-bound method; show why the argument still excludes standard P algorithms.","status":"OPEN","dependencies":["PVNP-O-006"]},
+    {"id":"PVNP-O-009","kind":"STATEMENT_FIDELITY","description":"Independently review that any claimed positive or negative theorem proves the full quantified target, not a bounded, average-case, promise, or restricted-model surrogate.","status":"OPEN","dependencies":["PVNP-O-003","PVNP-O-005","PVNP-O-006"]},
+    {"id":"PVNP-O-010","kind":"FORMAL_ASSURANCE","description":"Formalize the exact theorem and supporting lemmas in Lean after the mathematics is established; record toolchain, axioms, imports, and kernel verification.","status":"OPEN","dependencies":["PVNP-O-009"]}
+  ],
+  "edges": [
+    {"from":"PVNP-O-001","to":"PVNP-O-002","relation":"enables"},
+    {"from":"PVNP-O-002","to":"PVNP-O-003","relation":"enables"},
+    {"from":"PVNP-O-001","to":"PVNP-O-004","relation":"enables"},
+    {"from":"PVNP-O-004","to":"PVNP-O-005","relation":"requires"},
+    {"from":"PVNP-O-001","to":"PVNP-O-006","relation":"enables"},
+    {"from":"PVNP-O-001","to":"PVNP-O-007","relation":"enables"},
+    {"from":"PVNP-O-006","to":"PVNP-O-008","relation":"requires_method_audit"},
+    {"from":"PVNP-O-003","to":"PVNP-O-009","relation":"feeds_statement_review"},
+    {"from":"PVNP-O-005","to":"PVNP-O-009","relation":"feeds_statement_review"},
+    {"from":"PVNP-O-006","to":"PVNP-O-009","relation":"feeds_statement_review"},
+    {"from":"PVNP-O-009","to":"PVNP-O-010","relation":"gates_formalization"}
+  ],
+  "governance": {
+    "claim_state": "PROPOSED",
+    "automatic_claim_promotion": false,
+    "solution_claim": false,
+    "finite_experiments_are_proof": false,
+    "both_resolution_branches_preserved": true,
+    "unresolved_obligations_must_remain_open": true
+  },
+  "provenance": [
+    {
+      "kind": "OFFICIAL_PROBLEM_STATEMENT",
+      "reference": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf",
+      "note": "Stephen Cook's official formulation defines P, NP, polynomial-time checking relations, and asks whether P = NP."
+    },
+    {
+      "kind": "OFFICIAL_CURRENT_STATUS",
+      "reference": "https://www.claymath.org/millennium/p-vs-np/",
+      "note": "Clay Mathematics Institute P vs NP problem page."
+    }
+  ],
+  "limitations": [
+    "This artifact is a statement specification and dependency graph, not a proof or a new complexity lower bound.",
+    "The graph is intentionally incomplete; open nodes are research obligations, not completed results.",
+    "The graph does not claim that the listed route examples are currently achievable.",
+    "The standard NP-completeness equivalence assumes polynomial-time many-one reductions and ordinary finite-string encodings."
+  ]
+}
