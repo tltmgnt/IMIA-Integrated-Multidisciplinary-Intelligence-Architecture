@@ -103,10 +103,16 @@ theorem iterateSemanticHeadFrame_displacement_bound
         frame.position
       have htail := ih next
       have hnextpos :
-          next.position - frame.position =
+          next.position =
             moveHeadPosition
               (δ frame.state (frame.config frame.position).symbol).move
               frame.position := by
+        change (moveHeadPosition
+          (δ frame.state (frame.config frame.position).symbol).move
+          frame.position) =
+          moveHeadPosition
+            (δ frame.state (frame.config frame.position).symbol).move
+            frame.position
         rfl
       have hdecomp :
           (iterateSemanticHeadFrame δ n next).position - frame.position =
