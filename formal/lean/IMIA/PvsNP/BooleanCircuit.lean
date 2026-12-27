@@ -50,15 +50,15 @@ theorem BoolCircuit.eval_congr {m : ℕ} (circuit : BoolCircuit m)
     circuit.eval left = circuit.eval right := by
   induction circuit with
   | input i =>
-      simpa [BoolCircuit.eval] using h i
+      simp [BoolCircuit.eval, h i]
   | const value =>
       rfl
   | neg circuit ih =>
-      simp [BoolCircuit.eval, ih h]
+      simp [BoolCircuit.eval, ih]
   | conj leftCircuit rightCircuit leftIh rightIh =>
-      simp [BoolCircuit.eval, leftIh h, rightIh h]
+      simp [BoolCircuit.eval, leftIh, rightIh]
   | disj leftCircuit rightCircuit leftIh rightIh =>
-      simp [BoolCircuit.eval, leftIh h, rightIh h]
+      simp [BoolCircuit.eval, leftIh, rightIh]
 
 /-- Every circuit has a nonnegative logical gate count. -/
 theorem BoolCircuit.gateCount_nonnegative {m : ℕ}
