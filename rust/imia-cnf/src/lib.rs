@@ -217,6 +217,16 @@ pub fn verify_assignment(formula: &Formula, assignment: &[bool]) -> bool {
     assignment.len() == formula.variable_count && eval_formula(formula, assignment)
 }
 
+/// Verify a certificate against the canonical binary SAT language encoding.
+/// Malformed, non-canonical, or out-of-range formula encodings are rejected.
+/// The assignment must contain exactly one bit per declared variable.
+pub fn verify_sat_bin(bits: &[bool], assignment: &[bool]) -> bool {
+    match decode_formula_well_formed(bits) {
+        Ok(formula) => verify_assignment(&formula, assignment),
+        Err(_) => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -346,6 +356,38 @@ mod tests {
         assert!(verify_assignment(&formula, &[true, true]));
         assert!(!verify_assignment(&formula, &[true]));
         assert!(!verify_assignment(&formula, &[false, false]));
+    }
+
+    #[test]
+    fn sat_bin_verifier_accepts_only_canonical_well_formed_satisfying_pairs() {
+        let formula = Formula {
+            variable_count: 2,
+            clauses: vec![
+                vec![lit(0, true), lit(1, false)],
+                vec![lit(1, true)],
+            ],
+        };
+        let bits = encode_formula(&formula);
+        assert!(verify_sat_bin(&bits, &[true, true]));
+        assert!(!verify_sat_bin(&bits, &[false, false]));
+        assert!(!verify_sat_bin(&bits, &[true]));
+    }
+
+    #[test]
+    fn sat_bin_verifier_fails_closed_on_malformed_encodings() {
+        assert!(!verify_sat_bin(&[], &[]));
+        assert!(!verify_sat_bin(&[true], &[]));
+        // Empty formula plus a trailing bit is not a canonical encoding.
+        assert!(!verify_sat_bin(&[false, false, true], &[]));
+        // variable_count=0 with a literal at index 0 is out of range.
+        let out_of_range = [false, true, false, true, false, false, true];
+        assert!(!verify_sat_bin(&out_of_range, &[]));
+    }
+
+    #[test]
+    fn sat_bin_empty_formula_and_empty_clause_have_distinct_semantics() {
+        assert!(verify_sat_bin(&[false, false], &[]));
+        assert!(!verify_sat_bin(&[false, true, false, false], &[]));
     }
 
     #[test]
