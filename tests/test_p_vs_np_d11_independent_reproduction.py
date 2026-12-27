@@ -11,7 +11,7 @@ def load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def test_registry_has_six_unique_pending_reproduction_cases():
+def test_registry_has_six_unique_reproduction_cases_with_expected_progress():
     data = load(REGISTRY)
     records = data["records"]
     assert len(records) == 6
@@ -19,7 +19,23 @@ def test_registry_has_six_unique_pending_reproduction_cases():
     assert {item["id"] for item in records} == {
         f"D11-R{i:02d}" for i in range(1, 7)
     }
-    assert all(item["reproduction_state"] == "NOT_STARTED" for item in records)
+
+    states = {item["id"]: item["reproduction_state"] for item in records}
+    assert states == {
+        "D11-R01": "NOT_STARTED",
+        "D11-R02": "REPRODUCED_SAME_RESULT",
+        "D11-R03": "IN_PROGRESS",
+        "D11-R04": "NOT_STARTED",
+        "D11-R05": "NOT_STARTED",
+        "D11-R06": "NOT_STARTED",
+    }
+
+    by_id = {item["id"]: item for item in records}
+    assert by_id["D11-R02"]["observed_result"]
+    assert by_id["D11-R02"]["source_commit"]
+    assert by_id["D11-R02"]["commands"]
+    assert by_id["D11-R03"]["formal_artifact"]
+    assert "formal machine-to-circuit" in by_id["D11-R03"]["limitations"].lower()
 
 
 def test_reproduction_states_and_evidence_classes_are_closed_sets():
