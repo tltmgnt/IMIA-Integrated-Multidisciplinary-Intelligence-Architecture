@@ -326,3 +326,30 @@ preservation remain explicit proof obligations.
 
 **Status:** local semantic rule formalized; Boolean encoding and circuit
 correspondence remain open. D11-R03 remains IN_PROGRESS.
+
+
+## Finite one-hot tape-cell encoding increment
+
+The new module `IMIA.PvsNP.SingleTapeOneHotEncoding` introduces a finite
+wire representation for the semantic `TMCell` type. Each tape symbol in
+`Γ` has a Boolean wire, with exactly one active symbol wire. Each state in
+`Q` has a Boolean head-marker wire, with at most one active state wire;
+a semantic cell with no head has every state wire inactive.
+
+The module defines `EncodedTMCell`, `IsOneHot`, `IsAtMostOneHot`, and
+`EncodedTMCell.Valid`. It proves that encoding a semantic cell satisfies
+these local invariants, that the semantic symbol activates exactly its
+corresponding wire, and that an optional head marker is encoded consistently.
+
+This increment is only the cell-level representation layer. It does not
+yet prove a global exactly-one-head configuration invariant, preservation
+of that invariant by `stepConfig`, Boolean gate equations for the local
+transition, or equivalence between a compiled circuit and the semantic
+local update. The finite `Q` and `Γ` typeclass assumptions are explicit;
+a concrete machine and its absorbing halting transitions remain to be
+instantiated.
+
+**Next:** define the Boolean local input/output interface over the encoded
+left/center/right cells, construct its finite truth-table functions, and
+prove output-by-output correspondence with `localStepCell`. D11-R03
+remains IN_PROGRESS.
