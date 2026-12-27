@@ -1,0 +1,27 @@
+name: IMIA Omega Assurance Orchestrator
+
+on:
+  pull_request:
+    paths:
+      - "assurance/**"
+      - ".github/workflows/assurance-orchestrator.yml"
+  push:
+    branches: [main]
+    paths:
+      - "assurance/**"
+      - ".github/workflows/assurance-orchestrator.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  rust-assurance-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Run orchestrator unit tests
+        run: cargo test --manifest-path assurance/Cargo.toml --locked
+      - name: Validate gate plan
+        run: cargo run --manifest-path assurance/Cargo.toml --locked -- plan

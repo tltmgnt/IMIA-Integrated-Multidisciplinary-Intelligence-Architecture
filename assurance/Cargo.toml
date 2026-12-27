@@ -1,0 +1,14 @@
+[package]
+name = "imia-omega-assurance"
+version = "0.1.0"
+edition = "2021"
+description = "Commit-bound assurance orchestrator for IMIA Ω∞"
+license = "Apache-2.0"
+
+[[bin]]
+name = "imia-assure"
+path = "src/main.rs"
+
+[lib]
+name = "imia_assurance"
+path = "src/lib.rs"
