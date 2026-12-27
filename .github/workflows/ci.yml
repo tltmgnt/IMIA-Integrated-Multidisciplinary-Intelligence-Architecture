@@ -135,24 +135,41 @@ jobs:
           set -euo pipefail
           evidence="$RUNNER_TEMP/pre-adversarial-sandbox"
           mkdir -p "$evidence"
-          docker run --rm --pull=always \
+          printf "commit=%s\nresult=IN_PROGRESS\n" "$GITHUB_SHA" > "$evidence/manifest.txt"
+          # Pre-create the tmpfs mountpoint: Docker cannot reliably create it
+          # beneath the read-only workspace bind mount.
+          mkdir -p "$GITHUB_WORKSPACE/formal/lean/.lake/build"
+          # Lake writes cache metadata inside dependency checkouts. Give the
+          # sandbox a private writable copy while source remains read-only.
+          mkdir -p "$evidence/writable-packages"
+          cp -a "$GITHUB_WORKSPACE/formal/lean/.lake/packages/." "$evidence/writable-packages/"
+          docker pull ubuntu:24.04
+          sandbox_image="$(docker image inspect --format '{{index .RepoDigests 0}}' ubuntu:24.04)"
+          if [ -z "$sandbox_image" ] || [ "$sandbox_image" = "<no value>" ]; then
+            echo "::error::Unable to resolve an immutable Ubuntu sandbox image digest."
+            exit 1
+          fi
+          docker run --rm \
             --network none \
             --memory=6g --cpus=2 --pids-limit=256 \
             --read-only --tmpfs /tmp:rw,nosuid,nodev,size=1g \
+            --tmpfs "/work/formal/lean/.lake/build:rw,nosuid,nodev,size=4g,uid=$(id -u),gid=$(id -g),mode=0755" \
             --user "$(id -u):$(id -g)" \
             -e HOME="$HOME" \
             -e XDG_CACHE_HOME=/tmp/cache \
             -e ELAN_NO_UPDATE_CHECK=1 \
             -e GIT_EXEC_PATH=/usr/lib/git-core \
             -e GITHUB_SHA="$GITHUB_SHA" \
+            -e SANDBOX_IMAGE="$sandbox_image" \
             -e PATH="$HOME/.elan/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
-            -v "$GITHUB_WORKSPACE:/work" \
+            -v "$GITHUB_WORKSPACE:/work:ro" \
+            -v "$evidence/writable-packages:/work/formal/lean/.lake/packages:rw" \
             -v "$HOME/.elan:$HOME/.elan:ro" \
             -v /usr/bin/git:/usr/bin/git:ro \
             -v /usr/lib/git-core:/usr/lib/git-core:ro \
             -v "$evidence:/evidence" \
             -w /work/formal/lean \
-            ubuntu:24.04 bash -c '
+            "$sandbox_image" bash -c '
               set -euo pipefail
               mkdir -p "$XDG_CACHE_HOME"
               {
@@ -165,12 +182,12 @@ jobs:
                 echo "pids_limit=256"
               } > /evidence/manifest.txt
               set +e
-              lake build IMIA.PvsNP.BooleanDNFCompiler 2>&1 | tee /evidence/build.log
+              lake build IMIA.PvsNP.SingleTapeFiniteWindowCircuitUnrolling IMIA.PvsNPAssurance IMIA 2>&1 | tee /evidence/build.log
               status=${PIPESTATUS[0]}
               set -e
               echo "exit_status=$status" >> /evidence/manifest.txt
               if [ "$status" -eq 0 ]; then
-                sha256sum .lake/build/lib/lean/IMIA/PvsNP/BooleanDNFCompiler.olean >> /evidence/manifest.txt
+                sha256sum .lake/build/lib/lean/IMIA/PvsNP/SingleTapeFiniteWindowCircuitUnrolling.olean .lake/build/lib/lean/IMIA.olean >> /evidence/manifest.txt
                 echo "result=PASS" >> /evidence/manifest.txt
               else
                 echo "result=FAIL" >> /evidence/manifest.txt
@@ -186,7 +203,18 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
       - name: Compile D5 module and aggregate formal library
-        run: lake build IMIA.PvsNPAssurance IMIA
+        shell: bash
+        run: |
+          set -o pipefail
+          lake build IMIA.PvsNPAssurance IMIA 2>&1 | tee "$RUNNER_TEMP/imia-lean-build.log"
+      - name: Retain aggregate Lean build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: imia-lean-build-diagnostics-${{ github.sha }}
+          path: ${{ runner.temp }}/imia-lean-build.log
+          if-no-files-found: warn
+          retention-days: 90
       - name: Audit D5 declaration axioms
         run: |
           set -o pipefail
