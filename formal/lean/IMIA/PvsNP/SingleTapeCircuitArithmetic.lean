@@ -33,8 +33,10 @@ theorem single_tape_polynomial_area_bound
     (T + 1) * (n + 2 * T + 1) ≤ 3 * (T + 1) ^ 2 := harea
     _ ≤ 3 * ((c + 1) * (n + 1) ^ d) ^ 2 := by
       gcongr
+    _ = 3 * (c + 1) ^ 2 * (n + 1) ^ (d * 2) := by
+      rw [mul_pow, ← pow_mul]
+      ring
     _ = 3 * (c + 1) ^ 2 * (n + 1) ^ (2 * d) := by
-      rw [mul_pow, pow_mul]
-      ring_nf
+      rw [Nat.mul_comm d 2]
 
 end IMIA.PvsNP
