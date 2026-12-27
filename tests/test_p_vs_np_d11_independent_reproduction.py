@@ -38,8 +38,9 @@ def test_registry_has_six_unique_reproduction_cases_with_expected_progress():
     assert by_id["D11-R03"]["formal_artifact"]
     limitations = by_id["D11-R03"]["limitations"].lower()
     # Assert the current evidence boundary semantically, not by stale prose.
-    assert "no dnf compiler" in limitations
-    assert "compiler correctness/gate-count theorem" in limitations
+    assert "finite truth-table compiler" in limitations
+    assert "exponential" in limitations
+    assert "not a machine-specific gate-count theorem" in limitations
     assert "one-step transition correspondence" in limitations
     assert "effective uniform generation" in limitations
     assert "repeated-step unrolling" in limitations

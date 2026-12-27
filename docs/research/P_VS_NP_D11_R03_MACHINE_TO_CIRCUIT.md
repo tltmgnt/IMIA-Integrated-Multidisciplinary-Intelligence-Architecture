@@ -140,3 +140,74 @@ machine's local input width is frozen as a machine-dependent constant.
 
 **Compiler status:** semantics formalized for explicit DNF lists; pinned Lean
 compilation and proof replay pending. D11-R03 remains IN_PROGRESS.
+
+
+## Full finite truth-table compiler increment
+
+The new Lean module `IMIA.PvsNP.TruthTableCircuitCompiler` connects a finite
+Boolean function to the explicit DNF compiler:
+
+1. Each Boolean assignment is encoded as a complete signed-literal minterm.
+2. The finite set of assignments on which the function is true is enumerated.
+3. The explicit DNF compiler turns those minterms into formula-tree syntax.
+4. A correctness theorem states that the resulting formula evaluates to the
+   original Boolean function on every assignment.
+
+The proof obligations separately characterize an assignment's own minterm
+and show that no other assignment satisfies it. This is a semantic finite
+truth-table construction, not yet a machine-transition instantiation.
+
+**Size limitation:** the satisfying-assignment list can contain up to
+`2^m` terms for an input width of `m`, with `m` literals per term.
+The formula-tree compiler duplicates all occurrences. Thus the generic
+bound is exponential in variable `m`; a constant local gate bound follows
+only after the local interface width is fixed as a machine-dependent
+constant. No DAG sharing or machine-specific constant calculation is
+claimed here.
+
+**Validation status:** exact-head pinned Lean compilation and CI pending.
+D11-R03 remains IN_PROGRESS until the local transition interface is
+instantiated and the configuration/unrolling/uniformity bridges are proved.
+
+
+## Truth-table compiler repair and eventualities record
+
+The first exact-head validation exposed three defects in the initial compiler
+increment: the finite-set conversion used classical noncomputable enumeration
+without marking the definition noncomputable; the minterm uniqueness proof
+did not establish list membership; and the satisfying-row proof did not
+explicitly connect list enumeration to finite-set membership. These were
+implementation/proof defects, not reasons to weaken the validation gate.
+
+The repair now:
+- marks satisfying-minterm enumeration noncomputable because it uses
+  Finset.toList;
+- proves the selected literal belongs to the assignment's List.ofFn minterm;
+- derives minterm uniqueness from List.all membership;
+- proves the satisfying-row result by explicit finite-set/list membership
+  and the two Boolean cases;
+- retains the formula-tree compiler correctness theorem as a separate bridge.
+
+### Eventualities matrix
+
+| ID | Scenario | Expected result | Evidence status |
+|---|---|---|---|
+| TT01 | Zero-width assignment | Empty minterm; semantics handled by empty conjunction | Formal replay pending |
+| TT02 | All-false Boolean function | Empty satisfying-row list; compiled false formula | Formal replay pending |
+| TT03 | All-true Boolean function | Every finite assignment enumerated | Formal replay pending |
+| TT04 | Single satisfying assignment | Exactly one complete minterm | Formal replay pending |
+| TT05 | Multiple satisfying assignments | Disjunction of complete minterms | Formal replay pending |
+| TT06 | Assignment matches its own minterm | Minterm evaluates true | Theorem added; replay pending |
+| TT07 | Different assignment | Complete minterm evaluates false | Characterization theorem added; replay pending |
+| TT08 | Duplicate rows | Finset enumeration is duplicate-free | Follows from finite-set representation; replay pending |
+| TT09 | Reordered input coordinates | Coordinate-indexed minterm preserves assignment semantics | Covered by characterization theorem; replay pending |
+| TT10 | Formula compilation | Compiled formula equals original function pointwise | Theorem added; replay pending |
+| TT11 | Exponential truth-table size | No polynomial bound claimed in variable width m | Documented limitation |
+| TT12 | Machine-local interface | Width must be fixed before a machine-constant bound is claimed | Open obligation |
+
+The exact-head pre-adversarial sandbox passed on the preceding candidate
+commit, but that result does not validate the subsequent proof repair.
+The corrected candidate requires a fresh exact-head sandbox and pinned Lean
+build. D11-R03 remains IN_PROGRESS until those checks and the remaining
+machine-configuration, transition, unrolling, and uniformity obligations
+are closed.

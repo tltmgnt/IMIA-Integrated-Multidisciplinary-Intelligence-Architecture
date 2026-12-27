@@ -104,7 +104,7 @@
       "evidence_class": "INDEPENDENT_DERIVATION",
       "reproduction_state": "IN_PROGRESS",
       "scope": "Concrete deterministic machine-to-circuit simulation",
-      "independent_method": "Frozen deterministic single-tape construction with one-hot configuration layers, local transition circuits, explicit O(T(n)^2) gate accounting, and separate Lean arithmetic check. Formal foundations now include finite truth-table/DNF semantics, formula-tree circuit syntax/evaluation, and an explicit compiler from finite lists of signed-literal terms to formula trees with semantic correctness statements.",
+      "independent_method": "Frozen deterministic single-tape construction with one-hot configuration layers, local transition circuits, explicit O(T(n)^2) gate accounting, and separate Lean arithmetic check. Formal foundations now include finite truth-table/DNF semantics, formula-tree circuit syntax/evaluation, and an explicit compiler from finite lists of signed-literal terms to formula trees with semantic correctness statements. The follow-on finite truth-table compiler encodes each assignment as a complete signed-literal minterm, enumerates satisfying assignments with a finite set, and proves that compiling the resulting DNF preserves the Boolean function.",
       "expected_result": "A concrete n-input circuit family for each fixed deterministic single-tape decider and total time bound T(n)>=n, with gate count <= K_M*(T(n)+1)*(n+2*T(n)+1), hence polynomial size.",
       "falsification_checks": [
         "machine model mismatch",
@@ -112,16 +112,45 @@
         "nonuniformity confusion",
         "size overhead omission"
       ],
-      "limitations": "Arithmetic and truth-table/DNF semantic lemmas, Boolean formula-tree syntax, and explicit DNF-list compiler correctness are partial foundations only. No DNF compiler yet derives the complete satisfying-assignment term list for an arbitrary truth-table function; the compiler consumes an explicit term list, and the complete truth-table-to-DNF compiler correctness/gate-count theorem remains unproved. Formula-tree size does not exploit DAG sharing. Configuration encoding, one-step transition correspondence, repeated-step unrolling, effective uniform generation, and transfer from FinTM2 remain unformalized.",
+      "limitations": "The finite truth-table compiler now enumerates satisfying assignments as complete minterms and states pointwise formula correctness. Its generic formula-tree size can be exponential in variable input width m, and it does not instantiate a machine-specific local transition function. The initial exact-head Lean build exposed a noncomputable Finset.toList definition and two proof failures; the definition and proofs have been revised. The revised exact-head pinned Lean replay and pre-adversarial sandbox are pending. Configuration encoding, one-step transition correspondence, repeated-step unrolling, effective uniform generation, and transfer from FinTM2 remain unformalized. This finite formula compiler has a pointwise semantic-correctness theorem, but it is not a machine-specific gate-count theorem.",
       "d9_attacks": [
         "A2",
         "A4",
         "A9",
         "A11"
       ],
-      "formal_artifact": "docs/research/P_VS_NP_D11_R03_MACHINE_TO_CIRCUIT.md; formal/lean/IMIA/PvsNP/SingleTapeCircuitArithmetic.lean; formal/lean/IMIA/PvsNP/LocalBooleanDNF.lean; formal/lean/IMIA/PvsNP/BooleanCircuit.lean; formal/lean/IMIA/PvsNP/BooleanDNFCompiler.lean",
-      "observed_result": "PR #911 merged finite truth-table/DNF semantics with 8/8 exact-head workflows. PR #910 merged Boolean formula-tree syntax/evaluation with 8/8 exact-head workflows on final head add8b79541ff0d71154b4732abd9071479fd8283. A subsequent DNF-to-formula compiler increment has been added on branch research/p-vs-np-d11-r03-dnf-circuit-compiler; pinned Lean compilation and proof replay are pending. No machine-configuration correspondence or unrestricted complexity result is established.",
-      "source_commit": "432e01c856e0857ededa528b18c25c83e6ca0347"
+      "formal_artifact": "docs/research/P_VS_NP_D11_R03_MACHINE_TO_CIRCUIT.md; formal/lean/IMIA/PvsNP/SingleTapeCircuitArithmetic.lean; formal/lean/IMIA/PvsNP/LocalBooleanDNF.lean; formal/lean/IMIA/PvsNP/BooleanCircuit.lean; formal/lean/IMIA/PvsNP/BooleanDNFCompiler.lean; formal/lean/IMIA/PvsNP/TruthTableCircuitCompiler.lean",
+      "observed_result": "PR #911 merged finite truth-table/DNF semantics with 8/8 exact-head workflows. PR #910 merged Boolean formula-tree syntax/evaluation with 8/8 exact-head workflows on final head add8b79541ff0d71154b4732abd9071479fd8283. A subsequent DNF-to-formula compiler increment has been added on branch research/p-vs-np-d11-r03-dnf-circuit-compiler; pinned Lean compilation and proof replay are pending. No machine-configuration correspondence or unrestricted complexity result is established. PR #912 merged explicit DNF-list compilation with 8/8 exact-head workflows on final head aa79efbeb54c852308c0dbd067d508ef0d8b6fa2. A finite truth-table-to-circuit compiler increment is now on branch research/p-vs-np-d11-r03-full-truth-table-compiler; exact-head Lean validation pending. Initial exact-head run on bf60112d6fbe2bff1ad9392cc999580368da8562: pre-adversarial sandbox passed; Lean aggregate build failed specifically in IMIA.PvsNP.TruthTableCircuitCompiler (noncomputable Finset.toList, minterm membership proof, satisfying-list correctness proof). Corrections committed in 3b852cff3f22e9a3268de776c9eb163a77340274 and refined in f7989f81e82f9e5defb41cad099e40f9e1084a45; the eventualities matrix was added in a248b8ca3a7c3fb9d813815e884fb160d610a25e. Exact-head rerun evidence has not yet appeared.",
+      "source_commit": "432e01c856e0857ededa528b18c25c83e6ca0347",
+      "repair_history": [
+        {
+          "attempt": 1,
+          "commit": "bf60112d6fbe2bff1ad9392cc999580368da8562",
+          "hypothesis": "Initial finite truth-table compiler implementation",
+          "change": "Added Finset-based satisfying-row enumeration, complete assignment minterms, and formula correctness theorems",
+          "test": "Exact-head CI and pre-adversarial sandbox",
+          "result": "Sandbox PASS; Lean compiler FAIL",
+          "lesson": "Finset.toList requires a noncomputable declaration; proof must explicitly establish List.ofFn membership and finite-set/list enumeration correspondence."
+        },
+        {
+          "attempt": 2,
+          "commit": "3b852cff3f22e9a3268de776c9eb163a77340274",
+          "hypothesis": "Classical enumeration and direct list-membership reasoning close the compile errors",
+          "change": "Marked satisfyingMinterms noncomputable; replaced minterm membership proof",
+          "test": "Exact-head rerun pending",
+          "result": "INCONCLUSIVE",
+          "lesson": "Make the satisfying-row proof explicit rather than relying on broad simp normalization."
+        },
+        {
+          "attempt": 3,
+          "commit": "f7989f81e82f9e5defb41cad099e40f9e1084a45",
+          "hypothesis": "Split the correctness proof into Boolean cases and use explicit Finset/List membership",
+          "change": "Rewrote satisfyingMinterms_correct with explicit true/false cases and membership witnesses",
+          "test": "Exact-head rerun pending",
+          "result": "IN_PROGRESS",
+          "lesson": "Await pinned Lean replay before treating the theorem as established."
+        }
+      ]
     },
     {
       "id": "D11-R04",
