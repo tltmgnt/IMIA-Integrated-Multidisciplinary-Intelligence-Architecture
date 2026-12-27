@@ -17,6 +17,7 @@ import IMIA.PvsNP.SingleTapeIncomingHeadExclusivity
 import IMIA.PvsNP.SingleTapeHeadPreservation
 import IMIA.PvsNP.SingleTapeLocalTransitionCircuit
 import IMIA.PvsNP.SingleTapeNeighborhoodBundle
+import IMIA.PvsNP.SingleTapeDirectCellCircuit
 import IMIA.EIRE
 import IMIA.CanonicalCoefficients
 import IMIA.PolynomialEquivalence
