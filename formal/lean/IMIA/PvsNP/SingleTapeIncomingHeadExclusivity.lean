@@ -1,4 +1,5 @@
 import IMIA.PvsNP.SingleTapeHeadOutputCharacterization
+import IMIA.PvsNP.SingleTapeGlobalHeadInvariant
 
 /-!
 # D11-R03: exclusivity of incoming head markers
@@ -10,13 +11,13 @@ obligation from the local firstHead priority convention.
 
 namespace IMIA.PvsNP
 
-/-- A directional incoming marker is present exactly when its source cell
-contains a head marker. The direction controls the state value, not whether
-the source is occupied. -/
-theorem incomingHead_ne_none_iff_source_head_ne_none
+/-- A directional incoming marker can only be present when its source cell
+contains a head marker. The converse requires the transition to move in the
+requested direction and is therefore intentionally not asserted. -/
+theorem incomingHead_ne_none_implies_source_head_ne_none
     {Q Γ : Type} (δ : TMTransition Q Γ) (source : TMCell Q Γ)
     (direction : HeadMove) :
-    incomingHead δ source direction ≠ none ↔ source.head ≠ none := by
+    incomingHead δ source direction ≠ none → source.head ≠ none := by
   cases h : source.head <;> simp [incomingHead, h]
 
 /-- Under the global exactly-one-head invariant, two distinct source cells
@@ -35,11 +36,11 @@ theorem incomingHead_exclusive_of_exactly_one_head
   constructor
   · rintro ⟨hleft, hcenter⟩
     have hleftHead :=
-      (incomingHead_ne_none_iff_source_head_ne_none δ
-        (config (position - 1)) .right).mp hleft
+      incomingHead_ne_none_implies_source_head_ne_none δ
+        (config (position - 1)) .right hleft
     have hcenterHead :=
-      (incomingHead_ne_none_iff_source_head_ne_none δ
-        (config position) .stay).mp hcenter
+      incomingHead_ne_none_implies_source_head_ne_none δ
+        (config position) .stay hcenter
     by_cases hpos : position - 1 = headPosition
     · subst headPosition
       exact hcenterHead (hother position (by omega))
@@ -47,22 +48,22 @@ theorem incomingHead_exclusive_of_exactly_one_head
   constructor
   · rintro ⟨hcenter, hright⟩
     have hcenterHead :=
-      (incomingHead_ne_none_iff_source_head_ne_none δ
-        (config position) .stay).mp hcenter
+      incomingHead_ne_none_implies_source_head_ne_none δ
+        (config position) .stay hcenter
     have hrightHead :=
-      (incomingHead_ne_none_iff_source_head_ne_none δ
-        (config (position + 1)) .left).mp hright
+      incomingHead_ne_none_implies_source_head_ne_none δ
+        (config (position + 1)) .left hright
     by_cases hpos : position = headPosition
     · subst headPosition
       exact hrightHead (hother (position + 1) (by omega))
     · exact hcenterHead (hother position hpos)
   · rintro ⟨hleft, hright⟩
     have hleftHead :=
-      (incomingHead_ne_none_iff_source_head_ne_none δ
-        (config (position - 1)) .right).mp hleft
+      incomingHead_ne_none_implies_source_head_ne_none δ
+        (config (position - 1)) .right hleft
     have hrightHead :=
-      (incomingHead_ne_none_iff_source_head_ne_none δ
-        (config (position + 1)) .left).mp hright
+      incomingHead_ne_none_implies_source_head_ne_none δ
+        (config (position + 1)) .left hright
     by_cases hpos : position - 1 = headPosition
     · subst headPosition
       exact hrightHead (hother (position + 1) (by omega))
