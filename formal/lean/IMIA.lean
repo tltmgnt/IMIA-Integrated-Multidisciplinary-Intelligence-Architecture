@@ -25,6 +25,7 @@ import IMIA.PvsNP.SingleTapeFiniteWindowRestriction
 import IMIA.PvsNP.SingleTapeHeadDisplacementBound
 import IMIA.PvsNP.SingleTapeSemanticHeadStep
 import IMIA.PvsNP.SingleTapeSemanticExecutionBound
+import IMIA.PvsNP.SingleTapeBoundaryLocalStability
 import IMIA.EIRE
 import IMIA.CanonicalCoefficients
 import IMIA.PolynomialEquivalence
