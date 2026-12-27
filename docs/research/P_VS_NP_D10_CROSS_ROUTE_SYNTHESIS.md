@@ -71,3 +71,9 @@ Permitted workstream outcomes remain `PROVED_LEMMA`, `CONDITIONAL_LEMMA`, `COUNT
 ## Limitations and conclusion
 
 D10 organizes existing research obligations and exposes cross-route dependencies. It does not discover a new theorem, establish a new reduction, instantiate a lifting theorem, execute independent proof work, or resolve P versus NP. **No P=NP or P≠NP result is claimed.**
+
+
+## Identifier coverage index
+
+- **D8 theorem/bridge entries:** D8-T1, D8-T2, D8-T3, D8-T4, D8-T5, D8-T6, D8-T7, D8-T8.
+- **D9 adversarial attacks:** A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A16.
