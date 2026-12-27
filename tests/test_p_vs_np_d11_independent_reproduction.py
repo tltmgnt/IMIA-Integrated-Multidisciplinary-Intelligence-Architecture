@@ -1,4 +1,5 @@
 import json
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,7 +23,7 @@ def test_registry_has_six_unique_reproduction_cases_with_expected_progress():
 
     states = {item["id"]: item["reproduction_state"] for item in records}
     assert states == {
-        "D11-R01": "NOT_STARTED",
+        "D11-R01": "IN_PROGRESS",
         "D11-R02": "REPRODUCED_SAME_RESULT",
         "D11-R03": "IN_PROGRESS",
         "D11-R04": "NOT_STARTED",
@@ -116,3 +117,21 @@ def test_markdown_describes_all_cases_and_separates_replay_from_reproduction():
         assert f"D11-R0{index}" in content
     assert "replay, not independent mathematical reproduction" in content
     assert "No P=NP or P≠NP result is claimed" in content
+
+
+def test_independent_rust_d10_registry_checker_executes_against_repository_sources():
+    result = subprocess.run(
+        [
+            "cargo", "run", "--quiet", "--manifest-path",
+            str(ROOT / "rust/independent_review/Cargo.toml"),
+            "--bin", "verify-pvsnp-d10-registry", "--", str(ROOT),
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "D11-R01_REGISTRY_INTEGRITY: PASS" in result.stdout
+    assert "ROUTES: 7 | THEOREMS: 8 | ATTACKS: 16" in result.stdout
+    assert "MATHEMATICAL_VALIDITY: NOT_ASSESSED" in result.stdout
