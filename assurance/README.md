@@ -73,3 +73,5 @@ The orchestrator never edits source, changes theorem assumptions, merges PRs, or
 
 
 CI note: The orchestrator crate is tested by the repository CI job; use the latest pull-request head SHA when evaluating results.
+
+The `plan` subcommand is informational and exits successfully; a pending assurance decision is not a command failure.
