@@ -118,15 +118,17 @@ fn source_ids(source: &Value, collection: &str) -> Result<BTreeSet<String>, Stri
         .get(collection)
         .and_then(Value::as_array)
         .ok_or_else(|| format!("source missing array {collection}"))?;
-    entries
-        .iter()
-        .map(|item| {
-            item.get("id")
-                .and_then(Value::as_str)
-                .map(str::to_owned)
-                .ok_or_else(|| format!("{collection}: missing id"))
-        })
-        .collect()
+    let mut ids = BTreeSet::new();
+    for item in entries {
+        let id = item
+            .get("id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| format!("{collection}: missing id"))?;
+        if !ids.insert(id.to_owned()) {
+            return Err(format!("{collection}: duplicate id {id}"));
+        }
+    }
+    Ok(ids)
 }
 
 fn validate_d10(d10: &Value, d7: &Value, d8: &Value, d9: &Value) -> Result<(), String> {
