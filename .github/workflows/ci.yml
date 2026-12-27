@@ -186,7 +186,18 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
       - name: Compile D5 module and aggregate formal library
-        run: lake build IMIA.PvsNPAssurance IMIA
+        shell: bash
+        run: |
+          set -o pipefail
+          lake build IMIA.PvsNPAssurance IMIA 2>&1 | tee "$RUNNER_TEMP/imia-lean-build.log"
+      - name: Retain aggregate Lean build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: imia-lean-build-diagnostics-${{ github.sha }}
+          path: ${{ runner.temp }}/imia-lean-build.log
+          if-no-files-found: warn
+          retention-days: 90
       - name: Audit D5 declaration axioms
         run: |
           set -o pipefail
