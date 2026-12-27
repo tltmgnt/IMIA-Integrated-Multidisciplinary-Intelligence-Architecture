@@ -21,12 +21,14 @@ theorem stepConfig_preserves_exactly_one_head
   | left =>
       refine ⟨headPosition - 1, action.nextState, ?_, ?_⟩
       · rw [stepConfig_is_local]
-        exact localStepCell_head_arrives_from_right δ
-          (config (headPosition - 2)) (config (headPosition - 1))
-          (config headPosition) headState
-          (hother (headPosition - 2) (by omega))
-          (hother (headPosition - 1) (by omega))
-          hhead (by simpa [action] using hmove)
+        simpa only [show headPosition - 1 - 1 = headPosition - 2 by omega,
+          show headPosition - 1 + 1 = headPosition by omega, action] using
+          (localStepCell_head_arrives_from_right δ
+            (config (headPosition - 2)) (config (headPosition - 1))
+            (config headPosition) headState
+            (hother (headPosition - 2) (by omega))
+            (hother (headPosition - 1) (by omega))
+            hhead (by simpa [action] using hmove))
       · intro other hne
         rw [stepConfig_head_none_iff_no_incoming]
         have hleft : incomingHead δ (config (other - 1)) .right = none := by
@@ -43,8 +45,8 @@ theorem stepConfig_preserves_exactly_one_head
             simp [incomingHead, hn]
         have hright : incomingHead δ (config (other + 1)) .left = none := by
           by_cases heq : other + 1 = headPosition
-          · have : other = headPosition - 1 := by omega
-            exact False.elim (hne this)
+          · subst headPosition
+            simp [incomingHead, hhead, action, hmove]
           · have hn := hother (other + 1) heq
             simp [incomingHead, hn]
         exact ⟨hleft, hcenter, hright⟩
@@ -61,13 +63,14 @@ theorem stepConfig_preserves_exactly_one_head
         rw [stepConfig_head_none_iff_no_incoming]
         have hleft : incomingHead δ (config (other - 1)) .right = none := by
           by_cases heq : other - 1 = headPosition
-          · have : other = headPosition + 1 := by omega
-            exact False.elim (hne this)
+          · subst headPosition
+            simp [incomingHead, hhead, action, hmove]
           · have hn := hother (other - 1) heq
             simp [incomingHead, hn]
         have hcenter : incomingHead δ (config other) .stay = none := by
           by_cases heq : other = headPosition
-          · exact False.elim (hne heq)
+          · subst headPosition
+            simp [incomingHead, hhead, action, hmove]
           · have hn := hother other heq
             simp [incomingHead, hn]
         have hright : incomingHead δ (config (other + 1)) .left = none := by
@@ -80,24 +83,26 @@ theorem stepConfig_preserves_exactly_one_head
   | right =>
       refine ⟨headPosition + 1, action.nextState, ?_, ?_⟩
       · rw [stepConfig_is_local]
-        exact localStepCell_head_arrives_from_left δ
-          (config headPosition) (config (headPosition + 1))
-          (config (headPosition + 2)) headState
-          hhead (hother (headPosition + 1) (by omega))
-          (hother (headPosition + 2) (by omega))
-          (by simpa [action] using hmove)
+        simpa only [show headPosition + 1 - 1 = headPosition by omega,
+          show headPosition + 1 + 1 = headPosition + 2 by omega, action] using
+          (localStepCell_head_arrives_from_left δ
+            (config headPosition) (config (headPosition + 1))
+            (config (headPosition + 2)) headState
+            hhead (hother (headPosition + 1) (by omega))
+            (hother (headPosition + 2) (by omega))
+            (by simpa [action] using hmove))
       · intro other hne
         rw [stepConfig_head_none_iff_no_incoming]
         have hleft : incomingHead δ (config (other - 1)) .right = none := by
           by_cases heq : other - 1 = headPosition
-          · have : other = headPosition + 1 := by omega
-            exact False.elim (hne this)
+          · have htarget : other = headPosition + 1 := by omega
+            exact False.elim (hne htarget)
           · have hn := hother (other - 1) heq
             simp [incomingHead, hn]
         have hcenter : incomingHead δ (config other) .stay = none := by
           by_cases heq : other = headPosition
-          · have : other = headPosition + 1 := by omega
-            exact False.elim (hne this)
+          · subst headPosition
+            simp [incomingHead, hhead, action, hmove]
           · have hn := hother other heq
             simp [incomingHead, hn]
         have hright : incomingHead δ (config (other + 1)) .left = none := by
