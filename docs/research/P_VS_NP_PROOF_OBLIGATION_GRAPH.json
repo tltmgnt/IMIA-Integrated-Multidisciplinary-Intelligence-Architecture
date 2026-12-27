@@ -67,29 +67,159 @@
     ]
   },
   "proof_obligations": [
-    {"id":"PVNP-O-001","kind":"FOUNDATION","description":"Fix and document the exact binary encoding of 3CNF formulas and the input-length measure; prove polynomial equivalence with the standard encoding.","status":"KNOWN_OR_ROUTINE","dependencies":[]},
-    {"id":"PVNP-O-002","kind":"FOUNDATION","description":"Record the P subseteq NP inclusion and the Cook-Levin NP-completeness bridge for 3SAT with precise reduction conventions.","status":"KNOWN","dependencies":["PVNP-O-001"]},
-    {"id":"PVNP-O-003","kind":"EQUIVALENCE","description":"Derive and document P = NP iff 3SAT is in P, including polynomial composition bounds for reductions.","status":"KNOWN_OR_ROUTINE","dependencies":["PVNP-O-002"]},
-    {"id":"PVNP-O-004","kind":"POSITIVE_BRANCH","description":"Construct a single deterministic 3SAT decider that is correct on every encoded input.","status":"OPEN","dependencies":["PVNP-O-001"]},
-    {"id":"PVNP-O-005","kind":"POSITIVE_BRANCH","description":"Prove a uniform worst-case polynomial runtime bound for the complete decider, including every subroutine and encoding operation.","status":"OPEN","dependencies":["PVNP-O-004"]},
-    {"id":"PVNP-O-006","kind":"NEGATIVE_BRANCH","description":"Prove that no deterministic polynomial-time Turing machine decides 3SAT; quantify over all such machines and all fixed polynomial exponents/constants.","status":"OPEN","dependencies":["PVNP-O-001"]},
-    {"id":"PVNP-O-007","kind":"NEGATIVE_BRANCH","description":"If using circuit lower bounds, establish a superpolynomial lower bound for unrestricted circuit families computing 3SAT, with the input-length convention and all circuit models specified.","status":"OPEN","dependencies":["PVNP-O-001"]},
-    {"id":"PVNP-O-008","kind":"NEGATIVE_BRANCH","description":"Audit model restrictions, nonuniformity, oracle assumptions, and relevant known barriers for the chosen lower-bound method; show why the argument still excludes standard P algorithms.","status":"OPEN","dependencies":["PVNP-O-006"]},
-    {"id":"PVNP-O-009","kind":"STATEMENT_FIDELITY","description":"Independently review that any claimed positive or negative theorem proves the full quantified target, not a bounded, average-case, promise, or restricted-model surrogate.","status":"OPEN","dependencies":["PVNP-O-003","PVNP-O-005","PVNP-O-006"]},
-    {"id":"PVNP-O-010","kind":"FORMAL_ASSURANCE","description":"Formalize the exact theorem and supporting lemmas in Lean after the mathematics is established; record toolchain, axioms, imports, and kernel verification.","status":"OPEN","dependencies":["PVNP-O-009"]}
+    {
+      "id": "PVNP-O-001",
+      "kind": "FOUNDATION",
+      "description": "Fix and document the exact binary encoding of 3CNF formulas and the input-length measure; prove polynomial equivalence with the standard encoding.",
+      "status": "KNOWN_OR_ROUTINE",
+      "dependencies": []
+    },
+    {
+      "id": "PVNP-O-002",
+      "kind": "FOUNDATION",
+      "description": "Record the P subseteq NP inclusion and the Cook-Levin NP-completeness bridge for 3SAT with precise reduction conventions.",
+      "status": "KNOWN",
+      "dependencies": [
+        "PVNP-O-001"
+      ]
+    },
+    {
+      "id": "PVNP-O-003",
+      "kind": "EQUIVALENCE",
+      "description": "Derive and document P = NP iff 3SAT is in P, including polynomial composition bounds for reductions.",
+      "status": "KNOWN_OR_ROUTINE",
+      "dependencies": [
+        "PVNP-O-002"
+      ]
+    },
+    {
+      "id": "PVNP-O-004",
+      "kind": "POSITIVE_BRANCH",
+      "description": "Construct a single deterministic 3SAT decider that is correct on every encoded input.",
+      "status": "OPEN",
+      "dependencies": [
+        "PVNP-O-001"
+      ]
+    },
+    {
+      "id": "PVNP-O-005",
+      "kind": "POSITIVE_BRANCH",
+      "description": "Prove a uniform worst-case polynomial runtime bound for the complete decider, including every subroutine and encoding operation.",
+      "status": "OPEN",
+      "dependencies": [
+        "PVNP-O-004"
+      ]
+    },
+    {
+      "id": "PVNP-O-006",
+      "kind": "NEGATIVE_BRANCH",
+      "description": "Prove that no deterministic polynomial-time Turing machine decides 3SAT; quantify over all such machines and all fixed polynomial exponents/constants.",
+      "status": "OPEN",
+      "dependencies": [
+        "PVNP-O-001"
+      ]
+    },
+    {
+      "id": "PVNP-O-007",
+      "kind": "NEGATIVE_BRANCH",
+      "description": "If using circuit lower bounds, establish a superpolynomial lower bound for unrestricted circuit families computing 3SAT, with the input-length convention and all circuit models specified.",
+      "status": "OPEN",
+      "dependencies": [
+        "PVNP-O-001"
+      ]
+    },
+    {
+      "id": "PVNP-O-008",
+      "kind": "NEGATIVE_BRANCH",
+      "description": "Audit model restrictions, nonuniformity, oracle assumptions, and relevant known barriers for the chosen lower-bound method; show why the argument still excludes standard P algorithms.",
+      "status": "OPEN",
+      "dependencies": [
+        "PVNP-O-006",
+        "PVNP-O-007"
+      ]
+    },
+    {
+      "id": "PVNP-O-009",
+      "kind": "STATEMENT_FIDELITY",
+      "description": "Independently review that any claimed positive or negative theorem proves the full quantified target, not a bounded, average-case, promise, or restricted-model surrogate.",
+      "status": "OPEN",
+      "dependencies": [
+        "PVNP-O-003",
+        "PVNP-O-005",
+        "PVNP-O-006"
+      ]
+    },
+    {
+      "id": "PVNP-O-010",
+      "kind": "FORMAL_ASSURANCE",
+      "description": "Formalize the exact theorem and supporting lemmas in Lean after the mathematics is established; record toolchain, axioms, imports, and kernel verification.",
+      "status": "OPEN",
+      "dependencies": [
+        "PVNP-O-009"
+      ]
+    }
   ],
   "edges": [
-    {"from":"PVNP-O-001","to":"PVNP-O-002","relation":"enables"},
-    {"from":"PVNP-O-002","to":"PVNP-O-003","relation":"enables"},
-    {"from":"PVNP-O-001","to":"PVNP-O-004","relation":"enables"},
-    {"from":"PVNP-O-004","to":"PVNP-O-005","relation":"requires"},
-    {"from":"PVNP-O-001","to":"PVNP-O-006","relation":"enables"},
-    {"from":"PVNP-O-001","to":"PVNP-O-007","relation":"enables"},
-    {"from":"PVNP-O-006","to":"PVNP-O-008","relation":"requires_method_audit"},
-    {"from":"PVNP-O-003","to":"PVNP-O-009","relation":"feeds_statement_review"},
-    {"from":"PVNP-O-005","to":"PVNP-O-009","relation":"feeds_statement_review"},
-    {"from":"PVNP-O-006","to":"PVNP-O-009","relation":"feeds_statement_review"},
-    {"from":"PVNP-O-009","to":"PVNP-O-010","relation":"gates_formalization"}
+    {
+      "from": "PVNP-O-001",
+      "to": "PVNP-O-002",
+      "relation": "enables"
+    },
+    {
+      "from": "PVNP-O-002",
+      "to": "PVNP-O-003",
+      "relation": "enables"
+    },
+    {
+      "from": "PVNP-O-001",
+      "to": "PVNP-O-004",
+      "relation": "enables"
+    },
+    {
+      "from": "PVNP-O-004",
+      "to": "PVNP-O-005",
+      "relation": "requires"
+    },
+    {
+      "from": "PVNP-O-001",
+      "to": "PVNP-O-006",
+      "relation": "enables"
+    },
+    {
+      "from": "PVNP-O-001",
+      "to": "PVNP-O-007",
+      "relation": "enables"
+    },
+    {
+      "from": "PVNP-O-006",
+      "to": "PVNP-O-008",
+      "relation": "requires_method_audit"
+    },
+    {
+      "from": "PVNP-O-003",
+      "to": "PVNP-O-009",
+      "relation": "feeds_statement_review"
+    },
+    {
+      "from": "PVNP-O-005",
+      "to": "PVNP-O-009",
+      "relation": "feeds_statement_review"
+    },
+    {
+      "from": "PVNP-O-006",
+      "to": "PVNP-O-009",
+      "relation": "feeds_statement_review"
+    },
+    {
+      "from": "PVNP-O-009",
+      "to": "PVNP-O-010",
+      "relation": "gates_formalization"
+    },
+    {
+      "from": "PVNP-O-007",
+      "to": "PVNP-O-008",
+      "relation": "requires_method_audit"
+    }
   ],
   "governance": {
     "claim_state": "PROPOSED",
