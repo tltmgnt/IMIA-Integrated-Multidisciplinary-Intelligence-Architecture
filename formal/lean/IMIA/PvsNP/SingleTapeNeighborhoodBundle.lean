@@ -124,6 +124,11 @@ theorem encodeLocalNeighborhood_to_assignment {Q Γ : Type}
     cellBundleMatches, encodeLocalNeighborhood, encodeNeighborhood,
     neighborhoodEquivFin, encodeTMCell_eq_iff, decide_eq_true_eq,
     Prod.ext_iff]
+  constructor
+  · rintro ⟨⟨hLeft, hCenter⟩, hRight⟩
+    exact ⟨hLeft.symm, hCenter.symm, hRight.symm⟩
+  · rintro ⟨hLeft, hCenter, hRight⟩
+    exact ⟨⟨hLeft.symm, hCenter.symm⟩, hRight.symm⟩
 
 /-- The compiled local transition circuit can be fed by the separate
     per-cell one-hot bundles through the proved neighborhood adapter. -/
