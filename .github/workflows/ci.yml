@@ -139,6 +139,10 @@ jobs:
           # Pre-create the tmpfs mountpoint: Docker cannot reliably create it
           # beneath the read-only workspace bind mount.
           mkdir -p "$GITHUB_WORKSPACE/formal/lean/.lake/build"
+          # Lake writes cache metadata inside dependency checkouts. Give the
+          # sandbox a private writable copy while source remains read-only.
+          mkdir -p "$evidence/writable-packages"
+          cp -a "$GITHUB_WORKSPACE/formal/lean/.lake/packages/." "$evidence/writable-packages/"
           docker pull ubuntu:24.04
           sandbox_image="$(docker image inspect --format '{{index .RepoDigests 0}}' ubuntu:24.04)"
           if [ -z "$sandbox_image" ] || [ "$sandbox_image" = "<no value>" ]; then
@@ -159,6 +163,7 @@ jobs:
             -e SANDBOX_IMAGE="$sandbox_image" \
             -e PATH="$HOME/.elan/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
             -v "$GITHUB_WORKSPACE:/work:ro" \
+            -v "$evidence/writable-packages:/work/formal/lean/.lake/packages:rw" \
             -v "$HOME/.elan:$HOME/.elan:ro" \
             -v /usr/bin/git:/usr/bin/git:ro \
             -v /usr/lib/git-core:/usr/lib/git-core:ro \
