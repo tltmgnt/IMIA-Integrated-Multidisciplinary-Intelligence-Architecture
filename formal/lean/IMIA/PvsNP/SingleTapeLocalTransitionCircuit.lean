@@ -48,17 +48,18 @@ noncomputable def neighborhoodEquivFin {Q Γ : Type}
 noncomputable def encodeNeighborhood {Q Γ : Type}
     [Fintype Q] [Fintype Γ]
     (neighborhood : LocalNeighborhood Q Γ) :
-    BoolAssignment (Fintype.card (LocalNeighborhood Q Γ)) :=
-  fun wire => decide (neighborhoodEquivFin.symm wire = neighborhood)
+    BoolAssignment (Fintype.card (LocalNeighborhood Q Γ)) := by
+  classical
+  exact fun wire => decide (neighborhoodEquivFin.symm wire = neighborhood)
 
 /-- The Boolean function for an output predicate is the disjunction of the
     active neighborhood wires whose semantic transition output satisfies it. -/
-def localTransitionOutputFunction {Q Γ : Type}
+noncomputable def localTransitionOutputFunction {Q Γ : Type}
     [Fintype Q] [Fintype Γ]
     (δ : TMTransition Q Γ) (output : TMCell Q Γ → Bool) :
     BoolAssignment (Fintype.card (LocalNeighborhood Q Γ)) → Bool :=
   fun assignment =>
-    (Finset.univ : Finset (LocalNeighborhood Q Γ)).any fun neighborhood =>
+    ((Finset.univ : Finset (LocalNeighborhood Q Γ)).toList).any fun neighborhood =>
       assignment (neighborhoodEquivFin neighborhood) &&
         output (localStepCell δ neighborhood.1 neighborhood.2.1 neighborhood.2.2)
 
@@ -72,16 +73,18 @@ theorem localTransitionOutputFunction_encode
       output (localStepCell δ neighborhood.1 neighborhood.2.1 neighborhood.2.2) := by
   classical
   unfold localTransitionOutputFunction encodeNeighborhood
-  simp only [Finset.any_eq_true, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq]
   constructor
-  · rintro ⟨other, _hmem, hwire, houtput⟩
+  · rintro ⟨other, hmem, hwire, houtput⟩
+    have _hfinite : other ∈ (Finset.univ : Finset (LocalNeighborhood Q Γ)) :=
+      Finset.mem_toList.mp hmem
     have hindex : neighborhoodEquivFin other = neighborhoodEquivFin neighborhood := by
       simpa [neighborhoodEquivFin] using hwire
     have hother : other = neighborhood :=
       neighborhoodEquivFin.injective hindex
     simpa [hother] using houtput
   · intro houtput
-    refine ⟨neighborhood, Finset.mem_univ _, ?_, houtput⟩
+    refine ⟨neighborhood, Finset.mem_toList.mpr (Finset.mem_univ _), ?_, houtput⟩
     simp [neighborhoodEquivFin]
 
 /-- Compile the finite local output truth table into a formula-tree circuit. -/
