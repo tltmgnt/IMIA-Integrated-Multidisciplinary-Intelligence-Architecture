@@ -85,7 +85,7 @@ theorem localTransitionOutputFunction_encode
     simpa [hother] using houtput
   · intro houtput
     refine ⟨neighborhood, Finset.mem_toList.mpr (Finset.mem_univ _), ?_, houtput⟩
-    simp [neighborhoodEquivFin]
+    exact neighborhoodEquivFin.symm_apply_apply neighborhood
 
 /-- Compile the finite local output truth table into a formula-tree circuit. -/
 noncomputable def compileLocalTransitionOutput {Q Γ : Type}
