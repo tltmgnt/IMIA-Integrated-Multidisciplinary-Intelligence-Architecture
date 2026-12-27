@@ -17,7 +17,7 @@ def test_registry_has_six_unique_pending_reproduction_cases():
     assert len(records) == 6
     assert len({item["id"] for item in records}) == 6
     assert {item["id"] for item in records} == {
-        f"D11-R{i}" for i in range(1, 7)
+        f"D11-R{i:02d}" for i in range(1, 7)
     }
     assert all(item["reproduction_state"] == "NOT_STARTED" for item in records)
 
