@@ -77,11 +77,11 @@ fn usage() {
 }
 fn main() {
     let args: Vec<String> = env::args().collect();
+    if args.get(1).map(String::as_str) == Some("plan") {
+        for g in Gate::ALL { println!("{}\tweight={}\tcritical", g.id(), g.weight()); }
+        return;
+    }
     let result = match args.get(1).map(String::as_str) {
-        Some("plan") => {
-            for g in Gate::ALL { println!("{}\tweight={}\tcritical", g.id(), g.weight()); }
-            Ok(Decision::Pending)
-        }
         Some("run") if args.len() == 6 => run(&PathBuf::from(&args[2]), &args[3], &PathBuf::from(&args[4]), &PathBuf::from(&args[5])),
         _ => { usage(); std::process::exit(64); }
     };
