@@ -63,7 +63,7 @@ jobs:
           lake update
           lake build IMIA
   assurance-integration:
-    needs: [python-adapter, rust-contract]
+    needs: [python-adapter, rust-contract, lean-formal]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
