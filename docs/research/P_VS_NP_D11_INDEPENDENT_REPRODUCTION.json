@@ -112,14 +112,14 @@
         "nonuniformity confusion",
         "size overhead omission"
       ],
-      "limitations": "The DNF theorem does not define a circuit DAG or prove gate-count bounds; concrete transition-table instantiation, one-step configuration correspondence, unrolling semantics, uniform circuit generation, and FinTM2 transfer remain open.",
+      "limitations": "The arithmetic and truth-table/DNF semantic lemmas plus explicit Boolean formula-tree syntax/evaluator are partial foundations only. The new circuit language has no DNF compiler or compiler correctness/gate-count theorem. Configuration encoding, one-step transition correspondence, repeated-step unrolling, effective uniform generation, and transfer from FinTM2 remain unformalized.",
       "d9_attacks": [
         "A2",
         "A4",
         "A9",
         "A11"
       ],
-      "formal_artifact": "docs/research/P_VS_NP_D11_R03_MACHINE_TO_CIRCUIT.md; formal/lean/IMIA/PvsNP/SingleTapeCircuitArithmetic.lean; formal/lean/IMIA/PvsNP/LocalBooleanDNF.lean",
+      "formal_artifact": "docs/research/P_VS_NP_D11_R03_MACHINE_TO_CIRCUIT.md; formal/lean/IMIA/PvsNP/SingleTapeCircuitArithmetic.lean; formal/lean/IMIA/PvsNP/LocalBooleanDNF.lean; formal/lean/IMIA/PvsNP/BooleanCircuit.lean",
       "observed_result": "The generic truth-table/DNF semantic representation theorem compiles in the pinned Lean toolchain on PR #910 exact head 8312ce4a4f0200d6c73940cccaa15c5cbedfbd0d. The dedicated Lean formal-check, Lean identity obligation, and real Lean replay workflows succeeded. Full Python CI remains blocked by a stale reproduction-registry assertion; no gate-level circuit construction or machine-configuration correspondence is established."
     },
     {
