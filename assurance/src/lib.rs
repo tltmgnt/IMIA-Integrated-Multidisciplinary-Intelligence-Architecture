@@ -116,7 +116,7 @@ fn safe_relative(path: &str) -> Result<PathBuf, String> {
 fn valid_hex(s: &str, n: usize) -> bool { s.len() == n && s.bytes().all(|b| b.is_ascii_hexdigit()) }
 
 /// Verify a signed, commit- and evidence-manifest-bound human approval.
-/// Trust is anchored in the locally fetched protected refs/remotes/origin/main snapshot.
+/// Trust is anchored in the merge-base snapshot shared by the target commit and locally fetched protected refs/remotes/origin/main.
 pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Path, manifest_path: &Path) -> Result<GovernanceAuthorization, String> {
     let approval_file = if approval_path.is_absolute() { approval_path.to_path_buf() } else { repo.join(approval_path) };
     let canonical_commit = commit.to_ascii_lowercase();
@@ -143,16 +143,14 @@ pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Pat
     }
     if !valid_hex(get("evidence_sha256"), 64) { return Err("evidence_sha256 must be 64 hexadecimal characters".into()); }
 
-    // Trust anchors are read from the locally fetched protected main branch, never from
+    // Trust anchors are read from the protected main-branch common ancestor, never from
     // the candidate checkout. This prevents a PR from authorizing its own signing key.
-    let base = Command::new("git").arg("-C").arg(repo).args(["rev-parse", "refs/remotes/origin/main"])
-        .output().map_err(|e| format!("resolve trusted origin/main: {e}"))?;
-    if !base.status.success() { return Err("trusted refs/remotes/origin/main is unavailable; fetch origin main first".into()); }
+    let base = Command::new("git").arg("-C").arg(repo)
+        .args(["merge-base", &canonical_commit, "refs/remotes/origin/main"])
+        .output().map_err(|e| format!("resolve trusted merge base with origin/main: {e}"))?;
+    if !base.status.success() { return Err("cannot resolve a common trusted base with origin/main; fetch origin main and rebase the target".into()); }
     let trust_base = String::from_utf8_lossy(&base.stdout).trim().to_owned();
-    if !valid_hex(&trust_base, 40) { return Err("trusted origin/main did not resolve to a full commit SHA".into()); }
-    let ancestor = Command::new("git").arg("-C").arg(repo).args(["merge-base", "--is-ancestor", &trust_base, &canonical_commit])
-        .status().map_err(|e| format!("check trusted base ancestry: {e}"))?;
-    if !ancestor.success() { return Err("trusted origin/main must be an ancestor of the target commit; rebase before governance".into()); }
+    if !valid_hex(&trust_base, 40) { return Err("trusted merge base did not resolve to a full commit SHA".into()); }
     let registry_output = Command::new("git").arg("-C").arg(repo)
         .arg("show").arg(format!("{trust_base}:assurance/trust/governance-approvers.tsv"))
         .output().map_err(|e| format!("read trusted approver registry from origin/main: {e}"))?;
