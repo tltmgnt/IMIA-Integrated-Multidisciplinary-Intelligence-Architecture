@@ -124,7 +124,14 @@ pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Pat
     if get("decision") != "approve" { return Err("governance decision must be approve".into()); }
     if get("approver_id").trim().is_empty() || get("role").trim().is_empty() || get("key_id").trim().is_empty() { return Err("approver, role, and key ID are required".into()); }
     if !get("key_id").bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') { return Err("invalid key_id".into()); }
-    if !get("signed_at_utc").ends_with('Z') || get("signed_at_utc").len() < 20 { return Err("signed_at_utc must be an RFC3339 UTC timestamp ending in Z".into()); }
+    let timestamp = get("signed_at_utc").as_bytes();
+    if timestamp.len() != 20 || timestamp[4] != b'-' || timestamp[7] != b'-' ||
+        timestamp[10] != b'T' || timestamp[13] != b':' || timestamp[16] != b':' ||
+        timestamp[19] != b'Z' || timestamp.iter().enumerate().any(|(i, b)| {
+            ![4, 7, 10, 13, 16, 19].contains(&i) && !b.is_ascii_digit()
+        }) {
+        return Err("signed_at_utc must be an RFC3339 UTC timestamp in YYYY-MM-DDTHH:MM:SSZ form".into());
+    }
     if !valid_hex(get("evidence_sha256"), 64) { return Err("evidence_sha256 must be 64 hexadecimal characters".into()); }
 
     let registry = fs::read_to_string(repo.join("assurance/trust/governance-approvers.tsv")).map_err(|e| format!("read trusted approver registry: {e}"))?;
