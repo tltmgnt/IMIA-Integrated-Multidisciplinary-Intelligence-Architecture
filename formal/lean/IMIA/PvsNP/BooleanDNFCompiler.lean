@@ -82,22 +82,32 @@ theorem eval_literalCircuit {m : ℕ} (assignment : BoolAssignment m)
     (literalCircuit literal).eval assignment =
       literalSatisfied assignment literal := by
   rcases literal with ⟨index, positive⟩
-  simp [literalCircuit, literalSatisfied, BoolCircuit.eval]
+  cases positive <;> simp [literalCircuit, literalSatisfied, BoolCircuit.eval]
 
 /-- A compiled minterm evaluates exactly as its list of signed literals. -/
 theorem eval_mintermCircuit {m : ℕ} (assignment : BoolAssignment m)
     (term : List (BoolLiteral m)) :
     (mintermCircuit term).eval assignment =
       termSatisfied assignment term := by
-  simp [mintermCircuit, termSatisfied, BoolCircuit.eval_andAll,
-    List.all_map, eval_literalCircuit]
+  rw [BoolCircuit.eval_andAll]
+  change term.all (fun literal => (literalCircuit literal).eval assignment) =
+    term.all (literalSatisfied assignment)
+  apply congrArg (fun predicate : BoolLiteral m → Bool =>
+    term.all predicate)
+  funext literal
+  exact eval_literalCircuit assignment literal
 
 /-- The explicit DNF compiler preserves the semantics of every input term list. -/
 theorem eval_compileDNF {m : ℕ} (assignment : BoolAssignment m)
     (terms : List (List (BoolLiteral m))) :
     (compileDNF terms).eval assignment =
       dnfSatisfied assignment terms := by
-  simp [compileDNF, dnfSatisfied, BoolCircuit.eval_orAll,
-    List.any_map, eval_mintermCircuit]
+  rw [BoolCircuit.eval_orAll]
+  change terms.any (fun term => (mintermCircuit term).eval assignment) =
+    terms.any (termSatisfied assignment)
+  apply congrArg (fun predicate : List (BoolLiteral m) → Bool =>
+    terms.any predicate)
+  funext term
+  exact eval_mintermCircuit assignment term
 
 end IMIA.PvsNP
