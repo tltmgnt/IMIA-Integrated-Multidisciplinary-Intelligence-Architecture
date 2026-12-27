@@ -88,7 +88,7 @@
       "evidence_class": "INDEPENDENT_DERIVATION",
       "reproduction_state": "IN_PROGRESS",
       "scope": "Concrete deterministic machine-to-circuit simulation",
-      "independent_method": "Frozen deterministic single-tape construction with one-hot configuration layers, local transition circuits, explicit O(T(n)^2) gate accounting, and separate Lean arithmetic check.",
+      "independent_method": "Frozen deterministic single-tape construction with one-hot configuration layers, local transition circuits, explicit O(T(n)^2) gate accounting, and separate Lean arithmetic check. Added a Lean truth-table/DNF representation theorem for each output coordinate of any fixed finite Boolean local-update function.",
       "expected_result": "A concrete n-input circuit family for each fixed deterministic single-tape decider and total time bound T(n)>=n, with gate count <= K_M*(T(n)+1)*(n+2*T(n)+1), hence polynomial size.",
       "falsification_checks": [
         "machine model mismatch",
@@ -96,14 +96,15 @@
         "nonuniformity confusion",
         "size overhead omission"
       ],
-      "limitations": "Lean arithmetic sublemma and written construction do not yet formalize configuration encoding, local transition correctness, circuit uniformity, or transfer from FinTM2.",
+      "limitations": "The DNF theorem does not define a circuit DAG or prove gate-count bounds; concrete transition-table instantiation, one-step configuration correspondence, unrolling semantics, uniform circuit generation, and FinTM2 transfer remain open.",
       "d9_attacks": [
         "A2",
         "A4",
         "A9",
         "A11"
       ],
-      "formal_artifact": "docs/research/P_VS_NP_D11_R03_MACHINE_TO_CIRCUIT.md; formal/lean/IMIA/PvsNP/SingleTapeCircuitArithmetic.lean"
+      "formal_artifact": "docs/research/P_VS_NP_D11_R03_MACHINE_TO_CIRCUIT.md; formal/lean/IMIA/PvsNP/SingleTapeCircuitArithmetic.lean; formal/lean/IMIA/PvsNP/LocalBooleanDNF.lean",
+      "observed_result": "Generic theorem authored and imported into aggregate Lean target; pinned-toolchain compilation and exact-head CI are pending. This theorem is semantic truth-table representation only, not gate-level circuit construction or machine-configuration correspondence."
     },
     {
       "id": "D11-R04",
