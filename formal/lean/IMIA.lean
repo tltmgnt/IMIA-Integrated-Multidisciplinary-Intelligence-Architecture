@@ -49,6 +49,7 @@ import IMIA.Complexity.ManyOneReduction
 import IMIA.Complexity.PolynomialBounds
 import IMIA.Complexity.ProgramCostModel
 import IMIA.Complexity.FinTM2Execution
+import IMIA.Complexity.SATBinTM2Skeleton
 import IMIA.Complexity.BinaryDecision
 import IMIA.Complexity.BinaryCertificate
 import IMIA.Complexity.BinaryCertificateRuntime
