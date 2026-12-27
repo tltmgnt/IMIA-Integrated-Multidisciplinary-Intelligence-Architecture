@@ -1,5 +1,5 @@
-use std::{env, path::Path, process};
 use imia_independent_review::certificate::verify_certificate;
+use std::{env, path::Path, process};
 
 fn main() {
     let args: Vec<String> = env::args().collect();
