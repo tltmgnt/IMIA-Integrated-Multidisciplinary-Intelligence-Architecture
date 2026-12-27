@@ -246,3 +246,41 @@ input/output interface, instantiate its transition table, and prove that
 the local outputs agree with the one-step configuration update. This size
 lemma alone does not establish that correspondence, the T-layer simulation,
 or uniform generation. D11-R03 remains IN_PROGRESS.
+
+
+## Compiler pipeline — visual audit
+
+```mermaid
+flowchart TD
+  A["Boolean function f : {0,1}^m → {0,1}"] --> B["Enumerate satisfying assignments"]
+  B --> C["At most 2^m complete minterms"]
+  C --> D["Compile signed literals"]
+  D --> E["AND-fold each minterm"]
+  E --> F["OR-fold the term list"]
+  F --> G["Formula tree"]
+  G --> H["Gate bound: 2L + r"]
+  H --> I["Truth-table bound: (2m + 1)·2^m"]
+```
+
+### Inductive accounting
+
+For a fold over a list of formula trees, each cons step combines the head
+with the recursively folded tail using at most one new connective. Hence
+`gateCount(fold xs) ≤ sum(map gateCount xs) + length xs`. The empty-list
+base case has zero gates. This deliberately loose fold estimate also covers
+the singleton case and is sufficient for the stated compiler bounds.
+
+For a term of length k, each signed literal contributes at most one NOT
+gate and the conjunction fold contributes at most k additional gates, so
+the minterm costs at most 2k. Summing over all terms gives at most 2L
+literal/minterm gates; the outer OR fold contributes at most r further
+gates. The result is 2L+r.
+
+The truth-table specialization uses r≤2^m and L=mr, giving
+2L+r≤2m·2^m+2^m=(2m+1)·2^m.
+
+**Replay note:** the first exact-head build failed in the induction that
+bounds the sum of term lengths by `terms.length * m`. The issue was
+arithmetic normalization of the successor multiplier, not a counterexample
+to the bound. A proof-only repair was committed; exact-head replay is
+required before marking this increment reproduced.
