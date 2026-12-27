@@ -64,7 +64,7 @@ theorem satBinUnaryScan_true_step (rest : List Bool)
         stk := Function.update
           (Function.update stackState SATBinStack.input rest)
           SATBinStack.frameCounter (true :: stackState SATBinStack.frameCounter) } := by
-  simp [satBinUnaryScan, Turing.TM2.stepAux, Function.update]
+  simp [satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update]
 
 /-- Exact one-step behavior on the false delimiter: it is consumed and
 the machine halts without changing the counter stack. -/
