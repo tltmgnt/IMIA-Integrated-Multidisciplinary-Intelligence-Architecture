@@ -55,8 +55,9 @@ theorem encodeTMConfig_preserves_exactly_one_head
       have hnone := hother other hne
       simp [hnone] at hsemantic
     subst other
-    injection hactive.symm.trans hsemantic with heq
-    exact ⟨rfl, heq.symm⟩
+    have hstate : state = otherState :=
+      Option.some.inj (hactive.symm.trans hsemantic)
+    exact ⟨rfl, hstate.symm⟩
 
 /-- If the encoded configuration has exactly one active head-state wire,
 then its semantic configuration has exactly one head marker. -/
