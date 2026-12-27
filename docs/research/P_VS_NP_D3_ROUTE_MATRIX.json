@@ -1,0 +1,183 @@
+{
+  "schema": "imia.p-vs-np-d3-route-matrix/1.0",
+  "artifact_id": "IMIA-PVNP-D3-001",
+  "status": "PROPOSED",
+  "target": "Resolve P versus NP for standard deterministic and nondeterministic polynomial-time Turing-machine classes.",
+  "solution_claim": false,
+  "routes": [
+    {
+      "id": "R1",
+      "name": "Uniform algorithmic route",
+      "branch": "P=NP",
+      "target": "One uniform deterministic polynomial-time decider for all 3SAT inputs.",
+      "known_scope": "Polynomial/FPT algorithms for structurally restricted SAT instances.",
+      "bridge": "Prove a uniform polynomial bound covering every 3CNF input, including unbounded structural parameters.",
+      "assumptions": [],
+      "barriers": [
+        "parameter dependence",
+        "uniformity",
+        "worst-case scope"
+      ],
+      "failure_modes": [
+        "unbounded treewidth or backdoor parameter",
+        "average-case substitution",
+        "hidden exponential preprocessing"
+      ],
+      "falsification": "Adversarial families with growing structural parameters; full runtime accounting."
+    },
+    {
+      "id": "R2",
+      "name": "Unrestricted circuit lower bound",
+      "branch": "P!=NP",
+      "target": "Superpolynomial lower bound for unrestricted circuits computing 3SAT, or direct time lower bound.",
+      "known_scope": "Strong lower bounds exist for restricted circuit classes; general-circuit route faces formal barriers.",
+      "bridge": "Transfer to all unrestricted polynomial-size circuits with exact size/input-length quantifiers.",
+      "assumptions": [
+        "Natural-proofs barrier is conditional on cryptographic hardness assumptions."
+      ],
+      "barriers": [
+        "relativization",
+        "natural proofs",
+        "algebrization",
+        "restricted-model leakage"
+      ],
+      "failure_modes": [
+        "restricted class only",
+        "natural property",
+        "relativizing/algebrizing proof"
+      ],
+      "falsification": "Specify basis/fanin/depth/size; oracle and naturalness audit."
+    },
+    {
+      "id": "R3",
+      "name": "Proof complexity",
+      "branch": "P!=NP via stronger NP!=coNP target",
+      "target": "No polynomially bounded Cook-Reckhow proof system, or system-specific proof lower bounds.",
+      "known_scope": "Lower bounds for individual proof systems are model-specific.",
+      "bridge": "Universal quantification over all polynomial-time proof systems; existence of a polynomially bounded Cook-Reckhow system iff NP=coNP.",
+      "assumptions": [],
+      "barriers": [
+        "proof-system scope",
+        "simulation gaps"
+      ],
+      "failure_modes": [
+        "one system mistaken for all systems",
+        "proof size confused with verification time",
+        "NP!=coNP treated as equivalent to P!=NP"
+      ],
+      "falsification": "Name verifier/system; inspect simulations; verify universal quantifier."
+    },
+    {
+      "id": "R4",
+      "name": "Communication complexity and lifting",
+      "branch": "Intermediate negative route",
+      "target": "Communication lower bound transferred by a lifting theorem.",
+      "known_scope": "Lifting results for specified gadgets and restricted computational models.",
+      "bridge": "Show lifted model lower bound excludes unrestricted polynomial-time 3SAT algorithms.",
+      "assumptions": [
+        "Exact lifting theorem hypotheses and gadget conditions."
+      ],
+      "barriers": [
+        "model mismatch",
+        "parameter loss"
+      ],
+      "failure_modes": [
+        "wrong gadget",
+        "restricted target model",
+        "function not linked to 3SAT"
+      ],
+      "falsification": "Write all gadget parameters and theorem hypotheses; trace exact model implication."
+    },
+    {
+      "id": "R5",
+      "name": "Diagonalization and oracle methods",
+      "branch": "Potential positive or negative route",
+      "target": "Diagonal construction against all polynomial-time machines.",
+      "known_scope": "Oracle constructions demonstrate relativization barrier.",
+      "bridge": "Identify a sound non-relativizing step that still proves the unrelativized target.",
+      "assumptions": [],
+      "barriers": [
+        "relativization"
+      ],
+      "failure_modes": [
+        "proof relativizes",
+        "wrong hierarchy separation",
+        "resource overhead"
+      ],
+      "falsification": "Relativize each key lemma and identify exact non-relativizing step."
+    },
+    {
+      "id": "R6",
+      "name": "Algebraic/geometric structural route",
+      "branch": "Intermediate negative route",
+      "target": "Algebraic obstruction transferred to unrestricted Boolean computation.",
+      "known_scope": "Algebraic and symmetry-restricted lower-bound settings.",
+      "bridge": "Prove faithful encoding and remove representation/symmetry restrictions by theorem.",
+      "assumptions": [
+        "Field, characteristic, and representation hypotheses must be explicit."
+      ],
+      "barriers": [
+        "algebrization",
+        "symmetry restrictions"
+      ],
+      "failure_modes": [
+        "restricted representation only",
+        "encoding overhead",
+        "field-specific gap"
+      ],
+      "falsification": "Audit representation, field, symmetry, and unrestricted simulation."
+    },
+    {
+      "id": "R7",
+      "name": "Algorithmic lower-bound interaction",
+      "branch": "Intermediate negative route",
+      "target": "Combine algorithms and circuit lower bounds.",
+      "known_scope": "Williams proved NEXP not contained in ACC; this is a restricted-class result.",
+      "bridge": "A separate theorem must bridge NEXP to NP/3SAT and ACC to unrestricted polynomial-size circuits, or prove the target directly.",
+      "assumptions": [],
+      "barriers": [
+        "class mismatch",
+        "restricted circuit class"
+      ],
+      "failure_modes": [
+        "NEXP not-in-ACC mislabeled NP not-in-P/poly",
+        "missing reductions"
+      ],
+      "falsification": "Annotate source/target classes and prove every implication edge."
+    }
+  ],
+  "barrier_audit": [
+    {
+      "id": "B1",
+      "name": "Relativization",
+      "qualification": "Rules out relativizing proofs; does not imply unprovability."
+    },
+    {
+      "id": "B2",
+      "name": "Natural proofs",
+      "qualification": "Conditional barrier for natural properties and superpolynomial general-circuit lower bounds under cryptographic hardness assumptions."
+    },
+    {
+      "id": "B3",
+      "name": "Algebrization",
+      "qualification": "Rules out algebrizing techniques; does not rule out all algebraic reasoning."
+    },
+    {
+      "id": "B4",
+      "name": "Restricted model",
+      "qualification": "Restricted lower bounds require a proved bridge to unrestricted computation."
+    },
+    {
+      "id": "B5",
+      "name": "Finite experiments",
+      "qualification": "Finite data cannot establish a universal asymptotic theorem."
+    }
+  ],
+  "governance": {
+    "automatic_claim_promotion": false,
+    "both_resolution_branches_preserved": true,
+    "finite_experiments_are_proof": false,
+    "restricted_model_is_unrestricted": false,
+    "all_routes_proposed": true
+  }
+}
