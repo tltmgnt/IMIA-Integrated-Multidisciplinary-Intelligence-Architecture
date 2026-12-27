@@ -26,11 +26,10 @@ theorem decodeUnaryNatAux_value_le_count_add_length
       | false =>
           simp [decodeUnaryNatAux] at hdecode
           cases hdecode
-          simp
+          omega
       | true =>
           simp only [decodeUnaryNatAux] at hdecode
           have h := ih (count + 1) value suffix hdecode
-          simp at h
           omega
 
 /-- The value decoded from a unary header is bounded by the complete
