@@ -83,7 +83,8 @@ theorem finiteWindowSourceIndex_right_boundary
 /-- The boundary symbol constants are exactly the one-hot blank-symbol
 encoding. -/
 theorem finiteWindowBlankBoundaryValue_symbol
-    [DecidableEq Γ] (blank : TMCell Q Γ) (symbol : Γ) :
+    [Fintype Q] [Fintype Γ] [DecidableEq Q] [DecidableEq Γ]
+    (blank : TMCell Q Γ) (symbol : Γ) :
     finiteWindowBlankBoundaryValue blank (Sum.inl ((0 : Fin 3), symbol)) =
       (encodeTMCell blank).symbolBits symbol := by
   rfl
@@ -91,7 +92,8 @@ theorem finiteWindowBlankBoundaryValue_symbol
 /-- The boundary head-state constants are all false, as required for a
 blank cell with no head. -/
 theorem finiteWindowBlankBoundaryValue_head
-    [DecidableEq Q] [DecidableEq Γ] (blank : TMCell Q Γ) (state : Q) :
+    [Fintype Q] [Fintype Γ] [DecidableEq Q] [DecidableEq Γ]
+    (blank : TMCell Q Γ) (state : Q) :
     finiteWindowBlankBoundaryValue blank (Sum.inr ((0 : Fin 3), state)) =
       (encodeTMCell blank).headBits state := by
   simp [finiteWindowBlankBoundaryValue, encodeTMCell]
