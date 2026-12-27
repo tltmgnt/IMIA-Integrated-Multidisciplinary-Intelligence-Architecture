@@ -1,0 +1,123 @@
+{
+  "schema": "imia.p-vs-np-d4-intermediate-theorems/1.0",
+  "artifact_id": "IMIA-PVNP-D4-001",
+  "status": "PROPOSED",
+  "target": "3SAT membership in deterministic polynomial time versus exclusion from deterministic polynomial time",
+  "solution_claim": false,
+  "tracks": [
+    {
+      "id": "A0",
+      "name": "Uniform 3SAT decider",
+      "state": "OPEN_TARGET",
+      "branch": "P=NP",
+      "quantifiers": "There exist a deterministic TM M and constants c>0,k>=1 such that for every binary string x, M halts within c(|x|+1)^k and decides the fixed 3SAT encoding.",
+      "model": "Deterministic Turing machine; fixed polynomially balanced encoding",
+      "implication": "3SAT in P; by NP-completeness P=NP",
+      "assumptions": [],
+      "dependencies": [],
+      "falsification": "Any counterexample to correctness or failure of the global runtime bound invalidates the candidate."
+    },
+    {
+      "id": "A1",
+      "name": "Polynomial runtime composition",
+      "state": "KNOWN_ROUTINE_LEMMA_CANDIDATE",
+      "branch": "POSITIVE_SUPPORT",
+      "quantifiers": "For each fixed finite composition with polynomially bounded component runtimes and intermediate output lengths, there exist C,d such that all inputs x run in at most C(|x|+1)^d.",
+      "model": "Deterministic algorithms with explicit output-length accounting",
+      "implication": "Closes runtime bookkeeping only; supplies no 3SAT solver.",
+      "assumptions": [
+        "Fixed composition",
+        "Polynomial bounds for every component",
+        "Polynomial intermediate output lengths"
+      ],
+      "dependencies": [],
+      "falsification": "Expand every subroutine and output-length bound; find any omitted superpolynomial cost."
+    },
+    {
+      "id": "A2",
+      "name": "Uniform structural coverage",
+      "state": "OPEN",
+      "branch": "P=NP",
+      "quantifiers": "For a proposed solver with T(x)<=f(k(x))(|x|+1)^c, prove constants C,d such that every input x satisfies T(x)<=C(|x|+1)^d, or prove a globally polynomial fallback for all large-parameter inputs.",
+      "model": "Uniform deterministic algorithm; parameter may be unbounded",
+      "implication": "Together with correctness, yields A0",
+      "assumptions": [
+        "Specific solver and computable parameter map must be supplied"
+      ],
+      "dependencies": [
+        "A1"
+      ],
+      "falsification": "Construct growing-parameter families; audit hidden dependence, fallback coverage, and branch costs."
+    },
+    {
+      "id": "A3",
+      "name": "Total correctness of candidate solver",
+      "state": "OPEN",
+      "branch": "P=NP",
+      "quantifiers": "For every binary string x, solver halts and accepts iff x encodes a satisfiable 3CNF formula; prove a separate global polynomial runtime bound.",
+      "model": "Deterministic Turing machine",
+      "implication": "Correctness plus A2/global runtime establishes A0",
+      "assumptions": [
+        "Exact encoding fixed"
+      ],
+      "dependencies": [
+        "A2"
+      ],
+      "falsification": "Malformed encodings, satisfiable/unsatisfiable adversarial instances, termination and completeness review."
+    },
+    {
+      "id": "B1",
+      "name": "Polynomial-time machine to polynomial-size circuits",
+      "state": "KNOWN_ROUTINE_LEMMA_CANDIDATE",
+      "branch": "NEGATIVE_SUPPORT",
+      "quantifiers": "For every fixed deterministic TM running in time n^k, there exists a circuit family computing the same length-n Boolean function with size n^{O(k)}.",
+      "model": "Fixed standard Turing-machine and bounded-fanin Boolean circuit conventions",
+      "implication": "P subset P/poly; used only to infer P excluded by a sufficiently strong circuit lower bound",
+      "assumptions": [
+        "Standard simulation overhead; encoding fixed"
+      ],
+      "dependencies": [],
+      "falsification": "Audit simulation construction, uniformity not assumed for converse, and size overhead."
+    },
+    {
+      "id": "B2",
+      "name": "Eventual unrestricted 3SAT circuit lower bound",
+      "state": "OPEN",
+      "branch": "P!=NP",
+      "quantifiers": "For every integer k>=1 and c>0, there exists n0 such that for every n>=n0 and every circuit C on n bits computing the fixed 3SAT characteristic function, size(C)>c(n+1)^k.",
+      "model": "Unrestricted fan-in-two AND/OR and NOT circuits; fixed encoding",
+      "implication": "3SAT not in P/poly, hence not in P, hence P!=NP",
+      "assumptions": [
+        "Fixed encoding and circuit model"
+      ],
+      "dependencies": [
+        "B1"
+      ],
+      "falsification": "Check all-length quantifiers, function identity, circuit basis, size measure, and attempted polynomial-size counterfamilies."
+    },
+    {
+      "id": "B3",
+      "name": "Restricted-to-unrestricted transfer",
+      "state": "OPEN_IF_RESTRICTED_ROUTE_USED",
+      "branch": "NEGATIVE_SUPPORT",
+      "quantifiers": "For any chosen restricted class R, prove an explicit transformation from every target unrestricted circuit to an R-circuit with controlled size overhead sufficient to transfer the proposed lower bound.",
+      "model": "Named restricted class plus unrestricted target model",
+      "implication": "Only a valid transfer to B2 supports the P!=NP branch",
+      "assumptions": [
+        "Exact simulation theorem required"
+      ],
+      "dependencies": [
+        "B2"
+      ],
+      "falsification": "Check simulation direction; identify counterexample classes where restricted lower bounds do not transfer."
+    }
+  ],
+  "governance": {
+    "both_resolution_branches_preserved": true,
+    "automatic_claim_promotion": false,
+    "solution_claim": false,
+    "finite_experiments_are_proof": false,
+    "restricted_lower_bound_is_unrestricted": false,
+    "nonuniform_circuits_imply_uniform_P": false
+  }
+}
