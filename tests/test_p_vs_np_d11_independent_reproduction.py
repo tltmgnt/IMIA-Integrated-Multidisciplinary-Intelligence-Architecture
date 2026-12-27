@@ -23,7 +23,7 @@ def test_registry_has_six_unique_reproduction_cases_with_expected_progress():
 
     states = {item["id"]: item["reproduction_state"] for item in records}
     assert states == {
-        "D11-R01": "NOT_STARTED",
+        "D11-R01": "IN_PROGRESS",
         "D11-R02": "REPRODUCED_SAME_RESULT",
         "D11-R03": "IN_PROGRESS",
         "D11-R04": "NOT_STARTED",
