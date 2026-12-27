@@ -1,0 +1,41 @@
+{
+  "schema": "imia.three_language_assurance.v1",
+  "run_id": "ci-reference",
+  "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "layers": {
+    "python": {
+      "state": "PASSED",
+      "artifact": "artifacts/python-evidence.json",
+      "evidence_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "rust": {
+      "state": "PASSED",
+      "artifact": "artifacts/rust-evidence.json",
+      "evidence_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "lean": {
+      "state": "KERNEL_CHECKED",
+      "toolchain": "leanprover/lean4:v4.37.1",
+      "target": "IMIA",
+      "evidence_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "theorem_ids": [
+        "IMIA.LanguageBoundary.formal_verification_requires_kernel_checked"
+      ]
+    }
+  },
+  "claims": [
+    {
+      "claim_id": "example-experiment",
+      "evidence_level": "EXPERIMENTAL"
+    },
+    {
+      "claim_id": "example-implementation",
+      "evidence_level": "IMPLEMENTED"
+    },
+    {
+      "claim_id": "example-theorem",
+      "evidence_level": "FORMALLY_VERIFIED",
+      "theorem_id": "IMIA.LanguageBoundary.formal_verification_requires_kernel_checked"
+    }
+  ]
+}
