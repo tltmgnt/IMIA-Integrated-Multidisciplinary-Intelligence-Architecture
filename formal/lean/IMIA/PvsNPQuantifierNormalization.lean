@@ -32,7 +32,7 @@ theorem strengthened_implies_canonical
   refine ⟨N, ?_⟩
   intro n hn
   have hmono : (n : ℝ) ^ k ≤ ((n : ℝ) + 1) ^ k := by
-    apply pow_le_pow_left₀ (by positivity)
+    gcongr
     linarith
   have hstrict := hN n hn
   exact lt_of_le_of_lt (by exact_mod_cast hmono) (by exact_mod_cast hstrict)
@@ -56,9 +56,8 @@ theorem canonical_implies_strengthened
   refine ⟨N, ?_⟩
   intro n hn
   have hnN₁ : N₁ ≤ n := le_trans (le_max_left _ _) hn
-  have hnN₂ : N₂ ≤ n := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hn
-  have hnOne : 1 ≤ n := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hn
-  have hnRealOne : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hnOne
+  have hnN₂ : N₂ ≤ n := le_trans (le_max_left _ _) (le_trans (le_max_right _ _) hn)
+  have hnOne : 1 ≤ n := le_trans (le_max_right _ _) (le_trans (le_max_right _ _) hn)
   have hnLarge : c * (2 : ℝ) ^ k < (n : ℝ) := by
     exact lt_of_lt_of_le hN₂ (by exact_mod_cast hnN₂)
   have hsum : (n : ℝ) + 1 ≤ 2 * (n : ℝ) := by nlinarith
