@@ -185,6 +185,8 @@ pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Pat
     if !signature.is_file() { return Err("detached governance signature file is missing".into()); }
     let payload = format!("IMIA-OMEGA-GOVERNANCE-APPROVAL-V1\ncommit={}\napprover_id={}\nkey_id={}\nrole={}\ndecision=approve\nsigned_at_utc={}\nevidence_sha256={}\n",
         canonical_commit, get("approver_id"), get("key_id"), get("role"), get("signed_at_utc"), get("evidence_sha256"));
+    let key_path = std::env::temp_dir().join(format!("imia-governance-key-{}-{nonce}.pem", std::process::id()));
+    fs::write(&key_path, trusted_key).map_err(|e| format!("write trusted public key: {e}"))?;
     let payload_path = std::env::temp_dir().join(format!("imia-governance-{}-{nonce}.payload", std::process::id()));
     fs::write(&payload_path, payload.as_bytes()).map_err(|e| format!("write signed payload: {e}"))?;
     let verified = Command::new("openssl").args(["pkeyutl", "-verify", "-pubin", "-inkey"])
