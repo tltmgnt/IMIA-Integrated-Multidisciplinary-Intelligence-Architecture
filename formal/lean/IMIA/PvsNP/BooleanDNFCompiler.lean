@@ -89,6 +89,8 @@ theorem eval_mintermCircuit {m : ℕ} (assignment : BoolAssignment m)
     (term : List (BoolLiteral m)) :
     (mintermCircuit term).eval assignment =
       termSatisfied assignment term := by
+  change (BoolCircuit.andAll (term.map literalCircuit)).eval assignment =
+    termSatisfied assignment term
   rw [BoolCircuit.eval_andAll]
   change term.all (fun literal => (literalCircuit literal).eval assignment) =
     term.all (literalSatisfied assignment)
@@ -102,6 +104,8 @@ theorem eval_compileDNF {m : ℕ} (assignment : BoolAssignment m)
     (terms : List (List (BoolLiteral m))) :
     (compileDNF terms).eval assignment =
       dnfSatisfied assignment terms := by
+  change (BoolCircuit.orAll (terms.map mintermCircuit)).eval assignment =
+    dnfSatisfied assignment terms
   rw [BoolCircuit.eval_orAll]
   change terms.any (fun term => (mintermCircuit term).eval assignment) =
     terms.any (termSatisfied assignment)
