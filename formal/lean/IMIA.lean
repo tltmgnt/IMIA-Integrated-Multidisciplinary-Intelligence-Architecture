@@ -6,6 +6,7 @@ import IMIA.PvsNP.BooleanCircuit
 import IMIA.PvsNP.BooleanDNFCompiler
 import IMIA.PvsNP.TruthTableCircuitCompiler
 import IMIA.PvsNP.BooleanCircuitSize
+import IMIA.PvsNP.SingleTapeLocalTransition
 import IMIA.EIRE
 import IMIA.CanonicalCoefficients
 import IMIA.PolynomialEquivalence
