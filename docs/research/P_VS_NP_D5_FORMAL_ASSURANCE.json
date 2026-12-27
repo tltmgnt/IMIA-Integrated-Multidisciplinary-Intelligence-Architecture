@@ -1,0 +1,65 @@
+{
+  "schema": "imia.p-vs-np-d5-formal-assurance/1.0",
+  "artifact_id": "IMIA-PVNP-D5-001",
+  "status": "PARTIAL_FORMALIZATION",
+  "claim_state": "PROPOSED",
+  "solution_claim": false,
+  "toolchain": {
+    "lean": "leanprover/lean4:v4.37.1",
+    "mathlib": "v4.37.1",
+    "project": "formal/lean"
+  },
+  "formalized": [
+    {
+      "id": "D4-A1",
+      "file": "formal/lean/IMIA/PvsNPAssurance.lean",
+      "declaration": "IMIA.Complexity.pvnp_A1_two_stage_runtime_composition",
+      "status": "REUSED_KERNEL_CHECKED_LEMMA",
+      "scope": "Composition of two abstract monotone polynomially bounded cost functions; no algorithm existence or correctness."
+    },
+    {
+      "id": "D1-NP-COMPLETE-ANCHOR",
+      "file": "formal/lean/IMIA/PvsNPAssurance.lean",
+      "declaration": "IMIA.Complexity.pvnp_abstract_np_complete_anchor",
+      "status": "ABSTRACT_MODEL_THEOREM",
+      "scope": "Conditional equivalence for a supplied ComplexityModel and NPComplete witness; not a concrete 3SAT/Cook-Levin instantiation."
+    }
+  ],
+  "not_formalized": [
+    {
+      "id": "D4-B1",
+      "reason": "No concrete formal Turing-machine-to-Boolean-circuit simulation with explicit encoding and size bound was located in the inspected Lean modules."
+    },
+    {
+      "id": "D4-A2",
+      "reason": "No universal bound on structural parameters or global fallback algorithm is supplied."
+    },
+    {
+      "id": "D4-A3",
+      "reason": "No candidate solver with all-input correctness and termination proof is supplied."
+    },
+    {
+      "id": "D4-B2",
+      "reason": "No unrestricted superpolynomial circuit lower bound is established."
+    },
+    {
+      "id": "D4-B3",
+      "reason": "No restricted-to-unrestricted simulation theorem is established."
+    }
+  ],
+  "evidence_requirements": [
+    "exact source commit",
+    "Lean and Mathlib versions",
+    "lake build result",
+    "declaration/import inventory",
+    "axiom audit",
+    "statement-fidelity review",
+    "artifact hash"
+  ],
+  "governance": {
+    "no_sorry_or_admit_in_verified_claims": true,
+    "automatic_claim_promotion": false,
+    "formalization_is_not_statement_fidelity": true,
+    "rust_tests_are_not_lean_proofs": true
+  }
+}
