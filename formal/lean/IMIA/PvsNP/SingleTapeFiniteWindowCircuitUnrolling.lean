@@ -101,15 +101,12 @@ theorem compileFiniteWindowCircuitLayers_gateCount_le
           width δ blank
       calc
         _ ≤
-            finiteWindowLocalGateBound (Q := Q) (Γ := Γ) *
-                Fintype.card (FiniteWindowWire width Q Γ) +
+            Fintype.card (FiniteWindowWire width Q Γ) *
+                finiteWindowLocalGateBound (Q := Q) (Γ := Γ) +
               horizon *
                 (Fintype.card (FiniteWindowWire width Q Γ) *
                   finiteWindowLocalGateBound (Q := Q) (Γ := Γ)) := by
-                  exact Nat.add_le_add
-                    (by
-                      simpa [Nat.mul_comm] using hone)
-                    ih
+                  exact Nat.add_le_add hone ih
         _ =
             (horizon + 1) *
               (Fintype.card (FiniteWindowWire width Q Γ) *
