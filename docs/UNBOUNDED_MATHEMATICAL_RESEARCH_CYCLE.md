@@ -72,4 +72,4 @@ A bounded result may serve as a lemma candidate, counterexample search, conjectu
 - **Validation:** covered by unit tests for six-track coverage, route diversity, P-versus-NP dual direction, budget/scope separation, and fail-closed validation.
 - **Evidence:** this PR and its CI checks; no mathematical theorem is established by this software.
 - **Limitations:** the planner does not fetch literature, execute proof searches, infer dependencies, run Lean, or decide theorem validity. Those require subsequent tool adapters and expert review.
-- **Next action:** populate D1/D2 for one selected campaign and attach sourced mathematical references before proposing new lemmas.
+- **Next action:** P versus NP D1/D2 have been drafted in [P_VS_NP_D1_D2.md](research/P_VS_NP_D1_D2.md) with a machine-readable [proof-obligation graph](research/P_VS_NP_PROOF_OBLIGATION_GRAPH.json). They remain proposed and require independent mathematical/literature review.
