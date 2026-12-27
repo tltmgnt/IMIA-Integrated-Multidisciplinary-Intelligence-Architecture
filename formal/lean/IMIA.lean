@@ -58,6 +58,7 @@ import IMIA.Complexity.CNFUnaryDecoder
 import IMIA.PvsNP.SingleTapeFiniteWindowCircuitCorrespondence
 import IMIA.Complexity.CNFDecoder
 import IMIA.Complexity.CNFDecoderSizeBounds
+import IMIA.Complexity.SATBinaryVerifier
 import IMIA.Complexity.CNFDecoderRoundTrip
 import IMIA.Complexity.CNFClauseListRoundTrip
 import IMIA.Complexity.CNFFormulaRoundTrip
