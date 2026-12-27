@@ -45,7 +45,7 @@ theorem assignment_term_characterizes {m : ℕ}
     have hi : (i, term i) ∈ assignmentTerm term := by
       exact List.mem_ofFn.mpr ⟨i, rfl⟩
     have hLiteral := (List.all_eq_true.mp h) (i, term i) hi
-    cases hterm : term i <;> exact hLiteral
+    cases hterm : term i <;> simpa [literalSatisfied, hterm] using hLiteral
   · rintro rfl
     exact assignment_satisfies_own_term assignment
 
