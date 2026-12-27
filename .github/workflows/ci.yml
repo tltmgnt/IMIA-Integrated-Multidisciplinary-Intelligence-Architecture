@@ -97,9 +97,31 @@ jobs:
         working-directory: formal/lean
     steps:
       - uses: actions/checkout@v4
-      - name: Install pinned Lean toolchain
+      - name: Install pinned Lean toolchain (retry transient upstream failures)
+        shell: bash
         run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.37.1
+          set -euo pipefail
+          installer="$RUNNER_TEMP/elan-init.sh"
+          installed=0
+          for attempt in 1 2 3 4 5; do
+            echo "Downloading elan installer (attempt $attempt/5)"
+            if curl --fail --show-error --location \
+              --retry 3 --retry-all-errors --retry-delay 2 \
+              --connect-timeout 15 --max-time 120 \
+              https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+              --output "$installer"; then
+              if bash "$installer" -y --default-toolchain leanprover/lean4:v4.37.1; then
+                installed=1
+                break
+              fi
+            fi
+            rm -f "$installer"
+            sleep $((attempt * 5))
+          done
+          if [ "$installed" -ne 1 ]; then
+            echo "::error::Unable to install pinned Lean toolchain after five attempts; upstream elan installer remained unavailable."
+            exit 1
+          fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Verify toolchain
         run: |
