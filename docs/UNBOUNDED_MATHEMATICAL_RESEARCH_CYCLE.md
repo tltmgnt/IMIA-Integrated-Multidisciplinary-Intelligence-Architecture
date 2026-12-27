@@ -48,7 +48,8 @@ The routes are research strategies, not claims that a known proof exists. Each i
 - **D4 — Uniform-bound program:** identify how dependence on truncation, discretization, prime cutoff, instance size, or time horizon is removed.
 - **D5 — Formal assurance package:** pinned toolchains, exact theorem statements, axiom/dependency inventory, artifacts, and statement-fidelity review.
 - **D6 — Evidence and counterexample dossier:** scope, parameters, provenance, reproducibility, adversarial cases, and non-implications.
-- **D7 — Independent route execution:** persistent workstreams, exact targets, first research tasks, proof obligations, bridge tests, and falsification records for each route.\n- **D8 — Intermediate theorem discovery:** explicit theorem statements, quantifiers, assumptions, proof dependencies, bridge obligations, and falsification tests; established lemmas are separated from open targets and conditional implications.
+- **D7 — Independent route execution:** persistent workstreams, exact targets, first research tasks, proof obligations, bridge tests, and falsification records for each route.
+- **D8 — Intermediate theorem discovery:** explicit theorem statements, quantifiers, assumptions, proof dependencies, bridge obligations, and falsification tests; established lemmas are separated from open targets and conditional implications.
 
 ## Scope and execution policy
 
