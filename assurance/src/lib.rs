@@ -172,8 +172,7 @@ pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Pat
         .output().map_err(|e| format!("read trusted approver key from origin/main: {e}"))?;
     if !key_output.status.success() { return Err("trusted approver public key is absent from origin/main".into()); }
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?.as_nanos();
-    let key_path = std::env::temp_dir().join(format!("imia-governance-key-{}-{nonce}.pem", std::process::id()));
-    fs::write(&key_path, key_output.stdout).map_err(|e| format!("write trusted public key: {e}"))?;
+    let trusted_key = key_output.stdout;
 
     let manifest = if manifest_path.is_absolute() { manifest_path.to_path_buf() } else { repo.join(manifest_path) };
     let digest = Command::new("openssl").args(["dgst", "-sha256", "-binary"]).arg(&manifest)
