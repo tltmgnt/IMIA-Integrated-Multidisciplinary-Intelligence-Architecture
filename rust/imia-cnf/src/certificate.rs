@@ -87,6 +87,7 @@ fn verify_against_graph(certificate: Certificate, expected: &SimpleGraph, dimacs
     if matches!(record.kind.as_str(), "primal" | "dual" | "incidence") && dimacs.is_none() {
         return Err("CNF graph certificates require DIMACS source bytes".into());
     }
+    let graph_kind = record.kind.clone();
     let decomposition = TreeDecomposition {
         bags: certificate.decomposition.bags,
         tree_edges: certificate.decomposition.tree_edges.into_iter().map(|[a,b]| (a,b)).collect(),
@@ -97,7 +98,7 @@ fn verify_against_graph(certificate: Certificate, expected: &SimpleGraph, dimacs
     }
     let _untrusted_provenance = certificate.provenance;
     Ok(VerifiedCertificate {
-        graph_kind: record.kind.clone(), vertex_count: expected.vertex_count(),
+        graph_kind, vertex_count: expected.vertex_count(),
         edge_count: expected.edge_count(), width, graph_sha256: digest,
         source_dimacs_sha256: source_digest,
     })
