@@ -145,8 +145,8 @@ pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Pat
 
     // Trust anchors are read from the protected main-branch common ancestor, never from
     // the candidate checkout. This prevents a PR from authorizing its own signing key.
-    let base = Command::new("git").arg("-C").arg(repo)
-        .args(["merge-base", &canonical_commit, "refs/remotes/origin/main"])
+    let base = Command::new("git").arg("-C").arg(repo).arg("merge-base")
+        .arg(&canonical_commit).arg("refs/remotes/origin/main")
         .output().map_err(|e| format!("resolve trusted merge base with origin/main: {e}"))?;
     if !base.status.success() { return Err("cannot resolve a common trusted base with origin/main; fetch origin main and rebase the target".into()); }
     let trust_base = String::from_utf8_lossy(&base.stdout).trim().to_owned();
