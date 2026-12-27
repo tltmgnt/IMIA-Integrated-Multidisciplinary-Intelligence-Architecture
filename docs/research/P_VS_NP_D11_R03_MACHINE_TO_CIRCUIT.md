@@ -211,3 +211,38 @@ The corrected candidate requires a fresh exact-head sandbox and pinned Lean
 build. D11-R03 remains IN_PROGRESS until those checks and the remaining
 machine-configuration, transition, unrolling, and uniformity obligations
 are closed.
+
+
+## Explicit formula-tree gate-count increment
+
+The new Lean module `IMIA.PvsNP.BooleanCircuitSize` adds a separate size
+analysis for the actual formula-tree compiler. It proves compositional bounds
+for conjunction and disjunction folds, at most one NOT gate per signed
+literal, and at most two gates per literal for each compiled minterm. For an
+explicit DNF with `r` terms and total literal count `L`, the compiler bound
+is
+
+```
+gateCount(compileDNF(terms)) ≤ 2L + r.
+```
+
+For a truth-table DNF over `m` Boolean inputs, there are at most `2^m`
+satisfying rows and each complete minterm has exactly `m` literals. The
+resulting formula-tree upper bound is therefore
+
+```
+gateCount(compileTruthTableDNF(f)) ≤ (2m + 1) 2^m.
+```
+
+This makes the dependence on the local interface width explicit. For a
+particular fixed machine, if the local transition function is represented on
+a fixed number `m_M` of Boolean inputs, this expression is a constant
+depending on that machine. It is still not a polynomial bound when `m` is
+treated as an unrestricted input parameter. The theorem counts formula-tree
+gates and does not use DAG sharing.
+
+**Remaining bridge:** define the frozen machine's concrete local Boolean
+input/output interface, instantiate its transition table, and prove that
+the local outputs agree with the one-step configuration update. This size
+lemma alone does not establish that correspondence, the T-layer simulation,
+or uniform generation. D11-R03 remains IN_PROGRESS.
