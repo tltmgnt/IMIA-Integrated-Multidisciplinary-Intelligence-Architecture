@@ -114,6 +114,7 @@ theorem compileFiniteWindowCircuitLayers_gateCount_le
             (horizon + 1) *
               (Fintype.card (FiniteWindowWire width Q Γ) *
                 finiteWindowLocalGateBound (Q := Q) (Γ := Γ)) := by
+                  rw [Nat.succ_mul]
                   omega
 
 end IMIA.PvsNP
