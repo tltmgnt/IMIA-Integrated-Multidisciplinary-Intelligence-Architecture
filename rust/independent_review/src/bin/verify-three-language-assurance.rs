@@ -10,7 +10,9 @@ fn main() {
     };
     let result = fs::read(path)
         .map_err(|error| error.to_string())
-        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).map_err(|error| error.to_string()))
+        .and_then(|bytes| {
+            serde_json::from_slice::<Value>(&bytes).map_err(|error| error.to_string())
+        })
         .and_then(|document| validate_assurance_manifest(&document));
     match result {
         Ok(()) => println!(r#"{{"schema":"imia.three_language_assurance.v1","valid":true}}"#),
