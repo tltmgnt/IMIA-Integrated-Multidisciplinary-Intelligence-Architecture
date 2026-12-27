@@ -45,7 +45,7 @@ A reproduction attempt must not silently change the statement, assumptions, enco
 | BLOCKED | Missing dependencies, unavailable toolchain, or underspecified statement | Keep blocked; do not infer success |
 | REVIEWED | Independent result and scope reviewed by a second reviewer | Does not alone mean theorem proved |
 
-A reproduced finite computation remains finite. A formal replay remains scoped to the formalized declaration. Only a complete proof of the exact unrestricted statement, independently reconstructed and reviewed, may enter the proof-review path. D11 does not automatically promote any claim to PROVED_LEMMA.
+Allowed transitions are explicit and fail-closed: `NOT_STARTED → IN_PROGRESS | BLOCKED`; `IN_PROGRESS → REPRODUCED_SAME_RESULT | REPRODUCED_WITH_DIFFERENCES | FAILED | BLOCKED`; `REPRODUCED_SAME_RESULT → REVIEWED`; `REPRODUCED_WITH_DIFFERENCES → IN_PROGRESS | REVIEWED`; and `BLOCKED → IN_PROGRESS`. `FAILED` and `REVIEWED` are terminal for that attempt. Retrying a failed or reviewed attempt creates a new append-only attempt record linked to the prior record; it never overwrites the earlier evidence. Every transition records actor, timestamp, rationale, and evidence reference in the reproduction history.\n\nA reproduced finite computation remains finite. A formal replay remains scoped to the formalized declaration. Only a complete proof of the exact unrestricted statement, independently reconstructed and reviewed, may enter the proof-review path. D11 does not automatically promote any claim to PROVED_LEMMA.
 
 ## Reproduction cases
 
