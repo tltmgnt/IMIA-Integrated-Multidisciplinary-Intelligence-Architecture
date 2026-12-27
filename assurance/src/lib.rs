@@ -238,7 +238,7 @@ mod tests {
     #[test] fn duplicate_independent_agents_block_certification() { let mut a = technical_assessment(); let auth = GovernanceAuthorization { commit: sha(), approver_id: "agent-clean_room_reproduction".into(), role: "reviewer".into(), approval_path: "approval.tsv".into() }; assert_eq!(a.authorize_governance(auth).unwrap_err().contains("independent"), true); }
     #[test] fn independence_rejects_shared_agent_identity() { assert!(validate_independence(&["same".into(), "SAME".into()]).is_err()); }
     #[test] fn eventuality_matrix_is_total_for_declared_events() { for e in [Event::HeadChanged, Event::LeanFailure, Event::TestFailure, Event::ParserDisagreement, Event::AuditIncomplete, Event::ArtifactMissing, Event::AgentDisagreement, Event::EnvironmentMismatch, Event::RepairChangesAssumptions, Event::AllGatesPassed, Event::NoSafeRepair] { let _ = response_for(e); } assert_eq!(response_for(Event::HeadChanged), Response::InvalidateAndRestart); }
-    fn signed_approval_fixture() -> (PathBuf, PathBuf, PathBuf) {
+    fn signed_approval_fixture() -> (PathBuf, PathBuf, PathBuf, String) {
         use std::process::Command;
         let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
         let root = std::env::temp_dir().join(format!("imia-gov-test-{}-{nonce}", std::process::id()));
@@ -252,12 +252,20 @@ mod tests {
         assert!(Command::new("openssl").args(["pkey", "-in"]).arg(&private).args(["-pubout", "-out"]).arg(&public).status().unwrap().success());
         fs::write(root.join("assurance/trust/governance-approvers.tsv"),
             "test-reviewer\thuman-reviewer\tindependent-reviewer\tactive\n").unwrap();
+        assert!(Command::new("git").arg("-C").arg(&root).args(["init", "-b", "main"]).status().unwrap().success());
+        assert!(Command::new("git").arg("-C").arg(&root).args(["config", "user.email", "assurance-test@example.invalid"]).status().unwrap().success());
+        assert!(Command::new("git").arg("-C").arg(&root).args(["config", "user.name", "Assurance Test"]).status().unwrap().success());
+        assert!(Command::new("git").arg("-C").arg(&root).args(["add", "assurance/trust/governance-approvers.tsv", "assurance/trust/governance-approvers/test-reviewer.pem"]).status().unwrap().success());
+        assert!(Command::new("git").arg("-C").arg(&root).args(["commit", "-m", "trusted test key"]).status().unwrap().success());
+        let base = Command::new("git").arg("-C").arg(&root).args(["rev-parse", "HEAD"]).output().unwrap();
+        assert!(base.status.success());
+        let commit = String::from_utf8(base.stdout).unwrap().trim().to_owned();
+        assert!(Command::new("git").arg("-C").arg(&root).args(["update-ref", "refs/remotes/origin/main", &commit]).status().unwrap().success());
         let manifest = root.join("evidence.json");
         fs::write(&manifest, r#"{"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}"#).unwrap();
         let digest = Command::new("openssl").args(["dgst", "-sha256", "-binary"]).arg(&manifest).output().unwrap();
         assert!(digest.status.success());
         let digest_hex = hex(&digest.stdout);
-        let commit = "a".repeat(40);
         let timestamp = "2026-12-27T18:30:00Z";
         let payload = format!("IMIA-OMEGA-GOVERNANCE-APPROVAL-V1\ncommit={commit}\napprover_id=human-reviewer\nkey_id=test-reviewer\nrole=independent-reviewer\ndecision=approve\nsigned_at_utc={timestamp}\nevidence_sha256={digest_hex}\n");
         let payload_path = root.join("approval.payload");
@@ -267,21 +275,21 @@ mod tests {
             .arg("-in").arg(&payload_path).arg("-out").arg(&signature).status().unwrap().success());
         let approval = root.join("approval.tsv");
         fs::write(&approval, format!("approver_id=human-reviewer\nkey_id=test-reviewer\nrole=independent-reviewer\ncommit={commit}\ndecision=approve\nsigned_at_utc={timestamp}\nevidence_sha256={digest_hex}\nsignature_file=governance/approval.sig\n")).unwrap();
-        (root, approval, manifest)
+        (root, approval, manifest, commit)
     }
     #[test]
     fn verifies_real_ed25519_human_approval_and_manifest_binding() {
-        let (root, approval, manifest) = signed_approval_fixture();
-        let auth = verify_governance_approval(&root, &"a".repeat(40), &approval, &manifest).unwrap();
+        let (root, approval, manifest, commit) = signed_approval_fixture();
+        let auth = verify_governance_approval(&root, &commit, &approval, &manifest).unwrap();
         assert_eq!(auth.approver_id(), "human-reviewer");
         assert_eq!(auth.role(), "independent-reviewer");
         let _ = fs::remove_dir_all(root);
     }
     #[test]
     fn rejects_manifest_tampering_after_human_signature() {
-        let (root, approval, manifest) = signed_approval_fixture();
+        let (root, approval, manifest, commit) = signed_approval_fixture();
         fs::write(&manifest, "tampered").unwrap();
-        let err = verify_governance_approval(&root, &"a".repeat(40), &approval, &manifest).unwrap_err();
+        let err = verify_governance_approval(&root, &commit, &approval, &manifest).unwrap_err();
         assert!(err.contains("SHA-256"));
         let _ = fs::remove_dir_all(root);
     }
