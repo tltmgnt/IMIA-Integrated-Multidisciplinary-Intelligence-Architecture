@@ -40,21 +40,27 @@ class ThreeLanguageAssuranceAdapterTests(unittest.TestCase):
                 "stderr": "formal claim requires KERNEL_CHECKED Lean evidence",
             },
         )()
-        with patch(
-            "imia.three_language_assurance.subprocess.run", return_value=completed
+        with (
+            patch(
+                "imia.three_language_assurance.subprocess.run",
+                return_value=completed,
+            ),
+            self.assertRaisesRegex(AssuranceVerificationError, "KERNEL_CHECKED"),
         ):
-            with self.assertRaisesRegex(AssuranceVerificationError, "KERNEL_CHECKED"):
-                verify_manifest("manifest.json", "rust-verifier")
+            verify_manifest("manifest.json", "rust-verifier")
 
     def test_rejects_malformed_receipt(self):
         completed = type(
             "Completed", (), {"returncode": 0, "stdout": "not-json", "stderr": ""}
         )()
-        with patch(
-            "imia.three_language_assurance.subprocess.run", return_value=completed
+        with (
+            patch(
+                "imia.three_language_assurance.subprocess.run",
+                return_value=completed,
+            ),
+            self.assertRaisesRegex(AssuranceVerificationError, "invalid JSON"),
         ):
-            with self.assertRaisesRegex(AssuranceVerificationError, "invalid JSON"):
-                verify_manifest("manifest.json", "rust-verifier")
+            verify_manifest("manifest.json", "rust-verifier")
 
     def test_rejects_receipt_without_valid_true(self):
         completed = type(
@@ -68,13 +74,16 @@ class ThreeLanguageAssuranceAdapterTests(unittest.TestCase):
                 "stderr": "",
             },
         )()
-        with patch(
-            "imia.three_language_assurance.subprocess.run", return_value=completed
-        ):
-            with self.assertRaisesRegex(
+        with (
+            patch(
+                "imia.three_language_assurance.subprocess.run",
+                return_value=completed,
+            ),
+            self.assertRaisesRegex(
                 AssuranceVerificationError, "invalid assurance receipt"
-            ):
-                verify_manifest("manifest.json", "rust-verifier")
+            ),
+        ):
+            verify_manifest("manifest.json", "rust-verifier")
 
 
 if __name__ == "__main__":
