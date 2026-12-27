@@ -1,42 +1,94 @@
-# IMIA Ω∞ Assurance Orchestrator v1
+# IMIA Ω∞ Assurance Orchestrator v2
 
-A Rust-first, provider-independent assurance controller for reproducible repository verification. It coordinates independent command adapters and enforces commit identity, evidence retention, gate completeness, independent-agent separation, and a fail-closed certification decision.
+The Rust controller runs seven technical gates against one exact commit. Certification is a separate, fail-closed two-stage decision:
 
-## Status and boundaries
+1. All seven technical gates must pass with retained evidence.
+2. A human approver whose Ed25519 public key, identity, and role are active in the repository trust registry must sign an approval bound to the exact commit and SHA-256 digest of the evidence manifest.
 
-This is an executable orchestration foundation, not an autonomous theorem prover or a 10/10 certification. The repository currently uses Python for much of its application code and Lean for formal verification; this crate is an additive Rust assurance controller. It does not replace existing Python functionality or Lean proofs. Agent commands are explicit adapters; this release does not call an LLM provider or autonomously author/merge repairs.
-
-A command exit code is process evidence only. It does not prove mathematical correctness, statement fidelity, semantic equivalence, or scientific truth. Governance remains an explicit human-reviewed gate.
+A successful technical run is only **EligibleForGovernance** (85/100), not Certified. The governance gate cannot be supplied as a command in the TSV, cannot be self-recorded through the assessment API, and cannot be passed by setting an `independent=true` flag. The verifier checks the detached signature with OpenSSL and the trust registry. The approver must be distinct from clean-room, adversarial, and differential evidence agents.
 
 ## Build and test
 
 ```bash
-cargo test --manifest-path assurance/Cargo.toml
-cargo run --manifest-path assurance/Cargo.toml -- plan
+cargo test --manifest-path assurance/Cargo.toml --locked
+cargo run --manifest-path assurance/Cargo.toml --locked -- plan
 ```
 
-## Configure and run
+OpenSSL 3 (or a compatible OpenSSL supporting Ed25519 `pkeyutl -rawin`) must be installed for signed governance verification.
 
-Copy `gates.example.tsv` to a private/local `gates.tsv`, then configure each command for the repository under test. Each non-comment line has six tab-separated fields:
+## Run
 
-1. gate ID
-2. unique agent identity
-3. working directory relative to repository root
-4. executable
-5. semicolon-separated arguments (no shell expansion)
-6. whether the result is independently produced (`true`/`false`)
-
-Run against an exact full commit SHA:
+Configure exactly seven technical gates in a local `gates.tsv`; do not add a governance command. Each non-comment row has six tab-separated fields: gate ID, agent identity, working directory relative to repository root, executable, semicolon-separated arguments, and independent flag.
 
 ```bash
-cargo run --manifest-path assurance/Cargo.toml -- run /path/to/checkout FULL_40_CHAR_SHA gates.tsv assurance-report.json
+cargo run --manifest-path assurance/Cargo.toml --locked -- run \
+  /path/to/checkout FULL_40_CHAR_SHA \
+  /path/to/gates.tsv /path/to/assurance-report.json \
+  /path/to/approval.tsv /path/to/evidence-manifest.json
 ```
 
-The runner checks `git rev-parse HEAD` before executing any agent. A mismatch stops execution. Each command receives `IMIA_ASSURANCE_COMMIT` and `IMIA_ASSURANCE_AGENT` environment variables. Standard output and error are retained in per-gate logs beside the report. No shell is invoked.
+The runner checks the checkout HEAD before executing any gate. It records command output in per-gate evidence logs. A failed technical gate prevents governance promotion. If all seven pass, the signed approval is verified; missing, malformed, stale, untrusted, tampered, or invalid signatures fail closed.
 
-The example config is illustrative. In particular, adversarial, differential and axiom-audit test paths are future integration points and must exist and be reviewed before use. The governance gate is manual; do not invent a passing command for it. A complete certification requires all eight gates, including independently reviewed governance evidence.
+## Human approval trust model
 
-## Gates and weights
+The trust anchor is maintained in:
+- `assurance/trust/governance-approvers.tsv`: tab-separated `key_id, approver_id, role, status` records.
+- `assurance/trust/governance-approvers/<key_id>.pem`: the corresponding trusted Ed25519 public key.
+
+Only entries explicitly marked `active` are accepted. Add or revoke approvers through a separately reviewed repository change subject to branch protection. The public key is not secret. The private signing key must remain with the authorized human approver and must never be committed or placed in CI secrets for this local approval workflow.
+
+### Create a signing key (approver, once)
+
+```bash
+openssl genpkey -algorithm ED25519 -out approver-private.pem
+openssl pkey -in approver-private.pem -pubout -out approver-public.pem
+```
+
+Have the repository trust maintainers review and add the public key under a unique key ID, plus one active registry row. Example registry row (replace all values):
+```text
+reviewer-2026-01<TAB>human-reviewer-id<TAB>independent-reviewer<TAB>active
+```
+The PEM must be committed as `assurance/trust/governance-approvers/reviewer-2026-01.pem`. Never commit the private key.
+
+### Prepare and sign an approval
+
+The approval record is a UTF-8 key/value file with exactly these fields:
+```text
+approver_id=human-reviewer-id
+key_id=reviewer-2026-01
+role=independent-reviewer
+commit=FULL_40_CHAR_SHA
+decision=approve
+signed_at_utc=2026-12-27T18:30:00Z
+evidence_sha256=64_HEX_CHARACTERS
+signature_file=governance/approval.sig
+```
+
+The manifest digest is the SHA-256 of the exact evidence-manifest bytes:
+```bash
+openssl dgst -sha256 evidence-manifest.json
+```
+
+The signature covers this exact UTF-8 payload (LF newlines, final LF included):
+```text
+IMIA-OMEGA-GOVERNANCE-APPROVAL-V1
+commit=FULL_40_CHAR_SHA
+approver_id=human-reviewer-id
+key_id=reviewer-2026-01
+role=independent-reviewer
+decision=approve
+signed_at_utc=2026-12-27T18:30:00Z
+evidence_sha256=64_HEX_CHARACTERS
+```
+
+Save those payload bytes as `approval.payload`, then sign:
+```bash
+openssl pkeyutl -sign -rawin -inkey approver-private.pem \
+  -in approval.payload -out governance/approval.sig
+```
+The verifier reconstructs the payload from the approval record, hashes the supplied manifest itself, checks the key/identity/role against the trusted registry, and verifies the detached Ed25519 signature. The signature path must be repository-relative and cannot traverse parent directories.
+
+## Decisions and weights
 
 | Gate | Weight |
 |---|---:|
@@ -47,10 +99,10 @@ The example config is illustrative. In particular, adversarial, differential and
 | Adversarial | 15 |
 | Differential | 10 |
 | Axiom audit | 10 |
-| Governance | 15 |
+| Human governance authorization | 15 |
 | **Total** | **100** |
 
-All gates are critical. Missing evidence is pending, failed evidence blocks certification, and stale-commit evidence is rejected. Clean-room, adversarial, differential, and governance evidence must be marked independent. The core library provides a uniqueness validator for independent agent identities.
+All gates are critical. Seven technical gates passing yields 85/100 and `EligibleForGovernance`. Only a valid, trusted, exact-commit, exact-manifest human signature can yield 100/100 and `Certified`. This is an authorization record, not proof of mathematical truth. Independent reviewers must still assess the underlying evidence and claims.
 
 ## Eventuality response policy
 
@@ -63,15 +115,9 @@ All gates are critical. Missing evidence is pending, failed evidence blocks cert
 | Missing artifact | Reproduce or retrieve; do not infer |
 | Agent disagreement | Independent adjudication |
 | Environment mismatch | Compare pinned environment |
-| Repair changes theorem assumptions | Require mathematical review |
-| All gates pass | Submit to governance |
+| Repair changes assumptions | Require mathematical review |
+| All technical gates pass | Submit evidence to human governance |
+| Invalid/missing approval | Block certification |
 | No safe repair | Stop and escalate |
 
-## Safety
-
-The orchestrator never edits source, changes theorem assumptions, merges PRs, or promotes claims. Repair and repository write operations remain separate, explicitly authorized workflows. Do not place credentials in the TSV config or logs. Review commands before execution; the runner executes configured programs with the current user's permissions.
-
-
-CI note: The orchestrator crate is tested by the repository CI job; use the latest pull-request head SHA when evaluating results.
-
-The `plan` subcommand is informational and exits successfully; a pending assurance decision is not a command failure.
+The orchestrator does not edit source, change theorem assumptions, merge PRs, or autonomously promote claims. A process exit code is evidence about a process only; it does not establish mathematical correctness, statement fidelity, semantic equivalence, or scientific truth.
