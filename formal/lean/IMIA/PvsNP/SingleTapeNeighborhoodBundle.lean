@@ -122,7 +122,8 @@ theorem encodeLocalNeighborhood_to_assignment {Q Γ : Type}
   apply Bool.eq_iff_iff.mpr
   simp [localBundleToNeighborhoodAssignment, localBundleMatches,
     cellBundleMatches, encodeLocalNeighborhood, encodeNeighborhood,
-    neighborhoodEquivFin, encodeTMCell_eq_iff]
+    neighborhoodEquivFin, encodeTMCell_eq_iff, decide_eq_true_eq,
+    Prod.ext_iff]
 
 /-- The compiled local transition circuit can be fed by the separate
     per-cell one-hot bundles through the proved neighborhood adapter. -/
