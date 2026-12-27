@@ -71,7 +71,7 @@ This result is a **certified upper bound** on treewidth. It is not an exact
 treewidth computation and does not prove that a smaller decomposition is
 impossible. The cost of finding the decomposition is not included in the
 verification result. For the empty graph, this crate adopts width 0 by
-convention and accepts one empty bag.
+convention and accepts any nonempty bag-index tree whose bags are all empty.
 
 The verifier is deliberately independent of a decomposition generator: callers
 can supply certificates from external tools, and malformed certificates are
