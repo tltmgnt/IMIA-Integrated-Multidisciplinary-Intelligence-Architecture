@@ -1,0 +1,673 @@
+{
+  "schema": "imia.p-vs-np-d10-cross-route-synthesis/1.0",
+  "artifact_id": "IMIA-PVNP-D10-001",
+  "status": "cross_route_synthesis_register",
+  "claim_state": "PROPOSED",
+  "solution_claim": false,
+  "target": {
+    "language": "3SAT",
+    "encoding": "fixed polynomially balanced binary encoding; malformed strings rejected",
+    "circuit_model": {
+      "basis": [
+        "AND2",
+        "OR2",
+        "NOT"
+      ],
+      "size_measure": "gate_count"
+    },
+    "positive_branch": "one deterministic TM decides every input correctly under one global polynomial worst-case bound",
+    "negative_branch": "for every k>=1, eventually every n-bit unrestricted circuit for the fixed 3SAT characteristic function has size > n^k"
+  },
+  "routes": [
+    {
+      "id": "R1",
+      "d7_id": "D7-R1",
+      "branch": "P_EQUALS_NP",
+      "status": "OPEN_NO_CANDIDATE_ALGORITHM",
+      "theorems": [
+        "D8-T1",
+        "D8-T3",
+        "D8-T4",
+        "D8-T8"
+      ],
+      "attacks": [
+        "A2",
+        "A4",
+        "A5",
+        "A6",
+        "A7",
+        "A11",
+        "A14",
+        "A15"
+      ],
+      "role": "uniform deterministic polynomial-time 3SAT decider"
+    },
+    {
+      "id": "R2",
+      "d7_id": "D7-R2",
+      "branch": "P_NOT_EQUAL_NP",
+      "status": "OPEN_NO_UNRESTRICTED_LOWER_BOUND",
+      "theorems": [
+        "D8-T1",
+        "D8-T2",
+        "D8-T3",
+        "D8-T4",
+        "D8-T7"
+      ],
+      "attacks": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A8",
+        "A9",
+        "A11",
+        "A12",
+        "A14",
+        "A15"
+      ],
+      "role": "unrestricted all-exponents, all-sufficiently-large-length circuit lower bound"
+    },
+    {
+      "id": "R3",
+      "d7_id": "D7-R3",
+      "branch": "P_NOT_EQUAL_NP_STRONGER_TARGET",
+      "status": "OPEN_NO_UNIVERSAL_LOWER_BOUND",
+      "theorems": [
+        "D8-T3",
+        "D8-T4",
+        "D8-T6"
+      ],
+      "attacks": [
+        "A5",
+        "A10",
+        "A11",
+        "A13"
+      ],
+      "role": "universal lower bound over all Cook-Reckhow proof systems"
+    },
+    {
+      "id": "R4",
+      "d7_id": "D7-R4",
+      "branch": "INTERMEDIATE_NEGATIVE",
+      "status": "EXPLORATORY_NO_INSTANTIATED_LIFTING",
+      "theorems": [
+        "D8-T3",
+        "D8-T4",
+        "D8-T5",
+        "D8-T7",
+        "D8-T8"
+      ],
+      "attacks": [
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7",
+        "A8",
+        "A11",
+        "A15"
+      ],
+      "role": "communication-complexity/lifting route with explicit target transfer"
+    },
+    {
+      "id": "R5",
+      "d7_id": "D7-R5",
+      "branch": "POTENTIAL_BOTH",
+      "status": "OPEN_NO_NONRELATIVIZING_LEMMA",
+      "theorems": [
+        "D8-T1",
+        "D8-T2",
+        "D8-T3",
+        "D8-T4"
+      ],
+      "attacks": [
+        "A4",
+        "A11",
+        "A13",
+        "A16"
+      ],
+      "role": "sound non-relativizing diagonalization step; oracle results remain diagnostic"
+    },
+    {
+      "id": "R6",
+      "d7_id": "D7-R6",
+      "branch": "INTERMEDIATE_STRUCTURAL",
+      "status": "OPEN_NO_UNRESTRICTED_TRANSFER",
+      "theorems": [
+        "D8-T2",
+        "D8-T3",
+        "D8-T4",
+        "D8-T5",
+        "D8-T7"
+      ],
+      "attacks": [
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A8",
+        "A11",
+        "A12",
+        "A13",
+        "A15"
+      ],
+      "role": "algebraic/geometric/structural obstruction with faithful unrestricted transfer"
+    },
+    {
+      "id": "R7",
+      "d7_id": "D7-R7",
+      "branch": "INTERMEDIATE_ALGORITHMIC_LOWER_BOUND",
+      "status": "OPEN_NO_TARGET_CLASS_REDUCTION",
+      "theorems": [
+        "D8-T1",
+        "D8-T2",
+        "D8-T3",
+        "D8-T4",
+        "D8-T5",
+        "D8-T7",
+        "D8-T8"
+      ],
+      "attacks": [
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "A7",
+        "A8",
+        "A9",
+        "A11",
+        "A12",
+        "A13",
+        "A14",
+        "A15",
+        "A16"
+      ],
+      "role": "class-preserving reductions and uniformity/advice/simulation audit"
+    }
+  ],
+  "theorem_entries": [
+    {
+      "id": "D8-T1",
+      "classification": "established_bridge_model_specific_instantiation_pending",
+      "status": "ESTABLISHED_SCHEMA",
+      "routes": [
+        "R1",
+        "R2",
+        "R5",
+        "R7"
+      ],
+      "attacks": [
+        "A2",
+        "A4",
+        "A6",
+        "A9",
+        "A11"
+      ]
+    },
+    {
+      "id": "D8-T2",
+      "classification": "open_target",
+      "status": "OPEN",
+      "routes": [
+        "R2",
+        "R5",
+        "R6",
+        "R7"
+      ],
+      "attacks": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A8",
+        "A9",
+        "A12",
+        "A14"
+      ]
+    },
+    {
+      "id": "D8-T3",
+      "classification": "established_schema_concrete_instantiation_required",
+      "status": "ESTABLISHED_SCHEMA",
+      "routes": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7"
+      ],
+      "attacks": [
+        "A4",
+        "A5",
+        "A6",
+        "A11",
+        "A15"
+      ]
+    },
+    {
+      "id": "D8-T4",
+      "classification": "established_arithmetic_lemma",
+      "status": "ESTABLISHED_SCHEMA",
+      "routes": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7"
+      ],
+      "attacks": [
+        "A7",
+        "A15"
+      ]
+    },
+    {
+      "id": "D8-T5",
+      "classification": "route_specific_transfer_obligation",
+      "status": "OPEN",
+      "routes": [
+        "R4",
+        "R6",
+        "R7"
+      ],
+      "attacks": [
+        "A3",
+        "A4",
+        "A5"
+      ]
+    },
+    {
+      "id": "D8-T6",
+      "classification": "established_conditional_schema_premise_open",
+      "status": "CONDITIONAL",
+      "routes": [
+        "R3"
+      ],
+      "attacks": [
+        "A10",
+        "A11"
+      ]
+    },
+    {
+      "id": "D8-T7",
+      "classification": "established_quantifier_audit",
+      "status": "ESTABLISHED_SCHEMA",
+      "routes": [
+        "R2",
+        "R4",
+        "R6",
+        "R7"
+      ],
+      "attacks": [
+        "A1",
+        "A8"
+      ]
+    },
+    {
+      "id": "D8-T8",
+      "classification": "conditional_arithmetic_lemma",
+      "status": "CONDITIONAL",
+      "routes": [
+        "R1",
+        "R4",
+        "R7"
+      ],
+      "attacks": [
+        "A7",
+        "A15"
+      ]
+    }
+  ],
+  "attacks": [
+    {
+      "id": "A1",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R2"
+      ]
+    },
+    {
+      "id": "A2",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R1",
+        "R2",
+        "R7"
+      ]
+    },
+    {
+      "id": "A3",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R2",
+        "R4",
+        "R6",
+        "R7"
+      ]
+    },
+    {
+      "id": "A4",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R1",
+        "R2",
+        "R4",
+        "R5",
+        "R6",
+        "R7"
+      ]
+    },
+    {
+      "id": "A5",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R1",
+        "R3",
+        "R4",
+        "R6",
+        "R7"
+      ]
+    },
+    {
+      "id": "A6",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R1",
+        "R2",
+        "R4",
+        "R6",
+        "R7"
+      ]
+    },
+    {
+      "id": "A7",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R1",
+        "R4",
+        "R7"
+      ]
+    },
+    {
+      "id": "A8",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R2",
+        "R4",
+        "R6",
+        "R7"
+      ]
+    },
+    {
+      "id": "A9",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R2",
+        "R7"
+      ]
+    },
+    {
+      "id": "A10",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R3"
+      ]
+    },
+    {
+      "id": "A11",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7"
+      ]
+    },
+    {
+      "id": "A12",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R2",
+        "R6",
+        "R7"
+      ]
+    },
+    {
+      "id": "A13",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R3",
+        "R5",
+        "R6",
+        "R7"
+      ]
+    },
+    {
+      "id": "A14",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R1",
+        "R2",
+        "R7"
+      ]
+    },
+    {
+      "id": "A15",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R6",
+        "R7"
+      ]
+    },
+    {
+      "id": "A16",
+      "d9_target": "D8/D7 attack register",
+      "status": "REQUIRED_REVIEW",
+      "routes": [
+        "R5",
+        "R7"
+      ]
+    }
+  ],
+  "shared_obligations": [
+    {
+      "id": "G1",
+      "name": "frozen_target_and_encoding",
+      "status": "OPEN_REVIEW_REQUIRED",
+      "routes": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7"
+      ]
+    },
+    {
+      "id": "G2",
+      "name": "uniform_computation_to_circuit_bridge",
+      "status": "ESTABLISHED_SCHEMA",
+      "routes": [
+        "R1",
+        "R2",
+        "R5",
+        "R7"
+      ]
+    },
+    {
+      "id": "G3",
+      "name": "total_polynomial_reduction_bridge",
+      "status": "ESTABLISHED_SCHEMA_CONCRETE_INSTANTIATION_REQUIRED",
+      "routes": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7"
+      ]
+    },
+    {
+      "id": "G4",
+      "name": "unrestricted_circuit_lower_bound_quantifiers",
+      "status": "OPEN",
+      "routes": [
+        "R2",
+        "R6",
+        "R7"
+      ]
+    },
+    {
+      "id": "G5",
+      "name": "universal_cook_reckhow_system_quantifier",
+      "status": "CONDITIONAL_PREMISE_OPEN",
+      "routes": [
+        "R3"
+      ]
+    },
+    {
+      "id": "G6",
+      "name": "restricted_model_to_unrestricted_transfer",
+      "status": "OPEN",
+      "routes": [
+        "R4",
+        "R6",
+        "R7"
+      ]
+    },
+    {
+      "id": "G7",
+      "name": "length_and_parameter_growth_control",
+      "status": "OPEN_REVIEW_REQUIRED",
+      "routes": [
+        "R1",
+        "R2",
+        "R4",
+        "R6",
+        "R7"
+      ]
+    },
+    {
+      "id": "G8",
+      "name": "formal_statement_fidelity",
+      "status": "OPEN_REVIEW_REQUIRED",
+      "routes": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7"
+      ]
+    }
+  ],
+  "incompatibilities": [
+    {
+      "pair": [
+        "R1",
+        "R2"
+      ],
+      "shared": [
+        "frozen_language",
+        "encoding",
+        "machine_circuit_definitions",
+        "simulation_lemmas"
+      ],
+      "prohibited": "Do not treat opposing resolution branches as jointly established or transfer evidence without checking its exact implication."
+    },
+    {
+      "pair": [
+        "R2",
+        "R4"
+      ],
+      "shared": [
+        "circuit_model",
+        "target_size_measure"
+      ],
+      "prohibited": "Restricted lower bound does not imply unrestricted lower bound without an explicit transfer theorem."
+    },
+    {
+      "pair": [
+        "R2",
+        "R6"
+      ],
+      "shared": [
+        "target_circuit_model",
+        "encoding"
+      ],
+      "prohibited": "Structural/algebraic restriction does not cover arbitrary Boolean circuits absent a faithful transfer."
+    },
+    {
+      "pair": [
+        "R3",
+        "R2"
+      ],
+      "shared": [
+        "NP_completeness",
+        "reduction_definitions"
+      ],
+      "prohibited": "A lower bound for one proof system is not a universal lower bound over all Cook-Reckhow systems."
+    },
+    {
+      "pair": [
+        "R5",
+        "ALL"
+      ],
+      "shared": [
+        "relativization_and_barrier_audit"
+      ],
+      "prohibited": "Oracle-relative results and barriers do not settle the unrelativized theorem or its impossibility."
+    },
+    {
+      "pair": [
+        "R7",
+        "ALL"
+      ],
+      "shared": [
+        "class_inclusion_uniformity_advice_reductions"
+      ],
+      "prohibited": "NEXP/ACC or nonuniform results do not imply NP/P separation without valid transfer."
+    }
+  ],
+  "governance": {
+    "all_seven_routes_present": true,
+    "all_eight_theorem_entries_present": true,
+    "all_sixteen_attacks_present": true,
+    "opposing_branches_separate": true,
+    "automatic_claim_promotion": false,
+    "route_consensus_is_proof": false,
+    "passing_tests_implies_theorem": false,
+    "independent_reconstruction_required": true
+  },
+  "conclusion": "No P=NP or P!=NP result is claimed."
+}
