@@ -97,8 +97,9 @@ theorem eval_mintermCircuit {m : ℕ} (assignment : BoolAssignment m)
       literalSatisfied assignment := by
     funext literal
     exact eval_literalCircuit assignment literal
-  simpa only [Function.comp_apply] using
-    congrArg (fun predicate => term.all predicate) h
+  apply congrArg (fun predicate => term.all predicate)
+  funext literal
+  exact eval_literalCircuit assignment literal
 
 /-- The explicit DNF compiler preserves the semantics of every input term list. -/
 theorem eval_compileDNF {m : ℕ} (assignment : BoolAssignment m)
@@ -113,7 +114,8 @@ theorem eval_compileDNF {m : ℕ} (assignment : BoolAssignment m)
       termSatisfied assignment := by
     funext term
     exact eval_mintermCircuit assignment term
-  simpa only [Function.comp_apply] using
-    congrArg (fun predicate => terms.any predicate) h
+  apply congrArg (fun predicate => terms.any predicate)
+  funext term
+  exact eval_mintermCircuit assignment term
 
 end IMIA.PvsNP
