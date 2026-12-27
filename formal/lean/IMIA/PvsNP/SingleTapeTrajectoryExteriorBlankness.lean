@@ -78,8 +78,10 @@ theorem iterateSemanticHeadFrameForward_preserves_blank_right
       have hprevBlank := ih frame hblank hfarPrev
       have hdisp := iterateSemanticHeadFrameForward_displacement_bound
         δ n frame
-      change -(n : ℤ) ≤ prev.position - frame.position ∧
-        prev.position - frame.position ≤ (n : ℤ) at hdisp
+      have hdispPrev :
+          -(n : ℤ) ≤ prev.position - frame.position ∧
+            prev.position - frame.position ≤ (n : ℤ) := by
+        simpa [prev] using hdisp
       have hfarHead : prev.position + 1 < position := by
         omega
       have hnextBlank :=
@@ -111,7 +113,10 @@ theorem iterateSemanticHeadFrameForward_preserves_blank_left
       have hprevBlank := ih frame hblank hfarPrev
       have hdisp := iterateSemanticHeadFrameForward_displacement_bound
         δ n frame
-      dsimp [prev] at hdisp
+      have hdispPrev :
+          -(n : ℤ) ≤ prev.position - frame.position ∧
+            prev.position - frame.position ≤ (n : ℤ) := by
+        simpa [prev] using hdisp
       have hfarHead : position < prev.position - 1 := by
         omega
       have hnextBlank :=
