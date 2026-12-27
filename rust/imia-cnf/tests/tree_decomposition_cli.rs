@@ -19,10 +19,7 @@ struct TestDir(PathBuf);
 impl TestDir {
     fn new() -> Self {
         let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-        let path = std::env::temp_dir().join(format!(
-            "imia-cnf-cli-{}-{id}",
-            std::process::id()
-        ));
+        let path = std::env::temp_dir().join(format!("imia-cnf-cli-{}-{id}", std::process::id()));
         fs::create_dir_all(&path).expect("create test directory");
         Self(path)
     }
@@ -87,12 +84,14 @@ fn accepted_certificate_writes_a_source_bound_upper_bound_report() {
 
     assert_eq!(output.status.code(), Some(0));
     assert!(output.stdout.is_empty());
-    let report: serde_json::Value =
-        serde_json::from_slice(&fs::read(report).unwrap()).unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&fs::read(report).unwrap()).unwrap();
     assert_eq!(report["status"], "accepted_upper_bound");
     assert_eq!(report["width_upper_bound"], 1);
     assert_eq!(report["source_dimacs_sha256"], sha256_hex(DIMACS));
-    assert_eq!(report["certificate_sha256"], sha256_hex(certificate(1).as_bytes()));
+    assert_eq!(
+        report["certificate_sha256"],
+        sha256_hex(certificate(1).as_bytes())
+    );
     assert!(report["rejection_reason"].is_null());
     assert!(report["claim"]
         .as_str()
@@ -186,7 +185,12 @@ fn missing_input_and_unwritable_report_are_operational_errors() {
 
 #[test]
 fn invalid_cli_arguments_exit_two() {
-    let output = run(&["verify-tree-decomposition", "certificate.json", "--wrong", "input.cnf"]);
+    let output = run(&[
+        "verify-tree-decomposition",
+        "certificate.json",
+        "--wrong",
+        "input.cnf",
+    ]);
     assert_eq!(output.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&output.stderr).contains("Usage:"));
 }
