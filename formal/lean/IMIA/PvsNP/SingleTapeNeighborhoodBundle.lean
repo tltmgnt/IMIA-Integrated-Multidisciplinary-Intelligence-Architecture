@@ -81,14 +81,15 @@ theorem encodeTMCell_eq_iff {Q Γ : Type}
     [Fintype Q] [Fintype Γ] [DecidableEq Q] [DecidableEq Γ]
     (a b : TMCell Q Γ) :
     encodeTMCell a = encodeTMCell b ↔ a = b :=
-  ⟨encodeTMCell_injective, congrArg encodeTMCell⟩
+  ⟨fun h => encodeTMCell_injective h, congrArg encodeTMCell⟩
 
 /-- A component bundle matches a semantic cell exactly when it is the
     canonical symbol/head one-hot encoding of that cell. -/
 noncomputable def cellBundleMatches {Q Γ : Type}
     [Fintype Q] [Fintype Γ] [DecidableEq Q] [DecidableEq Γ]
-    (bundle : EncodedTMCell Q Γ) (cell : TMCell Q Γ) : Bool :=
-  decide (bundle = encodeTMCell cell)
+    (bundle : EncodedTMCell Q Γ) (cell : TMCell Q Γ) : Bool := by
+  classical
+  exact decide (bundle = encodeTMCell cell)
 
 /-- The per-cell bundle tuple matches a semantic neighborhood componentwise. -/
 noncomputable def localBundleMatches {Q Γ : Type}
