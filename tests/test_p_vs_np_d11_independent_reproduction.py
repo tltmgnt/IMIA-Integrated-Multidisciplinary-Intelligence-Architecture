@@ -23,7 +23,7 @@ def test_registry_has_six_unique_reproduction_cases_with_expected_progress():
 
     states = {item["id"]: item["reproduction_state"] for item in records}
     assert states == {
-        "D11-R01": "IN_PROGRESS",
+        "D11-R01": "REPRODUCED_SAME_RESULT",
         "D11-R02": "REPRODUCED_SAME_RESULT",
         "D11-R03": "IN_PROGRESS",
         "D11-R04": "NOT_STARTED",
@@ -36,7 +36,10 @@ def test_registry_has_six_unique_reproduction_cases_with_expected_progress():
     assert by_id["D11-R02"]["source_commit"]
     assert by_id["D11-R02"]["commands"]
     assert by_id["D11-R03"]["formal_artifact"]
-    assert "do not yet formalize configuration encoding" in by_id["D11-R03"]["limitations"].lower()
+    limitations = by_id["D11-R03"]["limitations"].lower()
+    assert "does not define a circuit dag" in limitations
+    assert "one-step configuration correspondence" in limitations
+    assert "uniform circuit generation" in limitations
 
 
 def test_reproduction_states_and_evidence_classes_are_closed_sets():
