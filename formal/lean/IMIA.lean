@@ -19,6 +19,7 @@ import IMIA.PvsNP.SingleTapeLocalTransitionCircuit
 import IMIA.PvsNP.SingleTapeNeighborhoodBundle
 import IMIA.PvsNP.SingleTapeDirectCellCircuit
 import IMIA.PvsNP.SingleTapeLocalCircuitCorrespondence
+import IMIA.PvsNP.SingleTapeLayeredCircuit
 import IMIA.EIRE
 import IMIA.CanonicalCoefficients
 import IMIA.PolynomialEquivalence
