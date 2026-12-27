@@ -54,7 +54,7 @@ theorem parseBinaryPairPrefix_encode (word certificate : List Bool) :
     parseBinaryPairPrefix (encodeBinaryPair word certificate) =
       some (word.length, word ++ certificate) := by
   unfold parseBinaryPairPrefix encodeBinaryPair
-  change parseUnaryPrefix (List.replicate word.length true ++ false :: (word ++ certificate)) = _
+  simp only [List.append_assoc, List.singleton_append]
   rw [parseUnaryPrefix_replicate]
   simp [List.length_append]
 
