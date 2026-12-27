@@ -1,0 +1,146 @@
+{
+  "artifact": "P_VS_NP_D9_ADVERSARIAL_THEOREM_TESTING",
+  "version": 1,
+  "status": "adversarial_protocol_not_mathematical_resolution",
+  "attacks": [
+    {
+      "id": "A1",
+      "attack": "quantifier_weakening",
+      "target": "D8-T2",
+      "required_disposition": "reject_insufficient"
+    },
+    {
+      "id": "A2",
+      "attack": "uniformity_collapse",
+      "target": "D8-T1;D8-T2",
+      "required_disposition": "reject_without_uniformity"
+    },
+    {
+      "id": "A3",
+      "attack": "restricted_model_leakage",
+      "target": "D8-T5",
+      "required_disposition": "blocked_without_transfer"
+    },
+    {
+      "id": "A4",
+      "attack": "encoding_mismatch",
+      "target": "D8-T1;D8-T2;D8-T3",
+      "required_disposition": "require_encoding_translation"
+    },
+    {
+      "id": "A5",
+      "attack": "reduction_defect",
+      "target": "D8-T3",
+      "required_disposition": "reject_invalid_reduction"
+    },
+    {
+      "id": "A6",
+      "attack": "runtime_only_or_correctness_only",
+      "target": "D8-T1;D8-T3",
+      "required_disposition": "keep_unproved"
+    },
+    {
+      "id": "A7",
+      "attack": "parameter_trap",
+      "target": "D8-T8",
+      "required_disposition": "require_growth_substitution"
+    },
+    {
+      "id": "A8",
+      "attack": "padding_or_sparse_length_trap",
+      "target": "D8-T2;D8-T7",
+      "required_disposition": "preserve_length_quantifiers"
+    },
+    {
+      "id": "A9",
+      "attack": "circuit_simulation_gap",
+      "target": "D8-T1",
+      "required_disposition": "require_model_specific_derivation"
+    },
+    {
+      "id": "A10",
+      "attack": "proof_complexity_quantifier_error",
+      "target": "D8-T6",
+      "required_disposition": "require_universal_system_quantifier"
+    },
+    {
+      "id": "A11",
+      "attack": "formalization_drift",
+      "target": "D8-T1;D8-T3;D8-T6",
+      "required_disposition": "require_statement_fidelity"
+    },
+    {
+      "id": "A12",
+      "attack": "experimental_overreach",
+      "target": "D8-T2",
+      "required_disposition": "reject_unrestricted_promotion"
+    },
+    {
+      "id": "A13",
+      "attack": "barrier_fallacy",
+      "target": "D7-R5;D7-R3",
+      "required_disposition": "barrier_is_not_impossibility"
+    },
+    {
+      "id": "A14",
+      "attack": "contradictory_branch_contamination",
+      "target": "D7-R1;D7-R2",
+      "required_disposition": "retain_both_branches"
+    },
+    {
+      "id": "A15",
+      "attack": "composition_arithmetic_error",
+      "target": "D8-T3;D8-T4",
+      "required_disposition": "recompute_uniform_bound"
+    },
+    {
+      "id": "A16",
+      "attack": "oracle_world_overreach",
+      "target": "D7-R5",
+      "required_disposition": "restrict_to_oracle_relative_claim"
+    }
+  ],
+  "promotion_gates": [
+    {
+      "from": "CANDIDATE",
+      "to": "UNDER_ADVERSARIAL_REVIEW",
+      "requires": [
+        "frozen_statement",
+        "dependencies"
+      ]
+    },
+    {
+      "from": "UNDER_ADVERSARIAL_REVIEW",
+      "to": "SURVIVED_CURRENT_ATTACKS",
+      "requires": [
+        "all_attack_dispositions"
+      ],
+      "note": "not a proof"
+    },
+    {
+      "from": "SURVIVED_CURRENT_ATTACKS",
+      "to": "PROOF_REVIEW",
+      "requires": [
+        "complete_proof_artifact",
+        "independent_reconstruction"
+      ]
+    },
+    {
+      "from": "PROOF_REVIEW",
+      "to": "PROVED_LEMMA",
+      "requires": [
+        "exact_statement_checked",
+        "assumptions_explicit",
+        "no_unreviewed_gaps",
+        "formal_evidence_audited"
+      ]
+    }
+  ],
+  "governance": {
+    "automatic_mathematical_promotion": false,
+    "passing_tests_implies_theorem": false,
+    "survived_attacks_means_proved": false,
+    "both_p_vs_np_branches_retained": true
+  },
+  "conclusion": "No P=NP or P!=NP result is claimed."
+}
