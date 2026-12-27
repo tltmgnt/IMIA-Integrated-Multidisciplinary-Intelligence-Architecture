@@ -52,6 +52,7 @@ import IMIA.Complexity.FinTM2Execution
 import IMIA.Complexity.BinaryDecision
 import IMIA.Complexity.BinaryCertificate
 import IMIA.Complexity.BinaryCertificateRuntime
+import IMIA.Complexity.BinaryPairFrame
 import IMIA.Complexity.CNFCertificate
 import IMIA.Complexity.CNFSerialization
 import IMIA.Complexity.CNFUnaryDecoder
