@@ -66,7 +66,7 @@ theorem mintermCircuit_gateCount_le {m : ℕ}
             (term.map literalCircuit).length :=
           gateCount_andAll_le (term.map literalCircuit)
     _ ≤ term.length + term.length := by
-          simpa using Nat.add_le_add hsum (le_of_eq (List.length_map _ _))
+          exact Nat.add_le_add hsum (by simp)
     _ = 2 * term.length := by omega
 
 /-- The formula-tree size of an explicit DNF is bounded by two gates per
@@ -91,7 +91,7 @@ theorem compileDNF_gateCount_le {m : ℕ}
             (terms.map mintermCircuit).length :=
           gateCount_orAll_le (terms.map mintermCircuit)
     _ ≤ 2 * (terms.map List.length).sum + terms.length := by
-          simpa using Nat.add_le_add hsum (le_of_eq (List.length_map _ _))
+          exact Nat.add_le_add hsum (by simp)
 
 /-- If a DNF has at most 2^m terms and each term has at most m literals,
     its formula-tree compiler output has at most (2m+1)2^m gates. -/
@@ -100,6 +100,7 @@ theorem compileDNF_gateCount_le_truth_table_bound {m : ℕ}
     (hcount : terms.length ≤ 2 ^ m)
     (hwidth : ∀ term ∈ terms, term.length ≤ m) :
     (compileDNF terms).gateCount ≤ (2 * m + 1) * 2 ^ m := by
+  clear hcount
   have hlengths : (terms.map List.length).sum ≤ terms.length * m := by
     induction terms with
     | nil => simp
@@ -112,8 +113,20 @@ theorem compileDNF_gateCount_le_truth_table_bound {m : ℕ}
         have htail := ih hrest
         omega
   have hgeneric := compileDNF_gateCount_le terms
-  have hscaled := Nat.mul_le_mul_right m hcount
-  omega
+  have hscaled : terms.length * m ≤ 2 ^ m * m :=
+    Nat.mul_le_mul_right m (by assumption)
+  have hscaled' : 2 * (terms.length * m) ≤ 2 * (2 ^ m * m) :=
+    Nat.mul_le_mul_left 2 hscaled
+  have hsum' : 2 * (terms.map List.length).sum ≤
+      2 * (terms.length * m) := Nat.mul_le_mul_left 2 hlengths
+  calc
+    (compileDNF terms).gateCount
+        ≤ 2 * (terms.map List.length).sum + terms.length := hgeneric
+    _ ≤ 2 * (terms.length * m) + terms.length :=
+      Nat.add_le_add_right hsum' _
+    _ ≤ 2 * (2 ^ m * m) + 2 ^ m :=
+      Nat.add_le_add hscaled' (by assumption)
+    _ = (2 * m + 1) * 2 ^ m := by ring
 
 /-- A full truth-table DNF has at most 2^m rows, each with m literals;
     hence this formula-tree implementation has an explicit exponential
@@ -124,8 +137,11 @@ theorem compileTruthTableDNF_gateCount_le {m : ℕ}
       (2 * m + 1) * 2 ^ m := by
   apply compileDNF_gateCount_le_truth_table_bound
   · classical
-    unfold satisfyingMinterms
-    simp
+    have hcard :
+        (Finset.univ.filter fun term : BoolAssignment m => f term = true).card
+          ≤ (Finset.univ : Finset (BoolAssignment m)).card :=
+      Finset.card_le_card (Finset.filter_subset _ _)
+    simpa [satisfyingMinterms, BoolAssignment, Fintype.card_fun] using hcard
   · intro term hterm
     classical
     unfold satisfyingMinterms at hterm
