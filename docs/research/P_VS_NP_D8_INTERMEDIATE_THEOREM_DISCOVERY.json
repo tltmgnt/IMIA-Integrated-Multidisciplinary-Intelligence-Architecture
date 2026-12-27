@@ -1,0 +1,124 @@
+{
+  "artifact": "P_VS_NP_D8_INTERMEDIATE_THEOREM_DISCOVERY",
+  "version": 1,
+  "status": "discovery_register_no_resolution_claimed",
+  "target_language": "3SAT",
+  "circuit_model": {
+    "basis": [
+      "AND2",
+      "OR2",
+      "NOT"
+    ],
+    "size_measure": "gate_count",
+    "input_wires_counted": false
+  },
+  "entries": [
+    {
+      "id": "D8-T1",
+      "title": "Polynomial-time computation has polynomial-size circuits",
+      "classification": "established_bridge_model_specific_instantiation_pending",
+      "status": "bridge",
+      "critical_obligations": [
+        "machine_model",
+        "input_encoding",
+        "output_convention",
+        "uniform_construction",
+        "circuit_size_bound"
+      ]
+    },
+    {
+      "id": "D8-T2",
+      "title": "Unrestricted circuit lower-bound quantifiers sufficient for P!=NP",
+      "classification": "open_target",
+      "status": "open",
+      "quantifiers": "for every integer k>=1, exists N_k, for all n>=N_k, every circuit computing encoded 3SAT characteristic function has size > n^k",
+      "critical_obligations": [
+        "all_sufficiently_large_lengths",
+        "every_polynomial_exponent",
+        "unrestricted_circuit_model",
+        "encoding_fidelity"
+      ]
+    },
+    {
+      "id": "D8-T3",
+      "title": "Polynomial-time many-one reduction transfer",
+      "classification": "established_schema_concrete_instantiation_required",
+      "status": "bridge",
+      "critical_obligations": [
+        "total_reduction",
+        "yes_no_preservation",
+        "polynomial_runtime",
+        "output_size",
+        "concrete_3sat_encoding"
+      ]
+    },
+    {
+      "id": "D8-T4",
+      "title": "Polynomial bounds compose",
+      "classification": "established_arithmetic_lemma",
+      "status": "bridge",
+      "critical_obligations": [
+        "uniform_constants",
+        "explicit_exponents",
+        "output_length_bound"
+      ]
+    },
+    {
+      "id": "D8-T5",
+      "title": "Restricted lower bounds require transfer theorem",
+      "classification": "route_specific_transfer_obligation",
+      "status": "open",
+      "critical_obligations": [
+        "embedding_or_lifting_theorem",
+        "parameter_loss",
+        "target_class_coverage"
+      ]
+    },
+    {
+      "id": "D8-T6",
+      "title": "Universal proof-system lower bound implication",
+      "classification": "established_conditional_schema_premise_open",
+      "status": "conditional",
+      "critical_obligations": [
+        "cook_reckhow_definition",
+        "soundness",
+        "polytime_verification",
+        "universal_quantifier_over_systems"
+      ]
+    },
+    {
+      "id": "D8-T7",
+      "title": "Infinitely-often versus almost-everywhere lower bounds",
+      "classification": "established_quantifier_audit",
+      "status": "bridge",
+      "critical_obligations": [
+        "explicit_length_quantifier",
+        "upgrade_theorem_if_infinite_often"
+      ]
+    },
+    {
+      "id": "D8-T8",
+      "title": "Parameterized runtime composition",
+      "classification": "conditional_arithmetic_lemma",
+      "status": "conditional",
+      "critical_obligations": [
+        "actual_parameter_function",
+        "parameter_growth_bound",
+        "uniform_constants"
+      ]
+    }
+  ],
+  "governance": {
+    "allowed_outcomes": [
+      "PROVED_LEMMA",
+      "CONDITIONAL_LEMMA",
+      "COUNTEREXAMPLE",
+      "BLOCKED",
+      "NO_PROGRESS"
+    ],
+    "automatic_promotion": false,
+    "finite_experiments_prove_unrestricted_claims": false,
+    "rust_tests_are_lean_proofs": false
+  },
+  "conclusion": "No P=NP or P!=NP result is claimed."
+}
