@@ -52,6 +52,7 @@ import IMIA.Complexity.CNFClauseListRoundTrip
 import IMIA.Complexity.CNFFormulaRoundTrip
 
 import IMIA.PvsNP.SingleTapeMultiLayerWindowCorrespondence
+import IMIA.PvsNP.SingleTapeInitialClearanceCorrespondence
 
 /-!
 Aggregate import target for the IMIA formal library.
