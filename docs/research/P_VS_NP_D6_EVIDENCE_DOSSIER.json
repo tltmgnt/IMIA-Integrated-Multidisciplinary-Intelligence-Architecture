@@ -1,0 +1,234 @@
+{
+  "schema": "imia.p-vs-np-d6-evidence-dossier/1.0",
+  "artifact_id": "IMIA-PVNP-D6-001",
+  "status": "EVIDENCE_PROTOCOL",
+  "claim_state": "PROPOSED",
+  "solution_claim": false,
+  "branches": {
+    "positive": "ACTIVE_P_EQUALS_NP",
+    "negative": "ACTIVE_P_NOT_EQUAL_NP",
+    "independent_discovery": "ACTIVE"
+  },
+  "claim_ledger": [
+    {
+      "id": "C01",
+      "claim": "P subset NP under standard definitions",
+      "classification": "ESTABLISHED_THEOREM",
+      "evidence_status": "BACKGROUND_THEOREM",
+      "remaining": "Pin model and encoding in formal instantiation"
+    },
+    {
+      "id": "C02",
+      "claim": "3SAT is NP-complete under polynomial-time many-one reductions",
+      "classification": "ESTABLISHED_THEOREM",
+      "evidence_status": "BACKGROUND_THEOREM",
+      "remaining": "Formalize concrete encoding, reduction, and resource bounds"
+    },
+    {
+      "id": "C03",
+      "claim": "3SAT in P implies P equals NP",
+      "classification": "ESTABLISHED_CONDITIONAL_THEOREM",
+      "evidence_status": "D1_SPECIFICATION",
+      "remaining": "Check concrete reduction and model compatibility"
+    },
+    {
+      "id": "C04",
+      "claim": "P equals NP implies 3SAT in P",
+      "classification": "ESTABLISHED_CONDITIONAL_THEOREM",
+      "evidence_status": "D1_SPECIFICATION",
+      "remaining": "State standard model and encoding"
+    },
+    {
+      "id": "C05",
+      "claim": "Fixed finite compositions of polynomial-time procedures remain polynomial with polynomial intermediate output lengths",
+      "classification": "ROUTINE_THEOREM_CANDIDATE",
+      "evidence_status": "D4_A1_AND_D5_ABSTRACT_LEAN",
+      "remaining": "Review exact cost and output-length hypotheses"
+    },
+    {
+      "id": "C06",
+      "claim": "Polynomial-time deterministic machines have polynomial-size circuit simulations",
+      "classification": "ROUTINE_THEOREM_CANDIDATE",
+      "evidence_status": "D4_B1_SPECIFICATION",
+      "remaining": "Concrete construction, basis, encoding, and overhead"
+    },
+    {
+      "id": "C07",
+      "claim": "A candidate 3SAT solver is correct and polynomial-time on every input",
+      "classification": "OPEN_POSITIVE_BRANCH",
+      "evidence_status": "SPECIFICATION_ONLY",
+      "remaining": "Uniform decider, total correctness, one global polynomial bound"
+    },
+    {
+      "id": "C08",
+      "claim": "3SAT requires superpolynomial-size unrestricted circuits",
+      "classification": "OPEN_NEGATIVE_BRANCH",
+      "evidence_status": "SPECIFICATION_ONLY",
+      "remaining": "All-sufficiently-large-length lower bound for fixed language and circuit model"
+    },
+    {
+      "id": "C09",
+      "claim": "Restricted circuit lower bound transfers to unrestricted circuits",
+      "classification": "CONDITIONAL_OPEN_BRIDGE",
+      "evidence_status": "D4_B3_SPECIFICATION",
+      "remaining": "Explicit simulation direction and quantified size overhead"
+    },
+    {
+      "id": "C10",
+      "claim": "D5 establishes a concrete 3SAT result",
+      "classification": "INVALID_INFERENCE",
+      "evidence_status": "D5_ABSTRACT_MODEL_ONLY",
+      "remaining": "Concrete model instantiation and statement-fidelity audit"
+    },
+    {
+      "id": "C11",
+      "claim": "Finite tests establish unrestricted correctness or global polynomial time",
+      "classification": "INVALID_INFERENCE",
+      "evidence_status": "NO_SUCH_EVIDENCE",
+      "remaining": "All-input mathematical proof"
+    },
+    {
+      "id": "C12",
+      "claim": "Lean kernel check establishes statement fidelity",
+      "classification": "INVALID_INFERENCE",
+      "evidence_status": "NO_STATEMENT_FIDELITY_CERTIFICATE",
+      "remaining": "Independent statement and axiom audit"
+    }
+  ],
+  "adversarial_cases": [
+    {
+      "id": "A01",
+      "pattern": "Bounded SAT experiments imply unrestricted polynomial algorithm",
+      "verdict": "INVALID_INFERENCE"
+    },
+    {
+      "id": "A02",
+      "pattern": "FPT in an unbounded parameter implies polynomial time",
+      "verdict": "INVALID_INFERENCE"
+    },
+    {
+      "id": "A03",
+      "pattern": "Restricted circuit lower bound implies unrestricted lower bound",
+      "verdict": "INVALID_WITHOUT_TRANSFER"
+    },
+    {
+      "id": "A04",
+      "pattern": "P/poly circuits imply uniform P",
+      "verdict": "INVALID_INFERENCE"
+    },
+    {
+      "id": "A05",
+      "pattern": "Infinitely many hard lengths imply all sufficiently large lengths are hard",
+      "verdict": "INVALID_INFERENCE"
+    },
+    {
+      "id": "A06",
+      "pattern": "Correctness without runtime bound implies P membership",
+      "verdict": "INVALID_INFERENCE"
+    },
+    {
+      "id": "A07",
+      "pattern": "Polynomial runtime without correctness implies 3SAT membership in P",
+      "verdict": "INVALID_INFERENCE"
+    },
+    {
+      "id": "A08",
+      "pattern": "Abstract NP-complete equivalence implies concrete 3SAT theorem",
+      "verdict": "INVALID_WITHOUT_INSTANTIATION"
+    },
+    {
+      "id": "A09",
+      "pattern": "Lean kernel check implies intended statement",
+      "verdict": "INVALID_INFERENCE"
+    },
+    {
+      "id": "A10",
+      "pattern": "Proof barrier implies theorem is impossible",
+      "verdict": "INVALID_INFERENCE"
+    }
+  ],
+  "statement_fidelity_checks": [
+    "fixed_3sat_encoding",
+    "malformed_input_semantics",
+    "all_length_quantifiers",
+    "uniformity_vs_nonuniformity",
+    "machine_model_and_time_measure",
+    "circuit_basis_fanin_and_size",
+    "reduction_direction_and_cost",
+    "intermediate_output_lengths",
+    "transitive_axiom_and_dependency_inventory",
+    "independent_statement_matching"
+  ],
+  "literature_barriers": [
+    {
+      "name": "Relativization",
+      "reference": "Baker, Gill, Solovay (1975), SIAM Journal on Computing 4(4), 431-442",
+      "interpretation": "Limits relativizing proof techniques; not an impossibility theorem for P versus NP."
+    },
+    {
+      "name": "Natural proofs",
+      "reference": "Razborov and Rudich (1997), Natural Proofs",
+      "interpretation": "Conditional barrier for broad combinatorial lower-bound methods under stated hardness assumptions."
+    },
+    {
+      "name": "Algebrization",
+      "reference": "Aaronson and Wigderson (2009), Algebrization: A New Barrier in Complexity Theory",
+      "interpretation": "Broader barrier affecting many arithmetization methods; not a universal impossibility result."
+    },
+    {
+      "name": "Restricted circuit lower bounds",
+      "reference": "Williams (2011), Non-uniform ACC Circuit Lower Bounds",
+      "interpretation": "Restricted-class progress; not an unrestricted 3SAT circuit lower bound."
+    },
+    {
+      "name": "Proof complexity",
+      "reference": "Proof-system-specific lower-bound literature",
+      "interpretation": "Claims must identify proof system and size measure; no automatic universal transfer."
+    }
+  ],
+  "lean_audit": {
+    "required": true,
+    "completed": false,
+    "commands": [
+      "#print axioms <fully-qualified-declaration>"
+    ],
+    "requirements": [
+      "source commit",
+      "pinned Lean and Mathlib",
+      "declaration inventory",
+      "transitive dependency inventory",
+      "raw axiom output",
+      "placeholder and trust-escape review",
+      "statement-fidelity review",
+      "clean reproduction logs",
+      "artifact hashes"
+    ]
+  },
+  "evidence_record_required_fields": [
+    "record_id",
+    "claim_id",
+    "evidence_class",
+    "status",
+    "scope",
+    "source_commit",
+    "artifact_path",
+    "toolchain_and_command",
+    "domain_and_quantifiers",
+    "assumptions",
+    "limitations",
+    "artifact_digest_or_run_id",
+    "reviewer",
+    "independent_reproduction_reference"
+  ],
+  "governance": {
+    "both_resolution_branches_preserved": true,
+    "automatic_claim_promotion": false,
+    "finite_experiments_are_proof": false,
+    "restricted_lower_bound_is_unrestricted": false,
+    "nonuniform_circuits_imply_uniform_P": false,
+    "lean_build_implies_statement_fidelity": false,
+    "ci_success_implies_mathematical_solution": false,
+    "failed_and_inconclusive_evidence_retained": true
+  },
+  "next": "D7 independent proof-route execution"
+}
