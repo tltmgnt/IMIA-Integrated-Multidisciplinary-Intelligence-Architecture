@@ -14,6 +14,7 @@ import IMIA.PvsNP.SingleTapeHeadSourceCharacterization
 import IMIA.PvsNP.SingleTapeDirectionalHeadAccounting
 import IMIA.PvsNP.SingleTapeHeadOutputCharacterization
 import IMIA.PvsNP.SingleTapeIncomingHeadExclusivity
+import IMIA.PvsNP.SingleTapeHeadPreservation
 import IMIA.EIRE
 import IMIA.CanonicalCoefficients
 import IMIA.PolynomialEquivalence
