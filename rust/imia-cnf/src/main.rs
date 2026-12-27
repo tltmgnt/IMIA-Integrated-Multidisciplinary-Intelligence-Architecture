@@ -105,8 +105,8 @@ fn verify_tree_decomposition_command(args: &[String]) -> Result<i32, String> {
         .map_err(|error| format!("cannot read {certificate_path}: {error}"))?;
     let certificate_text = std::str::from_utf8(&certificate_bytes)
         .map_err(|error| format!("certificate is not UTF-8: {error}"))?;
-    let dimacs_bytes = fs::read(dimacs_path)
-        .map_err(|error| format!("cannot read {dimacs_path}: {error}"))?;
+    let dimacs_bytes =
+        fs::read(dimacs_path).map_err(|error| format!("cannot read {dimacs_path}: {error}"))?;
 
     let started = Instant::now();
     let result = verify_cnf_certificate_json(certificate_text, &dimacs_bytes);
@@ -170,7 +170,6 @@ fn main() {
     }
 }
 
-
 #[cfg(test)]
 mod report_tests {
     use super::*;
@@ -201,6 +200,9 @@ mod report_tests {
         assert_eq!(exit_code, 1);
         assert_eq!(report.status, "rejected");
         assert_eq!(report.width_upper_bound, None);
-        assert_eq!(report.rejection_reason.as_deref(), Some("invalid decomposition"));
+        assert_eq!(
+            report.rejection_reason.as_deref(),
+            Some("invalid decomposition")
+        );
     }
 }
