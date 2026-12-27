@@ -27,7 +27,9 @@
     "rust_test_is_lean_proof": false,
     "finite_computation_proves_unrestricted_theorem": false,
     "automatic_claim_promotion": false,
-    "failed_and_discrepant_evidence_retained": true
+    "failed_and_discrepant_evidence_retained": true,
+    "state_transition_history_append_only": true,
+    "reopening_requires_new_attempt_record": true
   },
   "records": [
     {
@@ -194,5 +196,29 @@
     "reviewer",
     "independent_review_reference"
   ],
-  "conclusion": "No P=NP or P!=NP result is claimed."
+  "conclusion": "No P=NP or P!=NP result is claimed.",
+  "reproduction_transitions": {
+    "NOT_STARTED": [
+      "IN_PROGRESS",
+      "BLOCKED"
+    ],
+    "IN_PROGRESS": [
+      "REPRODUCED_SAME_RESULT",
+      "REPRODUCED_WITH_DIFFERENCES",
+      "FAILED",
+      "BLOCKED"
+    ],
+    "REPRODUCED_SAME_RESULT": [
+      "REVIEWED"
+    ],
+    "REPRODUCED_WITH_DIFFERENCES": [
+      "IN_PROGRESS",
+      "REVIEWED"
+    ],
+    "FAILED": [],
+    "BLOCKED": [
+      "IN_PROGRESS"
+    ],
+    "REVIEWED": []
+  }
 }
