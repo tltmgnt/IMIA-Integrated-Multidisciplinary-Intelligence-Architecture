@@ -51,6 +51,7 @@ The routes are research strategies, not claims that a known proof exists. Each i
 - **D7 — Independent route execution:** persistent workstreams, exact targets, first research tasks, proof obligations, bridge tests, and falsification records for each route.
 - **D8 — Intermediate theorem discovery:** explicit theorem statements, quantifiers, assumptions, proof dependencies, bridge obligations, and falsification tests; established lemmas are separated from open targets and conditional implications.
 - **D9 — Adversarial theorem testing:** attack register for quantifiers, uniformity, encodings, reductions, model transfers, proof-system scope, formalization fidelity, and experimental overreach; no automatic mathematical claim promotion.
+- **D10 — Cross-route synthesis:** source-linked graph across D7 workstreams, D8 theorem/bridge entries, and D9 attacks; reciprocal dependency links, quantifier normalization, transfer gates, and fail-closed claim governance.
 - **D10 — Cross-route synthesis:** traceability matrix linking all seven D7 routes, eight D8 theorem/bridge entries, and sixteen D9 attacks; shared obligations, incompatibilities, transfer gates, and fail-closed status preservation.
 
 ## Scope and execution policy
