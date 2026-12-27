@@ -60,16 +60,14 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 
 /// Canonical graph text defined by certificate format v1.
 pub fn canonical_graph_bytes(graph: &SimpleGraph) -> Vec<u8> {
-    let mut text = format!("IMIA-GRAPH-V1\n{}\n", graph.vertex_count());
-    for (index, neighbors) in graph.adjacency.iter().enumerate() {
+    let mut text = format!("IMIA-GRAPH-V1\n{}", graph.vertex_count());
+    for neighbors in &graph.adjacency {
+        text.push('\n');
         for (position, neighbor) in neighbors.iter().enumerate() {
             if position > 0 {
                 text.push(',');
             }
             text.push_str(&neighbor.to_string());
-        }
-        if index + 1 < graph.vertex_count() {
-            text.push('\n');
         }
     }
     text.into_bytes()
