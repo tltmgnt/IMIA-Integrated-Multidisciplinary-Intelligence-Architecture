@@ -116,7 +116,7 @@ def test_d7_and_d8_negative_branch_quantifiers_are_explicitly_equivalent():
     normalization = data["target"]["quantifier_normalization"]
     assert normalization["equivalent"] is True
     assert normalization["status"] == "ARITHMETIC_EQUIVALENCE_PROVED_IN_DOSSIER_NOT_FORMALIZED"
-    assert "c > 0" in normalization["source"]
+    assert "c>0" in normalization["source"]
     assert "n^k" in normalization["canonical"]
     assert "c=1" in normalization["source_to_canonical"]
     assert "k+1" in normalization["canonical_to_source"]
