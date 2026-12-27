@@ -174,13 +174,6 @@ fn main() {
 mod tests {
     use super::*;
 
-    fn entries(prefix: &str, count: usize, other: &str) -> Vec<Value> {
-        (1..=count).map(|n| serde_json::json!({
-            "id": format!("{prefix}{n}"),
-            other: [format!("R{}", ((n - 1) % 7) + 1)]
-        })).collect()
-    }
-
     #[test]
     fn detects_duplicate_identifiers() {
         let items = vec![serde_json::json!({"id":"R1"}), serde_json::json!({"id":"R1"})];
@@ -196,7 +189,8 @@ mod tests {
 
     #[test]
     fn detects_dangling_and_nonreciprocal_edges() {
-        let routes = BTreeMap::from([("R1".to_string(), &serde_json::json!({"theorems":["T9"]}))]);
+        let route = serde_json::json!({"theorems":["T9"]});
+        let routes = BTreeMap::from([("R1".to_string(), &route)]);
         let linked = BTreeMap::new();
         assert!(check_reciprocal(&routes, &linked, "routes", "theorems").is_err());
     }
