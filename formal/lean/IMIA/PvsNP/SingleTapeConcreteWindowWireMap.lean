@@ -108,7 +108,7 @@ theorem finiteWindowConcreteSubstitution_eval
     (BoolCircuit.substitute localCircuit
       (finiteWindowWireReplacements
         (finiteWindowSymbolWireMap width position)
-        (finiteWindowBlankBoundaryValue blank)).eval
+        (finiteWindowBlankBoundaryValue blank))).eval
         globalAssignment =
       localCircuit.eval
         (finiteWindowLocalAssignment
