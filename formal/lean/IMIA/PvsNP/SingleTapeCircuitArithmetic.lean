@@ -35,6 +35,6 @@ theorem single_tape_polynomial_area_bound
       gcongr
     _ = 3 * (c + 1) ^ 2 * (n + 1) ^ (2 * d) := by
       rw [mul_pow, pow_mul]
-      ring
+      ring_nf
 
 end IMIA.PvsNP
