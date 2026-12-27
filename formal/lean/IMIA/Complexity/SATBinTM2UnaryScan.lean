@@ -55,27 +55,27 @@ theorem satBinUnaryScan_label_count :
 /-- Exact one-step behavior on a leading true: the input head is removed,
 one true bit is pushed onto the counter stack, and control loops to scan. -/
 theorem satBinUnaryScan_true_step (rest : List Bool)
-    (stacks : SATBinStack → List Bool)
-    (hinput : stacks SATBinStack.input = true :: rest) :
+    (stackState : SATBinStack → List Bool)
+    (hinput : stackState SATBinStack.input = true :: rest) :
     Turing.TM2.stepAux (satBinUnaryScan.m SATBinUnaryScanLabel.scan)
-      none stacks =
+      none stackState =
       { l := some SATBinUnaryScanLabel.scan
         var := some true
         stk := Function.update
-          (Function.update stacks SATBinStack.input rest)
-          SATBinStack.frameCounter (true :: stacks SATBinStack.frameCounter) } := by
+          (Function.update stackState SATBinStack.input rest)
+          SATBinStack.frameCounter (true :: stackState SATBinStack.frameCounter) } := by
   simp [satBinUnaryScan, Turing.TM2.stepAux, Function.update]
 
 /-- Exact one-step behavior on the false delimiter: it is consumed and
 the machine halts without changing the counter stack. -/
 theorem satBinUnaryScan_false_step (rest : List Bool)
-    (stacks : SATBinStack → List Bool)
-    (hinput : stacks SATBinStack.input = false :: rest) :
+    (stackState : SATBinStack → List Bool)
+    (hinput : stackState SATBinStack.input = false :: rest) :
     Turing.TM2.stepAux (satBinUnaryScan.m SATBinUnaryScanLabel.scan)
-      none stacks =
+      none stackState =
       { l := none
         var := some false
-        stk := Function.update stacks SATBinStack.input rest } := by
+        stk := Function.update stackState SATBinStack.input rest } := by
   simp [satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update]
 
 end IMIA.Complexity
