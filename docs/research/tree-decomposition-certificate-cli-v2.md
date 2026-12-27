@@ -1,6 +1,6 @@
 # Tree-Decomposition Certificate CLI v2
 
-Status: implemented in the Rust CNF companion; CI validation is pending.
+Status: implemented and merged. The targeted PR #891 validation workflows passed on the final pull-request head.
 
 ## Invocation
 
@@ -58,5 +58,10 @@ not accepted by this DIMACS CLI.
 
 ## Validation
 
-CI must pass formatting, all Rust targets, and Clippy with warnings denied
-before this implementation is treated as validated.
+PR #891 validation evidence (final PR head `cbbddc33f1253b6dd0c362bb4860e2f8988fd994`):
+
+- Rust CNF formatting, tests, and Clippy: passed (workflow run `52032239833`).
+- Lean-generated CNF fixtures checked by Rust: passed (workflow run `52032239830`).
+- ResearchOS integration and six campaigns: passed (workflow run `52032239858`).
+
+The PR was merged as `53898fb332381ab8d22417808ad372f821ab4fd0`. These checks validate the listed workflows; they do not establish exact treewidth, optimality, or a P-vs-NP result.
