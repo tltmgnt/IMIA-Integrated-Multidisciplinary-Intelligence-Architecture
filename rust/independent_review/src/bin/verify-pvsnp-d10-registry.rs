@@ -1,5 +1,10 @@
 use serde_json::Value;
-use std::{collections::{BTreeMap, BTreeSet}, env, fs, path::Path, process};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    env, fs,
+    path::Path,
+    process,
+};
 
 const D10: &str = "docs/research/P_VS_NP_D10_CROSS_ROUTE_SYNTHESIS.json";
 const D7: &str = "docs/research/P_VS_NP_D7_ROUTE_EXECUTION.json";
@@ -13,22 +18,35 @@ fn read_json(root: &Path, relative: &str) -> Result<Value, String> {
 }
 
 fn strings(value: &Value, field: &str) -> Result<Vec<String>, String> {
-    value.get(field).and_then(Value::as_array)
+    value
+        .get(field)
+        .and_then(Value::as_array)
         .ok_or_else(|| format!("missing array: {field}"))?
-        .iter().map(|item| item.as_str().map(str::to_owned)
-            .ok_or_else(|| format!("non-string entry in {field}")))
+        .iter()
+        .map(|item| {
+            item.as_str()
+                .map(str::to_owned)
+                .ok_or_else(|| format!("non-string entry in {field}"))
+        })
         .collect()
 }
 
-fn unique_index(items: &[Value], field: &str, expected: usize)
-    -> Result<BTreeMap<String, &Value>, String>
-{
+fn unique_index(
+    items: &[Value],
+    field: &str,
+    expected: usize,
+) -> Result<BTreeMap<String, &Value>, String> {
     if items.len() != expected {
-        return Err(format!("{field}: expected {expected} entries, found {}", items.len()));
+        return Err(format!(
+            "{field}: expected {expected} entries, found {}",
+            items.len()
+        ));
     }
     let mut index = BTreeMap::new();
     for item in items {
-        let id = item.get("id").and_then(Value::as_str)
+        let id = item
+            .get("id")
+            .and_then(Value::as_str)
             .ok_or_else(|| format!("{field}: entry missing string id"))?;
         if index.insert(id.to_owned(), item).is_some() {
             return Err(format!("{field}: duplicate id {id}"));
@@ -37,9 +55,11 @@ fn unique_index(items: &[Value], field: &str, expected: usize)
     Ok(index)
 }
 
-fn require_exact_ids(index: &BTreeMap<String, &Value>, prefix: &str, count: usize)
-    -> Result<(), String>
-{
+fn require_exact_ids(
+    index: &BTreeMap<String, &Value>,
+    prefix: &str,
+    count: usize,
+) -> Result<(), String> {
     let expected: BTreeSet<String> = (1..=count).map(|n| format!("{prefix}{n}")).collect();
     let actual: BTreeSet<String> = index.keys().cloned().collect();
     if actual != expected {
@@ -61,9 +81,13 @@ fn check_reciprocal(
             return Err(format!("{route_id}: duplicate {linked_field} edge"));
         }
         for linked_id in ids {
-            let target = linked.get(&linked_id)
+            let target = linked
+                .get(&linked_id)
                 .ok_or_else(|| format!("{route_id}: dangling reference {linked_id}"))?;
-            if !strings(target, route_field)?.iter().any(|id| id == route_id) {
+            if !strings(target, route_field)?
+                .iter()
+                .any(|id| id == route_id)
+            {
                 return Err(format!("non-reciprocal edge {route_id} <-> {linked_id}"));
             }
         }
@@ -75,9 +99,13 @@ fn check_reciprocal(
             return Err(format!("{linked_id}: duplicate {route_field} edge"));
         }
         for route_id in ids {
-            let route = routes.get(&route_id)
+            let route = routes
+                .get(&route_id)
                 .ok_or_else(|| format!("{linked_id}: dangling route {route_id}"))?;
-            if !strings(route, linked_field)?.iter().any(|id| id == linked_id) {
+            if !strings(route, linked_field)?
+                .iter()
+                .any(|id| id == linked_id)
+            {
                 return Err(format!("non-reciprocal edge {route_id} <-> {linked_id}"));
             }
         }
@@ -86,19 +114,33 @@ fn check_reciprocal(
 }
 
 fn source_ids(source: &Value, collection: &str) -> Result<BTreeSet<String>, String> {
-    let entries = source.get(collection).and_then(Value::as_array)
+    let entries = source
+        .get(collection)
+        .and_then(Value::as_array)
         .ok_or_else(|| format!("source missing array {collection}"))?;
-    entries.iter().map(|item| item.get("id").and_then(Value::as_str)
-        .map(str::to_owned).ok_or_else(|| format!("{collection}: missing id")))
+    entries
+        .iter()
+        .map(|item| {
+            item.get("id")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+                .ok_or_else(|| format!("{collection}: missing id"))
+        })
         .collect()
 }
 
 fn validate_d10(d10: &Value, d7: &Value, d8: &Value, d9: &Value) -> Result<(), String> {
-    let routes = d10.get("routes").and_then(Value::as_array)
+    let routes = d10
+        .get("routes")
+        .and_then(Value::as_array)
         .ok_or("D10 missing routes")?;
-    let theorems = d10.get("theorem_entries").and_then(Value::as_array)
+    let theorems = d10
+        .get("theorem_entries")
+        .and_then(Value::as_array)
         .ok_or("D10 missing theorem_entries")?;
-    let attacks = d10.get("attacks").and_then(Value::as_array)
+    let attacks = d10
+        .get("attacks")
+        .and_then(Value::as_array)
         .ok_or("D10 missing attacks")?;
     let route_index = unique_index(routes, "routes", 7)?;
     let theorem_index = unique_index(theorems, "theorem_entries", 8)?;
@@ -110,12 +152,16 @@ fn validate_d10(d10: &Value, d7: &Value, d8: &Value, d9: &Value) -> Result<(), S
     check_reciprocal(&route_index, &attack_index, "routes", "attacks")?;
 
     if route_index["R1"].get("branch").and_then(Value::as_str) != Some("P_EQUALS_NP")
-        || route_index["R2"].get("branch").and_then(Value::as_str) != Some("P_NOT_EQUAL_NP") {
+        || route_index["R2"].get("branch").and_then(Value::as_str) != Some("P_NOT_EQUAL_NP")
+    {
         return Err("opposing R1/R2 branches are missing or collapsed".into());
     }
     let governance = d10.get("governance").ok_or("D10 missing governance")?;
-    for field in ["automatic_claim_promotion", "route_consensus_is_proof",
-                  "passing_tests_implies_theorem"] {
+    for field in [
+        "automatic_claim_promotion",
+        "route_consensus_is_proof",
+        "passing_tests_implies_theorem",
+    ] {
         if governance.get(field).and_then(Value::as_bool) != Some(false) {
             return Err(format!("unsafe governance flag: {field}"));
         }
@@ -127,10 +173,18 @@ fn validate_d10(d10: &Value, d7: &Value, d8: &Value, d9: &Value) -> Result<(), S
     let d7_ids = source_ids(d7, "workstreams")?;
     let d8_ids = source_ids(d8, "entries")?;
     let d9_ids = source_ids(d9, "attacks")?;
-    let linked_d7: BTreeSet<_> = routes.iter().map(|r| r.get("d7_id")
-        .and_then(Value::as_str).map(str::to_owned)
-        .ok_or("route missing d7_id")).collect::<Result<_, _>>()?;
-    if linked_d7 != d7_ids { return Err("D10-to-D7 source coverage mismatch".into()); }
+    let linked_d7: BTreeSet<_> = routes
+        .iter()
+        .map(|r| {
+            r.get("d7_id")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+                .ok_or("route missing d7_id")
+        })
+        .collect::<Result<_, _>>()?;
+    if linked_d7 != d7_ids {
+        return Err("D10-to-D7 source coverage mismatch".into());
+    }
     if theorem_index.keys().cloned().collect::<BTreeSet<_>>() != d8_ids {
         return Err("D10-to-D8 source coverage mismatch".into());
     }
@@ -176,13 +230,21 @@ mod tests {
 
     #[test]
     fn detects_duplicate_identifiers() {
-        let items = vec![serde_json::json!({"id":"R1"}), serde_json::json!({"id":"R1"})];
-        assert!(unique_index(&items, "routes", 2).unwrap_err().contains("duplicate id"));
+        let items = vec![
+            serde_json::json!({"id":"R1"}),
+            serde_json::json!({"id":"R1"}),
+        ];
+        assert!(unique_index(&items, "routes", 2)
+            .unwrap_err()
+            .contains("duplicate id"));
     }
 
     #[test]
     fn detects_missing_or_extra_identifiers() {
-        let items = vec![serde_json::json!({"id":"R1"}), serde_json::json!({"id":"R3"})];
+        let items = vec![
+            serde_json::json!({"id":"R1"}),
+            serde_json::json!({"id":"R3"}),
+        ];
         let index = unique_index(&items, "routes", 2).unwrap();
         assert!(require_exact_ids(&index, "R", 2).is_err());
     }
@@ -205,7 +267,7 @@ mod tests {
     fn identifies_opposing_branch_labels_as_distinct_values() {
         let routes = vec![
             serde_json::json!({"id":"R1","branch":"P_EQUALS_NP"}),
-            serde_json::json!({"id":"R2","branch":"P_EQUALS_NP"})
+            serde_json::json!({"id":"R2","branch":"P_EQUALS_NP"}),
         ];
         let index = unique_index(&routes, "routes", 2).unwrap();
         assert_ne!(
