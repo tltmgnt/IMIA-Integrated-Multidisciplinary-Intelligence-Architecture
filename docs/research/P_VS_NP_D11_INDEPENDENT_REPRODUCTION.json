@@ -104,7 +104,7 @@
       "evidence_class": "INDEPENDENT_DERIVATION",
       "reproduction_state": "IN_PROGRESS",
       "scope": "Concrete deterministic machine-to-circuit simulation",
-      "independent_method": "Frozen deterministic single-tape construction with one-hot configuration layers, local transition circuits, explicit O(T(n)^2) gate accounting, and separate Lean arithmetic check. Added a Lean truth-table/DNF representation theorem for each output coordinate of any fixed finite Boolean local-update function.",
+      "independent_method": "Frozen deterministic single-tape construction with one-hot configuration layers, local transition circuits, explicit O(T(n)^2) gate accounting, and separate Lean arithmetic check. Formal foundations now include finite truth-table/DNF semantics, formula-tree circuit syntax/evaluation, and an explicit compiler from finite lists of signed-literal terms to formula trees with semantic correctness statements.",
       "expected_result": "A concrete n-input circuit family for each fixed deterministic single-tape decider and total time bound T(n)>=n, with gate count <= K_M*(T(n)+1)*(n+2*T(n)+1), hence polynomial size.",
       "falsification_checks": [
         "machine model mismatch",
@@ -112,15 +112,16 @@
         "nonuniformity confusion",
         "size overhead omission"
       ],
-      "limitations": "The arithmetic and truth-table/DNF semantic lemmas plus explicit Boolean formula-tree syntax/evaluator are partial foundations only. The new circuit language has no DNF compiler or compiler correctness/gate-count theorem. Configuration encoding, one-step transition correspondence, repeated-step unrolling, effective uniform generation, and transfer from FinTM2 remain unformalized.",
+      "limitations": "Arithmetic and truth-table/DNF semantic lemmas, Boolean formula-tree syntax, and explicit DNF-list compiler correctness are partial foundations only. The compiler consumes an explicit term list; complete satisfying-assignment enumeration and its connection to arbitrary local Boolean functions remain open. Formula-tree size does not exploit DAG sharing. Configuration encoding, one-step transition correspondence, repeated-step unrolling, effective uniform generation, and transfer from FinTM2 remain unformalized.",
       "d9_attacks": [
         "A2",
         "A4",
         "A9",
         "A11"
       ],
-      "formal_artifact": "docs/research/P_VS_NP_D11_R03_MACHINE_TO_CIRCUIT.md; formal/lean/IMIA/PvsNP/SingleTapeCircuitArithmetic.lean; formal/lean/IMIA/PvsNP/LocalBooleanDNF.lean; formal/lean/IMIA/PvsNP/BooleanCircuit.lean",
-      "observed_result": "The generic truth-table/DNF semantic representation theorem compiles in the pinned Lean toolchain on PR #910 exact head 8312ce4a4f0200d6c73940cccaa15c5cbedfbd0d. The dedicated Lean formal-check, Lean identity obligation, and real Lean replay workflows succeeded. Full Python CI remains blocked by a stale reproduction-registry assertion; no gate-level circuit construction or machine-configuration correspondence is established."
+      "formal_artifact": "docs/research/P_VS_NP_D11_R03_MACHINE_TO_CIRCUIT.md; formal/lean/IMIA/PvsNP/SingleTapeCircuitArithmetic.lean; formal/lean/IMIA/PvsNP/LocalBooleanDNF.lean; formal/lean/IMIA/PvsNP/BooleanCircuit.lean; formal/lean/IMIA/PvsNP/BooleanDNFCompiler.lean",
+      "observed_result": "PR #911 merged finite truth-table/DNF semantics with 8/8 exact-head workflows. PR #910 merged Boolean formula-tree syntax/evaluation with 8/8 exact-head workflows on final head add8b79541ff0d71154b4732abd9071479fd8283. A subsequent DNF-to-formula compiler increment has been added on branch research/p-vs-np-d11-r03-dnf-circuit-compiler; pinned Lean compilation and proof replay are pending. No machine-configuration correspondence or unrestricted complexity result is established.",
+      "source_commit": "432e01c856e0857ededa528b18c25c83e6ca0347"
     },
     {
       "id": "D11-R04",
