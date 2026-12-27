@@ -362,10 +362,7 @@ mod tests {
     fn sat_bin_verifier_accepts_only_canonical_well_formed_satisfying_pairs() {
         let formula = Formula {
             variable_count: 2,
-            clauses: vec![
-                vec![lit(0, true), lit(1, false)],
-                vec![lit(1, true)],
-            ],
+            clauses: vec![vec![lit(0, true), lit(1, false)], vec![lit(1, true)]],
         };
         let bits = encode_formula(&formula);
         assert!(verify_sat_bin(&bits, &[true, true]));
