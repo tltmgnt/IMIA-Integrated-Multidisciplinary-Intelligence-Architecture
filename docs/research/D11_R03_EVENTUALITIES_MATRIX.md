@@ -13,10 +13,11 @@ Every matrix row follows the same evidence lifecycle:
 1. **GENERATED** — state the case and its expected behavior.
 2. **REPRESENTED** — identify the exact Lean definition, theorem, executable test, or independent oracle that represents it.
 3. **VALIDATED** — run the pinned Lean build and the relevant executable checks.
-4. **ATTACKED** — try counterexamples, boundary values, malformed inputs, and alternative encodings.
-5. **REPRODUCED** — repeat from the exact commit in a clean workflow or independent implementation.
-6. **GOVERNED** — classify the evidence as proved, tested, conditional, blocked, or open.
-7. **STABILIZED** — preserve the exact source revision, logs, assumptions, and artifacts.
+4. **PRE-ADVERSARIAL SANDBOX** — run declared baseline checks in an isolated, deterministic environment before adversarial exposure. Record exact commit, toolchain, inputs, outputs, resource limits, exit status, and artifact hashes. Deny network access and secrets by default. A sandbox failure returns to repair; it is not an adversarial pass or failure.
+5. **ATTACKED** — only after sandbox PASS, probe counterexamples, boundaries, malformed inputs, mutations, and alternative encodings.
+6. **REPRODUCED** — repeat from the exact commit in a clean workflow or independent implementation.
+7. **GOVERNED** — classify evidence as proved, sandbox-passed, adversarially tested, independently reproduced, conditional, blocked, or open.
+8. **STABILIZED** — preserve exact source revision, logs, assumptions, sandbox manifest, attack corpus, and artifacts.
 
 A row is not marked closed merely because a related broad theorem exists. The evidence must match the row's stated claim. A Lean theorem proves its quantified proposition; a finite test is evidence only for the tested finite cases.
 
@@ -54,6 +55,7 @@ A row is not marked closed merely because a related broad theorem exists. The ev
 | E28 | Independent reproduction | Separate evaluator/reference agrees without importing compiler implementation | Independent Rust/Python/Sage reference and retained output | Open for this compiler increment |
 | E29 | Adversarial falsification | Boundary and counterexample search finds no mismatch in declared finite test domain | Small-width exhaustive enumeration and mutation tests | Open |
 | E30 | Claim governance | No bounded or representation-level result is promoted to a general complexity theorem | Scope audit and artifact consistency check | Scope limitation explicitly retained |
+| E31 | Pre-adversarial sandbox | Candidate completes declared baseline checks in isolation before adversarial exposure | Isolated runner; pinned toolchain; deterministic fixtures; no ambient credentials; network denied by default; CPU/memory/time bounds; exact commit and artifact hashes; explicit pass/fail manifest | Mandatory gate specified; runner and CI integration pending |
 | E31 | Pre-adversarial sandbox | Candidate completes declared baseline checks in isolation before adversarial exposure | Isolated runner; pinned toolchain; deterministic fixture set; no ambient credentials; network denied by default; CPU/memory/time bounds; exact commit and artifact hashes; explicit pass/fail manifest | New mandatory gate; implementation and CI wiring pending |
 
 ## 3. Pre-adversarial sandbox contract
@@ -118,4 +120,4 @@ For every run, retain:
 - failed rows, counterexamples, and unresolved assumptions;
 - whether evidence is formal proof, executable test, independent reproduction, or conditional derivation.
 
-**Current decision:** The matrix is a coverage plan, not a proof certificate. The pre-adversarial sandbox is specified as a mandatory gate; its runner/CI integration is not yet implemented and must not be represented as passing. The current compiler theorem addresses explicit-list semantic preservation only. The complete D11-R03 machine-to-circuit claim remains **IN_PROGRESS**.
+**Current decision:** The matrix is a coverage plan, not a proof certificate. The pre-adversarial sandbox is a mandatory specified gate; its runner/CI integration is not yet implemented and must not be represented as passing. The pre-adversarial sandbox is specified as a mandatory gate; its runner/CI integration is not yet implemented and must not be represented as passing. The current compiler theorem addresses explicit-list semantic preservation only. The complete D11-R03 machine-to-circuit claim remains **IN_PROGRESS**.
