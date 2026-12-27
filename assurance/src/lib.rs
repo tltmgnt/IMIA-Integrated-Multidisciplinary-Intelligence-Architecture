@@ -119,13 +119,17 @@ fn valid_hex(s: &str, n: usize) -> bool { s.len() == n && s.bytes().all(|b| b.is
 /// Trust is anchored in assurance/trust/governance-approvers.tsv and its matching PEM key.
 pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Path, manifest_path: &Path) -> Result<GovernanceAuthorization, String> {
     let approval_file = if approval_path.is_absolute() { approval_path.to_path_buf() } else { repo.join(approval_path) };
+    let canonical_commit = commit.to_ascii_lowercase();
+    if canonical_commit.len() != 40 || !canonical_commit.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("expected a full 40-character Git commit SHA".into());
+    }
     let fields = parse_kv(&approval_file)?;
     let expected = ["approver_id", "key_id", "role", "commit", "decision", "signed_at_utc", "evidence_sha256", "signature_file"];
     if fields.len() != expected.len() || expected.iter().any(|k| !fields.contains_key(*k)) {
         return Err("approval record must contain exactly the eight documented fields".into());
     }
     let get = |k: &str| fields.get(k).map(String::as_str).unwrap_or("");
-    if get("commit") != commit { return Err("approval commit does not match requested exact HEAD".into()); }
+    if get("commit").to_ascii_lowercase() != canonical_commit { return Err("approval commit does not match requested exact HEAD".into()); }
     if get("decision") != "approve" { return Err("governance decision must be approve".into()); }
     if get("approver_id").trim().is_empty() || get("role").trim().is_empty() || get("key_id").trim().is_empty() { return Err("approver, role, and key ID are required".into()); }
     if !get("key_id").bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') { return Err("invalid key_id".into()); }
@@ -162,7 +166,7 @@ pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Pat
     let signature = repo.join(signature_rel);
     if !signature.is_file() { return Err("detached governance signature file is missing".into()); }
     let payload = format!("IMIA-OMEGA-GOVERNANCE-APPROVAL-V1\ncommit={}\napprover_id={}\nkey_id={}\nrole={}\ndecision=approve\nsigned_at_utc={}\nevidence_sha256={}\n",
-        get("commit"), get("approver_id"), get("key_id"), get("role"), get("signed_at_utc"), get("evidence_sha256"));
+        canonical_commit, get("approver_id"), get("key_id"), get("role"), get("signed_at_utc"), get("evidence_sha256"));
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?.as_nanos();
     let payload_path = std::env::temp_dir().join(format!("imia-governance-{}-{nonce}.payload", std::process::id()));
     fs::write(&payload_path, payload.as_bytes()).map_err(|e| format!("write signed payload: {e}"))?;
@@ -172,7 +176,7 @@ pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Pat
     let _ = fs::remove_file(&payload_path);
     let output = verified?;
     if !output.status.success() { return Err("Ed25519 governance signature verification failed".into()); }
-    Ok(GovernanceAuthorization { commit: commit.to_ascii_lowercase(), approver_id: get("approver_id").into(),
+    Ok(GovernanceAuthorization { commit: canonical_commit, approver_id: get("approver_id").into(),
         role: get("role").into(), approval_path: approval_file.display().to_string() })
 }
 
