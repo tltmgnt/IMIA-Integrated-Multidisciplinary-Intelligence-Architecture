@@ -93,7 +93,7 @@ theorem finiteWindowStep_eq_stepConfig_of_layer_agreement
   intro position
   by_cases hleft : position.val = 0
   · have hposition : position = ⟨0, by omega⟩ := Fin.ext hleft
-    subst position
+    rw [hposition]
     have hcenterMatch :
         cells ⟨0, by omega⟩ = frame.config origin := by
       simpa [finiteWindowSlice] using hlayer ⟨0, by omega⟩
@@ -117,9 +117,10 @@ theorem finiteWindowStep_eq_stepConfig_of_layer_agreement
       rw [hcells]
       exact finiteWindowStep_slice_eq_stepConfig
         width origin δ blank frame.config position hleft hright
-    · have hposition : position = ⟨width - 1, by omega⟩ :=
+    · have hpos := position.isLt
+      have hposition : position = ⟨width - 1, by omega⟩ :=
         Fin.ext (by omega)
-      subst position
+      rw [hposition]
       have hcenterCoord :
           ((width - 1 : ℕ) : ℤ) = (width : ℤ) - 1 := by omega
       have hneighborCoord :
