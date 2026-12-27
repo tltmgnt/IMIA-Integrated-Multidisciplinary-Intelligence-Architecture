@@ -68,7 +68,10 @@ fn run(repo: &Path, commit: &str, config: &Path, out: &Path, approval: &Path, ma
         write_report(out, commit, &assessment)?;
         return Ok(assessment.decision());
     }
-    let auth = verify_governance_approval(repo, commit, approval, manifest)?;
+    let auth = match verify_governance_approval(repo, commit, approval, manifest) {
+        Ok(auth) => auth,
+        Err(error) => { write_report(out, commit, &assessment)?; return Err(error); }
+    };
     println!("governance: verified signed approval by {} ({})", auth.approver_id(), auth.role());
     assessment.authorize_governance(auth)?;
     write_report(out, commit, &assessment)?;
