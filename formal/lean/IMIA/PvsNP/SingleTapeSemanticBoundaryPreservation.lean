@@ -37,13 +37,8 @@ theorem finiteWindowStep_preserves_blank_left_of_semantic_frame
   have hneighborFree : (cells ⟨1, by omega⟩).head = none := by
     rw [hneighborMatch]
     exact frame.no_other_head (origin + 1) (by omega)
-  have hlocal := localStepCell_eq_center_of_head_free δ
-    blank (cells ⟨0, by omega⟩) (cells ⟨1, by omega⟩)
-    hblank (by simpa [hcenter] using hblank) hneighborFree
-  simpa [finiteWindowStep, finiteWindowLeft, finiteWindowRight, hwidth] using
-    (show localStepCell δ blank (cells ⟨0, by omega⟩)
-      (cells ⟨1, by omega⟩) = blank by
-        simpa [hcenter] using hlocal)
+  exact finiteWindowStep_preserves_blank_left_boundary
+    width δ blank cells hwidth hblank hcenter hneighborFree
 
 /-- The right finite-window boundary remains blank when its two in-window
 source cells agree with the semantic configuration and the semantic head
@@ -70,13 +65,7 @@ theorem finiteWindowStep_preserves_blank_right_of_semantic_frame
       (cells ⟨width - 2, by omega⟩).head = none := by
     rw [hneighborMatch]
     exact frame.no_other_head (origin + (width : ℤ) - 2) (by omega)
-  have hlocal := localStepCell_eq_center_of_head_free δ
-    (cells ⟨width - 2, by omega⟩)
-    (cells ⟨width - 1, by omega⟩) blank
-    hneighborFree (by simpa [hcenter] using hblank) hblank
-  simpa [finiteWindowStep, finiteWindowLeft, finiteWindowRight, hwidth] using
-    (show localStepCell δ (cells ⟨width - 2, by omega⟩)
-      (cells ⟨width - 1, by omega⟩) blank = blank by
-        simpa [hcenter] using hlocal)
+  exact finiteWindowStep_preserves_blank_right_boundary
+    width δ blank cells hwidth hblank hcenter hneighborFree
 
 end IMIA.PvsNP
