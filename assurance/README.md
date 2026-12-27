@@ -70,3 +70,6 @@ All gates are critical. Missing evidence is pending, failed evidence blocks cert
 ## Safety
 
 The orchestrator never edits source, changes theorem assumptions, merges PRs, or promotes claims. Repair and repository write operations remain separate, explicitly authorized workflows. Do not place credentials in the TSV config or logs. Review commands before execution; the runner executes configured programs with the current user's permissions.
+
+
+CI note: The orchestrator crate is tested by the repository CI job; use the latest pull-request head SHA when evaluating results.
