@@ -36,6 +36,7 @@ abbrev TMTransition (Q Γ : Type) := Q → Γ → TMAction Q Γ
 structure TMCell (Q Γ : Type) where
   symbol : Γ
   head : Option Q
+  deriving DecidableEq
 
 /-- A two-way-infinite tape configuration. -/
 abbrev TMConfig (Q Γ : Type) := ℤ → TMCell Q Γ
