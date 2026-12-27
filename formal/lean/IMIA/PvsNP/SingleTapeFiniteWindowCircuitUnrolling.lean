@@ -64,19 +64,21 @@ theorem runFiniteWindowCircuitLayers_eq_encode_iterate
   | zero =>
       rfl
   | succ horizon ih =>
-      simp only [compileFiniteWindowCircuitLayers, List.replicate_succ,
-        runCircuitLayers]
-      have hfirst :
-          (compileFiniteWindowGlobalCircuitLayer width δ blank).eval
-              (encodeFiniteWindowAssignment width cells) =
-            encodeFiniteWindowAssignment width
-              (finiteWindowStep width δ blank cells) := by
-        funext index
-        exact compileFiniteWindowGlobalCircuitLayer_eval
-          width δ blank hblank cells index
-      rw [hfirst]
-      rw [ih (finiteWindowStep width δ blank cells)]
-      rw [iterateFiniteWindow_step_commute]
+      change
+        runCircuitLayers
+          (List.replicate (horizon + 1)
+            (compileFiniteWindowGlobalCircuitLayer width δ blank))
+          (encodeFiniteWindowAssignment width cells) =
+        encodeFiniteWindowAssignment width
+          (iterateFiniteWindow width δ blank (horizon + 1) cells)
+      rw [List.replicate_succ']
+      rw [runCircuitLayers_append]
+      rw [runCircuitLayers_singleton]
+      rw [ih cells]
+      funext index
+      exact compileFiniteWindowGlobalCircuitLayer_eval
+        width δ blank hblank
+        (iterateFiniteWindow width δ blank horizon cells) index
 
 /-- The unrolled layered-network gate count is the horizon multiplied by
 the proved one-layer aggregate bound. This is a compositional sum: prior
