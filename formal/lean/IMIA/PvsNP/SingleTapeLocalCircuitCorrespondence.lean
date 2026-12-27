@@ -23,8 +23,8 @@ namespace IMIA.PvsNP
 abbrev CellOutputWire (Q Γ : Type) := Γ ⊕ Q
 
 /-- Read one canonical output bit from a semantic tape cell. -/
-def cellOutputBit {Q Γ : Type} (wire : CellOutputWire Q Γ)
-    (cell : TMCell Q Γ) : Bool :=
+def cellOutputBit {Q Γ : Type} [DecidableEq Q] [DecidableEq Γ]
+    (wire : CellOutputWire Q Γ) (cell : TMCell Q Γ) : Bool :=
   match wire with
   | Sum.inl symbol => decide (cell.symbol = symbol)
   | Sum.inr state => decide (cell.head = some state)
@@ -79,6 +79,6 @@ theorem compileLocalCellOutput_eq_encodedCellBit {Q Γ : Type}
           (encodeTMCell
             (localStepCell δ neighborhood.1 neighborhood.2.1 neighborhood.2.2)).headBits state := by
   rw [compileLocalCellOutput_encode]
-  cases wire <;> rfl
+  cases wire <;> simp [cellOutputBit, encodeTMCell]
 
 end IMIA.PvsNP
