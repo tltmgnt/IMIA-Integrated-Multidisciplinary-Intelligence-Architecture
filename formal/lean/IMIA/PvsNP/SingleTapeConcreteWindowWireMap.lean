@@ -47,7 +47,7 @@ def finiteWindowSymbolWireMap (width : ℕ) (position : Fin width) :
 
 /-- Boundary wires encode the designated blank cell: its symbol is one-hot
 and every head-state bit is false. -/
-def finiteWindowBlankBoundaryValue (blank : TMCell Q Γ) :
+def finiteWindowBlankBoundaryValue [DecidableEq Γ] (blank : TMCell Q Γ) :
     PerCellWire Q Γ → Bool
   | Sum.inl (_, symbol) => decide (blank.symbol = symbol)
   | Sum.inr _ => false
@@ -83,7 +83,7 @@ theorem finiteWindowSourceIndex_right_boundary
 /-- The boundary symbol constants are exactly the one-hot blank-symbol
 encoding. -/
 theorem finiteWindowBlankBoundaryValue_symbol
-    (blank : TMCell Q Γ) (symbol : Γ) :
+    [DecidableEq Γ] (blank : TMCell Q Γ) (symbol : Γ) :
     finiteWindowBlankBoundaryValue blank (Sum.inl ((0 : Fin 3), symbol)) =
       (encodeTMCell blank).symbolBits symbol := by
   rfl
@@ -91,7 +91,7 @@ theorem finiteWindowBlankBoundaryValue_symbol
 /-- The boundary head-state constants are all false, as required for a
 blank cell with no head. -/
 theorem finiteWindowBlankBoundaryValue_head
-    (blank : TMCell Q Γ) (state : Q) :
+    [DecidableEq Q] [DecidableEq Γ] (blank : TMCell Q Γ) (state : Q) :
     finiteWindowBlankBoundaryValue blank (Sum.inr ((0 : Fin 3), state)) =
       (encodeTMCell blank).headBits state := by
   simp [finiteWindowBlankBoundaryValue, encodeTMCell]
