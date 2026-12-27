@@ -74,10 +74,15 @@ theorem satBinTM2Skeleton_phase_count :
     Fintype.card SATBinPhase = 13 := by
   decide
 
-/-- The input stack alphabet is Boolean and therefore finite. -/
-example : Fintype (satBinTM2Skeleton.Γ satBinTM2Skeleton.k₀) := inferInstance
+/-- The input stack alphabet is definitionally Boolean. -/
+theorem satBinTM2Skeleton_input_alphabet_eq_bool :
+    satBinTM2Skeleton.Γ satBinTM2Skeleton.k₀ = Bool := rfl
 
-/-- The output stack alphabet is Boolean and therefore finite. -/
-example : Fintype (satBinTM2Skeleton.Γ satBinTM2Skeleton.k₁) := inferInstance
+/-- The output stack alphabet is definitionally Boolean. -/
+theorem satBinTM2Skeleton_output_alphabet_eq_bool :
+    satBinTM2Skeleton.Γ satBinTM2Skeleton.k₁ = Bool := rfl
+
+/-- Boolean stack symbols form a finite alphabet. -/
+example : Fintype Bool := inferInstance
 
 end IMIA.Complexity
