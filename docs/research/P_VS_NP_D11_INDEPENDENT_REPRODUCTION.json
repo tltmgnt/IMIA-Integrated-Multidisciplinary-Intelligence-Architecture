@@ -36,9 +36,9 @@
       "id": "D11-R01",
       "claim_id": "IMIA-PVNP-D10-001",
       "evidence_class": "COMPUTATIONAL_REPRODUCTION",
-      "reproduction_state": "NOT_STARTED",
+      "reproduction_state": "IN_PROGRESS",
       "scope": "D10 route/theorem/attack registry integrity and reciprocal references",
-      "independent_method": "Separate JSON parser and graph-integrity checker",
+      "independent_method": "Standalone Rust JSON parser/graph checker, separate from the Python D10 test implementation; checks identifier sets, reciprocal route edges, D7/D8/D9 source coverage, branch separation, and fail-closed governance.",
       "expected_result": "All seven routes, eight theorem entries, sixteen attacks, reciprocal edges, and separate R1/R2 branches validate",
       "falsification_checks": [
         "missing route",
@@ -47,11 +47,12 @@
         "duplicate identifier",
         "branch collapse"
       ],
-      "limitations": "Software-structure evidence only; not mathematical evidence",
+      "limitations": "Rust implementation and adversarial unit tests are added; exact-head CI execution and observed repository result are pending. This is registry-structure evidence only, not mathematical evidence.",
       "d9_attacks": [
         "A11",
         "A14"
-      ]
+      ],
+      "formal_artifact": "docs/research/P_VS_NP_D11_R01_INDEPENDENT_REGISTRY_AUDIT.md; rust/independent_review/src/bin/verify-pvsnp-d10-registry.rs"
     },
     {
       "id": "D11-R02",
