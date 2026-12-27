@@ -16,7 +16,20 @@
       "size_measure": "gate_count"
     },
     "positive_branch": "one deterministic TM decides every input correctly under one global polynomial worst-case bound",
-    "negative_branch": "for every k>=1, eventually every n-bit unrestricted circuit for the fixed 3SAT characteristic function has size > n^k"
+    "negative_branch": "for every integer k>=1, there exists N_k such that for every n>=N_k, every unrestricted n-bit circuit computing the fixed 3SAT characteristic function has gate_count > n^k",
+    "quantifier_normalization": {
+      "source": "D7: for every integer k>=1 and every real c>0, there exists N_(k,c) such that for every n>=N_(k,c), every unrestricted n-bit circuit C for the fixed 3SAT characteristic function has size(C) > c(n+1)^k.",
+      "canonical": "For every integer k>=1, there exists N_k such that for every n>=N_k, every unrestricted n-bit circuit C for the fixed 3SAT characteristic function has size(C) > n^k.",
+      "equivalent": true,
+      "source_to_canonical": "Set c=1 in the D7 statement; then size(C)>(n+1)^k>n^k.",
+      "canonical_to_source": "For a requested k and c, apply the canonical statement at exponent k+1. For n>=1, (n+1)^k<=2^k*n^k; choosing n>c*2^k gives n^(k+1)>c(n+1)^k. Increase N to satisfy both thresholds.",
+      "assumptions": [
+        "n is a positive integer input length",
+        "c is a fixed positive real constant for each quantified instance",
+        "the circuit model and encoded 3SAT characteristic function are identical in both statements"
+      ],
+      "status": "NORMALIZATION_PROVED_IN_TEXT_SCHEMA_ONLY"
+    }
   },
   "routes": [
     {
@@ -64,7 +77,8 @@
         "A11",
         "A12",
         "A14",
-        "A15"
+        "A15",
+        "A6"
       ],
       "role": "unrestricted all-exponents, all-sufficiently-large-length circuit lower bound"
     },
@@ -82,7 +96,8 @@
         "A5",
         "A10",
         "A11",
-        "A13"
+        "A13",
+        "A15"
       ],
       "role": "universal lower bound over all Cook-Reckhow proof systems"
     },
