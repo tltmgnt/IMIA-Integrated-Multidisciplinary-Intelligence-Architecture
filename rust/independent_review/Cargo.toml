@@ -28,3 +28,7 @@ path = "src/bin/verify-evidence-certificate.rs"
 [[bin]]
 name = "verify-pvsnp-d10-registry"
 path = "src/bin/verify-pvsnp-d10-registry.rs"
+
+[[bin]]
+name = "verify-three-language-assurance"
+path = "src/bin/verify-three-language-assurance.rs"
