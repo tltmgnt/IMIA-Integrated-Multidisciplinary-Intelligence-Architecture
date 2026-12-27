@@ -1,0 +1,10 @@
+# gate_id<TAB>agent_identity<TAB>working_directory<TAB>program<TAB>semicolon_separated_args<TAB>independent
+# Commands are executed directly (no shell). Replace paths/commands for the target repository.
+repository_identity	repository-auditor	.	git	rev-parse;HEAD	false
+clean_room_reproduction	clean-room-agent	.	git	status;--porcelain	true
+lean_formal	lean-verifier	formal/lean	lake	build;IMIA	false
+rust_validation	rust-validator	.	cargo	test;--manifest-path;assurance/Cargo.toml	false
+adversarial	adversarial-agent	.	python	-m;pytest;tests/test_binary_pair_parser_adversarial.py	true
+differential	differential-agent	.	python	-m;pytest;tests/test_binary_pair_parser_differential.py	true
+axiom_audit	axiom-auditor	.	python	-m;pytest;tests/test_formal_axiom_audit.py	false
+# Governance is deliberately manual and cannot be self-certified by a command.
