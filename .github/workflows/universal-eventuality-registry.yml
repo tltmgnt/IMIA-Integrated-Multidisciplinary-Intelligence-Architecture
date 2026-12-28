@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "assurance/**"
+      - "rust/imia-cnf/**"
       - "research/p-vs-np/eventuality/**"
       - "scripts/validate_universal_eventuality_registry.py"
       - ".github/workflows/universal-eventuality-registry.yml"
@@ -41,7 +42,7 @@ jobs:
         with:
           components: rustfmt, clippy
       - name: Normalize registry module formatting
-        run: rustfmt --edition 2021 assurance/src/registry.rs
+        run: rustfmt --edition 2021 assurance/src/registry.rs rust/imia-cnf/src/eventuality.rs
       - name: Check patch whitespace
         run: git diff --check
       - name: Compile
@@ -50,3 +51,9 @@ jobs:
         run: cargo test --manifest-path assurance/Cargo.toml --all-targets
       - name: Clippy
         run: cargo clippy --manifest-path assurance/Cargo.toml --all-targets -- -D warnings
+      - name: Compile CNF input-integrity runtime
+        run: cargo check --manifest-path rust/imia-cnf/Cargo.toml --all-targets
+      - name: Test CNF input-integrity runtime
+        run: cargo test --manifest-path rust/imia-cnf/Cargo.toml --all-targets
+      - name: Lint CNF input-integrity runtime
+        run: cargo clippy --manifest-path rust/imia-cnf/Cargo.toml --all-targets -- -D warnings
