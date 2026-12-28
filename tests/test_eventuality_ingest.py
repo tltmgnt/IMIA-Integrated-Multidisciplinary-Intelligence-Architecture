@@ -108,6 +108,14 @@ def review_registry():
         method="independent-artifact-ingestion",
         description="Synthetic test artifact; not proof of a mathematical claim",
     ))
+    registry.register_evidence(EvidenceRecord(
+        evidence_id="ev-2", source_id="unlinked-fixture-source",
+        locator="https://example.invalid/unlinked.json",
+        evidence_type="computational-output",
+        collected_at=datetime.now(timezone.utc).isoformat(),
+        method="separate-artifact-ingestion",
+        description="Registered but intentionally not linked to claim-1",
+    ))
     return registry
 
 
