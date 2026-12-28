@@ -28,6 +28,10 @@ jobs:
         with:
           ref: ${{ inputs.target_commit || github.sha }}
           fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Record environment identity
         run: |
           mkdir -p build/e19
@@ -47,10 +51,6 @@ jobs:
             echo "rustc=$(rustc --version)"
             echo "git=$(git --version)"
           } | tee build/e19/environment.txt
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - name: Build Rust checker independently
         run: cargo build --release --manifest-path rust/imia-cnf/Cargo.toml --bin imia-cnf
       - name: Build C++17 checker independently
