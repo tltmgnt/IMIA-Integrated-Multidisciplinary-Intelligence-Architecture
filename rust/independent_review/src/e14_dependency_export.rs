@@ -454,11 +454,17 @@ fn read_inventory_source_file(
         let metadata = std::fs::symlink_metadata(&current)
             .map_err(|e| format!("cannot inspect source path {}: {e}", current.display()))?;
         if metadata.file_type().is_symlink() {
-            return Err(format!("symlink component is not permitted: {}", current.display()));
+            return Err(format!(
+                "symlink component is not permitted: {}",
+                current.display()
+            ));
         }
         let is_last = index + 1 == components.len();
         if (!is_last && !metadata.is_dir()) || (is_last && !metadata.is_file()) {
-            return Err(format!("source path has an unexpected file type: {}", current.display()));
+            return Err(format!(
+                "source path has an unexpected file type: {}",
+                current.display()
+            ));
         }
     }
     let resolved = std::fs::canonicalize(&current)
