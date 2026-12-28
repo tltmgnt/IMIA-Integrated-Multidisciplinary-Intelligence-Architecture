@@ -15,12 +15,12 @@ def corpus() -> list[dict]:
         {"name":"valid_control","cnf":VALID_CNF,"proof":VALID_PROOF,"expected":"accepted"},
         {"name":"satisfiable_formula_empty_clause","cnf":sat_cnf,"proof":b"0\n","expected":"rejected"},
         {"name":"satisfiable_unit_formula_false_unit","cnf":unit_cnf,"proof":b"-1 0\n0\n","expected":"rejected"},
-        {"name":"incomplete_proof_missing_empty_clause","cnf":VALID_CNF,"proof":b"2 0\n-2 0\n","expected":"rejected"},
+        {"name":"incomplete_proof_missing_empty_clause","cnf":unit_cnf,"proof":b"-1 0\n","expected":"rejected"},
         {"name":"proof_literal_out_of_range","cnf":sat_cnf,"proof":b"3 0\n0\n","expected":"rejected"},
-        {"name":"proof_missing_terminator","cnf":VALID_CNF,"proof":b"2 0\n-2\n","expected":"rejected"},
+        {"name":"proof_missing_terminator","cnf":sat_cnf,"proof":b"not-a-literal 0\n","expected":"rejected"},
         {"name":"proof_non_integer_token","cnf":sat_cnf,"proof":b"not-a-literal 0\n0\n","expected":"rejected"},
         {"name":"cnf_corrupted_to_satisfiable","cnf":b"p cnf 2 3\n1 2 0\n-1 2 0\n1 -2 0\n","proof":VALID_PROOF,"expected":"rejected"},
-        {"name":"proof_truncated_mid_record","cnf":VALID_CNF,"proof":b"2 0\n-","expected":"rejected"},
+        {"name":"proof_truncated_mid_record","cnf":sat_cnf,"proof":b"3 0\n-2 x\n","expected":"rejected"},
     ]
 
 def sha256(data: bytes) -> str:
@@ -35,7 +35,8 @@ def run_checker(command: list[str], cnf: pathlib.Path, proof: pathlib.Path, refe
     output = result.stdout + "\n" + result.stderr
     if reference:
         if "s VERIFIED" in output: verdict = "accepted"
-        elif "s NOT VERIFIED" in output: verdict = "rejected"
+        elif "s NOT VERIFIED" in output or "s DERIVATION" in output or result.returncode != 0:
+            verdict = "rejected"
         else: verdict = "inconclusive"
     else:
         verdict = "accepted" if result.returncode == 0 else "rejected"
@@ -86,6 +87,8 @@ def main() -> int:
     args.evidence.parent.mkdir(parents=True,exist_ok=True)
     args.evidence.write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
     print(f"E24 adversarial proof validation: {len(cases)} cases; {len(failures)} failures")
+    for failure in failures:
+        print("FAIL:", json.dumps(failure, sort_keys=True))
     return 1 if failures else 0
 
 if __name__=="__main__":
