@@ -140,6 +140,58 @@ def validate_e23(e23: dict) -> list[str]:
     return errors
 
 
+
+def validate_e24(e24: dict) -> list[str]:
+    errors: list[str] = []
+    if e24.get("schema") != "imia-e24-adversarial-proof-validation-v1":
+        errors.append("E24 schema mismatch")
+    if e24.get("reference_commit") != REFERENCE_COMMIT:
+        errors.append("E24 pinned reference commit mismatch")
+    cases = e24.get("cases")
+    if not isinstance(cases, list) or len(cases) != 9:
+        errors.append("E24 must contain exactly 9 cases")
+        cases = cases if isinstance(cases, list) else []
+    if e24.get("case_count") != 9:
+        errors.append("E24 case_count must equal 9")
+    if e24.get("positive_control_count") != 1 or e24.get("negative_case_count") != 8:
+        errors.append("E24 positive/negative case counts mismatch")
+    if e24.get("failure_count") != 0 or e24.get("failures") != []:
+        errors.append("E24 reports failures or nonzero failure_count")
+    seen: set[str] = set()
+    for index, case in enumerate(cases):
+        if not isinstance(case, dict):
+            errors.append(f"E24 case {index} is not an object")
+            continue
+        name = case.get("name")
+        if not isinstance(name, str) or not name:
+            errors.append(f"E24 case {index} has invalid name")
+            continue
+        if name in seen:
+            errors.append(f"E24 duplicate case: {name}")
+        seen.add(name)
+        expected = "accepted" if name == "valid_control" else "rejected"
+        if case.get("expected_verdict") != expected or case.get("passed") is not True:
+            errors.append(f"E24 expected verdict/pass mismatch: {name}")
+        for field in ("cnf_sha256", "proof_sha256"):
+            digest = case.get(field)
+            if not isinstance(digest, str) or not HEX64.fullmatch(digest):
+                errors.append(f"E24 {field} invalid: {name}")
+        if type(case.get("cnf_bytes")) is not int or case["cnf_bytes"] < 0:
+            errors.append(f"E24 CNF byte count invalid: {name}")
+        if type(case.get("proof_bytes")) is not int or case["proof_bytes"] < 0:
+            errors.append(f"E24 proof byte count invalid: {name}")
+        verdicts = case.get("verdicts")
+        results = case.get("results")
+        if not isinstance(verdicts, dict) or not isinstance(results, dict):
+            errors.append(f"E24 verdict/results missing: {name}")
+            continue
+        for checker in CHECKERS:
+            if verdicts.get(checker) != expected:
+                errors.append(f"E24 {checker} verdict mismatch: {name}")
+            if not isinstance(results.get(checker), dict) or results[checker].get("verdict") != expected:
+                errors.append(f"E24 {checker} detailed result mismatch: {name}")
+    return errors
+
 def validate_manifest(path: pathlib.Path) -> list[str]:
     errors: list[str] = []
     if not path.is_file():
@@ -267,6 +319,7 @@ def main() -> int:
     parser.add_argument("--e17", type=pathlib.Path)
     parser.add_argument("--e18", type=pathlib.Path)
     parser.add_argument("--e23", type=pathlib.Path)
+    parser.add_argument("--e24", type=pathlib.Path)
     parser.add_argument("--manifest", type=pathlib.Path)
     parser.add_argument("--output", type=pathlib.Path)
     parser.add_argument("--self-test", action="store_true")
@@ -282,6 +335,10 @@ def main() -> int:
     if args.e23:
         e23 = json.loads(args.e23.read_text(encoding="utf-8"))
         errors.extend(validate_e23(e23))
+    e24 = None
+    if args.e24:
+        e24 = json.loads(args.e24.read_text(encoding="utf-8"))
+        errors.extend(validate_e24(e24))
     if args.manifest:
         errors.extend(validate_manifest(args.manifest))
     summary = {
@@ -289,6 +346,7 @@ def main() -> int:
         "e17_case_count": len(e17.get("cases", [])),
         "e18_case_count": len(e18.get("cases", [])),
         "e23_case_count": len(e23.get("cases", [])) if e23 else 0,
+        "e24_case_count": len(e24.get("cases", [])) if e24 else 0,
         "reference_commit": REFERENCE_COMMIT,
         "manifest_checked": bool(args.manifest),
         "result": "PASS" if not errors else "FAIL",
