@@ -439,3 +439,13 @@ PR #1029 — nontrivial DRAT fixtures and deletion-witness correction
 - Replaced duplicate-deletion probes with the duplicated non-unit clause fixture and a deletion-sensitive RUP addition; replaced unit-deletion probe with a non-complementary unit source plus independent non-unit-propagation UNSAT core. Added regression tests that reject complementary-unit shortcuts and assert intended deletion multiplicity.
 - New runner/test commits: 8f58ce3b08de5bc70b0d732f567bd6e1340f665c, 678a62ad9a62c029166b50864da1035d6be33d7c, 78505a76ed9c2a527b5de77f5af0a9f87fa393a8.
 - Status: E18 and E19 hosted evidence passed on the prior exact head, but R25-11 remains IN PROGRESS until the corrected probes run at the latest SHA and their reference traces are inspected. No normative deletion semantics or P versus NP result is claimed.
+
+
+### PR #1023 — R25 probe audit found trivial-UNSAT shortcut
+
+- Exact artifact inspected from E19 run `52407038250`, artifact `18096901449`, produced on head `ffce2c1b74f557108f3b8b1df58a4348e9457766`. E17 (8 cases), E18 (15 cases), E23 (128 cases), E24 (9 cases), evidence validator, and SHA-256 manifest all passed. The summary recorded `manifest_checked=true` and `result=PASS`; every manifest entry recomputed successfully.
+- The four R25 observations in that artifact were all accepted. Root cause: the R25 probe source formulas included contradictory unit clauses, allowing the reference to recognize a trivial UNSAT source before the deletion sequence was semantically tested. The E19 job's PASS therefore did not validate R25 deletion behavior.
+- Repair: duplicate-deletion probes now use a five-clause two-variable formula with a four-clause UNSAT core and two copies of one essential clause. One deletion leaves UNSAT; deleting both copies makes the formula SAT. The unit-deletion probe now uses one source unit activating a conditional four-clause UNSAT core without a unit-propagation shortcut; deleting the unit makes the source satisfiable and tests the following re-addition.
+- Added Python regression guards for nontrivial duplicate and unit-deletion fixture structure. The runner keeps R25 probes observational and mode-labeled (pinned DRAT-trim -f versus Rust/C++ defaults); no expected verdict or normative rule is assigned.
+- Repair commits: probe fixture implementation `e4daa3a35b36aaaa3eeba7e06974561a514a36fe`; duplicate declaration cleanup `dd92c8e5bf15e531d932496362604539f6cd86a9`; fixture regression tests `fa799b47b165a9270b5aa942eb487e69866be48f`.
+- Verification: new exact-head strict and E19 runs are pending. Do not reuse the prior E19 PASS as evidence for the corrected R25 probes. R25-11 remains IN PROGRESS.
