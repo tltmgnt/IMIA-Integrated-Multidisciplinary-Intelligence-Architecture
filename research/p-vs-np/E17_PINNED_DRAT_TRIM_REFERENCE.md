@@ -60,7 +60,7 @@ python3 tests/drat17/reference_differential.py \
 - The pinned upstream implementation is a reference oracle, not a formal specification proof.
 - A finite corpus cannot establish equivalence over all DRAT traces.
 - DRAT-trim and IMIA may share conceptual or specification misunderstandings.
-- The current test uses the upstream ASCII text parser; binary DRAT, LRAT, and solver-specific extensions remain out of scope for the IMIA bounded text profile.
+- The current test uses the upstream ASCII text parser; binary DRAT, LRAT, and solver-specific extensions remain out of scope for the IMIA bounded text profile. The bounded IMIA profile also rejects proof literals beyond the DIMACS header variable count; reference cases are deliberately restricted to that shared domain because DRAT-trim can admit fresh proof variables.
 - The evidence manifest binds test inputs and checker binaries by SHA-256, but it does not prove the build toolchain or CI runner trustworthy.
 - Independent reproduction on a separately administered environment and adversarial review remain outstanding.
 - No P versus NP claim follows from this work.
