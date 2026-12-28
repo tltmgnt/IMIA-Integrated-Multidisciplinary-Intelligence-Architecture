@@ -33,3 +33,10 @@ Exception states: INVALID, ERROR, TIMEOUT, CANCELLED, INTERRUPTED, RESOURCE_LIMI
 - Every exception path has a durable terminal record or explicit recovery state.
 
 Audit each transition with event ID, from/to states, guard result, policy version, actor, evidence references, commit SHA and timestamp. Reject illegal transitions; never silently coerce them.
+
+
+## Executable implementation boundary (PR #983)
+
+The Rust assurance crate exposes \`assurance::eventuality\` for typed event records, lifecycle guards, local append-only journal persistence, and six-dimension coverage accounting. The journal starts with a \`CREATED\` record, requires contiguous legal state transitions, rejects duplicate record IDs, serializes appenders with a create-new lock file, and fails closed on malformed/truncated history. A stale lock after process termination is a recovery-required condition; do not delete or rewrite historical records without an explicit recovery procedure.
+
+The journal is durable append-only storage at its API boundary, not a cryptographic hash chain or tamper-proof archive. The existing \`ResearchEventStore\` remains the durable research-session event store, \`CampaignEvidenceRegistry\` remains authoritative for independent reproduction, and TECT-X remains authoritative for claim governance. The Rust primitives do not yet implement all 160 event handlers or prove correspondence to this state model.
