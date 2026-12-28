@@ -165,7 +165,9 @@ pub fn run_solver_process(
 /// Readers continue draining after reaching the retention limit, preventing
 /// pipe back-pressure from blocking a noisy direct child. On deadline the
 /// direct child is killed and reaped. Descendant processes are not contained
-/// and may outlive the direct child; this is not an OS sandbox.
+/// and may outlive the direct child. Pipe draining is bounded by the same
+/// deadline, including when descendants inherit output descriptors; this is
+/// not an OS sandbox.
 pub fn run_solver_process_bounded(
     invocation: &SolverInvocation,
     timeout: Duration,
@@ -202,20 +204,32 @@ pub fn run_solver_process_bounded(
         .ok_or_else(|| SolverRunnerError::Wait("child stderr pipe was not available".into()))?;
     let stdout_capture = Arc::new(Mutex::new(OutputCapture::default()));
     let stderr_capture = Arc::new(Mutex::new(OutputCapture::default()));
+    let (stdout_tx, stdout_rx) = std::sync::mpsc::channel();
+    let (stderr_tx, stderr_rx) = std::sync::mpsc::channel();
     let stdout_reader = {
         let capture = Arc::clone(&stdout_capture);
-        thread::spawn(move || drain_bounded(stdout, max_output_bytes_per_stream, capture))
+        thread::spawn(move || {
+            let result = drain_bounded(stdout, max_output_bytes_per_stream, capture);
+            let _ = stdout_tx.send(result);
+        })
     };
     let stderr_reader = {
         let capture = Arc::clone(&stderr_capture);
-        thread::spawn(move || drain_bounded(stderr, max_output_bytes_per_stream, capture))
+        thread::spawn(move || {
+            let result = drain_bounded(stderr, max_output_bytes_per_stream, capture);
+            let _ = stderr_tx.send(result);
+        })
     };
 
     let mut stdin = child.stdin.take().ok_or_else(|| {
         SolverRunnerError::StdinWrite("child stdin pipe was not available".into())
     })?;
     let input = invocation.stdin.clone();
-    let writer = thread::spawn(move || stdin.write_all(&input));
+    let (writer_tx, writer_rx) = std::sync::mpsc::channel();
+    let writer = thread::spawn(move || {
+        let result = stdin.write_all(&input);
+        let _ = writer_tx.send(result);
+    });
 
     let (status, timed_out) = loop {
         match child.try_wait() {
@@ -236,26 +250,42 @@ pub fn run_solver_process_bounded(
         }
     };
 
-    if timed_out {
-        // Detach pipe workers after killing the direct child. A descendant may
-        // have inherited a pipe, so joining here could defeat the deadline.
-        drop(writer);
-        drop(stdout_reader);
-        drop(stderr_reader);
-    } else {
-        writer
-            .join()
-            .map_err(|_| SolverRunnerError::StdinWrite("stdin writer thread panicked".into()))?
-            .map_err(|error| SolverRunnerError::StdinWrite(error.to_string()))?;
-        stdout_reader
-            .join()
-            .map_err(|_| SolverRunnerError::Wait("stdout reader thread panicked".into()))?
-            .map_err(|error| SolverRunnerError::Wait(error.to_string()))?;
-        stderr_reader
-            .join()
-            .map_err(|_| SolverRunnerError::Wait("stderr reader thread panicked".into()))?
-            .map_err(|error| SolverRunnerError::Wait(error.to_string()))?;
+    let mut timed_out = timed_out;
+    if !timed_out {
+        // A descendant may inherit stdout/stderr after the direct child exits.
+        // Bound pipe-drain completion by the same deadline rather than joining
+        // workers indefinitely.
+        let remaining = timeout.saturating_sub(started.elapsed());
+        match writer_rx.recv_timeout(remaining) {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => {
+                return Err(SolverRunnerError::StdinWrite(error.to_string()));
+            }
+            Err(_) => timed_out = true,
+        }
+        if !timed_out {
+            let remaining = timeout.saturating_sub(started.elapsed());
+            match stdout_rx.recv_timeout(remaining) {
+                Ok(Ok(())) => {}
+                Ok(Err(error)) => return Err(SolverRunnerError::Wait(error.to_string())),
+                Err(_) => timed_out = true,
+            }
+        }
+        if !timed_out {
+            let remaining = timeout.saturating_sub(started.elapsed());
+            match stderr_rx.recv_timeout(remaining) {
+                Ok(Ok(())) => {}
+                Ok(Err(error)) => return Err(SolverRunnerError::Wait(error.to_string())),
+                Err(_) => timed_out = true,
+            }
+        }
     }
+
+    // Finished workers are harmless to detach; on timeout, descendants may
+    // still hold pipe descriptors, so joining any worker could block forever.
+    drop(writer);
+    drop(stdout_reader);
+    drop(stderr_reader);
 
     let stdout = stdout_capture
         .lock()
@@ -383,6 +413,21 @@ mod tests {
             run_solver_process_bounded(&invocation("not-used", &[]), Duration::ZERO, 1024)
                 .unwrap_err();
         assert!(matches!(error, SolverRunnerError::InvalidInvocation(_)));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn bounded_runner_deadlines_when_descendant_keeps_output_pipe_open() {
+        let started = Instant::now();
+        let run = run_solver_process_bounded(
+            &invocation("/bin/sh", &["-c", "(sleep 2) & printf complete"]),
+            Duration::from_millis(80),
+            1024,
+        )
+        .unwrap();
+        assert!(run.timed_out);
+        assert!(!run.process.success);
+        assert!(started.elapsed() < Duration::from_millis(800));
     }
 
     #[cfg(unix)]
