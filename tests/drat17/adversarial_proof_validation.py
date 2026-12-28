@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Adversarial negative-corpus differential validation for bounded text DRAT."""
 from __future__ import annotations
-import argparse, hashlib, json, pathlib, subprocess, tempfile
+import argparse, base64, hashlib, json, pathlib, subprocess, tempfile
 from datetime import datetime, timezone
 
 REFERENCE_COMMIT = "2e3b2dc0ecf938addbd779d42877b6ed69d9a985"
@@ -71,7 +71,7 @@ def main() -> int:
             expected=item["expected"]
             cases.append({"name":item["name"],"expected_verdict":expected,
                 "passed":all(v==expected for v in verdicts.values()),
-                "cnf_sha256":sha256(item["cnf"]),"proof_sha256":sha256(item["proof"]),
+                "cnf_sha256":sha256(item["cnf"]),"proof_sha256":sha256(item["proof"]),\n                "cnf_base64":base64.b64encode(item["cnf"]).decode("ascii"),\n                "proof_base64":base64.b64encode(item["proof"]).decode("ascii"),
                 "cnf_bytes":len(item["cnf"]),"proof_bytes":len(item["proof"]),
                 "verdicts":verdicts,"results":results})
     failures=[{"case":c["name"],"expected":c["expected_verdict"],"verdicts":c["verdicts"]} for c in cases if not c["passed"]]
