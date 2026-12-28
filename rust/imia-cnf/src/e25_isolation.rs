@@ -125,7 +125,8 @@ fn child_exited_without_reaping(pid: libc::pid_t) -> std::io::Result<bool> {
             )
         };
         if result == 0 {
-            // SAFETY: waitid succeeded and initialized siginfo_t for P_PID.\n            return Ok(unsafe { info.si_pid() } != 0);
+            // SAFETY: waitid succeeded and initialized siginfo_t for P_PID.
+            return Ok(unsafe { info.si_pid() } != 0);
         }
         let error = std::io::Error::last_os_error();
         if error.kind() == std::io::ErrorKind::Interrupted {
