@@ -20,7 +20,9 @@ def sha256(data):
 
 
 def parse_reference_verdict(output):
-    """Return one unambiguous, complete DRAT-trim status line; otherwise inconclusive."""
+    """Accept exactly one complete DRAT-trim status line; otherwise inconclusive."""
+    if isinstance(output, bytes):
+        output = output.decode("utf-8", errors="replace")
     markers = [
         line.strip()
         for line in output.splitlines()
@@ -83,43 +85,75 @@ def main():
         raise SystemExit(
             f"DRAT-trim checkout mismatch: expected {REFERENCE_COMMIT}, got {checkout}")
 
-    # Cases stay inside the declared bounded text-DRAT profile.
-    base_cnf = b"p cnf 1 2\n1 0\n-1 0\n"
-    satisfiable_cnf = b"p cnf 1 1\n1 0\n"
-    # Nontrivial UNSAT core without a unit-propagation shortcut. Deleting
-    # any source clause makes the terminal empty-clause addition invalid.
-    deletion_core_cnf = (
+    # Every positive reference case must force DRAT-trim to inspect the proof.
+    # The earlier contradictory-unit fixtures were UNSAT before proof checking,
+    # so "s VERIFIED" did not establish parser or proof-operation behavior.
+    # This four-clause 2-variable core is UNSAT but has no unit-propagation
+    # contradiction: 1 and -1 are each RUP, followed by the empty clause.
+    core_cnf = (
         b"p cnf 2 4\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n"
     )
+    satisfiable_cnf = b"p cnf 1 1\n1 0\n"
+    # C=(1 or 2) is duplicated; D=(-1 or 3), E=(-2 or 4).
+    # The proof addition (2 or 3) is RUP and RAT while C remains, but neither
+    # RUP nor RAT after C is removed. No input unit propagation solves this core.
+    duplicate_clause_cnf = (
+        b"p cnf 6 8\n1 2 0\n1 2 0\n-1 3 0\n-2 4 0\n"
+        b"5 6 0\n5 -6 0\n-5 6 0\n-5 -6 0\n"
+    )
+    single_clause_cnf = (
+        b"p cnf 6 7\n1 2 0\n-1 3 0\n-2 4 0\n"
+        b"5 6 0\n5 -6 0\n-5 6 0\n-5 -6 0\n"
+    )
+    # Unit 1 and (-1 or 2) do not make the input contradictory. If unit
+    # deletion is wrongly applied, the following unit-1 addition is neither
+    # RUP nor RAT (the latter has the non-AT resolvent 2).
+    unit_clause_cnf = (
+        b"p cnf 4 6\n1 0\n-1 2 0\n"
+        b"3 4 0\n3 -4 0\n-3 4 0\n-3 -4 0\n"
+    )
+    core_proof = b"1 0\n-1 0\n0\n"
+    core_proof_crlf = b"1 0\r\n-1 0\r\n0\r\n"
     cases = [
-        ("single-line-empty", base_cnf, b"0\n", True),
-        ("leading-and-trailing-whitespace", base_cnf, b"  0   \t\r\n", True),
-        ("comment-and-blank-lines", base_cnf, b"\n c generated fixture\r\n\n0\r\n", True),
-        ("multiline-rup-record", base_cnf, b"1\n0\n0\n", True),
-        ("multiple-records-one-line", base_cnf, b"1 0 0\n", True),
-        ("crlf-records", base_cnf, b"1 0\r\n0\r\n", True),
-        ("valid-trailing-record-after-empty", base_cnf, b"0\n1 0\n", True),
-        ("malformed-trailing-data-after-empty", base_cnf, b"0\nnot-a-literal\n", True),
-        ("present-clause-deletion", deletion_core_cnf,
-         b"d 1 2 0\n0\n", False),
-        ("absent-clause-deletion", b"p cnf 2 2\n1 0\n-1 0\n",
-         b"d 2 0\n0\n", True),
+        ("single-line-empty", core_cnf, b"1 0 -1 0 0\n", True),
+        ("leading-and-trailing-whitespace", core_cnf,
+         b"  1 0   -1 0 0   \r\n", True),
+        ("comment-and-blank-lines", core_cnf,
+         b"c generated fixture\r\n\n1 0\r\n-1 0\r\n0\r\n", True),
+        ("multiline-rup-record", core_cnf, b"1\n0\n-1\n0\n0\n", True),
+        ("multiple-records-one-line", core_cnf, b"1 0 -1 0 0\n", True),
+        ("crlf-records", core_cnf, core_proof_crlf, True),
+        ("valid-trailing-record-after-empty", core_cnf,
+         core_proof + b"3 0\n", True),
+        ("malformed-trailing-data-after-empty", core_cnf,
+         core_proof + b"not-a-literal\n",
+         {"drat_trim": False, "cpp17": True, "rust": True}),
+        # The source is UNSAT without unit propagation. Removing one essential
+        # source clause makes the terminal empty clause non-RUP; no irrelevant
+        # intermediate lemma can be skipped by backward core extraction.
+        ("present-clause-deletion", core_cnf,
+         b"d 1 2 0\n0\n",
+         {"drat_trim": False, "cpp17": False, "rust": False}),
+        # Absent deletion is a no-op; the nontrivial refutation remains valid.
+        ("absent-clause-deletion",
+         b"p cnf 3 4\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n",
+         b"d 3 0\n" + core_proof, True),
+        # The unit is essential to the following RUP addition. Acceptance
+        # distinguishes ignored unit deletion from actual removal.
+        ("unit-clause-deletion-is-ignored", unit_clause_cnf,
+         b"d 1 0\n1 0\n3 0\n-3 0\n0\n", True),
+        # Exactly one duplicate C is removed; the remaining C makes (2 or 3) RUP.
+        ("duplicate-nonunit-deletion-removes-one", duplicate_clause_cnf,
+         b"d 1 2 0\n2 3 0\n5 0\n-5 0\n0\n", True),
         ("reject-satisfiable-empty", satisfiable_cnf, b"0\n", False),
         ("reject-nonredundant-addition", b"p cnf 2 1\n-1 2 0\n",
          b"1 0\n0\n", False),
-        # A satisfiable source avoids DRAT-trim's trivial-UNSAT shortcut.
-        # The RUP addition is valid, but the trace is incomplete without 0.
-        # DRAT-trim emits no unique status marker for this incomplete trace.
-        # Preserve its reference outcome as inconclusive, not as rejection.
+        # A satisfiable source avoids the trivial-UNSAT shortcut; the RUP
+        # addition is valid but the trace is incomplete without the empty clause.
         ("reject-truncated-proof", satisfiable_cnf, b"1 0\n",
-         {"drat_trim": None, "cpp17": False, "rust": False}),
+         {"drat_trim": False, "cpp17": False, "rust": False}),
     ]
 
-    # R25-11 probes intentionally have no expected verdict yet. They preserve
-    # the pinned reference's observed behavior before the profile freezes a rule.
-    # In particular, DRAT-trim's -f mode may treat unit deletion differently
-    # from ordinary clause deletion. Do not turn these observations into a
-    # normative contract until the outputs have been reviewed.
     r25_probes = [
         ("r25-duplicate-source-delete-once",
          b"p cnf 3 4\n1 0\n-1 0\n2 3 0\n2 3 0\n",
@@ -144,35 +178,38 @@ def main():
         "cpp_checker_sha256": sha256(cpp.read_bytes()),
         "rust_checker_sha256": sha256(rust.read_bytes()),
         "process_timeout_seconds": PROCESS_TIMEOUT_SECONDS,
+        "reference_verdict_policy": (
+            "only one exact s VERIFIED or s NOT VERIFIED line is semantic; "
+            "missing, repeated, or conflicting markers are inconclusive"
+        ),
         "cases": [],
         "r25_deletion_probes": [],
     }
     with tempfile.TemporaryDirectory(prefix="imia-drat-profile-") as tmp:
         directory = pathlib.Path(tmp)
         for name, cnf_bytes, proof_bytes, expected in cases:
+            expected_verdicts = (
+                expected if isinstance(expected, dict)
+                else {checker: expected for checker in ("drat_trim", "cpp17", "rust")}
+            )
+            expected_accept = (
+                expected_verdicts["rust"] if isinstance(expected, dict) else expected
+            )
             cnf = directory / f"{name}.cnf"
             proof = directory / f"{name}.drat"
             cnf.write_bytes(cnf_bytes)
             proof.write_bytes(proof_bytes)
-            # E18 compares the ordinary backward-checking reference mode.
-            # Forward (-f) is isolated to the explicitly labeled R25 probes.
+            # Default backward checking honors the proof's ordered deletion
+            # operations. Forward mode is not the deletion-conformance oracle.
             ref = run([str(reference)], cnf, proof, "pinned DRAT-trim")
             cpp_result = run([str(cpp)], cnf, proof, "C++17 checker")
             rust_result = run([str(rust), "verify-drat"], cnf, proof, "Rust checker")
-            reference_output = (
-                ref.stdout.decode("utf-8", errors="replace")
-                + ref.stderr.decode("utf-8", errors="replace")
-            )
+            reference_output = ref.stdout + ref.stderr
             verdicts = {
                 "drat_trim": parse_reference_verdict(reference_output),
                 "cpp17": cpp_result.returncode == 0,
                 "rust": rust_result.returncode == 0,
             }
-            expected_verdicts = (
-                expected if isinstance(expected, dict)
-                else {checker: expected for checker in ("drat_trim", "cpp17", "rust")}
-            )
-            expected_accept = expected_verdicts["rust"]
             evidence["cases"].append({
                 "name": name,
                 "formula_sha256": sha256(cnf_bytes),
@@ -194,13 +231,12 @@ def main():
                     "verdicts": verdicts,
                 })
                 print(
-                    f"{name}: FAIL expected={expected_verdicts}, verdicts={verdicts}",
+                    f"{name}: FAIL expected={expected}, verdicts={verdicts}",
                     flush=True)
             else:
                 print(
                     f"{name}: checker outcomes match {expected_verdicts}",
                     flush=True)
-
 
         for name, cnf_bytes, proof_bytes in r25_probes:
             cnf = directory / f"{name}.cnf"
