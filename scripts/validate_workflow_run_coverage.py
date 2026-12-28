@@ -18,7 +18,7 @@ def repository_workflow_names(directory: Path) -> set[str]:
     names: set[str] = set()
     for path in sorted((*directory.glob("*.yml"), *directory.glob("*.yaml"))):
         text = path.read_text(encoding="utf-8")
-        match = re.search(r"^name:\\s*(.*?)\\s*$", text, re.MULTILINE)
+        match = re.search(r"^name:\s*(.*?)\s*$", text, re.MULTILINE)
         if not match:
             raise ValueError(f"{path}: missing top-level workflow name")
         name = unquote(match.group(1))
@@ -48,7 +48,7 @@ def configured_workflow_run_names(workflow_path: Path) -> set[str]:
     names: set[str] = set()
     in_names = False
     for line in block:
-        if re.fullmatch(r"    workflows:\\s*", line):
+        if re.fullmatch(r"    workflows:\s*", line):
             in_names = True
             continue
         if in_names:
