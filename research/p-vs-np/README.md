@@ -22,6 +22,7 @@ These facts do not resolve the open problem.
 - [DRAT_SPECIFICATION_PROFILE.md](DRAT_SPECIFICATION_PROFILE.md) — grammar and compatibility decisions; currently a draft.
 - [E17_PINNED_DRAT_TRIM_REFERENCE.md](E17_PINNED_DRAT_TRIM_REFERENCE.md) — merged pinned-reference three-way differential verification and assurance limits.
 - [E18_DRAT_PROFILE_CONFORMANCE.md](E18_DRAT_PROFILE_CONFORMANCE.md) — deterministic grammar/profile conformance campaign; draft.
+- [E18_EVENTUALITIES_MATRIX.md](E18_EVENTUALITIES_MATRIX.md) — requirement-to-evidence matrix and initial runner-termination diagnosis.
 - [DRAT_FAILURE_INJECTION_PLAN.md](DRAT_FAILURE_INJECTION_PLAN.md) — adversarial and resource-failure campaign.
 - [DRAT_INDEPENDENT_VERIFICATION_PLAN.md](DRAT_INDEPENDENT_VERIFICATION_PLAN.md) — pinned drat-trim/rate differential protocol.
 - [DRAT_LEAN_SOUNDNESS_PLAN.md](DRAT_LEAN_SOUNDNESS_PLAN.md) — formal theorem and Rust-refinement obligations.
