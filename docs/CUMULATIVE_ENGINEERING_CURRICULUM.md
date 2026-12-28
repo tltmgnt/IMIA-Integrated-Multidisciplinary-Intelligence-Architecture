@@ -143,3 +143,21 @@ Human review remains required before a lesson is accepted as verified knowledge 
 - **Verification:** New CI run for the integration commit is pending at the time of this record. The central intake workflow itself produced a completed push run with zero jobs during initial integration; the trigger behavior remains INCONCLUSIVE and must be diagnosed from GitHub Actions annotations/logs before relying on that listener. The independent CI contract job has been added to ensure the validator is exercised by the existing PR CI.
 - **Known limitation:** GitHub Actions artifact retention remains 90 days. Permanent archival requires a separately governed destination.
 - **Governance state:** UNDER REVIEW. Do not mark the integration complete until the manifest tests, workflow coverage check, and existing PR checks have results on the exact final SHA.
+
+
+## E12 — Universal eventuality runtime controls — IN PROGRESS
+
+- **Work item:** PR #983, D11-R05 plus universal event lifecycle/assurance integration.
+- **Repository/branch:** \`tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture\`, \`feat/d11-r05-sparse-uniform-circuit-compiler\`.
+- **Baseline:** \`15f66f118267ce25e590a3bbace5c5ad4bf22e10\`.
+- **Initial implementation SHA:** \`54ac6056e36a5f97db1e06775087634f51401b83\` (Rust event lifecycle/journal/coverage primitives).
+- **Objective:** Add executable event-state validation, append-only recovery-aware records, and explicit six-dimension eventuality coverage without duplicating the canonical 160-event catalog, ResearchEventStore, CampaignEvidenceRegistry, or TECT-X.
+- **Initial TGA-Ω gaps:** The repository already had a 160-event catalog, event schema, state-transition specification, fault-injection and recovery plans, ResearchEventStore, CampaignEvidenceRegistry, and a Rust assurance crate. The Rust assurance crate had only a small fixed Event-to-Response mapping; it lacked a general typed event record, guarded lifecycle transitions, durable append interface, and event coverage accounting. This is a scoped gap, not a claim that the entire event architecture was absent.
+- **Implementation:** Added \`assurance/src/eventuality.rs\` and exported it from \`assurance/src/lib.rs\`. It defines typed lifecycle/verification/severity/governance states, event record validation, guards for legal lifecycle transitions, a sequence-checked append-only journal with restart reads and fail-closed parsing, explicit unknown-event representation, CampaignEvidenceRegistry reference requirement for reproduction, and six separate coverage dimensions.
+- **Authority boundaries:** Journal persistence is local append-only durability, not cryptographic tamper proof. CampaignEvidenceRegistry remains authoritative for reproduction; TECT-X remains authoritative for claim governance; the existing ResearchEventStore is not replaced.
+- **Tests added:** Illegal transition rejection; verified-state evidence/digest requirements; reproduction registry reference; unclassified promotion rejection; append/reopen/duplicate protection; truncated journal rejection; per-dimension coverage and justified exclusion.
+- **Verification:** NOT RUN locally in this execution environment. Exact-head Rust CI is required before marking these tests PASS. The current catalog validation workflow and exact-head event schema validation must also run. Formal Lean transition proof and cross-language conformance are NOT RUN.
+- **Adversarial / independent reproduction:** NOT RUN.
+- **Residual risks:** The catalog's 160 entries are not all mapped to runtime handlers/tests. Journal append serialization uses a create-new lock file; crash-left lock recovery requires explicit operator handling. The journal is not cryptographically tamper-evident. Per-event test ledger, fault injection across persistence/resource/concurrency cases, and formal state-machine correspondence remain open.
+- **Governance:** UNDER REVIEW. No event is marked PASS solely because it is catalogued or because generic lifecycle tests exist.
+- **Reusable lesson:** Reuse canonical catalogs and authorities; implement generic event contracts as a separate executable layer; require exact input/evidence for verification and existing reproduction authority references; distinguish append-only durability from tamper evidence; compute coverage dimension-by-dimension at an exact commit.
