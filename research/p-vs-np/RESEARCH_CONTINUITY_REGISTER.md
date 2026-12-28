@@ -176,3 +176,8 @@ research claim is promoted by agreement on these fixtures.
 
 **Disposition:** PR #977 is under review. Rust formatting, tests, C++/Rust
 differential fixtures, and full repository CI must pass before acceptance.
+
+
+### PR #977 repair log
+
+The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, tests, and Clippy were skipped by the workflow dependency chain. The C++ witness-verifier workflow passed. The Rust parser and CLI were reformatted to the stable rustfmt output, and a regression test was added for tokens appearing after a solver-output zero terminator. No validation was weakened. Exact-head Rust, differential, and repository checks must be rerun before acceptance.
