@@ -12,26 +12,22 @@ Reference: https://github.com/marijnheule/drat-trim
 
 | Topic | Contract to freeze | Current PR observation |
 |---|---|---|
-| Clause framing | Token-stream grammar, not physical-line framing | Rust and C++ parse whitespace-delimited token streams; exact profile conformance remains bounded by the retained corpus |
-| Comments | Documented comment grammar | First-token c recognized; byte-level coverage needed |
-| Deletions | Ordered operation on an active clause multiset; one matching occurrence is removed | Rust/C++ remove one matching occurrence; pinned reference behavior is captured by R25 probes; unit deletion remains mode-sensitive and pending |
+| Clause framing | Token-stream grammar, not physical-line framing | Rust and C++ aggregate whitespace-delimited tokens across physical lines; pinned-reference behavior must be tested with nontrivial proof fixtures |
+| Comments / whitespace | Documented comment grammar; tab is listed as blank whitespace | Whole-line comments and spaces are covered by nontrivial fixtures; pinned source preflight excludes HT from its ASCII text whitelist, so HT remains an explicit unresolved reference/profile divergence |
+| Deletions | Ordered operation on active clause database; ignore unit-clause deletions; remove one occurrence of a present non-unit clause; absent deletion is a no-op | Rust and C++ implement unit-deletion ignore and single-occurrence deletion; hosted differential checks pending |
 | Absent deletion | Match pinned reference behavior | Current code treats as no-op; retain only with fixture |
 | Duplicate literals | Reject/normalize/preserve per selected profile | Current code rejects |
 | Tautological clauses | Define source and proof treatment | Current code rejects |
 | Empty clause | Valid derived terminal clause | Current code requires final empty addition |
-| Post-empty records | Ignore records after the first empty clause, as DRAT-trim specifies | C++ and Rust implementations accept syntactically valid trailing records; reference differential test required |
+| Post-empty records | Ignore syntactically valid records after the first empty clause, as DRAT-trim documents; malformed trailing bytes may still prevent a reference verdict during whole-file parsing | Rust and C++ stop semantic evaluation after the first empty clause; the pinned reference's whole-file preflight rejects malformed trailing bytes with an explicit `s NOT VERIFIED` marker |
 | Binary/compressed variants | Explicitly unsupported unless separately implemented | Current parser is UTF-8 text-only |
 | Literal range | Bound by DIMACS variables and safe integer conversion | Range check exists |
 
 ## Critical input distinction
 
-The DRAT-trim documentation distinguishes the input formula as a multiset of clauses from the ordered sequence of proof operations. Clause identity and active-database multiplicity must not be conflated. Deletion must remove the correct occurrence under the chosen profile.
+The pinned DRAT-trim README at commit `2e3b2dc0ecf938addbd779d42877b6ed69d9a985` states that DIMACS formulas are multisets, a deletion removes one occurrence, absent deletions are ignored, and unit-clause deletions are ignored by design. See the [pinned README](https://github.com/marijnheule/drat-trim/blob/2e3b2dc0ecf938addbd779d42877b6ed69d9a985/README.md). These are reference-implementation semantics for this bounded profile, not a claim that DRAT-trim is an infallible normative oracle.
 
-## R25 deletion adjudication (pending)
-
-The E18 profile corpus is supplemented by four R25 probes: delete one of two identical source clauses; delete both; delete a third absent occurrence; and delete a source unit clause in pinned DRAT-trim forward-UNSAT (`-f`) mode. The probes retain exact formula/proof digests, raw stdout/stderr, exit codes, and all three checker verdicts. They deliberately have no expected verdict until the pinned-reference observations are reviewed. In particular, a reference mode's handling of unit deletion must not be generalized to every DRAT mode or silently treated as the abstract profile rule.
-
-The Rust regression test asserts the implementation's multiset behavior: each deletion removes one occurrence, and a subsequent absent deletion is counted as ignored. This is an implementation regression, not independent proof that the reference profile is identical.
+The Rust and C++ checkers preserve unit clauses when a unit deletion is encountered, and their vector-backed clause databases remove only one matching non-unit occurrence. The first hosted E18 artifact passed its manifest validator, but post-run inspection found that all 12 expected-positive fixtures used source formulas already UNSAT by the pinned checker's initial-formula path (including unit-propagation UNSAT for the duplicate-clause case). Those outputs do not establish the intended positive proof-operation semantics. A follow-up corpus now uses nontrivial UNSAT cores and deletion-sensitive RUP/RAT witnesses; its exact-head run and independent artifact review remain pending. Repeated duplicate deletion remains covered by Rust and C++ checker-specific regressions; a three-way fixture must demonstrate a state-sensitive distinction without relying on an already-UNSAT shortcut.
 
 ## Conformance corpus
 
@@ -42,3 +38,10 @@ For each fixture preserve exact bytes, expected verdict from a pinned reference 
 ## Release rule
 
 Until the parser accepts the declared grammar and differential tests agree with a pinned reference, describe the checker as a restricted text-DRAT prototype, not a general DRAT-compatible verifier.
+
+
+## R25 deletion adjudication (pending)
+
+The PR adds four non-gating probes: delete one of two identical source clauses; delete both; delete a third absent occurrence; and delete a source unit clause using pinned DRAT-trim forward-UNSAT (-f) mode. Each probe preserves exact formula/proof digests, raw stdout/stderr, exit codes, and all checker verdicts. They have no expected verdict until the pinned-reference observations are reviewed.
+
+These probes are mode-specific observations, not same-mode conformance evidence: DRAT-trim runs with -f while Rust/C++ use their default verifier modes. They do not supersede or broaden the bounded deletion behavior already stated in the profile table. The Rust regression separately checks that each deletion removes one duplicate occurrence and that a later absent deletion is counted as ignored. This is an implementation regression, not independent proof of reference equivalence.

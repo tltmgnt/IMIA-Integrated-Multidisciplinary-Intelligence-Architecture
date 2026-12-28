@@ -253,10 +253,15 @@ pub fn verify_drat(
         }
 
         if deletion {
-            if let Some(position) = db
+            // DRAT-trim deliberately ignores unit-clause deletion instructions.
+            // Retaining these units is required for reference-compatible UCP.
+            if clause.len() == 1 {
+                ignored_deletions += 1;
+            } else if let Some(position) = db
                 .iter()
                 .position(|existing| same_clause(existing, &clause))
             {
+                // The formula is a multiset: remove exactly one matching occurrence.
                 db.remove(position);
                 deletions += 1;
             } else {
@@ -326,27 +331,28 @@ mod tests {
     }
 
     #[test]
+    fn ignores_unit_clause_deletion_like_pinned_drat_trim_profile() {
+        let cnf = b"p cnf 1 2\n1 0\n-1 0\n";
+        let report = verify_drat(cnf, b"d 1 0\n0\n", None).unwrap();
+        assert_eq!(report.ignored_deletions, 1);
+        assert_eq!(report.deletions, 0);
+        assert!(report.final_empty_clause);
+    }
+
+    #[test]
+    fn deletion_removes_exactly_one_duplicate_non_unit_clause() {
+        let cnf = b"p cnf 2 4\n1 2 0\n1 2 0\n-1 0\n-2 0\n";
+        let once = verify_drat(cnf, b"d 1 2 0\n0\n", None).unwrap();
+        assert_eq!(once.deletions, 1);
+        assert!(once.final_empty_clause);
+        assert!(verify_drat(cnf, b"d 1 2 0\nd 2 1 0\n0\n", None).is_err());
+    }
+
+    #[test]
     fn accepts_deletion_with_different_literal_order() {
         let cnf = b"p cnf 3 4\n1 2 0\n1 0\n-1 0\n2 3 0\n";
         let proof = b"d 2 1 0\n0\n";
         assert!(verify_drat(cnf, proof, None).is_ok());
-    }
-
-    #[test]
-    fn deleting_duplicate_source_clause_removes_one_occurrence_at_a_time() {
-        let cnf = b"p cnf 3 4\n1 0\n-1 0\n2 3 0\n2 3 0\n";
-
-        let once = verify_drat(cnf, b"d 2 3 0\n0\n", None).unwrap();
-        assert_eq!(once.deletions, 1);
-        assert_eq!(once.ignored_deletions, 0);
-
-        let twice = verify_drat(cnf, b"d 2 3 0\nd 2 3 0\n0\n", None).unwrap();
-        assert_eq!(twice.deletions, 2);
-        assert_eq!(twice.ignored_deletions, 0);
-
-        let third_is_absent = verify_drat(cnf, b"d 2 3 0\nd 2 3 0\nd 2 3 0\n0\n", None).unwrap();
-        assert_eq!(third_is_absent.deletions, 2);
-        assert_eq!(third_is_absent.ignored_deletions, 1);
     }
 
     #[test]
@@ -456,4 +462,22 @@ mod tests {
         let cnf = b"p cnf 1 2\n1 0\n-1 0\n";
         assert!(verify_drat(cnf, b"1\n", None).is_err());
     }
+
+    #[test]
+    fn deleting_duplicate_source_clause_removes_one_occurrence_at_a_time() {
+        let cnf = b"p cnf 3 4\n1 0\n-1 0\n2 3 0\n2 3 0\n";
+
+        let once = verify_drat(cnf, b"d 2 3 0\n0\n", None).unwrap();
+        assert_eq!(once.deletions, 1);
+        assert_eq!(once.ignored_deletions, 0);
+
+        let twice = verify_drat(cnf, b"d 2 3 0\nd 2 3 0\n0\n", None).unwrap();
+        assert_eq!(twice.deletions, 2);
+        assert_eq!(twice.ignored_deletions, 0);
+
+        let third_is_absent = verify_drat(cnf, b"d 2 3 0\nd 2 3 0\nd 2 3 0\n0\n", None).unwrap();
+        assert_eq!(third_is_absent.deletions, 2);
+        assert_eq!(third_is_absent.ignored_deletions, 1);
+    }
+
 }

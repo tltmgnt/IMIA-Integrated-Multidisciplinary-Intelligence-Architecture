@@ -327,8 +327,71 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Repair: applied the exact rustfmt layout in `rust/imia-cnf/src/eventuality.rs`. Commit: `f58e028b986a0f140dc1be35b83c2de1cda5fb76`.
 - Verification: fresh exact-head CI has been triggered by the branch commit. Rust tests, Clippy, and the Lean-generated fixture consumer must be checked on that new head; no pass is claimed from the prior SHA.
 
+## 17. E001–E020 Rust-to-ResearchEventStore ingest bridge
 
-## 17. PR #1023 — R25-11 deletion probes and reference-verdict parser hardening
+- **Baseline:** merged PR #1021 at `a4b3f540b043a3598833a69efee20529485dc543`.
+- **Objective:** move E001–E020 beyond in-memory classification by providing a Rust-produced, versioned candidate report and a thin adapter into the existing authoritative ResearchEventStore.
+- **TGA gap before this increment:** classification existed, but there was no executable serialization/ingest seam. The Rust assurance EventJournal was not the ResearchEventStore and must not be represented as its replacement.
+- **Implementation:** made `EventOccurrence` serializable; added `imia-cnf-assess` as a Rust CLI binary that reads original DIMACS bytes, invokes the existing classifier, and emits `imia-cnf-eventuality-assessment-v1`. Added `src/imia/eventuality_ingest.py` to validate the report and append one assessment envelope through the existing ResearchEventStore. The envelope preserves the exact input digest, every candidate and unique occurrence ID, source/timestamp, and explicit governance/evidence-resolution boundaries.
+- **Authority boundaries:** ResearchEventStore owns durable event history and its SQLite hash chain. CampaignEvidenceRegistry is not modified and all candidate evidence resolution remains `PENDING`. TECT-X is not called to accept/reject claims; the envelope marks `REVIEW_REQUIRED`, `claim_state_transition=NONE`, and `evidence_promotion=NOT_AUTHORIZED`. No coverage row is promoted.
+- **Failure analysis / hypotheses:** Hypothesis A (accepted): serialize the entire assessment as one envelope and append once, so one input assessment is atomic at the existing store API. Hypothesis B (rejected): append one row per candidate; a failure partway through would leave a partially persisted assessment without an atomic batch contract.
+- **Regression tests:** added `tests/test_eventuality_ingest.py` for store reopen/hash-chain verification, repeat-occurrence preservation, schema/digest/ID/evidence validation, explicit no-promotion behavior, and append failure. CI was extended to run the focused Python tests and compile/test/lint all Rust CNF targets.
+- **Commits on `feat/e001-e020-research-event-ingest`:** `ffa9d66e57449cc4666616c5065203cbbb7b2b35` (Rust serialization), `c74a30f6243e526add3f89f461504d056b8fa9bc` (CLI target), `edd86f6e54221abf27125bfeaaae3bfa07f50ff9` (CLI implementation), `5debdffcec15085de62000085bdece746d343420` (ResearchEventStore adapter), `291686ea464c1e17562ea5afd0fd2e913bd1945a` (tests), `f6af8af44983dc57575a3d1695e470f7dc794beb` (CI), `08123db4dc5d956b7954d0342da344ada9b0570f` (integration specification), followed by this continuity/matrix update.
+- **Verification status:** hosted CI for this new branch is not yet complete. No local Cargo or pytest execution is claimed. All test outcomes must be recorded against the exact final PR head.
+- **Residual obligations:** validate Rust CLI JSON against the Python adapter in a real end-to-end CI smoke test; test malformed JSON and storage failures; define trusted artifact/evidence registration through CampaignEvidenceRegistry; implement TECT-X review/authorization integration without automatic claim promotion; add failure-injection and replay coverage; only then assess event-specific coverage. No P=NP or P≠NP claim is implied.
+
+### PR #1026 — first hosted failure-analysis and repair pass
+
+- Initial hosted run at candidate head `c07d5d802c19f74269537930d2e560c049d56183` exposed three concrete issues.
+- `Rust CNF tests and lint` job `162074958831` stopped at `cargo fmt --check`; the new `rust/imia-cnf/src/bin/assess.rs` did not match rustfmt 1.101. Applied the exact logged line wrapping in commit `8cbd53f3d3db0ff50fa263a4b5ea0428306a99a9`.
+- C++17 differential job `162074958692` compiled and passed its C++ self-test, then failed because adding a second Rust binary made existing `cargo run --manifest-path rust/imia-cnf/Cargo.toml -- ...` commands ambiguous. Root cause confirmed in the log. Set package `default-run = "imia-cnf"` in commit `93b5410bd0247dfd2c5007d4aa602b94e0b8811e`; this preserves the documented default CLI and leaves the new assessment binary explicitly selectable.
+- Corrected the append-sequence regression test to compute a valid event digest and assert the ResearchEventStore's actual `ResearchEventIntegrityError` in commit `173729d0685bbf0242ee29ee3a432b79df591a81`. The previous fixture's deliberately invalid digest failed earlier than the sequence guard and tested the wrong branch.
+- No tests or gates were relaxed. The PR was reopened to request fresh hosted checks after these fixes. The failed runs above are stale evidence for the earlier head; verification of the latest PR head remains pending.
+
+
+### PR #1026 — hosted ingest validation failure and repair
+
+- Exact-head CI at `94a064e968eca42e141e16b81838549b7623a5c9` exposed a fail-closed validation gap: `persist_assessment` rejected non-string/blank evidence entries but accepted an empty evidence list. The focused test correctly expected empty evidence to be rejected; it failed in both the new registry-contract job and the repository-wide pytest suite.
+- Root cause: the evidence predicate used `any(...)` without separately requiring at least one item. An empty list therefore passed by vacuous truth.
+- Repair: require evidence to be a nonempty list before validating each entry. The existing parameterized regression case already covers the empty-list boundary; no test was weakened.
+- The independent M51 full-suite workflow failure was the same failing test, not a separate M51 algorithm regression. Its dedicated M51 equivalence tests passed; the full suite reported 2,335 passed, 40 skipped, 1 failed.
+- Rust assurance, Rust CNF tests/lint, Lean-to-Rust fixtures, differential witness checks, and fresh-hosted-runner reproduction passed at the inspected head. Registry-contract and repository-wide pytest remain to be rerun on the repaired exact head.
+
+
+## 18. E001-E020 claim-linked evidence review request
+
+- Baseline: merged PR #1026 at 5dac44ee5665c5685e6db80fb2ea4167ffec65e4; all 17 pull-request workflows passed at exact head 7d0e8cd9c5b111bf2a1a233a211ca26d9b2e5cf1.
+- Objective: add a safe, auditable handoff from a persisted E001-E020 assessment to existing registered evidence and a named proof claim, without promoting evidence or changing claim state.
+- Contract: request_evidence_review requires a unique persisted assessment in the same ResearchEventStore session, a valid CampaignEvidenceRegistry/ProofRegistry dependency, exactly one matching claim, and evidence IDs both registered and explicitly linked to that claim. Every EvidenceRecord is revalidated; the request retains its record digest, source locator/type, registry-state digest, assessment event digest, and selected candidate occurrence IDs.
+- Governance: one CNF_EVIDENCE_REVIEW_REQUESTED event is appended to the existing ResearchEventStore hash chain. It records REQUESTED, HUMAN_REVIEW_REQUIRED, claim_state_transition=NONE, and evidence_promotion=NOT_AUTHORIZED. The function does not register evidence, create campaign execution/reproduction artifacts, invoke govern_claim_transition, or infer scientific truth. CampaignEvidenceRegistry persistence is caller-managed; the event's registry digest is not claimed to be a durable snapshot.
+- Failure hypotheses: reject unknown assessments, input-rejected assessments, malformed occurrence IDs, invalid proof registries, unregistered evidence, evidence not linked to the claim, duplicate IDs, and storage/hash-chain failures before any governance state transition. The append is one event after complete validation.
+- Regression coverage: success path and immutable proof-registry check; unknown assessment/occurrence rejection; unregistered versus registered-but-unlinked evidence rejection; duplicate evidence references; hash-chain verification and no-promotion assertions.
+- Implementation branch: feat/e001-e020-governed-evidence-review. Commits include 74ea57f4fdd8803b7eba7d9a470b9ad755ad4a55 (implementation), 131c012aec5cb6e7c47f040e006903ca73189116 (tests), 69c0c360625406b70e378a8f4fe7e95a58131d1d (CI), c5683f3ba1597fe2f2c3f0f7fe2f687860ac5227 (contract), f6bc33775872b60002f07690d115b1baadf2d238 (unlinked-evidence fixture), 141b01b91e8df43880e72cd8308669a1a24857b0 (reject failed assessments), 9a0202457be6b1751ed48ebc6fb93f7ce76f6a32 (strict explicit occurrence selection), and 23a86d3ea0bd2b662d14e53652a068e2e26fb43f (test import cleanup).
+- Verification: exact-head hosted CI pending. No local pytest execution is claimed. No event mapping or coverage dimension is promoted. No P=NP or P!=NP result is implied.
+
+
+## 19. E001-E020 to IRRL invitation handoff
+
+- Baseline: PR #1027 merge commit `f9f75120e31c707ea548e1753b6fbd281816ac91`.
+- Objective: connect the existing ResearchEventStore evidence-review request to the established IndependentReviewGateway without inventing a second review system.
+- Implementation: `IndependentReviewGateway.create_invitation_from_evidence_review_request` verifies the complete source session, resolves exactly one review request and assessment, checks candidate occurrence membership, claim statement digest, registry-state digest, and each EvidenceRecord digest/provenance tuple. It creates an IRRL invitation whose dossier digest is the source review-request event digest.
+- Replay control: a new SQLite `irrl_invitation_sources` table enforces a unique source review-request ID in the same transaction as invitation and IRRL event insertion. A request cannot create two invitations with different invitation IDs.
+- Governance: no claim transition, evidence promotion, source authentication, or scientific-truth assertion. The existing IRRL human reviewer, conflict declaration, report, and independent audit workflow remains authoritative for review activity.
+- Regression coverage: successful digest-pinned handoff; duplicate source-request replay rejection; stale registry state rejection; unknown request rejection; no invitation write on validation failure; IRRL event-chain integrity.
+- Verification status: hosted PR checks pending. No local test execution is claimed. No P=NP or P!=NP result is implied.
+
+PR #1029 — nontrivial DRAT fixtures and deletion-witness correction
+
+- **Scope:** PR #1029, branch `fix/r25-nontrivial-profile-fixtures`. Initial reviewed head: `a2881398e1de197582aca5b5ecd225b018ab37ae`. The branch replaces E18's earlier trivial-UNSAT positive fixtures with proof-sensitive cases.
+- **New failure analysis:** static review found the unit-deletion fixture used `d 3 0`, although the source unit clause is `1`; it therefore tested an absent deletion, not unit-deletion semantics. The present-clause and duplicate-clause traces attempted unrelated `4` / `-4` additions, so their outcomes were not isolated to the targeted deletion operation.
+- **Repair:** unit deletion now targets `d 1 0`, followed by an addition of `1` whose RUP validity depends on the unit remaining in the database. Present-clause deletion now removes the sole `1 2` occurrence and then attempts `2 3`, which is invalid without that clause. Duplicate deletion removes one of two identical `1 2` occurrences, leaving the second occurrence necessary for `2 3` to be RUP. Both non-unit cases then use the separate four-clause `5,6` core and the valid `5`, `-5`, empty-clause refutation so the final verdict isolates deletion behavior.
+- **Reference verdict contract:** the truncated-proof fixture has checker-specific expectations: Rust/C++ reject the incomplete trace, while DRAT-trim is INCONCLUSIVE if it emits no unique complete `s VERIFIED` / `s NOT VERIFIED` marker. A nonzero exit code alone is not a semantic verdict. The runner now parses only one exact status line and retains stdout/stderr bytes as base64 plus SHA-256 and bounded previews.
+- **Commits:** `9a0c9454ec46b91ee48d1896136e1cc8c94b6762` (fixture, verdict, and raw-output repair); `191163247d9f8ef41fa280a688eb76e0c2177fe2` (E18 contract documentation).
+- **Verification:** hosted CI for the final branch head is pending. No local Rust/C++ checker execution or pinned-reference verdict is claimed by this entry. The fixture reasoning is a test-design review, not independent reproduction or proof of checker soundness.
+- **Remaining obligations:** inspect exact-head CI; review the resulting E17/E18 artifacts and all process digests; confirm the three-way outcomes for the nontrivial proof fixtures; retain the horizontal-tab profile divergence; complete independent reproduction and formal soundness/refinement obligations. Do not promote DRAT profile coverage or any P-vs-NP claim from the existence of these fixtures.
+
+
+## 20. PR #1023 — R25-11 deletion probes and reference-verdict parser hardening
 
 - Scope: PR #1023, branch `research/r25-11-deletion-multiplicity-fixtures`. Initial inspected head `a49ebefdc770ebf511ebb8bb5a70db93271f0126`; base `8700cf736f1e34aec53d41941171581c518e38dc`.
 - Existing R25-11 work adds four observational probes: one, two, and three deletions against duplicated source clauses, plus source-unit deletion under pinned DRAT-trim forward-UNSAT mode. Probe records preserve formula/proof SHA-256, each checker mode, raw stdout/stderr, exit codes, and intentionally avoid assigning an expected verdict before adjudication.

@@ -4,6 +4,7 @@
 //! candidates with byte-digest evidence. Persistence remains the responsibility
 //! of the existing ResearchEventStore adapter; this module creates no event store.
 use crate::{parse_dimacs, Formula};
+use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
@@ -17,7 +18,7 @@ pub struct InputIntegrityExpectations {
     pub equivalent_encoding: Option<Vec<u8>>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct EventOccurrence {
     pub event_id: &'static str,
     pub evidence: Vec<String>,

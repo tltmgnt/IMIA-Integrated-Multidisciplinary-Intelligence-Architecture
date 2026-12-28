@@ -1,6 +1,6 @@
 # E18 — DRAT profile conformance corpus
 
-**Status:** draft; corrected corpus awaiting exact-head CI and artifact inspection.
+**Status:** revised nontrivial fixture corpus in follow-up PR; exact-head CI and artifact inspection pending.
 
 ## Objective
 
@@ -9,13 +9,14 @@ Extend E17's pinned three-way comparison beyond a small set of examples to a det
 ## Cases
 
 The corpus records exact CNF/proof SHA-256 digests and verdicts for:
-- leading/trailing whitespace, tabs, LF and CRLF;
+- leading/trailing spaces, LF and CRLF; horizontal-tab handling is excluded from the shared profile pending reference/parser adjudication;
 - blank lines and comment lines;
 - a clause split across physical lines;
 - multiple proof records on one physical line;
 - valid proof records after the first empty clause;
 - malformed trailing bytes after the first empty clause;
-- deletion of a present clause and deletion of an absent clause;
+- deletion of a present clause, an absent clause, and a unit clause;
+- one-of-two duplicate-clause deletion, where the remaining occurrence is required by a later RUP addition;
 - satisfiable-source empty-clause rejection;
 - nonredundant addition rejection;
 - truncated proof rejection against a satisfiable source.
@@ -34,6 +35,8 @@ The CI artifact drat-reference-differential-evidence contains:
 
 Any disagreement or unexpected verdict fails the job. The artifact is a reproducible record of finite test outcomes, not proof of equivalence.
 
+The truncated-proof case expects explicit rejection from all three checkers (`s NOT VERIFIED` from DRAT-trim); a nonzero process exit alone is not promoted to a semantic verdict. The malformed-tail case distinguishes parser behavior: Rust and C++ stop semantic evaluation after the terminal empty clause, while the pinned DRAT-trim preflight parses the complete input and explicitly rejects malformed trailing bytes. The runner accepts only one exact `s VERIFIED` or `s NOT VERIFIED` status line; missing or ambiguous markers remain inconclusive. Exact stdout/stderr bytes are retained as base64 with SHA-256 digests and bounded decoded previews. The reference is invoked in its default backward-checking mode.
+
 ## Acceptance criteria
 
 1. Exact PR-head workflow completes with all jobs successful.
@@ -42,10 +45,6 @@ Any disagreement or unexpected verdict fails the job. The artifact is a reproduc
 4. Rust regression tests, strict C++ warnings, and address/undefined-behavior sanitizer tests remain passing.
 5. Profile divergences discovered during execution are diagnosed and either repaired or explicitly excluded with a documented reason.
 6. The conflict-resolved workflow retains both E17 and E18 evidence outputs and runs the same pinned reference commit.
-
-## R25 deletion probes
-
-The profile-conformance runner now emits a separate `r25_deletion_probes` evidence section. It contains four non-gating probes for duplicate-source deletion multiplicity and unit-source deletion. Their observed reference/C++17/Rust outcomes and raw process output are retained, but no expected verdict is assigned yet. This prevents a mode-specific DRAT-trim behavior from being silently promoted into a general semantic rule. R25-11 remains in progress pending exact-head artifact inspection and explicit adjudication.
 
 ## Assurance boundary
 
@@ -70,19 +69,33 @@ The branch reconciliation commit 3c160b158fcca2ddbc8054fc31f5ebdc03559ff7 merges
 The corrected corpus remains pending exact-head CI and artifact inspection. Independent reproduction is a separate gate; a passing CI run is not independent reproduction.
 
 
-The evidence runner parses only explicit DRAT-trim status markers (s VERIFIED / s NOT VERIFIED) as semantic verdicts. A nonzero process exit without either marker is recorded as inconclusive, not silently relabeled as a rejected proof. Each R25 probe records the reference -f mode and the Rust/C++ default modes separately; these observations are not treated as same-mode conformance evidence.
+## Failure analysis — reference shortcut invalidated positive-case evidence
 
-Checker stdout and stderr are captured in binary mode. Evidence stores the complete byte streams as base64 together with SHA-256 digests, while retaining bounded UTF-8 previews for human review. This avoids newline normalization or lossy decoding being mistaken for raw process evidence; R25-09 remains pending exact-head execution and tampering/round-trip review.
+After E19 completed at PR #1025 head `c84410d20a7aee96e50864f3527e238caf6a9173`, the downloaded `drat-profile-conformance.json` was inspected. All eight artifact checksum entries verified, and the E19 manifest validator reported PASS. However, the 12 expected-positive E18 cases used source formulas that were already UNSAT before proof checking: eight used the contradictory-unit formula, the present/absent deletion cases used contradictory units, the unit-deletion case used contradictory units, and the duplicate-nonunit case was reported by DRAT-trim as UNSAT via unit propagation on the input instance.
 
-## Follow-up adjudication — exact status and deletion fixture semantics
+The pinned reference output for these cases therefore included its initial-formula UNSAT/ unit-propagation shortcut. A resulting `s VERIFIED` did not establish that the reference parsed or evaluated the intended proof operations. In particular, the artifact's 15-case count and zero disagreement count must not be represented as 12 positive semantic-conformance confirmations. The three satisfiable-source negative cases did enter forward proof verification and remain useful for their narrower rejection checks.
 
-The exact-head CI run on the pre-repair head exposed two fixture-contract defects. First, the truncated-proof case produces no unique DRAT-trim status line in the pinned invocation; this is INCONCLUSIVE for the reference adapter, while Rust and C++ reject the incomplete trace. The runner now declares that per-checker outcome explicitly and compares against the declared map. It does not infer rejection from a process exit code.
+The follow-up corpus replaces trivial-UNSAT positive inputs with a four-clause, non-unit-propagation UNSAT core. The earlier present-clause deletion witness was not core-dependent: DRAT-trim's backward core extraction could omit its unrelated invalid intermediate addition, so its acceptance did not establish deletion semantics. The replacement deletes one essential clause from the four-clause core and then attempts the terminal empty clause; this forces the deletion to affect the proof's final core. The duplicate-clause fixture retains a separate one-copy-remains witness, and the unit-deletion fixture targets the actual source unit. Exact-head CI and independent artifact review remain required.
 
-Second, the prior present-clause-deletion fixture used an already contradictory pair of source units. The reference could accept without consulting the deleted clause, so that fixture did not test deletion semantics. It is replaced by a four-clause, two-variable UNSAT core with no unit-propagation shortcut; the proof deletes one essential source clause and then attempts the empty clause.
-
-E18 now invokes pinned DRAT-trim in its ordinary backward-checking mode to compare with the Rust/C++ default verifier modes. The forward -f mode remains isolated to R25 observational probes and is labeled separately. The R25 probes remain non-gating and do not freeze a normative deletion rule.
+This finding does not invalidate the E19 artifact's byte hashes, manifest check, or successful execution status. It narrows the semantic conclusions that can be drawn from the earlier E18 positive fixtures.
 
 
-### Mode-specific correction to the truncated-proof observation
+## Source-backed whitespace boundary
 
-The earlier no-status-marker observation came from the forward (-f) invocation used by the pre-repair E18 runner. That observation must not be carried over to the ordinary backward-checking profile. E18 now uses default backward mode and the current 15-case corpus contract expects an explicit rejection for the truncated proof; the four R25 forward-mode probes remain separate and observational. Exact-head execution is required to confirm this corrected mode-specific expectation.
+The pinned `drat-trim.c` source at `2e3b2dc0ecf938addbd779d42877b6ed69d9a985` contains a proof-file preflight `binChar` predicate whose documented ASCII whitelist includes LF, CR, space, hyphen, digits, `c`, and `d`, but not horizontal tab (HT, 0x09). Its preflight can therefore switch to binary-mode checking when a tab appears in an otherwise text-DRAT proof. The upstream README grammar defines tab as blank whitespace. This is a source/documentation mismatch, not yet a tested semantic verdict. The corrected shared-profile whitespace fixture uses spaces and CRLF only; HT remains an explicit unresolved profile divergence and must not be silently treated as a passing text-DRAT case.
+
+
+## Follow-up fixture audit — deletion witnesses and verdict evidence
+
+A review of the replacement corpus found that the unit-deletion probe targeted `d 3 0`, although the source unit clause is `1`; it therefore did not exercise unit deletion. The present-clause and duplicate-clause traces also used unrelated `4` / `-4` additions rather than a refutation derived from their independent non-unit-propagation UNSAT core.
+
+The corrected probes delete `1` for the unit case and then require a redundant `1` addition; acceptance therefore depends on the reference's documented rule that unit deletion is ignored. Present and duplicate non-unit deletion now use a later `2 3` addition whose RUP validity depends on whether one copy of `1 2` remains, followed by the valid `5`, `-5`, empty-clause refutation of the separate four-clause core. The single-copy case must reject; the duplicate case must accept.
+
+The truncated-proof case now expects the pinned reference's explicit `s NOT VERIFIED` verdict as well as Rust/C++ rejection; the earlier INCONCLUSIVE expectation was contradicted by the captured exact status marker. The malformed-tail fixture now contains an actual newline-terminated malformed token, not a literal backslash-plus-n sequence, and expects the reference's explicit rejection while Rust/C++ ignore bytes after the terminal empty clause. Exact process bytes are retained and hashed. Exact-head CI and independent artifact review remain pending.
+
+
+## R25 deletion probes
+
+The profile-conformance runner emits a separate r25_deletion_probes evidence section containing four non-gating observations for duplicate-source deletion multiplicity and source-unit deletion. Each record retains formula/proof digests, checker modes, exact process output bytes, exit codes, and observed verdicts. No expected verdict is assigned before explicit reference-mode adjudication.
+
+The probes compare pinned DRAT-trim forward-UNSAT (-f) against Rust/C++ default modes and therefore are observational only, not same-mode conformance assertions. R25-11 remains IN PROGRESS pending exact-head artifact inspection and adjudication.
