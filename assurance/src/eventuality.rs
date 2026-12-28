@@ -117,12 +117,15 @@ impl EventRecord {
         let catalog_id_valid = self.event_id.strip_prefix('E')
             .and_then(|n| n.parse::<u16>().ok()).map(|n| (1..=160).contains(&n)).unwrap_or(false);
         if !(self.event_id == "UNCLASSIFIED" || catalog_id_valid) {
-            return Err("event_id must be a catalog ID E001-E999 or UNCLASSIFIED".into());
+            return Err("event_id must be one of E001-E160 or UNCLASSIFIED".into());
         }
         if let Some(sha) = &self.commit_sha {
             if sha.len() != 40 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
                 return Err("commit_sha must be a full 40-character hexadecimal SHA".into());
             }
+        }
+        if self.artifact_digests.iter().chain(self.evidence_refs.iter()).any(|value| value.contains(',')) {
+            return Err("artifact digests and evidence references must not contain commas".into());
         }
         if self.artifact_digests.iter().chain(self.evidence_refs.iter()).any(|value| value.contains(',')) {
             return Err("artifact digests and evidence references must not contain commas".into());
@@ -317,6 +320,14 @@ pub struct CoverageReport {
     pub handling: (usize, usize), pub evidence: (usize, usize),
     pub recovery: (usize, usize), pub governance: (usize, usize),
 }
+impl CoverageReport {
+    /// Product of the four required core dimensions; None means no applicable events.
+    pub fn aggregate_product(&self) -> Option<f64> {
+        let fractions = [self.detection, self.classification, self.handling, self.recovery];
+        if fractions.iter().any(|(_, denominator)| *denominator == 0) { return None; }
+        Some(fractions.iter().map(|(numerator, denominator)| *numerator as f64 / *denominator as f64).product())
+    }
+}
 impl EventCoverage {
     pub fn validate(&self) -> Result<(), String> {
         if self.event_id.trim().is_empty() { return Err("coverage event_id is required".into()); }
@@ -409,6 +420,16 @@ mod tests {
         assert_eq!(journal.read_all().unwrap().len(), 2);
         let _ = std::fs::remove_file(path);
     }
+    #[test] fn concurrent_writer_lock_fails_closed() {
+        let path = std::env::temp_dir().join(format!("imia-event-lock-{}.log", std::process::id()));
+        let lock = path.with_extension("lock");
+        let _ = std::fs::remove_file(&lock);
+        std::fs::write(&lock, "held").unwrap();
+        let journal = EventJournal::new(&path);
+        assert!(journal.append(&record(LifecycleState::Created)).unwrap_err().contains("locked"));
+        let _ = std::fs::remove_file(lock);
+        let _ = std::fs::remove_file(path);
+    }
     #[test] fn truncated_journal_fails_closed() {
         let path = std::env::temp_dir().join(format!("imia-event-truncated-{}.log", std::process::id()));
         std::fs::write(&path, "IMIA_EVENT_V1%09broken\n").unwrap();
@@ -428,12 +449,13 @@ mod tests {
         assert_eq!(report.classification, (0, 1));
         assert_eq!(report.evidence, (0, 1));
         assert_eq!(report.recovery, (0, 1));
+        assert_eq!(report.aggregate_product(), Some(0.0));
         let excluded = EventCoverage { event_id: "E002".into(), applicable: false,
             detection: CoverageStatus::NotApplicable, classification: CoverageStatus::NotApplicable,
             handling: CoverageStatus::NotApplicable, evidence: CoverageStatus::NotApplicable,
             recovery: CoverageStatus::NotApplicable, governance: CoverageStatus::NotApplicable,
             exclusion_reason: Some("event belongs to another component".into()),
             implementation_ref: None, test_ref: None, tested_commit: None };
-        assert!(coverage_report(&[excluded]).is_ok());
+        assert!(coverage_report(&[excluded]).unwrap().aggregate_product().is_none());
     }
 }
