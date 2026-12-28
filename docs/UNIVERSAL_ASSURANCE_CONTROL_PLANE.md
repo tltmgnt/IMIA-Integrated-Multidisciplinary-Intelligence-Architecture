@@ -28,11 +28,13 @@ The final gate is a required caller-visible check when the consuming repository 
 
 | Profile | Detection | Baseline |
 |---|---|---|
-| Rust | `Cargo.toml` | fmt, Clippy, workspace tests |
+| Rust | `Cargo.toml` | Clippy and workspace tests on every applicable run; `cargo fmt --check` when Rust source or Cargo manifests change (and on push runs) |
 | Python | `pyproject.toml`, `setup.py`, or `requirements.txt` | bytecode compilation; pytest when tests directory exists |
 | Node | `package.json` plus lockfile | reproducible npm install and declared lint/typecheck/test/build scripts |
 | Lean | `lean-toolchain` plus Lake configuration | Lean action/Lake build |
 | Go | `go.mod` | `go test ./...` |
+
+For pull requests, the Rust formatting gate runs when Rust source files or Cargo manifests change; Clippy and tests still run for every detected Rust profile. Push runs perform the full formatting check. This avoids attributing unrelated pre-existing formatting debt to a documentation-only change without weakening checks on Rust changes.
 
 The initial implementation is intentionally conservative. Python project-specific dependencies beyond `requirements.txt`, non-npm Node package managers, monorepo subproject layouts, specialized security scanners, adversarial suites, benchmarks, and scientific reproduction require explicit repository adapters. Their absence must not be described as having passed.
 
@@ -105,6 +107,8 @@ The shared result schema is the interoperability boundary. Do not collapse test 
 
 - [ ] Reusable workflow parses and runs in the source repository.
 - [ ] Rust, Python, Node, Lean, and Go adapter fixtures are exercised.
+- [ ] Python test extras declared by the repository are installed before collection.
+- [ ] Rust formatting is checked on Rust-source/manifest changes without making unrelated documentation-only PRs fail on pre-existing formatting debt.
 - [ ] Missing adapter and failed adapter behavior is tested.
 - [ ] Result JSON validates against the published schema.
 - [ ] Exact commit identity and run provenance are present.
