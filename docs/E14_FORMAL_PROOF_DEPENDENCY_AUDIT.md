@@ -105,10 +105,12 @@ verifier must therefore decode UTF-8 and advance by Unicode scalar values
 within the specified line; direct byte slicing by the reported column is
 incorrect for non-ASCII text.
 
-The Rust verifier now converts Lean-native positions into UTF-8 byte offsets by
-counting Unicode scalar values within each 1-based line. It reconstructs both
-the declaration range and selection range from the source file, after
-rechecking the source file's byte length and SHA-256 against the inventory.
+The Rust verifier first validates the complete source inventory against the
+checked-out Git HEAD and source tree. It then converts Lean-native positions
+into UTF-8 byte offsets by counting Unicode scalar values within each 1-based
+line, excluding LF from line columns while preserving a CR preceding CRLF.
+It reconstructs both the declaration range and selection range from the
+source file, after rechecking the source file's byte length and SHA-256.
 Invalid UTF-8, zero-based lines, out-of-bounds coordinates, reversed ranges,
 missing files, and byte/hash mismatches fail closed. The E14 smoke workflow
 passes the checked-out `formal/lean` directory to the verifier.
