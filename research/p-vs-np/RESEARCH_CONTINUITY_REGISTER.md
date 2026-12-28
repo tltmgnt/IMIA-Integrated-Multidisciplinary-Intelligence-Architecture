@@ -102,3 +102,14 @@ The Rust validator checks metadata consistency, formula histogram totals, timeou
 Independent reproduction remains delegated to the existing CampaignEvidenceRegistry; this manifest does not create a second reproduction or claim-state system. Synthetic unit-test fixtures are software tests, not empirical SAT evidence. Finite SAT/UNSAT runs do not establish unrestricted P vs NP results.
 
 **Disposition:** PR #976 is a proposed engineering capture layer. Rust CI, schema validation, and integration review must pass before this is considered part of the mainline evidence pipeline.
+
+
+### PR #976 follow-up — Rust formatting and parsed histogram correspondence
+
+- Repair commit: `b9cc41e5fdc0c17ca04507750233ddf5ec243df0`.
+- Baseline failure evidence at `f874fc03fc79fc0ccbdaf3e7bbe771a2d425c149`: Rust CNF workflow run `52216352772`, job `161471738332`; Lean-to-Rust fixture bridge run `52216352710`, job `161471737892`.
+- Observed root cause: both jobs stopped at `cargo fmt -- --check`; the new `experiment.rs` source did not conform to rustfmt output. The Lean fixture exporter itself completed successfully in the bridge job. Rust tests and Clippy were skipped after the formatting gate failed.
+- Repair: applied the stable toolchain's exact rustfmt diff from the failing job log. Added a parsed-CNF clause-width histogram comparison to `validate_against_formula`, because aggregate clause/literal totals alone permit a different width distribution to be recorded. Added a regression fixture whose histogram has the same aggregate totals but the wrong distribution.
+- No workflow definitions or existing checks were weakened. No Lean theorem or P-vs-NP claim was changed.
+- Verification status at this entry: formatting repair and regression test are committed; exact-head CI rerun, test execution, Clippy, schema validation, and independent reproduction remain pending. Status: **FURTHER TESTING**.
+- Interpretation boundary: artifact digest agreement establishes byte integrity only; synthetic fixtures are software tests, not empirical SAT evidence; finite SAT outcomes do not establish P = NP or P ≠ NP.
