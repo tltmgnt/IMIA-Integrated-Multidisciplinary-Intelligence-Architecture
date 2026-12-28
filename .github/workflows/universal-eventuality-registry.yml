@@ -6,7 +6,9 @@ on:
       - "assurance/**"
       - "rust/imia-cnf/**"
       - "src/imia/eventuality_ingest.py"
+      - "src/imia/independent_review_gateway.py"
       - "tests/test_eventuality_ingest.py"
+      - "tests/test_eventuality_review_gateway.py"
       - "src/imia/campaign_evidence_registry.py"
       - "src/imia/evidence.py"
       - "src/imia/proof_registry.py"
@@ -39,7 +41,7 @@ jobs:
       - name: Install Python package and test ResearchEventStore ingest bridge
         run: |
           python -m pip install -e ".[dev]"
-          python -m pytest tests/test_eventuality_ingest.py tests/test_campaign_evidence_registry.py tests/test_registry_snapshot_store.py
+          python -m pytest tests/test_eventuality_ingest.py tests/test_eventuality_review_gateway.py tests/test_independent_review_gateway.py tests/test_campaign_evidence_registry.py tests/test_registry_snapshot_store.py
 
   rust-assurance:
     runs-on: ubuntu-latest
