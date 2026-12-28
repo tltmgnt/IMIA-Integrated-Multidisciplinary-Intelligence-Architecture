@@ -590,7 +590,10 @@ mod source_slice_tests {
         );
 
         let crlf = "a\r\nb";
-        assert_eq!(reconstruct_lean_source_slice(crlf, (1, 0), (1, 2)).unwrap(), "a\r");
+        assert_eq!(
+            reconstruct_lean_source_slice(crlf, (1, 0), (1, 2)).unwrap(),
+            "a\\r"
+        );
         assert_eq!(lean_position_to_byte_offset(crlf, 2, 0).unwrap(), 3);
     }
 
