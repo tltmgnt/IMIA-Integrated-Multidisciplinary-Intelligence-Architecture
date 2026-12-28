@@ -119,8 +119,11 @@ fn committed_lean_sources(
         if !path_bytes.ends_with(b".lean") {
             continue;
         }
-        let path = std::str::from_utf8(path_bytes)
+        let repository_path = std::str::from_utf8(path_bytes)
             .map_err(|e| format!("committed Lean path is not UTF-8: {e}"))?;
+        let path = repository_path
+            .strip_prefix(&format!("{prefix}/"))
+            .ok_or_else(|| format!("Git returned a path outside source root: {repository_path}"))?;
         let mut fields = metadata.split_whitespace();
         let mode = fields.next().ok_or("missing Git tree mode")?;
         let kind = fields.next().ok_or("missing Git tree object type")?;
