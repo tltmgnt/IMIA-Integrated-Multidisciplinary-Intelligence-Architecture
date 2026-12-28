@@ -394,7 +394,6 @@ mod tests {
         cleanup_repo(&root);
     }
 
-
     #[test]
     fn rejects_untracked_lean_source() {
         let (root, commit) = fixture();
