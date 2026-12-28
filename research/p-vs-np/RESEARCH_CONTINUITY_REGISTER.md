@@ -202,3 +202,7 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Added focused tests for order-independent deletion, RUP and RAT paths, invalid RAT, tautological clauses and malformed trailing tokens, and proof records after final empty-clause derivation.
 - The initial Rust workflow had not run unit tests or Clippy because compilation failed; the differential workflow likewise failed at Cargo build. Other repository workflows were a mixture of completed successes and still-running jobs; those unrelated successes do not validate DRAT.
 - Exact-head formatting, unit tests, Clippy, CLI integration, fuzz/failure-injection, and independent proof-checker comparison remain required. No Lean refinement theorem or independent implementation reproduction is claimed. No solver correctness or P-vs-NP conclusion follows from this checker.
+
+
+- Follow-up test-oracle review corrected two deletion fixtures: the deleted clause is now redundant while an independent contradictory unit pair remains, so the final empty-clause step is genuinely RUP. The invalid-addition fixture now uses an in-range literal whose candidate is neither RUP nor RAT, rather than relying on an out-of-range parse failure. These fixture corrections are part of the repair, not passing test evidence.
+- Latest implementation commits include the DRAT semantic/parser repair and corrected fixtures. Exact-head CI has not yet appeared for the latest commit; no test pass is claimed.
