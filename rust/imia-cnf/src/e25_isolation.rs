@@ -9,7 +9,7 @@ use std::{
     io::{Read, Write},
     os::unix::process::CommandExt,
     process::{Child, Command, Stdio},
-    sync::{Arc, Mutex, mpsc},
+    sync::{mpsc, Arc, Mutex},
     thread,
     time::{Duration, Instant},
 };
@@ -88,7 +88,6 @@ impl ProcessGroupGuard {
             Err(error)
         }
     }
-
 }
 
 impl Drop for ProcessGroupGuard {
@@ -103,7 +102,10 @@ impl Drop for ProcessGroupGuard {
     }
 }
 
-fn configure_limit(resource: libc::__rlimit_resource_t, value: u64) -> Result<(libc::__rlimit_resource_t, libc::rlim_t), String> {
+fn configure_limit(
+    resource: libc::__rlimit_resource_t,
+    value: u64,
+) -> Result<(libc::__rlimit_resource_t, libc::rlim_t), String> {
     let converted = libc::rlim_t::try_from(value)
         .map_err(|_| format!("resource limit {value} exceeds platform rlim_t"))?;
     Ok((resource, converted))
@@ -147,7 +149,12 @@ fn spawn_isolated(
     for limit in configured {
         match limit {
             Ok(value) => resource_limits.push(value),
-            Err(message) => return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, message)),
+            Err(message) => {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    message,
+                ))
+            }
         }
     }
 
@@ -199,7 +206,9 @@ pub fn run_solver_process_isolated(
     use crate::e25_runner::SolverRunnerError;
 
     if invocation.executable.as_os_str().is_empty() {
-        return Err(SolverRunnerError::InvalidInvocation("executable path is empty".into()));
+        return Err(SolverRunnerError::InvalidInvocation(
+            "executable path is empty".into(),
+        ));
     }
     if !invocation.working_directory.is_dir() {
         return Err(SolverRunnerError::InvalidInvocation(
@@ -218,13 +227,16 @@ pub fn run_solver_process_isolated(
             "solver timeout must be greater than zero".into(),
         ));
     }
-    limits.validate().map_err(SolverRunnerError::InvalidInvocation)?;
+    limits
+        .validate()
+        .map_err(SolverRunnerError::InvalidInvocation)?;
 
     let started = Instant::now();
     let mut child = spawn_isolated(invocation, limits)
         .map_err(|error| SolverRunnerError::Spawn(error.to_string()))?;
-    let pgid = i32::try_from(child.id())
-        .map_err(|_| SolverRunnerError::Spawn("child PID exceeds Linux process-group range".into()))?;
+    let pgid = i32::try_from(child.id()).map_err(|_| {
+        SolverRunnerError::Spawn("child PID exceeds Linux process-group range".into())
+    })?;
     let mut group = ProcessGroupGuard { pgid, armed: true };
 
     macro_rules! abort_run {
@@ -295,7 +307,9 @@ pub fn run_solver_process_isolated(
             Ok(Err(error)) => abort_run!(SolverRunnerError::StdinWrite(error.to_string())),
             Err(mpsc::RecvTimeoutError::Timeout) => timed_out = true,
             Err(mpsc::RecvTimeoutError::Disconnected) => {
-                abort_run!(SolverRunnerError::StdinWrite("stdin writer terminated".into()));
+                abort_run!(SolverRunnerError::StdinWrite(
+                    "stdin writer terminated".into()
+                ));
             }
         }
         if !timed_out {
@@ -305,7 +319,9 @@ pub fn run_solver_process_isolated(
                 Ok(Err(error)) => abort_run!(SolverRunnerError::Wait(error.to_string())),
                 Err(mpsc::RecvTimeoutError::Timeout) => timed_out = true,
                 Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    abort_run!(SolverRunnerError::Wait("stdout reader terminated".into()));
+                    abort_run!(SolverRunnerError::Wait(
+                        "stdout reader terminated".into()
+                    ));
                 }
             }
         }
@@ -316,7 +332,9 @@ pub fn run_solver_process_isolated(
                 Ok(Err(error)) => abort_run!(SolverRunnerError::Wait(error.to_string())),
                 Err(mpsc::RecvTimeoutError::Timeout) => timed_out = true,
                 Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    abort_run!(SolverRunnerError::Wait("stderr reader terminated".into()));
+                    abort_run!(SolverRunnerError::Wait(
+                        "stderr reader terminated".into()
+                    ));
                 }
             }
         }
@@ -389,7 +407,10 @@ mod tests {
         let pid = child.id() as libc::pid_t;
         let deadline = Instant::now() + Duration::from_secs(2);
         while !child_exited_without_reaping(pid).unwrap() {
-            assert!(Instant::now() < deadline, "child did not exit before deadline");
+            assert!(
+                Instant::now() < deadline,
+                "child did not exit before deadline"
+            );
             thread::sleep(Duration::from_millis(5));
         }
         assert!(child_exited_without_reaping(pid).unwrap());
@@ -437,7 +458,10 @@ mod tests {
             1024,
             &invalid,
         );
-        assert!(matches!(result, Err(crate::e25_runner::SolverRunnerError::InvalidInvocation(_))));
+        assert!(matches!(
+            result,
+            Err(crate::e25_runner::SolverRunnerError::InvalidInvocation(_))
+        ));
     }
 
     #[test]
@@ -452,6 +476,9 @@ mod tests {
         )
         .unwrap();
         assert!(!result.timed_out);
-        assert!(!result.process.success, "CPU rlimit should terminate the busy child");
+        assert!(
+            !result.process.success,
+            "CPU rlimit should terminate the busy child"
+        );
     }
 }
