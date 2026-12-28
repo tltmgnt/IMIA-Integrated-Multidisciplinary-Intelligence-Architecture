@@ -2,6 +2,7 @@
 import hashlib
 import unittest
 from adversarial_proof_validation import VALID_CNF, VALID_PROOF, corpus
+from validate_reproduction_evidence import CHECKERS, REFERENCE_COMMIT, validate_e24
 
 class AdversarialProofValidationTests(unittest.TestCase):
     def test_corpus_is_deterministic_and_names_unique(self):
@@ -29,6 +30,31 @@ class AdversarialProofValidationTests(unittest.TestCase):
         for name in ("satisfiable_formula_empty_clause","cnf_corrupted_to_satisfiable",
                      "proof_literal_out_of_range","proof_non_integer_token","proof_missing_terminator"):
             self.assertIn(name,names)
+
+
+    def test_e24_evidence_validator_rejects_tampering(self):
+        cases = []
+        for item in corpus():
+            expected = item["expected"]
+            cases.append({
+                "name": item["name"], "expected_verdict": expected, "passed": True,
+                "cnf_sha256": hashlib.sha256(item["cnf"]).hexdigest(),
+                "proof_sha256": hashlib.sha256(item["proof"]).hexdigest(),
+                "cnf_bytes": len(item["cnf"]), "proof_bytes": len(item["proof"]),
+                "verdicts": {checker: expected for checker in CHECKERS},
+                "results": {checker: {"verdict": expected} for checker in CHECKERS},
+            })
+        evidence = {
+            "schema": "imia-e24-adversarial-proof-validation-v1",
+            "reference_commit": REFERENCE_COMMIT, "case_count": 9,
+            "positive_control_count": 1, "negative_case_count": 8,
+            "failure_count": 0, "failures": [], "cases": cases,
+        }
+        self.assertEqual(validate_e24(evidence), [])
+        tampered = {**evidence, "cases": [dict(case) for case in cases]}
+        tampered["cases"][1]["verdicts"] = dict(tampered["cases"][1]["verdicts"])
+        tampered["cases"][1]["verdicts"]["rust"] = "accepted"
+        self.assertTrue(validate_e24(tampered))
 
 if __name__=="__main__":
     unittest.main()
