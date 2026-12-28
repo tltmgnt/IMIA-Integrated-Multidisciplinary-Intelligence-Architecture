@@ -8,7 +8,7 @@
 | E23-04 | Three-way differential execution | Rust, C++17, pinned DRAT-trim on every transformed pair | IMPLEMENTED; PENDING CI |
 | E23-05 | Fail-closed acceptance | Any non-acceptance, timeout, or inconclusive result fails | IMPLEMENTED; PENDING CI |
 | E23-06 | Hosted exact-commit run | Fresh-hosted-runner workflow succeeds | PENDING |
-| E23-07 | Artifact integrity | E23 evidence and SHA-256 manifest independently inspected | PENDING |
+| E23-07 | Artifact integrity | E23 evidence and SHA-256 manifest independently inspected | PENDING |\n| E23-08 | Proof tokenization integrity | Regression test requires every proof record to end in a separate zero token and all preceding literals to remain within the declared variable range | IMPLEMENTED; HOSTED VALIDATION PENDING |
 
 ## Implementation
 
@@ -21,3 +21,4 @@
 ## Governance
 
 Do not mark E23 complete until exact-commit hosted execution and artifact inspection pass. This finite metamorphic campaign supplements E17/E18 differential evidence and E22 seeded fuzzing; it does not prove checker equivalence or any P-versus-NP claim.
+\n## Failure and repair history\n\nThe first hosted campaign produced 97 failures. Artifact inspection identified a generator defect: optional omission of the separator before the terminating `0` concatenated a unit literal with the terminator (for example, `-1` + `0` became `-10`). This was malformed DIMACS proof data, not a checker disagreement. The generator now varies only legal separators (space, repeated space, or tab), and the unit test checks token boundaries and literal bounds. The original failed artifact remains preserved in the workflow history; the corrected run must independently establish the new result.\n
