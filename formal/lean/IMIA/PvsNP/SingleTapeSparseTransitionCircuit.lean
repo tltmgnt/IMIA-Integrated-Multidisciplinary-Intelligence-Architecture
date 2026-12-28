@@ -77,7 +77,9 @@ theorem sparseNeighborhoodMinterms_correct
   · intro h
     obtain ⟨neighborhood, hfiltered, hterm⟩ := List.any_eq_true.mp h
     have hparts := List.mem_filter.mp hfiltered
-    have houtput := hparts.2
+    have houtput :
+        output (localStepCell δ neighborhood.1 neighborhood.2.1 neighborhood.2.2) = true :=
+      of_decide_eq_true hparts.2
     have hrows := hparts.1
     have hassignment :=
       (assignment_term_characterizes assignment
@@ -173,7 +175,7 @@ theorem sparseNeighborhoodMinterms_gateCount_le
           head.length + (tail.map List.length).sum
               ≤ Fintype.card (PerCellWire Q Γ) +
                   tail.length * Fintype.card (PerCellWire Q Γ) :=
-                Nat.add_le_add hhead hrest
+                Nat.add_le_add hhead.le hrest
           _ = (tail.length + 1) * Fintype.card (PerCellWire Q Γ) := by ring
   have hsum := hsum_aux terms htermLength
   have hgeneric := compileDNF_gateCount_le terms
