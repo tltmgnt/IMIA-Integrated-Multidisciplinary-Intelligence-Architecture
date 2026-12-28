@@ -1,18 +1,32 @@
-//! Validate E14 Lean exporter records from a retained compiler log.
-use imia_independent_review::e14_dependency_export::validate_e14_log;
+//! Validate E14 Lean exporter records against the commit-bound source inventory.
+use imia_independent_review::e14_dependency_export::validate_e14_log_against_inventory;
+use serde_json::Value;
 use std::{env, fs, process};
 
 fn main() {
-    let Some(path) = env::args_os().nth(1) else {
-        eprintln!("usage: verify-e14-dependency-export <lean-export-log>");
+    let mut args = env::args_os().skip(1);
+    let Some(log_path) = args.next() else {
+        eprintln!("usage: verify-e14-dependency-export <lean-export-log> <source-inventory.json>");
         process::exit(2);
     };
-    let result = fs::read_to_string(path)
-        .map_err(|error| error.to_string())
-        .and_then(|log| validate_e14_log(&log));
+    let Some(inventory_path) = args.next() else {
+        eprintln!("usage: verify-e14-dependency-export <lean-export-log> <source-inventory.json>");
+        process::exit(2);
+    };
+    if args.next().is_some() {
+        eprintln!("unexpected extra argument");
+        process::exit(2);
+    }
+    let result = (|| {
+        let log = fs::read_to_string(log_path).map_err(|error| error.to_string())?;
+        let inventory: Value = serde_json::from_slice(
+            &fs::read(inventory_path).map_err(|error| error.to_string())?
+        ).map_err(|error| format!("invalid source inventory JSON: {error}"))?;
+        validate_e14_log_against_inventory(&log, &inventory)
+    })();
     match result {
         Ok(count) => println!(
-            "{{\"schema\":\"imia.lean.dependency-closure.v1\",\"valid\":true,\"records\":{count}}}"
+            "{{\"schema\":\"imia.lean.dependency-closure.v1\",\"valid\":true,\"records\":{count},\"source_binding\":\"module-path-in-inventory\"}}"
         ),
         Err(error) => {
             eprintln!("E14_DEPENDENCY_EXPORT: FAIL: {error}");
