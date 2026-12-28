@@ -98,6 +98,13 @@ def validate_manifest(data: dict[str, Any]) -> list[str]:
                 "parent_evidence_collection.status is invalid")
         require(isinstance(collection.get("errors"), list),
                 "parent_evidence_collection.errors must be an array")
+        if collection.get("status") == "PARTIAL":
+            require(bool(collection.get("errors")),
+                    "PARTIAL parent evidence collection must explain its errors")
+        if (collection.get("status") == "COMPLETE"
+                and parent.get("run_id") is not None):
+            require(bool(parent.get("jobs")),
+                    "COMPLETE parent evidence collection must include job records")
 
     require(isinstance(data.get("environment"), dict), "environment must be an object")
     require(isinstance(data.get("intake_commands"), list) and bool(data["intake_commands"]),
