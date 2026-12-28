@@ -143,3 +143,19 @@ Independent reproduction remains delegated to the existing CampaignEvidenceRegis
 - Contract documentation records that solver adapters must normalize native process conventions and preserve raw outputs; these consistency rules are not proof verification.
 - Pending exact-head Rust tests, Clippy, schema-instance validation, cross-language fixture replay and full PR checks. Status remains **FURTHER TESTING** until those results are observed.
 - No UNSAT certificate checker is implemented by this change; solver-reported UNSAT remains distinct from independently verified UNSAT. No P-vs-NP claim is promoted.
+
+
+## 10. IMIA Ω∞ eventuality and state assurance standard — proposed
+
+PR #976 adds a proposed 160-event catalog and supporting state, evidence, coverage, failure-injection, recovery and acceptance specifications under [eventuality/](eventuality/). The catalog identifies conditions across input/formula integrity, solver outcomes, SAT witnesses, UNSAT certificates, language/formal integration, evidence/reproduction, CI/governance, adversarial security, mathematical claim governance and lifecycle operations.
+
+The catalog is an identified control inventory, not proof of exhaustive eventuality enumeration or implemented coverage. Each event must be mapped to executable detection, classification, handling, durable evidence, recovery/terminal behavior and governance tests at an exact commit. The existing CampaignEvidenceRegistry remains authoritative for reproduction and claim dependencies. Solver-reported UNSAT remains unverified without a supported certificate checker. No P-vs-NP claim is promoted.
+
+- [EVENTUALITY_MASTER_MATRIX.md](eventuality/EVENTUALITY_MASTER_MATRIX.md)
+- [EVENTUALITY_CATALOG.json](eventuality/EVENTUALITY_CATALOG.json)
+- [EVENT_SCHEMA.json](eventuality/EVENT_SCHEMA.json)
+- [STATE_TRANSITION_MODEL.md](eventuality/STATE_TRANSITION_MODEL.md)
+- [EVENT_COVERAGE_REQUIREMENTS.md](eventuality/EVENT_COVERAGE_REQUIREMENTS.md)
+- [FAILURE_INJECTION_PLAN.md](eventuality/FAILURE_INJECTION_PLAN.md)
+- [RECOVERY_AND_REPLAY_PLAN.md](eventuality/RECOVERY_AND_REPLAY_PLAN.md)
+- [EVENTUALITY_ACCEPTANCE_TESTS.md](eventuality/EVENTUALITY_ACCEPTANCE_TESTS.md)
