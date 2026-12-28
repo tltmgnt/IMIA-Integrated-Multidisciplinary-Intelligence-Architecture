@@ -12,6 +12,7 @@ use std::{
     io::{Read, Write},
     path::PathBuf,
     process::{Command, ExitStatus, Stdio},
+    sync::{Arc, Mutex},
     thread,
     time::{Duration, Instant},
 };
@@ -84,21 +85,30 @@ fn validate(invocation: &SolverInvocation) -> Result<(), SolverRunnerError> {
     Ok(())
 }
 
-fn read_bounded<R: Read>(mut reader: R, limit: usize) -> std::io::Result<(Vec<u8>, bool)> {
-    let mut captured = Vec::with_capacity(limit.min(8192));
-    let mut truncated = false;
+#[derive(Default)]
+struct OutputCapture {
+    bytes: Vec<u8>,
+    truncated: bool,
+}
+
+fn drain_bounded<R: Read>(
+    mut reader: R,
+    limit: usize,
+    capture: Arc<Mutex<OutputCapture>>,
+) -> std::io::Result<()> {
     let mut buffer = [0u8; 8192];
     loop {
         let count = reader.read(&mut buffer)?;
         if count == 0 {
             break;
         }
-        let remaining = limit.saturating_sub(captured.len());
+        let mut output = capture.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let remaining = limit.saturating_sub(output.bytes.len());
         let keep = remaining.min(count);
-        captured.extend_from_slice(&buffer[..keep]);
-        truncated |= keep < count;
+        output.bytes.extend_from_slice(&buffer[..keep]);
+        output.truncated |= keep < count;
     }
-    Ok((captured, truncated))
+    Ok(())
 }
 
 /// E25-04 compatibility API. It has no deadline or output bound.
@@ -186,10 +196,16 @@ pub fn run_solver_process_bounded(
     let stderr = child.stderr.take().ok_or_else(|| {
         SolverRunnerError::Wait("child stderr pipe was not available".into())
     })?;
-    let stdout_reader =
-        thread::spawn(move || read_bounded(stdout, max_output_bytes_per_stream));
-    let stderr_reader =
-        thread::spawn(move || read_bounded(stderr, max_output_bytes_per_stream));
+    let stdout_capture = Arc::new(Mutex::new(OutputCapture::default()));
+    let stderr_capture = Arc::new(Mutex::new(OutputCapture::default()));
+    let stdout_reader = {
+        let capture = Arc::clone(&stdout_capture);
+        thread::spawn(move || drain_bounded(stdout, max_output_bytes_per_stream, capture))
+    };
+    let stderr_reader = {
+        let capture = Arc::clone(&stderr_capture);
+        thread::spawn(move || drain_bounded(stderr, max_output_bytes_per_stream, capture))
+    };
 
     let mut stdin = child.stdin.take().ok_or_else(|| {
         SolverRunnerError::StdinWrite("child stdin pipe was not available".into())
@@ -216,28 +232,42 @@ pub fn run_solver_process_bounded(
         }
     };
 
-    let writer_result = writer
-        .join()
-        .map_err(|_| SolverRunnerError::StdinWrite("stdin writer thread panicked".into()))?;
-    if !timed_out {
-        writer_result.map_err(|error| SolverRunnerError::StdinWrite(error.to_string()))?;
+    if timed_out {
+        // Detach pipe workers after killing the direct child. A descendant may
+        // have inherited a pipe, so joining here could defeat the deadline.
+        drop(writer);
+        drop(stdout_reader);
+        drop(stderr_reader);
+    } else {
+        writer
+            .join()
+            .map_err(|_| SolverRunnerError::StdinWrite("stdin writer thread panicked".into()))?
+            .map_err(|error| SolverRunnerError::StdinWrite(error.to_string()))?;
+        stdout_reader
+            .join()
+            .map_err(|_| SolverRunnerError::Wait("stdout reader thread panicked".into()))?
+            .map_err(|error| SolverRunnerError::Wait(error.to_string()))?;
+        stderr_reader
+            .join()
+            .map_err(|_| SolverRunnerError::Wait("stderr reader thread panicked".into()))?
+            .map_err(|error| SolverRunnerError::Wait(error.to_string()))?;
     }
 
-    let (stdout, stdout_truncated) = stdout_reader
-        .join()
-        .map_err(|_| SolverRunnerError::Wait("stdout reader thread panicked".into()))?
-        .map_err(|error| SolverRunnerError::Wait(error.to_string()))?;
-    let (stderr, stderr_truncated) = stderr_reader
-        .join()
-        .map_err(|_| SolverRunnerError::Wait("stderr reader thread panicked".into()))?
-        .map_err(|error| SolverRunnerError::Wait(error.to_string()))?;
+    let stdout = stdout_capture.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let stderr = stderr_capture.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let stdout_bytes = stdout.bytes.clone();
+    let stdout_truncated = stdout.truncated;
+    let stderr_bytes = stderr.bytes.clone();
+    let stderr_truncated = stderr.truncated;
+    drop(stdout);
+    drop(stderr);
 
     Ok(BoundedSolverProcessResult {
         process: SolverProcessResult {
             exit_code: status.code(),
             success: !timed_out && status.success(),
-            stdout,
-            stderr,
+            stdout: stdout_bytes,
+            stderr: stderr_bytes,
             duration: started.elapsed(),
         },
         timed_out,
