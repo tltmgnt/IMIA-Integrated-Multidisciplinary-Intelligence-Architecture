@@ -58,6 +58,26 @@ Do not invent missing fields. Use explicit NOT RUN, NOT AVAILABLE, UNKNOWN, or I
 - E8 — Evidence and governance: provenance, manifests, claim-state boundaries, and stale-evidence invalidation.
 - E9 — Research-method selection: exact, analytic, structural, computational, probabilistic, numerical, and conditional routes.
 - E10 — Integrated research cycle: discovery through representation, hypothesis, experiment, challenge, verification, reproduction, and review.
+- E11 — Commit-bound workflow evidence intake: schema-validated manifests, baseline ancestry, parent job/step outcomes, artifact provenance, incomplete-evidence classification, and retention boundaries. **UNDER REVIEW** until the intake workflow and validator pass their repository CI checks and are reviewed.
+
+### E11 implementation record — UNDER REVIEW
+
+- **Work item:** IMIA repository-wide cumulative workflow integration.
+- **Baseline:** `main` at `15f66f118267ce25e590a3bbace5c5ad4bf22e10`.
+- **Implementation branch:** `feat/imia-cumulative-workflow-integration`.
+- **Implementation commit:** `e8299c55e1c37e3644dc41b6fef5652705b8c988` (central intake enhancement; subsequent documentation and test commits are tracked in the pull request).
+- **Objective:** Preserve commit-bound provenance and parent workflow job/step/artifact outcomes while making missing evidence explicit and providing a reusable curriculum review template.
+- **Observed challenge:** Existing intake captured workflow conclusions and commit metadata but did not retain job/step-level conclusions or parent artifact metadata, and had no executable manifest contract validator.
+- **Root cause:** The intake boundary was provenance-only and the manifest contract was documented but not mechanically checked. This was an evidence-collection gap, not a defect in the technical workflows being observed.
+- **Competing hypotheses:** Per-workflow YAML duplication would provide direct links but would create broad maintenance churn; a central `workflow_run` listener preserves all existing workflows and collects completion context without changing their acceptance gates. The central listener is retained.
+- **Implementation:** Extend the existing central workflow; add a JSON Schema, standard-library Python validator, regression tests, parent job/step and artifact metadata capture, baseline ancestry and PR-diff metadata, a per-run checksum, and a review template. Limit the Actions API token to trusted `workflow_run` events.
+- **Verification:** NOT RUN at documentation time. The workflow runs `python -m unittest discover -s tests -p 'test_curriculum_evidence.py'` and validates the generated manifest. CI results must be attached to the exact PR head SHA.
+- **Adversarial review:** Tests cover malformed SHAs, missing job conclusions, unknown governance classifications, unauthorized claim promotion, partial artifact collection, and empty job listings. Further review must test API pagination, missing/expired artifacts, non-ancestor base commits, and failed/cancelled/skipped parent jobs.
+- **Independent reproduction:** NOT PERFORMED.
+- **Assumptions and limitations:** GitHub Actions artifacts have a 90-day retention window in this implementation; they are per-run records, not a permanent archive. Intake does not infer root cause, verify technical claims, promote curriculum modules, or replace parent workflow artifacts.
+- **Reusable lesson:** Centralized completion-event intake can add provenance and curriculum review to existing workflows without duplicating prompt text or weakening their technical checks. A successful workflow conclusion remains scope-limited; job-level evidence and original artifacts must be inspected.
+- **Outstanding work:** Pass CI on the exact PR head, inspect generated manifests and parent-job API capture, perform adversarial event-payload tests, and obtain human review. Do not mark E11 complete until these criteria are met.
+- **Governance state:** UNDER REVIEW; technical acceptance pending.
 
 These are proposed learning modules, not completed achievements. Mark a module complete only when its own acceptance criteria and evidence are recorded.
 
