@@ -435,9 +435,80 @@ pub fn reconstruct_lean_source_slice(
         .ok_or_else(|| "source range does not align to UTF-8 boundaries".into())
 }
 
-/// Read a manifest-relative source file without following symlink components.
-/// This is defense in depth: callers should still validate the full inventory
-/// against the checked-out Git commit before accepting the reconstructed slices.
+/// Read a manifest-relative source file without following symlinks.
+///
+/// On Unix, every path component is opened relative to an already-open
+/// directory descriptor with O_NOFOLLOW. The final bytes are read from the
+/// opened file descriptor, so a concurrent rename/symlink swap cannot redirect
+/// the read after validation. The source root is the caller-supplied trust
+/// anchor; symlinks used to resolve that root are intentionally outside this
+/// relative-path guarantee.
+#[cfg(unix)]
+fn read_inventory_source_file(
+    source_root: &std::path::Path,
+    relative: &std::path::Path,
+) -> Result<Vec<u8>, String> {
+    use std::ffi::CString;
+    use std::io::Read;
+    use std::os::fd::{AsRawFd, FromRawFd};
+    use std::os::unix::ffi::OsStrExt;
+
+    let root = std::fs::File::open(source_root)
+        .map_err(|e| format!("cannot open source root: {e}"))?;
+    if !root.metadata().map_err(|e| format!("cannot inspect source root: {e}"))?.is_dir() {
+        return Err("source root is not a directory".into());
+    }
+
+    let components: Vec<_> = relative.components().collect();
+    if components.is_empty() {
+        return Err("source inventory path is empty".into());
+    }
+    let mut directory = root;
+    for (index, component) in components.iter().enumerate() {
+        let std::path::Component::Normal(name) = component else {
+            return Err("source inventory path contains a non-normal component".into());
+        };
+        let name = CString::new(name.as_bytes())
+            .map_err(|_| "source inventory path contains a NUL byte".to_string())?;
+        let final_component = index + 1 == components.len();
+        let flags = if final_component {
+            libc::O_RDONLY | libc::O_CLOEXEC | libc::O_NOFOLLOW
+        } else {
+            libc::O_RDONLY | libc::O_CLOEXEC | libc::O_NOFOLLOW | libc::O_DIRECTORY
+        };
+        // SAFETY: directory is a live descriptor; name is NUL-terminated;
+        // openat returns a new owned descriptor or -1.
+        let fd = unsafe { libc::openat(directory.as_raw_fd(), name.as_ptr(), flags) };
+        if fd < 0 {
+            let error = std::io::Error::last_os_error();
+            return Err(format!("cannot safely open source path component: {error}"));
+        }
+        // SAFETY: fd is a newly-created descriptor owned by this File.
+        let opened = unsafe { std::fs::File::from_raw_fd(fd) };
+        let metadata = opened
+            .metadata()
+            .map_err(|e| format!("cannot inspect opened source component: {e}"))?;
+        if final_component {
+            if !metadata.is_file() {
+                return Err("source path final component is not a regular file".into());
+            }
+            let mut bytes = Vec::new();
+            let mut file = opened;
+            file.read_to_end(&mut bytes)
+                .map_err(|e| format!("cannot read opened source file: {e}"))?;
+            return Ok(bytes);
+        }
+        if !metadata.is_dir() {
+            return Err("source path intermediate component is not a directory".into());
+        }
+        directory = opened;
+    }
+    Err("source inventory path did not resolve to a file".into())
+}
+
+/// Non-Unix fallback retains deterministic symlink checks. It cannot provide
+/// the same concurrent-mutation guarantee as descriptor-relative O_NOFOLLOW.
+#[cfg(not(unix))]
 fn read_inventory_source_file(
     source_root: &std::path::Path,
     relative: &std::path::Path,
@@ -454,17 +525,11 @@ fn read_inventory_source_file(
         let metadata = std::fs::symlink_metadata(&current)
             .map_err(|e| format!("cannot inspect source path {}: {e}", current.display()))?;
         if metadata.file_type().is_symlink() {
-            return Err(format!(
-                "symlink component is not permitted: {}",
-                current.display()
-            ));
+            return Err(format!("symlink component is not permitted: {}", current.display()));
         }
         let is_last = index + 1 == components.len();
         if (!is_last && !metadata.is_dir()) || (is_last && !metadata.is_file()) {
-            return Err(format!(
-                "source path has an unexpected file type: {}",
-                current.display()
-            ));
+            return Err(format!("source path has an unexpected file type: {}", current.display()));
         }
     }
     let resolved = std::fs::canonicalize(&current)
