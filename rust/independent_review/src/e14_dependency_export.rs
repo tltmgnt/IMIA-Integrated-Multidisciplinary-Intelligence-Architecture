@@ -384,7 +384,6 @@ mod provenance_tests {
     }
 }
 
-
 /// Convert Lean's 1-based line / 0-based Unicode-scalar column coordinates
 /// into a UTF-8 byte offset. This mirrors FileMap.ofPosition's character
 /// stepping without treating a character column as a byte index.
@@ -482,7 +481,10 @@ pub fn validate_e14_source_slices(
         {
             return Err(format!("invalid source inventory SHA-256 for {path}"));
         }
-        if indexed.insert(path.to_owned(), (digest.to_owned(), size)).is_some() {
+        if indexed
+            .insert(path.to_owned(), (digest.to_owned(), size))
+            .is_some()
+        {
             return Err(format!("duplicate source inventory path: {path}"));
         }
     }
@@ -506,8 +508,7 @@ pub fn validate_e14_source_slices(
         })?;
         let bytes = std::fs::read(source_root.join(&path))
             .map_err(|e| format!("line {}: cannot read {path}: {e}", line_number + 1))?;
-        if bytes.len() as u64 != *expected_size
-            || crate::sha256_hex(&bytes) != *expected_digest
+        if bytes.len() as u64 != *expected_size || crate::sha256_hex(&bytes) != *expected_digest
         {
             return Err(format!(
                 "line {}: source bytes do not match inventory: {path}",
@@ -523,12 +524,8 @@ pub fn validate_e14_source_slices(
         let selection_end = source_position(range, "selection_end")?;
         let declaration_slice = reconstruct_lean_source_slice(source, start, end)
             .map_err(|e| format!("line {}: declaration range: {e}", line_number + 1))?;
-        let selection_slice = reconstruct_lean_source_slice(
-            source,
-            selection_start,
-            selection_end,
-        )
-        .map_err(|e| format!("line {}: selection range: {e}", line_number + 1))?;
+        let selection_slice = reconstruct_lean_source_slice(source, selection_start, selection_end)
+            .map_err(|e| format!("line {}: selection range: {e}", line_number + 1))?;
         if declaration_slice.trim().is_empty() || selection_slice.trim().is_empty() {
             return Err(format!(
                 "line {}: reconstructed declaration or selection slice is empty",
