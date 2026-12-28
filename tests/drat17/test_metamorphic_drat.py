@@ -18,11 +18,12 @@ class MetamorphicDratTests(unittest.TestCase):
             self.assertEqual(proof.count(b"0"), 3)
             self.assertEqual(len(cnf.splitlines()), 5)
 
-    def test_signs_are_bijections(self):
+    def test_sign_flips_are_independent_valid_choices(self):
         for seed in range(128):
             _, _, metadata = transform(seed)
             self.assertEqual(sorted(metadata["variable_permutation"]), [1, 2])
-            self.assertEqual(set(metadata["sign_flips"].values()), {-1, 1})
+            self.assertEqual(set(metadata["sign_flips"]), {1, 2})
+            self.assertTrue(all(value in (-1, 1) for value in metadata["sign_flips"].values()))
 
 
 if __name__ == "__main__":
