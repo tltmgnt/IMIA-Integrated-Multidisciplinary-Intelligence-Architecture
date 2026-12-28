@@ -317,3 +317,12 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Observed validation: Rust unit/integration tests completed before Clippy: 109 library tests, 2 binary tests, 4 semantic-property tests, and 5 CLI tests passed. Strict Clippy then failed on three diagnostics in `rust/imia-cnf/src/eventuality.rs`: unused `Literal` import and two `field_reassign_with_default` findings in tests.
 - Repair: removed the unused import and initialized both expectation structs with field-update syntax and `Default::default()`. Commit: `290ceb6ddcf09172308c6dae9c06d05811ce540e`.
 - No tests or lint rules were removed or relaxed. Exact-head Rust formatting, full tests, and strict Clippy remain pending on the repair commit.
+
+
+### PR #1021 — exact-head rustfmt regression after Clippy repair
+
+- Failing exact head: `e701ecc73493ac9c712db3a0bb50ce41ff95fe03`.
+- Failed jobs: Rust CNF tests/lint (`162038378582`) and Lean-generated CNF fixture validation (`162038379104`). Both logs identify the same `cargo fmt --manifest-path rust/imia-cnf/Cargo.toml -- --check` mismatch at `rust/imia-cnf/src/eventuality.rs:86`; the formatter required the long `else if` condition to break before its opening brace.
+- Root cause: the prior manual formatting correction did not match the pinned runner's rustfmt 1.101 output. The Lean fixture exporter itself built successfully; its downstream Rust fixture validation was blocked by the shared formatting precondition.
+- Repair: applied the exact rustfmt layout in `rust/imia-cnf/src/eventuality.rs`. Commit: `f58e028b986a0f140dc1be35b83c2de1cda5fb76`.
+- Verification: fresh exact-head CI has been triggered by the branch commit. Rust tests, Clippy, and the Lean-generated fixture consumer must be checked on that new head; no pass is claimed from the prior SHA.
