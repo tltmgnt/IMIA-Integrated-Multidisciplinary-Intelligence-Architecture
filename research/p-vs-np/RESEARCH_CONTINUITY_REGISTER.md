@@ -456,3 +456,11 @@ PR #1029 — nontrivial DRAT fixtures and deletion-witness correction
 - A further fixture audit caught that an immediate empty-clause record is not a valid refutation witness for the four-clause core because the core is UNSAT without unit propagation. The duplicate-deletion probes now append the RUP unit additions 1 and -1 before the empty clause.
 - With one duplicate source clause deleted, one copy remains and both unit additions are RUP. After deleting both copies, the first unit addition is no longer RUP or RAT; a third deletion is absent and leaves the same rejected state. The Rust/Python fixture regression asserts the exact deletion count and complete RUP trace.
 - This is a fixture-construction correction, not an observed reference result. The latest exact-head E19 and strict differential runs must confirm the nontrivial probe outcomes and retain their raw evidence. R25-11 remains IN PROGRESS.
+
+
+### PR #1023 — Rust semantic deletion regressions and final fixture alignment
+
+- Added Rust regressions on nontrivial CNFs: deleting one duplicate preserves the essential clause; deleting both copies makes the terminal empty clause invalid; a third absent deletion is counted while a separate non-unit-propagation UNSAT core still permits a complete proof; source-unit deletion is ignored on a conditional nontrivial core.
+- The R25 three-checker probe traces were aligned to complete RUP refutations (1, -1, empty) after the deletion sequence. The duplicate fixture now has a single two-variable UNSAT core with one duplicated essential clause; the unit fixture has a single source unit activating a four-clause conditional core.
+- Relevant repair commits: e1ace516dae64a71d9e3ebbf2e013c82bca3e792 (Rust semantic regressions), c2df71af540b2dd3e7b9808ee4127c88c3ed9457 (complete RUP traces), 286ce664c7c3359c325d5e08d9541f2e0a6277d1 (fixture regression alignment).
+- Verification remains IN PROGRESS at this point: exact-head hosted checks and fresh E19 artifact review have not yet completed. R25-11 remains IN PROGRESS; no normative DRAT deletion rule or P-vs-NP result is claimed.
