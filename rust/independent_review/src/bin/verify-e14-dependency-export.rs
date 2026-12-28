@@ -52,8 +52,7 @@ fn main() {
         let inventory: Value =
             serde_json::from_slice(&fs::read(inventory_path).map_err(|error| error.to_string())?)
                 .map_err(|error| format!("invalid source inventory JSON: {error}"))?;
-        let inventory_files =
-            validate_source_inventory(&inventory, source_root, commit)?;
+        let inventory_files = validate_source_inventory(&inventory, source_root, commit)?;
         let records = validate_e14_source_slices(&log, &inventory, source_root)?;
         Ok((records, inventory_files))
     })();
