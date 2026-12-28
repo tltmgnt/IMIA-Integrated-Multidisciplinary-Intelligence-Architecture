@@ -2,11 +2,12 @@ import IMIA.DependencyExport
 import IMIA.Assurance.E14DependencyAuditFixture
 
 /-!
-E14 exporter smoke test.
+E14 dependency-closure exporter regression test.
 
-This exercises the existing Lean-side direct-constant exporter against the
-controlled fixture. It is intentionally a smoke test only: the current
-exporter does not yet claim a complete transitive dependency closure.
+The controlled fixture contains a two-edge theorem dependency chain ending
+in an explicit axiom. The smoke test requires the exporter to report that
+axiom through environment-level transitive traversal, and to distinguish a
+noncomputable definition from an axiom.
 -/
 
 #imia_deps IMIA.Assurance.E14Fixture.fixtureTheorem
