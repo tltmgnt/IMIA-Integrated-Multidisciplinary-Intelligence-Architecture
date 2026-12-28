@@ -406,9 +406,13 @@ mod tests {
             .push(json!({"path":"Ghost.lean","size_bytes":1,"sha256":digest(b"x")}));
         assert!(verify_e14_inventory_independently(&manifest2, &root2).is_err());
         let (root3, mut manifest3) = fixture();
-        manifest3["files"].as_array_mut().unwrap().reverse();
+        let duplicate = manifest3["files"][0].clone();
+        manifest3["files"].as_array_mut().unwrap().insert(1, duplicate);
         assert!(verify_e14_inventory_independently(&manifest3, &root3).is_err());
-        for root in [root, root2, root3] {
+        let (root4, mut manifest4) = fixture();
+        manifest4["files"].as_array_mut().unwrap().reverse();
+        assert!(verify_e14_inventory_independently(&manifest4, &root4).is_err());
+        for root in [root, root2, root3, root4] {
             fs::remove_dir_all(root.parent().unwrap().parent().unwrap()).unwrap();
         }
     }
