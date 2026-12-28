@@ -318,7 +318,9 @@ mod tests {
 
     #[test]
     fn ignores_deletion_of_absent_clause() {
-        let report = verify_drat(UNSAT, b"d 2 0\n0\n", None).unwrap();
+        // Variable 2 is within the declared DIMACS range but absent from the database.
+        let cnf = b"p cnf 2 2\n1 0\n-1 0\n";
+        let report = verify_drat(cnf, b"d 2 0\n0\n", None).unwrap();
         assert_eq!(report.ignored_deletions, 1);
         assert_eq!(report.deletions, 0);
     }
@@ -424,15 +426,17 @@ mod tests {
 
     #[test]
     fn parses_multiline_and_multiple_records_per_line() {
-        let cnf = b"p cnf 2 3\\n1 0\\n-1 0\\n2 0\\n";
-        assert!(verify_drat(cnf, b"1\\n0\\n0\\n", None).is_ok());
-        assert!(verify_drat(cnf, b"c comment\\r\\n0\\r\\n", None).is_ok());
-        assert!(verify_drat(cnf, b"d 2 0 0\\n", None).is_ok());
+        let cnf = b"p cnf 2 3\n1 0\n-1 0\n2 0\n";
+        // The first addition spans two physical lines; the following empty-clause
+        // addition is parsed from the same whitespace-delimited token stream.
+        assert!(verify_drat(cnf, b"1\n0\n0\n", None).is_ok());
+        assert!(verify_drat(cnf, b"c comment\r\n0\r\n", None).is_ok());
+        assert!(verify_drat(cnf, b"d 2 0 0\n", None).is_ok());
     }
 
     #[test]
     fn rejects_truncated_multiline_record() {
-        let cnf = b"p cnf 1 2\\n1 0\\n-1 0\\n";
-        assert!(verify_drat(cnf, b"1\\n", None).is_err());
+        let cnf = b"p cnf 1 2\n1 0\n-1 0\n";
+        assert!(verify_drat(cnf, b"1\n", None).is_err());
     }
 }
