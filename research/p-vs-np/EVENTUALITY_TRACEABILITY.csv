@@ -1,0 +1,13 @@
+id,priority,requirement,implementation_or_test,status,evidence_commit,owner,notes
+DP-01,P0,Whitespace token-stream proof framing,rust/imia-cnf/src/drat.rs::verify_drat,IMPLEMENTED_UNTESTED,cb343f2b8ee80d5e71149170e0336d71e567f3d1,IMIA,Supports records spanning lines and multiple records per line; exact-head CI pending
+DP-04,P0,Reject truncated proof records,rust/imia-cnf/src/drat.rs::tests::rejects_truncated_multiline_record,IMPLEMENTED_UNTESTED,cb343f2b8ee80d5e71149170e0336d71e567f3d1,IMIA,Regression test added; exact-head CI pending
+ST-01,P0,Order-independent clause deletion,rust/imia-cnf/src/drat.rs::same_clause,TESTED_BOUNDED,531116f3fd226e32d9634fd23da9ded78b89eccb,IMIA,Existing unit test; independent profile comparison remains open
+ST-02,P0,Absent deletion behavior,rust/imia-cnf/src/drat.rs::tests::ignores_deletion_of_absent_clause,TESTED_BOUNDED,531116f3fd226e32d9634fd23da9ded78b89eccb,IMIA,Implementation no-op policy requires reference-pinned confirmation
+ST-03,P0,Duplicate clause occurrence deletion, rust/imia-cnf/src/drat.rs::same_clause,OPEN,,IMIA,Multiset behavior has not been independently verified
+ST-08,P0,Terminal empty-clause handling,rust/imia-cnf/src/drat.rs::verify_drat,TESTED_BOUNDED,531116f3fd226e32d9634fd23da9ded78b89eccb,IMIA,Post-empty records ignored; reference profile comparison remains open
+RP-03,P1,Exhaustive bounded RUP/RAT soundness oracle,rust/imia-cnf/src/drat.rs::tests::accepted_rup_and_rat_additions_preserve_small_formula_satisfiability,TESTED_BOUNDED,531116f3fd226e32d9634fd23da9ded78b89eccb,IMIA,Two-variable bounded truth-table test only
+RT-10,P2,Independent DRAT differential verification,research/p-vs-np/DRAT_INDEPENDENT_VERIFICATION_PLAN.md,OPEN,,IMIA,No pinned external checker execution recorded
+LE-08,P3,Accepted proof implies initial CNF UNSAT,research/p-vs-np/DRAT_LEAN_SOUNDNESS_PLAN.md,OPEN,,IMIA,No end-to-end Lean soundness theorem or Rust refinement proof
+SC-03,P4,Resource exhaustion containment,research/p-vs-np/DRAT_FAILURE_INJECTION_PLAN.md,OPEN,,IMIA,No explicit configurable resource budgets established
+CI-01,P5,Exact-head Rust formatting tests and Clippy,.github/workflows Rust CNF companion,OPEN,cb343f2b8ee80d5e71149170e0336d71e567f3d1,IMIA,Workflow queued at time of register update
+RG-14,P5,Independent reproduction of final evidence,research/p-vs-np/DRAT_INDEPENDENT_VERIFICATION_PLAN.md,OPEN,,IMIA,No independent reproduction claimed
