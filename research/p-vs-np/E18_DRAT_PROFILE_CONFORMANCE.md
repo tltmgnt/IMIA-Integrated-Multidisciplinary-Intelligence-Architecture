@@ -35,7 +35,7 @@ The CI artifact drat-reference-differential-evidence contains:
 
 Any disagreement or unexpected verdict fails the job. The artifact is a reproducible record of finite test outcomes, not proof of equivalence.
 
-The truncated-proof case records checker-specific expectations: Rust and C++ must reject the incomplete trace, while DRAT-trim is INCONCLUSIVE when it emits no unique complete `s VERIFIED` or `s NOT VERIFIED` status line. A nonzero process exit is retained as process evidence but is not itself promoted to a semantic verdict. Exact stdout/stderr bytes are retained as base64 with SHA-256 digests and bounded decoded previews.
+The truncated-proof and malformed-tail cases record checker-specific expectations: Rust and C++ reject the incomplete trace but accept syntactically malformed bytes only when those bytes occur after the first derived empty clause; DRAT-trim is INCONCLUSIVE whenever it emits no unique complete `s VERIFIED` or `s NOT VERIFIED` status line. A nonzero process exit is retained as process evidence but is not itself promoted to a semantic verdict. Exact stdout/stderr bytes are retained as base64 with SHA-256 digests and bounded decoded previews. The reference is invoked in its default backward-checking mode, which honors ordered non-unit deletion operations; `-f` forward mode is not used as the deletion-conformance oracle.
 
 ## Acceptance criteria
 
