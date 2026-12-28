@@ -250,3 +250,12 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Exact-head workflows for `cb343f2b8ee80d5e71149170e0336d71e567f3d1` were queued when checked. No passing Rust test, Clippy, Lean refinement, independent DRAT comparison, or fuzz/resource result is claimed in this record.
 - Remaining P0 semantics work: compare absent/unit deletion, duplicate-clause multiplicity, tautology treatment, and post-empty behavior against a pinned reference implementation and freeze the selected profile. The parser repair alone does not close DRAT conformance.
 - Scientific boundary unchanged: finite certificate verification does not prove P=NP or P≠NP.
+
+## 13. PR #978 — exact-head rustfmt failure and repair
+
+- Inspected GitHub Actions job 161513096724 for source head 58accd9b53f33356560d7d9a7f40b994c2ecae5f. The job installed Rust 1.101.0 (4fe83d837 2026-12-22); cargo fmt --manifest-path rust/imia-cnf/Cargo.toml -- --check exited 1. The diff identified three formatting-only changes in rust/imia-cnf/src/drat.rs: one extra blank line after is_tautology, wrapping the literal parse/map_err chain, and collapsing the tautological-clause error expression. The Rust test and Clippy steps were skipped, not failed.
+- Root-cause classification: source formatting drift against the current stable rustfmt output. No infrastructure failure or test failure was observed in this job. The supplied diagnosis is confirmed by the actual step summary and log.
+- Applied the exact three rustfmt transformations in commit 93062269a4af6a91f8ae21fe4c5a1971b08cf74e; no semantic behavior change was intended.
+- Verification boundary: no local rustfmt execution is recorded here, and fresh exact-head push/pull-request run lookups returned no workflow runs at the time of inspection. Therefore formatting is REPAIRED BY APPLYING THE LOGGED RUSTFMT DIFF; CI UNVERIFIED. Rust tests and Clippy remain NOT RUN on the repaired head until a new workflow attempt completes.
+- Reusable lesson: preserve the exact rustfmt diff in the failure record, distinguish a failed formatting gate from skipped downstream tests, apply the formatter's complete output rather than hand-editing only the reported line, and re-check CI at the resulting immutable SHA.
+- Outstanding: obtain exact-head cargo fmt --check, cargo test --all-targets, and cargo clippy --all-targets -- -D warnings results. Do not mark the DRAT checker release-accepted based on this formatting repair.
