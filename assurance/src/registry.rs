@@ -172,7 +172,8 @@ impl<'a> HandlerTable<'a> {
     pub fn register(&mut self, event_id: impl Into<String>, handler: &'a dyn EventHandler) -> Result<(), String> {
         let id = event_id.into();
         if !valid_event_id(&id) { return Err(format!("cannot register unknown event ID: {id}")); }
-        if self.handlers.insert(id.clone(), handler).is_some() { return Err(format!("duplicate handler registration: {id}")); }
+        if self.handlers.contains_key(&id) { return Err(format!("duplicate handler registration: {id}")); }
+        self.handlers.insert(id, handler);
         Ok(())
     }
     pub fn contains(&self, event_id: &str) -> bool { self.handlers.contains_key(event_id) }
