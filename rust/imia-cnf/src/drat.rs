@@ -333,6 +333,24 @@ mod tests {
     }
 
     #[test]
+    fn deleting_duplicate_source_clause_removes_one_occurrence_at_a_time() {
+        let cnf = b"p cnf 3 4\\n1 0\\n-1 0\\n2 3 0\\n2 3 0\\n";
+
+        let once = verify_drat(cnf, b"d 2 3 0\\n0\\n", None).unwrap();
+        assert_eq!(once.deletions, 1);
+        assert_eq!(once.ignored_deletions, 0);
+
+        let twice = verify_drat(cnf, b"d 2 3 0\\nd 2 3 0\\n0\\n", None).unwrap();
+        assert_eq!(twice.deletions, 2);
+        assert_eq!(twice.ignored_deletions, 0);
+
+        let third_is_absent =
+            verify_drat(cnf, b"d 2 3 0\\nd 2 3 0\\nd 2 3 0\\n0\\n", None).unwrap();
+        assert_eq!(third_is_absent.deletions, 2);
+        assert_eq!(third_is_absent.ignored_deletions, 1);
+    }
+
+    #[test]
     fn accepts_rup_and_rat_additions() {
         let db = vec![vec![-1, 2], vec![2]];
         assert!(!is_rup(&db, &[1, 3], 3));
