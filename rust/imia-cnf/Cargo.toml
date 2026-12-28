@@ -1,6 +1,7 @@
 [package]
 name = "imia-cnf"
 version = "0.1.0"
+default-run = "imia-cnf"
 edition = "2021"
 description = "Executable CNF serialization and certificate checker companion to IMIA Lean proofs"
 license = "MIT"
@@ -8,6 +9,10 @@ license = "MIT"
 [lib]
 name = "imia_cnf"
 path = "src/lib.rs"
+
+[[bin]]
+name = "imia-cnf-assess"
+path = "src/bin/assess.rs"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

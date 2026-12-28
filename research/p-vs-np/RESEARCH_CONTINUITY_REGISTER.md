@@ -326,3 +326,33 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Root cause: the prior manual formatting correction did not match the pinned runner's rustfmt 1.101 output. The Lean fixture exporter itself built successfully; its downstream Rust fixture validation was blocked by the shared formatting precondition.
 - Repair: applied the exact rustfmt layout in `rust/imia-cnf/src/eventuality.rs`. Commit: `f58e028b986a0f140dc1be35b83c2de1cda5fb76`.
 - Verification: fresh exact-head CI has been triggered by the branch commit. Rust tests, Clippy, and the Lean-generated fixture consumer must be checked on that new head; no pass is claimed from the prior SHA.
+
+## 17. E001–E020 Rust-to-ResearchEventStore ingest bridge
+
+- **Baseline:** merged PR #1021 at `a4b3f540b043a3598833a69efee20529485dc543`.
+- **Objective:** move E001–E020 beyond in-memory classification by providing a Rust-produced, versioned candidate report and a thin adapter into the existing authoritative ResearchEventStore.
+- **TGA gap before this increment:** classification existed, but there was no executable serialization/ingest seam. The Rust assurance EventJournal was not the ResearchEventStore and must not be represented as its replacement.
+- **Implementation:** made `EventOccurrence` serializable; added `imia-cnf-assess` as a Rust CLI binary that reads original DIMACS bytes, invokes the existing classifier, and emits `imia-cnf-eventuality-assessment-v1`. Added `src/imia/eventuality_ingest.py` to validate the report and append one assessment envelope through the existing ResearchEventStore. The envelope preserves the exact input digest, every candidate and unique occurrence ID, source/timestamp, and explicit governance/evidence-resolution boundaries.
+- **Authority boundaries:** ResearchEventStore owns durable event history and its SQLite hash chain. CampaignEvidenceRegistry is not modified and all candidate evidence resolution remains `PENDING`. TECT-X is not called to accept/reject claims; the envelope marks `REVIEW_REQUIRED`, `claim_state_transition=NONE`, and `evidence_promotion=NOT_AUTHORIZED`. No coverage row is promoted.
+- **Failure analysis / hypotheses:** Hypothesis A (accepted): serialize the entire assessment as one envelope and append once, so one input assessment is atomic at the existing store API. Hypothesis B (rejected): append one row per candidate; a failure partway through would leave a partially persisted assessment without an atomic batch contract.
+- **Regression tests:** added `tests/test_eventuality_ingest.py` for store reopen/hash-chain verification, repeat-occurrence preservation, schema/digest/ID/evidence validation, explicit no-promotion behavior, and append failure. CI was extended to run the focused Python tests and compile/test/lint all Rust CNF targets.
+- **Commits on `feat/e001-e020-research-event-ingest`:** `ffa9d66e57449cc4666616c5065203cbbb7b2b35` (Rust serialization), `c74a30f6243e526add3f89f461504d056b8fa9bc` (CLI target), `edd86f6e54221abf27125bfeaaae3bfa07f50ff9` (CLI implementation), `5debdffcec15085de62000085bdece746d343420` (ResearchEventStore adapter), `291686ea464c1e17562ea5afd0fd2e913bd1945a` (tests), `f6af8af44983dc57575a3d1695e470f7dc794beb` (CI), `08123db4dc5d956b7954d0342da344ada9b0570f` (integration specification), followed by this continuity/matrix update.
+- **Verification status:** hosted CI for this new branch is not yet complete. No local Cargo or pytest execution is claimed. All test outcomes must be recorded against the exact final PR head.
+- **Residual obligations:** validate Rust CLI JSON against the Python adapter in a real end-to-end CI smoke test; test malformed JSON and storage failures; define trusted artifact/evidence registration through CampaignEvidenceRegistry; implement TECT-X review/authorization integration without automatic claim promotion; add failure-injection and replay coverage; only then assess event-specific coverage. No P=NP or P≠NP claim is implied.
+
+### PR #1026 — first hosted failure-analysis and repair pass
+
+- Initial hosted run at candidate head `c07d5d802c19f74269537930d2e560c049d56183` exposed three concrete issues.
+- `Rust CNF tests and lint` job `162074958831` stopped at `cargo fmt --check`; the new `rust/imia-cnf/src/bin/assess.rs` did not match rustfmt 1.101. Applied the exact logged line wrapping in commit `8cbd53f3d3db0ff50fa263a4b5ea0428306a99a9`.
+- C++17 differential job `162074958692` compiled and passed its C++ self-test, then failed because adding a second Rust binary made existing `cargo run --manifest-path rust/imia-cnf/Cargo.toml -- ...` commands ambiguous. Root cause confirmed in the log. Set package `default-run = "imia-cnf"` in commit `93b5410bd0247dfd2c5007d4aa602b94e0b8811e`; this preserves the documented default CLI and leaves the new assessment binary explicitly selectable.
+- Corrected the append-sequence regression test to compute a valid event digest and assert the ResearchEventStore's actual `ResearchEventIntegrityError` in commit `173729d0685bbf0242ee29ee3a432b79df591a81`. The previous fixture's deliberately invalid digest failed earlier than the sequence guard and tested the wrong branch.
+- No tests or gates were relaxed. The PR was reopened to request fresh hosted checks after these fixes. The failed runs above are stale evidence for the earlier head; verification of the latest PR head remains pending.
+
+
+### PR #1026 — hosted ingest validation failure and repair
+
+- Exact-head CI at `94a064e968eca42e141e16b81838549b7623a5c9` exposed a fail-closed validation gap: `persist_assessment` rejected non-string/blank evidence entries but accepted an empty evidence list. The focused test correctly expected empty evidence to be rejected; it failed in both the new registry-contract job and the repository-wide pytest suite.
+- Root cause: the evidence predicate used `any(...)` without separately requiring at least one item. An empty list therefore passed by vacuous truth.
+- Repair: require evidence to be a nonempty list before validating each entry. The existing parameterized regression case already covers the empty-list boundary; no test was weakened.
+- The independent M51 full-suite workflow failure was the same failing test, not a separate M51 algorithm regression. Its dedicated M51 equivalence tests passed; the full suite reported 2,335 passed, 40 skipped, 1 failed.
+- Rust assurance, Rust CNF tests/lint, Lean-to-Rust fixtures, differential witness checks, and fresh-hosted-runner reproduction passed at the inspected head. Registry-contract and repository-wide pytest remain to be rerun on the repaired exact head.
