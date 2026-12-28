@@ -60,3 +60,12 @@
 ### R25-11 hosted-artifact fixture correction
 
 The first hosted E19 artifact's E18 corpus passed 15/15, but inspection of the four extra R25 probes found all source formulas had complementary unit clauses. DRAT-trim reported the initial-formula shortcut, so those four observations do not test deletion semantics and must not be counted as R25 evidence. The runner now uses a duplicated non-unit clause with a deletion-sensitive RUP addition, plus a unit-deletion witness without complementary units and with an independent non-unit-propagation core. New regression tests guard against the shortcut. R25-11 remains IN PROGRESS until the corrected exact-head artifact is reviewed.
+
+
+### R25-11 probe fixture audit
+
+- The first E19 artifact contained four R25 probes whose source formulas included contradictory units. All four were accepted, but the reference could short-circuit on source UNSAT; these outcomes do not adjudicate deletion semantics.
+- Replaced the duplicate-clause probes with a non-unit-propagation four-clause UNSAT core plus two copies of one essential clause. One deletion preserves UNSAT; deleting both removes the essential clause and makes the source satisfiable.
+- Replaced the unit-deletion probe with a source unit that activates a conditional four-clause UNSAT core. Removing that unit makes the source satisfiable; the proof then attempts to re-add the unit and derive a contradiction.
+- Added Python regression guards to ensure the duplicate probe contains no unit clauses and exactly two copies of the essential clause, and that the unit probe has only the intended source unit plus non-unit conditional clauses.
+- Corrected R25 probe execution and independent E19 artifact inspection remain pending on the new exact head. R25-11 remains IN PROGRESS.
