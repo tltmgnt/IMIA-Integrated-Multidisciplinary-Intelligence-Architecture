@@ -39,11 +39,9 @@ fn parse_clause(line: &str, vars: usize, line_no: usize) -> Result<Vec<i64>, Dra
     let mut ended = false;
 
     for token in line.split_whitespace() {
-        let literal = token.parse::<i64>().map_err(|_| {
-            DratError(format!(
-                "line {line_no}: malformed literal {token}"
-            ))
-        })?;
+        let literal = token
+            .parse::<i64>()
+            .map_err(|_| DratError(format!("line {line_no}: malformed literal {token}")))?;
 
         if ended {
             return Err(DratError(format!(
@@ -102,9 +100,7 @@ fn unit_propagates_unsat(db: &[Vec<i64>], assumptions: &[i64], vars: usize) -> b
 
             for &literal in clause {
                 let value = values[literal.unsigned_abs() as usize];
-                if value != 0
-                    && ((literal > 0 && value == 1) || (literal < 0 && value == -1))
-                {
+                if value != 0 && ((literal > 0 && value == 1) || (literal < 0 && value == -1)) {
                     satisfied = true;
                     break;
                 }
@@ -159,18 +155,10 @@ fn is_rat(db: &[Vec<i64>], clause: &[i64], vars: usize) -> bool {
             .copied()
             .filter(|literal| *literal != pivot)
             .collect();
-        resolvent.extend(
-            other
-                .iter()
-                .copied()
-                .filter(|literal| *literal != -pivot),
-        );
+        resolvent.extend(other.iter().copied().filter(|literal| *literal != -pivot));
 
         let set: BTreeSet<i64> = resolvent.iter().copied().collect();
-        if resolvent
-            .iter()
-            .any(|literal| set.contains(&-*literal))
-        {
+        if resolvent.iter().any(|literal| set.contains(&-*literal)) {
             continue;
         }
         if !is_rup(db, &resolvent, vars) {
@@ -245,22 +233,14 @@ pub fn verify_drat(
         }
 
         let deletion = first == Some("d");
-        let body = if deletion {
-            line[1..].trim()
-        } else {
-            line
-        };
+        let body = if deletion { line[1..].trim() } else { line };
         let clause = parse_clause(body, vars, line_no)?;
 
         if deletion {
             let position = db
                 .iter()
                 .position(|existing| same_clause(existing, &clause))
-                .ok_or_else(|| {
-                    DratError(format!(
-                        "line {line_no}: deleting clause not present"
-                    ))
-                })?;
+                .ok_or_else(|| DratError(format!("line {line_no}: deleting clause not present")))?;
             db.remove(position);
             deletions += 1;
         } else {
@@ -308,12 +288,7 @@ mod tests {
 
     #[test]
     fn rejects_source_substitution() {
-        assert!(verify_drat(
-            b"p cnf 1 1\n1 0\n",
-            PROOF,
-            Some(&digest(UNSAT))
-        )
-        .is_err());
+        assert!(verify_drat(b"p cnf 1 1\n1 0\n", PROOF, Some(&digest(UNSAT))).is_err());
     }
 
     #[test]
