@@ -88,3 +88,8 @@ The E19 hosted run on head `382ed740805018250e84a62dc7c5c9a6d6f0be88` completed 
 | Delete source unit | accept | accept | accept | C++/Rust each report one ignored unit deletion |
 
 The reference logs show forward verification entering the proof/core path (rather than an initial-formula shortcut). This is fixture-level observational agreement only: DRAT-trim was invoked in `-f` mode while Rust/C++ used their default mode. The artifact predates the R25-aware validator commit, so its R25 records are manually checksum-checked here but are not yet evidence that the new validator passes. R25-11 remains IN PROGRESS pending fresh exact-head CI and artifact validation.
+
+
+### R25-11 regression correction — exact head b1d01c9
+
+The fresh exact-head run exposed a defect in the Rust regression fixture, not in the production verifier: the delete-once test deleted one duplicate from a non-unit-propagation UNSAT core and then attempted to add the empty clause immediately. The verifier correctly rejected that addition as neither RUP nor RAT (`line 2`). The corresponding R25 probe already used the required proof sequence `1 0; -1 0; 0`. The Rust regression now uses the same proof sequence, so the test actually checks duplicate multiplicity while deriving the contradiction through valid proof steps. The same CI run also found two rustfmt-only layout differences in this test block; those were corrected without weakening checks. New exact-head CI remains pending.
