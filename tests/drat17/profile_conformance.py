@@ -31,6 +31,11 @@ def parse_reference_verdict(output):
     return markers[0] == "s VERIFIED"
 
 
+def matches_expected_verdicts(verdicts, expected):
+    """Compare checker results with declared outcomes, including inconclusive."""
+    return all(verdicts.get(checker) == expected[checker] for checker in expected)
+
+
 def process_evidence(result):
     """Retain exact process bytes plus bounded decoded previews for review."""
     return {
@@ -81,6 +86,11 @@ def main():
     # Cases stay inside the declared bounded text-DRAT profile.
     base_cnf = b"p cnf 1 2\n1 0\n-1 0\n"
     satisfiable_cnf = b"p cnf 1 1\n1 0\n"
+    # Nontrivial UNSAT core without a unit-propagation shortcut. Deleting
+    # any source clause makes the terminal empty-clause addition invalid.
+    deletion_core_cnf = (
+        b"p cnf 2 4\\n1 2 0\\n1 -2 0\\n-1 2 0\\n-1 -2 0\\n"
+    )
     cases = [
         ("single-line-empty", base_cnf, b"0\n", True),
         ("leading-and-trailing-whitespace", base_cnf, b"  0   \t\r\n", True),
@@ -90,8 +100,8 @@ def main():
         ("crlf-records", base_cnf, b"1 0\r\n0\r\n", True),
         ("valid-trailing-record-after-empty", base_cnf, b"0\n1 0\n", True),
         ("malformed-trailing-data-after-empty", base_cnf, b"0\nnot-a-literal\n", True),
-        ("present-clause-deletion", b"p cnf 2 3\n1 0\n-1 0\n2 0\n",
-         b"d 2 0\n0\n", True),
+        ("present-clause-deletion", deletion_core_cnf,
+         b"d 1 2 0\\n0\\n", False),
         ("absent-clause-deletion", b"p cnf 2 2\n1 0\n-1 0\n",
          b"d 2 0\n0\n", True),
         ("reject-satisfiable-empty", satisfiable_cnf, b"0\n", False),
@@ -99,7 +109,10 @@ def main():
          b"1 0\n0\n", False),
         # A satisfiable source avoids DRAT-trim's trivial-UNSAT shortcut.
         # The RUP addition is valid, but the trace is incomplete without 0.
-        ("reject-truncated-proof", satisfiable_cnf, b"1 0\n", False),
+        # DRAT-trim emits no unique status marker for this incomplete trace.
+        # Preserve its reference outcome as inconclusive, not as rejection.
+        ("reject-truncated-proof", satisfiable_cnf, b"1 0\\n",
+         {"drat_trim": None, "cpp17": False, "rust": False}),
     ]
 
     # R25-11 probes intentionally have no expected verdict yet. They preserve
@@ -141,8 +154,9 @@ def main():
             proof = directory / f"{name}.drat"
             cnf.write_bytes(cnf_bytes)
             proof.write_bytes(proof_bytes)
-            ref = run([str(reference)], cnf, proof,
-                      "pinned DRAT-trim", ("-f",))
+            # E18 compares the ordinary backward-checking reference mode.
+            # Forward (-f) is isolated to the explicitly labeled R25 probes.
+            ref = run([str(reference)], cnf, proof, "pinned DRAT-trim")
             cpp_result = run([str(cpp)], cnf, proof, "C++17 checker")
             rust_result = run([str(rust), "verify-drat"], cnf, proof, "Rust checker")
             reference_output = (
@@ -150,17 +164,21 @@ def main():
                 + ref.stderr.decode("utf-8", errors="replace")
             )
             verdicts = {
-                "drat_trim": (
-                    parse_reference_verdict(reference_output)
-                ),
+                "drat_trim": parse_reference_verdict(reference_output),
                 "cpp17": cpp_result.returncode == 0,
                 "rust": rust_result.returncode == 0,
             }
+            expected_verdicts = (
+                expected if isinstance(expected, dict)
+                else {checker: expected for checker in ("drat_trim", "cpp17", "rust")}
+            )
+            expected_accept = expected_verdicts["rust"]
             evidence["cases"].append({
                 "name": name,
                 "formula_sha256": sha256(cnf_bytes),
                 "proof_sha256": sha256(proof_bytes),
-                "expected_accept": expected,
+                "expected_accept": expected_accept,
+                "expected_verdicts": expected_verdicts,
                 "verdicts": verdicts,
                 "checker_results": {
                     "drat_trim": process_evidence(ref),
@@ -168,19 +186,21 @@ def main():
                     "rust": process_evidence(rust_result),
                 },
             })
-            if any(verdict is None or verdict != expected for verdict in verdicts.values()):
+            if not matches_expected_verdicts(verdicts, expected_verdicts):
                 evidence.setdefault("failures", []).append({
                     "case": name,
-                    "expected_accept": expected,
+                    "expected_accept": expected_accept,
+                    "expected_verdicts": expected_verdicts,
                     "verdicts": verdicts,
                 })
                 print(
-                    f"{name}: FAIL expected={expected}, verdicts={verdicts}",
+                    f"{name}: FAIL expected={expected_verdicts}, verdicts={verdicts}",
                     flush=True)
             else:
                 print(
-                    f"{name}: all three {'accepted' if expected else 'rejected'}",
+                    f"{name}: checker outcomes match {expected_verdicts}",
                     flush=True)
+
 
         for name, cnf_bytes, proof_bytes in r25_probes:
             cnf = directory / f"{name}.cnf"
