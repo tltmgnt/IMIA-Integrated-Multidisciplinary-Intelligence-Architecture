@@ -318,7 +318,7 @@ mod tests {
 
     #[test]
     fn rejects_invalid_addition() {
-        assert!(verify_drat(b"p cnf 1 0\n", b"1 0\n0\n", None).is_err());
+        assert!(verify_drat(b"p cnf 2 1\n-1 2 0\n", b"1 0\n0\n", None).is_err());
     }
 
     #[test]
@@ -328,7 +328,7 @@ mod tests {
 
     #[test]
     fn accepts_deletion_with_different_literal_order() {
-        let cnf = b"p cnf 3 3\n1 2 0\n-1 0\n-2 0\n";
+        let cnf = b"p cnf 3 4\n1 2 0\n1 0\n-1 0\n2 3 0\n";
         let proof = b"d 2 1 0\n0\n";
         assert!(verify_drat(cnf, proof, None).is_ok());
     }
