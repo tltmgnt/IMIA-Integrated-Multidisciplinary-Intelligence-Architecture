@@ -121,12 +121,14 @@ def main():
         ("valid-trailing-record-after-empty", core_cnf,
          core_proof + b"3 0\n", True),
         ("malformed-trailing-data-after-empty", core_cnf,
-         core_proof + b"not-a-literal\\n",
-         {"drat_trim": None, "cpp17": True, "rust": True}),
-        # A present clause is removed; the following addition must therefore
-        # fail. If deletion is ignored, (2 or 3) remains RUP and proof completes.
-        ("present-clause-deletion", single_clause_cnf,
-         b"d 1 2 0\n2 3 0\n5 0\n-5 0\n0\n", False),
+         core_proof + b"not-a-literal\n",
+         {"drat_trim": False, "cpp17": True, "rust": True}),
+        # The source is UNSAT without unit propagation. Removing one essential
+        # source clause makes the terminal empty clause non-RUP; no irrelevant
+        # intermediate lemma can be skipped by backward core extraction.
+        ("present-clause-deletion", core_cnf,
+         b"d 1 2 0\n0\n",
+         {"drat_trim": False, "cpp17": False, "rust": False}),
         # Absent deletion is a no-op; the nontrivial refutation remains valid.
         ("absent-clause-deletion",
          b"p cnf 3 4\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n",
@@ -144,7 +146,7 @@ def main():
         # A satisfiable source avoids the trivial-UNSAT shortcut; the RUP
         # addition is valid but the trace is incomplete without the empty clause.
         ("reject-truncated-proof", satisfiable_cnf, b"1 0\n",
-         {"drat_trim": None, "cpp17": False, "rust": False}),
+         {"drat_trim": False, "cpp17": False, "rust": False}),
     ]
 
     evidence = {
