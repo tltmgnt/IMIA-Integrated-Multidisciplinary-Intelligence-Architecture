@@ -307,6 +307,10 @@ jobs:
           inconclusive = [c["check_id"] for c in checks if c["status"] in ("INCONCLUSIVE", "NOT_RUN")]
           requested = e.get("REQUESTED_PROFILE") or "auto"
           supported_profiles = {"rust", "python", "node", "lean", "go"}
+          allowed_profiles = supported_profiles | {"auto", "multi-language"}
+          if requested not in allowed_profiles:
+              failed.append("profile.unsupported-requested")
+              checks.append({"check_id": "profile.unsupported-requested", "category": "repository_integrity", "status": "FAIL", "exit_code": 1, "scope": "Requested assurance profile is not supported by this workflow version.", "evidence": ["workflow-run:" + e["RUN_ID"]]})
           if requested in supported_profiles and requested not in raw_detected:
               failed.append("profile.requested-but-not-detected")
               checks.append({"check_id": "profile.requested-but-not-detected", "category": "repository_integrity", "status": "FAIL", "exit_code": 1, "scope": "Requested profile was not detected in checked-out source.", "evidence": ["workflow-run:" + e["RUN_ID"]]})
