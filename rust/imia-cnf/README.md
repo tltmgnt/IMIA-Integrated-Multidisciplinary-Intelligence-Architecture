@@ -108,3 +108,23 @@ The `e25_runner` module provides two APIs:
 - `run_solver_process_bounded` adds a nonzero wall-clock timeout and an independent retained-byte limit for stdout and stderr. Each stream continues to be drained after its retention limit is reached, and the result reports `timed_out`, `stdout_truncated`, and `stderr_truncated` separately from the child exit status. A timeout kills and reaps the direct child; it is not reported as successful completion.
 
 The bounded API limits retained output memory per stream, but it does not impose CPU or memory limits on the child and does not terminate descendant processes. If descendants inherit output pipes, pipe-drain completion is also bounded by the same overall deadline; workers are detached rather than joined indefinitely and can remain alive until inherited descriptors close. This is **not an OS sandbox** and must not be treated as sufficient isolation for hostile solver binaries. Platform-specific process-tree containment and resource controls remain separate obligations.
+
+## E25-06 Linux isolated solver execution
+
+The `e25_isolated` module adds a Linux-only resource-enforced runner while
+preserving the E25-04 and E25-05 APIs unchanged. It creates a dedicated process
+group and applies inherited `RLIMIT_CPU`, `RLIMIT_AS`, `RLIMIT_FSIZE`, and
+`RLIMIT_NOFILE` limits in the child pre-exec hook, before the solver image is
+executed. Stdout/stderr retention remains independently bounded. On wall-clock
+timeout, pipe-drain deadline, or direct-child completion, the runner sends
+SIGKILL to the complete process group and reaps the direct child.
+
+Resource values are hard and soft per-process rlimits; descendants inherit
+these limits unless they have permission to alter them. CPU is cumulative CPU
+time in seconds, not a scheduler quota. Address-space limits are virtual-memory
+limits, not a precise resident-set cap. File-size and open-file limits apply
+per process. This process-group/rlimit boundary is not a complete hostile-code
+sandbox: a process able to create a new session or otherwise escape its process
+group may require stronger containment such as cgroups, namespaces, seccomp,
+and an external supervisor. Non-Linux targets return an explicit unsupported
+error from the new API. The older runner APIs remain available unchanged.
