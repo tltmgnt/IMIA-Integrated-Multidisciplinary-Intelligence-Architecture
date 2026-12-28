@@ -352,3 +352,14 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - **Remaining limits:** Per-process rlimits are not aggregate process-tree quotas. Process-group escape, namespaces, seccomp, cgroups, filesystem/network policy, and disposable container/VM isolation are not provided. The module remains Linux-only and is not a complete hostile-code sandbox.
 - **Governance:** IMPLEMENTATION REPAIRED; NAMED EXACT-HEAD TESTS PASS; FULL PR ASSURANCE PENDING. Keep PR draft and unmerged. No formal proof or P-vs-NP conclusion is claimed.
 - **Reusable lesson:** Match libc ABI types exactly; mark unsafe union access at the narrowest boundary; inspect generated source for literal escape sequences when control flow behaves as though a branch was skipped; and treat test failures as separate root-cause diagnoses rather than grouping them under a single compile fix.
+
+
+### PR #1024 — exact-head rustfmt failure and repair
+
+- **Failing PR head:** `64f8366152ebf2e5621867b7f8a07f2cac428351`.
+- **Observed failures:** Rust CNF companion run `52397589710`, job `162080527514`, failed at `cargo fmt --manifest-path rust/imia-cnf/Cargo.toml -- --check`. Lean-to-Rust fixture bridge run `52397589855`, job `162080532450`, failed at the same formatting precondition before invoking Rust fixture validation.
+- **Root cause:** Two disconnected-reader error arms in `rust/imia-cnf/src/e25_isolation.rs` used multi-line macro arguments that pinned rustfmt 1.101 collapses to one line. This is a formatting-only defect; the Rust test and Clippy steps were skipped by the Rust companion workflow, and the fixture consumer did not run.
+- **Repair:** Committed `c7046b145723c50083b0e2d3342531c8f34ca9a8` on `feat/e25-06-process-tree-isolation`. Both error arms now use the exact rustfmt-required single-line invocation. No runtime behavior, assertions, or lint rules changed.
+- **Verification:** The two failing logs establish the formatting mismatch. Fresh exact-head CI on `c7046b145723c50083b0e2d3342531c8f34ca9a8` is pending; no repaired-head pass is claimed.
+- **Remaining obligations:** Verify rustfmt, all-target Rust tests, strict Clippy, Lean fixture bridge, and broader required workflows on the repaired exact head; review process-group/resource-limit adversarial behavior and independent reproduction.
+- **Status:** REPAIRED — EXACT-HEAD VERIFICATION PENDING.
