@@ -44,11 +44,16 @@ fn emit(events: &mut Vec<EventOccurrence>, event_id: &'static str, evidence: Vec
 }
 
 fn canonical_dimacs(formula: &Formula) -> Result<Vec<u8>, String> {
-    let mut output = format!("p cnf {} {}\n", formula.variable_count, formula.clauses.len());
+    let mut output = format!(
+        "p cnf {} {}\n",
+        formula.variable_count,
+        formula.clauses.len()
+    );
     for clause in &formula.clauses {
         for literal in clause {
-            let variable = literal.variable_index.checked_add(1)
-                .ok_or_else(|| "variable index overflow during canonical serialization".to_owned())?;
+            let variable = literal.variable_index.checked_add(1).ok_or_else(|| {
+                "variable index overflow during canonical serialization".to_owned()
+            })?;
             let signed = i64::try_from(variable)
                 .map_err(|_| "variable index exceeds DIMACS signed integer range".to_owned())?;
             if literal.positive {
@@ -81,9 +86,7 @@ fn classify_parse_error(message: &str) -> &'static str {
         || message.contains("missing terminating zero")
     {
         "E010"
-    } else if message.contains("more clauses than declared")
-        || message.contains("header declares")
-    {
+    } else if message.contains("more clauses than declared") || message.contains("header declares") {
         "E012"
     } else {
         "E011"
@@ -103,26 +106,38 @@ pub fn assess_dimacs_input(
 
     if let Some(expected) = expectations.expected_sha256.as_deref() {
         if !expected.eq_ignore_ascii_case(&input_sha256) {
-            emit(&mut events, "E016", vec![
-                format!("expected_sha256={expected}"),
-                format!("actual_sha256={input_sha256}"),
-            ]);
+            emit(
+                &mut events,
+                "E016",
+                vec![
+                    format!("expected_sha256={expected}"),
+                    format!("actual_sha256={input_sha256}"),
+                ],
+            );
         }
     }
     if let Some(captured) = expectations.captured_sha256.as_deref() {
         if !captured.eq_ignore_ascii_case(&input_sha256) {
-            emit(&mut events, "E017", vec![
-                format!("captured_sha256={captured}"),
-                format!("current_sha256={input_sha256}"),
-            ]);
+            emit(
+                &mut events,
+                "E017",
+                vec![
+                    format!("captured_sha256={captured}"),
+                    format!("current_sha256={input_sha256}"),
+                ],
+            );
         }
     }
 
     if std::str::from_utf8(raw).is_err() || raw.iter().any(|byte| !byte.is_ascii()) {
-        emit(&mut events, "E020", vec![
-            "DIMACS profile requires ASCII input bytes".into(),
-            format!("input_sha256={input_sha256}"),
-        ]);
+        emit(
+            &mut events,
+            "E020",
+            vec![
+                "DIMACS profile requires ASCII input bytes".into(),
+                format!("input_sha256={input_sha256}"),
+            ],
+        );
         return InputAssessment {
             input_sha256,
             canonical_sha256: None,
@@ -137,11 +152,15 @@ pub fn assess_dimacs_input(
         Ok(formula) => formula,
         Err(error) => {
             let event_id = classify_parse_error(&error.message);
-            emit(&mut events, event_id, vec![
-                format!("line={}", error.line),
-                format!("diagnostic={}", error.message),
-                format!("input_sha256={input_sha256}"),
-            ]);
+            emit(
+                &mut events,
+                event_id,
+                vec![
+                    format!("line={}", error.line),
+                    format!("diagnostic={}", error.message),
+                    format!("input_sha256={input_sha256}"),
+                ],
+            );
             return InputAssessment {
                 input_sha256,
                 canonical_sha256: None,
@@ -152,17 +171,25 @@ pub fn assess_dimacs_input(
         }
     };
 
-    emit(&mut events, "E001", vec![
-        format!("input_sha256={input_sha256}"),
-        format!("variables={}", formula.variable_count),
-        format!("clauses={}", formula.clauses.len()),
-    ]);
+    emit(
+        &mut events,
+        "E001",
+        vec![
+            format!("input_sha256={input_sha256}"),
+            format!("variables={}", formula.variable_count),
+            format!("clauses={}", formula.clauses.len()),
+        ],
+    );
 
     if formula.variable_count == 0 && formula.clauses.is_empty() {
         emit(&mut events, "E002", vec!["empty_formula=true".into()]);
     }
     if formula.clauses.iter().any(Vec::is_empty) {
-        emit(&mut events, "E003", vec!["contains_empty_clause=true".into()]);
+        emit(
+            &mut events,
+            "E003",
+            vec!["contains_empty_clause=true".into()],
+        );
     }
     if formula.variable_count == 0 {
         emit(&mut events, "E004", vec!["variable_count=0".into()]);
@@ -189,10 +216,14 @@ pub fn assess_dimacs_input(
                 entry.1 = true;
             }
         }
-        if polarities.values().any(|(positive, negative)| *positive && *negative) {
+        if polarities
+            .values()
+            .any(|(positive, negative)| *positive && *negative)
+        {
             tautological_clauses += 1;
         }
-        let mut normalized = clause.iter()
+        let mut normalized = clause
+            .iter()
             .map(|literal| (literal.variable_index, literal.positive))
             .collect::<Vec<_>>();
         normalized.sort_unstable();
@@ -201,47 +232,67 @@ pub fn assess_dimacs_input(
         }
     }
     if duplicate_literal_clauses > 0 {
-        emit(&mut events, "E006", vec![
-            format!("clauses_with_duplicate_literals={duplicate_literal_clauses}"),
-        ]);
+        emit(
+            &mut events,
+            "E006",
+            vec![format!(
+                "clauses_with_duplicate_literals={duplicate_literal_clauses}"
+            )],
+        );
     }
     if duplicate_clauses > 0 {
-        emit(&mut events, "E007", vec![
-            format!("duplicate_clauses={duplicate_clauses}"),
-        ]);
+        emit(
+            &mut events,
+            "E007",
+            vec![format!("duplicate_clauses={duplicate_clauses}")],
+        );
     }
     if tautological_clauses > 0 {
-        emit(&mut events, "E008", vec![
-            format!("tautological_clauses={tautological_clauses}"),
-        ]);
+        emit(
+            &mut events,
+            "E008",
+            vec![format!("tautological_clauses={tautological_clauses}")],
+        );
     }
 
     if let Some(expected) = expectations.expected_variable_count {
         if expected != formula.variable_count {
-            emit(&mut events, "E013", vec![
-                format!("expected_variable_count={expected}"),
-                format!("actual_variable_count={}", formula.variable_count),
-            ]);
+            emit(
+                &mut events,
+                "E013",
+                vec![
+                    format!("expected_variable_count={expected}"),
+                    format!("actual_variable_count={}", formula.variable_count),
+                ],
+            );
         }
     }
 
     let histogram = clause_histogram(&formula);
     if let Some(expected) = expectations.expected_clause_width_histogram.as_ref() {
         if expected != &histogram {
-            emit(&mut events, "E014", vec![
-                format!("expected_histogram={expected:?}"),
-                format!("actual_histogram={histogram:?}"),
-            ]);
+            emit(
+                &mut events,
+                "E014",
+                vec![
+                    format!("expected_histogram={expected:?}"),
+                    format!("actual_histogram={histogram:?}"),
+                ],
+            );
         }
     }
 
     let actual_literals = literal_count(&formula);
     if let Some(expected) = expectations.expected_literal_count {
         if expected != actual_literals {
-            emit(&mut events, "E015", vec![
-                format!("expected_literal_count={expected}"),
-                format!("actual_literal_count={actual_literals}"),
-            ]);
+            emit(
+                &mut events,
+                "E015",
+                vec![
+                    format!("expected_literal_count={expected}"),
+                    format!("actual_literal_count={actual_literals}"),
+                ],
+            );
         }
     }
 
@@ -249,10 +300,14 @@ pub fn assess_dimacs_input(
         if let Ok(other_text) = std::str::from_utf8(other_bytes) {
             if let Ok(other_formula) = parse_dimacs(other_text) {
                 if other_formula == formula && other_bytes != raw {
-                    emit(&mut events, "E018", vec![
-                        format!("input_sha256={input_sha256}"),
-                        format!("equivalent_encoding_sha256={}", sha256(other_bytes)),
-                    ]);
+                    emit(
+                        &mut events,
+                        "E018",
+                        vec![
+                            format!("input_sha256={input_sha256}"),
+                            format!("equivalent_encoding_sha256={}", sha256(other_bytes)),
+                        ],
+                    );
                 }
             }
         }
@@ -261,10 +316,17 @@ pub fn assess_dimacs_input(
     let canonical = canonical_dimacs(&formula).ok();
     let canonical_sha256 = canonical.as_deref().map(sha256);
     if canonical.as_deref() != Some(raw) {
-        emit(&mut events, "E019", vec![
-            format!("input_sha256={input_sha256}"),
-            format!("canonical_sha256={}", canonical_sha256.as_deref().unwrap_or("unavailable")),
-        ]);
+        emit(
+            &mut events,
+            "E019",
+            vec![
+                format!("input_sha256={input_sha256}"),
+                format!(
+                    "canonical_sha256={}",
+                    canonical_sha256.as_deref().unwrap_or("unavailable")
+                ),
+            ],
+        );
     }
 
     InputAssessment {
@@ -281,12 +343,19 @@ mod tests {
     use super::*;
 
     fn ids(assessment: &InputAssessment) -> Vec<&'static str> {
-        assessment.events.iter().map(|event| event.event_id).collect()
+        assessment
+            .events
+            .iter()
+            .map(|event| event.event_id)
+            .collect()
     }
 
     #[test]
     fn valid_cnf_and_empty_semantics_are_classified() {
-        let valid = assess_dimacs_input(b"p cnf 2 1\n1 -2 0\n", &InputIntegrityExpectations::default());
+        let valid = assess_dimacs_input(
+            b"p cnf 2 1\n1 -2 0\n",
+            &InputIntegrityExpectations::default(),
+        );
         assert!(ids(&valid).contains(&"E001"));
         assert!(!ids(&valid).contains(&"E019"));
 
@@ -295,7 +364,8 @@ mod tests {
         assert!(ids(&empty).contains(&"E004"));
         assert!(ids(&empty).contains(&"E005"));
 
-        let zero_variables = assess_dimacs_input(b"p cnf 0 1\n0\n", &InputIntegrityExpectations::default());
+        let zero_variables =
+            assess_dimacs_input(b"p cnf 0 1\n0\n", &InputIntegrityExpectations::default());
         assert!(ids(&zero_variables).contains(&"E003"));
         assert!(ids(&zero_variables).contains(&"E004"));
     }
@@ -312,16 +382,20 @@ mod tests {
 
     #[test]
     fn malformed_dimacs_failures_map_to_catalog_ids() {
-        let header = assess_dimacs_input(b"p cnf x 1\n1 0\n", &InputIntegrityExpectations::default());
+        let header =
+            assess_dimacs_input(b"p cnf x 1\n1 0\n", &InputIntegrityExpectations::default());
         assert!(ids(&header).contains(&"E011"));
 
-        let count = assess_dimacs_input(b"p cnf 1 2\n1 0\n", &InputIntegrityExpectations::default());
+        let count =
+            assess_dimacs_input(b"p cnf 1 2\n1 0\n", &InputIntegrityExpectations::default());
         assert!(ids(&count).contains(&"E012"));
 
-        let range = assess_dimacs_input(b"p cnf 1 1\n2 0\n", &InputIntegrityExpectations::default());
+        let range =
+            assess_dimacs_input(b"p cnf 1 1\n2 0\n", &InputIntegrityExpectations::default());
         assert!(ids(&range).contains(&"E009"));
 
-        let literal = assess_dimacs_input(b"p cnf 1 1\nx 0\n", &InputIntegrityExpectations::default());
+        let literal =
+            assess_dimacs_input(b"p cnf 1 1\nx 0\n", &InputIntegrityExpectations::default());
         assert!(ids(&literal).contains(&"E010"));
     }
 
@@ -352,12 +426,18 @@ mod tests {
         assert!(found.contains(&"E018"));
         assert!(found.contains(&"E019"));
         assert_eq!(assessment.input_sha256, sha256(raw));
-        assert_ne!(assessment.canonical_sha256.as_deref(), Some(assessment.input_sha256.as_str()));
+        assert_ne!(
+            assessment.canonical_sha256.as_deref(),
+            Some(assessment.input_sha256.as_str())
+        );
     }
 
     #[test]
     fn unsupported_encoding_is_rejected_without_reinterpretation() {
-        let assessment = assess_dimacs_input(b"p cnf 1 1\n\xff 0\n", &InputIntegrityExpectations::default());
+        let assessment = assess_dimacs_input(
+            b"p cnf 1 1\n\xff 0\n",
+            &InputIntegrityExpectations::default(),
+        );
         assert!(ids(&assessment).contains(&"E020"));
         assert!(assessment.formula.is_none());
     }
