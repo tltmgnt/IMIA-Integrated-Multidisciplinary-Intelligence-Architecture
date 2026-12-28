@@ -2,6 +2,7 @@
 """Strict E17/E18 evidence validation with adversarial mutation self-tests."""
 from __future__ import annotations
 import argparse
+import base64
 import hashlib
 import json
 import pathlib
@@ -180,6 +181,15 @@ def validate_e24(e24: dict) -> list[str]:
             errors.append(f"E24 CNF byte count invalid: {name}")
         if type(case.get("proof_bytes")) is not int or case["proof_bytes"] < 0:
             errors.append(f"E24 proof byte count invalid: {name}")
+        try:
+            cnf_bytes = base64.b64decode(case.get("cnf_base64", ""), validate=True)
+            proof_bytes = base64.b64decode(case.get("proof_base64", ""), validate=True)
+            if len(cnf_bytes) != case.get("cnf_bytes") or hashlib.sha256(cnf_bytes).hexdigest() != case.get("cnf_sha256"):
+                errors.append(f"E24 CNF embedded bytes/hash mismatch: {name}")
+            if len(proof_bytes) != case.get("proof_bytes") or hashlib.sha256(proof_bytes).hexdigest() != case.get("proof_sha256"):
+                errors.append(f"E24 proof embedded bytes/hash mismatch: {name}")
+        except (ValueError, TypeError):
+            errors.append(f"E24 embedded input encoding invalid: {name}")
         verdicts = case.get("verdicts")
         results = case.get("results")
         if not isinstance(verdicts, dict) or not isinstance(results, dict):
