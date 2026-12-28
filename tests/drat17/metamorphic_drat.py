@@ -127,8 +127,8 @@ def main() -> int:
     # the shared-profile pass corpus; record it as a known divergence instead.
     tab_cnf_bytes, tab_proof_bytes, tab_meta = transform(args.seed)
     tab_lines = tab_proof_bytes.decode("ascii").splitlines()
-    tab_lines[0] = "\\t".join(tab_lines[0].split())
-    tab_proof_bytes = ("\\n".join(tab_lines) + "\\n").encode("ascii")
+    tab_lines[0] = "\t".join(tab_lines[0].split())
+    tab_proof_bytes = ("\n".join(tab_lines) + "\n").encode("ascii")
     with tempfile.TemporaryDirectory(prefix="imia-e23-tab-divergence-") as tmp:
         root = pathlib.Path(tmp)
         tab_cnf, tab_proof = root / "tab.cnf", root / "tab.drat"
@@ -160,7 +160,8 @@ def main() -> int:
         "reference_commit": checkout,
         "base_formula_sha256": sha256(("p cnf 2 4\n1 2 0\n-1 2 0\n1 -2 0\n-1 -2 0\n").encode()),
         "base_proof_sha256": sha256(b"2 0\n-2 0\n0\n"),
-        "failures": failures, "cases": cases,\n        "known_profile_divergences": [known_divergence],
+        "failures": failures, "cases": cases,
+        "known_profile_divergences": [known_divergence],
         "assurance_boundary": (
             "Finite metamorphic testing under variable bijections/sign flips, clause "
             "permutations, literal permutations, and whitespace/line-ending changes. "
