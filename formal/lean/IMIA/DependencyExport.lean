@@ -49,9 +49,15 @@ elab "#imia_deps " n:ident : command => do
   let some info := env.find? name | throwError "unknown declaration {name}"
   let deps := declarationDependencies info
   let (closure, axioms, unresolved) := transitiveDependencies env name deps
+  -- Lean records the originating module for imported declarations. For a
+  -- declaration in the module currently being compiled, use mainModule.
+  let moduleName := match env.getModuleIdxFor? name with
+    | some modIdx => env.allImportedModuleNames[modIdx.toNat]?.getD env.header.mainModule
+    | none => env.header.mainModule
   let json := Json.mkObj [
     ("schema", toJson "imia.lean.dependency-closure.v1"),
     ("declaration", toJson name.toString),
+    ("module", toJson moduleName.toString),
     ("value_available", toJson (info.value? (allowOpaque := true)).isSome),
     ("declaration_is_axiom", toJson (isAxiom info)),
     ("dependencies", toJson (deps.map Name.toString)),
