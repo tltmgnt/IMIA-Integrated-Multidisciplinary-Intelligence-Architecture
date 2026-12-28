@@ -249,7 +249,8 @@ bool self_test() {
     if (!rejects(unsat, "2 0\n0\n")) return false;
     if (!rejects(unsat, "1 1 0\n0\n")) return false;
     if (!rejects(unsat, "1 -1 0\n0\n")) return false;
-    if (!rejects(unsat, "0\n0\n")) return false;
+    // Once the first empty clause is reached, later valid records are ignored.
+    if (verify(unsat, "0\n0\n").additions != 1U) return false;
     if (!rejects("p cnf 1 2\n1 0\n", "0\n")) return false; // bad header count
     return true;
 }
