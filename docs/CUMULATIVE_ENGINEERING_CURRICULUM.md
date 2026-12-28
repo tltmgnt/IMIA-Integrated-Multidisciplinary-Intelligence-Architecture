@@ -78,8 +78,10 @@ A failed or interrupted cycle can still contribute a lesson, but its technical o
 
 ## Current implementation boundary
 
-The central workflow `.github/workflows/curriculum-evidence.yml` captures pull-request and main-branch push intake, and listens for completion events from **all** workflows. It records the exact source SHA, first-parent baseline where available, commit-level changed paths, parent workflow identity/conclusion, and available runner/toolchain versions. It uploads an immutable per-run curriculum intake artifact.
+The central workflow `.github/workflows/curriculum-evidence.yml` captures pull-request and main-branch push intake, and listens for completion events from **all** workflows. It records the exact source SHA, baseline SHA and ancestry result when available, target-commit paths, full PR paths when the base is an ancestor, parent workflow identity/conclusion, job and step conclusions, available artifact metadata, and runner/toolchain versions. The JSON record is governed by `schemas/curriculum_evidence_intake.schema.json` and checked by `scripts/validate_curriculum_evidence.py`; regression tests live in `tests/test_curriculum_evidence.py`.
 
-This intake is provenance and review scaffolding only. It does not replace each workflow's technical test/proof artifacts, infer root cause from a failed status, automatically write curriculum lessons, judge proof validity, promote claims, or modify pull requests. Workflow completion status is not a substitute for inspecting job-level evidence.
+Each run/attempt gets a distinct artifact containing the manifest, SHA-256 digest, and curriculum-contribution review template. The current GitHub Actions artifact retention is 90 days; this is a commit-bound per-run record during that retention window, not a permanent archive. Permanent retention requires a separately governed archival destination and policy.
+
+This intake is provenance and review scaffolding only. It does not replace each workflow's technical test/proof artifacts, infer root cause from a failed status, automatically accept curriculum lessons, judge proof validity, promote claims, or modify pull requests. Missing parent job/artifact metadata is recorded as PARTIAL with errors, not treated as success. Workflow completion status is not a substitute for inspecting job-level evidence.
 
 Human review remains required before a lesson is accepted as verified knowledge or a claim is promoted.
