@@ -1,0 +1,181 @@
+//! Fail-closed validation for Lean E14 dependency-closure exporter records.
+//! A valid record is structured evidence, not a proof of theorem correctness.
+use serde_json::Value;
+use std::collections::BTreeSet;
+
+pub const E14_SCHEMA: &str = "imia.lean.dependency-closure.v1";
+
+fn nonempty<'a>(value: &'a Value, key: &str) -> Result<&'a str, String> {
+    value.get(key).and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty())
+        .ok_or_else(|| format!("{key} must be a non-empty string"))
+}
+
+fn bool_field(value: &Value, key: &str) -> Result<bool, String> {
+    value.get(key).and_then(Value::as_bool)
+        .ok_or_else(|| format!("{key} must be a boolean"))
+}
+
+fn names(value: &Value, key: &str) -> Result<Vec<String>, String> {
+    let items = value.get(key).and_then(Value::as_array)
+        .ok_or_else(|| format!("{key} must be an array"))?;
+    let mut unique = BTreeSet::new();
+    let mut out = Vec::with_capacity(items.len());
+    for item in items {
+        let name = item.as_str().filter(|s| !s.trim().is_empty())
+            .ok_or_else(|| format!("{key} entries must be non-empty strings"))?;
+        if !unique.insert(name.to_owned()) {
+            return Err(format!("{key} contains duplicate declaration: {name}"));
+        }
+        out.push(name.to_owned());
+    }
+    Ok(out)
+}
+
+/// Validate one JSON object emitted by the Lean #imia_deps command.
+pub fn validate_e14_dependency_record(record: &Value) -> Result<(), String> {
+    if nonempty(record, "schema")? != E14_SCHEMA {
+        return Err("unsupported E14 dependency record schema".into());
+    }
+    let root = nonempty(record, "declaration")?;
+    bool_field(record, "value_available")?;
+    bool_field(record, "declaration_is_axiom")?;
+    let direct = names(record, "dependencies")?;
+    let closure = names(record, "transitive_dependencies")?;
+    let axioms = names(record, "axioms")?;
+    let unresolved = names(record, "unresolved_dependencies")?;
+
+    if direct.iter().any(|name| name == root) || closure.iter().any(|name| name == root) {
+        return Err("root declaration must not occur in its own dependency lists".into());
+    }
+    let closure_set: BTreeSet<&str> = closure.iter().map(String::as_str).collect();
+    if let Some(missing) = direct.iter().find(|name| !closure_set.contains(name.as_str())) {
+        return Err(format!("direct dependency missing from transitive closure: {missing}"));
+    }
+    if let Some(outside) = axioms.iter().find(|name| !closure_set.contains(name.as_str())) {
+        return Err(format!("axiom is not present in transitive closure: {outside}"));
+    }
+    if !unresolved.is_empty() {
+        return Err(format!("dependency closure is incomplete; unresolved: {}", unresolved.join(", ")));
+    }
+    if bool_field(record, "declaration_is_axiom")? && !axioms.iter().any(|name| name == root) {
+        // The root is intentionally excluded from transitive_dependencies. Its
+        // own axiom status is represented by declaration_is_axiom instead.
+        if !direct.is_empty() {
+            return Err("axiom root unexpectedly has dependencies".into());
+        }
+    }
+    Ok(())
+}
+
+/// Parse and validate every IMIA_DEPS record in a Lean log. Other log lines are ignored.
+pub fn validate_e14_log(log: &str) -> Result<usize, String> {
+    let mut count = 0usize;
+    for (line_number, line) in log.lines().enumerate() {
+        let Some(payload) = line.split_once("IMIA_DEPS ").map(|(_, p)| p) else { continue };
+        let record: Value = serde_json::from_str(payload)
+            .map_err(|error| format!("line {}: invalid IMIA_DEPS JSON: {error}", line_number + 1))?;
+        validate_e14_dependency_record(&record)
+            .map_err(|error| format!("line {}: {error}", line_number + 1))?;
+        count += 1;
+    }
+    if count == 0 {
+        return Err("no IMIA_DEPS records found".into());
+    }
+    Ok(count)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn valid() -> Value {
+        json!({
+            "schema": E14_SCHEMA,
+            "declaration": "IMIA.Assurance.fixtureTheorem",
+            "value_available": true,
+            "declaration_is_axiom": false,
+            "dependencies": ["IMIA.Assurance.fixtureIntermediate"],
+            "transitive_dependencies": [
+                "IMIA.Assurance.fixtureIntermediate",
+                "IMIA.Assurance.fixtureAxiom"
+            ],
+            "axioms": ["IMIA.Assurance.fixtureAxiom"],
+            "unresolved_dependencies": []
+        })
+    }
+
+    #[test]
+    fn accepts_complete_transitive_axiom_record() {
+        assert!(validate_e14_dependency_record(&valid()).is_ok());
+    }
+
+    #[test]
+    fn rejects_unresolved_dependency_even_if_closure_is_present() {
+        let mut record = valid();
+        record["unresolved_dependencies"] = json!(["IMIA.Missing.constant"]);
+        assert!(validate_e14_dependency_record(&record).unwrap_err().contains("incomplete"));
+    }
+
+    #[test]
+    fn rejects_direct_dependency_missing_from_closure() {
+        let mut record = valid();
+        record["transitive_dependencies"] = json!(["IMIA.Assurance.fixtureAxiom"]);
+        assert!(validate_e14_dependency_record(&record).unwrap_err().contains("missing from transitive closure"));
+    }
+
+    #[test]
+    fn rejects_axiom_not_in_closure() {
+        let mut record = valid();
+        record["axioms"] = json!(["IMIA.Assurance.unrelatedAxiom"]);
+        assert!(validate_e14_dependency_record(&record).unwrap_err().contains("not present"));
+    }
+
+    #[test]
+    fn rejects_duplicate_dependency_names() {
+        let mut record = valid();
+        record["dependencies"] = json!([
+            "IMIA.Assurance.fixtureIntermediate",
+            "IMIA.Assurance.fixtureIntermediate"
+        ]);
+        assert!(validate_e14_dependency_record(&record).unwrap_err().contains("duplicate"));
+    }
+
+    #[test]
+    fn accepts_noncomputable_non_axiom_record() {
+        let record = json!({
+            "schema": E14_SCHEMA,
+            "declaration": "IMIA.Assurance.fixtureNoncomputable",
+            "value_available": true,
+            "declaration_is_axiom": false,
+            "dependencies": [],
+            "transitive_dependencies": [],
+            "axioms": [],
+            "unresolved_dependencies": []
+        });
+        assert!(validate_e14_dependency_record(&record).is_ok());
+    }
+
+    #[test]
+    fn rejects_log_without_export_records() {
+        assert!(validate_e14_log("Lean build completed").is_err());
+    }
+
+    #[test]
+    fn validates_multiple_records_in_log() {
+        let a = valid();
+        let b = json!({
+            "schema": E14_SCHEMA,
+            "declaration": "IMIA.Assurance.fixtureNoncomputable",
+            "value_available": true,
+            "declaration_is_axiom": false,
+            "dependencies": [],
+            "transitive_dependencies": [],
+            "axioms": [],
+            "unresolved_dependencies": []
+        });
+        let log = format!("info: IMIA_DEPS {}\ninfo: IMIA_DEPS {}", a, b);
+        assert_eq!(validate_e14_log(&log).unwrap(), 2);
+    }
+}
