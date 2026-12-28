@@ -68,5 +68,5 @@ import IMIA.Complexity.CNFFormulaRoundTrip
 import IMIA.PvsNP.SingleTapeMultiLayerWindowCorrespondence
 import IMIA.PvsNP.SingleTapeInitialClearanceCorrespondence
 import IMIA.PvsNP.SingleTapeFiniteWindowCircuitInitialClearance
-/-! Aggregate import target for the IMIA formal library. -/
 import IMIA.Complexity.SATBinTM2UnaryScanExecution
+/-! Aggregate import target for the IMIA formal library. -/
