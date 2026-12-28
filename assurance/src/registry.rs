@@ -48,7 +48,7 @@ impl EventualityBinding {
                 || self.transition_guard_ref.as_deref().unwrap_or("").trim().is_empty()
                 || self.rust_handler_ref.as_deref().unwrap_or("").trim().is_empty()
                 || self.test_refs.is_empty()
-                || !self.tested_commit.as_deref().map(valid_commit).unwrap_or(false) {
+                || !self.tested_commit.as_deref().is_some_and(valid_commit) {
                 return Err(format!("VERIFIED mapping {} requires source, guard, handler, tests, and exact tested commit", self.event_id));
             }
             if [self.detection, self.classification, self.handling, self.evidence_persistence, self.recovery, self.governance]
@@ -66,7 +66,7 @@ impl EventualityBinding {
             || self.recovery == CoverageStatus::Pass
             || self.governance == CoverageStatus::Pass;
         let missing_pass_evidence = self.test_refs.is_empty()
-            || !self.tested_commit.as_deref().map(valid_commit).unwrap_or(false);
+            || !self.tested_commit.as_deref().is_some_and(valid_commit);
         if has_passing_coverage && missing_pass_evidence {
             return Err(format!(
                 "PASS coverage for {} requires test refs and exact tested commit",
