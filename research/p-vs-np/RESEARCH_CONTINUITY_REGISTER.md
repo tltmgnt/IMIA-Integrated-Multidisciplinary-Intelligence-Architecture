@@ -159,3 +159,20 @@ The catalog is an identified control inventory, not proof of exhaustive eventual
 - [FAILURE_INJECTION_PLAN.md](eventuality/FAILURE_INJECTION_PLAN.md)
 - [RECOVERY_AND_REPLAY_PLAN.md](eventuality/RECOVERY_AND_REPLAY_PLAN.md)
 - [EVENTUALITY_ACCEPTANCE_TESTS.md](eventuality/EVENTUALITY_ACCEPTANCE_TESTS.md)
+
+
+## 10. Cross-language SAT witness verification — PR #977
+
+PR #977 adds a strict Rust parser for conventional SAT solver output and a
+`verify-sat-output` CLI path that checks the parsed assignment against the
+existing Rust CNF semantics. A shared fixture harness feeds identical DIMACS
+and solver-output bytes to Rust and the independent C++17 checker, requiring
+agreement on valid witnesses, false witnesses, status-only UNSAT, incomplete
+assignments, and duplicate assignments.
+
+This is finite differential implementation evidence only. It does not prove
+a general refinement theorem, solver correctness, UNSAT, or P vs NP. No
+research claim is promoted by agreement on these fixtures.
+
+**Disposition:** PR #977 is under review. Rust formatting, tests, C++/Rust
+differential fixtures, and full repository CI must pass before acceptance.
