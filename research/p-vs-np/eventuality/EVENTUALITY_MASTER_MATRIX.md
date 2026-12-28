@@ -248,3 +248,17 @@ Each event record includes event ID/type, experiment and claim identifiers where
 - I8: No mathematical conclusion beyond evidence scope.
 
 This is a proposed catalog of 160 identified eventualities, not proof that every possible event has been enumerated. TGA-Ω reassessment, red-team testing, production incidents and new research findings must extend it. Documentation presence is not executable coverage.
+
+
+## Companion specifications
+
+- [Machine-readable event catalog](EVENTUALITY_CATALOG.json)
+- [Catalog JSON Schema](EVENTUALITY_CATALOG.schema.json)
+- [Event record JSON Schema](EVENT_SCHEMA.json)
+- [State transition model](STATE_TRANSITION_MODEL.md)
+- [Coverage requirements](EVENT_COVERAGE_REQUIREMENTS.md)
+- [Failure injection plan](FAILURE_INJECTION_PLAN.md)
+- [Recovery and replay plan](RECOVERY_AND_REPLAY_PLAN.md)
+- [Acceptance tests](EVENTUALITY_ACCEPTANCE_TESTS.md)
+
+The catalog-validation workflow checks the 160 unique IDs, required operational fields, and matrix linkage. That workflow validates catalog integrity only; it does not prove runtime event coverage or verifier correctness.
