@@ -229,3 +229,13 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Corrected the checker to count absent deletions separately as ignored, stop after the final empty clause, reject duplicate and tautological literals in proof additions/deletions, and reject duplicate/tautological clauses in the source DIMACS formula.
 - Updated regression tests to encode these format semantics. This is a behavior correction, not evidence of independent checker equivalence; exact-head Rust tests, Clippy, and external DRAT-trim comparison remain mandatory.
 - Implemented in commit `b3b6e6abebd67d4713e047359d93a7a5cf4e33c7`. Reference: DRAT-trim README specification (clause restrictions, deletion semantics, final empty-clause handling).
+
+
+## PR #978 — Universal DRAT eventuality matrix integration
+
+- Added the IMIA Ω∞ Universal Eventuality Matrix covering input/provenance, parser/profile, RUP, RAT, clause-state/deletion, mathematical soundness, Rust runtime/API, independent verification, Lean formalization, security, performance, CI/release, and research governance.
+- Added machine-readable eventuality schema and traceability CSV, DRAT specification-profile draft, failure-injection plan, independent-verification plan, Lean soundness plan, and release acceptance gates.
+- Baseline reviewed before documentation commits: PR branch head 1b698ff2c265cf88c05cd69e3dc0d4f6e3948622. Documentation commits: 284b6317b734819823ae11cb9bb30c921f79dc1b (matrix), 98492bf80e7cf4eb536870bc5545b46846d6a867 (schema), 279ad41d4b866aa809b638c2ed791208a309b8e3 (specification profile), f6074acb25af2cfe1e2726e903d0bf9f07ea3b5d (failure injection), 9815773997de69e4e5c8b5d599e899bcd1d7eac2 (independent verification), 9c10941000fe34f4ab9079a784ea0dd695da0fca (Lean plan), cec0ae42ed1c4b1872b6f5182020d317a39ba1bf (acceptance gates).
+- Critical new conformance gap recorded: current Rust proof parsing is physical-line-oriented, while the DRAT-trim grammar is whitespace-delimited. Multiline clauses and multiple clauses per line require implementation and reference-backed tests before broad DRAT compatibility is claimed.
+- Status remains NOT RELEASE-ACCEPTED. Exact-head CI, independent drat-trim/rate comparison, fuzz/resource evidence, Lean RUP/RAT/deletion/sequence soundness, and Rust-to-Lean refinement are not established by adding these plans.
+- No P vs NP result is claimed. This work governs finite certificate verification only.
