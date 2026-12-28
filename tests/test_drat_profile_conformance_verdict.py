@@ -10,6 +10,7 @@ RUNNER_API = run_path(str(RUNNER))
 parse_reference_verdict = RUNNER_API["parse_reference_verdict"]
 matches_expected_verdicts = RUNNER_API["matches_expected_verdicts"]
 process_evidence = RUNNER_API["process_evidence"]
+r25_probe_fixtures = RUNNER_API["r25_probe_fixtures"]
 
 
 def test_explicit_verified_marker_is_accepted():
@@ -72,3 +73,39 @@ def test_three_way_expected_verdict_requires_all_checkers_to_match():
         {"drat_trim": True, "cpp17": True, "rust": True}, True)
     assert not matches_expected_verdicts(
         {"drat_trim": True, "cpp17": False, "rust": True}, True)
+
+
+def test_r25_deletion_probes_avoid_complementary_unit_shortcut():
+    fixtures = r25_probe_fixtures()
+    assert len(fixtures) == 4
+    for name, cnf, proof in fixtures:
+        units = set()
+        for line in cnf.decode("ascii").splitlines():
+            fields = line.split()
+            if fields and fields[0] != "p" and fields[-1] == "0":
+                literals = fields[:-1]
+                if len(literals) == 1:
+                    units.add(int(literals[0]))
+        assert all(-literal not in units for literal in units), name
+        assert proof.startswith(b"d "), name
+
+
+def test_r25_duplicate_deletion_probes_use_two_copies_and_incremental_deletions():
+    fixtures = {name: (cnf, proof) for name, cnf, proof in r25_probe_fixtures()}
+    for name, expected_deletions in (
+        ("r25-duplicate-source-delete-once", 1),
+        ("r25-duplicate-source-delete-twice", 2),
+        ("r25-duplicate-source-delete-three-times", 3),
+    ):
+        cnf, proof = fixtures[name]
+        assert cnf.count(b"1 2 0\\n") == 2
+        assert proof.count(b"d 1 2 0\\n") == expected_deletions
+        assert b"2 3 0\\n" in proof
+
+
+def test_r25_unit_deletion_probe_has_a_noncontradictory_unit_source():
+    fixtures = {name: (cnf, proof) for name, cnf, proof in r25_probe_fixtures()}
+    cnf, proof = fixtures["r25-unit-source-delete"]
+    assert b"1 0\\n" in cnf
+    assert b"-1 0\\n" not in cnf
+    assert proof.startswith(b"d 1 0\\n1 0\\n")
