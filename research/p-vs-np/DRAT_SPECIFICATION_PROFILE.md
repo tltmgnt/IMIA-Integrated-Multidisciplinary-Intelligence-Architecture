@@ -12,14 +12,14 @@ Reference: https://github.com/marijnheule/drat-trim
 
 | Topic | Contract to freeze | Current PR observation |
 |---|---|---|
-| Clause framing | Token-stream grammar, not physical-line framing | Current code parses each physical line as a clause; open compatibility gap |
-| Comments | Documented comment grammar | First-token c recognized; byte-level coverage needed |
+| Clause framing | Token-stream grammar, not physical-line framing | Rust and C++ aggregate whitespace-delimited tokens across physical lines; pinned-reference behavior must be tested with nontrivial proof fixtures |
+| Comments / whitespace | Documented comment grammar; tab is listed as blank whitespace | Whole-line comments and spaces are covered by nontrivial fixtures; pinned source preflight excludes HT from its ASCII text whitelist, so HT remains an explicit unresolved reference/profile divergence |
 | Deletions | Ordered operation on active clause database; ignore unit-clause deletions; remove one occurrence of a present non-unit clause; absent deletion is a no-op | Rust and C++ implement unit-deletion ignore and single-occurrence deletion; hosted differential checks pending |
 | Absent deletion | Match pinned reference behavior | Current code treats as no-op; retain only with fixture |
 | Duplicate literals | Reject/normalize/preserve per selected profile | Current code rejects |
 | Tautological clauses | Define source and proof treatment | Current code rejects |
 | Empty clause | Valid derived terminal clause | Current code requires final empty addition |
-| Post-empty records | Ignore records after the first empty clause, as DRAT-trim specifies | C++ and Rust implementations accept syntactically valid trailing records; reference differential test required |
+| Post-empty records | Ignore syntactically valid records after the first empty clause, as DRAT-trim documents; malformed trailing bytes may still prevent a reference verdict during whole-file parsing | Rust and C++ stop semantic evaluation after the first empty clause; the pinned reference's whole-file preflight rejects malformed trailing bytes with an explicit `s NOT VERIFIED` marker |
 | Binary/compressed variants | Explicitly unsupported unless separately implemented | Current parser is UTF-8 text-only |
 | Literal range | Bound by DIMACS variables and safe integer conversion | Range check exists |
 
@@ -27,7 +27,7 @@ Reference: https://github.com/marijnheule/drat-trim
 
 The pinned DRAT-trim README at commit `2e3b2dc0ecf938addbd779d42877b6ed69d9a985` states that DIMACS formulas are multisets, a deletion removes one occurrence, absent deletions are ignored, and unit-clause deletions are ignored by design. See the [pinned README](https://github.com/marijnheule/drat-trim/blob/2e3b2dc0ecf938addbd779d42877b6ed69d9a985/README.md). These are reference-implementation semantics for this bounded profile, not a claim that DRAT-trim is an infallible normative oracle.
 
-The Rust and C++ checkers preserve unit clauses when a unit deletion is encountered, and their vector-backed clause databases remove only one matching non-unit occurrence. The hosted three-way corpus checks unit deletion and one-of-two duplicate deletion against the pinned binary. Repeated duplicate deletion remains covered by Rust and C++ checker-specific regressions, not by a three-way verdict: the attempted fixture used an already-UNSAT source, and the pinned drat-trim -f run reports s VERIFIED through its initial-UNSAT path without establishing the post-deletion database state. That fixture was therefore removed from cross-checking rather than treating the shortcut as evidence. R25-11 remains pending until the remaining hosted artifacts are inspected.
+The Rust and C++ checkers preserve unit clauses when a unit deletion is encountered, and their vector-backed clause databases remove only one matching non-unit occurrence. The first hosted E18 artifact passed its manifest validator, but post-run inspection found that all 12 expected-positive fixtures used source formulas already UNSAT by the pinned checker's initial-formula path (including unit-propagation UNSAT for the duplicate-clause case). Those outputs do not establish the intended positive proof-operation semantics. A follow-up corpus now uses nontrivial UNSAT cores and deletion-sensitive RUP/RAT witnesses; its exact-head run and independent artifact review remain pending. Repeated duplicate deletion remains covered by Rust and C++ checker-specific regressions; a three-way fixture must demonstrate a state-sensitive distinction without relying on an already-UNSAT shortcut.
 
 ## Conformance corpus
 

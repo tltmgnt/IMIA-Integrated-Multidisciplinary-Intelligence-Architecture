@@ -1,6 +1,6 @@
 # E18 — DRAT profile conformance corpus
 
-**Status:** draft; corrected corpus awaiting exact-head CI and artifact inspection.
+**Status:** revised nontrivial fixture corpus in follow-up PR; exact-head CI and artifact inspection pending.
 
 ## Objective
 
@@ -9,13 +9,14 @@ Extend E17's pinned three-way comparison beyond a small set of examples to a det
 ## Cases
 
 The corpus records exact CNF/proof SHA-256 digests and verdicts for:
-- leading/trailing whitespace, tabs, LF and CRLF;
+- leading/trailing spaces, LF and CRLF; horizontal-tab handling is excluded from the shared profile pending reference/parser adjudication;
 - blank lines and comment lines;
 - a clause split across physical lines;
 - multiple proof records on one physical line;
 - valid proof records after the first empty clause;
 - malformed trailing bytes after the first empty clause;
-- deletion of a present clause and deletion of an absent clause;
+- deletion of a present clause, an absent clause, and a unit clause;
+- one-of-two duplicate-clause deletion, where the remaining occurrence is required by a later RUP addition;
 - satisfiable-source empty-clause rejection;
 - nonredundant addition rejection;
 - truncated proof rejection against a satisfiable source.
@@ -33,6 +34,8 @@ The CI artifact drat-reference-differential-evidence contains:
 - expected verdict and all three observed verdicts.
 
 Any disagreement or unexpected verdict fails the job. The artifact is a reproducible record of finite test outcomes, not proof of equivalence.
+
+The truncated-proof case expects explicit rejection from all three checkers (`s NOT VERIFIED` from DRAT-trim); a nonzero process exit alone is not promoted to a semantic verdict. The malformed-tail case distinguishes parser behavior: Rust and C++ stop semantic evaluation after the terminal empty clause, while the pinned DRAT-trim preflight parses the complete input and explicitly rejects malformed trailing bytes. The runner accepts only one exact `s VERIFIED` or `s NOT VERIFIED` status line; missing or ambiguous markers remain inconclusive. Exact stdout/stderr bytes are retained as base64 with SHA-256 digests and bounded decoded previews. The reference is invoked in its default backward-checking mode.
 
 ## Acceptance criteria
 
@@ -64,3 +67,28 @@ The repair changes only the fixture input: use the satisfiable source p cnf 1 1 
 The branch reconciliation commit 3c160b158fcca2ddbc8054fc31f5ebdc03559ff7 merges the current main into the PR branch and resolves the workflow conflict in .github/workflows/cpp17-drat.yml. The resolved workflow keeps the pinned E17 reference differential and adds the E18 conformance run and artifact path. The current-head CI must validate this reconciliation and corrected fixture before E18 can advance.
 
 The corrected corpus remains pending exact-head CI and artifact inspection. Independent reproduction is a separate gate; a passing CI run is not independent reproduction.
+
+
+## Failure analysis — reference shortcut invalidated positive-case evidence
+
+After E19 completed at PR #1025 head `c84410d20a7aee96e50864f3527e238caf6a9173`, the downloaded `drat-profile-conformance.json` was inspected. All eight artifact checksum entries verified, and the E19 manifest validator reported PASS. However, the 12 expected-positive E18 cases used source formulas that were already UNSAT before proof checking: eight used the contradictory-unit formula, the present/absent deletion cases used contradictory units, the unit-deletion case used contradictory units, and the duplicate-nonunit case was reported by DRAT-trim as UNSAT via unit propagation on the input instance.
+
+The pinned reference output for these cases therefore included its initial-formula UNSAT/ unit-propagation shortcut. A resulting `s VERIFIED` did not establish that the reference parsed or evaluated the intended proof operations. In particular, the artifact's 15-case count and zero disagreement count must not be represented as 12 positive semantic-conformance confirmations. The three satisfiable-source negative cases did enter forward proof verification and remain useful for their narrower rejection checks.
+
+The follow-up corpus replaces trivial-UNSAT positive inputs with a four-clause, non-unit-propagation UNSAT core. The earlier present-clause deletion witness was not core-dependent: DRAT-trim's backward core extraction could omit its unrelated invalid intermediate addition, so its acceptance did not establish deletion semantics. The replacement deletes one essential clause from the four-clause core and then attempts the terminal empty clause; this forces the deletion to affect the proof's final core. The duplicate-clause fixture retains a separate one-copy-remains witness, and the unit-deletion fixture targets the actual source unit. Exact-head CI and independent artifact review remain required.
+
+This finding does not invalidate the E19 artifact's byte hashes, manifest check, or successful execution status. It narrows the semantic conclusions that can be drawn from the earlier E18 positive fixtures.
+
+
+## Source-backed whitespace boundary
+
+The pinned `drat-trim.c` source at `2e3b2dc0ecf938addbd779d42877b6ed69d9a985` contains a proof-file preflight `binChar` predicate whose documented ASCII whitelist includes LF, CR, space, hyphen, digits, `c`, and `d`, but not horizontal tab (HT, 0x09). Its preflight can therefore switch to binary-mode checking when a tab appears in an otherwise text-DRAT proof. The upstream README grammar defines tab as blank whitespace. This is a source/documentation mismatch, not yet a tested semantic verdict. The corrected shared-profile whitespace fixture uses spaces and CRLF only; HT remains an explicit unresolved profile divergence and must not be silently treated as a passing text-DRAT case.
+
+
+## Follow-up fixture audit — deletion witnesses and verdict evidence
+
+A review of the replacement corpus found that the unit-deletion probe targeted `d 3 0`, although the source unit clause is `1`; it therefore did not exercise unit deletion. The present-clause and duplicate-clause traces also used unrelated `4` / `-4` additions rather than a refutation derived from their independent non-unit-propagation UNSAT core.
+
+The corrected probes delete `1` for the unit case and then require a redundant `1` addition; acceptance therefore depends on the reference's documented rule that unit deletion is ignored. Present and duplicate non-unit deletion now use a later `2 3` addition whose RUP validity depends on whether one copy of `1 2` remains, followed by the valid `5`, `-5`, empty-clause refutation of the separate four-clause core. The single-copy case must reject; the duplicate case must accept.
+
+The truncated-proof case now expects the pinned reference's explicit `s NOT VERIFIED` verdict as well as Rust/C++ rejection; the earlier INCONCLUSIVE expectation was contradicted by the captured exact status marker. The malformed-tail fixture now contains an actual newline-terminated malformed token, not a literal backslash-plus-n sequence, and expects the reference's explicit rejection while Rust/C++ ignore bytes after the terminal empty clause. Exact process bytes are retained and hashed. Exact-head CI and independent artifact review remain pending.
