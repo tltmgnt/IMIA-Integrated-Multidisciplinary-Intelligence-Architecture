@@ -1,0 +1,13 @@
+name: C++ independent DRAT verifier
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  cpp-independent-drat-verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: c++ --version
+      - run: bash cpp/imia-cnf/tests/test_verify_drat.sh
