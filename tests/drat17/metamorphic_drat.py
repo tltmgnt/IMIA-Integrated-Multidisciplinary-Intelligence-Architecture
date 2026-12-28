@@ -44,7 +44,10 @@ def transform(seed: int) -> tuple[bytes, bytes, dict]:
     cnf_text = "p cnf 2 4" + eol + eol.join(clause_lines) + eol
     proof_lines = []
     for clause in proof:
-        proof_lines.append(" ".join(map(str, clause)) + (" " if rng.choice((True, False)) else "") + "0")
+        # DIMACS requires a token boundary before the terminating zero.
+        # Vary legal whitespace, but never concatenate a literal with `0`.
+        separator = rng.choice((" ", "  ", "\\t"))
+        proof_lines.append(separator.join([*(str(x) for x in clause), "0"]))
     proof_text = eol.join(proof_lines) + eol
     metadata = {"seed": seed, "variable_permutation": permutation,
                 "sign_flips": signs, "clause_order": [list(c) for c in clauses]}
