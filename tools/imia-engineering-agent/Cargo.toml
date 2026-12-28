@@ -1,0 +1,10 @@
+[package]
+name = "imia-engineering-agent"
+version = "0.1.0"
+edition = "2021"
+description = "Standalone evidence-gated agentic engineering and verification controller for IMIA"
+license = "Apache-2.0"
+
+[[bin]]
+name = "imia-engineering-agent"
+path = "src/main.rs"
