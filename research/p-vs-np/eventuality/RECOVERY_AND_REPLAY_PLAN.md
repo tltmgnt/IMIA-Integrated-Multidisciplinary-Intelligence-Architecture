@@ -24,3 +24,8 @@
 Independent replay uses existing CampaignEvidenceRegistry. Record distinct operator, implementation and environment identifiers, source revision, input digest, configuration, seed, resource envelope, output digests and comparison. Disclose shared dependencies/infrastructure. Matching output supports only the bounded experiment.
 
 Append original event, recovery attempt, replay result and governance decision. Corrections link by causal/supersession identifiers; no destructive rewrite. If storage is unavailable, fail closed for evidence promotion.
+
+
+## Rust journal recovery boundary
+
+The PR #983 Rust journal uses a create-new sidecar lock to serialize concurrent append attempts. A concurrent writer receives a fail-closed lock error; it must not retry by overwriting. If the process terminates while holding the lock, the leftover lock requires explicit operator investigation before a new append. A malformed or truncated journal blocks reads and appends. Preserve the original file, record the recovery incident separately, and recover into a new versioned journal only after review. This journal does not provide cryptographic tamper evidence; use the established ResearchEventStore and archival policy for their defined roles.
