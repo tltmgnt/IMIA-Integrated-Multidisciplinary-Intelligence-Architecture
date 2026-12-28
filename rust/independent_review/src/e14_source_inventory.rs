@@ -132,7 +132,7 @@ fn committed_lean_sources(
                     format!("Git returned a path outside source root: {repository_path}")
                 })?
         };
-        if path == ".lake" || path.starts_with(".lake/") {
+        if path.split('/').any(|component| component == ".lake") {
             continue;
         }
         let mut fields = metadata.split_whitespace();
@@ -326,6 +326,12 @@ mod tests {
         fs::write(
             root.join(".lake/packages/dependency/Generated.lean"),
             "def generated := 99\\n",
+        )
+        .unwrap();
+        fs::create_dir_all(root.join("Nested/.lake/cache")).unwrap();
+        fs::write(
+            root.join("Nested/.lake/cache/Generated.lean"),
+            "def nested_generated := 100\\n",
         )
         .unwrap();
         git(&repo, &["init"]);
