@@ -409,9 +409,8 @@ mod tests {
 
     #[test]
     fn bounded_runner_rejects_zero_timeout() {
-        let error =
-            run_solver_process_bounded(&invocation("not-used", &[]), Duration::ZERO, 1024)
-                .unwrap_err();
+        let error = run_solver_process_bounded(&invocation("not-used", &[]), Duration::ZERO, 1024)
+            .unwrap_err();
         assert!(matches!(error, SolverRunnerError::InvalidInvocation(_)));
     }
 
