@@ -1,3 +1,5 @@
+pub mod experiment;
+
 //! Executable companion to IMIA's Lean CNF serialization and certificate model.
 //!
 //! The bit-level format intentionally mirrors:
