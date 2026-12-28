@@ -12,6 +12,7 @@ pub struct DratReport {
     pub proof_sha256: String,
     pub additions: usize,
     pub deletions: usize,
+    pub ignored_deletions: usize,
     pub final_empty_clause: bool,
 }
 
@@ -57,9 +58,17 @@ fn parse_clause(line: &str, vars: usize, line_no: usize) -> Result<Vec<i64>, Dra
                 "line {line_no}: literal outside DIMACS variable range"
             )));
         }
-        if !clause.contains(&literal) {
-            clause.push(literal);
+        if clause.contains(&literal) {
+            return Err(DratError(format!(
+                "line {line_no}: duplicate literal {literal}"
+            )));
         }
+        if clause.contains(&-literal) {
+            return Err(DratError(format!(
+                "line {line_no}: tautological clause"
+            )));
+        }
+        clause.push(literal);
     }
 
     if !ended {
@@ -195,27 +204,38 @@ pub fn verify_drat(
     }
 
     let vars = formula.variable_count;
-    let mut db: Vec<Vec<i64>> = formula
-        .clauses
-        .iter()
-        .map(|clause| {
-            clause
-                .iter()
-                .map(|literal| {
-                    if literal.positive {
-                        (literal.variable_index + 1) as i64
-                    } else {
-                        -((literal.variable_index + 1) as i64)
-                    }
-                })
-                .collect()
-        })
-        .collect();
+    let mut db: Vec<Vec<i64>> = Vec::with_capacity(formula.clauses.len());
+    for (clause_index, clause) in formula.clauses.iter().enumerate() {
+        let mut encoded = Vec::with_capacity(clause.len());
+        for literal in clause {
+            let variable = literal.variable_index + 1;
+            let value = if literal.positive {
+                variable as i64
+            } else {
+                -(variable as i64)
+            };
+            if encoded.contains(&value) {
+                return Err(DratError(format!(
+                    "DIMACS clause {} contains duplicate literal {value}",
+                    clause_index + 1
+                )));
+            }
+            if encoded.contains(&-value) {
+                return Err(DratError(format!(
+                    "DIMACS clause {} is tautological",
+                    clause_index + 1
+                )));
+            }
+            encoded.push(value);
+        }
+        db.push(encoded);
+    }
 
     let proof_text = std::str::from_utf8(proof)
         .map_err(|error| DratError(format!("proof is not UTF-8: {error}")))?;
     let mut additions = 0usize;
     let mut deletions = 0usize;
+    let mut ignored_deletions = 0usize;
     let mut final_empty = false;
 
     for (index, raw) in proof_text.lines().enumerate() {
@@ -227,9 +247,7 @@ pub fn verify_drat(
             continue;
         }
         if final_empty {
-            return Err(DratError(format!(
-                "line {line_no}: proof continues after empty clause"
-            )));
+            break;
         }
 
         let deletion = first == Some("d");
@@ -237,12 +255,16 @@ pub fn verify_drat(
         let clause = parse_clause(body, vars, line_no)?;
 
         if deletion {
-            let position = db
+            if let Some(position) = db
                 .iter()
                 .position(|existing| same_clause(existing, &clause))
-                .ok_or_else(|| DratError(format!("line {line_no}: deleting clause not present")))?;
-            db.remove(position);
-            deletions += 1;
+            {
+                db.remove(position);
+                deletions += 1;
+            } else {
+                // DRAT deletion of an absent clause is a no-op.
+                ignored_deletions += 1;
+            }
         } else {
             if !is_rup(&db, &clause, vars) && !is_rat(&db, &clause, vars) {
                 return Err(DratError(format!(
@@ -252,6 +274,11 @@ pub fn verify_drat(
             final_empty = clause.is_empty();
             db.push(clause);
             additions += 1;
+            if final_empty {
+                // The final empty clause completes the proof. Subsequent
+                // records are redundant under the DRAT proof convention.
+                break;
+            }
         }
     }
 
@@ -267,6 +294,7 @@ pub fn verify_drat(
         proof_sha256: digest(proof),
         additions,
         deletions,
+        ignored_deletions,
         final_empty_clause: true,
     })
 }
@@ -297,8 +325,10 @@ mod tests {
     }
 
     #[test]
-    fn rejects_invalid_deletion() {
-        assert!(verify_drat(UNSAT, b"d 2 0\n0\n", None).is_err());
+    fn ignores_deletion_of_absent_clause() {
+        let report = verify_drat(UNSAT, b"d 2 0\n0\n", None).unwrap();
+        assert_eq!(report.ignored_deletions, 1);
+        assert_eq!(report.deletions, 0);
     }
 
     #[test]
@@ -319,9 +349,10 @@ mod tests {
     }
 
     #[test]
-    fn accepts_tautology_without_panicking_and_checks_trailing_tokens() {
-        assert!(verify_drat(UNSAT, b"1 -1 0\n0\n", None).is_ok());
-        assert!(verify_drat(UNSAT, b"1 -1 invalid 0\n0\n", None).is_err());
+    fn rejects_tautological_duplicate_and_malformed_proof_clauses() {
+        assert!(verify_drat(UNSAT, b"1 -1 0\n0\n", None).is_err());
+        assert!(verify_drat(UNSAT, b"1 1 0\n0\n", None).is_err());
+        assert!(verify_drat(UNSAT, b"1 invalid 0\n0\n", None).is_err());
     }
 
     #[test]
@@ -395,7 +426,7 @@ mod tests {
     }
 
     #[test]
-    fn rejects_records_after_the_empty_clause() {
-        assert!(verify_drat(UNSAT, b"0\n1 0\n", None).is_err());
+    fn ignores_records_after_the_final_empty_clause() {
+        assert!(verify_drat(UNSAT, b"0\n1 invalid 0\n", None).is_ok());
     }
 }
