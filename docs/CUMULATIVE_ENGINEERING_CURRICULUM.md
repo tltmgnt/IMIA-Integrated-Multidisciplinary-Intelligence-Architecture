@@ -218,3 +218,11 @@ Human review remains required before a lesson is accepted as verified knowledge 
 - Scope limits: no aggregate tree quotas, no defense against process-group escape, no namespaces/seccomp/cgroups/filesystem/network policy, and no VM/container sandbox. This is not a complete hostile-code sandbox.
 - Outstanding obligations: exact-head rustfmt, all-target Clippy, and dedicated Rust CNF companion verification; explain the workflow-level CI/curriculum failures that exposed no jobs; independent reproduction and adversarial review. Do not mark this cycle complete until those obligations are met.
 - Scientific boundary: no claim about P=NP or P≠NP follows from this implementation or its tests.
+
+
+### PR #1024 — E25-06 expanded regression coverage
+
+- **Implemented commit:** `cf390dc4acf3a2123c1dc590b23733531218d36c`.
+- Added high-volume stdout/stderr regression coverage to verify independent retained-byte caps while both pipes continue draining, and expanded invalid-limit coverage to all four resource fields.
+- Historical formatting failures were confirmed from jobs `162080527514` and `162080532450`; both failed before Rust tests/fixture consumption due to rustfmt differences in `e25_isolation.rs`. The later format repair is recorded above; it is not a substitute for running the new tests at this new exact head.
+- **Status:** IMPLEMENTED; exact-head formatting, tests, Clippy, and full PR assurance PENDING. Preserve the known limitation that process groups and per-process rlimits do not constitute complete hostile-code containment.
