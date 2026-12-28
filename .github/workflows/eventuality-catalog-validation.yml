@@ -1,0 +1,61 @@
+name: Eventuality catalog validation
+
+on:
+  pull_request:
+    paths:
+      - "research/p-vs-np/eventuality/**"
+      - ".github/workflows/eventuality-catalog-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "research/p-vs-np/eventuality/**"
+      - ".github/workflows/eventuality-catalog-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-eventuality-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate JSON documents and 160-event catalog
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("research/p-vs-np/eventuality")
+          catalog = json.loads((root / "EVENTUALITY_CATALOG.json").read_text())
+          catalog_schema = json.loads((root / "EVENTUALITY_CATALOG.schema.json").read_text())
+          event_schema = json.loads((root / "EVENT_SCHEMA.json").read_text())
+          matrix = (root / "EVENTUALITY_MASTER_MATRIX.md").read_text()
+
+          assert catalog["schema"] == "imia.eventuality_catalog.v1"
+          assert catalog["event_count"] == 160
+          events = catalog["events"]
+          assert len(events) == 160
+          ids = [event["event_id"] for event in events]
+          assert len(set(ids)) == 160
+          assert set(ids) == {f"E{i:03d}" for i in range(1, 161)}
+
+          required = {
+              "event_id", "domain", "trigger", "precondition", "eventuality",
+              "required_response", "proposed_transition", "evidence_required",
+              "failure_response", "recovery_action", "terminal_disposition",
+          }
+          for event in events:
+              assert required <= event.keys(), event.get("event_id")
+              assert all(event[key] for key in required if key != "evidence_required")
+              assert event["evidence_required"]
+
+          for event_id in ids:
+              assert event_id in matrix, f"{event_id} missing from master matrix"
+
+          assert catalog_schema["$schema"].endswith("2020-12/schema")
+          assert event_schema["$schema"].endswith("2020-12/schema")
+          assert len(catalog_schema["$defs"]["event"]["required"]) == len(required)
+          print("Validated 160 unique eventualities, operational fields, matrix linkage, and JSON schema documents.")
+          PY
+      - name: Check whitespace errors
+        run: git diff --check
