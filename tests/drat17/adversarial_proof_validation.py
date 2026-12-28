@@ -15,7 +15,7 @@ def corpus() -> list[dict]:
         {"name":"valid_control","cnf":VALID_CNF,"proof":VALID_PROOF,"expected":"accepted"},
         {"name":"satisfiable_formula_empty_clause","cnf":sat_cnf,"proof":b"0\n","expected":"rejected"},
         {"name":"satisfiable_unit_formula_false_unit","cnf":unit_cnf,"proof":b"-1 0\n0\n","expected":"rejected"},
-        {"name":"incomplete_proof_missing_empty_clause","cnf":unit_cnf,"proof":b"-1 0\n","expected":"rejected"},
+        {"name":"invalid_addition_on_satisfiable_source","cnf":unit_cnf,"proof":b"-1 0\n","expected":"rejected"},
         {"name":"proof_literal_out_of_range","cnf":sat_cnf,"proof":b"3 0\n0\n","expected":"rejected"},
         {"name":"proof_missing_terminator","cnf":sat_cnf,"proof":b"not-a-literal 0\n","expected":"rejected"},
         {"name":"proof_non_integer_token","cnf":sat_cnf,"proof":b"not-a-literal 0\n0\n","expected":"rejected"},
