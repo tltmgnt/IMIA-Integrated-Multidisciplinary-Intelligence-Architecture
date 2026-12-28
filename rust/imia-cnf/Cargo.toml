@@ -9,6 +9,10 @@ license = "MIT"
 name = "imia_cnf"
 path = "src/lib.rs"
 
+[[bin]]
+name = "imia-cnf-assess"
+path = "src/bin/assess.rs"
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
