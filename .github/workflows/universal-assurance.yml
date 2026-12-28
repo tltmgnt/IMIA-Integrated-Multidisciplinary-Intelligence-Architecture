@@ -180,9 +180,30 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: leanprover/lean-action@v1
-        with:
-          build: true
+      - name: Install elan
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 180 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build each pinned Lake project
+        shell: bash
+        run: |
+          set -euo pipefail
+          found=false
+          while IFS= read -r lakefile; do
+            dir="$(dirname "$lakefile")"
+            if [ ! -f "$dir/lean-toolchain" ]; then
+              echo "::error::Lake project $dir has no adjacent lean-toolchain pin."
+              exit 1
+            fi
+            found=true
+            (cd "$dir" && lake build)
+          done < <(find . -type f \( -name lakefile.lean -o -name lakefile.toml \) -not -path './.git/*' -not -path '*/.lake/*' | sort)
+          if [ "$found" = false ]; then
+            echo '::error::Lean profile was detected but no Lake project was found.'
+            exit 1
+          fi
 
   go:
     name: Go tests
