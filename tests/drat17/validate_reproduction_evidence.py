@@ -202,6 +202,29 @@ def self_test() -> None:
                       "verdicts": {k: i % 2 == 0 for k in CHECKERS}}
                      for i in range(13)]}
     assert validate(e17, e18) == [], "valid baseline fixture rejected"
+    e23 = {
+        "schema": "imia-e23-drat-metamorphic-invariance-v1",
+        "seed": 20261229, "case_count": 128, "failure_count": 0,
+        "reference_commit": REFERENCE_COMMIT, "failures": [],
+        "cases": [{
+            "name": f"metamorphic-{i:04d}", "expected_verdict": "accepted",
+            "passed": True, "cnf_sha256": "a" * 64, "proof_sha256": "b" * 64,
+            "variable_permutation": [1, 2], "sign_flips": {"1": 1, "2": -1},
+            "verdicts": {k: "accepted" for k in CHECKERS},
+            "results": {k: {"verdict": "accepted"} for k in CHECKERS},
+        } for i in range(128)],
+    }
+    assert validate_e23(e23) == [], "valid E23 baseline fixture rejected"
+    import copy
+    bad_e23 = copy.deepcopy(e23)
+    bad_e23["cases"][7]["verdicts"]["cpp17"] = "rejected"
+    assert validate_e23(bad_e23), "E23 checker disagreement escaped detection"
+    bad_e23 = copy.deepcopy(e23)
+    bad_e23["cases"][11]["proof_sha256"] = "not-a-digest"
+    assert validate_e23(bad_e23), "E23 malformed proof digest escaped detection"
+    bad_e23 = copy.deepcopy(e23)
+    bad_e23["cases"].pop()
+    assert validate_e23(bad_e23), "E23 missing case escaped detection"
     mutations = []
     def mutated(label: str, fn) -> None:
         import copy
@@ -236,7 +259,7 @@ def self_test() -> None:
         assert any("omits files" in error for error in validate_manifest(manifest)), "omitted file escaped detection"
         manifest.write_text(f"{digest}  ../evidence.json\n", encoding="utf-8")
         assert any("unsafe path" in error for error in validate_manifest(manifest)), "path traversal escaped detection"
-    print(f"adversarial validator self-test: PASS ({len(mutations)} evidence mutations and 4 manifest attacks rejected)")
+    print(f"adversarial validator self-test: PASS ({len(mutations)} E17/E18 mutations, 3 E23 mutations, and 4 manifest attacks rejected)")
 
 
 def main() -> int:
