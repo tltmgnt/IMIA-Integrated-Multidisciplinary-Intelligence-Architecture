@@ -798,7 +798,7 @@ mod source_slice_tests {
 
         let error = validate_e14_source_slices(&log, &inventory, &root).unwrap_err();
         assert!(
-            error.contains("symlink component is not permitted"),
+            error.contains("cannot safely open source path component"),
             "{error}"
         );
 
@@ -850,7 +850,7 @@ mod source_slice_tests {
 
         let error = validate_e14_source_slices(&log, &inventory, &root).unwrap_err();
         assert!(
-            error.contains("symlink component is not permitted"),
+            error.contains("cannot safely open source path component"),
             "{error}"
         );
 
