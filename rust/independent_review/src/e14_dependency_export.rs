@@ -6,23 +6,31 @@ use std::collections::BTreeSet;
 pub const E14_SCHEMA: &str = "imia.lean.dependency-closure.v1";
 
 fn nonempty<'a>(value: &'a Value, key: &str) -> Result<&'a str, String> {
-    value.get(key).and_then(Value::as_str)
+    value
+        .get(key)
+        .and_then(Value::as_str)
         .filter(|s| !s.trim().is_empty())
         .ok_or_else(|| format!("{key} must be a non-empty string"))
 }
 
 fn bool_field(value: &Value, key: &str) -> Result<bool, String> {
-    value.get(key).and_then(Value::as_bool)
+    value
+        .get(key)
+        .and_then(Value::as_bool)
         .ok_or_else(|| format!("{key} must be a boolean"))
 }
 
 fn names(value: &Value, key: &str) -> Result<Vec<String>, String> {
-    let items = value.get(key).and_then(Value::as_array)
+    let items = value
+        .get(key)
+        .and_then(Value::as_array)
         .ok_or_else(|| format!("{key} must be an array"))?;
     let mut unique = BTreeSet::new();
     let mut out = Vec::with_capacity(items.len());
     for item in items {
-        let name = item.as_str().filter(|s| !s.trim().is_empty())
+        let name = item
+            .as_str()
+            .filter(|s| !s.trim().is_empty())
             .ok_or_else(|| format!("{key} entries must be non-empty strings"))?;
         if !unique.insert(name.to_owned()) {
             return Err(format!("{key} contains duplicate declaration: {name}"));
@@ -49,14 +57,27 @@ pub fn validate_e14_dependency_record(record: &Value) -> Result<(), String> {
         return Err("root declaration must not occur in its own dependency lists".into());
     }
     let closure_set: BTreeSet<&str> = closure.iter().map(String::as_str).collect();
-    if let Some(missing) = direct.iter().find(|name| !closure_set.contains(name.as_str())) {
-        return Err(format!("direct dependency missing from transitive closure: {missing}"));
+    if let Some(missing) = direct
+        .iter()
+        .find(|name| !closure_set.contains(name.as_str()))
+    {
+        return Err(format!(
+            "direct dependency missing from transitive closure: {missing}"
+        ));
     }
-    if let Some(outside) = axioms.iter().find(|name| !closure_set.contains(name.as_str())) {
-        return Err(format!("axiom is not present in transitive closure: {outside}"));
+    if let Some(outside) = axioms
+        .iter()
+        .find(|name| !closure_set.contains(name.as_str()))
+    {
+        return Err(format!(
+            "axiom is not present in transitive closure: {outside}"
+        ));
     }
     if !unresolved.is_empty() {
-        return Err(format!("dependency closure is incomplete; unresolved: {}", unresolved.join(", ")));
+        return Err(format!(
+            "dependency closure is incomplete; unresolved: {}",
+            unresolved.join(", ")
+        ));
     }
     Ok(())
 }
@@ -65,9 +86,12 @@ pub fn validate_e14_dependency_record(record: &Value) -> Result<(), String> {
 pub fn validate_e14_log(log: &str) -> Result<usize, String> {
     let mut count = 0usize;
     for (line_number, line) in log.lines().enumerate() {
-        let Some(payload) = line.split_once("IMIA_DEPS ").map(|(_, p)| p) else { continue };
-        let record: Value = serde_json::from_str(payload)
-            .map_err(|error| format!("line {}: invalid IMIA_DEPS JSON: {error}", line_number + 1))?;
+        let Some(payload) = line.split_once("IMIA_DEPS ").map(|(_, p)| p) else {
+            continue;
+        };
+        let record: Value = serde_json::from_str(payload).map_err(|error| {
+            format!("line {}: invalid IMIA_DEPS JSON: {error}", line_number + 1)
+        })?;
         validate_e14_dependency_record(&record)
             .map_err(|error| format!("line {}: {error}", line_number + 1))?;
         count += 1;
@@ -108,21 +132,27 @@ mod tests {
     fn rejects_unresolved_dependency_even_if_closure_is_present() {
         let mut record = valid();
         record["unresolved_dependencies"] = json!(["IMIA.Missing.constant"]);
-        assert!(validate_e14_dependency_record(&record).unwrap_err().contains("incomplete"));
+        assert!(validate_e14_dependency_record(&record)
+            .unwrap_err()
+            .contains("incomplete"));
     }
 
     #[test]
     fn rejects_direct_dependency_missing_from_closure() {
         let mut record = valid();
         record["transitive_dependencies"] = json!(["IMIA.Assurance.fixtureAxiom"]);
-        assert!(validate_e14_dependency_record(&record).unwrap_err().contains("missing from transitive closure"));
+        assert!(validate_e14_dependency_record(&record)
+            .unwrap_err()
+            .contains("missing from transitive closure"));
     }
 
     #[test]
     fn rejects_axiom_not_in_closure() {
         let mut record = valid();
         record["axioms"] = json!(["IMIA.Assurance.unrelatedAxiom"]);
-        assert!(validate_e14_dependency_record(&record).unwrap_err().contains("not present"));
+        assert!(validate_e14_dependency_record(&record)
+            .unwrap_err()
+            .contains("not present"));
     }
 
     #[test]
@@ -132,7 +162,9 @@ mod tests {
             "IMIA.Assurance.fixtureIntermediate",
             "IMIA.Assurance.fixtureIntermediate"
         ]);
-        assert!(validate_e14_dependency_record(&record).unwrap_err().contains("duplicate"));
+        assert!(validate_e14_dependency_record(&record)
+            .unwrap_err()
+            .contains("duplicate"));
     }
 
     #[test]
