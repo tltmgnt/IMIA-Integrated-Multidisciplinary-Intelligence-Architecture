@@ -101,6 +101,45 @@ class CurriculumEvidenceManifestTests(unittest.TestCase):
         manifest["completed_parent_workflow"]["jobs"] = []
         self.assertTrue(any("job records" in error for error in validate_manifest(manifest)))
 
+    def test_non_ancestor_baseline_cannot_claim_full_diff(self):
+        manifest = valid_manifest()
+        manifest["source"]["baseline_is_ancestor"] = False
+        manifest["source"]["changed_paths_from_base"] = ["src/main.rs"]
+        self.assertTrue(any("non-ancestor" in error for error in validate_manifest(manifest)))
+
+    def test_unknown_baseline_cannot_claim_full_diff(self):
+        manifest = valid_manifest()
+        manifest["source"]["baseline_is_ancestor"] = None
+        manifest["source"]["changed_paths_from_base"] = ["src/main.rs"]
+        self.assertTrue(any("baseline ancestry" in error for error in validate_manifest(manifest)))
+
+    def test_partial_collection_requires_error(self):
+        manifest = valid_manifest()
+        manifest["parent_evidence_collection"] = {"status": "PARTIAL", "errors": []}
+        self.assertTrue(any("explain its errors" in error for error in validate_manifest(manifest)))
+
+    def test_cancelled_parent_is_not_success(self):
+        manifest = valid_manifest()
+        manifest["completed_parent_workflow"]["conclusion"] = "cancelled"
+        manifest["completed_parent_workflow"]["classification"] = "CANCELLED"
+        manifest["interpretation"]["parent_workflow_status"] = "CANCELLED"
+        self.assertEqual(validate_manifest(manifest), [])
+
+    def test_skipped_parent_job_is_preserved_as_non_success(self):
+        manifest = valid_manifest()
+        manifest["completed_parent_workflow"]["jobs"][0]["conclusion"] = "skipped"
+        self.assertEqual(validate_manifest(manifest), [])
+
+    def test_expired_artifact_is_explicit_metadata_not_proof(self):
+        manifest = valid_manifest()
+        manifest["completed_parent_workflow"]["artifacts"][0]["expired"] = True
+        self.assertEqual(validate_manifest(manifest), [])
+
+    def test_null_job_conclusion_is_allowed_for_incomplete_job(self):
+        manifest = valid_manifest()
+        manifest["completed_parent_workflow"]["jobs"][0]["conclusion"] = None
+        self.assertEqual(validate_manifest(manifest), [])
+
 
 if __name__ == "__main__":
     unittest.main()
