@@ -413,8 +413,8 @@ def self_test() -> None:
     for name, cnf, proof in r25_probe_fixtures():
         checker_evidence = {}
         for checker, stdout, exit_code in (
-            ("drat_trim_forward_unsat", b"s VERIFIED\\n", 0),
-            ("cpp17", b"accepted\\n", 0),
+            ("drat_trim_forward_unsat", b"s VERIFIED\n", 0),
+            ("cpp17", b"accepted\n", 0),
             ("rust", b"accepted\\n", 0),
         ):
             stderr = b""
@@ -551,6 +551,7 @@ def main() -> int:
         "schema": "imia-e21-adversarial-evidence-validation-v1",
         "e17_case_count": len(e17.get("cases", [])),
         "e18_case_count": len(e18.get("cases", [])),
+        "r25_probe_count": len(e18.get("r25_deletion_probes", [])),
         "e23_case_count": len(e23.get("cases", [])) if e23 else 0,
         "e24_case_count": len(e24.get("cases", [])) if e24 else 0,
         "reference_commit": REFERENCE_COMMIT,
