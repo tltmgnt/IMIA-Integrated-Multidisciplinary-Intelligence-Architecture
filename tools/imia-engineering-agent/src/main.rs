@@ -69,19 +69,17 @@ fn allowed(program: &str, args: &[String]) -> bool {
             | ("cargo", ["test", "--workspace"])
             | ("cargo", ["clippy", "--", "-D", "warnings"])
             | ("lake", ["build"])
-            | ("pytest", _)
-            | ("python", ["-m", "pytest", ..])
+            | ("pytest", [])
+            | ("python", ["-m", "pytest"])
     )
 }
 
 fn verify(root: &Path) -> Result<String, String> {
     let checks: Vec<(&str, Vec<&str>)> = vec![("git", vec!["diff", "--check"])];
-    let mut report = String::from("# IMIA Engineering Agent — Verification Run\n\n");
-    let mut passed = 0usize;
+    let mut report = String::from("# IMIA Engineering Agent — Verification Run\\n\\n");
     let total = checks.len();
     for (program, args) in checks {
         let out = run(root, program, &args)?;
-        passed += 1;
         report.push_str(&format!(
             "## PASS: `{program} {}`\\n\\n```text\\n{}\\n```\\n\\n",
             args.join(" "),
@@ -89,16 +87,7 @@ fn verify(root: &Path) -> Result<String, String> {
         ));
     }
     report.push_str(&format!(
-                    "## PASS: `{program} {}`\n\n```text\n{}\n```\n\n",
-                    args.join(" "),
-                    out.trim()
-                ));
-            }
-            Err(err) => return Err(err),
-        }
-    }
-    report.push_str(&format!(
-        "## Summary\n\n{passed}/{total} built-in checks passed. No test, theorem, or independent-reproduction claim is made by this minimal gate.\n"
+        "## Summary\\n\\n{total}/{total} built-in checks passed. No test, theorem, or independent-reproduction claim is made by this minimal gate.\\n"
     ));
     Ok(report)
 }
