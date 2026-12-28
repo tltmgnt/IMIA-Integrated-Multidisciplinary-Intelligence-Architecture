@@ -1,6 +1,6 @@
 # E17 — Pinned DRAT-trim reference differential verification
 
-**Status:** implementation in review; exact-head CI and adversarial reproduction pending.
+**Status:** merged via PR #1004 (`94e39e25ee8b15fc1e81743ee945ebec97625ed7`); all 12 reported PR check runs passed. Separate-environment reproduction and broader adversarial review remain outstanding.
 
 ## Objective
 
@@ -23,7 +23,7 @@ The workflow checks all three implementations against:
 - A small contradictory-unit RUP refutation.
 - A proof with a syntactically valid record after the empty clause.
 - A false empty-clause claim against a satisfiable formula.
-- An out-of-range proof literal.
+- A nonredundant in-range clause addition.
 
 Each case records expected acceptance, source/proof SHA-256, and each checker verdict. Any mismatch or unexpected result fails the job. The evidence JSON is uploaded as a workflow artifact.
 
