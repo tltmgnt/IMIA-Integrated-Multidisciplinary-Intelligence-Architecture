@@ -83,17 +83,17 @@ def main():
     # normative contract until the outputs have been reviewed.
     r25_probes = [
         ("r25-duplicate-source-delete-once",
-         b"p cnf 3 4\\n1 0\\n-1 0\\n2 3 0\\n2 3 0\\n",
-         b"d 2 3 0\\n0\\n"),
+         b"p cnf 3 4\n1 0\n-1 0\n2 3 0\n2 3 0\n",
+         b"d 2 3 0\n0\n"),
         ("r25-duplicate-source-delete-twice",
-         b"p cnf 3 4\\n1 0\\n-1 0\\n2 3 0\\n2 3 0\\n",
-         b"d 2 3 0\\nd 2 3 0\\n0\\n"),
+         b"p cnf 3 4\n1 0\n-1 0\n2 3 0\n2 3 0\n",
+         b"d 2 3 0\nd 2 3 0\n0\n"),
         ("r25-duplicate-source-delete-three-times",
-         b"p cnf 3 4\\n1 0\\n-1 0\\n2 3 0\\n2 3 0\\n",
-         b"d 2 3 0\\nd 2 3 0\\nd 2 3 0\\n0\\n"),
+         b"p cnf 3 4\n1 0\n-1 0\n2 3 0\n2 3 0\n",
+         b"d 2 3 0\nd 2 3 0\nd 2 3 0\n0\n"),
         ("r25-unit-source-delete",
-         b"p cnf 1 2\\n1 0\\n-1 0\\n",
-         b"d 1 0\\n0\\n"),
+         b"p cnf 1 2\n1 0\n-1 0\n",
+         b"d 1 0\n0\n"),
     ]
 
     evidence = {
