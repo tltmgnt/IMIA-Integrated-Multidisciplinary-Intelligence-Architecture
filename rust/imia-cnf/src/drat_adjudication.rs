@@ -35,7 +35,9 @@ pub enum Derivation {
         rule_id: String,
         diagnostic_code: String,
     },
-    NotEvaluated { reason: String },
+    NotEvaluated {
+        reason: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -179,9 +181,9 @@ pub fn adjudicate(
                             }
                         }
                         Completion::NoTerminalEmptyClause => {
-                            if !matches!(execution, Execution::Finished { .. }) {
+                            if !matches!(execution, Execution::Finished { exit_code: 0, .. }) {
                                 return inconclusive(
-                                    "execution did not finish successfully; valid prefix is not a final adjudication",
+                                    "valid-prefix evidence requires successful finished execution",
                                 );
                             }
                             Adjudication {
@@ -268,6 +270,22 @@ mod tests {
             &finished(),
         );
         assert_eq!(result.outcome, ProofOutcome::ValidDerivationPrefix);
+    }
+
+    #[test]
+    fn nonzero_exit_code_cannot_promote_a_valid_prefix() {
+        let result = adjudicate(
+            &parsed(2),
+            &Derivation::ValidPrefix {
+                operations_evaluated: 2,
+            },
+            &Completion::NoTerminalEmptyClause,
+            &Execution::Finished {
+                exit_code: 2,
+                duration_ms: 1,
+            },
+        );
+        assert_eq!(result.outcome, ProofOutcome::Inconclusive);
     }
 
     #[test]
