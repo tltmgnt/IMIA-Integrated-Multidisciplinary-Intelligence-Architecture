@@ -14,8 +14,10 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
+from .campaign_evidence_registry import canonical_digest
 from .evidence import EvidenceRecord
 from .proof_registry import ProofRegistry
+from .research_event_store import ResearchEventStore
 
 SCHEMA = "imia.irrl.gateway.v1"
 TERMINAL_REVIEW_STATES = {"ACCEPTED_AS_REVIEW", "REVISION_REQUESTED"}
@@ -82,6 +84,13 @@ class IndependentReviewGateway:
                 CREATE TABLE IF NOT EXISTS irrl_reviewers (
                     reviewer_id TEXT PRIMARY KEY,
                     payload_json TEXT NOT NULL
+                )
+            """)
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS irrl_invitation_sources (
+                    source_review_request_id TEXT PRIMARY KEY,
+                    invitation_id TEXT NOT NULL UNIQUE,
+                    FOREIGN KEY(invitation_id) REFERENCES irrl_invitations(invitation_id)
                 )
             """)
             db.execute("""
@@ -181,7 +190,8 @@ class IndependentReviewGateway:
     def create_invitation(self, *, invitation_id: str, campaign_id: str,
                           claim_id: str, dossier_revision: int, dossier_digest: str,
                           evidence_ids: tuple[str, ...], authors: tuple[str, ...],
-                          scope: tuple[str, ...], expires_at: str | None = None) -> dict[str, Any]:
+                          scope: tuple[str, ...], expires_at: str | None = None,
+                          source_review_request_id: str | None = None) -> dict[str, Any]:
         claims = {claim.id: claim for claim in self.proof_registry.claims}
         if claim_id not in claims:
             raise ReviewGatewayError(f"unknown claim: {claim_id}")
@@ -205,6 +215,7 @@ class IndependentReviewGateway:
             "claim_id": claim_id, "dossier_revision": dossier_revision,
             "dossier_digest": dossier_digest, "evidence_ids": list(evidence_ids),
             "authors": list(authors), "scope": list(scope), "expires_at": expires_at,
+            "source_review_request_id": source_review_request_id,
             "created_at": _now(),
         }
         with self._connect() as db:
@@ -212,10 +223,122 @@ class IndependentReviewGateway:
             try:
                 db.execute("INSERT INTO irrl_invitations VALUES (?,?,?)",
                            (invitation_id, _canonical(payload), "OPEN"))
+                if source_review_request_id is not None:
+                    if not source_review_request_id.strip():
+                        raise ReviewGatewayError("source review request ID must not be empty")
+                    db.execute(
+                        "INSERT INTO irrl_invitation_sources VALUES (?,?)",
+                        (source_review_request_id, invitation_id),
+                    )
                 self._append_event(db, "INVITATION_CREATED", payload, f"invite:{invitation_id}")
             except sqlite3.IntegrityError as exc:
-                raise ReviewGatewayError("invitation ID already exists") from exc
+                raise ReviewGatewayError(
+                    "invitation ID or source review request already used"
+                ) from exc
         return payload
+
+    def create_invitation_from_evidence_review_request(
+        self, *, research_event_store: ResearchEventStore, session_id: str,
+        review_request_id: str, invitation_id: str, campaign_id: str,
+        authors: tuple[str, ...], scope: tuple[str, ...],
+        expires_at: str | None = None,
+    ) -> dict[str, Any]:
+        """Create one IRRL invitation from a verified CNF review-request event.
+
+        The source ResearchEventStore history is fully revalidated. Assessment,
+        occurrence, claim, registry-state, and evidence-record digests must still
+        match current state. A unique source key makes each request single-use.
+        This creates a review invitation only; it does not promote evidence or
+        change claim state.
+        """
+        if not isinstance(research_event_store, ResearchEventStore):
+            raise TypeError("research_event_store must be ResearchEventStore")
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ReviewGatewayError("session_id is required")
+        if not isinstance(review_request_id, str) or not review_request_id.strip():
+            raise ReviewGatewayError("review_request_id is required")
+        history = research_event_store.read_events(session_id)
+        requests = [
+            event for event in history
+            if event.get("event_type") == "CNF_EVIDENCE_REVIEW_REQUESTED"
+            and event.get("payload", {}).get("review_request_id") == review_request_id
+        ]
+        if len(requests) != 1:
+            raise ReviewGatewayError("review request must resolve exactly once in verified session")
+        request_event = requests[0]
+        payload = request_event.get("payload", {})
+        if payload.get("review_state") != "REQUESTED":
+            raise ReviewGatewayError("review request is not in REQUESTED state")
+        if payload.get("tect_x_governance") != "HUMAN_REVIEW_REQUIRED":
+            raise ReviewGatewayError("review request does not require human review")
+        if payload.get("claim_state_transition") != "NONE" or payload.get("evidence_promotion") != "NOT_AUTHORIZED":
+            raise ReviewGatewayError("review request contains unauthorized governance state")
+        if payload.get("scientific_truth_established") is not False:
+            raise ReviewGatewayError("review request cannot assert scientific truth")
+
+        assessments = [
+            event for event in history
+            if event.get("event_type") == "CNF_INPUT_ASSESSMENT_RECORDED"
+            and event.get("payload", {}).get("assessment_id") == payload.get("assessment_id")
+        ]
+        if len(assessments) != 1:
+            raise ReviewGatewayError("source assessment must resolve exactly once")
+        assessment = assessments[0]
+        if (assessment.get("event_digest") != payload.get("assessment_event_digest")
+                or assessment.get("payload", {}).get("candidate_only") is not True
+                or assessment.get("payload", {}).get("assessment_status") != "ASSESSED"):
+            raise ReviewGatewayError("source assessment digest or authority state mismatch")
+        available = {
+            item.get("occurrence_id")
+            for item in assessment["payload"].get("candidate_occurrences", [])
+        }
+        selected = payload.get("candidate_occurrence_ids")
+        if (not isinstance(selected, list) or not selected
+                or len(selected) != len(set(selected))
+                or not set(selected).issubset(available)):
+            raise ReviewGatewayError("review request candidate occurrences are invalid")
+
+        if self.proof_registry.validate():
+            raise ReviewGatewayError("proof registry must validate before invitation")
+        claims = [claim for claim in self.proof_registry.claims
+                  if claim.id == payload.get("claim_id")]
+        if len(claims) != 1:
+            raise ReviewGatewayError("review request claim must resolve exactly once")
+        claim = claims[0]
+        if payload.get("claim_statement_digest") != canonical_digest(claim.statement):
+            raise ReviewGatewayError("claim statement changed after review request")
+        if payload.get("registry_state_digest") != canonical_digest(self.evidence_registry.to_dict()):
+            raise ReviewGatewayError("evidence registry changed after review request")
+
+        evidence_refs = payload.get("registered_evidence")
+        if not isinstance(evidence_refs, list) or not evidence_refs:
+            raise ReviewGatewayError("review request has no registered evidence references")
+        evidence_ids = []
+        for ref in evidence_refs:
+            evidence_id = ref.get("evidence_id") if isinstance(ref, dict) else None
+            if not isinstance(evidence_id, str) or not evidence_id.strip():
+                raise ReviewGatewayError("review request evidence reference is malformed")
+            if evidence_id in evidence_ids or evidence_id not in claim.evidence_ids:
+                raise ReviewGatewayError("review request evidence is duplicate or not linked to claim")
+            try:
+                record = self.evidence_registry.resolve_evidence(evidence_id)
+            except (KeyError, AttributeError) as exc:
+                raise ReviewGatewayError(f"review request evidence is unavailable: {evidence_id}") from exc
+            if record.validate() or record.digest() != ref.get("record_digest"):
+                raise ReviewGatewayError(f"review request evidence digest mismatch: {evidence_id}")
+            if (record.source_id != ref.get("source_id")
+                    or record.locator != ref.get("locator")
+                    or record.evidence_type != ref.get("evidence_type")):
+                raise ReviewGatewayError(f"review request evidence provenance mismatch: {evidence_id}")
+            evidence_ids.append(evidence_id)
+
+        return self.create_invitation(
+            invitation_id=invitation_id, campaign_id=campaign_id,
+            claim_id=claim.id, dossier_revision=1,
+            dossier_digest=request_event["event_digest"],
+            evidence_ids=tuple(evidence_ids), authors=authors, scope=scope,
+            expires_at=expires_at, source_review_request_id=review_request_id,
+        )
 
     def register_reviewer(self, *, reviewer_id: str, expertise: tuple[str, ...],
                           identity_assurance: str, conflict_declaration: str,
