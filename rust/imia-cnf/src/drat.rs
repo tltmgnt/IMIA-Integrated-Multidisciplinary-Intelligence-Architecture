@@ -1,0 +1,442 @@
+//! DRAT certificate verification for exact DIMACS CNF byte sources.
+//! Implements RUP, RAT (first literal as pivot), and clause deletion.
+//! This is an executable checker; Lean correspondence is a separate obligation.
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+use std::collections::BTreeSet;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct DratReport {
+    pub status: &'static str,
+    pub source_dimacs_sha256: String,
+    pub proof_sha256: String,
+    pub additions: usize,
+    pub deletions: usize,
+    pub ignored_deletions: usize,
+    pub final_empty_clause: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DratError(pub String);
+
+impl std::fmt::Display for DratError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for DratError {}
+
+fn digest(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+fn is_tautology(clause: &[i64]) -> bool {
+    clause.iter().any(|literal| clause.contains(&-*literal))
+}
+
+fn unit_propagates_unsat(db: &[Vec<i64>], assumptions: &[i64], vars: usize) -> bool {
+    let mut values = vec![0i8; vars + 1];
+
+    for &literal in assumptions {
+        let variable = literal.unsigned_abs() as usize;
+        if variable == 0 || variable > vars {
+            return false;
+        }
+        let value = if literal > 0 { 1 } else { -1 };
+        if values[variable] == -value {
+            return true;
+        }
+        values[variable] = value;
+    }
+
+    loop {
+        let mut changed = false;
+
+        for clause in db {
+            if is_tautology(clause) {
+                continue;
+            }
+
+            let mut satisfied = false;
+            let mut unassigned = 0;
+            let mut last = 0;
+
+            for &literal in clause {
+                let value = values[literal.unsigned_abs() as usize];
+                if value != 0 && ((literal > 0 && value == 1) || (literal < 0 && value == -1)) {
+                    satisfied = true;
+                    break;
+                }
+                if value == 0 {
+                    unassigned += 1;
+                    last = literal;
+                }
+            }
+
+            if satisfied {
+                continue;
+            }
+            if unassigned == 0 {
+                return true;
+            }
+            if unassigned == 1 {
+                let variable = last.unsigned_abs() as usize;
+                let value = if last > 0 { 1 } else { -1 };
+                if values[variable] == -value {
+                    return true;
+                }
+                if values[variable] == 0 {
+                    values[variable] = value;
+                    changed = true;
+                }
+            }
+        }
+
+        if !changed {
+            return false;
+        }
+    }
+}
+
+fn is_rup(db: &[Vec<i64>], clause: &[i64], vars: usize) -> bool {
+    let assumptions: Vec<i64> = clause.iter().map(|literal| -*literal).collect();
+    unit_propagates_unsat(db, &assumptions, vars)
+}
+
+fn is_rat(db: &[Vec<i64>], clause: &[i64], vars: usize) -> bool {
+    let Some(&pivot) = clause.first() else {
+        return is_rup(db, clause, vars);
+    };
+
+    for other in db {
+        if is_tautology(other) || !other.contains(&-pivot) {
+            continue;
+        }
+
+        let mut resolvent: Vec<i64> = clause
+            .iter()
+            .copied()
+            .filter(|literal| *literal != pivot)
+            .collect();
+        resolvent.extend(other.iter().copied().filter(|literal| *literal != -pivot));
+
+        let set: BTreeSet<i64> = resolvent.iter().copied().collect();
+        if resolvent.iter().any(|literal| set.contains(&-*literal)) {
+            continue;
+        }
+        if !is_rup(db, &resolvent, vars) {
+            return false;
+        }
+    }
+
+    true
+}
+
+fn same_clause(left: &[i64], right: &[i64]) -> bool {
+    let left: BTreeSet<i64> = left.iter().copied().collect();
+    let right: BTreeSet<i64> = right.iter().copied().collect();
+    left == right
+}
+
+/// Verify DRAT proof bytes against exact DIMACS source bytes. An optional expected
+/// digest prevents a proof from being replayed against a substituted source.
+pub fn verify_drat(
+    dimacs: &[u8],
+    proof: &[u8],
+    expected_source_sha256: Option<&str>,
+) -> Result<DratReport, DratError> {
+    let source_hash = digest(dimacs);
+    if expected_source_sha256.is_some_and(|expected| expected != source_hash) {
+        return Err(DratError("source DIMACS SHA-256 mismatch".into()));
+    }
+
+    let text = std::str::from_utf8(dimacs)
+        .map_err(|error| DratError(format!("DIMACS is not UTF-8: {error}")))?;
+    let formula = crate::parse_dimacs(text).map_err(|error| DratError(error.to_string()))?;
+    if !crate::is_well_formed(&formula) {
+        return Err(DratError("ill-formed DIMACS formula".into()));
+    }
+
+    let vars = formula.variable_count;
+    let mut db: Vec<Vec<i64>> = Vec::with_capacity(formula.clauses.len());
+    for (clause_index, clause) in formula.clauses.iter().enumerate() {
+        let mut encoded = Vec::with_capacity(clause.len());
+        for literal in clause {
+            let variable = literal.variable_index + 1;
+            let value = if literal.positive {
+                variable as i64
+            } else {
+                -(variable as i64)
+            };
+            if encoded.contains(&value) {
+                return Err(DratError(format!(
+                    "DIMACS clause {} contains duplicate literal {value}",
+                    clause_index + 1
+                )));
+            }
+            if encoded.contains(&-value) {
+                return Err(DratError(format!(
+                    "DIMACS clause {} is tautological",
+                    clause_index + 1
+                )));
+            }
+            encoded.push(value);
+        }
+        db.push(encoded);
+    }
+
+    let proof_text = std::str::from_utf8(proof)
+        .map_err(|error| DratError(format!("proof is not UTF-8: {error}")))?;
+    let mut additions = 0usize;
+    let mut deletions = 0usize;
+    let mut ignored_deletions = 0usize;
+    let mut final_empty = false;
+
+    // DRAT records are whitespace-delimited, not physical-line-delimited.
+    // Preserve line numbers for diagnostics; comments occupy whole lines.
+    let mut tokens = Vec::new();
+    for (index, raw) in proof_text.lines().enumerate() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('c') {
+            continue;
+        }
+        for token in line.split_whitespace() {
+            tokens.push((token, index + 1));
+        }
+    }
+
+    let mut cursor = 0usize;
+    while cursor < tokens.len() && !final_empty {
+        let (first, line_no) = tokens[cursor];
+        let deletion = first == "d";
+        if deletion {
+            cursor += 1;
+            if cursor == tokens.len() {
+                return Err(DratError(format!(
+                    "line {line_no}: deletion record has no terminating zero"
+                )));
+            }
+        }
+
+        let mut clause = Vec::new();
+        let mut terminated = false;
+        while cursor < tokens.len() {
+            let (token, token_line) = tokens[cursor];
+            cursor += 1;
+            let literal = token
+                .parse::<i64>()
+                .map_err(|_| DratError(format!("line {token_line}: malformed literal {token}")))?;
+            if literal == 0 {
+                terminated = true;
+                break;
+            }
+            if literal.unsigned_abs() > vars as u64 {
+                return Err(DratError(format!(
+                    "line {token_line}: literal outside DIMACS variable range"
+                )));
+            }
+            if clause.contains(&literal) {
+                return Err(DratError(format!(
+                    "line {token_line}: duplicate literal {literal}"
+                )));
+            }
+            if clause.contains(&-literal) {
+                return Err(DratError(format!("line {token_line}: tautological clause")));
+            }
+            clause.push(literal);
+        }
+        if !terminated {
+            return Err(DratError(format!(
+                "line {line_no}: missing zero terminator"
+            )));
+        }
+
+        if deletion {
+            if let Some(position) = db
+                .iter()
+                .position(|existing| same_clause(existing, &clause))
+            {
+                db.remove(position);
+                deletions += 1;
+            } else {
+                ignored_deletions += 1;
+            }
+        } else {
+            if !is_rup(&db, &clause, vars) && !is_rat(&db, &clause, vars) {
+                return Err(DratError(format!(
+                    "line {line_no}: addition is neither RUP nor RAT"
+                )));
+            }
+            final_empty = clause.is_empty();
+            db.push(clause);
+            additions += 1;
+        }
+    }
+
+    if !final_empty {
+        return Err(DratError(
+            "incomplete DRAT proof: final empty clause not derived".into(),
+        ));
+    }
+
+    Ok(DratReport {
+        status: "verified_unsat_certificate",
+        source_dimacs_sha256: source_hash,
+        proof_sha256: digest(proof),
+        additions,
+        deletions,
+        ignored_deletions,
+        final_empty_clause: true,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const UNSAT: &[u8] = b"p cnf 1 2\n1 0\n-1 0\n";
+    const PROOF: &[u8] = b"0\n";
+
+    #[test]
+    fn accepts_rup_empty_clause_and_binds_source() {
+        let hash = digest(UNSAT);
+        let report = verify_drat(UNSAT, PROOF, Some(&hash)).unwrap();
+        assert!(report.final_empty_clause);
+        assert_eq!(report.status, "verified_unsat_certificate");
+    }
+
+    #[test]
+    fn rejects_source_substitution() {
+        assert!(verify_drat(b"p cnf 1 1\n1 0\n", PROOF, Some(&digest(UNSAT))).is_err());
+    }
+
+    #[test]
+    fn rejects_invalid_addition() {
+        assert!(verify_drat(b"p cnf 2 1\n-1 2 0\n", b"1 0\n0\n", None).is_err());
+    }
+
+    #[test]
+    fn ignores_deletion_of_absent_clause() {
+        // Variable 2 is within the declared DIMACS range but absent from the database.
+        let cnf = b"p cnf 2 2\n1 0\n-1 0\n";
+        let report = verify_drat(cnf, b"d 2 0\n0\n", None).unwrap();
+        assert_eq!(report.ignored_deletions, 1);
+        assert_eq!(report.deletions, 0);
+    }
+
+    #[test]
+    fn accepts_deletion_with_different_literal_order() {
+        let cnf = b"p cnf 3 4\n1 2 0\n1 0\n-1 0\n2 3 0\n";
+        let proof = b"d 2 1 0\n0\n";
+        assert!(verify_drat(cnf, proof, None).is_ok());
+    }
+
+    #[test]
+    fn accepts_rup_and_rat_additions() {
+        let db = vec![vec![-1, 2], vec![2]];
+        assert!(!is_rup(&db, &[1, 3], 3));
+        assert!(is_rat(&db, &[1, 3], 3));
+
+        let db_without_unit = vec![vec![-1, 2]];
+        assert!(!is_rat(&db_without_unit, &[1, 3], 3));
+    }
+
+    #[test]
+    fn rejects_tautological_duplicate_and_malformed_proof_clauses() {
+        assert!(verify_drat(UNSAT, b"1 -1 0\n0\n", None).is_err());
+        assert!(verify_drat(UNSAT, b"1 1 0\n0\n", None).is_err());
+        assert!(verify_drat(UNSAT, b"1 invalid 0\n0\n", None).is_err());
+    }
+
+    #[test]
+    fn rejects_malformed_and_incomplete_proofs() {
+        assert!(verify_drat(UNSAT, b"1 x 0\n", None).is_err());
+        assert!(verify_drat(UNSAT, b"1 0\n", None).is_err());
+    }
+
+    #[test]
+    fn accepts_deletion_and_then_final_empty_clause() {
+        let cnf = b"p cnf 2 3\n1 0\n-1 0\n2 0\n";
+        let proof = b"d 2 0\n0\n";
+        assert!(verify_drat(cnf, proof, None).is_ok());
+    }
+
+    #[test]
+    fn accepted_rup_and_rat_additions_preserve_small_formula_satisfiability() {
+        fn satisfiable(db: &[Vec<i64>], vars: usize) -> bool {
+            (0..(1usize << vars)).any(|assignment| {
+                db.iter().all(|clause| {
+                    clause.iter().any(|literal| {
+                        let variable = literal.unsigned_abs() as usize - 1;
+                        let value = (assignment & (1usize << variable)) != 0;
+                        if *literal > 0 {
+                            value
+                        } else {
+                            !value
+                        }
+                    })
+                })
+            })
+        }
+
+        // Generate every clause containing at most one polarity of each of
+        // two variables, including the empty clause.
+        let choices = [0i64, 1, -1, 2, -2];
+        let mut clauses = Vec::new();
+        for first in choices {
+            for second in choices {
+                let mut clause = Vec::new();
+                if first != 0 {
+                    clause.push(first);
+                }
+                if second != 0 {
+                    clause.push(second);
+                }
+                clauses.push(clause);
+            }
+        }
+
+        // Exhaustively test all databases of up to two clauses and every
+        // candidate addition. The truth-table oracle is separate from the
+        // unit-propagation implementation used by RUP/RAT checking.
+        for i in 0..clauses.len() {
+            for j in i..clauses.len() {
+                let db = vec![clauses[i].clone(), clauses[j].clone()];
+                let before = satisfiable(&db, 2);
+                for candidate in &clauses {
+                    if is_rup(&db, candidate, 2) || is_rat(&db, candidate, 2) {
+                        let mut extended = db.clone();
+                        extended.push(candidate.clone());
+                        assert_eq!(
+                            satisfiable(&extended, 2),
+                            before,
+                            "accepted addition {candidate:?} changed satisfiability of {db:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn ignores_records_after_the_final_empty_clause() {
+        assert!(verify_drat(UNSAT, b"0\n1 invalid 0\n", None).is_ok());
+    }
+
+    #[test]
+    fn parses_multiline_and_multiple_records_per_line() {
+        let cnf = b"p cnf 2 3\n1 0\n-1 0\n2 0\n";
+        // The first addition spans two physical lines; the following empty-clause
+        // addition is parsed from the same whitespace-delimited token stream.
+        assert!(verify_drat(cnf, b"1\n0\n0\n", None).is_ok());
+        assert!(verify_drat(cnf, b"c comment\r\n0\r\n", None).is_ok());
+        assert!(verify_drat(cnf, b"d 2 0 0\n", None).is_ok());
+    }
+
+    #[test]
+    fn rejects_truncated_multiline_record() {
+        let cnf = b"p cnf 1 2\n1 0\n-1 0\n";
+        assert!(verify_drat(cnf, b"1\n", None).is_err());
+    }
+}

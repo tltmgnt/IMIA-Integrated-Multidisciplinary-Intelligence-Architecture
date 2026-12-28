@@ -192,3 +192,81 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - The prior Rust CNF workflow failed only at formatting; tests and Clippy were skipped. The differential fixture workflow and standalone C++ verifier workflow passed at the inspected head. Full repository CI remained in progress at that head.
 - Parser contract note: this implementation intentionally requires each v record to terminate with 0; do not broaden that syntax without an explicit solver-output format contract and matching Rust/C++ fixtures.
 - New exact-head Rust format/tests/Clippy, C++ strict compile, differential fixtures, and repository CI are required. No formal refinement theorem, UNSAT certificate verification, independent empirical SAT reproduction, or P-vs-NP result is claimed.
+
+
+## 11. PR #978 — DRAT UNSAT certificate checker repair record
+
+- PR head inspected: d925aaeaf0acb53638ba46ce1398de0dee04062c. Initial CI found a compile failure: DratReport was passed to serde_json serialization without implementing Serialize. The Rust CNF formatting job also failed; its tests and Clippy were skipped. The Rust/C++ differential job failed because the same Rust binary did not compile.
+- Code review identified a DRAT semantics issue: deletion matching compared literal vectors by order, although clauses are sets and deletion must not depend on literal order. The checker also used an early tautology return that could bypass validation of trailing tokens and encoded tautologies with an i64::MIN sentinel, risking overflow when negating the sentinel during RUP checks.
+- Repair: derive Serialize for DratReport; normalize deletion comparison as sets; preserve tautological clauses as ordinary literal vectors; detect tautologies explicitly for propagation/RAT database handling; fully parse every token before returning a clause; require comment records to begin with the exact comment token.
+- Added focused tests for order-independent deletion, RUP and RAT paths, invalid RAT, tautological clauses and malformed trailing tokens, and proof records after final empty-clause derivation.
+- The initial Rust workflow had not run unit tests or Clippy because compilation failed; the differential workflow likewise failed at Cargo build. Other repository workflows were a mixture of completed successes and still-running jobs; those unrelated successes do not validate DRAT.
+- Exact-head formatting, unit tests, Clippy, CLI integration, fuzz/failure-injection, and independent proof-checker comparison remain required. No Lean refinement theorem or independent implementation reproduction is claimed. No solver correctness or P-vs-NP conclusion follows from this checker.
+
+
+- Follow-up test-oracle review corrected two deletion fixtures: the deleted clause is now redundant while an independent contradictory unit pair remains, so the final empty-clause step is genuinely RUP. The invalid-addition fixture now uses an in-range literal whose candidate is neither RUP nor RAT, rather than relying on an out-of-range parse failure. These fixture corrections are part of the repair, not passing test evidence.
+- Latest implementation commits include the DRAT semantic/parser repair and corrected fixtures. Exact-head CI has not yet appeared for the latest commit; no test pass is claimed.
+
+
+## PR #978 — exact-head formatting repair follow-up
+
+- Inspected failing workflow logs at head `67737dc19ad640ea11082ffb1e50294ec4e7c467`. Both the Rust CNF companion and Lean-to-Rust fixture bridge stopped at `cargo fmt --check`; Rust unit tests and Clippy were not run. The bridge successfully built its Lean fixture exporter, then failed when the Rust validation command began with the same formatting gate.
+- Corrected the rustfmt-reported formatting in `rust/imia-cnf/src/drat.rs` and `rust/imia-cnf/src/main.rs`. These are formatting-only changes; they do not establish DRAT semantic correctness.
+- Formatting repair commits: `c68dde95110800eb197ce9be2fa41fcb81d40ca3` and `edff5ee64dbbd4e384bee68fd78910e3d318833a`.
+- Required evidence at the new exact head: Rust formatting, all unit tests, Clippy with warnings denied, Lean-generated fixture validation, CLI integration tests, and independent DRAT checker comparison. No such pass is claimed in this entry.
+- Research limitation: even a sound and independently reproduced DRAT checker validates finite UNSAT certificates for particular CNF instances; it does not establish P vs NP.
+
+
+- Additional bounded semantic oracle test added after the formatting repair: exhaustively enumerates all two-variable clauses with at most one polarity per variable, all two-clause databases, and every candidate addition. Whenever the checker accepts an addition as RUP or RAT, a separate truth-table satisfiability evaluator verifies that adding the clause preserves satisfiability. This is finite bounded evidence, not a general proof or a substitute for an independent DRAT implementation.
+- Added in commit `7d25fbe1f98c05b578203933015bf52edcb8c2bd`; exact-head execution is pending.
+
+- The new exhaustive test was formatted in follow-up commit `ab5aee12b5b8cdceea9ba9c6d168ec8de1b8edd0` before relying on CI. The previous commit contained the test addition; the follow-up only normalized its Rust formatting.
+
+
+## PR #978 — DRAT format-conformance correction
+
+- Reference review against the DRAT-trim format specification identified three interoperability mismatches in the first checker draft: absent-clause deletion was rejected rather than treated as a no-op; records after the final empty clause were rejected rather than ignored as redundant; duplicate and tautological proof literals were silently normalized/accepted despite the documented DRAT clause restrictions.
+- Corrected the checker to count absent deletions separately as ignored, stop after the final empty clause, reject duplicate and tautological literals in proof additions/deletions, and reject duplicate/tautological clauses in the source DIMACS formula.
+- Updated regression tests to encode these format semantics. This is a behavior correction, not evidence of independent checker equivalence; exact-head Rust tests, Clippy, and external DRAT-trim comparison remain mandatory.
+- Implemented in commit `b3b6e6abebd67d4713e047359d93a7a5cf4e33c7`. Reference: DRAT-trim README specification (clause restrictions, deletion semantics, final empty-clause handling).
+
+
+## PR #978 — Universal DRAT eventuality matrix integration
+
+- Added the IMIA Ω∞ Universal Eventuality Matrix covering input/provenance, parser/profile, RUP, RAT, clause-state/deletion, mathematical soundness, Rust runtime/API, independent verification, Lean formalization, security, performance, CI/release, and research governance.
+- Added machine-readable eventuality schema and traceability CSV, DRAT specification-profile draft, failure-injection plan, independent-verification plan, Lean soundness plan, and release acceptance gates.
+- Baseline reviewed before documentation commits: PR branch head 1b698ff2c265cf88c05cd69e3dc0d4f6e3948622. Documentation commits: 284b6317b734819823ae11cb9bb30c921f79dc1b (matrix), 98492bf80e7cf4eb536870bc5545b46846d6a867 (schema), 279ad41d4b866aa809b638c2ed791208a309b8e3 (specification profile), f6074acb25af2cfe1e2726e903d0bf9f07ea3b5d (failure injection), 9815773997de69e4e5c8b5d599e899bcd1d7eac2 (independent verification), 9c10941000fe34f4ab9079a784ea0dd695da0fca (Lean plan), cec0ae42ed1c4b1872b6f5182020d317a39ba1bf (acceptance gates).
+- Critical new conformance gap recorded: current Rust proof parsing is physical-line-oriented, while the DRAT-trim grammar is whitespace-delimited. Multiline clauses and multiple clauses per line require implementation and reference-backed tests before broad DRAT compatibility is claimed.
+- Status remains NOT RELEASE-ACCEPTED. Exact-head CI, independent drat-trim/rate comparison, fuzz/resource evidence, Lean RUP/RAT/deletion/sequence soundness, and Rust-to-Lean refinement are not established by adding these plans.
+- No P vs NP result is claimed. This work governs finite certificate verification only.
+
+
+## 12. PR #978 — token-stream parser repair and exact-head evidence
+
+- Re-inspected PR #978 at head `531116f3fd226e32d9634fd23da9ded78b89eccb`. Exact-head workflow logs showed the Rust CNF companion and Lean-to-Rust fixture bridge both stopped at `cargo fmt --check`; Rust tests and Clippy were skipped. The formatting defect was a rustfmt-only layout difference in `drat.rs`.
+- The code inspection also confirmed the more consequential parser gap: proof records were parsed one physical line at a time, contrary to the whitespace-delimited clause stream profile. This rejected valid clauses split across lines and valid multiple records on one line.
+- Repair committed on the PR branch: `1442b1f122a156132753bff920e100be3c02179b` replaces line framing with token-stream record parsing, retains source line numbers for diagnostics, and keeps comment lines separate. It adds multiline, CRLF/comment, same-line multi-record, and truncated-record regressions. Follow-up `cb343f2b8ee80d5e71149170e0336d71e567f3d1` removes the now-unused line parser and corrects the deletion fixture to preserve a valid final empty-clause derivation.
+- Added `EVENTUALITY_TRACEABILITY.csv` at `1ce48529b80a1e8685e1185bee4110084ee3bd97`. Its statuses are deliberately conservative: new parser tests are IMPLEMENTED_UNTESTED until exact-head CI completes; external DRAT differential, Lean soundness/refinement, and resource-limit evidence remain OPEN.
+- Exact-head workflows for `cb343f2b8ee80d5e71149170e0336d71e567f3d1` were queued when checked. No passing Rust test, Clippy, Lean refinement, independent DRAT comparison, or fuzz/resource result is claimed in this record.
+- Remaining P0 semantics work: compare absent/unit deletion, duplicate-clause multiplicity, tautology treatment, and post-empty behavior against a pinned reference implementation and freeze the selected profile. The parser repair alone does not close DRAT conformance.
+- Scientific boundary unchanged: finite certificate verification does not prove P=NP or P≠NP.
+
+## 13. PR #978 — exact-head rustfmt failure and repair
+
+- Inspected GitHub Actions job 161513096724 for source head 58accd9b53f33356560d7d9a7f40b994c2ecae5f. The job installed Rust 1.101.0 (4fe83d837 2026-12-22); cargo fmt --manifest-path rust/imia-cnf/Cargo.toml -- --check exited 1. The diff identified three formatting-only changes in rust/imia-cnf/src/drat.rs: one extra blank line after is_tautology, wrapping the literal parse/map_err chain, and collapsing the tautological-clause error expression. The Rust test and Clippy steps were skipped, not failed.
+- Root-cause classification: source formatting drift against the current stable rustfmt output. No infrastructure failure or test failure was observed in this job. The supplied diagnosis is confirmed by the actual step summary and log.
+- Applied the exact three rustfmt transformations in commit 93062269a4af6a91f8ae21fe4c5a1971b08cf74e; no semantic behavior change was intended.
+- Verification boundary: no local rustfmt execution is recorded here, and fresh exact-head push/pull-request run lookups returned no workflow runs at the time of inspection. Therefore formatting is REPAIRED BY APPLYING THE LOGGED RUSTFMT DIFF; CI UNVERIFIED. Rust tests and Clippy remain NOT RUN on the repaired head until a new workflow attempt completes.
+- Reusable lesson: preserve the exact rustfmt diff in the failure record, distinguish a failed formatting gate from skipped downstream tests, apply the formatter's complete output rather than hand-editing only the reported line, and re-check CI at the resulting immutable SHA.
+- Outstanding: obtain exact-head cargo fmt --check, cargo test --all-targets, and cargo clippy --all-targets -- -D warnings results. Do not mark the DRAT checker release-accepted based on this formatting repair.
+
+## 14. PR #978 — DRAT test-fixture failure and correction
+
+- Failure report at source head `8cf37cf29dc50c93e0da45b4e57170bbf18d5991`: the Rust test job reported 70 passed and 2 failed. The failing cases were `ignores_deletion_of_absent_clause` and `parses_multiline_and_multiple_records_per_line`.
+- Root cause 1 — invalid deletion fixture: `d 2 0` was tested against `UNSAT`, whose DIMACS header declares only one variable. The parser correctly rejects literal 2 as outside the declared variable range before deletion lookup. The test did not isolate absent-clause deletion semantics.
+- Root cause 2 — escaped fixture bytes: the multiline parser tests used Rust byte strings containing doubled backslashes before `n`/`r`, so the inputs contained literal backslash characters rather than line-ending bytes. The parser was therefore not receiving the intended multiline/CRLF records.
+- Repair commit: `784ad0d902978833b6f7413fad90906c36611883`. The absent-deletion test now declares two variables while retaining the contradictory unit pair on variable 1, making deletion of variable 2 an in-range absent-clause case. The multiline, CRLF/comment, same-line-record, and truncated-record fixtures now contain actual newline/carriage-return escape sequences in Rust byte strings.
+- Scope: this is a test-fixture correction. No relaxation of DIMACS literal-range validation was made; out-of-range literals remain invalid. The token-stream parser implementation itself was not changed in this repair.
+- Evidence boundary: the commit was created through the repository file-update API. No local Cargo execution is recorded here. Exact-head `cargo fmt --check`, `cargo test --lib`, `cargo clippy --all-targets -- -D warnings`, Lean fixture bridge, and full PR CI must run at the resulting head before this repair is marked verified.
+- Reusable lesson: separate parser validation from semantic no-op behavior in test design; an absent clause must still use only declared variables. Ensure fixture byte strings encode real line endings, and inspect bytes/escaped source when a parser test unexpectedly reports a variable-range error.
+- Status: **REPAIRED — EXACT-HEAD CI PENDING**. No DRAT reference-checker equivalence, Lean soundness/refinement, or P-vs-NP result is claimed.

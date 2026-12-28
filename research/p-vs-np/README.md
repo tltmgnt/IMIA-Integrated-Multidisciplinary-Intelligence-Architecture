@@ -16,6 +16,15 @@ These facts do not resolve the open problem.
 
 - [RESEARCH_CONTINUITY_REGISTER.md](RESEARCH_CONTINUITY_REGISTER.md) — index of prior P vs NP campaigns, Paper1 evidence and obligations, W27.43/W27.54–W27.67 Lean/Rust artifacts, integration status, and remaining continuity gaps.
 
+
+- [UNIVERSAL_EVENTUALITY_MATRIX.md](UNIVERSAL_EVENTUALITY_MATRIX.md) — PR #978 DRAT assurance matrix across input, parsing, RUP/RAT, state, formal soundness, Rust, independent verification, Lean, security, performance, CI, and governance.
+- [EVENTUALITY_SCHEMA.json](EVENTUALITY_SCHEMA.json) and [EVENTUALITY_TRACEABILITY.csv](EVENTUALITY_TRACEABILITY.csv) — machine-readable tracking contract and prioritized traceability seed.
+- [DRAT_SPECIFICATION_PROFILE.md](DRAT_SPECIFICATION_PROFILE.md) — grammar and compatibility decisions; currently a draft.
+- [DRAT_FAILURE_INJECTION_PLAN.md](DRAT_FAILURE_INJECTION_PLAN.md) — adversarial and resource-failure campaign.
+- [DRAT_INDEPENDENT_VERIFICATION_PLAN.md](DRAT_INDEPENDENT_VERIFICATION_PLAN.md) — pinned drat-trim/rate differential protocol.
+- [DRAT_LEAN_SOUNDNESS_PLAN.md](DRAT_LEAN_SOUNDNESS_PLAN.md) — formal theorem and Rust-refinement obligations.
+- [ACCEPTANCE_GATES.md](ACCEPTANCE_GATES.md) — release gates and current evidence gaps.
+
 - DEFINITIONS.md — canonical definitions and quantifier discipline.
 - CLAIM_REGISTER.json — machine-readable claims and epistemic states.
 - SAT_STRUCTURAL_ANALYSIS.md — initial technical protocol.

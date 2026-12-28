@@ -88,3 +88,8 @@ missing, out-of-range, and unterminated assignments. It is exercised alongside
 the independent C++17 checker on shared adversarial fixtures by
 `cpp/imia-cnf/tests/test_cross_language_sat.sh`.
 
+
+
+## DRAT UNSAT certificate verification
+
+The `verify-drat` command checks RUP and RAT additions, deletion steps, and requires a final derived empty clause. Verification binds to exact DIMACS bytes using SHA-256; callers may pin the expected digest with `--source-sha256`. This is finite certificate checking, not a solver-correctness theorem or P-vs-NP result. Lean formalization and independent reproduction remain separate obligations.

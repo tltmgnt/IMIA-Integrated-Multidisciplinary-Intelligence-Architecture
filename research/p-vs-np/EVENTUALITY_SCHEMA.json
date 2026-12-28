@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IMIA Universal Eventuality Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "domain", "title", "preconditions", "failure", "detection", "containment", "recovery", "evidence", "status", "owner", "last_reviewed_commit"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[A-Z]{2}-[0-9]{2}$"},
+    "domain": {"type": "string", "minLength": 1},
+    "title": {"type": "string", "minLength": 1},
+    "preconditions": {"type": "array", "items": {"type": "string"}},
+    "failure": {"type": "string", "minLength": 1},
+    "detection": {"type": "array", "items": {"type": "string"}},
+    "containment": {"type": "array", "items": {"type": "string"}},
+    "recovery": {"type": "array", "items": {"type": "string"}},
+    "evidence": {"type": "array", "items": {"type": "string"}},
+    "status": {"enum": ["OPEN", "IMPLEMENTED_UNTESTED", "TESTED_BOUNDED", "INDEPENDENTLY_REPRODUCED", "FORMALLY_PROVED", "ACCEPTED", "NOT_APPLICABLE"]},
+    "owner": {"type": "string"},
+    "last_reviewed_commit": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"}
+  }
+}
