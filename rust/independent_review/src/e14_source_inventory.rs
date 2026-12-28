@@ -124,6 +124,9 @@ fn committed_lean_sources(
         let path = repository_path
             .strip_prefix(&format!("{prefix}/"))
             .ok_or_else(|| format!("Git returned a path outside source root: {repository_path}"))?;
+        if path == ".lake" || path.starts_with(".lake/") {
+            continue;
+        }
         let mut fields = metadata.split_whitespace();
         let mode = fields.next().ok_or("missing Git tree mode")?;
         let kind = fields.next().ok_or("missing Git tree object type")?;
@@ -271,14 +274,35 @@ mod tests {
         time::{SystemTime, UNIX_EPOCH},
     };
 
+    fn git(repo: &Path, args: &[&str]) -> std::process::Output {
+        let output = std::process::Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "git {} failed: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        output
+    }
+
+    fn cleanup_repo(source_root: &Path) {
+        fs::remove_dir_all(source_root.parent().unwrap().parent().unwrap()).unwrap();
+    }
+
     fn fixture() -> (PathBuf, String) {
-        let root = std::env::temp_dir().join(format!(
+        let repo = std::env::temp_dir().join(format!(
             "imia-e14-inventory-{}",
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
         ));
+        let root = repo.join("formal/lean");
         fs::create_dir_all(root.join("Nested")).unwrap();
         fs::write(root.join("A.lean"), "theorem a : True := trivial\n").unwrap();
         fs::write(root.join("Nested/B.lean"), "def b := 2\n").unwrap();
@@ -294,7 +318,16 @@ mod tests {
             "def generated := 99\\n",
         )
         .unwrap();
-        (root, "a".repeat(40))
+        git(&repo, &["init"]);
+        git(&repo, &["config", "user.email", "imia-tests@example.invalid"]);
+        git(&repo, &["config", "user.name", "IMIA Test"]);
+        git(&repo, &["add", "formal/lean"]);
+        git(&repo, &["commit", "-m", "fixture"]);
+        let commit = String::from_utf8(git(&repo, &["rev-parse", "HEAD"]).stdout)
+            .unwrap()
+            .trim()
+            .to_owned();
+        (root, commit)
     }
 
     #[test]
@@ -314,7 +347,7 @@ mod tests {
             .map(|entry| entry["path"].as_str().unwrap())
             .collect();
         assert!(listed.windows(2).all(|pair| pair[0] < pair[1]));
-        fs::remove_dir_all(root).unwrap();
+        cleanup_repo(&root);
     }
 
     #[test]
