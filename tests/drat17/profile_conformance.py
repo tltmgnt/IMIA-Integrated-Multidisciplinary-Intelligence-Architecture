@@ -68,6 +68,15 @@ def main():
          b"d 2 0\n0\n", True),
         ("absent-clause-deletion", b"p cnf 2 2\n1 0\n-1 0\n",
          b"d 2 0\n0\n", True),
+        # DRAT-trim ignores unit deletions; retaining the unit preserves UNSAT.
+        ("unit-clause-deletion-is-ignored", base_cnf, b"d 1 0\n0\n", True),
+        # DIMACS formulas are multisets: one deletion removes one duplicate.
+        ("duplicate-nonunit-deletion-removes-one",
+         b"p cnf 2 4\n1 2 0\n1 2 0\n-1 0\n-2 0\n",
+         b"d 1 2 0\n0\n", True),
+        ("repeated-duplicate-deletion-removes-both",
+         b"p cnf 2 4\n1 2 0\n1 2 0\n-1 0\n-2 0\n",
+         b"d 1 2 0\nd 2 1 0\n0\n", False),
         ("reject-satisfiable-empty", satisfiable_cnf, b"0\n", False),
         ("reject-nonredundant-addition", b"p cnf 2 1\n-1 2 0\n",
          b"1 0\n0\n", False),
