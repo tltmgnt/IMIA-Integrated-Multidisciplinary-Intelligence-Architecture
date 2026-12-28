@@ -1,7 +1,7 @@
 # R25 — eventualities and acceptance matrix
 
 **Track:** DRAT Semantic Conformance and Independent Adjudication  
-**Status:** planning baseline; every item is PENDING.  
+**Status:** implementation in progress; each row carries its own evidence-based status.  
 **Separation:** R25 is distinct from E25 (scalable SAT benchmark engine).
 
 | ID | Eventuality | Required behavior | Evidence required | Status |
