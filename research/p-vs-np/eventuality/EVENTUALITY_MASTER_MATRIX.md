@@ -1,3 +1,27 @@
+# IMIA Ω∞ Universal Eventuality and State Assurance Standard
+
+**Version:** 1.0 proposal  
+**Status:** Proposed engineering specification for PR #976; implementation coverage is not yet established.
+
+## Governing invariant
+
+For every applicable event, the system must detect, classify, durably record and govern it. No unclassified event, silent failure, unsupported evidence promotion or stale verification may pass an acceptance gate.
+
+## Universal handling sequence
+
+1. Detect event and capture source identity.
+2. Evaluate preconditions and context completeness.
+3. Classify using a stable event ID.
+4. Capture raw evidence before destructive recovery.
+5. Independently verify where required.
+6. Request TECT-X governance decision.
+7. Authorize or reject the state transition.
+8. Append the event, outcome and learning to the continuity register.
+
+Solver SAT is not verified SAT until its witness is checked against the exact formula. Solver UNSAT is not verified UNSAT without a supported, independently checked proof certificate. CI success is not a mathematical theorem. Execution is not reproduction. Reproduction is not claim acceptance.
+
+## Initial 160-event catalog
+
 ### A. Input and formula integrity
 
 | ID | Eventuality | Required response | Disposition |
