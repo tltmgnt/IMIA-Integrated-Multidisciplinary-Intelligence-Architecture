@@ -101,22 +101,25 @@ def main():
                 "expected_accept": expected,
                 "verdicts": verdicts,
             })
-            if any(verdict != expected for verdict in verdicts.values()):
-                raise SystemExit(
-                    f"{name}: expected={expected}, verdicts={verdicts}\n"
-                    f"DRAT-trim rc={ref.returncode}: {ref.stdout!r} {ref.stderr!r}\n"
-                    f"C++17 rc={cpp_result.returncode}: "
-                    f"{cpp_result.stdout!r} {cpp_result.stderr!r}\n"
-                    f"Rust rc={rust_result.returncode}: "
-                    f"{rust_result.stdout!r} {rust_result.stderr!r}")
-            print(f"{name}: all three {'accepted' if expected else 'rejected'}",
-                  flush=True)
+            evidence["cases"][-1]["checker_results"] = {
+                "drat_trim": {"exit_code": ref.returncode, "stdout": ref.stdout[-4000:], "stderr": ref.stderr[-4000:]},
+                "cpp17": {"exit_code": cpp_result.returncode, "stdout": cpp_result.stdout[-4000:], "stderr": cpp_result.stderr[-4000:]},
+                "rust": {"exit_code": rust_result.returncode, "stdout": rust_result.stdout[-4000:], "stderr": rust_result.stderr[-4000:]},
+            }
+            if any(verdict is None or verdict != expected for verdict in verdicts.values()):
+                evidence.setdefault("failures", []).append({"case": name, "expected_accept": expected, "verdicts": verdicts})
+                print(f"{name}: FAIL expected={expected}, verdicts={verdicts}", flush=True)
+            else:
+                print(f"{name}: all three {'accepted' if expected else 'rejected'}", flush=True)
 
     args.evidence.parent.mkdir(parents=True, exist_ok=True)
-    args.evidence.write_text(json.dumps(evidence, indent=2) + "\n",
-                             encoding="utf-8")
-    print(f"profile conformance: PASS ({len(cases)} cases)", flush=True)
+    evidence["case_count"] = len(evidence["cases"])
+    evidence["failure_count"] = len(evidence.get("failures", []))
+    args.evidence.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+    print(f"profile conformance: {'PASS' if not evidence.get('failures') else 'FAIL'} ({len(cases)} cases; {evidence['failure_count']} failures)", flush=True)
     print(f"evidence: {args.evidence}", flush=True)
+    if evidence.get("failures"):
+        raise SystemExit(1)
 
 if __name__ == "__main__":
     main()
