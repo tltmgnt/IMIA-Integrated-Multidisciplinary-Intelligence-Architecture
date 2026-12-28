@@ -136,19 +136,27 @@ jobs:
           if len(target_sha) != 40 or any(c not in "0123456789abcdefABCDEF" for c in target_sha):
               raise SystemExit(f"Refusing non-immutable source identity: {target_sha!r}")
           try:
-              changed = subprocess.run(
-                  ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", target_sha],
-                  check=True, capture_output=True, text=True,
-              ).stdout.splitlines()
-          except subprocess.CalledProcessError:
-              changed = []
-          try:
-              commit = subprocess.run(
-                  ["git", "show", "-s", "--format=%H%n%P%n%s", target_sha],
-                  check=True, capture_output=True, text=True,
-              ).stdout.splitlines()
-          except subprocess.CalledProcessError:
-              commit = []
+              source_metadata = json.loads(Path(env["SOURCE_COMMIT_PATH"]).read_text())
+          except (OSError, json.JSONDecodeError):
+              source_metadata = {"available": False, "parents": [], "changed_paths": [], "subject": None}
+          if not source_metadata.get("available"):
+              try:
+                  commit = subprocess.run(
+                      ["git", "show", "-s", "--format=%H%n%P%n%s", target_sha],
+                      check=True, capture_output=True, text=True,
+                  ).stdout.splitlines()
+                  source_metadata["parents"] = commit[1].split() if len(commit) > 1 else []
+                  source_metadata["subject"] = commit[2] if len(commit) > 2 else None
+              except subprocess.CalledProcessError:
+                  pass
+              try:
+                  source_metadata["changed_paths"] = subprocess.run(
+                      ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", target_sha],
+                      check=True, capture_output=True, text=True,
+                  ).stdout.splitlines()
+              except subprocess.CalledProcessError:
+                  pass
+          changed = source_metadata.get("changed_paths", [])
           try:
               parent_jobs = json.loads(Path(env["PARENT_JOBS_PATH"]).read_text())
           except (OSError, json.JSONDecodeError):
