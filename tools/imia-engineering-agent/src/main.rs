@@ -1,5 +1,5 @@
 use std::env;
-use std::io::{self, Read, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -122,4 +122,19 @@ fn main() {
         _ => { usage(); Err(format!("unknown command: {command}")) }
     };
     if let Err(err) = result { eprintln!("ERROR: {err}"); std::process::exit(1); }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::allowed;
+    #[test]
+    fn permits_only_exact_reviewed_command_shapes() {
+        assert!(allowed("git", &["diff".into(), "--check".into()]));
+        assert!(allowed("cargo", &["test".into()]));
+        assert!(allowed("lake", &["build".into()]));
+        assert!(!allowed("sh", &["-c".into(), "rm -rf .".into()]));
+        assert!(!allowed("git", &["push".into(), "--force".into()]));
+        assert!(!allowed("cargo", &["test".into(), "&&".into(), "echo".into()]));
+    }
 }
