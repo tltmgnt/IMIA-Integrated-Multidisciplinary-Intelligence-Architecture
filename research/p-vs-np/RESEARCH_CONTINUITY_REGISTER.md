@@ -270,3 +270,16 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Evidence boundary: the commit was created through the repository file-update API. No local Cargo execution is recorded here. Exact-head `cargo fmt --check`, `cargo test --lib`, `cargo clippy --all-targets -- -D warnings`, Lean fixture bridge, and full PR CI must run at the resulting head before this repair is marked verified.
 - Reusable lesson: separate parser validation from semantic no-op behavior in test design; an absent clause must still use only declared variables. Ensure fixture byte strings encode real line endings, and inspect bytes/escaped source when a parser test unexpectedly reports a variable-range error.
 - Status: **REPAIRED — EXACT-HEAD CI PENDING**. No DRAT reference-checker equivalence, Lean soundness/refinement, or P-vs-NP result is claimed.
+
+
+## 15. PR #1023 — R25-11 deletion probes and reference-verdict parser hardening
+
+- Scope: PR #1023, branch `research/r25-11-deletion-multiplicity-fixtures`. Initial inspected head `a49ebefdc770ebf511ebb8bb5a70db93271f0126`; base `8700cf736f1e34aec53d41941171581c518e38dc`.
+- Existing R25-11 work adds four observational probes: one, two, and three deletions against duplicated source clauses, plus source-unit deletion under pinned DRAT-trim forward-UNSAT mode. Probe records preserve formula/proof SHA-256, each checker mode, raw stdout/stderr, exit codes, and intentionally avoid assigning an expected verdict before adjudication.
+- Additional defect found during review: `parse_reference_verdict` used substring matching. This could accept a status token embedded in diagnostic text, and it did not treat contradictory status lines as ambiguous. Root cause: evidence parsing did not enforce the reference's complete status-line grammar.
+- Repair hypothesis A (accepted): collect exact trimmed status lines and accept only exactly one recognized marker. Hypothesis B (rejected): retain substring matching and rely on surrounding test fixtures; this leaves ambiguous or embedded status text able to influence semantic classification.
+- Repair commits: `db017cd5b4fdafb5535a35c3653bc616ba64de5c` hardens the parser; `6b94a4cf3d598ef195c6b8e874b56aebf1eeaf57` adds regression cases for embedded/extra text, contradictory markers, and surrounding whitespace.
+- Documentation commit: matrix update records the parser contract and pending exact-head execution.
+- Verification: GitHub Actions runs for the prior PR head were queued when inspected. The new exact-head workflow results have not yet completed; no passing test, lint, Rust, C++, Lean, or reference conformance claim is made here.
+- Separate workflow-dispatch diagnosis: push-triggered runs of `.github/workflows/ci.yml` and `curriculum-evidence.yml` on the feature branch have no jobs because their push filters target `main`; the PR-triggered workflows are the relevant validation path. The zero-job push runs are not evidence of a source-code failure.
+- Remaining obligations: inspect exact-head PR workflows and retained artifacts; adjudicate reference mode versus Rust/C++ mode semantics without majority voting; resolve unit-deletion behavior per explicitly named profile/mode; complete independent reproduction and formal soundness/refinement obligations. R25-11 remains IN_PROGRESS.
