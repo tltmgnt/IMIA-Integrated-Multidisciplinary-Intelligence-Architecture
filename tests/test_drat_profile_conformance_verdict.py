@@ -90,7 +90,7 @@ def test_r25_deletion_probes_avoid_complementary_unit_shortcut():
         assert proof.startswith(b"d "), name
 
 
-def test_r25_duplicate_deletion_probes_use_two_copies_and_incremental_deletions():
+def test_r25_duplicate_deletion_probes_use_two_copies_and_complete_refutations():
     fixtures = {name: (cnf, proof) for name, cnf, proof in r25_probe_fixtures()}
     for name, expected_deletions in (
         ("r25-duplicate-source-delete-once", 1),
@@ -98,38 +98,23 @@ def test_r25_duplicate_deletion_probes_use_two_copies_and_incremental_deletions(
         ("r25-duplicate-source-delete-three-times", 3),
     ):
         cnf, proof = fixtures[name]
-        assert cnf.count(b"1 2 0\\n") == 2
-        assert proof.count(b"d 1 2 0\\n") == expected_deletions
-        assert b"2 3 0\\n" in proof
-
-
-def test_r25_unit_deletion_probe_has_a_noncontradictory_unit_source():
-    fixtures = {name: (cnf, proof) for name, cnf, proof in r25_probe_fixtures()}
-    cnf, proof = fixtures["r25-unit-source-delete"]
-    assert b"1 0\\n" in cnf
-    assert b"-1 0\\n" not in cnf
-    assert proof.startswith(b"d 1 0\\n1 0\\n")
-
-
-def test_r25_duplicate_deletion_probe_has_no_trivial_unit_shortcut():
-    probes = {name: (cnf, proof) for name, cnf, proof in r25_probe_fixtures()}
-    cnf, once_proof = probes["r25-duplicate-source-delete-once"]
-    clauses = [
-        line for line in cnf.splitlines()
-        if line and not line.startswith(b"p ")
-    ]
-    assert all(len(line.split()) > 2 for line in clauses)
-    assert clauses.count(b"1 2 0") == 2
-    assert once_proof == b"d 1 2 0\\n0\\n"
+        clauses = [
+            line for line in cnf.splitlines()
+            if line and not line.startswith(b"p ")
+        ]
+        assert all(len(line.split()) > 2 for line in clauses)
+        assert clauses.count(b"1 2 0") == 2
+        assert proof.count(b"d 1 2 0\n") == expected_deletions
+        assert proof.endswith(b"1 0\n-1 0\n0\n")
 
 
 def test_r25_unit_deletion_probe_uses_a_conditional_nontrivial_core():
-    probes = {name: (cnf, proof) for name, cnf, proof in r25_probe_fixtures()}
-    cnf, proof = probes["r25-unit-source-delete"]
+    fixtures = {name: (cnf, proof) for name, cnf, proof in r25_probe_fixtures()}
+    cnf, proof = fixtures["r25-unit-source-delete"]
     clauses = [
         line for line in cnf.splitlines()
         if line and not line.startswith(b"p ")
     ]
     assert clauses.count(b"1 0") == 1
     assert all(len(line.split()) > 2 for line in clauses if line != b"1 0")
-    assert proof == b"d 1 0\\n1 0\\n2 0\\n-2 0\\n0\\n"
+    assert proof == b"d 1 0\n1 0\n2 0\n-2 0\n0\n"
