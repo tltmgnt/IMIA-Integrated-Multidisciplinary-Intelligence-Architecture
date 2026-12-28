@@ -124,6 +124,9 @@ impl EventRecord {
                 return Err("commit_sha must be a full 40-character hexadecimal SHA".into());
             }
         }
+        if self.artifact_digests.iter().chain(self.evidence_refs.iter()).any(|value| value.contains(',')) {
+            return Err("artifact digests and evidence references must not contain commas".into());
+        }
         for digest in self.input_digest.iter().chain(self.artifact_digests.iter()) {
             if digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit()) {
                 return Err("input and artifact digests must be 64-character hexadecimal SHA-256 values".into());
@@ -176,10 +179,18 @@ pub fn validate_transition(from: LifecycleState, to: LifecycleState, record: &Ev
 /// future appends; recovery must append a linked record to a new journal rather than
 /// rewriting the original. This provides durability, not cryptographic tamper evidence.
 pub struct EventJournal { path: PathBuf }
+struct JournalLock(PathBuf);
+impl Drop for JournalLock {
+    fn drop(&mut self) { let _ = std::fs::remove_file(&self.0); }
+}
 impl EventJournal {
     pub fn new(path: impl AsRef<Path>) -> Self { Self { path: path.as_ref().to_path_buf() } }
     pub fn append(&self, record: &EventRecord) -> Result<usize, String> {
         record.validate()?;
+        let lock_path = self.path.with_extension("lock");
+        let _lock_file = OpenOptions::new().write(true).create_new(true).open(&lock_path)
+            .map_err(|e| format!("event journal is locked or lock acquisition failed: {e}"))?;
+        let _lock = JournalLock(lock_path);
         let prior = self.read_all()?;
         if prior.iter().any(|r| r.record_id == record.record_id) {
             return Err("duplicate record_id; event history is append-only".into());
@@ -421,7 +432,8 @@ mod tests {
             detection: CoverageStatus::NotApplicable, classification: CoverageStatus::NotApplicable,
             handling: CoverageStatus::NotApplicable, evidence: CoverageStatus::NotApplicable,
             recovery: CoverageStatus::NotApplicable, governance: CoverageStatus::NotApplicable,
-            exclusion_reason: Some("event belongs to another component".into()) };
+            exclusion_reason: Some("event belongs to another component".into()),
+            implementation_ref: None, test_ref: None, tested_commit: None };
         assert!(coverage_report(&[excluded]).is_ok());
     }
 }
