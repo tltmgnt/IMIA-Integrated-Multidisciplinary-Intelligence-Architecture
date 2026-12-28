@@ -4,7 +4,7 @@ import pathlib
 import subprocess
 import tempfile
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 CPP = ROOT / "build" / "drat17-checker"
 CARGO = ["cargo", "run", "--quiet", "--manifest-path",
          str(ROOT / "rust" / "imia-cnf" / "Cargo.toml"), "--", "verify-drat"]
