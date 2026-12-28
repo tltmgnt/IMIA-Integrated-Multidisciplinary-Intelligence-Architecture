@@ -22,5 +22,5 @@ jobs:
   self-test:
     uses: ./.github/workflows/universal-assurance.yml
     with:
-      assurance-profile: auto
-      evidence-retention-days: 30
+      assurance_profile: auto
+      evidence_retention_days: 30
