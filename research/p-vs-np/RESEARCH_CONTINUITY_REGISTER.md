@@ -192,3 +192,13 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - The prior Rust CNF workflow failed only at formatting; tests and Clippy were skipped. The differential fixture workflow and standalone C++ verifier workflow passed at the inspected head. Full repository CI remained in progress at that head.
 - Parser contract note: this implementation intentionally requires each v record to terminate with 0; do not broaden that syntax without an explicit solver-output format contract and matching Rust/C++ fixtures.
 - New exact-head Rust format/tests/Clippy, C++ strict compile, differential fixtures, and repository CI are required. No formal refinement theorem, UNSAT certificate verification, independent empirical SAT reproduction, or P-vs-NP result is claimed.
+
+
+## 11. PR #978 — DRAT UNSAT certificate checker repair record
+
+- PR head inspected: d925aaeaf0acb53638ba46ce1398de0dee04062c. Initial CI found a compile failure: DratReport was passed to serde_json serialization without implementing Serialize. The Rust CNF formatting job also failed; its tests and Clippy were skipped. The Rust/C++ differential job failed because the same Rust binary did not compile.
+- Code review identified a DRAT semantics issue: deletion matching compared literal vectors by order, although clauses are sets and deletion must not depend on literal order. The checker also used an early tautology return that could bypass validation of trailing tokens and encoded tautologies with an i64::MIN sentinel, risking overflow when negating the sentinel during RUP checks.
+- Repair: derive Serialize for DratReport; normalize deletion comparison as sets; preserve tautological clauses as ordinary literal vectors; detect tautologies explicitly for propagation/RAT database handling; fully parse every token before returning a clause; require comment records to begin with the exact comment token.
+- Added focused tests for order-independent deletion, RUP and RAT paths, invalid RAT, tautological clauses and malformed trailing tokens, and proof records after final empty-clause derivation.
+- The initial Rust workflow had not run unit tests or Clippy because compilation failed; the differential workflow likewise failed at Cargo build. Other repository workflows were a mixture of completed successes and still-running jobs; those unrelated successes do not validate DRAT.
+- Exact-head formatting, unit tests, Clippy, CLI integration, fuzz/failure-injection, and independent proof-checker comparison remain required. No Lean refinement theorem or independent implementation reproduction is claimed. No solver correctness or P-vs-NP conclusion follows from this checker.
