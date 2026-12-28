@@ -449,3 +449,10 @@ PR #1029 — nontrivial DRAT fixtures and deletion-witness correction
 - Added Python regression guards for nontrivial duplicate and unit-deletion fixture structure. The runner keeps R25 probes observational and mode-labeled (pinned DRAT-trim -f versus Rust/C++ defaults); no expected verdict or normative rule is assigned.
 - Repair commits: probe fixture implementation `e4daa3a35b36aaaa3eeba7e06974561a514a36fe`; duplicate declaration cleanup `dd92c8e5bf15e531d932496362604539f6cd86a9`; fixture regression tests `fa799b47b165a9270b5aa942eb487e69866be48f`.
 - Verification: new exact-head strict and E19 runs are pending. Do not reuse the prior E19 PASS as evidence for the corrected R25 probes. R25-11 remains IN PROGRESS.
+
+
+### PR #1023 — complete RUP traces for duplicate-deletion probes
+
+- A further fixture audit caught that an immediate empty-clause record is not a valid refutation witness for the four-clause core because the core is UNSAT without unit propagation. The duplicate-deletion probes now append the RUP unit additions 1 and -1 before the empty clause.
+- With one duplicate source clause deleted, one copy remains and both unit additions are RUP. After deleting both copies, the first unit addition is no longer RUP or RAT; a third deletion is absent and leaves the same rejected state. The Rust/Python fixture regression asserts the exact deletion count and complete RUP trace.
+- This is a fixture-construction correction, not an observed reference result. The latest exact-head E19 and strict differential runs must confirm the nontrivial probe outcomes and retain their raw evidence. R25-11 remains IN PROGRESS.
