@@ -420,7 +420,10 @@ mod tests {
     fn verifies_committed_blobs_even_when_worktree_is_dirty() {
         let (root, manifest) = fixture();
         fs::write(root.join("A.lean"), "uncommitted working-tree change\\n").unwrap();
-        assert_eq!(verify_e14_inventory_independently(&manifest, &root).unwrap(), 2);
+        assert_eq!(
+            verify_e14_inventory_independently(&manifest, &root).unwrap(),
+            2
+        );
         fs::remove_dir_all(root.parent().unwrap().parent().unwrap()).unwrap();
     }
 
