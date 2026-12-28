@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Strict E17/E18 evidence validation with adversarial mutation self-tests."""
+from __future__ import annotations
+import argparse
+import hashlib
+import json
+import pathlib
+import re
+import sys
+import tempfile
+
+REFERENCE_COMMIT = "2e3b2dc0ecf938addbd779d42877b6ed69d9a985"
+CHECKERS = ("rust", "cpp17", "drat_trim")
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def validate(e17: dict, e18: dict) -> list[str]:
+    errors: list[str] = []
+    if e17.get("schema") != "imia-drat-three-way-differential-v2":
+        errors.append("E17 schema mismatch")
+    if e18.get("schema") != "imia-drat-profile-conformance-v1":
+        errors.append("E18 schema mismatch")
+    if e17.get("reference", {}).get("commit") != REFERENCE_COMMIT:
+        errors.append("E17 declared reference commit mismatch")
+    if e17.get("reference", {}).get("verified_checkout_head") != REFERENCE_COMMIT:
+        errors.append("E17 verified reference checkout mismatch")
+    for field in ("reference_commit", "verified_reference_checkout_head"):
+        if e18.get(field) != REFERENCE_COMMIT:
+            errors.append(f"E18 {field} mismatch")
+
+    e17_cases = e17.get("cases")
+    if not isinstance(e17_cases, list) or len(e17_cases) != 8:
+        errors.append("E17 must contain exactly 8 cases")
+        e17_cases = e17_cases if isinstance(e17_cases, list) else []
+    if e17.get("failures") not in (None, []):
+        errors.append("E17 reports failures")
+    seen: set[str] = set()
+    for case in e17_cases:
+        name = case.get("name") if isinstance(case, dict) else None
+        if not isinstance(name, str) or not name:
+            errors.append("E17 case has missing/invalid name")
+            continue
+        if name in seen:
+            errors.append(f"E17 duplicate case: {name}")
+        seen.add(name)
+        if case.get("three_way_agreement") is not True:
+            errors.append(f"E17 three-way agreement missing/false: {name}")
+        if case.get("expected_verdict_match") is not True:
+            errors.append(f"E17 expected verdict match missing/false: {name}")
+        expected = case.get("expected_verdict")
+        results = case.get("results")
+        if expected not in ("accepted", "rejected") or not isinstance(results, dict):
+            errors.append(f"E17 expected verdict/results invalid: {name}")
+            continue
+        values = [results.get(k, {}).get("verdict") if isinstance(results.get(k), dict) else None
+                  for k in CHECKERS]
+        if any(v != expected for v in values):
+            errors.append(f"E17 checker verdict mismatch: {name}")
+
+    e18_cases = e18.get("cases")
+    if not isinstance(e18_cases, list) or len(e18_cases) != 13:
+        errors.append("E18 must contain exactly 13 cases")
+        e18_cases = e18_cases if isinstance(e18_cases, list) else []
+    if e18.get("case_count") != 13:
+        errors.append("E18 case_count must equal 13")
+    if e18.get("failure_count") != 0:
+        errors.append("E18 failure_count must equal zero")
+    seen.clear()
+    for case in e18_cases:
+        name = case.get("name") if isinstance(case, dict) else None
+        if not isinstance(name, str) or not name:
+            errors.append("E18 case has missing/invalid name")
+            continue
+        if name in seen:
+            errors.append(f"E18 duplicate case: {name}")
+        seen.add(name)
+        expected = case.get("expected_accept")
+        verdicts = case.get("verdicts")
+        if type(expected) is not bool or not isinstance(verdicts, dict):
+            errors.append(f"E18 expected verdict/verdict map invalid: {name}")
+            continue
+        values = [verdicts.get(k) for k in CHECKERS]
+        if any(type(v) is not bool or v is not expected for v in values):
+            errors.append(f"E18 checker verdict mismatch: {name}")
+    return errors
+
+
+def validate_manifest(path: pathlib.Path) -> list[str]:
+    errors: list[str] = []
+    if not path.is_file():
+        return ["SHA256SUMS manifest missing"]
+    seen: set[str] = set()
+    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        try:
+            digest, relative = raw.split("  ", 1)
+        except ValueError:
+            errors.append(f"manifest line {number} malformed")
+            continue
+        relative = relative.removeprefix("./")
+        if relative in {".", ".."} or "/" in relative or "\\" in relative:
+            errors.append(f"manifest line {number} has unsafe path: {relative}")
+            continue
+        if not HEX64.fullmatch(digest):
+            errors.append(f"manifest line {number} has invalid SHA-256")
+            continue
+        if relative == "SHA256SUMS":
+            errors.append("manifest must not contain a self-entry")
+            continue
+        if relative in seen:
+            errors.append(f"manifest duplicate path: {relative}")
+            continue
+        seen.add(relative)
+        target = path.parent / relative
+        if not target.is_file():
+            errors.append(f"manifest target missing: {relative}")
+            continue
+        actual = hashlib.sha256(target.read_bytes()).hexdigest()
+        if actual != digest:
+            errors.append(f"manifest digest mismatch: {relative}")
+    expected_files = {
+        item.name for item in path.parent.iterdir()
+        if item.is_file() and item.name != path.name
+    }
+    missing_entries = expected_files - seen
+    if missing_entries:
+        errors.append("manifest omits files: " + ", ".join(sorted(missing_entries)))
+    extra_entries = seen - expected_files
+    if extra_entries:
+        errors.append("manifest contains unexpected paths: " + ", ".join(sorted(extra_entries)))
+    if not seen:
+        errors.append("manifest contains no evidence entries")
+    return errors
+
+
+def self_test() -> None:
+    e17 = {"schema": "imia-drat-three-way-differential-v2",
+           "reference": {"commit": REFERENCE_COMMIT, "verified_checkout_head": REFERENCE_COMMIT},
+           "cases": [{"name": f"e17-{i}", "three_way_agreement": True,
+                      "expected_verdict_match": True, "expected_verdict": "accepted",
+                      "results": {k: {"verdict": "accepted"} for k in CHECKERS}}
+                     for i in range(8)], "failures": []}
+    e18 = {"schema": "imia-drat-profile-conformance-v1",
+           "reference_commit": REFERENCE_COMMIT,
+           "verified_reference_checkout_head": REFERENCE_COMMIT,
+           "case_count": 13, "failure_count": 0,
+           "cases": [{"name": f"e18-{i}", "expected_accept": i % 2 == 0,
+                      "verdicts": {k: i % 2 == 0 for k in CHECKERS}}
+                     for i in range(13)]}
+    assert validate(e17, e18) == [], "valid baseline fixture rejected"
+    mutations = []
+    def mutated(label: str, fn) -> None:
+        import copy
+        a, b = copy.deepcopy(e17), copy.deepcopy(e18)
+        fn(a, b)
+        if not validate(a, b):
+            raise AssertionError(f"mutation escaped detection: {label}")
+        mutations.append(label)
+    mutated("single checker verdict tamper",
+            lambda a, b: a["cases"][0]["results"]["cpp17"].update(verdict="rejected"))
+    mutated("expected verdict flag tamper",
+            lambda a, b: a["cases"][0].update(expected_verdict_match=False))
+    mutated("missing E17 case", lambda a, b: a["cases"].pop())
+    mutated("duplicate E18 case", lambda a, b: b["cases"].__setitem__(1, b["cases"][0].copy()))
+    mutated("E18 boolean verdict tamper",
+            lambda a, b: b["cases"][0]["verdicts"].update(rust=False))
+    mutated("wrong pinned reference", lambda a, b: b.update(reference_commit="0" * 40))
+    mutated("missing E18 case count", lambda a, b: b.update(case_count=12))
+    with tempfile.TemporaryDirectory(prefix="imia-e21-manifest-test-") as tmp:
+        root = pathlib.Path(tmp)
+        payload = root / "evidence.json"
+        payload.write_text('{"ok":true}\n', encoding="utf-8")
+        digest = hashlib.sha256(payload.read_bytes()).hexdigest()
+        manifest = root / "SHA256SUMS"
+        manifest.write_text(f"{digest}  ./evidence.json\n", encoding="utf-8")
+        assert validate_manifest(manifest) == [], "valid manifest rejected"
+        manifest.write_text(f"{'0' * 64}  ./evidence.json\n", encoding="utf-8")
+        assert validate_manifest(manifest), "altered digest escaped detection"
+        manifest.write_text(f"{digest}  ./evidence.json\n{'0' * 64}  ./SHA256SUMS\n", encoding="utf-8")
+        assert any("self-entry" in error for error in validate_manifest(manifest)), "self-entry escaped detection"
+        manifest.write_text("", encoding="utf-8")
+        assert any("omits files" in error for error in validate_manifest(manifest)), "omitted file escaped detection"
+        manifest.write_text(f"{digest}  ../evidence.json\n", encoding="utf-8")
+        assert any("unsafe path" in error for error in validate_manifest(manifest)), "path traversal escaped detection"
+    print(f"adversarial validator self-test: PASS ({len(mutations)} evidence mutations and 4 manifest attacks rejected)")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--e17", type=pathlib.Path)
+    parser.add_argument("--e18", type=pathlib.Path)
+    parser.add_argument("--manifest", type=pathlib.Path)
+    parser.add_argument("--output", type=pathlib.Path)
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        self_test()
+    if not args.e17 or not args.e18:
+        return 0 if args.self_test else 2
+    e17 = json.loads(args.e17.read_text(encoding="utf-8"))
+    e18 = json.loads(args.e18.read_text(encoding="utf-8"))
+    errors = validate(e17, e18)
+    if args.manifest:
+        errors.extend(validate_manifest(args.manifest))
+    summary = {
+        "schema": "imia-e21-adversarial-evidence-validation-v1",
+        "e17_case_count": len(e17.get("cases", [])),
+        "e18_case_count": len(e18.get("cases", [])),
+        "reference_commit": REFERENCE_COMMIT,
+        "manifest_checked": bool(args.manifest),
+        "result": "PASS" if not errors else "FAIL",
+        "failures": errors,
+    }
+    rendered = json.dumps(summary, indent=2) + "\n"
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered, encoding="utf-8")
+    print(rendered, end="")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
