@@ -47,7 +47,7 @@ theorem satBinUnaryScan_false_advance (rest : List Bool)
         var := some false
         stk := Function.update stackState SATBinStack.input rest } := by
   simp [finTM2Advance, Turing.FinTM2.step, Turing.TM2.step,
-    satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update]
+    satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update] <;> rfl
 
 /-- Empty input advances to the distinct reject label rather than the
 delimiter-complete label. -/
@@ -62,6 +62,6 @@ theorem satBinUnaryScan_eof_advance
         var := none
         stk := Function.update stackState SATBinStack.input [] } := by
   simp [finTM2Advance, Turing.FinTM2.step, Turing.TM2.step,
-    satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update]
+    satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update] <;> rfl
 
 end IMIA.Complexity
