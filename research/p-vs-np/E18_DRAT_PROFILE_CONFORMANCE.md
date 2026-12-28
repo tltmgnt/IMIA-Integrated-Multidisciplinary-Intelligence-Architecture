@@ -1,10 +1,10 @@
 # E18 — DRAT profile conformance corpus
 
-**Status:** draft; exact-head CI, reference verdicts, and review pending.
+**Status:** draft; corrected corpus awaiting exact-head CI and artifact inspection.
 
 ## Objective
 
-Extend E17's pinned three-way comparison beyond a small set of examples to a deterministic conformance corpus that stresses the declared bounded text-DRAT profile. This is intended to expose parser and record-boundary mismatches between the Rust checker, independent C++17 checker, and pinned DRAT-trim.
+Extend E17's pinned three-way comparison beyond a small set of examples to a deterministic conformance corpus that stresses the declared bounded text-DRAT profile. The corpus is intended to expose parser and record-boundary mismatches between the Rust checker, independent C++17 checker, and pinned DRAT-trim.
 
 ## Cases
 
@@ -18,13 +18,13 @@ The corpus records exact CNF/proof SHA-256 digests and verdicts for:
 - deletion of a present clause and deletion of an absent clause;
 - satisfiable-source empty-clause rejection;
 - nonredundant addition rejection;
-- truncated proof rejection.
+- truncated proof rejection against a satisfiable source.
 
 All fixtures remain inside the declared shared bounded text profile. The corpus is deterministic and uses no random seed or generated reference binary. It builds against the same full pinned DRAT-trim commit used by E17.
 
 ## Evidence
 
-The CI artifact `drat-reference-differential-evidence` contains:
+The CI artifact drat-reference-differential-evidence contains:
 - E17 upstream/synthetic corpus manifest;
 - E18 profile conformance manifest;
 - reference commit and reference binary SHA-256;
@@ -32,7 +32,7 @@ The CI artifact `drat-reference-differential-evidence` contains:
 - exact formula/proof SHA-256 per case;
 - expected verdict and all three observed verdicts.
 
-Any disagreement or unexpected verdict fails the job. An artifact is not created as proof of equivalence; it is a reproducible record of finite test outcomes.
+Any disagreement or unexpected verdict fails the job. The artifact is a reproducible record of finite test outcomes, not proof of equivalence.
 
 ## Acceptance criteria
 
@@ -41,17 +41,26 @@ Any disagreement or unexpected verdict fails the job. An artifact is not created
 3. The artifact is present and its manifest includes every case and digest.
 4. Rust regression tests, strict C++ warnings, and address/undefined-behavior sanitizer tests remain passing.
 5. Profile divergences discovered during execution are diagnosed and either repaired or explicitly excluded with a documented reason.
+6. The conflict-resolved workflow retains both E17 and E18 evidence outputs and runs the same pinned reference commit.
 
 ## Assurance boundary
 
 This corpus does not establish full DRAT compatibility, soundness for arbitrary traces, or formal equivalence. Binary DRAT, LRAT, solver-specific extensions, and proof variables beyond the DIMACS header remain outside the bounded profile. Independent reproduction on a separately administered environment and a formal soundness/refinement argument remain separate obligations. No P versus NP claim follows from E18.
 
-## Failure analysis — initial exact-head run
+## Failure analysis — first runner termination
 
-Initial PR-head commit: `eac5cc79fff972953b84cfe49c752f45dccef7ad`.
+Initial PR-head commit: eac5cc79fff972953b84cfe49c752f45dccef7ad.
 
-The `strict-build-and-differential` job completed the strict C++ build, C++ self-test, Rust/C++ differential corpus, and E17 pinned DRAT-trim comparison. It then entered the E18 conformance script and the runner terminated the process with exit code 143 and an explicit runner-shutdown signal. No individual case verdict or assertion failure was emitted, so the evidence does **not** establish a checker disagreement or a specific failing fixture.
+The initial strict-build job was terminated with exit code 143 before per-case output. That event did not establish a checker disagreement or identify a failing fixture. It remains classified as an inconclusive/environmental event rather than a code-level failure.
 
-Repair hypothesis: repeated `cargo run` invocations and unbounded checker subprocesses made the test harness unnecessarily expensive and provided no per-case progress before process termination. The repair compiles Rust once (the workflow already performs `cargo build`), invokes `target/debug/imia-cnf` directly, adds a 20-second per-checker subprocess timeout, and flushes each case result immediately. This is a bounded-harness improvement; it does not presume that the runner shutdown was caused by a checker defect.
+## Failure analysis — concrete conformance mismatch
 
-The next exact-head run must determine whether the prior termination was environmental or exposed a particular fixture/compatibility issue. The E18 acceptance gate remains open until all cases complete and the artifact is inspected.
+On pre-reconciliation tested head 329fae6dfd193d7c32f63fae3c6e36ab89588fe2, workflow run 52356292704, strict job 161936502889, the strict C++ build, C++ self-test, Rust/C++ differential, and E17 reference differential all passed. E17 reported eight cases with zero failures. E18 executed all thirteen fixtures, but reject-truncated-proof disagreed: DRAT-trim accepted while Rust and C++17 rejected.
+
+The fixture incorrectly used the contradictory base_cnf containing both unit clauses 1 and -1. DRAT-trim can recognize that the source formula is already UNSAT and report verification without requiring a proof trace. Consequently, this fixture did not isolate truncated-proof rejection.
+
+The repair changes only the fixture input: use the satisfiable source p cnf 1 1 / 1 0 with proof 1 0. The proof contains a valid redundant unit addition but omits the terminal empty clause. The intended expected result is rejection by all three implementations. This is a test-fixture correction; no Rust or C++ checker implementation was changed.
+
+The branch reconciliation commit 3c160b158fcca2ddbc8054fc31f5ebdc03559ff7 merges the current main into the PR branch and resolves the workflow conflict in .github/workflows/cpp17-drat.yml. The resolved workflow keeps the pinned E17 reference differential and adds the E18 conformance run and artifact path. The current-head CI must validate this reconciliation and corrected fixture before E18 can advance.
+
+The corrected corpus remains pending exact-head CI and artifact inspection. Independent reproduction is a separate gate; a passing CI run is not independent reproduction.
