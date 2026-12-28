@@ -81,3 +81,8 @@ The exact-head CI run on the pre-repair head exposed two fixture-contract defect
 Second, the prior present-clause-deletion fixture used an already contradictory pair of source units. The reference could accept without consulting the deleted clause, so that fixture did not test deletion semantics. It is replaced by a four-clause, two-variable UNSAT core with no unit-propagation shortcut; the proof deletes one essential source clause and then attempts the empty clause.
 
 E18 now invokes pinned DRAT-trim in its ordinary backward-checking mode to compare with the Rust/C++ default verifier modes. The forward -f mode remains isolated to R25 observational probes and is labeled separately. The R25 probes remain non-gating and do not freeze a normative deletion rule.
+
+
+### Mode-specific correction to the truncated-proof observation
+
+The earlier no-status-marker observation came from the forward (-f) invocation used by the pre-repair E18 runner. That observation must not be carried over to the ordinary backward-checking profile. E18 now uses default backward mode and the current 15-case corpus contract expects an explicit rejection for the truncated proof; the four R25 forward-mode probes remain separate and observational. Exact-head execution is required to confirm this corrected mode-specific expectation.
