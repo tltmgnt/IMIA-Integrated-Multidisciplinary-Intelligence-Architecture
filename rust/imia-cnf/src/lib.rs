@@ -1,5 +1,3 @@
-pub mod experiment;
-
 //! Executable companion to IMIA's Lean CNF serialization and certificate model.
 //!
 //! The bit-level format intentionally mirrors:
@@ -11,6 +9,8 @@ pub mod experiment;
 //! This crate provides executable behavior. The Lean development remains the
 //! source of machine-checked mathematical claims; this crate does not itself
 //! prove asymptotic runtime bounds or P vs NP results.
+
+pub mod experiment;
 
 /// A CNF literal. `positive = true` denotes x_i; false denotes ¬x_i.
 #[derive(Clone, Debug, PartialEq, Eq)]
