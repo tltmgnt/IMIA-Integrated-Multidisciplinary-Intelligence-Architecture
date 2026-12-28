@@ -320,9 +320,7 @@ pub fn run_solver_process_isolated(
                 Ok(Err(error)) => abort_run!(SolverRunnerError::Wait(error.to_string())),
                 Err(mpsc::RecvTimeoutError::Timeout) => timed_out = true,
                 Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    abort_run!(SolverRunnerError::Wait(
-                        "stdout reader terminated".into()
-                    ));
+                    abort_run!(SolverRunnerError::Wait("stdout reader terminated".into()));
                 }
             }
         }
@@ -333,9 +331,7 @@ pub fn run_solver_process_isolated(
                 Ok(Err(error)) => abort_run!(SolverRunnerError::Wait(error.to_string())),
                 Err(mpsc::RecvTimeoutError::Timeout) => timed_out = true,
                 Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    abort_run!(SolverRunnerError::Wait(
-                        "stderr reader terminated".into()
-                    ));
+                    abort_run!(SolverRunnerError::Wait("stderr reader terminated".into()));
                 }
             }
         }
