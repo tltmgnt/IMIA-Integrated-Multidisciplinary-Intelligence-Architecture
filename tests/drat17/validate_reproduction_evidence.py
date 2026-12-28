@@ -179,7 +179,7 @@ def self_test() -> None:
         assert any("self-entry" in error for error in validate_manifest(manifest)), "self-entry escaped detection"
         manifest.write_text("", encoding="utf-8")
         assert any("omits files" in error for error in validate_manifest(manifest)), "omitted file escaped detection"
-        manifest.write_text(f"{digest}  ../evidence.json\\n", encoding="utf-8")
+        manifest.write_text(f"{digest}  ../evidence.json\n", encoding="utf-8")
         assert any("unsafe path" in error for error in validate_manifest(manifest)), "path traversal escaped detection"
     print(f"adversarial validator self-test: PASS ({len(mutations)} evidence mutations and 4 manifest attacks rejected)")
 
