@@ -68,3 +68,6 @@ The repair changes only the fixture input: use the satisfiable source p cnf 1 1 
 The branch reconciliation commit 3c160b158fcca2ddbc8054fc31f5ebdc03559ff7 merges the current main into the PR branch and resolves the workflow conflict in .github/workflows/cpp17-drat.yml. The resolved workflow keeps the pinned E17 reference differential and adds the E18 conformance run and artifact path. The current-head CI must validate this reconciliation and corrected fixture before E18 can advance.
 
 The corrected corpus remains pending exact-head CI and artifact inspection. Independent reproduction is a separate gate; a passing CI run is not independent reproduction.
+
+
+The evidence runner parses only explicit DRAT-trim status markers (s VERIFIED / s NOT VERIFIED) as semantic verdicts. A nonzero process exit without either marker is recorded as inconclusive, not silently relabeled as a rejected proof. Each R25 probe records the reference -f mode and the Rust/C++ default modes separately; these observations are not treated as same-mode conformance evidence.
