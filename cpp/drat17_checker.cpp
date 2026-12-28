@@ -222,7 +222,6 @@ Report verify(std::string_view source, std::string_view proof) {
         if (db.size() > kMaxClauses) throw LimitsError("active clause limit exceeded");
     }
     if (!empty_derived) throw std::runtime_error("proof did not derive terminal empty clause");
-    if (cursor != ts.size()) throw std::runtime_error("trailing proof data after empty clause");
     return report;
 }
 
@@ -232,6 +231,8 @@ bool self_test() {
     if (verify(unsat, "d 0\n0\n").ignored_deletions != 1U) return false;
     if (verify("p cnf 2 3\n1 0\n-1 0\n2 0\n", "d 2 0\n0\n").deletions != 1U) return false;
     if (verify(unsat, "0\n").additions != 1U) return false;
+    // DRAT-trim ignores syntactically valid proof records after the empty clause.
+    if (verify(unsat, "0\n1 0\n").additions != 1U) return false;
     if (verify(unsat, "\n c comment\n0\n").additions != 1U) return false;
     if (verify("p cnf 2 3\n1 2 0\n1 0\n-1 0\n", "d\n2 1\n0\n0\n").deletions != 1U) return false;
     const Database rat_db{{-1, 2}, {2}};
