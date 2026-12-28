@@ -1,128 +1,140 @@
 #!/usr/bin/env python3
-"""Compare IMIA DRAT checkers with one pinned upstream DRAT-trim build."""
+"""Three-way IMIA DRAT comparison with a pinned, independently built reference."""
+from __future__ import annotations
 import argparse
 import hashlib
 import json
 import pathlib
 import subprocess
 import tempfile
+import time
+from datetime import datetime, timezone
+from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 REFERENCE_COMMIT = "2e3b2dc0ecf938addbd779d42877b6ed69d9a985"
 CPP_DEFAULT = ROOT / "build" / "drat17-checker"
-CARGO = ["cargo", "run", "--quiet", "--manifest-path",
-         str(ROOT / "rust" / "imia-cnf" / "Cargo.toml"), "--", "verify-drat"]
+RUST_DEFAULT = ROOT / "rust" / "imia-cnf" / "target" / "release" / "imia-cnf"
 
-
-def digest(path):
-    h = hashlib.sha256()
+def sha256_file(path: pathlib.Path) -> str:
+    digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
+            digest.update(chunk)
+    return digest.hexdigest()
 
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
-def invoke(command, cnf, proof):
-    return subprocess.run(command + [str(cnf), str(proof)], cwd=ROOT,
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                          text=True, check=False)
+def invoke(name: str, command: list[str], cnf: pathlib.Path, proof: pathlib.Path,
+           reference: bool = False) -> dict[str, Any]:
+    argv = command + [str(cnf), str(proof)]
+    if reference:
+        argv.append("-f")
+    started = time.monotonic()
+    try:
+        completed = subprocess.run(argv, cwd=ROOT, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, text=True, check=False, timeout=180)
+        output = completed.stdout + "\n" + completed.stderr
+        if reference:
+            if "s VERIFIED" in output:
+                verdict = "accepted"
+            elif "s NOT VERIFIED" in output or completed.returncode != 0:
+                verdict = "rejected"
+            else:
+                verdict = "inconclusive"
+        else:
+            verdict = "accepted" if completed.returncode == 0 else "rejected"
+        return {"checker": name, "command": argv, "exit_code": completed.returncode,
+            "verdict": verdict, "duration_seconds": round(time.monotonic()-started, 6),
+            "stdout_tail": completed.stdout[-4000:], "stderr_tail": completed.stderr[-4000:]}
+    except subprocess.TimeoutExpired as error:
+        return {"checker": name, "command": argv, "exit_code": None,
+            "verdict": "inconclusive", "duration_seconds": round(time.monotonic()-started, 6),
+            "stdout_tail": str(error.stdout or "")[-4000:],
+            "stderr_tail": str(error.stderr or "")[-4000:],
+            "error": "timeout after 180 seconds"}
 
-
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--reference", required=True, type=pathlib.Path)
+    parser.add_argument("--reference-repo", required=True, type=pathlib.Path)
     parser.add_argument("--reference-examples", required=True, type=pathlib.Path)
     parser.add_argument("--cpp", type=pathlib.Path, default=CPP_DEFAULT)
+    parser.add_argument("--rust", type=pathlib.Path, default=RUST_DEFAULT)
     parser.add_argument("--evidence", type=pathlib.Path,
-                        default=ROOT / "build" / "drat-reference-evidence.json")
+        default=ROOT / "build" / "drat-reference-evidence.json")
     args = parser.parse_args()
-
-    reference = args.reference.resolve()
-    examples = args.reference_examples.resolve()
-    cpp = args.cpp.resolve()
-    for required in (reference, cpp):
+    reference, reference_repo = args.reference.resolve(), args.reference_repo.resolve()
+    examples, cpp, rust = args.reference_examples.resolve(), args.cpp.resolve(), args.rust.resolve()
+    for required in (reference, cpp, rust):
         if not required.is_file():
             raise SystemExit(f"required checker not found: {required}")
     if not examples.is_dir():
         raise SystemExit(f"pinned reference examples not found: {examples}")
+    checkout = subprocess.run(["git", "-C", str(reference_repo), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True).stdout.strip()
+    if checkout != REFERENCE_COMMIT:
+        raise SystemExit(f"DRAT-trim checkout mismatch: expected {REFERENCE_COMMIT}, got {checkout}")
 
-    # The three official examples exercise more than a hand-written toy corpus.
-    cases = []
+    cases: list[tuple[str, str, pathlib.Path, pathlib.Path, str]] = []
     for stem in ("example-4-vars", "example-Schur", "uuf-30-1"):
-        cnf = examples / f"{stem}.cnf"
-        proof = examples / f"{stem}.drat"
+        cnf, proof = examples / f"{stem}.cnf", examples / f"{stem}.drat"
         if not cnf.is_file() or not proof.is_file():
             raise SystemExit(f"pinned DRAT-trim example is incomplete: {stem}")
-        cases.append((f"upstream-{stem}", cnf, proof, True))
+        cases.append((f"upstream-{stem}", "pinned upstream example", cnf, proof, "accepted"))
 
-    with tempfile.TemporaryDirectory(prefix="imia-drat-reference-") as tmp:
-        directory = pathlib.Path(tmp)
-        cnf = directory / "contradictory-units.cnf"
-        cnf.write_text("p cnf 1 2\n1 0\n-1 0\n", encoding="ascii")
-        proof = directory / "empty-clause.drat"
-        proof.write_text("0\n", encoding="ascii")
-        cases.append(("synthetic-rup-empty", cnf, proof, True))
+    with tempfile.TemporaryDirectory(prefix="imia-drat-reference-") as temporary:
+        directory = pathlib.Path(temporary)
+        def fixture(name: str, cnf_text: str, proof_text: str, expected: str) -> None:
+            cnf, proof = directory / f"{name}.cnf", directory / f"{name}.drat"
+            cnf.write_text(cnf_text, encoding="ascii")
+            proof.write_text(proof_text, encoding="ascii")
+            cases.append((name, "IMIA synthetic fixture", cnf, proof, expected))
+        fixture("synthetic-contradictory-units", "p cnf 1 2\n1 0\n-1 0\n", "0\n", "accepted")
+        fixture("synthetic-trailing-record-after-empty", "p cnf 1 2\n1 0\n-1 0\n", "0\n1 0\n", "accepted")
+        fixture("synthetic-invalid-rup-addition", "p cnf 2 1\n-1 2 0\n", "1 0\n0\n", "rejected")
+        fixture("synthetic-missing-terminal-empty", "p cnf 1 1\n1 0\n", "1 0\n", "rejected")
+        fixture("synthetic-empty-claim-on-satisfiable-source", "p cnf 1 1\n1 0\n", "0\n", "rejected")
 
-        trailing = directory / "trailing-after-empty.drat"
-        trailing.write_text("0\n1 0\n", encoding="ascii")
-        cases.append(("trailing-record-after-empty", cnf, trailing, True))
-
-        sat_cnf = directory / "satisfiable.cnf"
-        sat_cnf.write_text("p cnf 1 1\n1 0\n", encoding="ascii")
-        cases.append(("reject-empty-on-satisfiable", sat_cnf, proof, False))
-
-        invalid_cnf = directory / "nonredundant-addition.cnf"
-        invalid_cnf.write_text("p cnf 2 1\n-1 2 0\n", encoding="ascii")
-        bad_proof = directory / "nonredundant-addition.drat"
-        bad_proof.write_text("1 0\n0\n", encoding="ascii")
-        cases.append(("reject-nonredundant-addition", invalid_cnf, bad_proof, False))
-
-        evidence = {
-            "schema": "imia-drat-reference-differential-v1",
-            "reference": "https://github.com/marijnheule/drat-trim",
-            "reference_commit": REFERENCE_COMMIT,
-            "reference_binary_sha256": digest(reference),
-            "cpp_checker_sha256": digest(cpp),
-            "cases": [],
-        }
-        for name, formula, certificate, expected in cases:
-            # DRAT-trim expects positional input/proof paths before command options.
-            ref = subprocess.run([str(reference), str(formula), str(certificate), "-I", "-u", "-w"],
-                                 cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                 text=True, check=False)
-            cpp_result = invoke([str(cpp)], formula, certificate)
-            rust_result = invoke(CARGO, formula, certificate)
-            verdicts = {
-                "drat_trim": ref.returncode == 0,
-                "cpp17": cpp_result.returncode == 0,
-                "rust": rust_result.returncode == 0,
-            }
-            item = {
-                "name": name,
-                "expected_accept": expected,
-                "formula_sha256": digest(formula),
-                "proof_sha256": digest(certificate),
-                "verdicts": verdicts,
-            }
-            evidence["cases"].append(item)
-            if any(value != expected for value in verdicts.values()):
-                raise SystemExit(
-                    f"{name}: reference/implementation disagreement or unexpected verdict "
-                    f"(expected={expected}, got={verdicts})\n"
-                    f"DRAT-trim: rc={ref.returncode} stdout={ref.stdout!r} stderr={ref.stderr!r}\n"
-                    f"C++17: rc={cpp_result.returncode} stdout={cpp_result.stdout!r} stderr={cpp_result.stderr!r}\n"
-                    f"Rust: rc={rust_result.returncode} stdout={rust_result.stdout!r} stderr={rust_result.stderr!r}"
-                )
-            print(f"{name}: all three {'accepted' if expected else 'rejected'}")
-
+        artifact: dict[str, Any] = {
+            "schema": "imia-drat-three-way-differential-v2",
+            "created_at_utc": datetime.now(timezone.utc).isoformat(),
+            "repository": "tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture",
+            "reference": {"repository": "https://github.com/marijnheule/drat-trim",
+                "commit": REFERENCE_COMMIT, "verified_checkout_head": checkout,
+                "binary_path": str(reference), "binary_sha256": sha256_file(reference),
+                "mode": "forward (-f); check each addition in sequence"},
+            "checkers": {
+                "cpp17": {"binary_path": str(cpp), "binary_sha256": sha256_file(cpp)},
+                "rust": {"binary_path": str(rust), "binary_sha256": sha256_file(rust)}},
+            "cases": [], "failures": [],
+            "assurance_boundary": ("Finite three-way differential evidence, not proof of checker "
+                "equivalence or correctness. Binary DRAT, LRAT, solver-specific extensions, and "
+                "out-of-range proof-variable policy differences are outside the shared comparison "
+                "profile. Independent reproduction and adversarial review remain required.")}
+        for name, origin, cnf, proof, expected in cases:
+            cnf_bytes, proof_bytes = cnf.read_bytes(), proof.read_bytes()
+            results = {
+                "rust": invoke("rust", [str(rust), "verify-drat"], cnf, proof),
+                "cpp17": invoke("cpp17", [str(cpp)], cnf, proof),
+                "drat_trim": invoke("drat_trim", [str(reference)], cnf, proof, reference=True)}
+            verdicts = {key: value["verdict"] for key, value in results.items()}
+            agreement = len(set(verdicts.values())) == 1
+            expected_match = all(value == expected for value in verdicts.values())
+            artifact["cases"].append({"name": name, "origin": origin,
+                "expected_verdict": expected, "source_dimacs_sha256": sha256_bytes(cnf_bytes),
+                "proof_sha256": sha256_bytes(proof_bytes), "results": results,
+                "three_way_agreement": agreement, "expected_verdict_match": expected_match})
+            if not agreement or not expected_match:
+                artifact["failures"].append({"case": name, "expected": expected, "actual": verdicts})
+            print(f"{name}: {verdicts}")
         args.evidence.parent.mkdir(parents=True, exist_ok=True)
-        args.evidence.write_text(json.dumps(evidence, indent=2) + "\n",
-                                 encoding="utf-8")
-        print(f"reference differential: PASS ({len(cases)} cases)")
-        print(f"reference commit: {REFERENCE_COMMIT}")
-        print(f"reference binary SHA-256: {evidence['reference_binary_sha256']}")
+        args.evidence.write_text(json.dumps(artifact, indent=2) + "\n", encoding="utf-8")
         print(f"evidence: {args.evidence}")
-
+        print(f"reference commit: {checkout}")
+        print(f"cases: {len(cases)}; failures: {len(artifact['failures'])}")
+        return 1 if artifact["failures"] else 0
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
