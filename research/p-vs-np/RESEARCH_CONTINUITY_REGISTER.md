@@ -309,3 +309,11 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Existing evidence at the prior head: independent reproduction workflow completed PASS; 8 E17 cases, 13 E18 cases, 128 E23 cases, and 9 E24 cases; zero reported failures in those validators. The artifact's summary still had `manifest_checked=false`, which is why the workflow repair is required despite the job conclusion. I downloaded the retained ZIP and independently ran `sha256sum -c SHA256SUMS`; all eight listed evidence files verified against the manifest. Thus the manifest itself was valid, while the summary metadata was stale/incomplete.
 - Verification of repair: exact-head workflow execution is pending. Do not treat the prior successful run as verification of commit `729530c...`.
 - Remaining obligations: verify the new workflow at its exact commit; inspect the resulting artifact and confirm `manifest_checked=true`, final manifest includes the final summary digest, and the final validator succeeds. Continue PR #1021 Rust assurance/CNF and Lean checks. PR remains draft/unmerged.
+
+
+### PR #1021 — strict Clippy follow-up after Rust tests
+
+- Exact prior head: `69b53a41ce8cead2ffe7f0d3abf2d09c95dee724`; failed `rust-assurance` job `162034886955`.
+- Observed validation: Rust unit/integration tests completed before Clippy: 109 library tests, 2 binary tests, 4 semantic-property tests, and 5 CLI tests passed. Strict Clippy then failed on three diagnostics in `rust/imia-cnf/src/eventuality.rs`: unused `Literal` import and two `field_reassign_with_default` findings in tests.
+- Repair: removed the unused import and initialized both expectation structs with field-update syntax and `Default::default()`. Commit: `290ceb6ddcf09172308c6dae9c06d05811ce540e`.
+- No tests or lint rules were removed or relaxed. Exact-head Rust formatting, full tests, and strict Clippy remain pending on the repair commit.
