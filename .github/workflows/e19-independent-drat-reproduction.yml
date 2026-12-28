@@ -103,7 +103,7 @@ jobs:
       - name: Run adversarial validator self-test and validate checker evidence
         run: |
           python3 tests/drat17/validate_reproduction_evidence.py --self-test
-          python3 tests/drat17/validate_reproduction_evidence.py --e17 build/e19/drat-reference-evidence.json --e18 build/e19/drat-profile-conformance.json --output build/e19/reproduction-summary.json
+          python3 tests/drat17/validate_reproduction_evidence.py --e17 build/e19/drat-reference-evidence.json --e18 build/e19/drat-profile-conformance.json --e23 build/e19/e23-metamorphic-differential.json --output build/e19/reproduction-summary.json
       - name: Hash complete reproduction evidence
         if: always()
         run: |
@@ -112,7 +112,7 @@ jobs:
           sha256sum -c SHA256SUMS
       - name: Validate complete evidence manifest and all case results
         run: |
-          python3 tests/drat17/validate_reproduction_evidence.py --e17 build/e19/drat-reference-evidence.json --e18 build/e19/drat-profile-conformance.json --manifest build/e19/SHA256SUMS
+          python3 tests/drat17/validate_reproduction_evidence.py --e17 build/e19/drat-reference-evidence.json --e18 build/e19/drat-profile-conformance.json --e23 build/e19/e23-metamorphic-differential.json --manifest build/e19/SHA256SUMS
       - name: Upload independent reproduction evidence
         if: always()
         uses: actions/upload-artifact@v4
