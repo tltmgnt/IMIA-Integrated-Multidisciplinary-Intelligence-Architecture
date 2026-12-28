@@ -472,3 +472,12 @@ PR #1029 — nontrivial DRAT fixtures and deletion-witness correction
 - Added `validate_r25_probes`: requires four named records in order; binds CNF/proof hashes to the committed `r25_probe_fixtures()`; verifies recorded checker modes and pending-review status; rejects embedded expected verdicts; decodes stdout/stderr base64; checks SHA-256 and bounded previews; recomputes DRAT-trim status from retained raw bytes; and checks Rust/C++ verdicts against exit codes.
 - Extended the adversarial validator self-test to reject a missing R25 probe, a substituted fixture hash, tampered raw output, and premature adjudication. Added R25 probe count to the summary output.
 - Changes are on the PR branch. Exact-head CI and the new E19 artifact must validate this new validator; no local test result is claimed. R25-11 remains IN_PROGRESS and no normative deletion semantics are promoted.
+
+
+### PR #1023 — checksum-verified R25 observations at head 382ed740
+
+- E19 workflow run `52408071647` completed successfully at exact source head `382ed740805018250e84a62dc7c5c9a6d6f0be88`; artifact `18095649769` (`e19-independent-drat-reproduction`) was downloaded and its `SHA256SUMS` manifest verified for all eight listed files.
+- E18 contained 15 cases with zero failures and four R25 probes. I decoded each R25 checker stdout/stderr base64 stream and independently recomputed its SHA-256.
+- Observations: duplicate delete-once accepted by DRAT-trim/C++/Rust (one deletion); delete-twice rejected by all three; delete-three-times rejected by all three with the third deletion absent; source-unit deletion accepted by all three, with C++/Rust reporting one ignored unit deletion. DRAT-trim logs show forward verification/core processing, not the initial-formula shortcut.
+- Scope limitation: DRAT-trim used `-f` and Rust/C++ used default modes. These are observational outcomes, not same-mode equivalence or normative DRAT profile conclusions.
+- The R25-aware validator was added afterward. Fresh E19 exact-head execution at `110bda68e812121a0ad48cd914f114483b06640d` is still pending; therefore this artifact does not verify the new validator. R25-11 remains IN_PROGRESS.
