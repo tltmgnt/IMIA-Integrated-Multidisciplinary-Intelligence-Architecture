@@ -199,6 +199,7 @@ mod tests {
         let b = json!({
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.fixtureNoncomputable",
+            "module": "IMIA.Assurance.E14DependencyAuditFixture",
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": [],
