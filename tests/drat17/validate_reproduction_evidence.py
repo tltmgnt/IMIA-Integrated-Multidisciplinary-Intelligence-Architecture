@@ -85,6 +85,76 @@ def validate(e17: dict, e18: dict) -> list[str]:
     return errors
 
 
+def validate_e23(e23: dict) -> list[str]:
+    errors: list[str] = []
+    if e23.get("schema") != "imia-e23-drat-metamorphic-invariance-v1":
+        errors.append("E23 schema mismatch")
+    if e23.get("reference_commit") != REFERENCE_COMMIT:
+        errors.append("E23 pinned reference commit mismatch")
+    if e23.get("seed") != 20261229:
+        errors.append("E23 default seed mismatch")
+    cases = e23.get("cases")
+    if not isinstance(cases, list) or len(cases) != 128:
+        errors.append("E23 must contain exactly 128 cases")
+        cases = cases if isinstance(cases, list) else []
+    if e23.get("case_count") != 128:
+        errors.append("E23 case_count must equal 128")
+    if e23.get("failure_count") != 0 or e23.get("failures") != []:
+        errors.append("E23 reports failures or nonzero failure_count")
+    divergences = e23.get("known_profile_divergences")
+    if not isinstance(divergences, list) or len(divergences) != 1:
+        errors.append("E23 must preserve exactly one known reference-profile divergence")
+    else:
+        divergence = divergences[0]
+        expected = {"rust": "accepted", "cpp17": "accepted", "drat_trim": "rejected"}
+        if divergence.get("id") != "E23-DIV-01" or divergence.get("classification") != "KNOWN_REFERENCE_PROFILE_LIMITATION":
+            errors.append("E23 known divergence identity/classification mismatch")
+        if divergence.get("expected_verdicts") != expected or divergence.get("verdicts") != expected:
+            errors.append("E23 known tab-separator divergence changed or was not reproduced")
+        if divergence.get("passed") is not True:
+            errors.append("E23 known divergence did not match its expected disposition")
+        for field in ("cnf_sha256", "proof_sha256"):
+            if not isinstance(divergence.get(field), str) or not HEX64.fullmatch(divergence[field]):
+                errors.append(f"E23 known divergence {field} invalid")
+    seen: set[str] = set()
+    for index, case in enumerate(cases):
+        if not isinstance(case, dict):
+            errors.append(f"E23 case {index} is not an object")
+            continue
+        name = case.get("name")
+        if not isinstance(name, str) or not name:
+            errors.append(f"E23 case {index} has invalid name")
+            continue
+        if name in seen:
+            errors.append(f"E23 duplicate case: {name}")
+        seen.add(name)
+        if name != f"metamorphic-{index:04d}":
+            errors.append(f"E23 case order/name mismatch: {name}")
+        for field in ("cnf_sha256", "proof_sha256"):
+            if not isinstance(case.get(field), str) or not HEX64.fullmatch(case[field]):
+                errors.append(f"E23 {field} invalid: {name}")
+        if case.get("expected_verdict") != "accepted" or case.get("passed") is not True:
+            errors.append(f"E23 expected acceptance missing/false: {name}")
+        verdicts = case.get("verdicts")
+        if not isinstance(verdicts, dict) or any(verdicts.get(k) != "accepted" for k in CHECKERS):
+            errors.append(f"E23 three-way acceptance mismatch: {name}")
+        results = case.get("results")
+        if not isinstance(results, dict) or any(
+            not isinstance(results.get(k), dict) or results[k].get("verdict") != "accepted"
+            for k in CHECKERS
+        ):
+            errors.append(f"E23 detailed checker results missing/mismatch: {name}")
+        permutation = case.get("variable_permutation")
+        signs = case.get("sign_flips")
+        if not isinstance(permutation, list) or sorted(permutation) != [1, 2]:
+            errors.append(f"E23 variable permutation invalid: {name}")
+        if not isinstance(signs, dict) or set(signs) != {"1", "2"} or any(
+            type(signs.get(k)) is not int or signs[k] not in (-1, 1) for k in ("1", "2")
+        ):
+            errors.append(f"E23 sign-flip map invalid: {name}")
+    return errors
+
+
 def validate_manifest(path: pathlib.Path) -> list[str]:
     errors: list[str] = []
     if not path.is_file():
@@ -147,6 +217,35 @@ def self_test() -> None:
                       "verdicts": {k: i % 2 == 0 for k in CHECKERS}}
                      for i in range(13)]}
     assert validate(e17, e18) == [], "valid baseline fixture rejected"
+    e23 = {
+        "schema": "imia-e23-drat-metamorphic-invariance-v1",
+        "seed": 20261229, "case_count": 128, "failure_count": 0,
+        "reference_commit": REFERENCE_COMMIT, "failures": [],
+        "known_profile_divergences": [{
+            "id": "E23-DIV-01", "classification": "KNOWN_REFERENCE_PROFILE_LIMITATION",
+            "expected_verdicts": {"rust": "accepted", "cpp17": "accepted", "drat_trim": "rejected"},
+            "verdicts": {"rust": "accepted", "cpp17": "accepted", "drat_trim": "rejected"},
+            "passed": True, "cnf_sha256": "c" * 64, "proof_sha256": "d" * 64,
+        }],
+        "cases": [{
+            "name": f"metamorphic-{i:04d}", "expected_verdict": "accepted",
+            "passed": True, "cnf_sha256": "a" * 64, "proof_sha256": "b" * 64,
+            "variable_permutation": [1, 2], "sign_flips": {"1": 1, "2": -1},
+            "verdicts": {k: "accepted" for k in CHECKERS},
+            "results": {k: {"verdict": "accepted"} for k in CHECKERS},
+        } for i in range(128)],
+    }
+    assert validate_e23(e23) == [], "valid E23 baseline fixture rejected"
+    import copy
+    bad_e23 = copy.deepcopy(e23)
+    bad_e23["cases"][7]["verdicts"]["cpp17"] = "rejected"
+    assert validate_e23(bad_e23), "E23 checker disagreement escaped detection"
+    bad_e23 = copy.deepcopy(e23)
+    bad_e23["cases"][11]["proof_sha256"] = "not-a-digest"
+    assert validate_e23(bad_e23), "E23 malformed proof digest escaped detection"
+    bad_e23 = copy.deepcopy(e23)
+    bad_e23["cases"].pop()
+    assert validate_e23(bad_e23), "E23 missing case escaped detection"
     mutations = []
     def mutated(label: str, fn) -> None:
         import copy
@@ -181,13 +280,14 @@ def self_test() -> None:
         assert any("omits files" in error for error in validate_manifest(manifest)), "omitted file escaped detection"
         manifest.write_text(f"{digest}  ../evidence.json\n", encoding="utf-8")
         assert any("unsafe path" in error for error in validate_manifest(manifest)), "path traversal escaped detection"
-    print(f"adversarial validator self-test: PASS ({len(mutations)} evidence mutations and 4 manifest attacks rejected)")
+    print(f"adversarial validator self-test: PASS ({len(mutations)} E17/E18 mutations, 3 E23 mutations, and 4 manifest attacks rejected)")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--e17", type=pathlib.Path)
     parser.add_argument("--e18", type=pathlib.Path)
+    parser.add_argument("--e23", type=pathlib.Path)
     parser.add_argument("--manifest", type=pathlib.Path)
     parser.add_argument("--output", type=pathlib.Path)
     parser.add_argument("--self-test", action="store_true")
@@ -199,12 +299,17 @@ def main() -> int:
     e17 = json.loads(args.e17.read_text(encoding="utf-8"))
     e18 = json.loads(args.e18.read_text(encoding="utf-8"))
     errors = validate(e17, e18)
+    e23 = None
+    if args.e23:
+        e23 = json.loads(args.e23.read_text(encoding="utf-8"))
+        errors.extend(validate_e23(e23))
     if args.manifest:
         errors.extend(validate_manifest(args.manifest))
     summary = {
         "schema": "imia-e21-adversarial-evidence-validation-v1",
         "e17_case_count": len(e17.get("cases", [])),
         "e18_case_count": len(e18.get("cases", [])),
+        "e23_case_count": len(e23.get("cases", [])) if e23 else 0,
         "reference_commit": REFERENCE_COMMIT,
         "manifest_checked": bool(args.manifest),
         "result": "PASS" if not errors else "FAIL",

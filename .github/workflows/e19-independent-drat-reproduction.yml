@@ -91,10 +91,19 @@ jobs:
             --seed 20261228 \
             --cases-per-family 32 \
             --evidence build/e19/e22-differential-fuzz.json
+          PYTHONPATH=tests/drat17 python3 -m unittest -v test_metamorphic_drat
+          python3 tests/drat17/metamorphic_drat.py \
+            --reference /tmp/e19-drat-trim/drat-trim \
+            --reference-repo /tmp/e19-drat-trim \
+            --cpp build/drat17-checker \
+            --rust rust/imia-cnf/target/release/imia-cnf \
+            --seed 20261229 \
+            --cases 128 \
+            --evidence build/e19/e23-metamorphic-differential.json
       - name: Run adversarial validator self-test and validate checker evidence
         run: |
           python3 tests/drat17/validate_reproduction_evidence.py --self-test
-          python3 tests/drat17/validate_reproduction_evidence.py --e17 build/e19/drat-reference-evidence.json --e18 build/e19/drat-profile-conformance.json --output build/e19/reproduction-summary.json
+          python3 tests/drat17/validate_reproduction_evidence.py --e17 build/e19/drat-reference-evidence.json --e18 build/e19/drat-profile-conformance.json --e23 build/e19/e23-metamorphic-differential.json --output build/e19/reproduction-summary.json
       - name: Hash complete reproduction evidence
         if: always()
         run: |
@@ -103,7 +112,7 @@ jobs:
           sha256sum -c SHA256SUMS
       - name: Validate complete evidence manifest and all case results
         run: |
-          python3 tests/drat17/validate_reproduction_evidence.py --e17 build/e19/drat-reference-evidence.json --e18 build/e19/drat-profile-conformance.json --manifest build/e19/SHA256SUMS
+          python3 tests/drat17/validate_reproduction_evidence.py --e17 build/e19/drat-reference-evidence.json --e18 build/e19/drat-profile-conformance.json --e23 build/e19/e23-metamorphic-differential.json --manifest build/e19/SHA256SUMS
       - name: Upload independent reproduction evidence
         if: always()
         uses: actions/upload-artifact@v4
