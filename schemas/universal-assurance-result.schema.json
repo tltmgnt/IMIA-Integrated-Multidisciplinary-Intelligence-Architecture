@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/blob/main/schemas/universal-assurance-result.schema.json",
+  "title": "IMIA Universal Assurance Result",
+  "description": "Commit-bound, tool-neutral record of applicable repository checks. A PASS applies only to the declared check scope.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "record_type", "repository", "source", "workflow", "profile", "checks", "aggregate", "interpretation"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "record_type": { "const": "imia_universal_assurance_result" },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "visibility": { "enum": ["public", "private", "internal", "unknown"] }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit_sha", "ref"],
+      "properties": {
+        "commit_sha": { "type": "string", "pattern": "^[0-9a-f]{40,64}$" },
+        "ref": { "type": "string" },
+        "pull_request_number": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "run_id", "run_attempt", "url"],
+      "properties": {
+        "name": { "type": "string" },
+        "run_id": { "type": "integer" },
+        "run_attempt": { "type": "integer", "minimum": 1 },
+        "url": { "type": "string", "format": "uri" }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requested", "detected"],
+      "properties": {
+        "requested": { "enum": ["auto", "rust", "python", "node", "lean", "go", "multi-language", "documentation"] },
+        "detected": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check_id", "category", "status", "scope", "evidence"],
+        "properties": {
+          "check_id": { "type": "string", "minLength": 1 },
+          "category": { "enum": ["repository_integrity", "build", "test", "formal_verification", "security", "research", "adversarial", "documentation", "other"] },
+          "status": { "enum": ["PASS", "FAIL", "INCONCLUSIVE", "NOT_APPLICABLE", "NOT_RUN"] },
+          "exit_code": { "type": ["integer", "null"] },
+          "scope": { "type": "string" },
+          "evidence": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "aggregate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "failed_checks", "inconclusive_checks", "not_applicable_checks"],
+      "properties": {
+        "status": { "enum": ["PASS", "FAIL", "INCONCLUSIVE"] },
+        "failed_checks": { "type": "array", "items": { "type": "string" } },
+        "inconclusive_checks": { "type": "array", "items": { "type": "string" } },
+        "not_applicable_checks": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "interpretation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["limitations", "claim_promotion"],
+      "properties": {
+        "limitations": { "type": "array", "items": { "type": "string" } },
+        "claim_promotion": { "const": "NOT_AUTHORIZED" }
+      }
+    }
+  }
+}
