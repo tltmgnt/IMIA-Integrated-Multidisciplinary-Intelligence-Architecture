@@ -21,12 +21,15 @@ fn run() -> Result<(), String> {
         return Err("Usage: imia-cnf-assess <input.cnf> [report.json]".into());
     }
     let input_path = &args[1];
-    let raw = fs::read(input_path)
-        .map_err(|error| format!("cannot read {input_path}: {error}"))?;
+    let raw = fs::read(input_path).map_err(|error| format!("cannot read {input_path}: {error}"))?;
     let assessment = assess_dimacs_input(&raw, &InputIntegrityExpectations::default());
     let report = AssessmentReport {
         schema: "imia-cnf-eventuality-assessment-v1",
-        status: if assessment.formula.is_some() { "ASSESSED" } else { "INPUT_REJECTED" },
+        status: if assessment.formula.is_some() {
+            "ASSESSED"
+        } else {
+            "INPUT_REJECTED"
+        },
         input_sha256: assessment.input_sha256,
         canonical_sha256: assessment.canonical_sha256,
         events: assessment.events,
