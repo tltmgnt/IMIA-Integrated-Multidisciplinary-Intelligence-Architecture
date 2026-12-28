@@ -7,6 +7,7 @@ import json
 import pathlib
 import re
 import sys
+import tempfile
 
 REFERENCE_COMMIT = "2e3b2dc0ecf938addbd779d42877b6ed69d9a985"
 CHECKERS = ("rust", "cpp17", "drat_trim")
