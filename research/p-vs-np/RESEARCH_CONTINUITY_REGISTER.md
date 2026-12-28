@@ -113,3 +113,13 @@ Independent reproduction remains delegated to the existing CampaignEvidenceRegis
 - No workflow definitions or existing checks were weakened. No Lean theorem or P-vs-NP claim was changed.
 - Verification status at this entry: formatting repair and regression test are committed; exact-head CI rerun, test execution, Clippy, schema validation, and independent reproduction remain pending. Status: **FURTHER TESTING**.
 - Interpretation boundary: artifact digest agreement establishes byte integrity only; synthetic fixtures are software tests, not empirical SAT evidence; finite SAT outcomes do not establish P = NP or P ≠ NP.
+
+
+### PR #976 follow-up — SAT/UNSAT guarded-match fallthrough
+
+- Diagnostic revision: `20181eaf5dc9f27d8feb95020f37e386707354a1`; Rust CNF run `52216910686`, job `161473544358`.
+- Result: formatting passed; Rust tests reported 51 passed and 3 failed. Clippy was skipped because the test step failed.
+- Root cause: in Rust, a match arm with a guard that evaluates false does not accept the pattern; matching continues to later arms. The prior `"SAT" | "UNSAT" if invalid_condition => error` arm therefore fell through to the catch-all error arm for valid SAT and UNSAT results.
+- Repair: split SAT/UNSAT and TIMEOUT into unconditional outcome arms with validation inside each arm. Valid SAT/UNSAT now proceed without falling through; invalid exit/timeout combinations still produce errors. Existing valid-fixture tests exercise the successful path; timeout mismatch test exercises the negative path.
+- The earlier histogram correspondence regression remains in place. Exact-head tests, Clippy, bridge validation, and repository-wide CI must pass before acceptance.
+- Status: **FURTHER TESTING**. No independent empirical SAT reproduction is claimed; no P-vs-NP conclusion follows.
