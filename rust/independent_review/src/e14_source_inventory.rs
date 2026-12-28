@@ -164,7 +164,7 @@ fn committed_lean_sources(
     Ok(committed)
 }
 
-/// Build a deterministic manifest for every .lean file beneath source_root.
+/// Build a deterministic manifest from Git HEAD blobs after checking the working tree.
 pub fn build_source_inventory(source_root: &Path, source_commit: &str) -> Result<Value, String> {
     if source_commit.len() != 40
         || !source_commit
@@ -361,7 +361,7 @@ mod tests {
         assert!(validate_source_inventory(&manifest, &root, &commit)
             .unwrap_err()
             .contains("differs"));
-        fs::remove_dir_all(root).unwrap();
+        cleanup_repo(&root);
     }
 
     #[test]
@@ -373,6 +373,16 @@ mod tests {
         fs::write(root.join("C.lean"), "def c := 3\n").unwrap();
         assert!(validate_source_inventory(&manifest, &root, &commit).is_err());
         fs::remove_dir_all(root).unwrap();
+    }
+
+
+    #[test]
+    fn rejects_untracked_lean_source() {
+        let (root, commit) = fixture();
+        fs::write(root.join("Untracked.lean"), "def untracked := 1\n").unwrap();
+        let error = build_source_inventory(&root, &commit).unwrap_err();
+        assert!(error.contains("source set does not match Git HEAD"));
+        cleanup_repo(&root);
     }
 
     #[test]
