@@ -45,3 +45,10 @@ Until the parser accepts the declared grammar and differential tests agree with 
 The PR adds four non-gating probes: delete one of two identical source clauses; delete both; delete a third absent occurrence; and delete a source unit clause using pinned DRAT-trim forward-UNSAT (-f) mode. Each probe preserves exact formula/proof digests, raw stdout/stderr, exit codes, and all checker verdicts. They have no expected verdict until the pinned-reference observations are reviewed.
 
 These probes are mode-specific observations, not same-mode conformance evidence: DRAT-trim runs with -f while Rust/C++ use their default verifier modes. They do not supersede or broaden the bounded deletion behavior already stated in the profile table. The Rust regression separately checks that each deletion removes one duplicate occurrence and that a later absent deletion is counted as ignored. This is an implementation regression, not independent proof of reference equivalence.
+
+
+## R25 hosted-artifact audit — probe shortcut corrected
+
+The first hosted artifact passed all 15 E18 cases, but its four separate R25 observational probes were not valid deletion evidence: their source formulas contained complementary unit clauses, and DRAT-trim reported the initial-formula shortcut before evaluating the intended deletion trace. The raw output was retained; the R25 probes are not adjudicated from that run.
+
+The replacement duplicate-deletion probes use the existing non-unit-propagation UNSAT core with duplicated clause (1 or 2), and place the RUP-sensitive (2 or 3) addition after one, two, or three deletion records. The unit-deletion probe uses unit (1) with clause (-1 or 2) and an independent non-unit-propagation UNSAT core over variables 3 and 4; there is no complementary unit pair. Regression tests explicitly guard against complementary-unit shortcuts. New exact-head artifact evidence is required before these observations can be adjudicated.
