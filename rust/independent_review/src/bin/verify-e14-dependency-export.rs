@@ -19,9 +19,9 @@ fn main() {
     }
     let result = (|| {
         let log = fs::read_to_string(log_path).map_err(|error| error.to_string())?;
-        let inventory: Value = serde_json::from_slice(
-            &fs::read(inventory_path).map_err(|error| error.to_string())?
-        ).map_err(|error| format!("invalid source inventory JSON: {error}"))?;
+        let inventory: Value =
+            serde_json::from_slice(&fs::read(inventory_path).map_err(|error| error.to_string())?)
+                .map_err(|error| format!("invalid source inventory JSON: {error}"))?;
         validate_e14_log_against_inventory(&log, &inventory)
     })();
     match result {
