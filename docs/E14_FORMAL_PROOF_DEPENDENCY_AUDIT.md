@@ -97,13 +97,20 @@ coordinates, ordering, and containment of the selection range within the full
 declaration range. It then binds the module-derived source path to the
 commit-bound inventory entry.
 
-These are Lean-native source coordinates (zero-based line/column positions),
-not byte offsets or UTF-16 LSP coordinates. The inventory binds the complete
-file bytes by SHA-256; this implementation does not yet independently
-reconstruct the source slice from those coordinates or authenticate the CI
-log/artifact. The declaration range is compiler/elaborator metadata and is
-not a cryptographic signature. A clean-runner reproduction and source-slice
-cross-check remain separate assurance tasks.
+These are Lean-native `Lean.Position` coordinates: line numbers are
+1-based and columns are 0-based counts of Lean string characters (Unicode
+scalar values), not UTF-8 byte offsets or UTF-16 code units. Lean's
+`FileMap.ofPosition` maps these positions back into the source string. A
+verifier must therefore decode UTF-8 and advance by Unicode scalar values
+within the specified line; direct byte slicing by the reported column is
+incorrect for non-ASCII text.
+
+The inventory binds the complete file bytes by SHA-256; this implementation
+does not yet independently reconstruct the source slice from those
+coordinates or authenticate the CI log/artifact. The declaration range is
+compiler/elaborator metadata and is not a cryptographic signature. A
+clean-runner reproduction and source-slice cross-check remain separate
+assurance tasks.
 
 ## E13 carry-forward
 
