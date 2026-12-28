@@ -689,7 +689,7 @@ mod source_slice_tests {
         ));
         let outside = root.with_extension("outside.lean");
         std::fs::create_dir_all(&root).unwrap();
-        let source = "namespace Demo\\ndef foo := 1\\n";
+        let source = "namespace Demo\ndef foo := 1\n";
         std::fs::write(root.join("Demo.lean"), source).unwrap();
         let inventory =
             crate::e14_source_inventory::build_source_inventory(&root, &"a".repeat(40)).unwrap();
