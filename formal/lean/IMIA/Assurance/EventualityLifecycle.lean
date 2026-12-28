@@ -82,7 +82,8 @@ theorem acceptance_guard_sound
     (h : acceptanceGuard state verified reproduced authorized = true) :
     state = .governed ∧ verified = true ∧ reproduced = true ∧ authorized = true := by
   simp only [acceptanceGuard, Bool.and_eq_true, decide_eq_true_eq] at h
-  exact h
+  rcases h with ⟨⟨⟨hstate, hverified⟩, hreproduced⟩, hauthorized⟩
+  exact ⟨hstate, hverified, hreproduced, hauthorized⟩
 
 theorem no_direct_created_acceptance :
     ¬ EventTransition .created .closedAccepted := by
