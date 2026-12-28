@@ -33,8 +33,7 @@ fn audit(root: &Path) -> Result<String, String> {
     let branch = git(root, &["branch", "--show-current"])?;
     let head = git(root, &["rev-parse", "HEAD"])?;
     let status = git(root, &["status", "--short", "--branch"])?;
-    let remotes =
-        git(root, &["remote", "-v"]).unwrap_or_else(|e| format!("Unavailable: {e}"));
+    let remotes = git(root, &["remote", "-v"]).unwrap_or_else(|e| format!("Unavailable: {e}"));
     let diff = git(root, &["diff", "--stat", "HEAD"])?;
     let check = git(root, &["diff", "--check", "HEAD"]);
     let check_status = if check.is_ok() { "PASS" } else { "FAIL" };
@@ -58,7 +57,10 @@ fn audit(root: &Path) -> Result<String, String> {
 fn allowed(program: &str, args: &[String]) -> bool {
     match (
         program,
-        args.iter().map(String::as_str).collect::<Vec<_>>().as_slice(),
+        args.iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+            .as_slice(),
     ) {
         ("git", ["diff", "--check"]) => true,
         ("cargo", ["fmt", "--check"]) => true,
