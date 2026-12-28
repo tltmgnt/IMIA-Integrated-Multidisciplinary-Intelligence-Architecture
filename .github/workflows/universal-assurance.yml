@@ -238,7 +238,7 @@ jobs:
           selected = {"auto": set(raw_detected), "multi-language": set(raw_detected), "rust": {"rust"}, "python": {"python"}, "node": {"node"}, "lean": {"lean"}, "go": {"go"}}.get(requested, set())
           for name, category, result, detected_applicable in jobs:
               language = name.split(".", 1)[0]
-              applicable = detected_applicable and language in selected
+              applicable = True if name == "repository.discovery" else (detected_applicable and language in selected)
               status = ("PASS" if result == "success" else "FAIL") if applicable else "NOT_APPLICABLE"
               if name == "repository.discovery" and result != "success":
                   status = "FAIL"
