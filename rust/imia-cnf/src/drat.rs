@@ -35,7 +35,6 @@ fn is_tautology(clause: &[i64]) -> bool {
     clause.iter().any(|literal| clause.contains(&-*literal))
 }
 
-
 fn unit_propagates_unsat(db: &[Vec<i64>], assumptions: &[i64], vars: usize) -> bool {
     let mut values = vec![0i8; vars + 1];
 
@@ -225,9 +224,9 @@ pub fn verify_drat(
         while cursor < tokens.len() {
             let (token, token_line) = tokens[cursor];
             cursor += 1;
-            let literal = token.parse::<i64>().map_err(|_| {
-                DratError(format!("line {token_line}: malformed literal {token}"))
-            })?;
+            let literal = token
+                .parse::<i64>()
+                .map_err(|_| DratError(format!("line {token_line}: malformed literal {token}")))?;
             if literal == 0 {
                 terminated = true;
                 break;
@@ -243,9 +242,7 @@ pub fn verify_drat(
                 )));
             }
             if clause.contains(&-literal) {
-                return Err(DratError(format!(
-                    "line {token_line}: tautological clause"
-                )));
+                return Err(DratError(format!("line {token_line}: tautological clause")));
             }
             clause.push(literal);
         }
