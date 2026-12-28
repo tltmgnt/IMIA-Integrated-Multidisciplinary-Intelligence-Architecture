@@ -42,3 +42,8 @@ def test_process_evidence_preserves_exact_output_bytes():
     assert base64.b64decode(evidence["stdout_base64"]) == result.stdout
     assert base64.b64decode(evidence["stderr_base64"]) == result.stderr
     assert evidence["exit_code"] == 2
+
+
+
+def test_repeated_identical_status_markers_are_inconclusive():
+    assert parse_reference_verdict("s VERIFIED\ns VERIFIED\n") is None
