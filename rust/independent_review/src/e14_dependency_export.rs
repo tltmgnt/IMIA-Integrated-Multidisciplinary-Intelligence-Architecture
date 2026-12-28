@@ -435,6 +435,40 @@ pub fn reconstruct_lean_source_slice(
         .ok_or_else(|| "source range does not align to UTF-8 boundaries".into())
 }
 
+/// Read a manifest-relative source file without following symlink components.
+/// This is defense in depth: callers should still validate the full inventory
+/// against the checked-out Git commit before accepting the reconstructed slices.
+fn read_inventory_source_file(
+    source_root: &std::path::Path,
+    relative: &std::path::Path,
+) -> Result<Vec<u8>, String> {
+    let root = std::fs::canonicalize(source_root)
+        .map_err(|e| format!("cannot resolve source root: {e}"))?;
+    let mut current = root.clone();
+    let components: Vec<_> = relative.components().collect();
+    for (index, component) in components.iter().enumerate() {
+        let std::path::Component::Normal(name) = component else {
+            return Err("source inventory path contains a non-normal component".into());
+        };
+        current.push(name);
+        let metadata = std::fs::symlink_metadata(&current)
+            .map_err(|e| format!("cannot inspect source path {}: {e}", current.display()))?;
+        if metadata.file_type().is_symlink() {
+            return Err(format!("symlink component is not permitted: {}", current.display()));
+        }
+        let is_last = index + 1 == components.len();
+        if (!is_last && !metadata.is_dir()) || (is_last && !metadata.is_file()) {
+            return Err(format!("source path has an unexpected file type: {}", current.display()));
+        }
+    }
+    let resolved = std::fs::canonicalize(&current)
+        .map_err(|e| format!("cannot resolve source file {}: {e}", current.display()))?;
+    if !resolved.starts_with(&root) {
+        return Err("resolved source path escapes source root".into());
+    }
+    std::fs::read(resolved).map_err(|e| format!("cannot read source file: {e}"))
+}
+
 /// Independently reconstruct declaration and selection slices from the
 /// commit-bound source bytes. The caller must first validate the inventory
 /// against the checked-out commit; this function additionally rechecks each
@@ -502,8 +536,8 @@ pub fn validate_e14_source_slices(
                 line_number + 1
             )
         })?;
-        let bytes = std::fs::read(source_root.join(&path))
-            .map_err(|e| format!("line {}: cannot read {path}: {e}", line_number + 1))?;
+        let bytes = read_inventory_source_file(source_root, std::path::Path::new(&path))
+            .map_err(|e| format!("line {}: cannot safely read {path}: {e}", line_number + 1))?;
         if bytes.len() as u64 != *expected_size || crate::sha256_hex(&bytes) != *expected_digest {
             return Err(format!(
                 "line {}: source bytes do not match inventory: {path}",
@@ -638,6 +672,54 @@ mod source_slice_tests {
         assert!(validate_e14_source_slices(&log, &inventory, &root)
             .unwrap_err()
             .contains("source bytes do not match inventory"));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rejects_symlinked_inventory_source_file() {
+        use std::os::unix::fs::symlink;
+
+        let root = std::env::temp_dir().join(format!(
+            "imia-e14-source-symlink-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let outside = root.with_extension("outside.lean");
+        std::fs::create_dir_all(&root).unwrap();
+        let source = "namespace Demo\\ndef foo := 1\\n";
+        std::fs::write(root.join("Demo.lean"), source).unwrap();
+        let inventory =
+            crate::e14_source_inventory::build_source_inventory(&root, &"a".repeat(40)).unwrap();
+        let record = json!({
+            "schema": E14_SCHEMA,
+            "declaration": "Demo.foo",
+            "module": "Demo",
+            "source_range": {
+                "start": {"line": 2, "column": 0},
+                "end": {"line": 2, "column": 12},
+                "selection_start": {"line": 2, "column": 4},
+                "selection_end": {"line": 2, "column": 7}
+            },
+            "value_available": true,
+            "declaration_is_axiom": false,
+            "dependencies": [],
+            "transitive_dependencies": [],
+            "axioms": [],
+            "unresolved_dependencies": []
+        });
+        let log = format!("info: IMIA_DEPS {}", record);
+        std::fs::write(&outside, source).unwrap();
+        std::fs::remove_file(root.join("Demo.lean")).unwrap();
+        symlink(&outside, root.join("Demo.lean")).unwrap();
+
+        let error = validate_e14_source_slices(&log, &inventory, &root).unwrap_err();
+        assert!(error.contains("symlink component is not permitted"), "{error}");
+
+        std::fs::remove_file(root.join("Demo.lean")).unwrap();
+        std::fs::remove_file(outside).unwrap();
         std::fs::remove_dir_all(root).unwrap();
     }
 }
