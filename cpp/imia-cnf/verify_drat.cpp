@@ -67,16 +67,20 @@ bool conflict(const DB& db,const Clause& assumptions,std::size_t vars) {
     if(a!=0&&((x>0&&a==1)||(x<0&&a==-1))) {sat=true;break;}
     if(a==0){++free;last=x;}
    }
-   if(sat)continue; if(free==0)return true;
+   if (sat) continue;
+   if (free == 0) return true;
    if(free==1){auto v=static_cast<std::size_t>(last<0?-last:last);std::int8_t s=last>0?1:-1;
-    if(val[v]==-s)return true; if(val[v]==0){val[v]=s;changed=true;}}
+    if (val[v] == -s) return true;
+    if (val[v] == 0) { val[v] = s; changed = true; }
+   }
   }
   if(!changed)return false;
  }
 }
 bool rup(const DB& db,const Clause& c,std::size_t vars) { Clause a; for(Lit x:c)a.push_back(-x); return conflict(db,a,vars); }
 bool rat(const DB& db,const Clause& c,std::size_t vars) {
- if(c.empty())return rup(db,c,vars); Lit pivot=c.front();
+ if (c.empty()) return rup(db, c, vars);
+ Lit pivot = c.front();
  for(const auto& other:db) {
   if(std::find(other.begin(),other.end(),-pivot)==other.end())continue;
   Clause r; for(Lit x:c)if(x!=pivot)r.push_back(x); for(Lit x:other)if(x!=-pivot)r.push_back(x);
