@@ -73,12 +73,32 @@ def validate_manifest(data: dict[str, Any]) -> list[str]:
         pr_paths = source.get("changed_paths_from_base")
         require(pr_paths is None or isinstance(pr_paths, list),
                 "source.changed_paths_from_base must be null or an array")
+        if source.get("baseline_is_ancestor") is not True:
+            require(pr_paths is None,
+                    "non-ancestor or unknown baseline ancestry cannot claim a full diff")
+        if source.get("baseline_is_ancestor") is True:
+            require(isinstance(source.get("baseline_sha"), str),
+                    "baseline ancestry cannot be true without a baseline SHA")
 
     parent = data.get("completed_parent_workflow", {})
     require(isinstance(parent, dict), "completed_parent_workflow must be an object")
     if isinstance(parent, dict):
         require(parent.get("classification") in PARENT_STATES,
                 "completed_parent_workflow.classification is invalid")
+        conclusion = parent.get("conclusion")
+        classification = parent.get("classification")
+        if conclusion in {"failure", "timed_out", "action_required", "startup_failure"}:
+            require(classification == "FAILED",
+                    "failed parent conclusion must be classified FAILED")
+        elif conclusion == "cancelled":
+            require(classification == "CANCELLED",
+                    "cancelled parent conclusion must be classified CANCELLED")
+        elif conclusion == "success":
+            require(classification == "WORKFLOW_SUCCEEDED_CHECKS_SCOPE_LIMITED",
+                    "successful parent conclusion must remain scope-limited")
+        elif conclusion is None:
+            require(classification == "NOT_APPLICABLE_OR_NOT_A_WORKFLOW_RUN_EVENT",
+                    "missing parent conclusion must remain not-applicable")
         jobs = parent.get("jobs", [])
         require(isinstance(jobs, list), "completed_parent_workflow.jobs must be an array")
         for index, job in enumerate(jobs if isinstance(jobs, list) else []):
@@ -108,6 +128,12 @@ def validate_manifest(data: dict[str, Any]) -> list[str]:
                 and parent.get("run_id") is not None):
             require(bool(parent.get("jobs")),
                     "COMPLETE parent evidence collection must include job records")
+        if isinstance(parent, dict) and parent.get("run_id") is not None:
+            require(collection.get("status") != "NOT_APPLICABLE",
+                    "parent workflow run cannot have NOT_APPLICABLE evidence collection")
+        if isinstance(parent, dict) and parent.get("run_id") is None:
+            require(collection.get("status") == "NOT_APPLICABLE",
+                    "missing parent workflow run must have NOT_APPLICABLE evidence collection")
 
     require(isinstance(data.get("environment"), dict), "environment must be an object")
     commands = data.get("intake_commands")
