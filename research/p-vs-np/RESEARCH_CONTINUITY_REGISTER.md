@@ -337,3 +337,18 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Root cause: the prior manual formatting correction did not match the pinned runner's rustfmt 1.101 output. The Lean fixture exporter itself built successfully; its downstream Rust fixture validation was blocked by the shared formatting precondition.
 - Repair: applied the exact rustfmt layout in `rust/imia-cnf/src/eventuality.rs`. Commit: `f58e028b986a0f140dc1be35b83c2de1cda5fb76`.
 - Verification: fresh exact-head CI has been triggered by the branch commit. Rust tests, Clippy, and the Lean-generated fixture consumer must be checked on that new head; no pass is claimed from the prior SHA.
+
+
+## PR #1024 — E25-06 Linux process isolation: compile, runtime, and lifecycle repair
+
+- **Work item:** PR #1024, branch `feat/e25-06-process-tree-isolation`, draft and unmerged.
+- **Initial implementation head:** `c6c31f4aba7d55692132a126fdade02e3ddc53cd`.
+- **Failure 1 — ABI type:** Hosted compilation reported five E0308 diagnostics because the helper used `libc::c_int` where Linux `setrlimit` requires `libc::__rlimit_resource_t`. Repair: use the exact libc resource type; no unchecked casts.
+- **Failure 2 — unsafe accessor:** Hosted compile reported E0133 for `siginfo_t::si_pid()`. Repair: place the accessor call in an explicit unsafe block with a local safety explanation.
+- **Failure 3 — observer fallthrough:** Four hosted Rust tests returned `Wait("Success (os error 0")`. Root cause: a literal escaped newline was accidentally inserted in a line comment, commenting out the successful `waitid` return and falling through to `last_os_error()`. Repair: commit `c1de0d7ae2c3fdfd7a617cc7f26bde762c42c3e5` restores a real newline and the success return.
+- **Lifecycle design:** Linux `waitid(WNOWAIT)` observes the direct child's exit without reaping it; the process group is then killed while the group-leader PID remains reserved, and `Child::wait` reaps the direct child. This addresses the reviewed PGID-reuse window. It is not a proof against deliberate process-group escape.
+- **Exact-source hosted evidence at `c1de0d7ae2c3fdfd7a617cc7f26bde762c42c3e5`:** C++17 strict-build/differential job SUCCESS; sanitizer job SUCCESS; Rust checker regression suite 108 passed, 0 failed, plus additional test targets with 2, 4, and 5 tests all passing. Differential corpus and pinned DRAT-trim comparison steps passed. The strict workflow and sanitizer check-runs both concluded SUCCESS.
+- **Verification boundary:** This evidence validates the named hosted Rust test and C++/DRAT differential/sanitizer workflows only. The dedicated Rust CNF companion workflow (rustfmt, all-target tests, Clippy) has not yet produced an exact-head result for this repair revision. Repository CI and curriculum-evidence workflow-run records returned workflow-level failures with no jobs listed; causes remain unknown.
+- **Remaining limits:** Per-process rlimits are not aggregate process-tree quotas. Process-group escape, namespaces, seccomp, cgroups, filesystem/network policy, and disposable container/VM isolation are not provided. The module remains Linux-only and is not a complete hostile-code sandbox.
+- **Governance:** IMPLEMENTATION REPAIRED; NAMED EXACT-HEAD TESTS PASS; FULL PR ASSURANCE PENDING. Keep PR draft and unmerged. No formal proof or P-vs-NP conclusion is claimed.
+- **Reusable lesson:** Match libc ABI types exactly; mark unsafe union access at the narrowest boundary; inspect generated source for literal escape sequences when control flow behaves as though a branch was skipped; and treat test failures as separate root-cause diagnoses rather than grouping them under a single compile fix.
