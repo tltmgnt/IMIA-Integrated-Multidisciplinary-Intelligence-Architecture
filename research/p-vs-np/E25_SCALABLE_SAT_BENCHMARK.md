@@ -6,7 +6,11 @@
 
 Build a reproducible, bounded experimental harness for measuring SAT-solving behavior across declared instance families and controlled size parameters. E25 is an empirical measurement milestone, not a complexity-theory proof.
 
-## Implemented vertical slice (pending hosted verification)\n\n`rust/imia-cnf/src/e25.rs` currently provides deterministic SplitMix64-based random k-CNF and planted-satisfiable k-CNF generators, a bounded graph-coloring-to-CNF generator, canonical DIMACS serialization, parser round-trip checks, formula metrics, and SHA-256/byte-count provenance. The generator algorithm/version and parameters are recorded. Unit tests cover deterministic replay, planted witness satisfaction, graph-family replay, metric recomputation, and malformed parameter rejection. This is not yet a complete benchmark runner: solver process supervision, time/resource limits, output validation orchestration, evidence manifest emission, and independent hosted reproduction remain pending.\n\n## Architecture
+## Implemented vertical slice (pending hosted verification)
+
+`rust/imia-cnf/src/e25.rs` currently provides deterministic SplitMix64-based random k-CNF and planted-satisfiable k-CNF generators, a bounded graph-coloring-to-CNF generator, canonical DIMACS serialization, parser round-trip checks, formula metrics, and SHA-256/byte-count provenance. The generator algorithm/version and parameters are recorded. Unit tests cover deterministic replay, planted witness satisfaction, graph-family replay, metric recomputation, and malformed parameter rejection. This is not yet a complete benchmark runner: solver process supervision, time/resource limits, output validation orchestration, evidence manifest emission, and independent hosted reproduction remain pending.
+
+## Architecture
 
 1. **Rust benchmark orchestrator** — primary executable; deterministic instance generation, process lifecycle, timeout handling, resource sampling, result normalization, and evidence serialization.
 2. **Instance families** — versioned generators for at least: random k-CNF, planted-satisfiable k-CNF, and structured graph-derived CNF. Every generator records parameters and seed.
