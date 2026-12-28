@@ -164,7 +164,13 @@ def request_evidence_review(
         item["occurrence_id"]
         for item in assessment["payload"].get("candidate_occurrences", [])
     }
-    selected_occurrences = list(candidate_occurrence_ids or sorted(available_occurrences))
+    if candidate_occurrence_ids is not None and not isinstance(candidate_occurrence_ids, (tuple, list)):
+        raise TypeError("candidate_occurrence_ids must be a list or tuple")
+    selected_occurrences = (
+        sorted(available_occurrences)
+        if candidate_occurrence_ids is None
+        else list(candidate_occurrence_ids)
+    )
     if not selected_occurrences or any(
         not isinstance(item, str) or item not in available_occurrences
         for item in selected_occurrences
