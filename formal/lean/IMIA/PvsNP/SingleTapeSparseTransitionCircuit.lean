@@ -23,9 +23,10 @@ noncomputable def satisfyingSemanticNeighborhoods
     {Q Γ : Type} [Fintype Q] [Fintype Γ]
     (δ : TMTransition Q Γ) (output : TMCell Q Γ → Bool) :
     List (LocalNeighborhood Q Γ) :=
-  ((Finset.univ.filter fun neighborhood : LocalNeighborhood Q Γ =>
-    output (localStepCell δ neighborhood.1 neighborhood.2.1 neighborhood.2.2)
-      = true).toList)
+  ((Finset.univ : Finset (LocalNeighborhood Q Γ)).toList.filter
+    (fun neighborhood =>
+      output (localStepCell δ neighborhood.1 neighborhood.2.1 neighborhood.2.2)
+        = true))
 
 /-- Encode each selected semantic neighborhood as the complete signed
 minterm of its canonical raw per-cell one-hot assignment. -/
@@ -146,8 +147,11 @@ theorem sparseNeighborhoodMinterms_gateCount_le
   have htermLength :
       ∀ term ∈ terms, term.length = Fintype.card (PerCellWire Q Γ) := by
     intro term hterm
-    rcases List.mem_map.mp (by
-      simpa [terms, sparseNeighborhoodMinterms] using hterm) with
+    change term ∈
+      (satisfyingSemanticNeighborhoods δ output).map
+        (fun neighborhood =>
+          assignmentTerm (encodePerCellNeighborhood neighborhood)) at hterm
+    rcases List.mem_map.mp hterm with
       ⟨neighborhood, _hmem, rfl⟩
     simp [assignmentTerm]
   have hsum_aux :
@@ -177,16 +181,16 @@ theorem sparseNeighborhoodMinterms_gateCount_le
         = (compileDNF terms).gateCount := by rfl
     _ ≤ 2 * (terms.map List.length).sum + terms.length := hgeneric
     _ ≤ 2 * (terms.length * Fintype.card (PerCellWire Q Γ)) +
-          terms.length := by omega
+          terms.length := by
+          exact Nat.add_le_add_right
+            (Nat.mul_le_mul_left 2 hsum) _
     _ ≤ 2 * (Fintype.card (LocalNeighborhood Q Γ) *
           Fintype.card (PerCellWire Q Γ)) +
           Fintype.card (LocalNeighborhood Q Γ) := by
-          exact Nat.add_le_add
-            (Nat.mul_le_mul_left 2
-              (Nat.mul_le_mul_right _
-                (show terms.length ≤
-                  Fintype.card (LocalNeighborhood Q Γ) from hcount)))
-            hcount
+          apply Nat.add_le_add
+          · exact Nat.mul_le_mul_left 2
+              (Nat.mul_le_mul_right _ hcount)
+          · exact hcount
     _ = (2 * Fintype.card (PerCellWire Q Γ) + 1) *
           Fintype.card (LocalNeighborhood Q Γ) := by ring
 
