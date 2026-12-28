@@ -14,6 +14,7 @@ pub mod drat;
 pub mod drat_adjudication;
 pub mod e25;
 pub mod e25_runner;
+pub mod e25_isolated;
 pub mod eventuality;
 pub mod experiment;
 pub mod solver_output;
