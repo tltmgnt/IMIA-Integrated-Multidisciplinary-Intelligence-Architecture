@@ -9,7 +9,7 @@ Extend E17's pinned three-way comparison beyond a small set of examples to a det
 ## Cases
 
 The corpus records exact CNF/proof SHA-256 digests and verdicts for:
-- leading/trailing whitespace, tabs, LF and CRLF;
+- leading/trailing spaces, LF and CRLF; horizontal-tab handling is excluded from the shared profile pending reference/parser adjudication;
 - blank lines and comment lines;
 - a clause split across physical lines;
 - multiple proof records on one physical line;
@@ -75,3 +75,8 @@ The pinned reference output for these cases therefore included its initial-formu
 The follow-up corpus replaces trivial-UNSAT positive inputs with a four-clause, non-unit-propagation UNSAT core and constructs deletion fixtures where the tested operation changes whether a subsequent RUP/RAT addition is valid. The duplicate-clause fixture is designed so that one deletion leaves one logically necessary occurrence: removing all duplicates at once makes the next addition invalid. The unit-deletion fixture similarly makes a later addition depend on the retained unit. These fixtures still require exact-head CI and independent artifact review before any reference-conformance claim is restored.
 
 This finding does not invalidate the E19 artifact's byte hashes, manifest check, or successful execution status. It narrows the semantic conclusions that can be drawn from the earlier E18 positive fixtures.
+
+
+## Source-backed whitespace boundary
+
+The pinned `drat-trim.c` source at `2e3b2dc0ecf938addbd779d42877b6ed69d9a985` contains a proof-file preflight `binChar` predicate whose documented ASCII whitelist includes LF, CR, space, hyphen, digits, `c`, and `d`, but not horizontal tab (HT, 0x09). Its preflight can therefore switch to binary-mode checking when a tab appears in an otherwise text-DRAT proof. The upstream README grammar defines tab as blank whitespace. This is a source/documentation mismatch, not yet a tested semantic verdict. The corrected shared-profile whitespace fixture uses spaces and CRLF only; HT remains an explicit unresolved profile divergence and must not be silently treated as a passing text-DRAT case.
