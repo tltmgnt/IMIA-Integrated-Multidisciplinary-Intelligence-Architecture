@@ -208,10 +208,16 @@ Report verify(std::string_view source, std::string_view proof) {
         }
         if (!terminated) throw std::runtime_error("truncated proof record: missing zero");
         if (deletion) {
-            const auto it = std::find_if(db.begin(), db.end(),
-                [&clause](const Clause& old) { return same_clause(old, clause); });
-            if (it == db.end()) ++report.ignored_deletions;
-            else { db.erase(it); ++report.deletions; }
+            // DRAT-trim ignores unit-clause deletion instructions by design.
+            // Preserve unit clauses so later RUP checks see the same database.
+            if (clause.size() == 1U) {
+                ++report.ignored_deletions;
+            } else {
+                const auto it = std::find_if(db.begin(), db.end(),
+                    [&clause](const Clause& old) { return same_clause(old, clause); });
+                if (it == db.end()) ++report.ignored_deletions;
+                else { db.erase(it); ++report.deletions; }
+            }
         } else {
             if (!rup(db, clause, formula.variables) && !rat(db, clause, formula.variables))
                 throw std::runtime_error("addition is neither RUP nor RAT");
@@ -230,6 +236,16 @@ bool self_test() {
     if (verify(unsat, "c terminal empty clause\n0\n").additions != 1U) return false;
     if (verify(unsat, "d 0\n0\n").ignored_deletions != 1U) return false;
     if (verify("p cnf 2 3\n1 0\n-1 0\n2 0\n", "d 2 0\n0\n").deletions != 1U) return false;
+    const auto unit_delete = verify(unsat, "d 1 0\n0\n");
+    if (unit_delete.ignored_deletions != 1U || unit_delete.deletions != 0U) return false;
+    const std::string duplicate_non_unit =
+        "p cnf 2 4\n1 2 0\n1 2 0\n-1 0\n-2 0\n";
+    if (verify(duplicate_non_unit, "d 1 2 0\n0\n").deletions != 1U) return false;
+    auto duplicate_rejects = [](const std::string& cnf, const std::string& drat) {
+        try { (void)verify(cnf, drat); return false; }
+        catch (const std::exception&) { return true; }
+    };
+    if (!duplicate_rejects(duplicate_non_unit, "d 1 2 0\nd 2 1 0\n0\n")) return false;
     if (verify(unsat, "0\n").additions != 1U) return false;
     // DRAT-trim ignores syntactically valid proof records after the empty clause.
     if (verify(unsat, "0\n1 0\n").additions != 1U) return false;
