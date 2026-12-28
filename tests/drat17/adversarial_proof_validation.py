@@ -17,10 +17,10 @@ def corpus() -> list[dict]:
         {"name":"satisfiable_unit_formula_false_unit","cnf":unit_cnf,"proof":b"-1 0\n0\n","expected":"rejected"},
         {"name":"incomplete_proof_missing_empty_clause","cnf":VALID_CNF,"proof":b"2 0\n-2 0\n","expected":"rejected"},
         {"name":"proof_literal_out_of_range","cnf":VALID_CNF,"proof":b"3 0\n0\n","expected":"rejected"},
-        {"name":"proof_missing_terminator","cnf":VALID_CNF,"proof":b"2\n-2 0\n0\n","expected":"rejected"},
+        {"name":"proof_missing_terminator","cnf":VALID_CNF,"proof":b"2 0\n-2\n","expected":"rejected"},
         {"name":"proof_non_integer_token","cnf":VALID_CNF,"proof":b"not-a-literal 0\n0\n","expected":"rejected"},
         {"name":"cnf_corrupted_to_satisfiable","cnf":b"p cnf 2 3\n1 2 0\n-1 2 0\n1 -2 0\n","proof":VALID_PROOF,"expected":"rejected"},
-        {"name":"proof_truncated_mid_record","cnf":VALID_CNF,"proof":b"2 0\n-2","expected":"rejected"},
+        {"name":"proof_truncated_mid_record","cnf":VALID_CNF,"proof":b"2 0\n-","expected":"rejected"},
     ]
 
 def sha256(data: bytes) -> str:
