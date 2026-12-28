@@ -96,6 +96,11 @@ class CurriculumEvidenceManifestTests(unittest.TestCase):
         }
         self.assertEqual(validate_manifest(manifest), [])
 
+    def test_complete_collection_without_jobs_is_rejected(self):
+        manifest = valid_manifest()
+        manifest["completed_parent_workflow"]["jobs"] = []
+        self.assertTrue(any("job records" in error for error in validate_manifest(manifest)))
+
 
 if __name__ == "__main__":
     unittest.main()
