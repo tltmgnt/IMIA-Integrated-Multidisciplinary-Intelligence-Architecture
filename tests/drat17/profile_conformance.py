@@ -19,12 +19,15 @@ def sha256(data):
 
 
 def parse_reference_verdict(output):
-    """Return only an explicit DRAT-trim verdict; process errors stay inconclusive."""
-    if "s VERIFIED" in output:
-        return True
-    if "s NOT VERIFIED" in output:
-        return False
-    return None
+    """Return one unambiguous, complete DRAT-trim status line; otherwise inconclusive."""
+    markers = {
+        line.strip()
+        for line in output.splitlines()
+        if line.strip() in {"s VERIFIED", "s NOT VERIFIED"}
+    }
+    if len(markers) != 1:
+        return None
+    return next(iter(markers)) == "s VERIFIED"
 
 
 def run(command, cnf, proof, label, suffix=()):
