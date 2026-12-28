@@ -1,0 +1,26 @@
+name: Universal Assurance Self-Test
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/universal-assurance.yml"
+      - ".github/workflows/universal-assurance-selftest.yml"
+      - "schemas/universal-assurance-result.schema.json"
+      - "docs/UNIVERSAL_ASSURANCE_CONTROL_PLANE.md"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/universal-assurance.yml"
+      - ".github/workflows/universal-assurance-selftest.yml"
+      - "schemas/universal-assurance-result.schema.json"
+      - "docs/UNIVERSAL_ASSURANCE_CONTROL_PLANE.md"
+
+permissions:
+  contents: read
+
+jobs:
+  self-test:
+    uses: ./.github/workflows/universal-assurance.yml
+    with:
+      assurance-profile: auto
+      evidence-retention-days: 30
