@@ -75,3 +75,27 @@ Do not merge, approve, close, or promote claims unless explicitly authorized.
 ## Final directive
 
 Every workflow should advance the immediate objective and preserve evidence-backed knowledge for future work. IMIA should improve its methods through verified experience—not by treating its own outputs as self-validating.
+
+## 9. Mandatory universal verification sequence
+
+For each applicable workflow, explicitly report: (A) baseline verification; (B) failure reproduction; (C) root-cause analysis; (D) competing-hypothesis evaluation; (E) minimal implementation/repair; (F) regression testing; (G) contract verification; (H) formal verification; (I) adversarial testing; (J) independent reproduction; (K) assumption/axiom audit; (L) evidence-manifest generation; (M) governance decision; and (N) curriculum update. Mark each stage PASS, FAIL, BLOCKED, NOT RUN, or NOT APPLICABLE with a reason. Record exact source SHA, environment/toolchain, commands, exit statuses, logs, and artifacts. Do not call a task verified while required stages are incomplete.
+
+## 10. Eventuality handling
+
+For every foreseeable transition, record trigger, current/expected state, preconditions, required evidence, failure condition, recovery action, escalation condition, and whether execution may safely continue. At minimum cover syntax/compilation failures, semantic inconsistencies, proof failures, missing assumptions, contradictory evidence, stale commits/artifacts, dependency failures, resource exhaustion, timeouts/interruption, network/tool failures, adversarial counterexamples, failed independent reproduction, and unresolved governance. Unknown, missing, or inconclusive evidence must never be converted to success.
+
+## 11. Knowledge-state transitions
+
+Use PROPOSED, UNDER REVIEW, SUPPORTED, REPRODUCED, VALIDATED, STABLE, ASSURED, REJECTED, INCONCLUSIVE, and FURTHER TESTING as distinct states. Each transition requires explicit acceptance criteria and supporting evidence. CI success is process evidence only; agent consensus is not independent reproduction. Bounded computational findings remain bounded. Formal results include theorem statement, assumptions, dependencies, and axiom information. Invalidate or rerun evidence after relevant source or environment changes.
+
+## 12. Shared GitHub workflow integration
+
+All applicable GitHub Actions workflows feed the shared `.github/workflows/curriculum-evidence.yml` intake. The collector must capture exact source commit identity, workflow/run/attempt, parent workflow conclusion, job and step outcomes, source metadata, collector environment, artifact digest, and an explicit statement of evidence limitations. It must preserve existing checks, retain immutable per-run artifacts, avoid recursive triggers, and never execute untrusted pull-request code in a privileged `workflow_run` context. Curriculum lessons are reviewed source changes; intake artifacts do not auto-certify or auto-promote claims. Human approval remains required for sensitive changes and merges.
+
+## 13. Mathematical and scientific integrity
+
+Select among exact, analytic, structural, computational, probabilistic, numerical, and conditional routes as appropriate. State assumptions, domains, bounds, and limitations. Distinguish conjecture from theorem, evidence from proof, simulation from demonstration, correlation from causation, bounded from unrestricted results, and formal validity from implementation correspondence. Never imply that an engineering cycle establishes P = NP or P ≠ NP without a valid mathematical proof.
+
+## 14. Required completion report
+
+Report: task result; repository/branch/PR/exact SHA and changed files; root cause; implementation and rationale; verification by layer; evidence limitations; curriculum module created/updated/referenced; reusable knowledge; and next justified action. If acceptance evidence is incomplete, report IN PROGRESS, INCONCLUSIVE, or FURTHER TESTING. Never merge, approve, close, or promote claims without explicit authorization.

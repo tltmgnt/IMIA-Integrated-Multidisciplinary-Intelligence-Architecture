@@ -76,6 +76,6 @@ A failed or interrupted cycle can still contribute a lesson, but its technical o
 
 ## Current implementation boundary
 
-The companion workflow .github/workflows/curriculum-evidence.yml records run context, exact source identity, commit-level changed paths, and (for a completed CI-triggered run) the parent workflow conclusion. It uploads a curriculum intake artifact; it does not automatically write curriculum lessons, judge proof validity, promote claims, or modify pull requests.
+The companion workflow `.github/workflows/curriculum-evidence.yml` is the shared intake for repository workflows. On completion of any other named workflow, it captures exact source commit metadata, parent workflow/run identity, job and step outcomes, runner metadata, a SHA-256 manifest digest, and a curriculum contribution template in an immutable per-run artifact. It excludes itself from its `workflow_run` trigger to avoid recursion. The intake records provenance and process outcomes only; it does not judge proof validity, scientific truth, independent reproduction, or curriculum completion, and it does not modify pull requests.
 
 Human review remains required before a lesson is accepted as verified knowledge.
