@@ -99,3 +99,10 @@ The truncated-proof case now expects the pinned reference's explicit `s NOT VERI
 The profile-conformance runner emits a separate r25_deletion_probes evidence section containing four non-gating observations for duplicate-source deletion multiplicity and source-unit deletion. Each record retains formula/proof digests, checker modes, exact process output bytes, exit codes, and observed verdicts. No expected verdict is assigned before explicit reference-mode adjudication.
 
 The probes compare pinned DRAT-trim forward-UNSAT (-f) against Rust/C++ default modes and therefore are observational only, not same-mode conformance assertions. R25-11 remains IN PROGRESS pending exact-head artifact inspection and adjudication.
+
+
+## R25 probe audit — nontrivial deletion-sensitive inputs
+
+The first retained E19 artifact showed all four R25 probes accepted. Inspection found that their source formulas contained contradictory unit clauses, so DRAT-trim could short-circuit as trivially UNSAT without exercising the deletion sequence. Those observations are retained as a failed fixture design, not as evidence about deletion semantics.
+
+The probes have been replaced with a five-clause two-variable core containing two copies of one essential clause. One deletion leaves the core UNSAT; deleting both copies makes it SAT. The unit-deletion probe now uses one source unit that activates a four-clause conditional UNSAT core with no unit-propagation shortcut; its proof tests whether deleting that source unit changes the validity of the subsequent unit addition. Regression tests guard against reintroducing trivial contradictory-unit fixtures. The corrected probe run and artifact review are pending.
