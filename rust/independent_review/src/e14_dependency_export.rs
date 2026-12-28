@@ -898,13 +898,15 @@ mod source_slice_tests {
         });
 
         for _ in 0..5_000 {
-            match read_inventory_source_file(&root, std::path::Path::new("Demo/Sub.lean")) {
-                Ok(bytes) => assert_eq!(
+            if let Ok(bytes) =
+                read_inventory_source_file(&root, std::path::Path::new("Demo/Sub.lean"))
+            {
+                assert_eq!(
                     bytes, b"trusted source",
                     "a concurrent symlink swap redirected the source read"
-                ),
-                Err(_) => {} // A missing or symlinked component must fail closed.
+                );
             }
+            // A missing or symlinked component must fail closed.
         }
 
         running.store(false, Ordering::Relaxed);
