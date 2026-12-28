@@ -1,0 +1,287 @@
+name: IMIA Universal Assurance
+
+on:
+  workflow_call:
+    inputs:
+      assurance-profile:
+        description: "auto, rust, python, node, lean, go, multi-language, or documentation"
+        required: false
+        type: string
+        default: auto
+      evidence-retention-days:
+        description: "Days to retain the commit-bound assurance artifact"
+        required: false
+        type: number
+        default: 30
+
+permissions:
+  contents: read
+
+concurrency:
+  group: imia-universal-assurance-${{ github.repository }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    name: Discover repository profile
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.detect.outputs.rust }}
+      python: ${{ steps.detect.outputs.python }}
+      node: ${{ steps.detect.outputs.node }}
+      lean: ${{ steps.detect.outputs.lean }}
+      go: ${{ steps.detect.outputs.go }}
+      detected: ${{ steps.detect.outputs.detected }}
+    steps:
+      - name: Check out exact event revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: detect
+        name: Detect supported project manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          has() { find . -type f -not -path './.git/*' -not -path './target/*' -not -path './node_modules/*' -name "$1" -print -quit | grep -q .; }
+          rust=false; python=false; node=false; lean=false; go=false
+          has Cargo.toml && rust=true || true
+          { has pyproject.toml || has setup.py || has requirements.txt; } && python=true || true
+          has package.json && node=true || true
+          { has lean-toolchain && { has lakefile.lean || has lakefile.toml; }; } && lean=true || true
+          has go.mod && go=true || true
+          detected=""
+          for item in "rust:$rust" "python:$python" "node:$node" "lean:$lean" "go:$go"; do
+            name="${item%%:*}"; value="${item##*:}"
+            if [ "$value" = true ]; then
+              detected="${detected:+$detected,}$name"
+            fi
+          done
+          {
+            echo "rust=$rust"
+            echo "python=$python"
+            echo "node=$node"
+            echo "lean=$lean"
+            echo "go=$go"
+            echo "detected=$detected"
+          } >> "$GITHUB_OUTPUT"
+          echo "Detected profiles: ${detected:-none}"
+
+  rust:
+    name: Rust formatting and tests
+    needs: discover
+    if: needs.discover.outputs.rust == 'true' && (inputs.assurance-profile == 'auto' || inputs.assurance-profile == 'rust' || inputs.assurance-profile == 'multi-language')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Formatting
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --all-targets
+
+  python:
+    name: Python syntax and tests
+    needs: discover
+    if: needs.discover.outputs.python == 'true' && (inputs.assurance-profile == 'auto' || inputs.assurance-profile == 'python' || inputs.assurance-profile == 'multi-language')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install declared requirements when present
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
+          python -m pip install pytest
+      - name: Compile Python sources
+        run: python -m compileall -q .
+      - name: Run discovered test suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -d tests ] || [ -d test ]; then
+            python -m pytest -q
+          else
+            echo "No tests/ or test/ directory; syntax check only."
+          fi
+
+  node:
+    name: Node installation and declared scripts
+    needs: discover
+    if: needs.discover.outputs.node == 'true' && (inputs.assurance-profile == 'auto' || inputs.assurance-profile == 'node' || inputs.assurance-profile == 'multi-language')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies and run declared checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f package-lock.json ]; then
+            npm ci
+          elif [ -f npm-shrinkwrap.json ]; then
+            npm ci
+          else
+            echo "::error::A package.json was found without package-lock.json or npm-shrinkwrap.json; reproducible installation cannot be established."
+            exit 1
+          fi
+          node - <<'NODE'
+          const p = require('./package.json');
+          const scripts = p.scripts || {};
+          const { spawnSync } = require('node:child_process');
+          for (const name of ['lint', 'typecheck', 'test', 'build']) {
+            if (!scripts[name]) continue;
+            const result = spawnSync('npm', ['run', name, '--if-present'], { stdio: 'inherit' });
+            if (result.status !== 0) process.exit(result.status || 1);
+          }
+          NODE
+
+  lean:
+    name: Lean formal build
+    needs: discover
+    if: needs.discover.outputs.lean == 'true' && (inputs.assurance-profile == 'auto' || inputs.assurance-profile == 'lean' || inputs.assurance-profile == 'multi-language')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: true
+
+  go:
+    name: Go tests
+    needs: discover
+    if: needs.discover.outputs.go == 'true' && (inputs.assurance-profile == 'auto' || inputs.assurance-profile == 'go' || inputs.assurance-profile == 'multi-language')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Test all Go packages
+        run: go test ./...
+
+  assurance-gate:
+    name: Universal assurance gate
+    if: always()
+    needs: [discover, rust, python, node, lean, go]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create commit-bound result and aggregate decision
+        id: result
+        env:
+          REPOSITORY: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          REF: ${{ github.ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          SERVER_URL: ${{ github.server_url }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          REQUESTED_PROFILE: ${{ inputs.assurance-profile }}
+          DETECTED: ${{ needs.discover.outputs.detected }}
+          DISCOVER_RESULT: ${{ needs.discover.result }}
+          RUST_RESULT: ${{ needs.rust.result }}
+          PYTHON_RESULT: ${{ needs.python.result }}
+          NODE_RESULT: ${{ needs.node.result }}
+          LEAN_RESULT: ${{ needs.lean.result }}
+          GO_RESULT: ${{ needs.go.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p universal-assurance
+          python3 - <<'PY'
+          import hashlib, json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          e = os.environ
+          raw_detected = [x for x in e.get("DETECTED", "").split(",") if x]
+          jobs = [
+              ("repository.discovery", "repository_integrity", e["DISCOVER_RESULT"], True),
+              ("rust.format-clippy-test", "test", e["RUST_RESULT"], "rust" in raw_detected),
+              ("python.compile-test", "test", e["PYTHON_RESULT"], "python" in raw_detected),
+              ("node.install-declared-scripts", "test", e["NODE_RESULT"], "node" in raw_detected),
+              ("lean.lake-build", "formal_verification", e["LEAN_RESULT"], "lean" in raw_detected),
+              ("go.test", "test", e["GO_RESULT"], "go" in raw_detected),
+          ]
+          checks = []
+          for name, category, result, applicable in jobs:
+              status = ("PASS" if result == "success" else "FAIL") if applicable else "NOT_APPLICABLE"
+              if name == "repository.discovery" and result != "success":
+                  status = "FAIL"
+              checks.append({
+                  "check_id": name, "category": category, "status": status,
+                  "exit_code": 0 if status == "PASS" else (1 if status == "FAIL" else None),
+                  "scope": "The named automated job only; not a claim of whole-repository correctness.",
+                  "evidence": [f"workflow-run:{e['RUN_ID']}"]
+              })
+          failed = [c["check_id"] for c in checks if c["status"] == "FAIL"]
+          inconclusive = [c["check_id"] for c in checks if c["status"] in ("INCONCLUSIVE", "NOT_RUN")]
+          aggregate = "FAIL" if failed else ("INCONCLUSIVE" if inconclusive else "PASS")
+          pr = int(e["PR_NUMBER"]) if e["PR_NUMBER"] else None
+          record = {
+              "schema_version": "1.0.0",
+              "record_type": "imia_universal_assurance_result",
+              "repository": {"name": e["REPOSITORY"], "visibility": "unknown"},
+              "source": {"commit_sha": e["SHA"], "ref": e["REF"], "pull_request_number": pr},
+              "workflow": {
+                  "name": e["WORKFLOW_NAME"], "run_id": int(e["RUN_ID"]),
+                  "run_attempt": int(e["RUN_ATTEMPT"]),
+                  "url": f"{e['SERVER_URL']}/{e['REPOSITORY']}/actions/runs/{e['RUN_ID']}"
+              },
+              "profile": {"requested": e.get("REQUESTED_PROFILE") or "auto", "detected": raw_detected},
+              "checks": checks,
+              "aggregate": {
+                  "status": aggregate, "failed_checks": failed,
+                  "inconclusive_checks": inconclusive,
+                  "not_applicable_checks": [c["check_id"] for c in checks if c["status"] == "NOT_APPLICABLE"]
+              },
+              "interpretation": {
+                  "limitations": [
+                      "Only detected and executed checks are represented.",
+                      "A PASS applies only to the declared check scope and exact source commit.",
+                      "This workflow does not perform security scanning, adversarial testing, independent reproduction, or human review unless separate workflows provide that evidence.",
+                      "A green result does not establish scientific truth or an unrestricted mathematical theorem."
+                  ],
+                  "claim_promotion": "NOT_AUTHORIZED"
+              }
+          }
+          data = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode()
+          Path("universal-assurance/result.json").write_bytes(data)
+          Path("universal-assurance/result.sha256").write_text(hashlib.sha256(data).hexdigest() + "  result.json\n")
+          print(json.dumps(record["aggregate"], indent=2))
+          if aggregate != "PASS":
+              raise SystemExit(1)
+          PY
+      - name: Retain assurance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: imia-universal-assurance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: universal-assurance/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.evidence-retention-days }}
