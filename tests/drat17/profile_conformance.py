@@ -52,37 +52,64 @@ def main():
         raise SystemExit(
             f"DRAT-trim checkout mismatch: expected {REFERENCE_COMMIT}, got {checkout}")
 
-    # Cases stay inside the declared bounded text-DRAT profile.
-    # Duplicate-deletion multiplicity is asserted by Rust/C++ unit tests, not
-    # this three-way corpus: the pinned drat-trim -f invocation reports VERIFIED
-    # for the deliberately UNSAT source before the trace distinguishes the
-    # second deletion. That shortcut is not evidence of post-deletion state.
-    base_cnf = b"p cnf 1 2\n1 0\n-1 0\n"
+    # Every positive reference case must force DRAT-trim to inspect the proof.
+    # The earlier contradictory-unit fixtures were UNSAT before proof checking,
+    # so "s VERIFIED" did not establish parser or proof-operation behavior.
+    # This four-clause 2-variable core is UNSAT but has no unit-propagation
+    # contradiction: 1 and -1 are each RUP, followed by the empty clause.
+    core_cnf = (
+        b"p cnf 2 4\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n"
+    )
     satisfiable_cnf = b"p cnf 1 1\n1 0\n"
+    # C=(1 or 2) is duplicated; D=(-1 or 3). With one C left after a
+    # single deletion, (2 or 3) is RUP. If deletion removes every duplicate,
+    # that addition is not RUP. The independent unsat core forces completion.
+    duplicate_clause_cnf = (
+        b"p cnf 5 7\n1 2 0\n1 2 0\n-1 3 0\n"
+        b"4 5 0\n4 -5 0\n-4 5 0\n-4 -5 0\n"
+    )
+    single_clause_cnf = (
+        b"p cnf 5 6\n1 2 0\n-1 3 0\n"
+        b"4 5 0\n4 -5 0\n-4 5 0\n-4 -5 0\n"
+    )
+    unit_clause_cnf = (
+        b"p cnf 3 5\n3 0\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n"
+    )
+    core_proof = b"1 0\n-1 0\n0\n"
+    core_proof_crlf = b"1 0\r\n-1 0\r\n0\r\n"
     cases = [
-        ("single-line-empty", base_cnf, b"0\n", True),
-        ("leading-and-trailing-whitespace", base_cnf, b"  0   \t\r\n", True),
-        ("comment-and-blank-lines", base_cnf, b"\n c generated fixture\r\n\n0\r\n", True),
-        ("multiline-rup-record", base_cnf, b"1\n0\n0\n", True),
-        ("multiple-records-one-line", base_cnf, b"1 0 0\n", True),
-        ("crlf-records", base_cnf, b"1 0\r\n0\r\n", True),
-        ("valid-trailing-record-after-empty", base_cnf, b"0\n1 0\n", True),
-        ("malformed-trailing-data-after-empty", base_cnf, b"0\nnot-a-literal\n", True),
-        ("present-clause-deletion", b"p cnf 2 3\n1 0\n-1 0\n2 0\n",
-         b"d 2 0\n0\n", True),
-        ("absent-clause-deletion", b"p cnf 2 2\n1 0\n-1 0\n",
-         b"d 2 0\n0\n", True),
-        # DRAT-trim ignores unit deletions; retaining the unit preserves UNSAT.
-        ("unit-clause-deletion-is-ignored", base_cnf, b"d 1 0\n0\n", True),
-        # DIMACS formulas are multisets: one deletion removes one duplicate.
-        ("duplicate-nonunit-deletion-removes-one",
-         b"p cnf 2 4\n1 2 0\n1 2 0\n-1 0\n-2 0\n",
-         b"d 1 2 0\n0\n", True),
+        ("single-line-empty", core_cnf, b"1 0 -1 0 0\n", True),
+        ("leading-and-trailing-whitespace", core_cnf,
+         b"  1 0   -1 0 0 \t\r\n", True),
+        ("comment-and-blank-lines", core_cnf,
+         b"c generated fixture\r\n\n1 0\r\n-1 0\r\n0\r\n", True),
+        ("multiline-rup-record", core_cnf, b"1\n0\n-1\n0\n0\n", True),
+        ("multiple-records-one-line", core_cnf, b"1 0 -1 0 0\n", True),
+        ("crlf-records", core_cnf, core_proof_crlf, True),
+        ("valid-trailing-record-after-empty", core_cnf,
+         core_proof + b"3 0\n", True),
+        ("malformed-trailing-data-after-empty", core_cnf,
+         core_proof + b"not-a-literal\n", True),
+        # A present clause is removed; the following addition must therefore
+        # fail. If deletion is ignored, (2 or 3) remains RUP and proof completes.
+        ("present-clause-deletion", single_clause_cnf,
+         b"d 1 2 0\n2 3 0\n4 0\n-4 0\n0\n", False),
+        # Absent deletion is a no-op; the nontrivial refutation remains valid.
+        ("absent-clause-deletion",
+         b"p cnf 3 4\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n",
+         b"d 3 0\n" + core_proof, True),
+        # The unit is essential to the following RUP addition. Acceptance
+        # distinguishes ignored unit deletion from actual removal.
+        ("unit-clause-deletion-is-ignored", unit_clause_cnf,
+         b"d 3 0\n3 0\n" + core_proof, True),
+        # Exactly one duplicate C is removed; the remaining C makes (2 or 3) RUP.
+        ("duplicate-nonunit-deletion-removes-one", duplicate_clause_cnf,
+         b"d 1 2 0\n2 3 0\n4 0\n-4 0\n0\n", True),
         ("reject-satisfiable-empty", satisfiable_cnf, b"0\n", False),
         ("reject-nonredundant-addition", b"p cnf 2 1\n-1 2 0\n",
          b"1 0\n0\n", False),
-        # A satisfiable source avoids DRAT-trim's trivial-UNSAT shortcut.
-        # The RUP addition is valid, but the trace is incomplete without 0.
+        # A satisfiable source avoids the trivial-UNSAT shortcut; the RUP
+        # addition is valid but the trace is incomplete without the empty clause.
         ("reject-truncated-proof", satisfiable_cnf, b"1 0\n", False),
     ]
 
