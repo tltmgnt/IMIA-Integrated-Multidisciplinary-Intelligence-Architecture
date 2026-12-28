@@ -46,7 +46,7 @@ def transform(seed: int) -> tuple[bytes, bytes, dict]:
     for clause in proof:
         # DIMACS requires a token boundary before the terminating zero.
         # Vary legal whitespace, but never concatenate a literal with `0`.
-        separator = rng.choice((" ", "  ", "\\t"))
+        separator = rng.choice((" ", "  ", "\t"))
         proof_lines.append(separator.join([*(str(x) for x in clause), "0"]))
     proof_text = eol.join(proof_lines) + eol
     metadata = {"seed": seed, "variable_permutation": permutation,
