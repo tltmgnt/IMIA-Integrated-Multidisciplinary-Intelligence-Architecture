@@ -357,8 +357,9 @@ mod tests {
 
     #[test]
     fn accepts_deletion_and_then_final_empty_clause() {
-        let proof = b"d 1 0\n0\n";
-        assert!(verify_drat(UNSAT, proof, None).is_ok());
+        let cnf = b"p cnf 2 3\n1 0\n-1 0\n2 0\n";
+        let proof = b"d 2 0\n0\n";
+        assert!(verify_drat(cnf, proof, None).is_ok());
     }
 
     #[test]
