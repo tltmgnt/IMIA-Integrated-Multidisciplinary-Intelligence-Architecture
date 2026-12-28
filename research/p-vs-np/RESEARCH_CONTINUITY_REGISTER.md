@@ -464,3 +464,11 @@ PR #1029 — nontrivial DRAT fixtures and deletion-witness correction
 - The R25 three-checker probe traces were aligned to complete RUP refutations (1, -1, empty) after the deletion sequence. The duplicate fixture now has a single two-variable UNSAT core with one duplicated essential clause; the unit fixture has a single source unit activating a four-clause conditional core.
 - Relevant repair commits: e1ace516dae64a71d9e3ebbf2e013c82bca3e792 (Rust semantic regressions), c2df71af540b2dd3e7b9808ee4127c88c3ed9457 (complete RUP traces), 286ce664c7c3359c325d5e08d9541f2e0a6277d1 (fixture regression alignment).
 - Verification remains IN PROGRESS at this point: exact-head hosted checks and fresh E19 artifact review have not yet completed. R25-11 remains IN PROGRESS; no normative DRAT deletion rule or P-vs-NP result is claimed.
+
+
+### PR #1023 — R25 evidence-validator coverage repair
+
+- Follow-up inspection found that `tests/drat17/validate_reproduction_evidence.py` validated E17/E18 expected cases, E23, E24, and artifact hashes but did not inspect the separate `r25_deletion_probes` collection. Thus, the R25 records could be present in a manifest-valid artifact without their internal byte-level evidence being validated.
+- Added `validate_r25_probes`: requires four named records in order; binds CNF/proof hashes to the committed `r25_probe_fixtures()`; verifies recorded checker modes and pending-review status; rejects embedded expected verdicts; decodes stdout/stderr base64; checks SHA-256 and bounded previews; recomputes DRAT-trim status from retained raw bytes; and checks Rust/C++ verdicts against exit codes.
+- Extended the adversarial validator self-test to reject a missing R25 probe, a substituted fixture hash, tampered raw output, and premature adjudication. Added R25 probe count to the summary output.
+- Changes are on the PR branch. Exact-head CI and the new E19 artifact must validate this new validator; no local test result is claimed. R25-11 remains IN_PROGRESS and no normative deletion semantics are promoted.
