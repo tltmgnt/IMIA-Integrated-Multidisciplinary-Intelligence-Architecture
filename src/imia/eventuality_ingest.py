@@ -55,7 +55,7 @@ def persist_assessment(
         if event_id not in EVENT_IDS:
             raise ValueError(f"event ID is outside the E001-E020 classifier scope: {event_id!r}")
         evidence = candidate.get("evidence")
-        if not isinstance(evidence, list) or any(
+        if not isinstance(evidence, list) or not evidence or any(
             not isinstance(item, str) or not item.strip() for item in evidence
         ):
             raise ValueError(f"{event_id} evidence must be a list of nonempty strings")
