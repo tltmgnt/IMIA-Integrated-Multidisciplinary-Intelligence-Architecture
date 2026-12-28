@@ -57,3 +57,10 @@ The current duplicate-deletion probes use a five-clause two-variable UNSAT formu
 ## R25 evidence validation boundary
 
 The hosted evidence validator now validates the observational R25 probe collection independently of E18 verdict adjudication. It checks exact probe identity/order, binds CNF and proof hashes to the committed fixture generator, enforces the recorded checker modes and pending-review status, verifies raw stdout/stderr base64 round-trips and SHA-256 digests, checks decoded previews, and recomputes reported outcomes from raw reference status lines and Rust/C++ exit codes. It deliberately does not add expected verdicts or promote an observational probe to conformance. A valid artifact manifest alone is insufficient; both the evidence structure and exact bytes must validate.
+
+
+## R25 hosted probe observations (head 382ed740)
+
+The E19 run at `382ed740805018250e84a62dc7c5c9a6d6f0be88` completed successfully. Its retained artifact manifest verified, and the R25 raw stdout/stderr base64 streams independently reproduced their recorded SHA-256 digests. The observed outcomes were: one duplicate deletion accepted by all three invocations; deleting both copies rejected by all three; a third absent deletion followed by the same invalid addition rejected by all three; and source-unit deletion accepted by all three, with Rust/C++ reporting one ignored unit deletion. DRAT-trim logs show forward proof verification and core processing rather than an initial-formula shortcut.
+
+These observations are not a normative profile decision or a same-mode conformance claim: DRAT-trim used `-f`, Rust/C++ used defaults, and the new R25-aware evidence validator has not yet run on this artifact's exact source head. R25-11 remains IN PROGRESS.
