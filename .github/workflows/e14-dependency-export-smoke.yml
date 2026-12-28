@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   e14-exporter-smoke:
     runs-on: ubuntu-latest
@@ -22,21 +25,27 @@ jobs:
             --output "$installer"
           sh "$installer" -y --default-toolchain leanprover/lean4:v4.37.1
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Run exporter smoke test
+      - name: Build imported IMIA modules
+        working-directory: formal/lean
         shell: bash
         run: |
           set -euo pipefail
-          cd formal/lean
           test "$(cat lean-toolchain)" = "leanprover/lean4:v4.37.1"
-          lake env lean IMIA/Assurance/E14DependencyExportSmoke.lean \
-            2>&1 | tee "$RUNNER_TEMP/e14-dependency-export-smoke.log"
-          grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureTheorem"' \
-            "$RUNNER_TEMP/e14-dependency-export-smoke.log"
-          grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureNoncomputable"' \
-            "$RUNNER_TEMP/e14-dependency-export-smoke.log"
+          lake build IMIA
+      - name: Run exporter smoke test
+        working-directory: formal/lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/e14-dependency-export-smoke.log"
+          lake env lean IMIA/Assurance/E14DependencyExportSmoke.lean 2>&1 | tee "$log"
+          grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureTheorem"' "$log"
+          grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureNoncomputable"' "$log"
       - name: Upload exporter output
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: e14-dependency-export-smoke
           path: ${{ runner.temp }}/e14-dependency-export-smoke.log
-          if-no-files-found: error
+          if-no-files-found: warn
+          retention-days: 30
