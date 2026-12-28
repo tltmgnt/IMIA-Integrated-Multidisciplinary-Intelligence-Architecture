@@ -58,6 +58,50 @@ Do not invent missing fields. Use explicit NOT RUN, NOT AVAILABLE, UNKNOWN, or I
 - E8 — Evidence and governance: provenance, manifests, claim-state boundaries, and stale-evidence invalidation.
 - E9 — Research-method selection: exact, analytic, structural, computational, probabilistic, numerical, and conditional routes.
 - E10 — Integrated research cycle: discovery through representation, hypothesis, experiment, challenge, verification, reproduction, and review.
+- E11 — Commit-bound workflow evidence intake: schema-validated manifests, baseline ancestry, parent job/step outcomes, artifact provenance, incomplete-evidence classification, and retention boundaries. **UNDER REVIEW** until the intake workflow and validator pass their repository CI checks and are reviewed.
+
+### E11 implementation record — UNDER REVIEW
+
+- **Work item:** IMIA repository-wide cumulative workflow integration.
+- **Baseline:** `main` at `15f66f118267ce25e590a3bbace5c5ad4bf22e10`.
+- **Implementation branch:** `feat/imia-cumulative-workflow-integration`.
+- **Validated implementation snapshot:** `03254e18401acc3d94c08b28dea596195255367f` (PR #984 head at the time of the successful intake run; see the PR for later commits).
+- **Objective:** Preserve commit-bound provenance and parent workflow job/step/artifact outcomes while making missing evidence explicit and providing a reusable curriculum review template.
+- **Observed challenge:** Existing intake captured workflow conclusions and commit metadata but did not retain job/step-level conclusions or parent artifact metadata, and had no executable manifest contract validator.
+- **Root cause:** The intake boundary was provenance-only and the manifest contract was documented but not mechanically checked. This was an evidence-collection gap, not a defect in the technical workflows being observed.
+- **Competing hypotheses:** Per-workflow YAML duplication would provide direct links but would create broad maintenance churn; a central `workflow_run` listener preserves all existing workflows and collects completion context without changing their acceptance gates. The central listener is retained.
+- **Implementation:** Extend the existing central workflow; add a JSON Schema, standard-library Python validator, regression tests, parent job/step and artifact metadata capture, baseline ancestry and PR-diff metadata, a per-run checksum, and a review template. Limit the Actions API token to trusted `workflow_run` events.
+- **Verification:** On source SHA `03254e18401acc3d94c08b28dea596195255367f`, Curriculum Evidence Intake run `52245658908` passed. The standard-library regression suite reported **7 tests, OK**; the generated manifest passed `python scripts/validate_curriculum_evidence.py curriculum-intake/manifest.json`; artifact upload succeeded. Artifact `curriculum-intake-03254e18401acc3d94c08b28dea596195255367f-52245658908-1`, digest `sha256:ced0a05f92e6328cd28fc00a89d41ef55f2e5fea5d040f59e51323d591985652`. The PR-wide technical checks were still queued/in progress at this observation. The `workflow_run` parent-job/artifact API path was NOT APPLICABLE to this pull-request event and remains untested until a default-branch workflow completion is observed.
+- **Adversarial review:** Tests cover malformed SHAs, missing job conclusions, unknown governance classifications, unauthorized claim promotion, partial artifact collection, and empty job listings. Further review must test API pagination, missing/expired artifacts, non-ancestor base commits, and failed/cancelled/skipped parent jobs.
+- **Independent reproduction:** NOT PERFORMED.
+- **Assumptions and limitations:** GitHub Actions artifacts have a 90-day retention window in this implementation; they are per-run records, not a permanent archive. Intake does not infer root cause, verify technical claims, promote curriculum modules, or replace parent workflow artifacts.
+- **Reusable lesson:** Centralized completion-event intake can add provenance and curriculum review to existing workflows without duplicating prompt text or weakening their technical checks. A successful workflow conclusion remains scope-limited; job-level evidence and original artifacts must be inspected.
+- **Outstanding work:** Pass CI on the exact PR head, inspect generated manifests and parent-job API capture, perform adversarial event-payload tests, and obtain human review. Do not mark E11 complete until these criteria are met.
+- **Governance state:** UNDER REVIEW; technical acceptance pending.
+- **Follow-on hardening (2026-12-28):** Added adversarial validator cases for non-ancestor/unknown baselines, partial collection without an error explanation, cancelled parent workflows, skipped jobs, expired artifact metadata, null job conclusions, parent conclusion/classification consistency, and NOT_APPLICABLE collection consistency. The validator now rejects a claimed full diff when baseline ancestry is false or unknown and rejects a successful parent conclusion classified as FAILED or as unrestricted success. Latest hardening commit: `fbeaa7ef92dfa3c48a281a7c95b1717e3cf05e4e`. **These new tests have not yet been observed passing in GitHub Actions; E11 remains UNDER REVIEW.**
+
+
+## PR #983 — D11-R05 sparse semantic-neighborhood compiler record
+
+- **Work item:** PR #983, D11-R05 — compile local transition circuits from semantic neighborhoods.
+- **Repository:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`.
+- **Implementation branch:** `feat/d11-r05-sparse-uniform-circuit-compiler`.
+- **Observed source HEAD:** `c8c6e019143b1b64277e9ce10dda6b0a7cfcadd6`.
+- **Baseline:** `main` at `15f66f118267ce25e590a3bbace5c5ad4bf22e10`.
+- **Objective:** Compile each local transition output by enumerating satisfying semantic three-cell neighborhoods and encoding each as a complete signed minterm, then establish exact correspondence and a gate-count bound.
+- **Observed CI failures:** Lean compilation reports three errors in `SingleTapeSparseTransitionCircuit.lean`: (1) line 64, a `change` tactic target is not definitionally equal to the filtered-list expression; (2) line 150, a mapped-list existential witness has a product-shaped membership witness that does not match the expected list-map witness; (3) line 172, `omega` cannot derive the requested gate-count inequality from the supplied constraints. The relevant CI log is run `52244123343`, job `161560125560`. A separate Lean formal-check job also failed on the same source module; see run `52244123339`, job `161560125830`.
+- **Root cause classification:** FORMALIZATION / PROOF-ELABORATION. The failures are in proof normalization, witness extraction, and arithmetic-bound derivation. The mathematical/compiler specification itself has not yet been shown false or correct by these failures.
+- **Competing hypotheses:** (a) the sparse semantic compiler is incorrectly specified; (b) the specification is sound but the proof's list/Finset normalization and witness extraction do not match Lean's elaborated expressions; (c) the gate-count estimate needs an explicit intermediate cardinality/length lemma. Current diagnostics support (b) and (c) as local proof-engineering hypotheses, but they are not yet independently established.
+- **Implementation under review:** Adds `SingleTapeSparseTransitionCircuit.lean`, imports it through `IMIA.lean`, and routes local output compilation and the finite-window gate-bound proof through sparse semantic minterms. The declared bound is in explicit finite machine-interface cardinalities; it is not yet a bit-complexity bound in the encoded machine-description length.
+- **Failed approaches:** The current `change`-based normalization and direct existential extraction do not elaborate as written. The direct `omega` call does not have sufficient linear constraints. No successful repair is recorded yet.
+- **Regression and verification evidence:** Multiple non-Lean CI checks passed at the observed SHA, including Rust assurance, GUDHI independent reference, annotation governance, independent SymPy reference, C++ CNF witness verifier, finite bridge, Lean equivalence, and real Lean replay. The main CI and three-language assurance workflows failed because Lean build failures remained. These are historical results for `c8c6e019143b1b64277e9ce10dda6b0a7cfcadd6`, not evidence for later commits.
+- **Canonical polynomial coefficients:** A separate check was reported failing in the PR snapshot, but the available log excerpt did not establish its root cause. Record as UNKNOWN; inspect its own run/job log before repair. Do not conflate it with the three Lean proof errors.
+- **Adversarial review:** NOT PERFORMED for the new sparse compiler. Required cases include empty satisfying-neighborhood sets, all neighborhoods satisfying, malformed/noncanonical raw assignments, duplicate semantic encodings if possible, zero-sized or singleton finite interfaces, and gate-count boundary cases.
+- **Independent reproduction:** NOT PERFORMED.
+- **Assumptions and limitations:** The current theorem concerns finite types and the declared local interface. The gate bound is not yet lifted to a polynomial-in-description-length theorem. No P vs NP conclusion follows from this work.
+- **Reusable lesson:** When proving a finite semantic enumeration compiler correct, normalize Finset-to-List filtering explicitly, derive map-membership witnesses with the exact product/tuple shape, and expose arithmetic cardinality/length bounds as named lemmas before invoking automation. Treat each elaboration error as a distinct proof obligation.
+- **Outstanding work:** Repair the three Lean proof errors minimally; inspect the canonical-coefficients failure independently; add adversarial tests for boundary neighborhoods; run Lean and full CI at the new exact PR head; independently reproduce the compiler correspondence and gate bound; update this record with exact evidence and limitations.
+- **Governance state:** UNDER REVIEW; technical acceptance not established.
 
 These are proposed learning modules, not completed achievements. Mark a module complete only when its own acceptance criteria and evidence are recorded.
 
@@ -78,8 +122,10 @@ A failed or interrupted cycle can still contribute a lesson, but its technical o
 
 ## Current implementation boundary
 
-The central workflow `.github/workflows/curriculum-evidence.yml` captures pull-request and main-branch push intake, and listens for completion events from **all** workflows. It records the exact source SHA, first-parent baseline where available, commit-level changed paths, parent workflow identity/conclusion, and available runner/toolchain versions. It uploads an immutable per-run curriculum intake artifact.
+The central workflow `.github/workflows/curriculum-evidence.yml` captures pull-request and main-branch push intake, and listens for completion events from **all** workflows. It records the exact source SHA, baseline SHA and ancestry result when available, target-commit paths, full PR paths when the base is an ancestor, parent workflow identity/conclusion, job and step conclusions, available artifact metadata, and runner/toolchain versions. The JSON record is governed by `schemas/curriculum_evidence_intake.schema.json` and checked by `scripts/validate_curriculum_evidence.py`; regression tests live in `tests/test_curriculum_evidence.py`.
 
-This intake is provenance and review scaffolding only. It does not replace each workflow's technical test/proof artifacts, infer root cause from a failed status, automatically write curriculum lessons, judge proof validity, promote claims, or modify pull requests. Workflow completion status is not a substitute for inspecting job-level evidence.
+Each run/attempt gets a distinct artifact containing the manifest, SHA-256 digest, and curriculum-contribution review template. The current GitHub Actions artifact retention is 90 days; this is a commit-bound per-run record during that retention window, not a permanent archive. Permanent retention requires a separately governed archival destination and policy.
+
+This intake is provenance and review scaffolding only. It does not replace each workflow's technical test/proof artifacts, infer root cause from a failed status, automatically accept curriculum lessons, judge proof validity, promote claims, or modify pull requests. Missing parent job/artifact metadata is recorded as PARTIAL with errors, not treated as success. Workflow completion status is not a substitute for inspecting job-level evidence.
 
 Human review remains required before a lesson is accepted as verified knowledge or a claim is promoted.
