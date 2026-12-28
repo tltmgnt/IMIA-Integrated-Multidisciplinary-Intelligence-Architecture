@@ -6,8 +6,9 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+  # No workflow-name filter: capture completions from every workflow.
+  # The job-level guard below prevents this intake workflow from recursing.
   workflow_run:
-    workflows: ["CI"]
     types: [completed]
   workflow_dispatch:
 
@@ -21,19 +22,20 @@ concurrency:
 
 jobs:
   capture:
+    # workflow_run also observes this workflow's own completion; skip that event.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.name != 'Curriculum Evidence Intake'
     name: Capture curriculum and evidence intake
     runs-on: ubuntu-latest
     steps:
-      - name: Check out event revision
+      - name: Check out exact source revision
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
       - name: Generate immutable run intake
         env:
-          GITHUB_EVENT_PATH: ${{ github.event_path }}
           EVENT_NAME: ${{ github.event_name }}
           REPOSITORY: ${{ github.repository }}
           WORKFLOW_NAME: ${{ github.workflow }}
@@ -49,6 +51,8 @@ jobs:
           PARENT_RUN_NAME: ${{ github.event.workflow_run.name || '' }}
           PARENT_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion || '' }}
           PARENT_RUN_URL: ${{ github.event.workflow_run.html_url || '' }}
+          PARENT_WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id || '' }}
+          PARENT_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt || '' }}
         run: |
           set -euo pipefail
           mkdir -p curriculum-intake
@@ -56,35 +60,50 @@ jobs:
           import hashlib
           import json
           import os
+          import platform
           import subprocess
+          import sys
           from datetime import datetime, timezone
           from pathlib import Path
 
           env = os.environ
-          event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
+
+          def git(*args):
+              return subprocess.run(
+                  ["git", *args], check=True, capture_output=True, text=True
+              ).stdout.strip()
+
           target_sha = env["TARGET_SHA"]
-          try:
-              changed = subprocess.run(
-                  ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", target_sha],
-                  check=True, capture_output=True, text=True,
-              ).stdout.splitlines()
-          except subprocess.CalledProcessError:
-              changed = []
-          try:
-              commit = subprocess.run(
-                  ["git", "show", "-s", "--format=%H%n%P%n%s", target_sha],
-                  check=True, capture_output=True, text=True,
-              ).stdout.splitlines()
-          except subprocess.CalledProcessError:
-              commit = []
-          parent = {
-              "run_id": env["PARENT_RUN_ID"] or None,
-              "name": env["PARENT_RUN_NAME"] or None,
-              "conclusion": env["PARENT_RUN_CONCLUSION"] or None,
-              "url": env["PARENT_RUN_URL"] or None,
-          }
+          commit_lines = git("show", "-s", "--format=%H%n%P%n%s", target_sha).splitlines()
+          parents = commit_lines[1].split() if len(commit_lines) > 1 else []
+          changed = git(
+              "diff-tree", "--no-commit-id", "--name-only", "-r", target_sha
+          ).splitlines()
+          baseline_sha = parents[0] if parents else None
+
+          def version(command):
+              try:
+                  result = subprocess.run(
+                      command, check=True, capture_output=True, text=True, timeout=15
+                  )
+                  return (result.stdout or result.stderr).strip().splitlines()[0]
+              except (OSError, subprocess.SubprocessError, IndexError):
+                  return None
+
+          parent_conclusion = env["PARENT_RUN_CONCLUSION"] or None
+          if parent_conclusion in {"failure", "timed_out", "action_required"}:
+              parent_status = "FAILED"
+          elif parent_conclusion == "cancelled":
+              parent_status = "CANCELLED"
+          elif parent_conclusion == "success":
+              parent_status = "WORKFLOW_SUCCEEDED_CHECKS_SCOPE_LIMITED"
+          elif parent_conclusion:
+              parent_status = "INCONCLUSIVE"
+          else:
+              parent_status = "NOT_APPLICABLE_OR_NOT_A_WORKFLOW_RUN_EVENT"
+
           record = {
-              "schema_version": "1.0.0",
+              "schema_version": "1.1.0",
               "record_type": "curriculum_evidence_intake",
               "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
               "repository": env["REPOSITORY"],
@@ -100,18 +119,42 @@ jobs:
               "source": {
                   "ref": env["TARGET_REF"],
                   "commit_sha": target_sha,
-                  "parents": commit[1].split() if len(commit) > 1 else [],
-                  "subject": commit[2] if len(commit) > 2 else None,
+                  "baseline_sha": baseline_sha,
+                  "parents": parents,
+                  "subject": commit_lines[2] if len(commit_lines) > 2 else None,
                   "changed_paths_in_commit": changed,
                   "change_scope": "commit_only_not_full_pull_request_diff",
               },
               "pull_request_number": int(env["PR_NUMBER"]) if env["PR_NUMBER"] else None,
-              "completed_parent_workflow": parent,
+              "completed_parent_workflow": {
+                  "workflow_id": int(env["PARENT_WORKFLOW_ID"]) if env["PARENT_WORKFLOW_ID"] else None,
+                  "run_id": int(env["PARENT_RUN_ID"]) if env["PARENT_RUN_ID"] else None,
+                  "run_attempt": int(env["PARENT_RUN_ATTEMPT"]) if env["PARENT_RUN_ATTEMPT"] else None,
+                  "name": env["PARENT_RUN_NAME"] or None,
+                  "conclusion": parent_conclusion,
+                  "classification": parent_status,
+                  "url": env["PARENT_RUN_URL"] or None,
+              },
+              "environment": {
+                  "runner_os": platform.platform(),
+                  "python": sys.version.split()[0],
+                  "git": version(["git", "--version"]),
+                  "rustc": version(["rustc", "--version"]),
+                  "cargo": version(["cargo", "--version"]),
+                  "lean": version(["lean", "--version"]),
+                  "lake": version(["lake", "--version"]),
+              },
+              "intake_commands": [
+                  "git show -s --format=%H%n%P%n%s <source-sha>",
+                  "git diff-tree --no-commit-id --name-only -r <source-sha>",
+                  "version probes for git, Python, Rust/Cargo, Lean/Lake when installed",
+              ],
               "interpretation": {
                   "intake_status": "RECORDED",
+                  "parent_workflow_status": parent_status,
                   "verification_status": "NOT_ASSESSED_BY_THIS_INTAKE_WORKFLOW",
                   "claim_promotion": "NOT_AUTHORIZED",
-                  "note": "This record captures provenance and workflow context. It does not establish code correctness, proof validity, scientific truth, independent reproduction, or curriculum-module completion.",
+                  "note": "This record captures provenance and the parent workflow conclusion. It does not replace technical test/proof artifacts and does not establish code correctness, proof validity, scientific truth, independent reproduction, or curriculum-module completion.",
               },
           }
           raw = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode()
@@ -131,13 +174,14 @@ jobs:
           - Competing hypotheses:
           - Attempts and rejected approaches:
           - Corrective method:
-          - Regression evidence:
+          - Regression evidence (commands, versions, results, exit codes):
+          - Contract evidence:
           - Formal evidence / axiom audit (or NOT APPLICABLE / NOT RUN):
           - Adversarial findings:
           - Independent reproduction (or NOT PERFORMED):
           - Assumptions, scope, and limitations:
-          - Reusable lesson:
-          - Outstanding obligations:
+          - Reusable lesson and related modules:
+          - Outstanding obligations / next learning objectives:
           - Governance state:
           - Reviewer and review date:
 
