@@ -1,8 +1,12 @@
 from copy import deepcopy
+from datetime import datetime, timezone
 
 import pytest
 
-from imia.eventuality_ingest import persist_assessment
+from imia.campaign_evidence_registry import CampaignEvidenceRegistry
+from imia.evidence import EvidenceRecord
+from imia.eventuality_ingest import persist_assessment, request_evidence_review
+from imia.proof_registry import Claim, ProofRegistry
 from imia.research_event_store import ResearchEventIntegrityError, ResearchEventStore, event_digest
 
 
@@ -84,14 +88,6 @@ def test_append_failure_preserves_existing_history(tmp_path):
     with pytest.raises(ResearchEventIntegrityError, match="expected sequence"):
         store.append_event("s", invalid)
     assert store.read_events("s") == [first]
-
-
-from datetime import datetime, timezone
-
-from imia.campaign_evidence_registry import CampaignEvidenceRegistry
-from imia.evidence import EvidenceRecord
-from imia.proof_registry import Claim, ProofRegistry
-from imia.eventuality_ingest import request_evidence_review
 
 
 def review_registry():
