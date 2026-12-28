@@ -136,3 +136,51 @@ Every IMIA workflow must both advance its immediate objective and preserve justi
 ## 13. Workflow registration invariant
 
 The central `.github/workflows/curriculum-evidence.yml` uses GitHub's `workflow_run` event with an explicit list of workflow names. Whenever a workflow is added, renamed, or removed, update that list in the same change. The CI contract `scripts/validate_workflow_run_coverage.py` compares the configured list with every workflow file under `.github/workflows/` and fails on missing, duplicate, or stale entries. This prevents a new workflow from silently escaping evidence intake. The intake remains observational: it does not replace technical checks, infer root cause, or promote claims.
+
+
+## 14. Universal eventuality matrix and recursive TGA-Ω
+
+Apply the existing [Universal Eventuality and State Assurance Standard](../research/p-vs-np/eventuality/EVENTUALITY_MASTER_MATRIX.md), its 160-entry identified inventory, event schema, lifecycle model, coverage requirements, fault-injection plan, recovery/replay plan, and acceptance tests. Extend these canonical artifacts when new event families are discovered; do not create parallel catalogs. The inventory is not exhaustive and its presence is not executable coverage.
+
+For each work item, model the current state as \`S_t=(V,E,X,I,C,O,M,U,\\mathcal E)\` and define the target state \`S^*\` before transformation. Perform recursive TGA-Ω across structural, dependency/connectivity, evidence, transition/recovery, and verification/assurance dimensions. Explain each identified gap and its evidence. Use \`ΔΩ=d_𝒮(S_t,S^*)\` qualitatively unless a defensible metric and calibration exist. Do not invent confidence values or arbitrary scores. Prioritize using documented gap severity, risk, and transition cost; rerun TGA-Ω after each material change.
+
+## 15. Event contract
+
+Every catalogued event must define a stable event ID, trigger, preconditions, expected behavior, required response, state transition, evidence, failure response, recovery, terminal disposition, applicable test, and governance requirement. An event is not covered because it is described in prose. Unknown events must be recorded as \`UNCLASSIFIED\`, preserved with available context, quarantined from evidence promotion, and investigated. Do not silently discard them.
+
+## 16. Runtime architecture and authority boundaries
+
+- **Rust** owns executable event validation, lifecycle transition guards, durable append interfaces, coverage accounting, and runtime assurance where appropriate.
+- **C++** remains an independent verifier for supported SAT witnesses and, when implemented, supported UNSAT certificates. Do not couple its verdict to Rust internals.
+- **Lean** specifies and proves applicable transition safety properties; a compiled proof is not by itself evidence of implementation correspondence.
+- **CI** validates the canonical catalog/schema, exercises positive and negative event tests, injects bounded failures, and binds evidence to the exact commit.
+- **TECT-X** remains the authority for claim/evidence-state governance.
+- **CampaignEvidenceRegistry** remains the authority for independent-reproduction records and claim dependencies. Never create a competing reproduction registry.
+
+Reuse the existing \`ResearchEventStore\`, event schemas, Rust assurance crate, registries, and workflows where applicable. Any new persistence layer must explain its distinct role and must not claim cryptographic tamper resistance unless it actually provides and tests it.
+
+## 17. Lifecycle and evidence invariants
+
+Use the canonical lifecycle and exception states in \`STATE_TRANSITION_MODEL.md\`. Reject illegal transitions; preserve the attempted transition as a failure event. SAT requires a witness checked against the exact input. UNSAT requires a supported certificate independently checked against the exact input. A parser accepting a certificate is not a soundness proof. Missing, stale, incomplete, contradictory, or unsupported evidence cannot be promoted. A relevant change to input, artifact, source, toolchain, dependency, schema, or verifier invalidates dependent verification until revalidated.
+
+Failed, cancelled, timed-out, interrupted, resource-limited, invalid, unverified, disputed, quarantined, and inconclusive work must have explicit terminal or recovery dispositions. Recovery creates a linked new attempt; it never overwrites the original event or negative result.
+
+## 18. Durable event record and audit
+
+Preserve stable event/record IDs, event type, experiment/claim references, timestamp, source component, exact input/artifact digests, prior/proposed states, evidence references, verification status, severity, recovery action, governance decision, exact commit SHA, curriculum reference, and supersession/recovery links. Records are append-only or versioned. A correction is a new linked record. A digest establishes integrity comparison only, not authenticity or truth.
+
+## 19. Eventuality coverage
+
+Track detection, classification, handling, evidence persistence, recovery, and governance independently. For each dimension report passing applicable events / applicable events, exclusions and reasons, exact implementation/test references, and last-tested commit. Allowed states are \`NOT_IMPLEMENTED\`, \`NOT_TESTED\`, \`PASS\`, \`FAIL\`, \`BLOCKED\`, and justified \`NOT_APPLICABLE\`. Unknown is not PASS; documentation-only entries are not executable coverage. Report the conservative aggregate only alongside all component fractions. Critical events block acceptance until their required executable and negative/recovery tests pass at the exact head.
+
+## 20. Adversarial eventuality review
+
+Include malformed input, contradictory outcomes, invalid certificates, digest mismatch, resource exhaustion, crashes, dependency drift, artifact substitution, concurrent/duplicate operations, partial writes, stale workflow results, cross-language disagreement, incomplete formal proofs, missing provenance, and failed recovery. Preserve both sides of disagreements, quarantine affected evidence, minimize counterexamples, repair minimally, add regression fixtures, and independently reproduce where applicable. A test that passes unexpectedly requires oracle-quality review.
+
+## 21. Universal acceptance invariants
+
+Enforce: no silent failure; no unverified evidence promotion; no claim without traceable evidence and scope; no unauthorized transition; no discarded negative result; no stale verification represented as current; no destructive recovery; no conclusion beyond evidence scope; no ignored unclassified event; and no critical eventuality accepted without executable coverage. These are acceptance requirements, not claims that the current repository already satisfies every event.
+
+## 22. Required eventuality report
+
+For every material implementation report the exact repository/branch/PR/SHA, initial and residual TGA-Ω gaps, event IDs in scope, implemented/tested/verified/reproduced/formally-proved/pending/blocked/not-implemented distinctions, changed files, exact test and CI outcomes, six coverage fractions with numerators/denominators/exclusions, recovery and adversarial results, curriculum references, and next highest-risk transformation. Never merge or close without explicit authorization.
