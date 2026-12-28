@@ -10,8 +10,9 @@ fn main() {
         process::exit(2);
     }
     let result = (|| {
-        let manifest: Value = serde_json::from_slice(&fs::read(&args[1]).map_err(|error| error.to_string())?)
-            .map_err(|error| format!("invalid inventory JSON: {error}"))?;
+        let manifest: Value =
+            serde_json::from_slice(&fs::read(&args[1]).map_err(|error| error.to_string())?)
+                .map_err(|error| format!("invalid inventory JSON: {error}"))?;
         verify_e14_inventory_independently(&manifest, Path::new(&args[2]))
     })();
     match result {
