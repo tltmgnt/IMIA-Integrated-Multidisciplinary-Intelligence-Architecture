@@ -219,13 +219,17 @@ impl SatExperimentManifest {
             validate_artifact(label, artifact, &mut errors);
         }
         match self.outputs.outcome.as_str() {
-            "SAT" | "UNSAT" if self.outputs.exit_code != Some(0) || self.outputs.timed_out => {
-                errors.push("SAT/UNSAT requires exit code 0 and timed_out=false".into())
+            "SAT" | "UNSAT" => {
+                if self.outputs.exit_code != Some(0) || self.outputs.timed_out {
+                    errors.push("SAT/UNSAT requires exit code 0 and timed_out=false".into());
+                }
             }
-            "TIMEOUT" if !self.outputs.timed_out => {
-                errors.push("TIMEOUT outcome requires timed_out=true".into())
+            "TIMEOUT" => {
+                if !self.outputs.timed_out {
+                    errors.push("TIMEOUT outcome requires timed_out=true".into());
+                }
             }
-            "UNKNOWN" | "ERROR" | "TIMEOUT" => {}
+            "UNKNOWN" | "ERROR" => {}
             _ => errors.push("outcome must be SAT, UNSAT, UNKNOWN, ERROR, or TIMEOUT".into()),
         }
         errors
