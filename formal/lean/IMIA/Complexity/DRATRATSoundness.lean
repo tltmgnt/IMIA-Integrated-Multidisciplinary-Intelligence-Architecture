@@ -18,15 +18,13 @@ namespace IMIA.Complexity.DRAT
 setting that variable to the polarity required to satisfy the pivot. -/
 def setPivotAssignment (assignment : Nat → Bool) (pivot : Literal) :
     Nat → Bool :=
-  fun variable => if variable = pivot.varId then pivot.positive
-    else assignment variable
+  fun v => if v = pivot.varId then pivot.positive else assignment v
 
 /-- The pivot is true under the assignment modified at its variable. -/
 theorem eval_setPivotAssignment_pivot
     (assignment : Nat → Bool) (pivot : Literal) :
     evalLiteral (setPivotAssignment assignment pivot) pivot = true := by
-  cases h : pivot.positive <;>
-    simp [evalLiteral, setPivotAssignment, h]
+  simp [evalLiteral, setPivotAssignment]
 
 /-- Literals on variables other than the pivot variable retain their value. -/
 theorem eval_setPivotAssignment_of_ne
