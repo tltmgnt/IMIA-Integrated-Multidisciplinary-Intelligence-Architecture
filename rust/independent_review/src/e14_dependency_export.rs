@@ -848,4 +848,64 @@ mod source_slice_tests {
         std::fs::remove_dir_all(root).unwrap();
         std::fs::remove_dir_all(outside).unwrap();
     }
+    #[cfg(unix)]
+    #[test]
+    fn concurrent_parent_symlink_swap_never_redirects_source_read() {
+        use std::os::unix::fs::symlink;
+        use std::sync::{
+            atomic::{AtomicBool, Ordering},
+            Arc,
+        };
+
+        let root = std::env::temp_dir().join(format!(
+            "imia-e14-toctou-race-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let outside = root.with_extension("outside");
+        let held = root.with_extension("held");
+        std::fs::create_dir_all(root.join("Demo")).unwrap();
+        std::fs::create_dir_all(outside.join("Demo")).unwrap();
+        std::fs::write(root.join("Demo/Sub.lean"), b"trusted source").unwrap();
+        std::fs::write(outside.join("Demo/Sub.lean"), b"attacker source").unwrap();
+
+        let running = Arc::new(AtomicBool::new(true));
+        let attacker_running = Arc::clone(&running);
+        let attacker_root = root.clone();
+        let attacker_outside = outside.clone();
+        let attacker_held = held.clone();
+        let attacker = std::thread::spawn(move || {
+            while attacker_running.load(Ordering::Relaxed) {
+                if std::fs::rename(attacker_root.join("Demo"), &attacker_held).is_ok() {
+                    if symlink(attacker_outside.join("Demo"), attacker_root.join("Demo")).is_ok()
+                    {
+                        let _ = std::fs::remove_file(attacker_root.join("Demo"));
+                    }
+                    let _ = std::fs::rename(&attacker_held, attacker_root.join("Demo"));
+                }
+            }
+        });
+
+        for _ in 0..5_000 {
+            match read_inventory_source_file(&root, std::path::Path::new("Demo/Sub.lean")) {
+                Ok(bytes) => assert_eq!(
+                    bytes,
+                    b"trusted source",
+                    "a concurrent symlink swap redirected the source read"
+                ),
+                Err(_) => {} // A missing or symlinked component must fail closed.
+            }
+        }
+
+        running.store(false, Ordering::Relaxed);
+        attacker.join().unwrap();
+        if held.exists() {
+            let _ = std::fs::rename(&held, root.join("Demo"));
+        }
+        let _ = std::fs::remove_file(root.join("Demo"));
+        std::fs::remove_dir_all(&root).unwrap();
+        std::fs::remove_dir_all(&outside).unwrap();
+    }
 }
