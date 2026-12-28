@@ -206,3 +206,12 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 
 - Follow-up test-oracle review corrected two deletion fixtures: the deleted clause is now redundant while an independent contradictory unit pair remains, so the final empty-clause step is genuinely RUP. The invalid-addition fixture now uses an in-range literal whose candidate is neither RUP nor RAT, rather than relying on an out-of-range parse failure. These fixture corrections are part of the repair, not passing test evidence.
 - Latest implementation commits include the DRAT semantic/parser repair and corrected fixtures. Exact-head CI has not yet appeared for the latest commit; no test pass is claimed.
+
+
+## PR #978 — exact-head formatting repair follow-up
+
+- Inspected failing workflow logs at head `67737dc19ad640ea11082ffb1e50294ec4e7c467`. Both the Rust CNF companion and Lean-to-Rust fixture bridge stopped at `cargo fmt --check`; Rust unit tests and Clippy were not run. The bridge successfully built its Lean fixture exporter, then failed when the Rust validation command began with the same formatting gate.
+- Corrected the rustfmt-reported formatting in `rust/imia-cnf/src/drat.rs` and `rust/imia-cnf/src/main.rs`. These are formatting-only changes; they do not establish DRAT semantic correctness.
+- Formatting repair commits: `c68dde95110800eb197ce9be2fa41fcb81d40ca3` and `edff5ee64dbbd4e384bee68fd78910e3d318833a`.
+- Required evidence at the new exact head: Rust formatting, all unit tests, Clippy with warnings denied, Lean-generated fixture validation, CLI integration tests, and independent DRAT checker comparison. No such pass is claimed in this entry.
+- Research limitation: even a sound and independently reproduced DRAT checker validates finite UNSAT certificates for particular CNF instances; it does not establish P vs NP.
