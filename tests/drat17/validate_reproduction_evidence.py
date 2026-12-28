@@ -497,6 +497,13 @@ def self_test() -> None:
     mutated("missing R25 probe", lambda a, b: b["r25_deletion_probes"].pop())
     mutated("R25 fixture hash substitution",
             lambda a, b: b["r25_deletion_probes"][0].update(formula_sha256="0" * 64))
+    mutated("R25 raw output tamper",
+            lambda a, b: b["r25_deletion_probes"][0]["checker_results"]["rust"].update(stdout_base64="dGFtcGVy"))
+    mutated("R25 premature adjudication",
+            lambda a, b: b["r25_deletion_probes"][0].update(adjudication_status="VALIDATED"))
+    mutated("missing R25 probe", lambda a, b: b["r25_deletion_probes"].pop())
+    mutated("R25 fixture hash substitution",
+            lambda a, b: b["r25_deletion_probes"][0].update(formula_sha256="0" * 64))
     mutated("R25 retained output tamper",
             lambda a, b: b["r25_deletion_probes"][0]["checker_results"]["rust"].update(stdout_base64="dGFtcGVy"))
     mutated("R25 premature adjudication",
