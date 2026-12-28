@@ -151,7 +151,21 @@ def self_test() -> None:
             lambda a, b: b["cases"][0]["verdicts"].update(rust=False))
     mutated("wrong pinned reference", lambda a, b: b.update(reference_commit="0" * 40))
     mutated("missing E18 case count", lambda a, b: b.update(case_count=12))
-    print(f"adversarial validator self-test: PASS ({len(mutations)} mutations rejected)")
+    with tempfile.TemporaryDirectory(prefix="imia-e21-manifest-test-") as tmp:
+        root = pathlib.Path(tmp)
+        payload = root / "evidence.json"
+        payload.write_text('{"ok":true}\\n', encoding="utf-8")
+        digest = hashlib.sha256(payload.read_bytes()).hexdigest()
+        manifest = root / "SHA256SUMS"
+        manifest.write_text(f"{digest}  ./evidence.json\\n", encoding="utf-8")
+        assert validate_manifest(manifest) == [], "valid manifest rejected"
+        manifest.write_text(f"{'0' * 64}  ./evidence.json\\n", encoding="utf-8")
+        assert validate_manifest(manifest), "altered digest escaped detection"
+        manifest.write_text(f"{digest}  ./evidence.json\\n{'0' * 64}  ./SHA256SUMS\\n", encoding="utf-8")
+        assert any("self-entry" in error for error in validate_manifest(manifest)), "self-entry escaped detection"
+        manifest.write_text("", encoding="utf-8")
+        assert any("omits files" in error for error in validate_manifest(manifest)), "omitted file escaped detection"
+    print(f"adversarial validator self-test: PASS ({len(mutations)} evidence mutations and 3 manifest attacks rejected)")
 
 
 def main() -> int:
