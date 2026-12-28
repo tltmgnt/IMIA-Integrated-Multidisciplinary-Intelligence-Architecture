@@ -64,6 +64,34 @@ jobs:
               JSON.stringify(records, null, 2)
             );
 
+      - name: Resolve exact source commit metadata
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const run = context.payload.workflow_run;
+            const sha = pr?.head?.sha || run?.head_sha || context.sha;
+            const fullName = pr?.head?.repo?.full_name || run?.head_repository?.full_name || `${context.repo.owner}/${context.repo.repo}`;
+            const [owner, repo] = fullName.split("/");
+            let metadata = { repository: fullName, commit_sha: sha, available: false, parents: [], changed_paths: [], subject: null };
+            try {
+              const { data } = await github.rest.repos.getCommit({ owner, repo, ref: sha });
+              metadata = {
+                repository: fullName,
+                commit_sha: data.sha,
+                available: true,
+                parents: (data.parents || []).map(parent => parent.sha),
+                changed_paths: (data.files || []).map(file => file.filename),
+                subject: data.commit?.message?.split("\\n")[0] || null,
+              };
+            } catch (error) {
+              metadata.error = `Commit metadata unavailable: ${error.message}`;
+            }
+            require("fs").writeFileSync(
+              `${process.env.RUNNER_TEMP}/source-commit.json`,
+              JSON.stringify(metadata, null, 2)
+            );
+
       - name: Generate immutable run intake
         env:
           GITHUB_EVENT_PATH: ${{ github.event_path }}
@@ -86,9 +114,9 @@ jobs:
           PARENT_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt || '' }}
           PARENT_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
           PARENT_JOBS_PATH: ${{ runner.temp }}/parent-jobs.json
+          SOURCE_COMMIT_PATH: ${{ runner.temp }}/source-commit.json
           RUNNER_OS: ${{ runner.os }}
           RUNNER_ARCH: ${{ runner.arch }}
-          GITHUB_STEP_SUMMARY: ${{ github.step_summary }}
         run: |
           set -euo pipefail
           mkdir -p curriculum-intake
@@ -159,11 +187,13 @@ jobs:
                   "url": f'{env["SERVER_URL"]}/{env["REPOSITORY"]}/actions/runs/{env["RUN_ID"]}',
               },
               "source": {
-                  "repository": env["PARENT_REPOSITORY"] if env["PARENT_RUN_ID"] else env["REPOSITORY"],
+                  "repository": source_metadata.get("repository") or (env["PARENT_REPOSITORY"] if env["PARENT_RUN_ID"] else env["REPOSITORY"]),
                   "ref": env["TARGET_REF"],
                   "commit_sha": target_sha.lower(),
-                  "parents": commit[1].split() if len(commit) > 1 else [],
-                  "subject": commit[2] if len(commit) > 2 else None,
+                  "commit_metadata_available": bool(source_metadata.get("available")),
+                  "commit_metadata_error": source_metadata.get("error"),
+                  "parents": source_metadata.get("parents", []),
+                  "subject": source_metadata.get("subject"),
                   "changed_paths_in_commit": changed,
                   "change_scope": "commit_only_not_full_pull_request_diff",
               },
