@@ -513,7 +513,7 @@ mod source_slice_tests {
         assert_eq!(lean_position_to_byte_offset(source, 1, 0).unwrap(), 0);
         assert_eq!(lean_position_to_byte_offset(source, 1, 1).unwrap(), 2);
         assert_eq!(lean_position_to_byte_offset(source, 1, 2).unwrap(), 4);
-        assert_eq!(lean_position_to_byte_offset(source, 2, 0).unwrap(), 5);
+        assert_eq!(lean_position_to_byte_offset(source, 2, 0).unwrap(), 6);
         assert_eq!(reconstruct_lean_source_slice(source, (1, 1), (1, 3)).unwrap(), "βx");
     }
 
