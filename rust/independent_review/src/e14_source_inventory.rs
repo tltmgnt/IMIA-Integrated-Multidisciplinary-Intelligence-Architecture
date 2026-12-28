@@ -30,6 +30,12 @@ fn collect(root: &Path, dir: &Path, files: &mut Vec<PathBuf>) -> Result<(), Stri
                 path.display()
             ));
         }
+        // Lake materializes third-party packages and generated build data here.
+        // They are not repository-owned Lean sources and must not enter this
+        // commit-bound inventory. Symlinks are still rejected before this check.
+        if kind.is_dir() && entry.file_name() == ".lake" {
+            continue;
+        }
         if kind.is_dir() {
             collect(root, &path, files)?;
         } else if kind.is_file() && path.extension().is_some_and(|ext| ext == "lean") {
@@ -175,6 +181,12 @@ mod tests {
         fs::write(root.join("A.lean"), "theorem a : True := trivial\n").unwrap();
         fs::write(root.join("Nested/B.lean"), "def b := 2\n").unwrap();
         fs::write(root.join("ignored.txt"), "not Lean").unwrap();
+        fs::create_dir_all(root.join(".lake/packages/dependency")).unwrap();
+        fs::write(
+            root.join(".lake/packages/dependency/Generated.lean"),
+            "def generated := 99\\n",
+        )
+        .unwrap();
         (root, "a".repeat(40))
     }
 
@@ -185,6 +197,9 @@ mod tests {
         let b = build_source_inventory(&root, &commit).unwrap();
         assert_eq!(a, b);
         assert_eq!(validate_source_inventory(&a, &root, &commit).unwrap(), 2);
+        assert_eq!(a["files"].as_array().unwrap().len(), 2);
+        assert!(a.to_string().contains("A.lean"));
+        assert!(!a.to_string().contains("Generated.lean"));
         fs::remove_dir_all(root).unwrap();
     }
 
