@@ -147,19 +147,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Install dependencies and run declared checks
+      - name: Install dependencies and run declared checks in every Node project
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f package-lock.json ]; then
-            npm ci
-          elif [ -f npm-shrinkwrap.json ]; then
-            npm ci
-          else
-            echo "::error::A package.json was found without package-lock.json or npm-shrinkwrap.json; reproducible installation cannot be established."
+          mapfile -t packages < <(find . -type f -name package.json -not -path './.git/*' -not -path '*/node_modules/*' | sort)
+          if [ ${#packages[@]} -eq 0 ]; then
+            echo '::error::Node profile was detected but no package.json is available.'
             exit 1
           fi
-          node - <<'NODE'
+          for package in ${packages[@]}; do
+            dir="$(dirname "$package")"
+            echo "Checking Node project $dir"
+            if [ -f "$dir/package-lock.json" ] || [ -f "$dir/npm-shrinkwrap.json" ]; then
+              (cd "$dir" && npm ci)
+            else
+              echo "::error::No npm lockfile in $dir; reproducible installation cannot be established."
+              exit 1
+            fi
+            (cd "$dir" && node - <<'NODE'
           const p = require('./package.json');
           const scripts = p.scripts || {};
           const { spawnSync } = require('node:child_process');
@@ -169,6 +175,8 @@ jobs:
             if (result.status !== 0) process.exit(result.status || 1);
           }
           NODE
+            )
+          done
 
   lean:
     name: Lean formal build
