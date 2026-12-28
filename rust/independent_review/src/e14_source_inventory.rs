@@ -65,7 +65,10 @@ pub fn build_source_inventory(source_root: &Path, source_commit: &str) -> Result
     }
     let mut paths = Vec::new();
     collect(source_root, source_root, &mut paths)?;
-    paths.sort();
+    // Sort by the exact normalized representation stored in the manifest.
+    // PathBuf's component ordering is not always the same as string ordering
+    // (for example, "a-" versus "a/"), which the validator enforces.
+    paths.sort_by_key(|path| path.to_string_lossy().replace('\\\\', "/"));
     if paths.is_empty() {
         return Err("Lean source inventory is empty".into());
     }
@@ -181,6 +184,11 @@ mod tests {
         fs::write(root.join("A.lean"), "theorem a : True := trivial\n").unwrap();
         fs::write(root.join("Nested/B.lean"), "def b := 2\n").unwrap();
         fs::write(root.join("ignored.txt"), "not Lean").unwrap();
+        // This pair distinguishes PathBuf component ordering from the
+        // normalized manifest's lexicographic string ordering.
+        fs::create_dir_all(root.join("a")).unwrap();
+        fs::write(root.join("a/B.lean"), "def nested := 1\\n").unwrap();
+        fs::write(root.join("a-C.lean"), "def sibling := 2\\n").unwrap();
         fs::create_dir_all(root.join(".lake/packages/dependency")).unwrap();
         fs::write(
             root.join(".lake/packages/dependency/Generated.lean"),
@@ -196,10 +204,17 @@ mod tests {
         let a = build_source_inventory(&root, &commit).unwrap();
         let b = build_source_inventory(&root, &commit).unwrap();
         assert_eq!(a, b);
-        assert_eq!(validate_source_inventory(&a, &root, &commit).unwrap(), 2);
-        assert_eq!(a["files"].as_array().unwrap().len(), 2);
+        assert_eq!(validate_source_inventory(&a, &root, &commit).unwrap(), 4);
+        assert_eq!(a["files"].as_array().unwrap().len(), 4);
         assert!(a.to_string().contains("A.lean"));
         assert!(!a.to_string().contains("Generated.lean"));
+        let listed: Vec<&str> = a["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| entry["path"].as_str().unwrap())
+            .collect();
+        assert!(listed.windows(2).all(|pair| pair[0] < pair[1]));
         fs::remove_dir_all(root).unwrap();
     }
 
