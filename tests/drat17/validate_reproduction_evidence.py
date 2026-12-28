@@ -266,6 +266,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--e17", type=pathlib.Path)
     parser.add_argument("--e18", type=pathlib.Path)
+    parser.add_argument("--e23", type=pathlib.Path)
     parser.add_argument("--manifest", type=pathlib.Path)
     parser.add_argument("--output", type=pathlib.Path)
     parser.add_argument("--self-test", action="store_true")
@@ -277,12 +278,17 @@ def main() -> int:
     e17 = json.loads(args.e17.read_text(encoding="utf-8"))
     e18 = json.loads(args.e18.read_text(encoding="utf-8"))
     errors = validate(e17, e18)
+    e23 = None
+    if args.e23:
+        e23 = json.loads(args.e23.read_text(encoding="utf-8"))
+        errors.extend(validate_e23(e23))
     if args.manifest:
         errors.extend(validate_manifest(args.manifest))
     summary = {
         "schema": "imia-e21-adversarial-evidence-validation-v1",
         "e17_case_count": len(e17.get("cases", [])),
         "e18_case_count": len(e18.get("cases", [])),
+        "e23_case_count": len(e23.get("cases", [])) if e23 else 0,
         "reference_commit": REFERENCE_COMMIT,
         "manifest_checked": bool(args.manifest),
         "result": "PASS" if not errors else "FAIL",
