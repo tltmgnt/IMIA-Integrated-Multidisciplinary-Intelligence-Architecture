@@ -6,11 +6,8 @@
 //! network policy, and aggregate process-tree accounting remain external duties.
 
 use std::{
-    collections::BTreeMap,
-    ffi::OsString,
     io::{Read, Write},
     os::unix::process::CommandExt,
-    path::PathBuf,
     process::{Child, Command, ExitStatus, Stdio},
     sync::{Arc, Mutex, mpsc},
     thread,
@@ -256,19 +253,34 @@ pub fn run_solver_process_isolated(
 
     if !timed_out {
         let remaining = timeout.saturating_sub(started.elapsed());
-        if writer_rx.recv_timeout(remaining).is_err() {
-            timed_out = true;
-        }
-        if !timed_out {
-            let remaining = timeout.saturating_sub(started.elapsed());
-            if stdout_rx.recv_timeout(remaining).is_err() {
-                timed_out = true;
+        match writer_rx.recv_timeout(remaining) {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => return Err(SolverRunnerError::StdinWrite(error.to_string())),
+            Err(mpsc::RecvTimeoutError::Timeout) => timed_out = true,
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                return Err(SolverRunnerError::StdinWrite("stdin writer terminated".into()));
             }
         }
         if !timed_out {
             let remaining = timeout.saturating_sub(started.elapsed());
-            if stderr_rx.recv_timeout(remaining).is_err() {
-                timed_out = true;
+            match stdout_rx.recv_timeout(remaining) {
+                Ok(Ok(())) => {}
+                Ok(Err(error)) => return Err(SolverRunnerError::Wait(error.to_string())),
+                Err(mpsc::RecvTimeoutError::Timeout) => timed_out = true,
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    return Err(SolverRunnerError::Wait("stdout reader terminated".into()));
+                }
+            }
+        }
+        if !timed_out {
+            let remaining = timeout.saturating_sub(started.elapsed());
+            match stderr_rx.recv_timeout(remaining) {
+                Ok(Ok(())) => {}
+                Ok(Err(error)) => return Err(SolverRunnerError::Wait(error.to_string())),
+                Err(mpsc::RecvTimeoutError::Timeout) => timed_out = true,
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    return Err(SolverRunnerError::Wait("stderr reader terminated".into()));
+                }
             }
         }
     }
@@ -305,6 +317,7 @@ pub fn run_solver_process_isolated(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::{collections::BTreeMap, ffi::OsString, path::PathBuf};
 
     fn invocation(args: &[&str]) -> SolverInvocation {
         SolverInvocation {
