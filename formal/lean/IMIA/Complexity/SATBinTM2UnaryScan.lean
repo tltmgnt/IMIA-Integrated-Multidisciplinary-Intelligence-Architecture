@@ -46,7 +46,7 @@ def satBinUnaryScan : Turing.FinTM2 where
             (Turing.TM2.Stmt.branch
               (fun symbol => symbol == some false)
               (Turing.TM2.Stmt.goto (fun _ => SATBinUnaryScanLabel.delimiter))
-              (Turing.TM2.Stmt.goto (fun _ => SATBinUnaryScanLabel.rejected)))
+              (Turing.TM2.Stmt.goto (fun _ => SATBinUnaryScanLabel.rejected))))
     | SATBinUnaryScanLabel.delimiter => Turing.TM2.Stmt.halt
     | SATBinUnaryScanLabel.rejected => Turing.TM2.Stmt.halt
 
