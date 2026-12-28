@@ -1,0 +1,26 @@
+# Recovery, replay and audit-preservation plan
+
+1. Capture before repair: retain stdout/stderr, exit status, timestamps, input digest and available artifacts.
+2. Never overwrite: retries receive new attempt IDs linked to the originating event.
+3. Idempotency: retry only safe operations with a stable idempotency key; otherwise create a new authorized attempt.
+4. Quarantine contradictory, corrupted, untrusted or mismatched artifacts.
+5. Revalidate when CNF bytes, normalization, solver/checker binary, schema, dependencies or relevant commit changes.
+6. If recovery fails, emit a secondary event, preserve available state and block dependent transitions.
+
+| Failure | Recovery | Replay |
+|---|---|---|
+| Input/digest mismatch | Preserve original; correct source as new version | Reparse and recompute identity |
+| Solver crash/timeout/resource limit | Preserve partial output and reason | New attempt with declared seed/config policy |
+| SAT witness rejection | Preserve counterexample clause | Re-run independent checker after correction |
+| Missing/invalid UNSAT certificate | Keep result UNVERIFIED | Acquire supported certificate and verify exact formula |
+| Rust/C++ disagreement | Quarantine and minimize | Replay both on minimized and original cases |
+| Lean failure | Preserve obligation and diagnostics | Re-run exact toolchain after repair |
+| Artifact corruption | Quarantine; restore only digest-verified copy | Recompute digest and provenance |
+| Stale CI | Mark check stale | Run required checks on exact current head |
+| Partial write/restart | Recover transaction or append recovery event | Replay from durable checkpoint |
+| Schema migration | Preserve source version and migration log | Validate migrated record and compatibility |
+| Security incident | Contain and revoke compromised trust | Rebuild from trusted revision; revalidate affected evidence |
+
+Independent replay uses existing CampaignEvidenceRegistry. Record distinct operator, implementation and environment identifiers, source revision, input digest, configuration, seed, resource envelope, output digests and comparison. Disclose shared dependencies/infrastructure. Matching output supports only the bounded experiment.
+
+Append original event, recovery attempt, replay result and governance decision. Corrections link by causal/supersession identifiers; no destructive rewrite. If storage is unavailable, fail closed for evidence promotion.
