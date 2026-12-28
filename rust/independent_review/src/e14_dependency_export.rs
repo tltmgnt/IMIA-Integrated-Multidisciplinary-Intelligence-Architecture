@@ -47,7 +47,10 @@ pub fn validate_e14_dependency_record(record: &Value) -> Result<(), String> {
     }
     let root = nonempty(record, "declaration")?;
     let module = nonempty(record, "module")?;
-    if module.split('.').any(|part| part.is_empty() || !part.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')) {
+    if module
+        .split('.')
+        .any(|part| part.is_empty() || !part.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
+    {
         return Err("module must be a valid dotted Lean module name".into());
     }
     bool_field(record, "value_available")?;
@@ -212,7 +215,6 @@ mod tests {
     }
 }
 
-
 /// Validate exporter records and bind every declaration's origin module to the
 /// exact source-file entry in a previously verified E14 source inventory.
 pub fn validate_e14_log_against_inventory(log: &str, inventory: &Value) -> Result<usize, String> {
@@ -221,13 +223,19 @@ pub fn validate_e14_log_against_inventory(log: &str, inventory: &Value) -> Resul
     {
         return Err("unsupported or missing E14 source inventory".into());
     }
-    let files = inventory.get("files").and_then(Value::as_array)
+    let files = inventory
+        .get("files")
+        .and_then(Value::as_array)
         .ok_or("source inventory files must be an array")?;
     let mut indexed = std::collections::BTreeMap::new();
     for file in files {
         let path = nonempty(file, "path")?;
         let digest = nonempty(file, "sha256")?;
-        if digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {
+        if digest.len() != 64
+            || !digest
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        {
             return Err(format!("invalid source inventory SHA-256 for {path}"));
         }
         if indexed.insert(path.to_owned(), digest.to_owned()).is_some() {
@@ -238,14 +246,20 @@ pub fn validate_e14_log_against_inventory(log: &str, inventory: &Value) -> Resul
     let mut count = 0usize;
     let mut declarations = BTreeSet::new();
     for (line_number, line) in log.lines().enumerate() {
-        let Some(payload) = line.split_once("IMIA_DEPS ").map(|(_, p)| p) else { continue; };
-        let record: Value = serde_json::from_str(payload)
-            .map_err(|error| format!("line {}: invalid IMIA_DEPS JSON: {error}", line_number + 1))?;
+        let Some(payload) = line.split_once("IMIA_DEPS ").map(|(_, p)| p) else {
+            continue;
+        };
+        let record: Value = serde_json::from_str(payload).map_err(|error| {
+            format!("line {}: invalid IMIA_DEPS JSON: {error}", line_number + 1)
+        })?;
         validate_e14_dependency_record(&record)
             .map_err(|error| format!("line {}: {error}", line_number + 1))?;
         let declaration = nonempty(&record, "declaration")?;
         if !declarations.insert(declaration.to_owned()) {
-            return Err(format!("line {}: duplicate declaration record: {declaration}", line_number + 1));
+            return Err(format!(
+                "line {}: duplicate declaration record: {declaration}",
+                line_number + 1
+            ));
         }
         let module = nonempty(&record, "module")?;
         let source_path = format!("{}.lean", module.replace('.', "/"));
@@ -257,7 +271,9 @@ pub fn validate_e14_log_against_inventory(log: &str, inventory: &Value) -> Resul
         }
         count += 1;
     }
-    if count == 0 { return Err("no IMIA_DEPS records found".into()); }
+    if count == 0 {
+        return Err("no IMIA_DEPS records found".into());
+    }
     Ok(count)
 }
 
@@ -290,7 +306,10 @@ mod provenance_tests {
                 "sha256": "b".repeat(64)
             }]
         });
-        assert_eq!(validate_e14_log_against_inventory(&log, &inventory).unwrap(), 1);
+        assert_eq!(
+            validate_e14_log_against_inventory(&log, &inventory).unwrap(),
+            1
+        );
     }
 
     #[test]
@@ -317,6 +336,7 @@ mod provenance_tests {
             }]
         });
         assert!(validate_e14_log_against_inventory(&log, &inventory)
-            .unwrap_err().contains("absent from source inventory"));
+            .unwrap_err()
+            .contains("absent from source inventory"));
     }
 }
