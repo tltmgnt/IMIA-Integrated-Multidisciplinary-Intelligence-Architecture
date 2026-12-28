@@ -206,12 +206,27 @@ pub fn run_solver_process_isolated(
         .map_err(|_| SolverRunnerError::Spawn("child PID exceeds Linux process-group range".into()))?;
     let mut group = ProcessGroupGuard { pgid, armed: true };
 
-    let stdout = child.stdout.take().ok_or_else(|| {
-        SolverRunnerError::Wait("child stdout pipe was not available".into())
-    })?;
-    let stderr = child.stderr.take().ok_or_else(|| {
-        SolverRunnerError::Wait("child stderr pipe was not available".into())
-    })?;
+    macro_rules! abort_run {
+        ($error:expr) => {{
+            let _ = group.terminate();
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err($error);
+        }};
+    }
+
+    let stdout = match child.stdout.take() {
+        Some(pipe) => pipe,
+        None => abort_run!(SolverRunnerError::Wait(
+            "child stdout pipe was not available".into()
+        )),
+    };
+    let stderr = match child.stderr.take() {
+        Some(pipe) => pipe,
+        None => abort_run!(SolverRunnerError::Wait(
+            "child stderr pipe was not available".into()
+        )),
+    };
     let stdout_capture = Arc::new(Mutex::new(Capture::default()));
     let stderr_capture = Arc::new(Mutex::new(Capture::default()));
     let (stdout_tx, stdout_rx) = mpsc::channel();
@@ -229,9 +244,12 @@ pub fn run_solver_process_isolated(
         })
     };
 
-    let mut stdin = child.stdin.take().ok_or_else(|| {
-        SolverRunnerError::StdinWrite("child stdin pipe was not available".into())
-    })?;
+    let mut stdin = match child.stdin.take() {
+        Some(pipe) => pipe,
+        None => abort_run!(SolverRunnerError::StdinWrite(
+            "child stdin pipe was not available".into()
+        )),
+    };
     let input = invocation.stdin.clone();
     let (writer_tx, writer_rx) = mpsc::channel();
     let writer_worker = thread::spawn(move || {
@@ -243,11 +261,16 @@ pub fn run_solver_process_isolated(
             Ok(Some(status)) => break (status, false),
             Ok(None) if started.elapsed() < timeout => thread::sleep(Duration::from_millis(5)),
             Ok(None) => {
-                group.terminate().map_err(|e| SolverRunnerError::Wait(e.to_string()))?;
-                let status = child.wait().map_err(|e| SolverRunnerError::Wait(e.to_string()))?;
+                if let Err(error) = group.terminate() {
+                    abort_run!(SolverRunnerError::Wait(error.to_string()));
+                }
+                let status = match child.wait() {
+                    Ok(status) => status,
+                    Err(error) => abort_run!(SolverRunnerError::Wait(error.to_string())),
+                };
                 break (status, true);
             }
-            Err(error) => return Err(SolverRunnerError::Wait(error.to_string())),
+            Err(error) => abort_run!(SolverRunnerError::Wait(error.to_string())),
         }
     };
 
@@ -255,20 +278,20 @@ pub fn run_solver_process_isolated(
         let remaining = timeout.saturating_sub(started.elapsed());
         match writer_rx.recv_timeout(remaining) {
             Ok(Ok(())) => {}
-            Ok(Err(error)) => return Err(SolverRunnerError::StdinWrite(error.to_string())),
+            Ok(Err(error)) => abort_run!(SolverRunnerError::StdinWrite(error.to_string())),
             Err(mpsc::RecvTimeoutError::Timeout) => timed_out = true,
             Err(mpsc::RecvTimeoutError::Disconnected) => {
-                return Err(SolverRunnerError::StdinWrite("stdin writer terminated".into()));
+                abort_run!(SolverRunnerError::StdinWrite("stdin writer terminated".into()));
             }
         }
         if !timed_out {
             let remaining = timeout.saturating_sub(started.elapsed());
             match stdout_rx.recv_timeout(remaining) {
                 Ok(Ok(())) => {}
-                Ok(Err(error)) => return Err(SolverRunnerError::Wait(error.to_string())),
+                Ok(Err(error)) => abort_run!(SolverRunnerError::Wait(error.to_string())),
                 Err(mpsc::RecvTimeoutError::Timeout) => timed_out = true,
                 Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    return Err(SolverRunnerError::Wait("stdout reader terminated".into()));
+                    abort_run!(SolverRunnerError::Wait("stdout reader terminated".into()));
                 }
             }
         }
@@ -279,19 +302,18 @@ pub fn run_solver_process_isolated(
                 Ok(Err(error)) => return Err(SolverRunnerError::Wait(error.to_string())),
                 Err(mpsc::RecvTimeoutError::Timeout) => timed_out = true,
                 Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    return Err(SolverRunnerError::Wait("stderr reader terminated".into()));
+                    abort_run!(SolverRunnerError::Wait("stderr reader terminated".into()));
                 }
             }
         }
     }
 
-    if timed_out {
-        group.terminate().map_err(|e| SolverRunnerError::Wait(e.to_string()))?;
-        // If try_wait observed an exited child, it is already reaped. Otherwise
-        // wait() above reaped it in the direct timeout branch.
-    } else {
-        group.disarm();
+    // Kill any same-group descendants even after a clean direct-child exit;
+    // a solver must not leave background workers behind on the success path.
+    if let Err(error) = group.terminate() {
+        abort_run!(SolverRunnerError::Wait(error.to_string()));
     }
+    // The direct child was reaped by try_wait() or wait() above.
 
     drop(writer_worker);
     drop(stdout_worker);
