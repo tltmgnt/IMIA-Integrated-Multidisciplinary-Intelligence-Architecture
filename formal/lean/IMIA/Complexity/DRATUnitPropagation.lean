@@ -13,7 +13,7 @@ namespace IMIA.Complexity.DRAT
 
 /-- A propositional literal: a variable and its polarity. -/
 structure Literal where
-  variable : Nat
+  varId : Nat
   positive : Bool
   deriving DecidableEq, Repr
 
@@ -23,8 +23,8 @@ def Literal.negate (literal : Literal) : Literal :=
 
 /-- Evaluate a literal in a Boolean assignment. -/
 def evalLiteral (assignment : Nat → Bool) (literal : Literal) : Bool :=
-  if literal.positive then assignment literal.variable
-  else !(assignment literal.variable)
+  if literal.positive then assignment literal.varId
+  else !(assignment literal.varId)
 
 /-- Complementation reverses the Boolean value of a literal. -/
 theorem eval_negate (assignment : Nat → Bool) (literal : Literal) :
@@ -134,7 +134,7 @@ theorem unitPropagation_sound
         exact unitClause_forces_literal assignment assumptions clause unit
           hext hunit (hclauses assumptions clause unit hunit)
   | trans hfirst hsecond ihfirst ihsecond =>
-      exact ihsecond assignment (ihfirst assignment hext hclauses) hclauses
+      exact ihsecond (ihfirst hext hclauses) hclauses
 
 /-- If unit propagation reaches a conflict, no assignment satisfies
 the initial assumptions and all clauses used as propagation reasons. -/
