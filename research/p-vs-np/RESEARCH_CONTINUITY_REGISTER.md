@@ -123,3 +123,13 @@ Independent reproduction remains delegated to the existing CampaignEvidenceRegis
 - Repair: split SAT/UNSAT and TIMEOUT into unconditional outcome arms with validation inside each arm. Valid SAT/UNSAT now proceed without falling through; invalid exit/timeout combinations still produce errors. Existing valid-fixture tests exercise the successful path; timeout mismatch test exercises the negative path.
 - The earlier histogram correspondence regression remains in place. Exact-head tests, Clippy, bridge validation, and repository-wide CI must pass before acceptance.
 - Status: **FURTHER TESTING**. No independent empirical SAT reproduction is claimed; no P-vs-NP conclusion follows.
+
+
+### PR #976 follow-up — independent C++ SAT witness checker
+
+- Added `cpp/imia-cnf/verify_sat.cpp`, a standalone C++17 DIMACS parser and satisfying-assignment verifier. It independently checks literal bounds, header clause counts, complete assignments, and clause satisfaction; it does not call the Rust crate.
+- Added positive and adversarial fixtures in `cpp/imia-cnf/tests/test_verify_sat.sh`: valid SAT witness, rejected UNSAT status-only output, rejected non-satisfying assignment, rejected out-of-range formula literal, and rejected incomplete assignment.
+- Added `.github/workflows/cpp-cnf-witness-verifier.yml` to compile with `-Wall -Wextra -Werror -pedantic` and run the fixtures on pull requests and main pushes.
+- Updated `research/p-vs-np/SAT_EXPERIMENT_CAPTURE.md` with the independent C++ verification boundary.
+- Scope limitation: this verifies SAT witnesses for individual finite CNF instances. It does not verify UNSAT proof certificates, establish asymptotic complexity, or prove/disprove P vs NP. Fixture agreement is differential software evidence, not a formal refinement theorem.
+- Verification status at this entry: implementation and CI workflow are committed; exact-head compiler/test workflow and full PR CI remain pending. Status: **FURTHER TESTING**. No empirical benchmark reproduction or mathematical claim promotion is asserted.
