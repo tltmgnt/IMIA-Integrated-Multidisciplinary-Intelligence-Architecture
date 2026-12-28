@@ -314,7 +314,9 @@ jobs:
                   status = "FAIL"
               checks.append({
                   "check_id": name, "category": category, "status": status,
-                  "exit_code": 0 if status == "PASS" else (1 if status == "FAIL" else None),
+                  # A job-level conclusion does not expose the underlying process exit code.
+                  # Preserve unknown as null; exact diagnostics remain in the linked run logs.
+                  "exit_code": 0 if status == "PASS" else None,
                   "scope": "The named automated job only; not a claim of whole-repository correctness.",
                   "evidence": [f"workflow-run:{e['RUN_ID']}"]
               })
