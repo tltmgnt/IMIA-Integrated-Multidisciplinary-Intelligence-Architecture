@@ -363,3 +363,14 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - **Verification:** The two failing logs establish the formatting mismatch. Fresh exact-head CI on `c7046b145723c50083b0e2d3342531c8f34ca9a8` is pending; no repaired-head pass is claimed.
 - **Remaining obligations:** Verify rustfmt, all-target Rust tests, strict Clippy, Lean fixture bridge, and broader required workflows on the repaired exact head; review process-group/resource-limit adversarial behavior and independent reproduction.
 - **Status:** REPAIRED — EXACT-HEAD VERIFICATION PENDING.
+
+
+### PR #1024 — E25-06 expanded output and resource-limit regression coverage
+
+- **Repository / branch:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`, `feat/e25-06-process-tree-isolation`; PR #1024 remains draft and unmerged.
+- **Inspected source head:** `4639499031efc4d9484c1faf661a12025191ce2f`. The E25-06 Linux-only module and unchanged E25-04/E25-05 public APIs were reviewed before editing.
+- **Historical exact failure evidence:** At PR head `64f8366152ebf2e5621867b7f8a07f2cac428351`, Rust CNF companion job `162080527514` and Lean-to-Rust fixture bridge job `162080532450` both failed at `cargo fmt -- --check`. The logs show two formatting diffs in `e25_isolation.rs`; the fixture consumer was blocked by the formatting precondition. The recorded formatting repair was applied in a subsequent commit, but a new pull-request run was not observed for the later source head.
+- **Additional regression tests implemented:** Commit `cf390dc4acf3a2123c1dc590b23733531218d36c` adds a high-volume dual-stream case (131072 bytes to stdout and stderr) asserting that both streams continue draining after independent 4-byte retention caps, complete without timeout, and report truncation. It also checks zero values for each of CPU, address-space, file-size, and open-file limits, rather than only CPU.
+- **Verification status:** The new tests are IMPLEMENTED, not yet TESTED on a hosted exact head. The current source head before these tests had push-triggered CI and curriculum workflow runs that concluded failure with zero jobs; those are workflow-level failures with no job logs, not evidence of Rust test failure or success. No local toolchain run is claimed.
+- **TGA-Ω residuals:** Exact-head rustfmt, all-target Rust tests, Clippy, process-group adversarial tests, and independent reproduction remain pending. The runner remains a defense-in-depth process-group/rlimit primitive, not a hostile-code sandbox; it lacks aggregate tree quotas and protection against process-group escape, namespaces, seccomp, cgroups, and filesystem/network policy.
+- **Governance:** Keep PR open and draft. Do not promote E25-06 to assured until all required exact-head workflows complete and logs are inspected. No formal proof or mathematical claim is implied.
