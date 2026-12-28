@@ -1,0 +1,392 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/blob/main/research/p-vs-np/P_VS_NP_EVIDENCE_RECORD.schema.json",
+  "title": "IMIA P vs NP Evidence Record",
+  "description": "Evidence metadata linked to an existing P vs NP claim; metadata validation is not mathematical validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "evidence_id",
+    "claim_id",
+    "claim_statement",
+    "claim_statement_sha256",
+    "branch",
+    "evidence_class",
+    "question",
+    "method",
+    "assumptions",
+    "scope",
+    "provenance",
+    "result",
+    "limitations",
+    "record_status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.p_vs_np.evidence_record.v1"
+    },
+    "evidence_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "claim_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "obligation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "claim_statement": {
+      "type": "string",
+      "minLength": 1
+    },
+    "claim_statement_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "branch": {
+      "enum": [
+        "SHARED_FOUNDATION",
+        "P_EQUALS_NP",
+        "P_NOT_EQUALS_NP",
+        "BOUNDED_EXPLORATION"
+      ]
+    },
+    "evidence_class": {
+      "enum": [
+        "MATHEMATICAL_DERIVATION",
+        "FORMAL_PROOF",
+        "LITERATURE_REVIEW",
+        "COMPUTATIONAL_EXPERIMENT",
+        "COUNTEREXAMPLE",
+        "INDEPENDENT_REPRODUCTION",
+        "HUMAN_REVIEW"
+      ]
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1
+    },
+    "method": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "model",
+        "encoding",
+        "quantifiers",
+        "restrictions",
+        "exclusions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "encoding": {
+          "type": "string"
+        },
+        "quantifiers": {
+          "type": "string"
+        },
+        "restrictions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "artifact_uri",
+        "artifact_sha256"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "artifact_uri": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifact_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "repository_commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "toolchain": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "dependency_lock_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^([0-9a-f]{64})?$"
+        },
+        "operator_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "environment_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "command": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "configuration": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "input_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^([0-9a-f]{64})?$"
+        },
+        "seed": {
+          "type": [
+            "integer",
+            "string",
+            "null"
+          ]
+        },
+        "resource_budget": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "required": [
+        "outcome",
+        "interpretation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "INCONCLUSIVE",
+            "NOT_RUN",
+            "PARTIAL"
+          ]
+        },
+        "interpretation": {
+          "type": "string"
+        },
+        "expected": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "observed": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "raw_output_uri": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "raw_output_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^([0-9a-f]{64})?$"
+        }
+      }
+    },
+    "counterexamples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "description",
+          "artifact_uri"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "artifact_uri": {
+            "type": "string"
+          },
+          "artifact_sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^([0-9a-f]{64})?$"
+          }
+        }
+      }
+    },
+    "reproduction": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "reproduction_id",
+        "artifact_uri",
+        "artifact_sha256",
+        "comparison",
+        "differences"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "reproduction_id": {
+          "type": "string"
+        },
+        "artifact_uri": {
+          "type": "string"
+        },
+        "artifact_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "implementation_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "operator_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "environment_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comparison": {
+          "type": "string"
+        },
+        "differences": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "review": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "review_status",
+        "reviewer_id",
+        "findings"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "review_status": {
+          "enum": [
+            "NOT_REQUESTED",
+            "REQUESTED",
+            "IN_PROGRESS",
+            "ACCEPTED_WITHIN_SCOPE",
+            "CHANGES_REQUESTED",
+            "REJECTED",
+            "INCONCLUSIVE"
+          ]
+        },
+        "reviewer_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "review_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "conflicts_declared": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "record_status": {
+      "enum": [
+        "DRAFT",
+        "RECORDED",
+        "SUPERSEDED",
+        "WITHDRAWN"
+      ]
+    }
+  }
+}
