@@ -14,6 +14,7 @@ pub mod drat;
 pub mod e25;
 pub mod e25_runner;
 pub mod experiment;
+pub mod eventuality;
 pub mod solver_output;
 
 /// A CNF literal. `positive = true` denotes x_i; false denotes ¬x_i.
