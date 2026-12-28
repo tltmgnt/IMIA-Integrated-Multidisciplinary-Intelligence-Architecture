@@ -103,7 +103,7 @@ impl Drop for ProcessGroupGuard {
     }
 }
 
-fn configure_limit(resource: libc::c_int, value: u64) -> Result<(libc::c_int, libc::rlim_t), String> {
+fn configure_limit(resource: libc::__rlimit_resource_t, value: u64) -> Result<(libc::__rlimit_resource_t, libc::rlim_t), String> {
     let converted = libc::rlim_t::try_from(value)
         .map_err(|_| format!("resource limit {value} exceeds platform rlim_t"))?;
     Ok((resource, converted))
