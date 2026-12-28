@@ -31,7 +31,7 @@ pub fn parse_sat_solver_output(input: &str, variable_count: usize) -> Result<Vec
                 if !saw_status { return Err(format!("assignment appears before solver status at line {line_number}")); }
                 saw_assignment = true;
                 let mut terminated = false;
-                for token in fields {
+                while let Some(token) = fields.next() {
                     let value = token.parse::<i64>().map_err(|_| format!("invalid assignment literal {token} at line {line_number}"))?;
                     if value == 0 {
                         terminated = true;
