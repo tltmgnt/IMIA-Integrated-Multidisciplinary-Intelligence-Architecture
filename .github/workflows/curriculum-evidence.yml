@@ -36,6 +36,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Test curriculum manifest validator
+        run: python -m pytest tests/test_curriculum_evidence.py
+
       - name: Generate commit-bound intake and collect parent run evidence
         env:
           EVENT_NAME: ${{ github.event_name }}
