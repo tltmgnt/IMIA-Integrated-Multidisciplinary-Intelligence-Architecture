@@ -1,6 +1,6 @@
 # E18 — DRAT profile conformance corpus
 
-**Status:** draft; corrected corpus awaiting exact-head CI and artifact inspection.
+**Status:** revised nontrivial fixture corpus in follow-up PR; exact-head CI and artifact inspection pending.
 
 ## Objective
 
@@ -64,3 +64,14 @@ The repair changes only the fixture input: use the satisfiable source p cnf 1 1 
 The branch reconciliation commit 3c160b158fcca2ddbc8054fc31f5ebdc03559ff7 merges the current main into the PR branch and resolves the workflow conflict in .github/workflows/cpp17-drat.yml. The resolved workflow keeps the pinned E17 reference differential and adds the E18 conformance run and artifact path. The current-head CI must validate this reconciliation and corrected fixture before E18 can advance.
 
 The corrected corpus remains pending exact-head CI and artifact inspection. Independent reproduction is a separate gate; a passing CI run is not independent reproduction.
+
+
+## Failure analysis — reference shortcut invalidated positive-case evidence
+
+After E19 completed at PR #1025 head `c84410d20a7aee96e50864f3527e238caf6a9173`, the downloaded `drat-profile-conformance.json` was inspected. All eight artifact checksum entries verified, and the E19 manifest validator reported PASS. However, the 12 expected-positive E18 cases used source formulas that were already UNSAT before proof checking: eight used the contradictory-unit formula, the present/absent deletion cases used contradictory units, the unit-deletion case used contradictory units, and the duplicate-nonunit case was reported by DRAT-trim as UNSAT via unit propagation on the input instance.
+
+The pinned reference output for these cases therefore included its initial-formula UNSAT/ unit-propagation shortcut. A resulting `s VERIFIED` did not establish that the reference parsed or evaluated the intended proof operations. In particular, the artifact's 15-case count and zero disagreement count must not be represented as 12 positive semantic-conformance confirmations. The three satisfiable-source negative cases did enter forward proof verification and remain useful for their narrower rejection checks.
+
+The follow-up corpus replaces trivial-UNSAT positive inputs with a four-clause, non-unit-propagation UNSAT core and constructs deletion fixtures where the tested operation changes whether a subsequent RUP/RAT addition is valid. The duplicate-clause fixture is designed so that one deletion leaves one logically necessary occurrence: removing all duplicates at once makes the next addition invalid. The unit-deletion fixture similarly makes a later addition depend on the retained unit. These fixtures still require exact-head CI and independent artifact review before any reference-conformance claim is restored.
+
+This finding does not invalidate the E19 artifact's byte hashes, manifest check, or successful execution status. It narrows the semantic conclusions that can be drawn from the earlier E18 positive fixtures.
