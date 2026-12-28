@@ -1,8 +1,12 @@
 from copy import deepcopy
+from datetime import datetime, timezone
 
 import pytest
 
-from imia.eventuality_ingest import persist_assessment
+from imia.campaign_evidence_registry import CampaignEvidenceRegistry
+from imia.evidence import EvidenceRecord
+from imia.eventuality_ingest import persist_assessment, request_evidence_review
+from imia.proof_registry import Claim, ProofRegistry
 from imia.research_event_store import ResearchEventIntegrityError, ResearchEventStore, event_digest
 
 
@@ -84,3 +88,114 @@ def test_append_failure_preserves_existing_history(tmp_path):
     with pytest.raises(ResearchEventIntegrityError, match="expected sequence"):
         store.append_event("s", invalid)
     assert store.read_events("s") == [first]
+
+
+def review_registry():
+    proof = ProofRegistry(claims=[
+        Claim("claim-1", "A bounded SAT experiment claim", "UNDER_REVIEW",
+              evidence_ids=("ev-1",), provenance=("source:review-fixture",))
+    ])
+    registry = CampaignEvidenceRegistry(proof)
+    registry.register_evidence(EvidenceRecord(
+        evidence_id="ev-1", source_id="fixture-source",
+        locator="https://example.invalid/artifact.json",
+        evidence_type="computational-output",
+        collected_at=datetime.now(timezone.utc).isoformat(),
+        method="independent-artifact-ingestion",
+        description="Synthetic test artifact; not proof of a mathematical claim",
+    ))
+    registry.register_evidence(EvidenceRecord(
+        evidence_id="ev-2", source_id="unlinked-fixture-source",
+        locator="https://example.invalid/unlinked.json",
+        evidence_type="computational-output",
+        collected_at=datetime.now(timezone.utc).isoformat(),
+        method="separate-artifact-ingestion",
+        description="Registered but intentionally not linked to claim-1",
+    ))
+    return registry
+
+
+def test_review_request_resolves_registered_claim_linked_evidence_without_transition(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    assessment = persist_assessment(store, "review-session", report())
+    registry = review_registry()
+    before = registry.proof_registry.to_dict()
+    request = request_evidence_review(
+        store, "review-session", assessment["payload"]["assessment_id"],
+        registry, "claim-1", ["ev-1"], requested_by="researcher-1",
+        rationale="Request independent review of the registered artifact.",
+    )
+    payload = request["payload"]
+    assert request["event_type"] == "CNF_EVIDENCE_REVIEW_REQUESTED"
+    assert payload["assessment_event_digest"] == assessment["event_digest"]
+    assert payload["registered_evidence"][0]["evidence_id"] == "ev-1"
+    assert payload["registered_evidence"][0]["record_digest"] == registry.resolve_evidence("ev-1").digest()
+    assert payload["review_state"] == "REQUESTED"
+    assert payload["tect_x_governance"] == "HUMAN_REVIEW_REQUIRED"
+    assert payload["claim_state_transition"] == "NONE"
+    assert payload["evidence_promotion"] == "NOT_AUTHORIZED"
+    assert payload["scientific_truth_established"] is False
+    assert registry.proof_registry.to_dict() == before
+    assert store.verify("review-session")["valid"] is True
+
+
+def test_review_request_rejects_unregistered_or_unlinked_evidence_without_write(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    assessment = persist_assessment(store, "s", report())
+    registry = review_registry()
+    with pytest.raises(KeyError, match="unregistered evidence"):
+        request_evidence_review(store, "s", assessment["payload"]["assessment_id"],
+            registry, "claim-1", ["missing"], requested_by="reviewer", rationale="Review")
+    with pytest.raises(ValueError, match="not linked to claim"):
+        request_evidence_review(store, "s", assessment["payload"]["assessment_id"],
+            registry, "claim-1", ["ev-1", "ev-2"], requested_by="reviewer", rationale="Review")
+    assert len(store.read_events("s")) == 1
+
+
+def test_review_request_rejects_unknown_assessment_and_occurrence(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    assessment = persist_assessment(store, "s", report())
+    registry = review_registry()
+    with pytest.raises(KeyError, match="assessment must resolve"):
+        request_evidence_review(store, "s", "missing", registry, "claim-1", ["ev-1"],
+            requested_by="reviewer", rationale="Review")
+    with pytest.raises(ValueError, match="candidate occurrence IDs"):
+        request_evidence_review(store, "s", assessment["payload"]["assessment_id"],
+            registry, "claim-1", ["ev-1"], requested_by="reviewer", rationale="Review",
+            candidate_occurrence_ids=["not-an-occurrence"])
+    assert len(store.read_events("s")) == 1
+
+
+def test_review_request_rejects_invalid_or_duplicate_evidence_refs(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    assessment = persist_assessment(store, "s", report())
+    registry = review_registry()
+    with pytest.raises(ValueError, match="duplicate evidence"):
+        request_evidence_review(store, "s", assessment["payload"]["assessment_id"],
+            registry, "claim-1", ["ev-1", "ev-1"], requested_by="reviewer", rationale="Review")
+    assert len(store.read_events("s")) == 1
+
+
+def test_rejected_assessment_cannot_enter_evidence_review_queue(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    rejected = report()
+    rejected["status"] = "INPUT_REJECTED"
+    assessment = persist_assessment(store, "s", rejected)
+    with pytest.raises(ValueError, match="successfully assessed"):
+        request_evidence_review(
+            store, "s", assessment["payload"]["assessment_id"], review_registry(),
+            "claim-1", ["ev-1"], requested_by="reviewer", rationale="Review",
+        )
+    assert len(store.read_events("s")) == 1
+
+
+def test_explicit_empty_occurrence_selection_is_rejected(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    assessment = persist_assessment(store, "s", report())
+    with pytest.raises(ValueError, match="candidate occurrence IDs"):
+        request_evidence_review(
+            store, "s", assessment["payload"]["assessment_id"], review_registry(),
+            "claim-1", ["ev-1"], requested_by="reviewer", rationale="Review",
+            candidate_occurrence_ids=[],
+        )
+    assert len(store.read_events("s")) == 1

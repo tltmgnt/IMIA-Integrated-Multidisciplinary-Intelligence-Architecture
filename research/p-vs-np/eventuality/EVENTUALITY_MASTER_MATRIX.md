@@ -276,3 +276,8 @@ The Rust assurance crate exposes typed registry contracts and fail-closed dispat
 ## E001–E020 input-integrity slice
 
 The Rust CNF input-integrity classifier is documented in [E001–E020 implementation](E001_E020_INPUT_INTEGRITY_IMPLEMENTATION.md) and implemented in `rust/imia-cnf/src/eventuality.rs`. The `imia-cnf-assess` binary emits versioned, digest-bound candidate reports. The thin `imia.eventuality_ingest` adapter appends each complete assessment envelope to the existing `ResearchEventStore`; see [E001–E020 ResearchEventStore ingest](E001_E020_RESEARCH_EVENT_INGEST.md). CampaignEvidenceRegistry resolution and TECT-X authorization remain pending, so no event mapping or six-dimension coverage status is promoted.
+
+
+### E001-E020 claim-linked evidence review handoff
+
+The first governed handoff is implemented by imia.eventuality_ingest.request_evidence_review: it binds an assessed candidate occurrence to a persisted assessment, a registered proof claim, and already-registered evidence IDs explicitly linked to that claim. It appends a human-review request to the existing ResearchEventStore; it does not create EvidenceRecords, campaign execution records, or claim transitions. See E001_E020_RESEARCH_EVENT_INGEST.md. Coverage remains unpromoted pending exact-head CI, human review, and independent verification.
