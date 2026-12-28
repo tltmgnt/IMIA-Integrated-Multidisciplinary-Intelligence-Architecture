@@ -113,12 +113,12 @@ Invalid UTF-8, zero-based lines, out-of-bounds coordinates, reversed ranges,
 missing files, and byte/hash mismatches fail closed. The E14 smoke workflow
 passes the checked-out `formal/lean` directory to the verifier.
 
-The inventory binds the complete file bytes by SHA-256; this implementation
-does not yet independently reconstruct the source slice from those
-coordinates or authenticate the CI log/artifact. The declaration range is
-compiler/elaborator metadata and is not a cryptographic signature. A
-clean-runner reproduction and source-slice cross-check remain separate
-assurance tasks.
+The inventory binds the complete file bytes by SHA-256. Source-slice
+reconstruction checks coordinate-to-source consistency against those bytes;
+it does not authenticate the CI log/artifact or prove that the exporter
+honestly emitted the metadata. The declaration range is compiler/elaborator
+metadata and is not a cryptographic signature. A clean-runner reproduction
+and authenticated artifact provenance remain separate assurance tasks.
 
 ## E13 carry-forward
 
@@ -127,7 +127,7 @@ E13 established that the finite-window gate-bound definition depended on a nonco
 ## Governance
 
 Current state: **IMPLEMENTED IN STAGES / UNDER REVIEW** for source inventory,
-Lean dependency export, and module-to-source-inventory binding. Independent source-slice cross-checking, authenticated artifact provenance,
+Lean dependency export, and module-to-source-inventory binding. Authenticated CI log/artifact provenance,
 full dependency completeness assurance, and independent clean-runner
 reproduction remain open.
 
