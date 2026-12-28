@@ -114,9 +114,9 @@ impl EventRecord {
             ("recovery_action", &self.recovery_action)] {
             if value.trim().is_empty() { return Err(format!("{name} is required")); }
         }
-        if !(self.event_id == "UNCLASSIFIED" || (self.event_id.len() == 4
-            && self.event_id.starts_with('E') && self.event_id[1..].bytes().all(|b| b.is_ascii_digit())
-            && self.event_id[1..] != "000")) {
+        let catalog_id_valid = self.event_id.strip_prefix('E')
+            .and_then(|n| n.parse::<u16>().ok()).map(|n| (1..=160).contains(&n)).unwrap_or(false);
+        if !(self.event_id == "UNCLASSIFIED" || catalog_id_valid) {
             return Err("event_id must be a catalog ID E001-E999 or UNCLASSIFIED".into());
         }
         if let Some(sha) = &self.commit_sha {
@@ -185,6 +185,17 @@ impl EventJournal {
             return Err("duplicate record_id; event history is append-only".into());
         }
         let sequence = prior.len();
+        if sequence == 0 {
+            if record.previous_state.is_some() || record.proposed_state != LifecycleState::Created {
+                return Err("event journal must begin with a CREATED record and no previous state".into());
+            }
+        } else {
+            let previous = prior.last().expect("nonzero sequence has a prior record");
+            if record.previous_state != Some(previous.proposed_state)
+                || !transition_allowed(previous.proposed_state, record.proposed_state) {
+                return Err("event does not continue the journal's lifecycle state".into());
+            }
+        }
         let line = encode_record(sequence, record);
         let mut file = OpenOptions::new().create(true).append(true).open(&self.path)
             .map_err(|e| format!("open event journal: {e}"))?;
@@ -201,6 +212,17 @@ impl EventJournal {
             let (sequence, record) = decode_record(&line)?;
             if sequence != expected { return Err(format!("event sequence mismatch: expected {expected}, got {sequence}")); }
             record.validate()?;
+            if expected == 0 {
+                if record.previous_state.is_some() || record.proposed_state != LifecycleState::Created {
+                    return Err("event journal must begin with a CREATED record and no previous state".into());
+                }
+            } else {
+                let prior = records.last().expect("nonzero sequence has a prior record");
+                if record.previous_state != Some(prior.proposed_state)
+                    || !transition_allowed(prior.proposed_state, record.proposed_state) {
+                    return Err("event journal contains a discontinuous or illegal state transition".into());
+                }
+            }
             if records.iter().any(|prior: &EventRecord| prior.record_id == record.record_id) {
                 return Err("duplicate record_id in event journal".into());
             }
@@ -274,6 +296,9 @@ pub struct EventCoverage {
     pub recovery: CoverageStatus,
     pub governance: CoverageStatus,
     pub exclusion_reason: Option<String>,
+    pub implementation_ref: Option<String>,
+    pub test_ref: Option<String>,
+    pub tested_commit: Option<String>,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CoverageReport {
@@ -286,6 +311,18 @@ impl EventCoverage {
         if self.event_id.trim().is_empty() { return Err("coverage event_id is required".into()); }
         if !self.applicable && self.exclusion_reason.as_deref().unwrap_or("").trim().is_empty() {
             return Err("NOT_APPLICABLE requires an explicit exclusion reason".into());
+        }
+        let has_pass = [self.detection, self.classification, self.handling, self.evidence, self.recovery, self.governance]
+            .contains(&CoverageStatus::Pass);
+        if self.applicable && has_pass {
+            if self.implementation_ref.as_deref().unwrap_or("").trim().is_empty()
+                || self.test_ref.as_deref().unwrap_or("").trim().is_empty() {
+                return Err("PASS coverage requires implementation and test references".into());
+            }
+            let sha = self.tested_commit.as_deref().unwrap_or("");
+            if sha.len() != 40 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return Err("PASS coverage requires the exact tested 40-character commit SHA".into());
+            }
         }
         Ok(())
     }
@@ -313,7 +350,8 @@ mod tests {
         EventRecord { record_id: "rec-1".into(), event_id: "E001".into(), event_type: "input_validated".into(),
             experiment_id: Some("exp-1".into()), claim_id: None, occurred_at: "2026-12-28T00:00:00Z".into(),
             source_component: "assurance-test".into(), input_digest: Some("a".repeat(64)), artifact_digests: vec![],
-            previous_state: Some(LifecycleState::Created), proposed_state: state, evidence_refs: vec!["artifact:sha256:abc".into()],
+            previous_state: if state == LifecycleState::Created { None } else { Some(LifecycleState::Created) },
+            proposed_state: state, evidence_refs: vec!["artifact:sha256:abc".into()],
             verification_status: VerificationStatus::Pending, severity: Severity::Medium, recovery_action: "retry-with-new-attempt".into(),
             governance_decision: GovernanceDecision::Pending, commit_sha: Some("b".repeat(40)),
             curriculum_reference: Some("PR-983".into()), supersedes: None }
@@ -348,14 +386,14 @@ mod tests {
         let path = std::env::temp_dir().join(format!("imia-event-journal-{}.log", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let journal = EventJournal::new(&path);
-        let first = record(LifecycleState::InputValidated);
+        let first = record(LifecycleState::Created);
         assert_eq!(journal.append(&first).unwrap(), 0);
         assert_eq!(EventJournal::new(&path).read_all().unwrap(), vec![first.clone()]);
         assert!(journal.append(&first).is_err());
         let mut second = first.clone();
         second.record_id = "rec-2".into();
-        second.previous_state = Some(LifecycleState::InputValidated);
-        second.proposed_state = LifecycleState::Executing;
+        second.previous_state = Some(LifecycleState::Created);
+        second.proposed_state = LifecycleState::InputValidated;
         assert_eq!(journal.append(&second).unwrap(), 1);
         assert_eq!(journal.read_all().unwrap().len(), 2);
         let _ = std::fs::remove_file(path);
@@ -370,7 +408,10 @@ mod tests {
         let item = EventCoverage { event_id: "E001".into(), applicable: true,
             detection: CoverageStatus::Pass, classification: CoverageStatus::NotTested,
             handling: CoverageStatus::Pass, evidence: CoverageStatus::Blocked,
-            recovery: CoverageStatus::Fail, governance: CoverageStatus::Pass, exclusion_reason: None };
+            recovery: CoverageStatus::Fail, governance: CoverageStatus::Pass, exclusion_reason: None,
+            implementation_ref: Some("assurance/src/eventuality.rs".into()),
+            test_ref: Some("eventuality::tests::coverage_counts_only_pass_and_requires_exclusion_reason".into()),
+            tested_commit: Some("b".repeat(40)) };
         let report = coverage_report(&[item]).unwrap();
         assert_eq!(report.detection, (1, 1));
         assert_eq!(report.classification, (0, 1));
