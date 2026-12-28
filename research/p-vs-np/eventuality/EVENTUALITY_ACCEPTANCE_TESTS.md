@@ -34,3 +34,20 @@ For every implemented critical event, test detection, classification, handling, 
 Run all required checks on exact PR head. Any new commit makes previous head checks stale. Failed critical checks block merge and claim promotion. Append workflow run IDs, job conclusions and commit SHA to continuity evidence. Keep PR draft until gates pass and interface review is complete.
 
 Current status: specification files are being added. Catalog/document/schema presence is not executable event coverage. No event is PASS until implementation and test references exist at an exact commit. UNSAT certificate verification remains an open structural gap.
+
+
+## Gate F — Rust lifecycle and durable event journal
+
+- Run \`cargo test --manifest-path assurance/Cargo.toml --locked\`.
+- Reject illegal lifecycle transitions and records whose from/to states disagree.
+- Require exact input digest and evidence references before \`INDEPENDENTLY_VERIFIED\`.
+- Require a \`campaign-evidence:\` reference before \`INDEPENDENTLY_REPRODUCED\`; do not replace CampaignEvidenceRegistry.
+- Reject acceptance of unclassified events and accepted closure without verified evidence plus explicit ACCEPT governance.
+- Verify append-only sequence continuity, duplicate-record rejection, restart replay, and fail-closed handling of truncated records.
+- Verify event coverage counts only PASS and requires implementation/test references plus the exact tested commit. Every NOT_APPLICABLE exclusion requires a reason.
+
+The Rust event journal is an append-only local assurance record with durability and fail-closed parsing; it is not a cryptographic tamper-proof archive. The existing ResearchEventStore and governance authorities retain their distinct roles.
+
+## Current implementation status
+
+The Rust lifecycle/event journal and coverage primitives are initial executable controls. The 160-event catalog has not thereby become fully implemented or tested. Per-event detection/handling/recovery mappings, cross-language event conformance, full fault-injection coverage, formal Lean transition proofs, and independent reproduction remain NOT TESTED or NOT IMPLEMENTED until exact evidence is attached.
