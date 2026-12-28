@@ -802,8 +802,9 @@ mod source_slice_tests {
         std::fs::create_dir_all(&root).unwrap();
         let source = "namespace Demo\ndef foo := 1\n";
         std::fs::write(root.join("Demo.lean"), source).unwrap();
+        let commit = commit_fixture(&root);
         let inventory =
-            crate::e14_source_inventory::build_source_inventory(&root, &"a".repeat(40)).unwrap();
+            crate::e14_source_inventory::build_source_inventory(&root, &commit).unwrap();
         let record = json!({
             "schema": E14_SCHEMA,
             "declaration": "Demo.foo",
