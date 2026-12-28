@@ -201,7 +201,7 @@ pub fn verify_governance_approval(repo: &Path, commit: &str, approval_path: &Pat
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Event { HeadChanged, LeanFailure, TestFailure, ParserDisagreement, AuditIncomplete, ArtifactMissing, AgentDisagreement, EnvironmentMismatch, RepairChangesAssumptions, AllGatesPassed, NoSafeRepair }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Response { InvalidateAndRestart, FreezeAndDiagnose, PreserveCounterexample, BlockAndAudit, ReproduceArtifact, IndependentAdjudication, CompareEnvironment, RequireMathematicalReview, SubmitGovernance, StopAndEscalate }
+pub enum Response { InvalidateAndRestart, FreezeAndDiagnose, PreserveCounterexample, BlockAndAudit, ReproduceArtifact, IndependentAdjudication, CompareEnvironment, RequireMathematicalReview, OfferGovernanceCertification, StopAndEscalate }
 pub fn response_for(event: Event) -> Response { match event {
     Event::HeadChanged => Response::InvalidateAndRestart,
     Event::LeanFailure | Event::TestFailure => Response::FreezeAndDiagnose,
@@ -211,7 +211,7 @@ pub fn response_for(event: Event) -> Response { match event {
     Event::AgentDisagreement => Response::IndependentAdjudication,
     Event::EnvironmentMismatch => Response::CompareEnvironment,
     Event::RepairChangesAssumptions => Response::RequireMathematicalReview,
-    Event::AllGatesPassed => Response::SubmitGovernance,
+    Event::AllGatesPassed => Response::OfferGovernanceCertification,
     Event::NoSafeRepair => Response::StopAndEscalate,
 }}
 pub fn validate_independence(agents: &[String]) -> Result<(), String> {
@@ -236,7 +236,7 @@ mod tests {
     #[test] fn valid_opaque_authorization_completes_assessment() { let mut a = technical_assessment(); let auth = GovernanceAuthorization { commit: sha(), approver_id: "human-reviewer".into(), role: "independent-reviewer".into(), approval_path: "approval.tsv".into() }; a.authorize_governance(auth).unwrap(); assert_eq!(a.score(), 100); assert_eq!(a.decision(), Decision::Certified); }
     #[test] fn duplicate_independent_agents_block_certification() { let mut a = technical_assessment(); let auth = GovernanceAuthorization { commit: sha(), approver_id: "agent-clean_room_reproduction".into(), role: "reviewer".into(), approval_path: "approval.tsv".into() }; assert_eq!(a.authorize_governance(auth).unwrap_err().contains("independent"), true); }
     #[test] fn independence_rejects_shared_agent_identity() { assert!(validate_independence(&["same".into(), "SAME".into()]).is_err()); }
-    #[test] fn eventuality_matrix_is_total_for_declared_events() { for e in [Event::HeadChanged, Event::LeanFailure, Event::TestFailure, Event::ParserDisagreement, Event::AuditIncomplete, Event::ArtifactMissing, Event::AgentDisagreement, Event::EnvironmentMismatch, Event::RepairChangesAssumptions, Event::AllGatesPassed, Event::NoSafeRepair] { let _ = response_for(e); } assert_eq!(response_for(Event::HeadChanged), Response::InvalidateAndRestart); }
+    #[test] fn eventuality_matrix_is_total_for_declared_events() { for e in [Event::HeadChanged, Event::LeanFailure, Event::TestFailure, Event::ParserDisagreement, Event::AuditIncomplete, Event::ArtifactMissing, Event::AgentDisagreement, Event::EnvironmentMismatch, Event::RepairChangesAssumptions, Event::AllGatesPassed, Event::NoSafeRepair] { let _ = response_for(e); } assert_eq!(response_for(Event::HeadChanged), Response::InvalidateAndRestart); assert_eq!(response_for(Event::AllGatesPassed), Response::OfferGovernanceCertification); }
     fn signed_approval_fixture() -> (PathBuf, PathBuf, PathBuf, String) {
         use std::process::Command;
         let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
