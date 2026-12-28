@@ -46,7 +46,7 @@ def transform(seed: int) -> tuple[bytes, bytes, dict]:
     for clause in proof:
         # DIMACS requires a token boundary before the terminating zero.
         # Vary legal whitespace, but never concatenate a literal with `0`.
-        separator = rng.choice((" ", "  ", "\t"))
+        separator = rng.choice((" ", "  "))
         proof_lines.append(separator.join([*(str(x) for x in clause), "0"]))
     proof_text = eol.join(proof_lines) + eol
     metadata = {"seed": seed, "variable_permutation": permutation,
@@ -121,6 +121,38 @@ def main() -> int:
             cases.append(case)
             if not passed:
                 failures.append({"case": case["name"], "verdicts": verdicts})
+    # Preserve a minimized, explicit parser-compatibility counterexample.
+    # A tab between a unit literal and its terminator is accepted by IMIA's
+    # checkers but rejected by the pinned DRAT-trim text parser. Keep it out of
+    # the shared-profile pass corpus; record it as a known divergence instead.
+    tab_cnf_bytes, tab_proof_bytes, tab_meta = transform(args.seed)
+    tab_lines = tab_proof_bytes.decode("ascii").splitlines()
+    tab_lines[0] = "\\t".join(tab_lines[0].split())
+    tab_proof_bytes = ("\\n".join(tab_lines) + "\\n").encode("ascii")
+    with tempfile.TemporaryDirectory(prefix="imia-e23-tab-divergence-") as tmp:
+        root = pathlib.Path(tmp)
+        tab_cnf, tab_proof = root / "tab.cnf", root / "tab.drat"
+        tab_cnf.write_bytes(tab_cnf_bytes)
+        tab_proof.write_bytes(tab_proof_bytes)
+        tab_results = {
+            "rust": invoke([str(rust), "verify-drat"], tab_cnf, tab_proof),
+            "cpp17": invoke([str(cpp)], tab_cnf, tab_proof),
+            "drat_trim": invoke([str(reference)], tab_cnf, tab_proof, reference=True),
+        }
+    tab_verdicts = {key: value["verdict"] for key, value in tab_results.items()}
+    known_divergence = {
+        "id": "E23-DIV-01", "classification": "KNOWN_REFERENCE_PROFILE_LIMITATION",
+        "trigger": "TAB used as the separator in a DRAT proof record",
+        "seed": args.seed, "transformation": tab_meta,
+        "cnf_sha256": sha256(tab_cnf_bytes),
+        "proof_sha256": sha256(tab_proof_bytes),
+        "expected_verdicts": {"rust": "accepted", "cpp17": "accepted", "drat_trim": "rejected"},
+        "verdicts": tab_verdicts, "results": tab_results,
+        "disposition": "QUARANTINED_FROM_SHARED_PROFILE; retained as a documented compatibility counterexample",
+        "recovery": "Do not normalize or discard the disagreement; revisit if the reference parser/profile changes.",
+    }
+    known_divergence["passed"] = tab_verdicts == known_divergence["expected_verdicts"]
+
     evidence = {
         "schema": "imia-e23-drat-metamorphic-invariance-v1",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -128,7 +160,7 @@ def main() -> int:
         "reference_commit": checkout,
         "base_formula_sha256": sha256(("p cnf 2 4\n1 2 0\n-1 2 0\n1 -2 0\n-1 -2 0\n").encode()),
         "base_proof_sha256": sha256(b"2 0\n-2 0\n0\n"),
-        "failures": failures, "cases": cases,
+        "failures": failures, "cases": cases,\n        "known_profile_divergences": [known_divergence],
         "assurance_boundary": (
             "Finite metamorphic testing under variable bijections/sign flips, clause "
             "permutations, literal permutations, and whitespace/line-ending changes. "
@@ -139,7 +171,7 @@ def main() -> int:
     args.evidence.parent.mkdir(parents=True, exist_ok=True)
     args.evidence.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"E23 metamorphic differential: {len(cases)} cases; {len(failures)} failures")
-    return 1 if failures else 0
+    return 1 if failures or not known_divergence["passed"] else 0
 
 
 if __name__ == "__main__":
