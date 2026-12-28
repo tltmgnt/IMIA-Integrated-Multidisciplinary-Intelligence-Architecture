@@ -37,7 +37,7 @@ jobs:
           persist-credentials: false
 
       - name: Test curriculum manifest validator
-        run: python -m pytest tests/test_curriculum_evidence.py
+        run: python -m unittest discover -s tests -p 'test_curriculum_evidence.py'
 
       - name: Generate commit-bound intake and collect parent run evidence
         env:
@@ -60,7 +60,7 @@ jobs:
           PARENT_WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id || '' }}
           PARENT_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt || '' }}
           PARENT_JOBS_URL: ${{ github.event.workflow_run.jobs_url || '' }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.event_name == 'workflow_run' && secrets.GITHUB_TOKEN || '' }}
           GITHUB_API_URL: ${{ github.api_url }}
         run: |
           set -euo pipefail
