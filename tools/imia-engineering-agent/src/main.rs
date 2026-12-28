@@ -55,22 +55,23 @@ fn audit(root: &Path) -> Result<String, String> {
 }
 
 fn allowed(program: &str, args: &[String]) -> bool {
-    match (
-        program,
-        args.iter()
-            .map(String::as_str)
-            .collect::<Vec<_>>()
-            .as_slice(),
-    ) {
-        ("git", ["diff", "--check"]) => true,
-        ("cargo", ["fmt", "--check"]) => true,
-        ("cargo", ["test"]) | ("cargo", ["test", "--workspace"]) => true,
-        ("cargo", ["clippy", "--", "-D", "warnings"]) => true,
-        ("lake", ["build"]) => true,
-        ("pytest", _) => true,
-        ("python", ["-m", "pytest", ..]) => true,
-        _ => false,
-    }
+    matches!(
+        (
+            program,
+            args.iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+                .as_slice(),
+        ),
+        ("git", ["diff", "--check"])
+            | ("cargo", ["fmt", "--check"])
+            | ("cargo", ["test"])
+            | ("cargo", ["test", "--workspace"])
+            | ("cargo", ["clippy", "--", "-D", "warnings"])
+            | ("lake", ["build"])
+            | ("pytest", _)
+            | ("python", ["-m", "pytest", ..])
+    )
 }
 
 fn verify(root: &Path) -> Result<String, String> {
@@ -79,10 +80,15 @@ fn verify(root: &Path) -> Result<String, String> {
     let mut passed = 0usize;
     let total = checks.len();
     for (program, args) in checks {
-        match run(root, program, &args) {
-            Ok(out) => {
-                passed += 1;
-                report.push_str(&format!(
+        let out = run(root, program, &args)?;
+        passed += 1;
+        report.push_str(&format!(
+            "## PASS: `{program} {}`\\n\\n```text\\n{}\\n```\\n\\n",
+            args.join(" "),
+            out.trim()
+        ));
+    }
+    report.push_str(&format!(
                     "## PASS: `{program} {}`\n\n```text\n{}\n```\n\n",
                     args.join(" "),
                     out.trim()
