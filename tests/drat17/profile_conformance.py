@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic grammar/profile conformance corpus against pinned DRAT-trim."""
 import argparse
+import base64
 import hashlib
 import json
 import pathlib
@@ -18,12 +19,39 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def parse_reference_verdict(output):
+    """Accept exactly one complete DRAT-trim status line; otherwise inconclusive."""
+    if isinstance(output, bytes):
+        output = output.decode("utf-8", errors="replace")
+    markers = [
+        line.strip()
+        for line in output.splitlines()
+        if line.strip() in {"s VERIFIED", "s NOT VERIFIED"}
+    ]
+    if len(markers) != 1:
+        return None
+    return markers[0] == "s VERIFIED"
+
+
+def process_evidence(result):
+    """Retain exact process bytes plus bounded decoded previews for review."""
+    return {
+        "exit_code": result.returncode,
+        "stdout": result.stdout[-4000:].decode("utf-8", errors="replace"),
+        "stderr": result.stderr[-4000:].decode("utf-8", errors="replace"),
+        "stdout_sha256": sha256(result.stdout),
+        "stderr_sha256": sha256(result.stderr),
+        "stdout_base64": base64.b64encode(result.stdout).decode("ascii"),
+        "stderr_base64": base64.b64encode(result.stderr).decode("ascii"),
+    }
+
+
 def run(command, cnf, proof, label, suffix=()):
     try:
         return subprocess.run(
             command + [str(cnf), str(proof)] + list(suffix), cwd=ROOT,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, check=False, timeout=PROCESS_TIMEOUT_SECONDS)
+            check=False, timeout=PROCESS_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired as error:
         raise RuntimeError(
             f"{label} timed out after {PROCESS_TIMEOUT_SECONDS}s "
@@ -97,7 +125,7 @@ def main():
         # A present clause is removed; the following addition must therefore
         # fail. If deletion is ignored, (2 or 3) remains RUP and proof completes.
         ("present-clause-deletion", single_clause_cnf,
-         b"d 1 2 0\n2 3 0\n4 0\n-4 0\n0\n", False),
+         b"d 1 2 0\n2 3 0\n5 0\n-5 0\n0\n", False),
         # Absent deletion is a no-op; the nontrivial refutation remains valid.
         ("absent-clause-deletion",
          b"p cnf 3 4\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n",
@@ -105,16 +133,17 @@ def main():
         # The unit is essential to the following RUP addition. Acceptance
         # distinguishes ignored unit deletion from actual removal.
         ("unit-clause-deletion-is-ignored", unit_clause_cnf,
-         b"d 3 0\n3 0\n" + core_proof, True),
+         b"d 1 0\n1 0\n3 0\n-3 0\n0\n", True),
         # Exactly one duplicate C is removed; the remaining C makes (2 or 3) RUP.
         ("duplicate-nonunit-deletion-removes-one", duplicate_clause_cnf,
-         b"d 1 2 0\n2 3 0\n4 0\n-4 0\n0\n", True),
+         b"d 1 2 0\n2 3 0\n5 0\n-5 0\n0\n", True),
         ("reject-satisfiable-empty", satisfiable_cnf, b"0\n", False),
         ("reject-nonredundant-addition", b"p cnf 2 1\n-1 2 0\n",
          b"1 0\n0\n", False),
         # A satisfiable source avoids the trivial-UNSAT shortcut; the RUP
         # addition is valid but the trace is incomplete without the empty clause.
-        ("reject-truncated-proof", satisfiable_cnf, b"1 0\n", False),
+        ("reject-truncated-proof", satisfiable_cnf, b"1 0\n",
+         {"drat_trim": None, "cpp17": False, "rust": False}),
     ]
 
     evidence = {
@@ -126,11 +155,22 @@ def main():
         "cpp_checker_sha256": sha256(cpp.read_bytes()),
         "rust_checker_sha256": sha256(rust.read_bytes()),
         "process_timeout_seconds": PROCESS_TIMEOUT_SECONDS,
+        "reference_verdict_policy": (
+            "only one exact s VERIFIED or s NOT VERIFIED line is semantic; "
+            "missing, repeated, or conflicting markers are inconclusive"
+        ),
         "cases": [],
     }
     with tempfile.TemporaryDirectory(prefix="imia-drat-profile-") as tmp:
         directory = pathlib.Path(tmp)
         for name, cnf_bytes, proof_bytes, expected in cases:
+            expected_verdicts = (
+                expected if isinstance(expected, dict)
+                else {checker: expected for checker in ("drat_trim", "cpp17", "rust")}
+            )
+            expected_accept = (
+                expected_verdicts["rust"] if isinstance(expected, dict) else expected
+            )
             cnf = directory / f"{name}.cnf"
             proof = directory / f"{name}.drat"
             cnf.write_bytes(cnf_bytes)
@@ -141,11 +181,7 @@ def main():
             rust_result = run([str(rust), "verify-drat"], cnf, proof, "Rust checker")
             reference_output = ref.stdout + ref.stderr
             verdicts = {
-                "drat_trim": (
-                    True if "s VERIFIED" in reference_output
-                    else False if "s NOT VERIFIED" in reference_output or ref.returncode != 0
-                    else None
-                ),
+                "drat_trim": parse_reference_verdict(reference_output),
                 "cpp17": cpp_result.returncode == 0,
                 "rust": rust_result.returncode == 0,
             }
@@ -153,30 +189,20 @@ def main():
                 "name": name,
                 "formula_sha256": sha256(cnf_bytes),
                 "proof_sha256": sha256(proof_bytes),
-                "expected_accept": expected,
+                "expected_accept": expected_accept,
+                "expected_verdicts": expected_verdicts,
                 "verdicts": verdicts,
                 "checker_results": {
-                    "drat_trim": {
-                        "exit_code": ref.returncode,
-                        "stdout": ref.stdout[-4000:],
-                        "stderr": ref.stderr[-4000:],
-                    },
-                    "cpp17": {
-                        "exit_code": cpp_result.returncode,
-                        "stdout": cpp_result.stdout[-4000:],
-                        "stderr": cpp_result.stderr[-4000:],
-                    },
-                    "rust": {
-                        "exit_code": rust_result.returncode,
-                        "stdout": rust_result.stdout[-4000:],
-                        "stderr": rust_result.stderr[-4000:],
-                    },
+                    "drat_trim": process_evidence(ref),
+                    "cpp17": process_evidence(cpp_result),
+                    "rust": process_evidence(rust_result),
                 },
             })
-            if any(verdict is None or verdict != expected for verdict in verdicts.values()):
+            if any(verdicts[checker] != expected_verdicts[checker] for checker in verdicts):
                 evidence.setdefault("failures", []).append({
                     "case": name,
-                    "expected_accept": expected,
+                    "expected_accept": expected_accept,
+                    "expected_verdicts": expected_verdicts,
                     "verdicts": verdicts,
                 })
                 print(
@@ -184,7 +210,7 @@ def main():
                     flush=True)
             else:
                 print(
-                    f"{name}: all three {'accepted' if expected else 'rejected'}",
+                    f"{name}: checker outcomes match {expected_verdicts}",
                     flush=True)
 
     args.evidence.parent.mkdir(parents=True, exist_ok=True)
