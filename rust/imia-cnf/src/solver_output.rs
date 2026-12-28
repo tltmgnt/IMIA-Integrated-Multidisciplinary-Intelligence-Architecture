@@ -33,7 +33,13 @@ pub fn parse_sat_solver_output(input: &str, variable_count: usize) -> Result<Vec
                 let mut terminated = false;
                 for token in fields {
                     let value = token.parse::<i64>().map_err(|_| format!("invalid assignment literal {token} at line {line_number}"))?;
-                    if value == 0 { terminated = true; break; }
+                    if value == 0 {
+                        terminated = true;
+                        if fields.next().is_some() {
+                            return Err(format!("tokens after assignment terminator at line {line_number}"));
+                        }
+                        break;
+                    }
                     let variable = value.unsigned_abs();
                     if variable == 0 || variable > variable_count as u64 {
                         return Err(format!("assignment variable {variable} outside formula range"));
