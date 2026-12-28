@@ -43,3 +43,12 @@
 - A passing finite corpus does not establish unrestricted checker correctness.
 - Lean theorems must state their assumptions and must not be represented as verifying the executable parser unless a refinement bridge is proved.
 - No result in this track establishes P = NP or P ≠ NP.
+
+
+### R25-11 / E18 follow-up failure analysis
+
+- The pre-repair strict job failed because the truncated-proof case had no unique pinned DRAT-trim status marker. Rust and C++ rejected it. The runner previously forced all outcomes to a Boolean and treated null as failure even when the reference was explicitly inconclusive.
+- The runner now supports a per-checker expected-outcome map, including drat_trim: null, without mapping process errors to rejection. A regression test ensures an expected inconclusive result is accepted while an unexpected inconclusive result remains a failure.
+- The old present-clause-deletion fixture had an already contradictory unit pair, allowing a trivial-UNSAT shortcut. It is replaced by a four-clause, two-variable core where deleting a required source clause makes the terminal empty-clause claim invalid.
+- E18 uses pinned DRAT-trim's ordinary backward-checking mode. R25's forward -f probes remain separately labeled observational evidence and are not treated as same-mode differential results.
+- Status remains IN PROGRESS until exact-head CI and artifacts are inspected; no deletion rule is frozen by this repair.
