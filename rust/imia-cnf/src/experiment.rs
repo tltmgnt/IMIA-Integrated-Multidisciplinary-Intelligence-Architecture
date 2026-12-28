@@ -385,7 +385,7 @@ mod tests {
     #[test]
     fn valid_fixture_and_artifact_digests_pass() {
         let (m, bytes) = fixture();
-        assert!(m.validate().is_empty());
+        assert!(m.validate().is_empty(), "validation errors: {:?}", m.validate());
         assert!(m.verify_artifact_bytes(&bytes).is_empty());
     }
     #[test]
@@ -398,7 +398,7 @@ mod tests {
                 positive: true,
             }]],
         };
-        assert!(m.validate_against_formula(&f).is_empty());
+        assert!(m.validate_against_formula(&f).is_empty(), "validation errors: {:?}", m.validate_against_formula(&f));
         let wrong = Formula {
             variable_count: 2,
             clauses: vec![vec![Literal {
