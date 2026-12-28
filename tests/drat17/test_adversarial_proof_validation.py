@@ -1,4 +1,5 @@
 """Deterministic shape and integrity tests for the E24 adversarial corpus."""
+import base64
 import hashlib
 import unittest
 from adversarial_proof_validation import VALID_CNF, VALID_PROOF, corpus
@@ -40,6 +41,8 @@ class AdversarialProofValidationTests(unittest.TestCase):
                 "name": item["name"], "expected_verdict": expected, "passed": True,
                 "cnf_sha256": hashlib.sha256(item["cnf"]).hexdigest(),
                 "proof_sha256": hashlib.sha256(item["proof"]).hexdigest(),
+                "cnf_base64": base64.b64encode(item["cnf"]).decode("ascii"),
+                "proof_base64": base64.b64encode(item["proof"]).decode("ascii"),
                 "cnf_bytes": len(item["cnf"]), "proof_bytes": len(item["proof"]),
                 "verdicts": {checker: expected for checker in CHECKERS},
                 "results": {checker: {"verdict": expected} for checker in CHECKERS},
@@ -55,6 +58,9 @@ class AdversarialProofValidationTests(unittest.TestCase):
         tampered["cases"][1]["verdicts"] = dict(tampered["cases"][1]["verdicts"])
         tampered["cases"][1]["verdicts"]["rust"] = "accepted"
         self.assertTrue(validate_e24(tampered))
+        tampered_bytes = {**evidence, "cases": [dict(case) for case in cases]}
+        tampered_bytes["cases"][0]["cnf_base64"] = base64.b64encode(b"changed").decode("ascii")
+        self.assertTrue(validate_e24(tampered_bytes))
 
 if __name__=="__main__":
     unittest.main()
