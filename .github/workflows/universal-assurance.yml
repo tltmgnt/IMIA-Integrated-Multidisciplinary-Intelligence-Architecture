@@ -105,7 +105,13 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
+          if [ -f pyproject.toml ]; then
+            python -m pip install -e ".[dev]"
+          elif [ -f setup.py ]; then
+            python -m pip install -e .
+          elif [ -f requirements.txt ]; then
+            python -m pip install -r requirements.txt
+          fi
           python -m pip install pytest
       - name: Compile Python sources
         run: python -m compileall -q .
