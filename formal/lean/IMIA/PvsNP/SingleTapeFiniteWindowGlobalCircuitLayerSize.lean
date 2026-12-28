@@ -1,6 +1,6 @@
 import Mathlib
 import IMIA.PvsNP.SingleTapeFiniteWindowGlobalCircuitLayer
-import IMIA.PvsNP.SingleTapeDirectCellCircuit
+import IMIA.PvsNP.SingleTapeSparseTransitionCircuit
 
 /-!
 # D11-R03: aggregate gate-count bound for the global finite-window layer
@@ -24,7 +24,7 @@ namespace IMIA.PvsNP
 def finiteWindowLocalGateBound {Q Γ : Type}
     [Fintype Q] [Fintype Γ] :=
   (2 * Fintype.card (PerCellWire Q Γ) + 1) *
-    2 ^ Fintype.card (PerCellWire Q Γ)
+    Fintype.card (LocalNeighborhood Q Γ)
 
 /-- Substitution by circuits with no logical gates preserves the exact
 formula-tree gate count. -/
@@ -70,7 +70,7 @@ theorem compileLocalCellOutput_gateCount_le
     (compileLocalCellOutput δ wire).gateCount ≤
       finiteWindowLocalGateBound (Q := Q) (Γ := Γ) := by
   simpa [compileLocalCellOutput, finiteWindowLocalGateBound] using
-    (compileDirectPerCellTransitionOutput_gateCount_le
+    (sparseNeighborhoodMinterms_gateCount_le
       δ (cellOutputBit wire))
 
 /-- Substituting the concrete finite-window wiring preserves the local
