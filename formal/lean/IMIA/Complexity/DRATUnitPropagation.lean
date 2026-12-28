@@ -72,8 +72,10 @@ theorem unitClause_forces_literal
       hunit.2 witness hwitness hsame
     have hneg_true := hext (Literal.negate witness) hneg_mem
     rw [eval_negate] at hneg_true
-    rw [hneg_true] at hwitness_true
-    simp at hwitness_true
+    have hwitness_false : evalLiteral assignment witness = false := by
+      simpa using hneg_true
+    rw [hwitness_false] at hwitness_true
+    cases hwitness_true
 
 /-- The transitive closure of individually justified unit steps. -/
 inductive UnitPropagation : List Literal → List Literal → Prop
