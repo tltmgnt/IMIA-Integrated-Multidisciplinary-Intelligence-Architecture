@@ -1,7 +1,7 @@
 # E18 eventualities matrix
 
 Target: PR #1006, bounded text-DRAT conformance against pinned DRAT-trim.
-Current repaired candidate: `054d62bb7cf7ad43e41277ef88d4055f03c9f96d` plus documentation commit `73ac83a6e0003f34066dab0bc232cb3644bf9900`. Exact branch head and CI must be refreshed before promoting any status.
+Current repaired branch head at this update: `a3b6bf07fc860f0bebefe38e273d88dfe6645b47`. The initial failed head was `eac5cc79fff972953b84cfe49c752f45dccef7ad`. All status claims below are explicitly tied to the initial run unless otherwise stated; repaired-head checks are pending.
 
 | ID | Requirement | Scenario | Expected | Method | Actual | Evidence | Status | Remaining obligation |
 |---|---|---|---|---|---|---|---|---|
