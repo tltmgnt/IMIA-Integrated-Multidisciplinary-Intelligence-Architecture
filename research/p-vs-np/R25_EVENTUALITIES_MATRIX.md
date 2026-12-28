@@ -55,3 +55,8 @@
 
 
 - Mode-specific clarification: the no-marker truncated-proof observation was obtained under the prior forward (-f) E18 invocation. The E18 runner now uses the default backward-checking mode and the 15-case corpus; its pinned-reference expectation is explicit rejection. The forward-mode R25 probes remain separate. The per-checker outcome map still supports INCONCLUSIVE where a fixture genuinely produces no unique status marker, but no such expectation is inferred from the prior forward-mode run for the default E18 profile.
+
+
+### R25-11 hosted-artifact fixture correction
+
+The first hosted E19 artifact's E18 corpus passed 15/15, but inspection of the four extra R25 probes found all source formulas had complementary unit clauses. DRAT-trim reported the initial-formula shortcut, so those four observations do not test deletion semantics and must not be counted as R25 evidence. The runner now uses a duplicated non-unit clause with a deletion-sensitive RUP addition, plus a unit-deletion witness without complementary units and with an independent non-unit-propagation core. New regression tests guard against the shortcut. R25-11 remains IN PROGRESS until the corrected exact-head artifact is reviewed.
