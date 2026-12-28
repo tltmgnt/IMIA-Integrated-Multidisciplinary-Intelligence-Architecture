@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Deterministic grammar/profile conformance corpus against pinned DRAT-trim."""
+import argparse
+import hashlib
+import json
+import pathlib
+import subprocess
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+REFERENCE_COMMIT = "2e3b2dc0ecf938addbd779d42877b6ed69d9a985"
+CPP_DEFAULT = ROOT / "build" / "drat17-checker"
+RUST_DEFAULT = ROOT / "rust" / "imia-cnf" / "target" / "release" / "imia-cnf"
+PROCESS_TIMEOUT_SECONDS = 20
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def run(command, cnf, proof, label, suffix=()):
+    try:
+        return subprocess.run(
+            command + [str(cnf), str(proof)] + list(suffix), cwd=ROOT,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, check=False, timeout=PROCESS_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError(
+            f"{label} timed out after {PROCESS_TIMEOUT_SECONDS}s "
+            f"for {cnf.name}") from error
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--reference", required=True, type=pathlib.Path)
+    parser.add_argument("--reference-repo", required=True, type=pathlib.Path)
+    parser.add_argument("--cpp", type=pathlib.Path, default=CPP_DEFAULT)
+    parser.add_argument("--rust", type=pathlib.Path, default=RUST_DEFAULT)
+    parser.add_argument("--evidence", type=pathlib.Path,
+                        default=ROOT / "build" / "drat-profile-conformance.json")
+    args = parser.parse_args()
+    reference, reference_repo = args.reference.resolve(), args.reference_repo.resolve()
+    cpp, rust = args.cpp.resolve(), args.rust.resolve()
+    for binary in (reference, cpp, rust):
+        if not binary.is_file():
+            raise SystemExit(f"required checker not found: {binary}")
+
+    checkout = subprocess.run(
+        ["git", "-C", str(reference_repo), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True).stdout.strip()
+    if checkout != REFERENCE_COMMIT:
+        raise SystemExit(
+            f"DRAT-trim checkout mismatch: expected {REFERENCE_COMMIT}, got {checkout}")
+
+    # Cases stay inside the declared bounded text-DRAT profile.
+    base_cnf = b"p cnf 1 2\n1 0\n-1 0\n"
+    satisfiable_cnf = b"p cnf 1 1\n1 0\n"
+    cases = [
+        ("single-line-empty", base_cnf, b"0\n", True),
+        ("leading-and-trailing-whitespace", base_cnf, b"  0   \t\r\n", True),
+        ("comment-and-blank-lines", base_cnf, b"\n c generated fixture\r\n\n0\r\n", True),
+        ("multiline-rup-record", base_cnf, b"1\n0\n0\n", True),
+        ("multiple-records-one-line", base_cnf, b"1 0 0\n", True),
+        ("crlf-records", base_cnf, b"1 0\r\n0\r\n", True),
+        ("valid-trailing-record-after-empty", base_cnf, b"0\n1 0\n", True),
+        ("malformed-trailing-data-after-empty", base_cnf, b"0\nnot-a-literal\n", True),
+        ("present-clause-deletion", b"p cnf 2 3\n1 0\n-1 0\n2 0\n",
+         b"d 2 0\n0\n", True),
+        ("absent-clause-deletion", b"p cnf 2 2\n1 0\n-1 0\n",
+         b"d 2 0\n0\n", True),
+        ("reject-satisfiable-empty", satisfiable_cnf, b"0\n", False),
+        ("reject-nonredundant-addition", b"p cnf 2 1\n-1 2 0\n",
+         b"1 0\n0\n", False),
+        # A satisfiable source avoids DRAT-trim's trivial-UNSAT shortcut.
+        # The RUP addition is valid, but the trace is incomplete without 0.
+        ("reject-truncated-proof", satisfiable_cnf, b"1 0\n", False),
+    ]
+
+    evidence = {
+        "schema": "imia-drat-profile-conformance-v1",
+        "reference": "https://github.com/marijnheule/drat-trim",
+        "reference_commit": REFERENCE_COMMIT,
+        "verified_reference_checkout_head": checkout,
+        "reference_binary_sha256": sha256(reference.read_bytes()),
+        "cpp_checker_sha256": sha256(cpp.read_bytes()),
+        "rust_checker_sha256": sha256(rust.read_bytes()),
+        "process_timeout_seconds": PROCESS_TIMEOUT_SECONDS,
+        "cases": [],
+    }
+    with tempfile.TemporaryDirectory(prefix="imia-drat-profile-") as tmp:
+        directory = pathlib.Path(tmp)
+        for name, cnf_bytes, proof_bytes, expected in cases:
+            cnf = directory / f"{name}.cnf"
+            proof = directory / f"{name}.drat"
+            cnf.write_bytes(cnf_bytes)
+            proof.write_bytes(proof_bytes)
+            ref = run([str(reference)], cnf, proof,
+                      "pinned DRAT-trim", ("-f",))
+            cpp_result = run([str(cpp)], cnf, proof, "C++17 checker")
+            rust_result = run([str(rust), "verify-drat"], cnf, proof, "Rust checker")
+            reference_output = ref.stdout + ref.stderr
+            verdicts = {
+                "drat_trim": (
+                    True if "s VERIFIED" in reference_output
+                    else False if "s NOT VERIFIED" in reference_output or ref.returncode != 0
+                    else None
+                ),
+                "cpp17": cpp_result.returncode == 0,
+                "rust": rust_result.returncode == 0,
+            }
+            evidence["cases"].append({
+                "name": name,
+                "formula_sha256": sha256(cnf_bytes),
+                "proof_sha256": sha256(proof_bytes),
+                "expected_accept": expected,
+                "verdicts": verdicts,
+                "checker_results": {
+                    "drat_trim": {
+                        "exit_code": ref.returncode,
+                        "stdout": ref.stdout[-4000:],
+                        "stderr": ref.stderr[-4000:],
+                    },
+                    "cpp17": {
+                        "exit_code": cpp_result.returncode,
+                        "stdout": cpp_result.stdout[-4000:],
+                        "stderr": cpp_result.stderr[-4000:],
+                    },
+                    "rust": {
+                        "exit_code": rust_result.returncode,
+                        "stdout": rust_result.stdout[-4000:],
+                        "stderr": rust_result.stderr[-4000:],
+                    },
+                },
+            })
+            if any(verdict is None or verdict != expected for verdict in verdicts.values()):
+                evidence.setdefault("failures", []).append({
+                    "case": name,
+                    "expected_accept": expected,
+                    "verdicts": verdicts,
+                })
+                print(
+                    f"{name}: FAIL expected={expected}, verdicts={verdicts}",
+                    flush=True)
+            else:
+                print(
+                    f"{name}: all three {'accepted' if expected else 'rejected'}",
+                    flush=True)
+
+    args.evidence.parent.mkdir(parents=True, exist_ok=True)
+    evidence["case_count"] = len(evidence["cases"])
+    evidence["failure_count"] = len(evidence.get("failures", []))
+    args.evidence.write_text(
+        json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+    print(
+        f"profile conformance: {'PASS' if not evidence.get('failures') else 'FAIL'} "
+        f"({len(cases)} cases; {evidence['failure_count']} failures)",
+        flush=True)
+    print(f"evidence: {args.evidence}", flush=True)
+    if evidence.get("failures"):
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
