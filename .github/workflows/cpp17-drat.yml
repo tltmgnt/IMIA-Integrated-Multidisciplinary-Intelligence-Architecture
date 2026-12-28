@@ -1,0 +1,50 @@
+name: C++17 independent text-DRAT checker
+
+on:
+  pull_request:
+    paths:
+      - "cpp/**"
+      - "tests/drat17/**"
+      - ".github/workflows/cpp17-drat.yml"
+      - "rust/imia-cnf/**"
+  push:
+    paths:
+      - "cpp/**"
+      - "tests/drat17/**"
+      - ".github/workflows/cpp17-drat.yml"
+      - "rust/imia-cnf/**"
+
+permissions:
+  contents: read
+
+jobs:
+  strict-build-and-differential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build C++17 checker with strict warnings
+        run: |
+          mkdir -p build
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Werror cpp/drat17_checker.cpp -o build/drat17-checker
+      - name: Run C++ unit and adversarial fixtures
+        run: build/drat17-checker --self-test
+      - name: Differentially compare with Rust checker
+        run: python3 tests/drat17/differential.py
+      - name: Rust checker regression suite
+        run: cargo test --manifest-path rust/imia-cnf/Cargo.toml
+  sanitizers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with address and undefined-behavior sanitizers
+        run: |
+          mkdir -p build
+          c++ -std=c++17 -O1 -g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-omit-frame-pointer cpp/drat17_checker.cpp -o build/drat17-checker-sanitized
+      - name: Run sanitizer fixtures
+        run: build/drat17-checker-sanitized --self-test
