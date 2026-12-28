@@ -97,6 +97,9 @@ def validate_manifest(path: pathlib.Path) -> list[str]:
             errors.append(f"manifest line {number} malformed")
             continue
         relative = relative.removeprefix("./")
+        if relative in {".", ".."} or "/" in relative or "\\" in relative:
+            errors.append(f"manifest line {number} has unsafe path: {relative}")
+            continue
         if not HEX64.fullmatch(digest):
             errors.append(f"manifest line {number} has invalid SHA-256")
             continue
