@@ -74,3 +74,17 @@ The first hosted E19 artifact's E18 corpus passed 15/15, but inspection of the f
 ### R25-11 evidence-validator hardening
 
 The fresh-runner evidence validator previously checked E17/E18 expected cases, E23, E24, and the artifact manifest, but did not validate the separate `r25_deletion_probes` collection. It now requires the four named probes in order, binds each CNF/proof digest to the committed fixture definitions, verifies checker-mode metadata and pending adjudication status, decodes retained stdout/stderr bytes, recomputes their SHA-256 digests and previews, and cross-checks observed verdicts against the raw reference status line and Rust/C++ exit codes. Adversarial self-tests reject missing probes, substituted fixture hashes, altered raw output, and premature status promotion. This is evidence-integrity validation only; it does not assign expected R25 outcomes. R25-11 remains IN PROGRESS pending exact-head hosted execution and artifact review.
+
+
+### R25-11 observed outcomes — prior exact head
+
+The E19 hosted run on head `382ed740805018250e84a62dc7c5c9a6d6f0be88` completed successfully and produced an artifact whose `SHA256SUMS` entries all verified. I inspected the four R25 raw records and independently recomputed each stdout/stderr SHA-256 from its base64 bytes:
+
+| Probe | DRAT-trim `-f` | C++17 default | Rust default | Observation |
+|---|---:|---:|---:|---|
+| Delete one duplicate | accept | accept | accept | One duplicate remains; C++/Rust each report one deletion |
+| Delete both duplicates | reject | reject | reject | The subsequent unit addition is neither RUP nor RAT |
+| Delete three times | reject | reject | reject | Third deletion is absent; subsequent unit addition is rejected |
+| Delete source unit | accept | accept | accept | C++/Rust each report one ignored unit deletion |
+
+The reference logs show forward verification entering the proof/core path (rather than an initial-formula shortcut). This is fixture-level observational agreement only: DRAT-trim was invoked in `-f` mode while Rust/C++ used their default mode. The artifact predates the R25-aware validator commit, so its R25 records are manually checksum-checked here but are not yet evidence that the new validator passes. R25-11 remains IN PROGRESS pending fresh exact-head CI and artifact validation.
