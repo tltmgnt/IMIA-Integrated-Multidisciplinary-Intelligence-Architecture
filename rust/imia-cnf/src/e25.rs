@@ -409,7 +409,7 @@ mod tests {
         let bytes = dimacs_bytes(&formula).unwrap();
         assert_eq!(
             std::str::from_utf8(&bytes).unwrap(),
-            "p cnf 3 1\n1 -2 3 0\\n"
+            "p cnf 3 1\n1 -2 3 0\n"
         );
     }
 
