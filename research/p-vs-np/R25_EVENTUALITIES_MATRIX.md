@@ -93,3 +93,12 @@ The reference logs show forward verification entering the proof/core path (rathe
 ### R25-11 regression correction — exact head b1d01c9
 
 The fresh exact-head run exposed a defect in the Rust regression fixture, not in the production verifier: the delete-once test deleted one duplicate from a non-unit-propagation UNSAT core and then attempted to add the empty clause immediately. The verifier correctly rejected that addition as neither RUP nor RAT (`line 2`). The corresponding R25 probe already used the required proof sequence `1 0; -1 0; 0`. The Rust regression now uses the same proof sequence, so the test actually checks duplicate multiplicity while deriving the contradiction through valid proof steps. The same CI run also found two rustfmt-only layout differences in this test block; those were corrected without weakening checks. New exact-head CI remains pending.
+
+
+### PR #1023 / Ω∞ exact-head follow-up — duplicate-deletion witness
+
+- Baseline head inspected: `dd947d89fbd15b9e5f1c97d639af7f01f7f19c8d`; PR #1023 remains open and draft.
+- Exact hosted failures: the Rust assurance, strict C++/Rust differential, Rust CNF, and Lean-generated CNF workflows all failed at the same Rust regression, `deleting_duplicate_source_clause_preserves_multiplicity_and_core_soundness`. The failure was not a checker disagreement: the test removed one duplicate and immediately added the empty clause, which was not RUP/RAT at that proof prefix.
+- Repair commit: `3c0a21033976730eae7806e40f891e81d81de2cc`. The witness now derives units `1` and `-1` after the deletion before adding the terminal empty clause. This tests the intended multiplicity property without weakening production acceptance rules.
+- Hosted job results at baseline: registry-contract passed; sanitizer, C++ unit/adversarial, C++/Rust differential, pinned-reference corpus, and several Lean/M51 checks passed; three Rust test jobs failed on the shared regression above. A passing earlier workflow does not supersede these exact-head failures.
+- Current status: repair committed; exact repair-head CI and the hardened R25-aware evidence validator remain pending. R25-11 is not complete, and no normative deletion semantics or mathematical claim is promoted.
