@@ -48,7 +48,7 @@ impl EventualityBinding {
                 || self.transition_guard_ref.as_deref().unwrap_or("").trim().is_empty()
                 || self.rust_handler_ref.as_deref().unwrap_or("").trim().is_empty()
                 || self.test_refs.is_empty()
-                || self.tested_commit.as_deref().map(valid_commit).unwrap_or(false) == false {
+                || !self.tested_commit.as_deref().map(valid_commit).unwrap_or(false) {
                 return Err(format!("VERIFIED mapping {} requires source, guard, handler, tests, and exact tested commit", self.event_id));
             }
             if [self.detection, self.classification, self.handling, self.evidence_persistence, self.recovery, self.governance]
@@ -59,12 +59,19 @@ impl EventualityBinding {
         if self.mapping_status == MappingStatus::Unmapped && self.rust_handler_ref.is_some() {
             return Err(format!("UNMAPPED event {} cannot claim a Rust handler", self.event_id));
         }
-        if self.detection == CoverageStatus::Pass || self.classification == CoverageStatus::Pass
-            || self.handling == CoverageStatus::Pass || self.evidence_persistence == CoverageStatus::Pass
-            || self.recovery == CoverageStatus::Pass || self.governance == CoverageStatus::Pass {
-            if self.test_refs.is_empty() || self.tested_commit.as_deref().map(valid_commit).unwrap_or(false) == false {
-                return Err(format!("PASS coverage for {} requires test refs and exact tested commit", self.event_id));
-            }
+        let has_passing_coverage = self.detection == CoverageStatus::Pass
+            || self.classification == CoverageStatus::Pass
+            || self.handling == CoverageStatus::Pass
+            || self.evidence_persistence == CoverageStatus::Pass
+            || self.recovery == CoverageStatus::Pass
+            || self.governance == CoverageStatus::Pass;
+        let missing_pass_evidence = self.test_refs.is_empty()
+            || !self.tested_commit.as_deref().map(valid_commit).unwrap_or(false);
+        if has_passing_coverage && missing_pass_evidence {
+            return Err(format!(
+                "PASS coverage for {} requires test refs and exact tested commit",
+                self.event_id
+            ));
         }
         Ok(())
     }
@@ -186,6 +193,12 @@ impl<'a> HandlerTable<'a> {
         let handler = self.handlers.get(&binding.event_id)
             .ok_or_else(|| format!("verified mapping {} has no registered runtime handler", binding.event_id))?;
         handler.handle(&binding.event_id, occurrence_id, evidence_refs)
+    }
+}
+
+impl<'a> Default for HandlerTable<'a> {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
