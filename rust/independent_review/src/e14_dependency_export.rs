@@ -453,9 +453,13 @@ fn read_inventory_source_file(
     use std::os::fd::{AsRawFd, FromRawFd};
     use std::os::unix::ffi::OsStrExt;
 
-    let root = std::fs::File::open(source_root)
-        .map_err(|e| format!("cannot open source root: {e}"))?;
-    if !root.metadata().map_err(|e| format!("cannot inspect source root: {e}"))?.is_dir() {
+    let root =
+        std::fs::File::open(source_root).map_err(|e| format!("cannot open source root: {e}"))?;
+    if !root
+        .metadata()
+        .map_err(|e| format!("cannot inspect source root: {e}"))?
+        .is_dir()
+    {
         return Err("source root is not a directory".into());
     }
 
@@ -525,11 +529,17 @@ fn read_inventory_source_file(
         let metadata = std::fs::symlink_metadata(&current)
             .map_err(|e| format!("cannot inspect source path {}: {e}", current.display()))?;
         if metadata.file_type().is_symlink() {
-            return Err(format!("symlink component is not permitted: {}", current.display()));
+            return Err(format!(
+                "symlink component is not permitted: {}",
+                current.display()
+            ));
         }
         let is_last = index + 1 == components.len();
         if (!is_last && !metadata.is_dir()) || (is_last && !metadata.is_file()) {
-            return Err(format!("source path has an unexpected file type: {}", current.display()));
+            return Err(format!(
+                "source path has an unexpected file type: {}",
+                current.display()
+            ));
         }
     }
     let resolved = std::fs::canonicalize(&current)
@@ -879,8 +889,7 @@ mod source_slice_tests {
         let attacker = std::thread::spawn(move || {
             while attacker_running.load(Ordering::Relaxed) {
                 if std::fs::rename(attacker_root.join("Demo"), &attacker_held).is_ok() {
-                    if symlink(attacker_outside.join("Demo"), attacker_root.join("Demo")).is_ok()
-                    {
+                    if symlink(attacker_outside.join("Demo"), attacker_root.join("Demo")).is_ok() {
                         let _ = std::fs::remove_file(attacker_root.join("Demo"));
                     }
                     let _ = std::fs::rename(&attacker_held, attacker_root.join("Demo"));
@@ -891,8 +900,7 @@ mod source_slice_tests {
         for _ in 0..5_000 {
             match read_inventory_source_file(&root, std::path::Path::new("Demo/Sub.lean")) {
                 Ok(bytes) => assert_eq!(
-                    bytes,
-                    b"trusted source",
+                    bytes, b"trusted source",
                     "a concurrent symlink swap redirected the source read"
                 ),
                 Err(_) => {} // A missing or symlinked component must fail closed.
