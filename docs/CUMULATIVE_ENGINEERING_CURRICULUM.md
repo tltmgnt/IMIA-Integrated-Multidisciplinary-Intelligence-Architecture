@@ -6,6 +6,8 @@ This curriculum converts verified engineering and research experience into reusa
 
 The curriculum is cumulative: a new lesson links to prior lessons, records what changed in understanding, and preserves unresolved obligations. It is not a claim that the system learns autonomously or that a passing workflow proves scientific validity.
 
+The repository-wide operating instruction is [IMIA Ω∞ — Cumulative Learning, Engineering & Research Curriculum Master Workflow Instruction](IMIA_OMEGA_CUMULATIVE_WORKFLOW_INSTRUCTION.md). It applies to every GitHub Actions workflow and research/engineering cycle; workflows should reference this canonical instruction rather than embed copies.
+
 ## Governing rules
 
 1. Inspect the exact repository, branch, pull request, and commit before changing code.
@@ -76,6 +78,8 @@ A failed or interrupted cycle can still contribute a lesson, but its technical o
 
 ## Current implementation boundary
 
-The companion workflow .github/workflows/curriculum-evidence.yml records run context, exact source identity, commit-level changed paths, and (for a completed CI-triggered run) the parent workflow conclusion. It uploads a curriculum intake artifact; it does not automatically write curriculum lessons, judge proof validity, promote claims, or modify pull requests.
+The central workflow `.github/workflows/curriculum-evidence.yml` captures pull-request and main-branch push intake, and listens for completion events from **all** workflows. It records the exact source SHA, first-parent baseline where available, commit-level changed paths, parent workflow identity/conclusion, and available runner/toolchain versions. It uploads an immutable per-run curriculum intake artifact.
 
-Human review remains required before a lesson is accepted as verified knowledge.
+This intake is provenance and review scaffolding only. It does not replace each workflow's technical test/proof artifacts, infer root cause from a failed status, automatically write curriculum lessons, judge proof validity, promote claims, or modify pull requests. Workflow completion status is not a substitute for inspecting job-level evidence.
+
+Human review remains required before a lesson is accepted as verified knowledge or a claim is promoted.
