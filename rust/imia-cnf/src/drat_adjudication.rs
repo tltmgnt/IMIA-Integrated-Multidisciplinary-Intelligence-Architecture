@@ -122,6 +122,13 @@ pub fn adjudicate(
                             if *operations_evaluated != *operation_count {
                                 return inconclusive("terminal completion claimed before all parsed operations were evaluated");
                             }
+                            // R25's post-empty-clause rule is still an open profile
+                            // blocker. Until a profile explicitly defines trailing
+                            // records, accept only an empty clause as the final
+                            // parsed operation; do not silently ignore a suffix.
+                            if operation_index.checked_add(1) != Some(*operation_count) {
+                                return inconclusive("post-terminal records require an explicit profile rule");
+                            }
                             if !matches!(execution, Execution::Finished { .. }) {
                                 return inconclusive("complete-refutation evidence has non-finished execution status");
                             }
@@ -265,6 +272,17 @@ mod tests {
     fn terminal_clause_before_unexamined_suffix_is_inconclusive() {
         let result = adjudicate(
             &parsed(4),
+            &Derivation::ValidPrefix { operations_evaluated: 3 },
+            &Completion::TerminalEmptyClause { operation_index: 1 },
+            &finished(),
+        );
+        assert_eq!(result.outcome, ProofOutcome::Inconclusive);
+    }
+
+    #[test]
+    fn post_terminal_records_remain_inconclusive_until_profile_rule_is_frozen() {
+        let result = adjudicate(
+            &parsed(3),
             &Derivation::ValidPrefix { operations_evaluated: 3 },
             &Completion::TerminalEmptyClause { operation_index: 1 },
             &finished(),
