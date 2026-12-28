@@ -12,6 +12,7 @@ on:
   # Central listener captures completed runs from every workflow. The guard below
   # excludes this workflow's own completion to prevent recursive intake.
   workflow_run:
+    workflows: ["*"]
     types: [completed]
   workflow_dispatch:
 
