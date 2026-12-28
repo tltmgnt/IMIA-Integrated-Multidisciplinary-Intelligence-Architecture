@@ -114,7 +114,7 @@ The bounded API limits retained output memory per stream, but it does not impose
 
 On Linux, the optional `e25_isolation` module adds
 `run_solver_process_isolated`. It starts the solver in a dedicated process
- group, applies inherited per-process `RLIMIT_CPU`, `RLIMIT_AS`,
+group, applies inherited per-process `RLIMIT_CPU`, `RLIMIT_AS`,
 `RLIMIT_FSIZE`, and `RLIMIT_NOFILE` limits before exec, bounds stdout/stderr
 retention, and kills the process group when the wall-clock or pipe-drain
 deadline expires. The direct child is reaped on the normal timeout path.
