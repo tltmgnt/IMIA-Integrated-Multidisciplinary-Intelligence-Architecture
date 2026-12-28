@@ -85,6 +85,61 @@ def validate(e17: dict, e18: dict) -> list[str]:
     return errors
 
 
+def validate_e23(e23: dict) -> list[str]:
+    errors: list[str] = []
+    if e23.get("schema") != "imia-e23-drat-metamorphic-invariance-v1":
+        errors.append("E23 schema mismatch")
+    if e23.get("reference_commit") != REFERENCE_COMMIT:
+        errors.append("E23 pinned reference commit mismatch")
+    if e23.get("seed") != 20261229:
+        errors.append("E23 default seed mismatch")
+    cases = e23.get("cases")
+    if not isinstance(cases, list) or len(cases) != 128:
+        errors.append("E23 must contain exactly 128 cases")
+        cases = cases if isinstance(cases, list) else []
+    if e23.get("case_count") != 128:
+        errors.append("E23 case_count must equal 128")
+    if e23.get("failure_count") != 0 or e23.get("failures") != []:
+        errors.append("E23 reports failures or nonzero failure_count")
+    seen: set[str] = set()
+    for index, case in enumerate(cases):
+        if not isinstance(case, dict):
+            errors.append(f"E23 case {index} is not an object")
+            continue
+        name = case.get("name")
+        if not isinstance(name, str) or not name:
+            errors.append(f"E23 case {index} has invalid name")
+            continue
+        if name in seen:
+            errors.append(f"E23 duplicate case: {name}")
+        seen.add(name)
+        if name != f"metamorphic-{index:04d}":
+            errors.append(f"E23 case order/name mismatch: {name}")
+        for field in ("cnf_sha256", "proof_sha256"):
+            if not isinstance(case.get(field), str) or not HEX64.fullmatch(case[field]):
+                errors.append(f"E23 {field} invalid: {name}")
+        if case.get("expected_verdict") != "accepted" or case.get("passed") is not True:
+            errors.append(f"E23 expected acceptance missing/false: {name}")
+        verdicts = case.get("verdicts")
+        if not isinstance(verdicts, dict) or any(verdicts.get(k) != "accepted" for k in CHECKERS):
+            errors.append(f"E23 three-way acceptance mismatch: {name}")
+        results = case.get("results")
+        if not isinstance(results, dict) or any(
+            not isinstance(results.get(k), dict) or results[k].get("verdict") != "accepted"
+            for k in CHECKERS
+        ):
+            errors.append(f"E23 detailed checker results missing/mismatch: {name}")
+        permutation = case.get("variable_permutation")
+        signs = case.get("sign_flips")
+        if not isinstance(permutation, list) or sorted(permutation) != [1, 2]:
+            errors.append(f"E23 variable permutation invalid: {name}")
+        if not isinstance(signs, dict) or set(signs) != {"1", "2"} or any(
+            type(signs.get(k)) is not int or signs[k] not in (-1, 1) for k in ("1", "2")
+        ):
+            errors.append(f"E23 sign-flip map invalid: {name}")
+    return errors
+
+
 def validate_manifest(path: pathlib.Path) -> list[str]:
     errors: list[str] = []
     if not path.is_file():
