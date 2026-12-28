@@ -71,3 +71,5 @@ The corrected corpus remains pending exact-head CI and artifact inspection. Inde
 
 
 The evidence runner parses only explicit DRAT-trim status markers (s VERIFIED / s NOT VERIFIED) as semantic verdicts. A nonzero process exit without either marker is recorded as inconclusive, not silently relabeled as a rejected proof. Each R25 probe records the reference -f mode and the Rust/C++ default modes separately; these observations are not treated as same-mode conformance evidence.
+
+Checker stdout and stderr are captured in binary mode. Evidence stores the complete byte streams as base64 together with SHA-256 digests, while retaining bounded UTF-8 previews for human review. This avoids newline normalization or lossy decoding being mistaken for raw process evidence; R25-09 remains pending exact-head execution and tampering/round-trip review.
