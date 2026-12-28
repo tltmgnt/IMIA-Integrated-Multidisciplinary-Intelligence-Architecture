@@ -191,6 +191,11 @@ jobs:
     needs: [discover, rust, python, node, lean, go]
     runs-on: ubuntu-latest
     steps:
+      - name: Check out exact source revision for schema validation
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Create commit-bound result and aggregate decision
         id: result
         env:
@@ -288,6 +293,25 @@ jobs:
           print(json.dumps(record["aggregate"], indent=2))
           if aggregate != "PASS":
               raise SystemExit(1)
+          PY
+      - name: Validate result against the published JSON Schema
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet jsonschema
+          python3 - <<PY
+          import json
+          from jsonschema import Draft202012Validator
+          from pathlib import Path
+          schema = json.loads(Path('schemas/universal-assurance-result.schema.json').read_text())
+          result = json.loads(Path('universal-assurance/result.json').read_text())
+          errors = sorted(Draft202012Validator(schema).iter_errors(result), key=lambda e: list(e.path))
+          if errors:
+              for error in errors:
+                  print(f'SCHEMA ERROR at {list(error.path)}: {error.message}')
+              raise SystemExit(1)
+          print('Universal assurance result conforms to schema 1.0.0')
           PY
       - name: Retain assurance evidence
         if: always()
