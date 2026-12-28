@@ -64,9 +64,7 @@ fn parse_clause(line: &str, vars: usize, line_no: usize) -> Result<Vec<i64>, Dra
             )));
         }
         if clause.contains(&-literal) {
-            return Err(DratError(format!(
-                "line {line_no}: tautological clause"
-            )));
+            return Err(DratError(format!("line {line_no}: tautological clause")));
         }
         clause.push(literal);
     }
@@ -238,21 +236,66 @@ pub fn verify_drat(
     let mut ignored_deletions = 0usize;
     let mut final_empty = false;
 
+    // DRAT records are whitespace-delimited, not physical-line-delimited.
+    // Preserve line numbers for diagnostics; comments occupy whole lines.
+    let mut tokens = Vec::new();
     for (index, raw) in proof_text.lines().enumerate() {
-        let line_no = index + 1;
         let line = raw.trim();
-        let first = line.split_whitespace().next();
-
-        if line.is_empty() || first == Some("c") {
+        if line.is_empty() || line.starts_with('c') {
             continue;
         }
-        if final_empty {
-            break;
+        for token in line.split_whitespace() {
+            tokens.push((token, index + 1));
+        }
+    }
+
+    let mut cursor = 0usize;
+    while cursor < tokens.len() && !final_empty {
+        let (first, line_no) = tokens[cursor];
+        let deletion = first == "d";
+        if deletion {
+            cursor += 1;
+            if cursor == tokens.len() {
+                return Err(DratError(format!(
+                    "line {line_no}: deletion record has no terminating zero"
+                )));
+            }
         }
 
-        let deletion = first == Some("d");
-        let body = if deletion { line[1..].trim() } else { line };
-        let clause = parse_clause(body, vars, line_no)?;
+        let mut clause = Vec::new();
+        let mut terminated = false;
+        while cursor < tokens.len() {
+            let (token, token_line) = tokens[cursor];
+            cursor += 1;
+            let literal = token.parse::<i64>().map_err(|_| {
+                DratError(format!("line {token_line}: malformed literal {token}"))
+            })?;
+            if literal == 0 {
+                terminated = true;
+                break;
+            }
+            if literal.unsigned_abs() > vars as u64 {
+                return Err(DratError(format!(
+                    "line {token_line}: literal outside DIMACS variable range"
+                )));
+            }
+            if clause.contains(&literal) {
+                return Err(DratError(format!(
+                    "line {token_line}: duplicate literal {literal}"
+                )));
+            }
+            if clause.contains(&-literal) {
+                return Err(DratError(format!(
+                    "line {token_line}: tautological clause"
+                )));
+            }
+            clause.push(literal);
+        }
+        if !terminated {
+            return Err(DratError(format!(
+                "line {line_no}: missing zero terminator"
+            )));
+        }
 
         if deletion {
             if let Some(position) = db
@@ -262,7 +305,6 @@ pub fn verify_drat(
                 db.remove(position);
                 deletions += 1;
             } else {
-                // DRAT deletion of an absent clause is a no-op.
                 ignored_deletions += 1;
             }
         } else {
@@ -274,11 +316,6 @@ pub fn verify_drat(
             final_empty = clause.is_empty();
             db.push(clause);
             additions += 1;
-            if final_empty {
-                // The final empty clause completes the proof. Subsequent
-                // records are redundant under the DRAT proof convention.
-                break;
-            }
         }
     }
 
@@ -428,5 +465,19 @@ mod tests {
     #[test]
     fn ignores_records_after_the_final_empty_clause() {
         assert!(verify_drat(UNSAT, b"0\n1 invalid 0\n", None).is_ok());
+    }
+
+    #[test]
+    fn parses_multiline_and_multiple_records_per_line() {
+        let cnf = b"p cnf 1 2\\n1 0\\n-1 0\\n";
+        assert!(verify_drat(cnf, b"0\\n", None).is_ok());
+        assert!(verify_drat(cnf, b"c comment\\r\\n0\\r\\n", None).is_ok());
+        assert!(verify_drat(cnf, b"d 1 0 0\\n", None).is_ok());
+    }
+
+    #[test]
+    fn rejects_truncated_multiline_record() {
+        let cnf = b"p cnf 1 2\\n1 0\\n-1 0\\n";
+        assert!(verify_drat(cnf, b"1\\n", None).is_err());
     }
 }
