@@ -8,6 +8,7 @@ from types import SimpleNamespace
 RUNNER = Path(__file__).parent / "drat17" / "profile_conformance.py"
 RUNNER_API = run_path(str(RUNNER))
 parse_reference_verdict = RUNNER_API["parse_reference_verdict"]
+matches_expected_verdicts = RUNNER_API["matches_expected_verdicts"]
 process_evidence = RUNNER_API["process_evidence"]
 
 
@@ -52,3 +53,22 @@ def test_process_evidence_preserves_exact_output_bytes():
     assert evidence["stdout_sha256"] == hashlib.sha256(result.stdout).hexdigest()
     assert evidence["stderr_sha256"] == hashlib.sha256(result.stderr).hexdigest()
     assert evidence["exit_code"] == 2
+
+
+def test_explicit_inconclusive_reference_result_is_not_relabelled_as_rejection():
+    expected = {"drat_trim": None, "cpp17": False, "rust": False}
+    observed = {"drat_trim": None, "cpp17": False, "rust": False}
+    assert matches_expected_verdicts(observed, expected)
+
+
+def test_unexpected_inconclusive_reference_result_still_fails():
+    expected = {"drat_trim": False, "cpp17": False, "rust": False}
+    observed = {"drat_trim": None, "cpp17": False, "rust": False}
+    assert not matches_expected_verdicts(observed, expected)
+
+
+def test_three_way_expected_verdict_requires_all_checkers_to_match():
+    assert matches_expected_verdicts(
+        {"drat_trim": True, "cpp17": True, "rust": True}, True)
+    assert not matches_expected_verdicts(
+        {"drat_trim": True, "cpp17": False, "rust": True}, True)
