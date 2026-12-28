@@ -1,0 +1,25 @@
+# E25 eventualities matrix
+
+**Status:** acceptance contract; all rows pending implementation and evidence.
+
+| ID | Eventuality | Required behavior | Evidence | Status |
+|---|---|---|---|---|
+| E25-01 | Deterministic generator replay | Same family, parameters, seed produce byte-identical CNF | Replay hashes | PENDING |
+| E25-02 | Generator malformed parameters | Reject invalid ranges and arithmetic overflow without panic | Boundary/property tests | PENDING |
+| E25-03 | Formula metric consistency | Counts/histogram match parsed CNF bytes | Independent metric recomputation | PENDING |
+| E25-04 | Solver invocation safety | argv-based invocation; no shell interpolation | Process adapter tests | PENDING |
+| E25-05 | Wall-time timeout | Kill/reap child and classify TIMEOUT, not SAT/UNSAT | Timeout integration test | PENDING |
+| E25-06 | Memory/resource cap | Enforce where supported; record unsupported status otherwise | Platform-specific test/evidence | PENDING |
+| E25-07 | Exit/signal ambiguity | Distinguish nonzero exit, signal, malformed output, and UNKNOWN | Adversarial adapter tests | PENDING |
+| E25-08 | SAT witness validation | Validate assignment against exact CNF bytes | Rust checker evidence | PENDING |
+| E25-09 | UNSAT proof validation | Require independently checked proof; reject status-only UNSAT | DRAT verifier integration | PENDING |
+| E25-10 | Artifact integrity | Hash and byte count every retained input/output | Manifest self-test | PENDING |
+| E25-11 | Missing/corrupt artifacts | Fail closed; no evidence promotion | Tampering tests | PENDING |
+| E25-12 | Measurement limitations | Unsupported peak-memory metrics remain null with reason | Platform contract tests | PENDING |
+| E25-13 | Censored observations | Timeouts remain separate from completed runtimes | Aggregation tests | PENDING |
+| E25-14 | Independent reproduction | Regenerate cases and validate evidence on fresh runner | Hosted replay artifact | PENDING |
+| E25-15 | Claim boundary | No asymptotic or P-vs-NP conclusion from finite data | Report schema and review | PENDING |
+
+## Governance
+
+No E25 case is complete based on implementation alone. Completion requires tests and retained evidence at the exact reviewed commit. Solver outcomes are untrusted until independently validated. No PR is to be merged without explicit authorization.
