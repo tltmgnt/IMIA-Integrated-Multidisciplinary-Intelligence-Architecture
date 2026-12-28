@@ -10,6 +10,7 @@
 //! source of machine-checked mathematical claims; this crate does not itself
 //! prove asymptotic runtime bounds or P vs NP results.
 
+pub mod drat;
 pub mod experiment;
 pub mod solver_output;
 
