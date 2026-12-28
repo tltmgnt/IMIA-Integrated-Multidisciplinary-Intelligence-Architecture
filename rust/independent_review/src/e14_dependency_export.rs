@@ -538,6 +538,8 @@ pub fn validate_e14_source_slices(
 #[cfg(test)]
 mod source_slice_tests {
     use super::*;
+    use serde_json::json;
+    use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
     fn maps_unicode_scalar_columns_to_utf8_offsets() {
@@ -587,5 +589,49 @@ mod source_slice_tests {
         let crlf = "a\r\nb";
         assert_eq!(reconstruct_lean_source_slice(crlf, (1, 0), (1, 2)).unwrap(), "a\r");
         assert_eq!(lean_position_to_byte_offset(crlf, 2, 0).unwrap(), 3);
+    }
+
+    #[test]
+    fn verifies_reconstructed_slices_against_inventoried_source_bytes() {
+        let root = std::env::temp_dir().join(format!(
+            "imia-e14-source-slice-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        let source = "namespace Demo\ndef foo := 1\n";
+        std::fs::write(root.join("Demo.lean"), source).unwrap();
+        let inventory =
+            crate::e14_source_inventory::build_source_inventory(&root, &"a".repeat(40)).unwrap();
+        let record = json!({
+            "schema": E14_SCHEMA,
+            "declaration": "Demo.foo",
+            "module": "Demo",
+            "source_range": {
+                "start": {"line": 2, "column": 0},
+                "end": {"line": 2, "column": 12},
+                "selection_start": {"line": 2, "column": 4},
+                "selection_end": {"line": 2, "column": 7}
+            },
+            "value_available": true,
+            "declaration_is_axiom": false,
+            "dependencies": [],
+            "transitive_dependencies": [],
+            "axioms": [],
+            "unresolved_dependencies": []
+        });
+        let log = format!("info: IMIA_DEPS {}", record);
+        assert_eq!(
+            validate_e14_source_slices(&log, &inventory, &root).unwrap(),
+            1
+        );
+
+        std::fs::write(root.join("Demo.lean"), "namespace Demo\ndef bar := 1\n").unwrap();
+        assert!(validate_e14_source_slices(&log, &inventory, &root)
+            .unwrap_err()
+            .contains("source bytes do not match inventory"));
+        std::fs::remove_dir_all(root).unwrap();
     }
 }
