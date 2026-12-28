@@ -16,10 +16,10 @@ PROCESS_TIMEOUT_SECONDS = 20
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
-def run(command, cnf, proof, label):
+def run(command, cnf, proof, label, suffix=()):
     try:
         return subprocess.run(
-            command + [str(cnf), str(proof)], cwd=ROOT,
+            command + [str(cnf), str(proof)] + list(suffix), cwd=ROOT,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, check=False, timeout=PROCESS_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired as error:
@@ -79,8 +79,8 @@ def main():
             proof = directory / f"{name}.drat"
             cnf.write_bytes(cnf_bytes)
             proof.write_bytes(proof_bytes)
-            ref = run([str(reference), "-I", "-u", "-w"], cnf, proof,
-                      "pinned DRAT-trim")
+            ref = run([str(reference)], cnf, proof,
+                      "pinned DRAT-trim", ("-I", "-u", "-w"))
             cpp_result = run([str(cpp)], cnf, proof, "C++17 checker")
             rust_result = run([str(rust)], cnf, proof, "Rust checker")
             verdicts = {
