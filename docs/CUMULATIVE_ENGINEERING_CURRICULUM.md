@@ -79,3 +79,36 @@ A failed or interrupted cycle can still contribute a lesson, but its technical o
 The companion workflow .github/workflows/curriculum-evidence.yml records run context, exact source identity, commit-level changed paths, and (for a completed CI-triggered run) the parent workflow conclusion. It uploads a curriculum intake artifact; it does not automatically write curriculum lessons, judge proof validity, promote claims, or modify pull requests.
 
 Human review remains required before a lesson is accepted as verified knowledge.
+
+
+## E11 — Universal assurance workflow: test-scope and dependency fidelity
+
+**Work item:** IMIA repository, PR #973 — Universal Assurance Control Plane.
+
+**Diagnostic source commit:** `ddae604d847b32db3731de4acb8822e76590e07a` (PR head at inspection).
+
+**Baseline:** `82a32742e55e335a94e2fb51175937aa043f83fe` (PR base at inspection).
+
+**Objective:** Run reusable language adapters without misclassifying unrelated repository debt or omitting dependencies required by the declared test suite.
+
+**Observed failures:** The self-test failed in Rust formatting because existing files `assurance/src/lib.rs` and `assurance/src/main.rs` were not rustfmt-clean. Python test collection failed while importing `scripts/tic_annotation_report.py`, which explicitly requires the `annotation-test` extra. The aggregate correctly returned FAIL while schema validation succeeded.
+
+**Root cause:** The Rust adapter ran a repository-wide formatting check for a PR that changed only workflow/documentation/schema files; the Python adapter installed only `.[dev]` despite the repository declaring additional test extras.
+
+**Competing hypotheses:** (1) Format debt should be mass-formatted in this PR; (2) formatting should be scoped to Rust-affecting PRs while Clippy/tests remain active; (3) formatting should be removed. The minimal selected method is (2), preserving strict formatting on Rust-source/manifest changes and push runs. Removing formatting is rejected. Python test extras are installed explicitly from project metadata.
+
+**Attempts:** Initial CI reproduced both failures. No code or test assertions were weakened. The repair updates adapter scope and dependency installation.
+
+**Verification evidence:** Initial run `52197892287` failed Rust format and Python test collection; Lean build and JSON Schema validation passed. Corrected-run evidence is pending at this curriculum revision.
+
+**Adversarial findings:** The result generator preserved both failures and did not turn skipped Node/Go adapters into passes. Schema validity alone did not imply the aggregate passed.
+
+**Independent reproduction:** NOT PERFORMED.
+
+**Assumptions and limitations:** The Rust format gate uses PR base-to-head path comparison; Clippy and tests continue across all discovered Cargo manifests. Python extras are explicitly enumerated; future optional test groups must be added when introduced. No evidence here establishes scientific or unrestricted mathematical correctness.
+
+**Reusable lesson:** A universal adapter must align its check scope with the changed component and install the repository-declared dependencies needed to execute tests. Keep the gate strict where relevant; represent non-applicability explicitly rather than silently weakening checks.
+
+**Outstanding work:** Await corrected self-test, inspect all adapter results, add focused negative tests for failed/missing profiles and evidence integrity, and update this module with the final exact commit and run evidence.
+
+**Governance state:** FURTHER TESTING.
