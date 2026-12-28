@@ -17,6 +17,10 @@ class MetamorphicDratTests(unittest.TestCase):
             self.assertEqual(len(BASE_PROOF), 3)
             self.assertEqual(proof.count(b"0"), 3)
             self.assertEqual(len(cnf.splitlines()), 5)
+            for line in proof.decode("ascii").splitlines():
+                tokens = line.split()
+                self.assertEqual(tokens[-1], "0")
+                self.assertTrue(all(abs(int(token)) <= 2 for token in tokens[:-1]))
 
     def test_sign_flips_are_independent_valid_choices(self):
         for seed in range(128):
