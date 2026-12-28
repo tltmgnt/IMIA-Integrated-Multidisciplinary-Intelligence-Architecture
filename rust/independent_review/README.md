@@ -40,3 +40,21 @@ never edits the ledger or receipt.
 
 No output from this tool establishes statement correctness, proof validity, or
 resolution of a Millennium Prize Problem.
+
+## E15 independent E14 source-inventory verification
+
+The E15 verifier independently reconstructs the Lean source inventory from the
+Git tree at the checked-out commit. It reads blob payloads with
+`git cat-file --batch` and recomputes each file's byte count and SHA-256; it
+does not call the E14 inventory builder or validator.
+
+Run it after generating an E14 inventory:
+
+```sh
+cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-e15-inventory -- \
+  /path/to/e14-source-inventory.json formal/lean
+```
+
+A successful result verifies the manifest's commit, repository-relative source
+root, exact Lean path set, sizes, and digests against Git objects. It does not
+validate Lean theorem proofs or establish the correctness of dependency exports.

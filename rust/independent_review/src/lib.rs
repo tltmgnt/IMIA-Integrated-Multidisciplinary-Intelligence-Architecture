@@ -8,6 +8,7 @@ pub mod assurance_manifest;
 pub mod certificate;
 pub mod e14_dependency_export;
 pub mod e14_source_inventory;
+pub mod e15_inventory_verifier;
 
 pub const DOSSIER_SCHEMA: &str = "imia.irrl.dossier.v1";
 pub const REVIEW_SCHEMA: &str = "imia.irrl.review-report.v1";

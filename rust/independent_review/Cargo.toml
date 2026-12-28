@@ -43,3 +43,7 @@ path = "src/bin/verify-e14-dependency-export.rs"
 [[bin]]
 name = "e14-source-inventory"
 path = "src/bin/e14-source-inventory.rs"
+
+[[bin]]
+name = "verify-e15-inventory"
+path = "src/bin/verify-e15-inventory.rs"
