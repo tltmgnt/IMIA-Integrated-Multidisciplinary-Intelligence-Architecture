@@ -2,7 +2,9 @@ use std::{env, fs, process, time::Instant};
 
 use imia_cnf::{
     certificate::{sha256_hex, verify_cnf_certificate_json, VerifiedCertificate},
-    parse_assignment, parse_dimacs, verify_assignment, verify_lean_fixtures,
+    parse_assignment, parse_dimacs,
+    solver_output::parse_sat_solver_output,
+    verify_assignment, verify_lean_fixtures,
 };
 use serde::Serialize;
 
@@ -117,6 +119,26 @@ fn verify_tree_decomposition_command(args: &[String]) -> Result<i32, String> {
     Ok(exit_code)
 }
 
+fn verify_sat_output_command(args: &[String]) -> Result<i32, String> {
+    if args.len() != 4 {
+        return Err("Usage: imia-cnf verify-sat-output <file.cnf> <solver-output.txt>".into());
+    }
+    let dimacs = fs::read_to_string(&args[2])
+        .map_err(|error| format!("cannot read {}: {error}", args[2]))?;
+    let output = fs::read_to_string(&args[3])
+        .map_err(|error| format!("cannot read {}: {error}", args[3]))?;
+    let formula = parse_dimacs(&dimacs).map_err(|error| error.to_string())?;
+    if !imia_cnf::is_well_formed(&formula) {
+        return Err("formula contains an out-of-range variable index".into());
+    }
+    let assignment = parse_sat_solver_output(&output, formula.variable_count)?;
+    Ok(if verify_assignment(&formula, &assignment) {
+        0
+    } else {
+        1
+    })
+}
+
 fn run() -> Result<i32, String> {
     let args: Vec<String> = env::args().collect();
     if args.len() == 3 && args[1] == "verify-lean-fixtures" {
@@ -129,9 +151,12 @@ fn run() -> Result<i32, String> {
     if args.get(1).map(String::as_str) == Some("verify-tree-decomposition") {
         return verify_tree_decomposition_command(&args);
     }
+    if args.get(1).map(String::as_str) == Some("verify-sat-output") {
+        return verify_sat_output_command(&args);
+    }
     if args.len() != 5 || args[1] != "verify" || args[3] != "--assignment" {
         return Err(
-            "Usage: imia-cnf verify <file.cnf> --assignment <signed-literals>\n       imia-cnf verify-lean-fixtures <fixture-file>\n       imia-cnf verify-tree-decomposition <certificate.json> --dimacs <file.cnf> [--report <report.json>]".into(),
+            "Usage: imia-cnf verify <file.cnf> --assignment <signed-literals>\n       imia-cnf verify-lean-fixtures <fixture-file>\n       imia-cnf verify-tree-decomposition <certificate.json> --dimacs <file.cnf> [--report <report.json>]\n       imia-cnf verify-sat-output <file.cnf> <solver-output.txt>".into(),
         );
     }
 

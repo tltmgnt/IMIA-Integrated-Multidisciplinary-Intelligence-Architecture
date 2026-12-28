@@ -159,3 +159,36 @@ The catalog is an identified control inventory, not proof of exhaustive eventual
 - [FAILURE_INJECTION_PLAN.md](eventuality/FAILURE_INJECTION_PLAN.md)
 - [RECOVERY_AND_REPLAY_PLAN.md](eventuality/RECOVERY_AND_REPLAY_PLAN.md)
 - [EVENTUALITY_ACCEPTANCE_TESTS.md](eventuality/EVENTUALITY_ACCEPTANCE_TESTS.md)
+
+
+## 10. Cross-language SAT witness verification — PR #977
+
+PR #977 adds a strict Rust parser for conventional SAT solver output and a
+`verify-sat-output` CLI path that checks the parsed assignment against the
+existing Rust CNF semantics. A shared fixture harness feeds identical DIMACS
+and solver-output bytes to Rust and the independent C++17 checker, requiring
+agreement on valid witnesses, false witnesses, status-only UNSAT, incomplete
+assignments, and duplicate assignments.
+
+This is finite differential implementation evidence only. It does not prove
+a general refinement theorem, solver correctness, UNSAT, or P vs NP. No
+research claim is promoted by agreement on these fixtures.
+
+**Disposition:** PR #977 is under review. Rust formatting, tests, C++/Rust
+differential fixtures, and full repository CI must pass before acceptance.
+
+
+### PR #977 repair log
+
+The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, tests, and Clippy were skipped by the workflow dependency chain. The C++ witness-verifier workflow passed. The Rust parser and CLI were reformatted to the stable rustfmt output, and a regression test was added for tokens appearing after a solver-output zero terminator. No validation was weakened. Exact-head Rust, differential, and repository checks must be rerun before acceptance.
+
+
+### PR #977 follow-up — cross-language ordering parity
+
+- Exact-head inspection found that the Rust parser rejected assignment records before the SAT status, while the C++ checker accepted them if a SAT status appeared later. The shared differential fixtures did not cover this ordering discrepancy.
+- Updated the independent C++ checker to reject a v record unless a valid SAT status has already been observed, matching Rust's state precondition.
+- Added a shared adversarial fixture for assignment-before-status and require both implementations to reject it.
+- Applied the exact rustfmt correction reported by Rust CNF workflow run 52221950448, job 161489709693 (the zero-variable assertion layout).
+- The prior Rust CNF workflow failed only at formatting; tests and Clippy were skipped. The differential fixture workflow and standalone C++ verifier workflow passed at the inspected head. Full repository CI remained in progress at that head.
+- Parser contract note: this implementation intentionally requires each v record to terminate with 0; do not broaden that syntax without an explicit solver-output format contract and matching Rust/C++ fixtures.
+- New exact-head Rust format/tests/Clippy, C++ strict compile, differential fixtures, and repository CI are required. No formal refinement theorem, UNSAT certificate verification, independent empirical SAT reproduction, or P-vs-NP result is claimed.

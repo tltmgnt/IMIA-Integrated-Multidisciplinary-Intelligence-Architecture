@@ -133,6 +133,10 @@ std::vector<bool> read_assignment(const std::string& path, std::uint64_t variabl
             }
             if (!sat_status) throw std::runtime_error("solver status is not SATISFIABLE");
         } else if (marker == "v") {
+            if (!have_status || !sat_status) {
+                throw std::runtime_error("assignment appears before SATISFIABLE status at line " +
+                                         std::to_string(line_number));
+            }
             std::string token;
             bool terminated = false;
             while (row >> token) {
