@@ -1,21 +1,42 @@
 # E18 eventualities matrix
 
 Target: PR #1006, bounded text-DRAT conformance against pinned DRAT-trim.
-Current repaired branch head at this update: `a3b6bf07fc860f0bebefe38e273d88dfe6645b47`. The initial failed head was `eac5cc79fff972953b84cfe49c752f45dccef7ad`. All status claims below are explicitly tied to the initial run unless otherwise stated; repaired-head checks are pending.
 
-| ID | Requirement | Scenario | Expected | Method | Actual | Evidence | Status | Remaining obligation |
-|---|---|---|---|---|---|---|---|---|
-| E18-01 | Pinned reference identity | Reference build | Exact pinned commit | Git checkout and HEAD assertion | Passed in initial run | Run 52353678624, job 161927517287 | PASS | Repeat on repaired head |
-| E18-02 | Strict C++ build | Warnings enabled | Compile succeeds | C++17 strict flags, -Werror | Passed in initial run | Same job | PASS | Repeat on repaired head |
-| E18-03 | C++ sanitizer fixtures | ASan/UBSan | Self-test passes | Sanitizer job | Passed in initial run | Job 161927517905 | PASS | Repeat on repaired head |
-| E18-04 | Rust/C++ differential | Seven existing fixtures | Matching expected verdicts | differential.py | Passed in initial run | Job 161927517287 log | PASS | Repeat on repaired head |
-| E18-05 | E17 pinned reference corpus | Seven cases | Three-way expected verdicts | reference_differential.py | Passed in initial run | Job 161927517287 log | PASS | Repeat on repaired head |
-| E18-06 | E18 profile corpus | Thirteen fixtures | Three-way expected verdicts | profile_conformance.py | Runner terminated with exit 143 before per-case output | Job 161927517287 log | INCONCLUSIVE | Re-run repaired bounded harness |
-| E18-07 | Per-process bounded execution | Any checker stalls | Fail with named timeout, not indefinite wait | 20-second subprocess timeout | Implemented, not yet executed | Repaired script | PENDING | Exact-head CI |
-| E18-08 | Per-case progress visibility | Long corpus | Each verdict flushed | Print with flush=True | Implemented, not yet executed | Repaired script | PENDING | Exact-head CI |
-| E18-09 | Single Rust build | Thirteen Rust checks | Reuse built executable | target/debug/imia-cnf | Implemented, not yet executed | Repaired script/workflow | PENDING | Confirm executable path in CI |
-| E18-10 | Evidence integrity | Completed corpus | All case and binary hashes recorded | JSON manifest and artifact | Not produced for initial interrupted run | Workflow artifact step | PENDING | Inspect new artifact |
-| E18-11 | Independent reproduction | Separate environment | Same pinned reference and verdicts | Clean independent run | Not started | — | NOT STARTED | Run after CI |
-| E18-12 | Governance | Final PR state | No merge without authorization | PR inspection | PR open/draft | PR #1006 | PASS | Keep draft until obligations complete |
+## Branch reconciliation
 
-Status semantics: PASS means observed evidence exists for the stated commit; PENDING means implemented but not yet executed; INCONCLUSIVE means execution did not produce a verdict; NOT STARTED means no execution evidence exists. A previous commit's pass is not evidence for the repaired head.
+- Base branch main at merge base: c80091ca87dd04c24a8aacd0c42638a5a7fba3ba.
+- PR branch reconciliation commit: 3c160b158fcca2ddbc8054fc31f5ebdc03559ff7.
+- The reconciliation commit merges origin/main into assurance/e18-drat-profile-conformance and resolves the only reported conflict, .github/workflows/cpp17-drat.yml.
+- The resolved workflow preserves E17's pinned-reference build/differential path and adds the E18 conformance step plus both JSON evidence files to the artifact.
+- GitHub's current PR metadata reports mergeable=true; compare reports behind_by=0. The branch contains the current base. This records conflict resolution only; it is not merge approval.
+
+## Exact-head failure analysis
+
+- Pre-reconciliation tested head: 329fae6dfd193d7c32f63fae3c6e36ab89588fe2.
+- Workflow run: 52356292704; strict job: 161936502889.
+- The strict C++ build, C++ self-test, Rust/C++ differential corpus, and E17 three-way reference corpus completed successfully. E17 reported 8 cases and zero failures.
+- E18 completed all 13 cases but failed reject-truncated-proof: DRAT-trim accepted while Rust and C++ rejected.
+- Root cause: the fixture reused base_cnf, which is already UNSAT (unit clauses 1 and -1). DRAT-trim's trivial-UNSAT handling can verify an already-UNSAT formula without requiring a terminal empty-clause proof record. The fixture therefore did not test the intended incomplete-proof property on a satisfiable source.
+- Repair: use satisfiable p cnf 1 1 / 1 0 as the source and a valid but incomplete duplicate-unit addition 1 0 without the terminal empty clause. Expected verdict remains rejection. This isolates missing-terminal-empty behavior without invoking the trivial-UNSAT shortcut.
+- Separate earlier runner exit 143 remains an environmental/inconclusive event and is not conflated with this later reproducible fixture mismatch.
+
+## Eventualities
+
+| ID | Requirement | Scenario | Expected | Evidence / observed result | Status | Remaining obligation |
+|---|---|---|---|---|---|---|
+| E18-01 | Conflict resolution | Merge current main into PR branch | No unresolved conflict | Reconciliation commit 3c160b158fcca2ddbc8054fc31f5ebdc03559ff7; GitHub mergeable=true; behind_by=0 | PASS | Recheck after any new push |
+| E18-02 | Pinned reference identity | DRAT-trim checkout | Exact pinned commit | Prior tested head verified 2e3b2dc0ecf938addbd779d42877b6ed69d9a985 | PASS on prior head | Repeat on current head |
+| E18-03 | Strict C++ build and sanitizer | Warnings + ASan/UBSan | Compile/self-test passes | Prior tested head strict build passed; sanitizer passed | PASS on prior head | Repeat on current head |
+| E18-04 | Rust/C++ differential | Seven fixtures | Expected agreement | Prior tested head passed | PASS on prior head | Repeat on current head |
+| E18-05 | E17 pinned reference corpus | Eight cases | Three-way expected verdicts | Prior tested head: 8 cases, 0 failures | PASS on prior head | Repeat on current head |
+| E18-06 | E18 profile corpus | Thirteen fixtures | Three-way expected verdicts | Prior tested head: 12/13 matched; one bad fixture identified above | FAIL on prior head | Execute corrected fixture on current head |
+| E18-07 | Per-process bounded execution | Checker stalls | Named timeout | 20-second timeout implemented | IMPLEMENTED | Exercise/retain evidence |
+| E18-08 | Per-case progress | Corpus execution | Flush each case | Per-case flushed output implemented | IMPLEMENTED | Repeat on current head |
+| E18-09 | Rust binary path | Release executable | Existing release binary | Workflow builds and passes rust/imia-cnf/target/release/imia-cnf | PASS on prior head | Repeat on current head |
+| E18-10 | Evidence integrity | Completed corpus | 13 cases + digests + outputs | Prior failed run uploaded artifact with 13-case diagnostic manifest | PARTIAL | Inspect corrected artifact |
+| E18-11 | Independent reproduction | Separate environment | Same pinned verdicts | Not performed | NOT STARTED | Independent environment |
+| E18-12 | Governance | PR lifecycle | No merge before acceptance | PR remains open/draft | PASS | Keep draft until gates pass |
+
+Current reconciled head at matrix update: 3c160b158fcca2ddbc8054fc31f5ebdc03559ff7. Its CI was queued/in progress when this matrix was prepared. No exact-head PASS is claimed for that run.
+
+Status semantics: PASS on prior head is not evidence for the current head. IN PROGRESS means current-head CI has not completed. E18 remains open until all 13 cases pass on the exact current head, the uploaded artifact is inspected, and independent reproduction/review obligations are addressed. This finite corpus does not prove DRAT equivalence or resolve P versus NP.
