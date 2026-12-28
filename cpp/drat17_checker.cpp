@@ -229,10 +229,11 @@ Report verify(std::string_view source, std::string_view proof) {
 bool self_test() {
     const std::string unsat = "c two contradictory units\np cnf 1 2\n1 0\n-1 0\n";
     if (verify(unsat, "c terminal empty clause\n0\n").additions != 1U) return false;
-    if (verify(unsat, "d 9 0\n0\n").ignored_deletions != 1U) return false;
-    if (verify(unsat, "d 1 0\n0\n").deletions != 1U) return false;
+    if (verify(unsat, "d 0\n0\n").ignored_deletions != 1U) return false;
+    if (verify("p cnf 2 3\n1 0\n-1 0\n2 0\n", "d 2 0\n0\n").deletions != 1U) return false;
     if (verify(unsat, "0\n").additions != 1U) return false;
     if (verify(unsat, "\n c comment\n0\n").additions != 1U) return false;
+    if (verify("p cnf 2 3\n1 2 0\n1 0\n-1 0\n", "d\n2 1\n0\n0\n").deletions != 1U) return false;
     const Database rat_db{{-1, 2}, {2}};
     if (rup(rat_db, {1, 3}, 3U)) return false;
     if (!rat(rat_db, {1, 3}, 3U)) return false;
