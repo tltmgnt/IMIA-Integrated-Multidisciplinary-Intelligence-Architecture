@@ -40,21 +40,22 @@ jobs:
           log="$RUNNER_TEMP/e14-dependency-export-smoke.log"
           lake env lean IMIA/Assurance/E14DependencyExportSmoke.lean 2>&1 | tee "$log"
           grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureTheorem"' "$log"
+          grep -F '"module":"IMIA.Assurance.E14DependencyAuditFixture"' "$log"
           grep -F '"transitive_dependencies"' "$log"
           grep -F '"axioms":["IMIA.Assurance.E14Fixture.fixtureAxiom"]' "$log"
           grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureNoncomputable"' "$log"
           grep -F '"declaration_is_axiom":false' "$log"
           grep -F '"unresolved_dependencies":[]' "$log"
-      - name: Validate exporter records with Rust
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-e14-dependency-export -- "$RUNNER_TEMP/e14-dependency-export-smoke.log"
       - name: Generate and verify commit-bound Lean source inventory
         shell: bash
         run: |
           set -euo pipefail
           cargo run --manifest-path rust/independent_review/Cargo.toml --bin e14-source-inventory -- formal/lean "$RUNNER_TEMP/e14-source-inventory.json"
+      - name: Validate declaration provenance against source inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-e14-dependency-export -- "$RUNNER_TEMP/e14-dependency-export-smoke.log" "$RUNNER_TEMP/e14-source-inventory.json"
       - name: Upload source inventory
         if: always()
         uses: actions/upload-artifact@v4

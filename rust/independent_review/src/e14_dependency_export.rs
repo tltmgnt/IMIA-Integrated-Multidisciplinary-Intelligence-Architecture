@@ -46,6 +46,13 @@ pub fn validate_e14_dependency_record(record: &Value) -> Result<(), String> {
         return Err("unsupported E14 dependency record schema".into());
     }
     let root = nonempty(record, "declaration")?;
+    let module = nonempty(record, "module")?;
+    if module
+        .split('.')
+        .any(|part| part.is_empty() || !part.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
+    {
+        return Err("module must be a valid dotted Lean module name".into());
+    }
     bool_field(record, "value_available")?;
     bool_field(record, "declaration_is_axiom")?;
     let direct = names(record, "dependencies")?;
@@ -111,6 +118,7 @@ mod tests {
         json!({
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.fixtureTheorem",
+            "module": "IMIA.Assurance.E14DependencyAuditFixture",
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": ["IMIA.Assurance.fixtureIntermediate"],
@@ -172,6 +180,7 @@ mod tests {
         let record = json!({
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.fixtureNoncomputable",
+            "module": "IMIA.Assurance.E14DependencyAuditFixture",
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": [],
@@ -193,6 +202,7 @@ mod tests {
         let b = json!({
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.fixtureNoncomputable",
+            "module": "IMIA.Assurance.E14DependencyAuditFixture",
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": [],
@@ -202,5 +212,130 @@ mod tests {
         });
         let log = format!("info: IMIA_DEPS {}\ninfo: IMIA_DEPS {}", a, b);
         assert_eq!(validate_e14_log(&log).unwrap(), 2);
+    }
+}
+
+/// Validate exporter records and bind every declaration's origin module to the
+/// exact source-file entry in a previously verified E14 source inventory.
+pub fn validate_e14_log_against_inventory(log: &str, inventory: &Value) -> Result<usize, String> {
+    if inventory.get("schema").and_then(Value::as_str)
+        != Some(crate::e14_source_inventory::SOURCE_INVENTORY_SCHEMA)
+    {
+        return Err("unsupported or missing E14 source inventory".into());
+    }
+    let files = inventory
+        .get("files")
+        .and_then(Value::as_array)
+        .ok_or("source inventory files must be an array")?;
+    let mut indexed = std::collections::BTreeMap::new();
+    for file in files {
+        let path = nonempty(file, "path")?;
+        let digest = nonempty(file, "sha256")?;
+        if digest.len() != 64
+            || !digest
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        {
+            return Err(format!("invalid source inventory SHA-256 for {path}"));
+        }
+        if indexed.insert(path.to_owned(), digest.to_owned()).is_some() {
+            return Err(format!("duplicate source inventory path: {path}"));
+        }
+    }
+
+    let mut count = 0usize;
+    let mut declarations = BTreeSet::new();
+    for (line_number, line) in log.lines().enumerate() {
+        let Some(payload) = line.split_once("IMIA_DEPS ").map(|(_, p)| p) else {
+            continue;
+        };
+        let record: Value = serde_json::from_str(payload).map_err(|error| {
+            format!("line {}: invalid IMIA_DEPS JSON: {error}", line_number + 1)
+        })?;
+        validate_e14_dependency_record(&record)
+            .map_err(|error| format!("line {}: {error}", line_number + 1))?;
+        let declaration = nonempty(&record, "declaration")?;
+        if !declarations.insert(declaration.to_owned()) {
+            return Err(format!(
+                "line {}: duplicate declaration record: {declaration}",
+                line_number + 1
+            ));
+        }
+        let module = nonempty(&record, "module")?;
+        let source_path = format!("{}.lean", module.replace('.', "/"));
+        if !indexed.contains_key(&source_path) {
+            return Err(format!(
+                "line {}: declaration {declaration} maps to {source_path}, absent from source inventory",
+                line_number + 1
+            ));
+        }
+        count += 1;
+    }
+    if count == 0 {
+        return Err("no IMIA_DEPS records found".into());
+    }
+    Ok(count)
+}
+
+#[cfg(test)]
+mod provenance_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn binds_exported_declaration_to_inventory_file_and_digest() {
+        let record = json!({
+            "schema": E14_SCHEMA,
+            "declaration": "IMIA.Assurance.E14Fixture.fixtureTheorem",
+            "module": "IMIA.Assurance.E14DependencyAuditFixture",
+            "value_available": true,
+            "declaration_is_axiom": false,
+            "dependencies": [],
+            "transitive_dependencies": [],
+            "axioms": [],
+            "unresolved_dependencies": []
+        });
+        let log = format!("info: IMIA_DEPS {}", record);
+        let inventory = json!({
+            "schema": crate::e14_source_inventory::SOURCE_INVENTORY_SCHEMA,
+            "source_commit": "a".repeat(40),
+            "files": [{
+                "path": "IMIA/Assurance/E14DependencyAuditFixture.lean",
+                "size_bytes": 128,
+                "sha256": "b".repeat(64)
+            }]
+        });
+        assert_eq!(
+            validate_e14_log_against_inventory(&log, &inventory).unwrap(),
+            1
+        );
+    }
+
+    #[test]
+    fn rejects_module_absent_from_inventory() {
+        let record = json!({
+            "schema": E14_SCHEMA,
+            "declaration": "IMIA.Assurance.E14Fixture.fixtureTheorem",
+            "module": "IMIA.Assurance.NotInventoried",
+            "value_available": true,
+            "declaration_is_axiom": false,
+            "dependencies": [],
+            "transitive_dependencies": [],
+            "axioms": [],
+            "unresolved_dependencies": []
+        });
+        let log = format!("info: IMIA_DEPS {}", record);
+        let inventory = json!({
+            "schema": crate::e14_source_inventory::SOURCE_INVENTORY_SCHEMA,
+            "source_commit": "a".repeat(40),
+            "files": [{
+                "path": "IMIA/Assurance/E14DependencyAuditFixture.lean",
+                "size_bytes": 128,
+                "sha256": "b".repeat(64)
+            }]
+        });
+        assert!(validate_e14_log_against_inventory(&log, &inventory)
+            .unwrap_err()
+            .contains("absent from source inventory"));
     }
 }
