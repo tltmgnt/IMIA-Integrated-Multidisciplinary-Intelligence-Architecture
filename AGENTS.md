@@ -13,6 +13,8 @@ Before substantive implementation, repair, formalization, or research work, read
 
 Treat the canonical master instruction and workflow prompt as the required operating procedure for repository inspection, baseline integrity, failure reproduction, root-cause analysis, hypothesis comparison, minimal implementation, layered verification, adversarial review, independent reproduction, evidence reporting, and curriculum updates.
 
+Before event-system changes, inspect the canonical `research/p-vs-np/eventuality/` catalog, event schema, lifecycle model, coverage requirements, fault-injection/recovery plans, and existing `ResearchEventStore`, `CampaignEvidenceRegistry`, and TECT-X components. Extend these authorities rather than creating parallel registries. Record unknown conditions as unclassified events and do not count documentation as executable coverage.
+
 Every GitHub Actions run is also covered by the central `.github/workflows/curriculum-evidence.yml` intake. Do not duplicate the master instruction in workflow YAML. Preserve the central intake's read-only permission boundary and per-run evidence artifact. Validate manifest changes against `schemas/curriculum_evidence_intake.schema.json` using `scripts/validate_curriculum_evidence.py` and its regression tests. When adding, renaming, or removing a workflow, update the central `workflow_run.workflows` list and pass `scripts/validate_workflow_run_coverage.py`.
 
 ## Engineering conventions
