@@ -14,7 +14,7 @@ Reference: https://github.com/marijnheule/drat-trim
 |---|---|---|
 | Clause framing | Token-stream grammar, not physical-line framing | Current code parses each physical line as a clause; open compatibility gap |
 | Comments | Documented comment grammar | First-token c recognized; byte-level coverage needed |
-| Deletions | Ordered operation on active clause database | Set identity exists; multiplicity/unit deletion need comparison |
+| Deletions | Ordered operation on active clause database; ignore unit-clause deletions; remove one occurrence of a present non-unit clause; absent deletion is a no-op | Rust and C++ now implement unit-deletion ignore and single-occurrence deletion; pinned three-way fixtures added, execution pending |
 | Absent deletion | Match pinned reference behavior | Current code treats as no-op; retain only with fixture |
 | Duplicate literals | Reject/normalize/preserve per selected profile | Current code rejects |
 | Tautological clauses | Define source and proof treatment | Current code rejects |
@@ -25,7 +25,9 @@ Reference: https://github.com/marijnheule/drat-trim
 
 ## Critical input distinction
 
-The DRAT-trim documentation distinguishes the input formula as a multiset of clauses from the ordered sequence of proof operations. Clause identity and active-database multiplicity must not be conflated. Deletion must remove the correct occurrence under the chosen profile.
+The pinned DRAT-trim README at commit `2e3b2dc0ecf938addbd779d42877b6ed69d9a985` states that DIMACS formulas are multisets, a deletion removes one occurrence, absent deletions are ignored, and unit-clause deletions are ignored by design. See the [pinned README](https://github.com/marijnheule/drat-trim/blob/2e3b2dc0ecf938addbd779d42877b6ed69d9a985/README.md). These are reference-implementation semantics for this bounded profile, not a claim that DRAT-trim is an infallible normative oracle.
+
+The Rust and C++ checkers now preserve unit clauses when a unit deletion is encountered, and their vector-backed clause databases remove only one matching non-unit occurrence. The conformance corpus includes minimal distinguishing cases for unit deletion, one-of-two duplicate deletion, and two successive duplicate deletions. These fixtures must still pass against the pinned binary before R25-11 can advance.
 
 ## Conformance corpus
 
