@@ -1,0 +1,50 @@
+name: Universal Eventuality Registry
+
+on:
+  pull_request:
+    paths:
+      - "assurance/**"
+      - "research/p-vs-np/eventuality/**"
+      - "scripts/validate_universal_eventuality_registry.py"
+      - ".github/workflows/universal-eventuality-registry.yml"
+  push:
+    branches: [main]
+    paths:
+      - "assurance/**"
+      - "research/p-vs-np/eventuality/**"
+      - "scripts/validate_universal_eventuality_registry.py"
+      - ".github/workflows/universal-eventuality-registry.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  registry-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate canonical catalog and universal registry
+        run: python scripts/validate_universal_eventuality_registry.py
+
+  rust-assurance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt --manifest-path assurance/Cargo.toml --all -- --check
+      - name: Compile
+        run: cargo check --manifest-path assurance/Cargo.toml --all-targets --locked
+      - name: Unit tests
+        run: cargo test --manifest-path assurance/Cargo.toml --all-targets --locked
+      - name: Clippy
+        run: cargo clippy --manifest-path assurance/Cargo.toml --all-targets --locked -- -D warnings
