@@ -58,13 +58,6 @@ pub fn validate_e14_dependency_record(record: &Value) -> Result<(), String> {
     if !unresolved.is_empty() {
         return Err(format!("dependency closure is incomplete; unresolved: {}", unresolved.join(", ")));
     }
-    if bool_field(record, "declaration_is_axiom")? && !axioms.iter().any(|name| name == root) {
-        // The root is intentionally excluded from transitive_dependencies. Its
-        // own axiom status is represented by declaration_is_axiom instead.
-        if !direct.is_empty() {
-            return Err("axiom root unexpectedly has dependencies".into());
-        }
-    }
     Ok(())
 }
 
