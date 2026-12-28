@@ -77,3 +77,14 @@ The verifier is deliberately independent of a decomposition generator: callers
 can supply certificates from external tools, and malformed certificates are
 rejected. Rust tests provide executable validation of the implementation; a
 formal Lean correspondence/proof remains a separate obligation.
+
+
+## Solver-output witness verification
+
+The `verify-sat-output` CLI command parses conventional SAT solver status and
+assignment records, rejects status-only UNSAT output, and verifies a complete
+assignment against the exact DIMACS formula. The parser rejects duplicate,
+missing, out-of-range, and unterminated assignments. It is exercised alongside
+the independent C++17 checker on shared adversarial fixtures by
+`cpp/imia-cnf/tests/test_cross_language_sat.sh`.
+
