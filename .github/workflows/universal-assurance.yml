@@ -3,12 +3,12 @@ name: IMIA Universal Assurance
 on:
   workflow_call:
     inputs:
-      assurance-profile:
-        description: "auto, rust, python, node, lean, go, multi-language, or documentation"
+      assurance_profile:
+        description: "auto, rust, python, node, lean, go, multi-language, "
         required: false
         type: string
         default: auto
-      evidence-retention-days:
+      evidence_retention_days:
         description: "Days to retain the commit-bound assurance artifact"
         required: false
         type: number
@@ -70,7 +70,7 @@ jobs:
   rust:
     name: Rust formatting and tests
     needs: discover
-    if: needs.discover.outputs.rust == 'true' && (inputs.assurance-profile == 'auto' || inputs.assurance-profile == 'rust' || inputs.assurance-profile == 'multi-language')
+    if: needs.discover.outputs.rust == 'true' && (inputs.assurance_profile == 'auto' || inputs.assurance_profile == 'rust' || inputs.assurance_profile == 'multi-language')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -99,7 +99,7 @@ jobs:
   python:
     name: Python syntax and tests
     needs: discover
-    if: needs.discover.outputs.python == 'true' && (inputs.assurance-profile == 'auto' || inputs.assurance-profile == 'python' || inputs.assurance-profile == 'multi-language')
+    if: needs.discover.outputs.python == 'true' && (inputs.assurance_profile == 'auto' || inputs.assurance_profile == 'python' || inputs.assurance_profile == 'multi-language')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -137,7 +137,7 @@ jobs:
   node:
     name: Node installation and declared scripts
     needs: discover
-    if: needs.discover.outputs.node == 'true' && (inputs.assurance-profile == 'auto' || inputs.assurance-profile == 'node' || inputs.assurance-profile == 'multi-language')
+    if: needs.discover.outputs.node == 'true' && (inputs.assurance_profile == 'auto' || inputs.assurance_profile == 'node' || inputs.assurance_profile == 'multi-language')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -181,7 +181,7 @@ jobs:
   lean:
     name: Lean formal build
     needs: discover
-    if: needs.discover.outputs.lean == 'true' && (inputs.assurance-profile == 'auto' || inputs.assurance-profile == 'lean' || inputs.assurance-profile == 'multi-language')
+    if: needs.discover.outputs.lean == 'true' && (inputs.assurance_profile == 'auto' || inputs.assurance_profile == 'lean' || inputs.assurance_profile == 'multi-language')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -216,7 +216,7 @@ jobs:
   go:
     name: Go tests
     needs: discover
-    if: needs.discover.outputs.go == 'true' && (inputs.assurance-profile == 'auto' || inputs.assurance-profile == 'go' || inputs.assurance-profile == 'multi-language')
+    if: needs.discover.outputs.go == 'true' && (inputs.assurance_profile == 'auto' || inputs.assurance_profile == 'go' || inputs.assurance_profile == 'multi-language')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -262,7 +262,7 @@ jobs:
           RUN_ATTEMPT: ${{ github.run_attempt }}
           SERVER_URL: ${{ github.server_url }}
           WORKFLOW_NAME: ${{ github.workflow }}
-          REQUESTED_PROFILE: ${{ inputs.assurance-profile }}
+          REQUESTED_PROFILE: ${{ inputs.assurance_profile }}
           DETECTED: ${{ needs.discover.outputs.detected }}
           DISCOVER_RESULT: ${{ needs.discover.result }}
           RUST_RESULT: ${{ needs.rust.result }}
@@ -375,4 +375,4 @@ jobs:
           name: imia-universal-assurance-${{ github.run_id }}-${{ github.run_attempt }}
           path: universal-assurance/
           if-no-files-found: warn
-          retention-days: ${{ inputs.evidence-retention-days }}
+          retention-days: ${{ inputs.evidence_retention_days }}
