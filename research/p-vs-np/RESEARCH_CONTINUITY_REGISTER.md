@@ -90,4 +90,72 @@ The new [Evidence Protocol](EVIDENCE_PROTOCOL.md) and [machine-readable evidence
 
 The protocol adds no parallel claim-state authority. It requires exact claim text and digest, branch, model/encoding/quantifiers, assumptions, provenance, raw result artifacts, limitations, reproduction differences, and review disposition. It explicitly separates integrity checks, formal compilation, empirical repeatability, and mathematical entailment.
 
-**Disposition:** protocol and schema are proposed on the feature branch. No existing experiment has been retroactively certified, no independent reproduction is asserted, and no P vs NP obligation is discharged by these files. Schema validation and integration tests remain required before merge.
+**Disposition:** protocol and schema are on `main`. PR #975 added a read-only record validator that checks the schema, exact claim linkage, optional obligation linkage, statement digests, supplied artifact bytes, and duplicate IDs. Its exact head commit passed the full Python test suite and the P vs NP equivalence test in CI before merge. Validation does not register evidence or promote claims. No existing experiment has been retroactively certified, no independent reproduction is asserted, and no P vs NP obligation is discharged by these files.
+
+
+## 9. SAT experiment capture — implementation under review
+
+PR #976 adds a typed Rust SAT experiment manifest in the existing `rust/imia-cnf` crate, plus a JSON Schema and capture contract. The manifest is intended to retain dataset source/version/license, exact input digest, normalizer, formula counts and width histogram, solver source revision/command/configuration, execution environment and resource limits, raw stdout/stderr/result artifacts, and explicit limitations.
+
+The Rust validator checks metadata consistency, formula histogram totals, timeout/outcome consistency, and artifact digests only against bytes supplied by the caller. It does not fetch URIs or execute solvers. A separate formula-validation method checks counts and well-formedness against a parsed CNF.
+
+Independent reproduction remains delegated to the existing CampaignEvidenceRegistry; this manifest does not create a second reproduction or claim-state system. Synthetic unit-test fixtures are software tests, not empirical SAT evidence. Finite SAT/UNSAT runs do not establish unrestricted P vs NP results.
+
+**Disposition:** PR #976 is a proposed engineering capture layer. Rust CI, schema validation, and integration review must pass before this is considered part of the mainline evidence pipeline.
+
+
+### PR #976 follow-up — Rust formatting and parsed histogram correspondence
+
+- Repair commit: `b9cc41e5fdc0c17ca04507750233ddf5ec243df0`.
+- Baseline failure evidence at `f874fc03fc79fc0ccbdaf3e7bbe771a2d425c149`: Rust CNF workflow run `52216352772`, job `161471738332`; Lean-to-Rust fixture bridge run `52216352710`, job `161471737892`.
+- Observed root cause: both jobs stopped at `cargo fmt -- --check`; the new `experiment.rs` source did not conform to rustfmt output. The Lean fixture exporter itself completed successfully in the bridge job. Rust tests and Clippy were skipped after the formatting gate failed.
+- Repair: applied the stable toolchain's exact rustfmt diff from the failing job log. Added a parsed-CNF clause-width histogram comparison to `validate_against_formula`, because aggregate clause/literal totals alone permit a different width distribution to be recorded. Added a regression fixture whose histogram has the same aggregate totals but the wrong distribution.
+- No workflow definitions or existing checks were weakened. No Lean theorem or P-vs-NP claim was changed.
+- Verification status at this entry: formatting repair and regression test are committed; exact-head CI rerun, test execution, Clippy, schema validation, and independent reproduction remain pending. Status: **FURTHER TESTING**.
+- Interpretation boundary: artifact digest agreement establishes byte integrity only; synthetic fixtures are software tests, not empirical SAT evidence; finite SAT outcomes do not establish P = NP or P ≠ NP.
+
+
+### PR #976 follow-up — SAT/UNSAT guarded-match fallthrough
+
+- Diagnostic revision: `20181eaf5dc9f27d8feb95020f37e386707354a1`; Rust CNF run `52216910686`, job `161473544358`.
+- Result: formatting passed; Rust tests reported 51 passed and 3 failed. Clippy was skipped because the test step failed.
+- Root cause: in Rust, a match arm with a guard that evaluates false does not accept the pattern; matching continues to later arms. The prior `"SAT" | "UNSAT" if invalid_condition => error` arm therefore fell through to the catch-all error arm for valid SAT and UNSAT results.
+- Repair: split SAT/UNSAT and TIMEOUT into unconditional outcome arms with validation inside each arm. Valid SAT/UNSAT now proceed without falling through; invalid exit/timeout combinations still produce errors. Existing valid-fixture tests exercise the successful path; timeout mismatch test exercises the negative path.
+- The earlier histogram correspondence regression remains in place. Exact-head tests, Clippy, bridge validation, and repository-wide CI must pass before acceptance.
+- Status: **FURTHER TESTING**. No independent empirical SAT reproduction is claimed; no P-vs-NP conclusion follows.
+
+
+### PR #976 follow-up — independent C++ SAT witness checker
+
+- Added `cpp/imia-cnf/verify_sat.cpp`, a standalone C++17 DIMACS parser and satisfying-assignment verifier. It independently checks literal bounds, header clause counts, complete assignments, and clause satisfaction; it does not call the Rust crate.
+- Added positive and adversarial fixtures in `cpp/imia-cnf/tests/test_verify_sat.sh`: valid SAT witness, rejected UNSAT status-only output, rejected non-satisfying assignment, rejected out-of-range formula literal, and rejected incomplete assignment.
+- Added `.github/workflows/cpp-cnf-witness-verifier.yml` to compile with `-Wall -Wextra -Werror -pedantic` and run the fixtures on pull requests and main pushes.
+- Updated `research/p-vs-np/SAT_EXPERIMENT_CAPTURE.md` with the independent C++ verification boundary.
+- Scope limitation: this verifies SAT witnesses for individual finite CNF instances. It does not verify UNSAT proof certificates, establish asymptotic complexity, or prove/disprove P vs NP. Fixture agreement is differential software evidence, not a formal refinement theorem.
+- Verification status at this entry: implementation and CI workflow are committed; exact-head compiler/test workflow and full PR CI remain pending. Status: **FURTHER TESTING**. No empirical benchmark reproduction or mathematical claim promotion is asserted.
+
+
+### PR #976 follow-up — exhaustive outcome consistency matrix
+
+- Commit 60e44b727de29854f68b8fb4f42799a9554d8228 strengthens Rust outcome validation: SAT, UNSAT and UNKNOWN require exit code 0 with no timeout; ERROR requires a nonzero or unavailable exit code with no timeout; TIMEOUT requires the timeout flag and a nonzero or unavailable exit code.
+- Added a table-driven Rust regression test covering 16 accepted/rejected outcome, exit-code and timeout combinations.
+- Commit 301dba476880aaf6e614080516c31263dc689201 aligns the JSON Schema with the same conditional rules. The updated schema was parsed successfully as JSON before commit.
+- Contract documentation records that solver adapters must normalize native process conventions and preserve raw outputs; these consistency rules are not proof verification.
+- Pending exact-head Rust tests, Clippy, schema-instance validation, cross-language fixture replay and full PR checks. Status remains **FURTHER TESTING** until those results are observed.
+- No UNSAT certificate checker is implemented by this change; solver-reported UNSAT remains distinct from independently verified UNSAT. No P-vs-NP claim is promoted.
+
+
+## 10. IMIA Ω∞ eventuality and state assurance standard — proposed
+
+PR #976 adds a proposed 160-event catalog and supporting state, evidence, coverage, failure-injection, recovery and acceptance specifications under [eventuality/](eventuality/). The catalog identifies conditions across input/formula integrity, solver outcomes, SAT witnesses, UNSAT certificates, language/formal integration, evidence/reproduction, CI/governance, adversarial security, mathematical claim governance and lifecycle operations.
+
+The catalog is an identified control inventory, not proof of exhaustive eventuality enumeration or implemented coverage. Each event must be mapped to executable detection, classification, handling, durable evidence, recovery/terminal behavior and governance tests at an exact commit. The existing CampaignEvidenceRegistry remains authoritative for reproduction and claim dependencies. Solver-reported UNSAT remains unverified without a supported certificate checker. No P-vs-NP claim is promoted.
+
+- [EVENTUALITY_MASTER_MATRIX.md](eventuality/EVENTUALITY_MASTER_MATRIX.md)
+- [EVENTUALITY_CATALOG.json](eventuality/EVENTUALITY_CATALOG.json)
+- [EVENT_SCHEMA.json](eventuality/EVENT_SCHEMA.json)
+- [STATE_TRANSITION_MODEL.md](eventuality/STATE_TRANSITION_MODEL.md)
+- [EVENT_COVERAGE_REQUIREMENTS.md](eventuality/EVENT_COVERAGE_REQUIREMENTS.md)
+- [FAILURE_INJECTION_PLAN.md](eventuality/FAILURE_INJECTION_PLAN.md)
+- [RECOVERY_AND_REPLAY_PLAN.md](eventuality/RECOVERY_AND_REPLAY_PLAN.md)
+- [EVENTUALITY_ACCEPTANCE_TESTS.md](eventuality/EVENTUALITY_ACCEPTANCE_TESTS.md)

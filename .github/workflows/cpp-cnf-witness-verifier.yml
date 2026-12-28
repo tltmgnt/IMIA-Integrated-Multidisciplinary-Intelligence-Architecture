@@ -1,0 +1,17 @@
+name: C++ CNF witness verifier
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  cpp-cnf-witness-verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify compiler
+        run: c++ --version
+      - name: Compile and run positive/adversarial fixtures
+        run: bash cpp/imia-cnf/tests/test_verify_sat.sh

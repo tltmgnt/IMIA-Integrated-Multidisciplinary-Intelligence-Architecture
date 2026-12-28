@@ -1,0 +1,264 @@
+# IMIA Ω∞ Universal Eventuality and State Assurance Standard
+
+**Version:** 1.0 proposal  
+**Status:** Proposed engineering specification for PR #976; implementation coverage is not yet established.
+
+## Governing invariant
+
+For every applicable event, the system must detect, classify, durably record and govern it. No unclassified event, silent failure, unsupported evidence promotion or stale verification may pass an acceptance gate.
+
+## Universal handling sequence
+
+1. Detect event and capture source identity.
+2. Evaluate preconditions and context completeness.
+3. Classify using a stable event ID.
+4. Capture raw evidence before destructive recovery.
+5. Independently verify where required.
+6. Request TECT-X governance decision.
+7. Authorize or reject the state transition.
+8. Append the event, outcome and learning to the continuity register.
+
+Solver SAT is not verified SAT until its witness is checked against the exact formula. Solver UNSAT is not verified UNSAT without a supported, independently checked proof certificate. CI success is not a mathematical theorem. Execution is not reproduction. Reproduction is not claim acceptance.
+
+## Initial 160-event catalog
+
+### A. Input and formula integrity
+
+| ID | Eventuality | Required response | Disposition |
+|---|---|---|---|
+| E001 | Valid CNF input | Parse and calculate canonical identity | CONTINUE |
+| E002 | Empty formula | Apply defined empty-CNF semantics | VALIDATE |
+| E003 | Empty clause | Recognize immediate contradiction | VERIFY |
+| E004 | Zero variables | Validate formula semantics | CONTINUE |
+| E005 | Zero clauses | Recognize trivially satisfiable formula | VERIFY |
+| E006 | Duplicate literals | Apply declared normalization policy | RECORD |
+| E007 | Duplicate clauses | Preserve or normalize consistently | RECORD |
+| E008 | Tautological clause | Detect complementary literals | RECORD |
+| E009 | Out-of-range variable | Reject malformed input | REJECT |
+| E010 | Invalid literal encoding | Reject and preserve diagnostic | REJECT |
+| E011 | Malformed DIMACS header | Reject | REJECT |
+| E012 | Declared clause count mismatch | Reject | REJECT |
+| E013 | Declared variable count mismatch | Reject or apply explicit normalization policy | REVIEW |
+| E014 | Clause histogram mismatch | Reject manifest | REJECT |
+| E015 | Variable clause literal count mismatch | Reject manifest | REJECT |
+| E016 | Input digest mismatch | Reject identity binding | REJECT |
+| E017 | Input changes after capture | Invalidate dependent evidence | REVERIFY |
+| E018 | Equivalent formulas with different encodings | Record equivalence separately | REVIEW |
+| E019 | Noncanonical serialization | Normalize without losing original bytes | RECORD |
+| E020 | Unsupported encoding | Do not silently reinterpret | REJECT |
+
+### B. Solver execution
+
+| ID | Eventuality | Required response | Disposition |
+|---|---|---|---|
+| E021 | Solver starts normally | Record exact executable and arguments | CONTINUE |
+| E022 | Solver unavailable | Record environment failure | ERROR |
+| E023 | Solver crashes | Preserve exit code output and diagnostics | ERROR |
+| E024 | Solver exits successfully with SAT | Capture reported result | VERIFY_WITNESS |
+| E025 | Solver exits successfully with UNSAT | Capture reported result | VERIFY_CERTIFICATE |
+| E026 | Solver reports UNKNOWN | Preserve reason and artifacts | INCONCLUSIVE |
+| E027 | Solver exceeds time limit | Record timeout and partial output | TIMEOUT |
+| E028 | Solver exceeds memory limit | Record resource termination | RESOURCE_LIMIT |
+| E029 | Solver returns unexpected exit code | Apply solver-specific adapter rules | ERROR_OR_REVIEW |
+| E030 | Exit code contradicts reported outcome | Flag inconsistency | REJECT |
+| E031 | Timeout flag contradicts process record | Flag inconsistency | REJECT |
+| E032 | Solver returns no output | Preserve empty-output artifact | ERROR_OR_REVIEW |
+| E033 | Solver output is malformed | Preserve raw output and reject parsing | ERROR |
+| E034 | Solver produces conflicting outputs | Quarantine result | REVIEW |
+| E035 | Solver finishes after declared timeout | Record actual timing and policy violation | REVIEW |
+| E036 | Solver is interrupted by user | Preserve partial execution | CANCELLED |
+| E037 | Solver is externally terminated | Record termination source | INTERRUPTED |
+| E038 | Solver runs with different configuration | Create distinct experiment identity | NEW_RUN |
+| E039 | Solver binary differs from declared revision | Flag provenance failure | REJECT |
+| E040 | Nondeterministic solver behavior | Preserve seeds and all outcomes | REPRODUCE |
+
+### C. SAT witness verification
+
+| ID | Eventuality | Required response | Disposition |
+|---|---|---|---|
+| E041 | Complete valid assignment | Check every clause against exact CNF | VERIFIED_SAT |
+| E042 | Assignment violates a clause | Return counterexample clause | REJECT |
+| E043 | Assignment omits a variable | Reject unless defined partial-witness policy safely extends it | REJECT_OR_REVIEW |
+| E044 | Assignment contains duplicate variables | Reject malformed witness | REJECT |
+| E045 | Assignment contains out-of-range variable | Reject | REJECT |
+| E046 | Assignment contains contradictory values | Reject | REJECT |
+| E047 | Assignment references wrong formula digest | Reject identity binding | REJECT |
+| E048 | Assignment is valid for a different formula | Do not transfer verification | REJECT |
+| E049 | Multiple satisfying assignments | Verify each independently | VERIFIED_SAT |
+| E050 | Witness parser crashes | Preserve diagnostic | ERROR |
+| E051 | Rust and C++ disagree on witness | Quarantine both results | RED_TEAM |
+| E052 | Independent checker unavailable | Retain solver-reported SAT only | UNVERIFIED |
+
+### D. UNSAT certificate verification
+
+| ID | Eventuality | Required response | Disposition |
+|---|---|---|---|
+| E053 | Valid supported UNSAT certificate | Independently verify against exact CNF | VERIFIED_UNSAT |
+| E054 | Certificate missing | Do not accept solver status as proof | UNVERIFIED |
+| E055 | Certificate malformed | Reject and preserve artifact | REJECT |
+| E056 | Certificate references nonexistent clause | Reject | REJECT |
+| E057 | Certificate contains invalid inference | Reject | REJECT |
+| E058 | Certificate is incomplete | Reject | REJECT |
+| E059 | Certificate belongs to another formula | Reject digest binding | REJECT |
+| E060 | Certificate checker crashes | Preserve diagnostics | ERROR |
+| E061 | Certificate checker versions disagree | Quarantine result | REVIEW |
+| E062 | Unsupported certificate format | Do not reinterpret | UNVERIFIED |
+| E063 | Certificate passes one checker only | Require defined independent assurance policy | REVIEW |
+| E064 | Certificate verifies but source provenance is missing | Separate proof validity from provenance | REVIEW |
+| E065 | Certificate cannot be independently reproduced | Retain discrepancy | FURTHER_TESTING |
+
+### E. Language and formal integration
+
+| ID | Eventuality | Required response | Disposition |
+|---|---|---|---|
+| E066 | Rust build succeeds | Record exact toolchain | CONTINUE |
+| E067 | Rust formatting fails | Apply minimal repair and regression test | REPAIR |
+| E068 | Rust tests fail | Diagnose root cause | REPAIR |
+| E069 | Clippy fails | Correct warnings or justify narrowly | REPAIR |
+| E070 | C++ compilation fails | Preserve compiler output | REPAIR |
+| E071 | C++ witness checker fails | Quarantine affected verification | REPAIR |
+| E072 | Rust and C++ results disagree | Preserve both results and minimize counterexample | RED_TEAM |
+| E073 | Lean compilation fails | Preserve proof obligation and diagnostics | REPAIR |
+| E074 | Lean theorem is incomplete | Do not label formally verified | FURTHER_TESTING |
+| E075 | Lean proof succeeds but implementation correspondence is missing | Do not claim implementation is proved correct | FURTHER_TESTING |
+| E076 | Shared fixture differs across languages | Identify serialization or semantic mismatch | REPAIR |
+| E077 | Dependency version differs | Record and assess reproducibility | REVIEW |
+| E078 | Cross-language bridge fails | Stop downstream acceptance | BLOCKED |
+| E079 | Formal and executable semantics disagree | Quarantine affected evidence | RED_TEAM |
+| E080 | Independent implementation reproduces result | Record implementation and environment identity | REPRODUCED |
+
+### F. Evidence and reproducibility
+
+| ID | Eventuality | Required response | Disposition |
+|---|---|---|---|
+| E081 | All artifacts present | Verify each digest | CONTINUE |
+| E082 | Artifact missing | Mark evidence incomplete | INCOMPLETE |
+| E083 | Artifact digest mismatch | Reject artifact binding | REJECT |
+| E084 | Artifact URI inaccessible | Preserve reference and retrieval failure | INCOMPLETE |
+| E085 | Artifact origin untrusted | Separate byte integrity from authenticity | REVIEW |
+| E086 | Timestamp inconsistent | Flag chronology | REVIEW |
+| E087 | Machine metadata missing | Mark environment incompletely specified | REVIEW |
+| E088 | Dependency lock missing | Record reproducibility limitation | REVIEW |
+| E089 | Random seed missing | Record nondeterminism limitation | REVIEW |
+| E090 | Primary and replay outputs match | Record reproduction evidence | REPRODUCED |
+| E091 | Primary and replay outputs differ | Preserve both and investigate | DISCREPANCY |
+| E092 | Same operator performs both runs | Do not claim fully independent reproduction | LIMITED |
+| E093 | Same implementation performs both runs | Do not claim independent implementation | LIMITED |
+| E094 | Same environment performs both runs | Record environment dependence | LIMITED |
+| E095 | Replay cannot complete | Preserve failure | FURTHER_TESTING |
+| E096 | Evidence is superseded | Preserve history and mark supersession | SUPERSEDED |
+
+### G. CI and repository governance
+
+| ID | Eventuality | Required response | Disposition |
+|---|---|---|---|
+| E097 | Workflow passes | Bind result to exact commit | PASS |
+| E098 | Workflow fails | Retrieve logs and diagnose | REPAIR |
+| E099 | Workflow queued | Do not claim success | PENDING |
+| E100 | Workflow cancelled | Preserve cancellation reason | CANCELLED |
+| E101 | Workflow times out | Record infrastructure or test timeout | TIMEOUT |
+| E102 | Workflow skipped | Verify whether skip was permitted | REVIEW |
+| E103 | Required check missing | Block acceptance | BLOCKED |
+| E104 | Workflow runs on stale commit | Invalidate as final-head evidence | STALE |
+| E105 | Commit changes after successful CI | Require new CI | REVERIFY |
+| E106 | Concurrent commits conflict | Reconcile before merging | BLOCKED |
+| E107 | Branch protection rejects merge | Preserve rejection and requirements | BLOCKED |
+| E108 | PR merge attempted before gates pass | Prevent acceptance | BLOCKED |
+| E109 | CI infrastructure unavailable | Preserve outage and rerun | PENDING |
+| E110 | Workflow configuration altered | Review trust boundary and permissions | REVIEW |
+
+### H. Adversarial testing and security
+
+| ID | Eventuality | Required response | Disposition |
+|---|---|---|---|
+| E111 | Maliciously malformed CNF | Reject safely | REJECT |
+| E112 | Extremely large CNF | Enforce resource limits | RESOURCE_LIMIT |
+| E113 | Integer overflow in counts | Use checked arithmetic and reject overflow | REJECT |
+| E114 | Memory exhaustion | Terminate safely and record | RESOURCE_LIMIT |
+| E115 | Parser denial-of-service input | Enforce bounded parsing | REJECT |
+| E116 | Path traversal in artifact URI | Reject unsafe path | REJECT |
+| E117 | Artifact substitution | Verify digest and provenance | REJECT |
+| E118 | Symlink or file replacement race | Use safe file handling and immutable snapshots | REVIEW |
+| E119 | Dependency compromise | Verify provenance and pinned versions | QUARANTINE |
+| E120 | Workflow permission escalation | Enforce least privilege | BLOCKED |
+| E121 | Secrets exposed in logs | Redact contain and report | SECURITY_INCIDENT |
+| E122 | Untrusted contribution modifies verifier | Require independent review and protected checks | BLOCKED |
+| E123 | Fuzzing finds a crash | Preserve reproducer and regression fixture | REPAIR |
+| E124 | Fuzzing finds semantic disagreement | Minimize and classify counterexample | RED_TEAM |
+| E125 | Adversarial test passes unexpectedly | Investigate test adequacy | REVIEW |
+
+### I. Research claims and mathematical governance
+
+| ID | Eventuality | Required response | Disposition |
+|---|---|---|---|
+| E126 | Finite SAT instance verified | Limit conclusion to that instance | SUPPORTED |
+| E127 | Finite UNSAT instance verified | Limit conclusion to that instance | SUPPORTED |
+| E128 | Solver status without certificate | Do not treat as verified UNSAT | UNVERIFIED |
+| E129 | Benchmark performance improves | Record bounded empirical result | SUPPORTED |
+| E130 | Benchmark performance worsens | Preserve negative result | SUPPORTED |
+| E131 | Claimed asymptotic improvement lacks proof | Reject generalization | UNPROVEN |
+| E132 | Claimed lower bound lacks proof | Reject generalization | UNPROVEN |
+| E133 | Counterexample disproves a conjecture | Preserve counterexample and revise conjecture | REJECTED |
+| E134 | Independent result contradicts hypothesis | Preserve contradiction | DISPUTED |
+| E135 | Proof relies on an unstated assumption | Expose and formalize assumption | REVIEW |
+| E136 | Proof has a logical gap | Identify exact inference and block acceptance | REJECT |
+| E137 | New evidence changes a claim | Reopen claim evaluation | REASSESS |
+| E138 | Claim is independently reproduced | Record scope and assumptions | REPRODUCED |
+| E139 | Claim cannot be reproduced | Preserve failure and uncertainty | DISPUTED |
+| E140 | Evidence is insufficient | Do not force a binary conclusion | INCONCLUSIVE |
+| E141 | P equals NP claim proposed | Require complete independently scrutinized proof | UNDER_REVIEW |
+| E142 | P differs from NP claim proposed | Require complete independently scrutinized proof | UNDER_REVIEW |
+| E143 | Formal theorem proves only a restricted case | Keep claim scope restricted | SUPPORTED_BOUNDED |
+| E144 | Research conclusion exceeds evidence scope | Block promotion | REJECT |
+
+### J. Operations concurrency and lifecycle
+
+| ID | Eventuality | Required response | Disposition |
+|---|---|---|---|
+| E145 | Duplicate experiment submitted | Detect idempotency key | DEDUPLICATE |
+| E146 | Same experiment ID has different inputs | Reject identity collision | REJECT |
+| E147 | Concurrent updates to one record | Use version checks and conflict handling | CONFLICT |
+| E148 | Partial database write | Roll back or recover transaction | RECOVERY |
+| E149 | System restarts during execution | Recover durable state and partial artifacts | RECOVERY |
+| E150 | Storage unavailable | Preserve execution state and retry safely | PENDING |
+| E151 | Storage quota exceeded | Stop safely and report incomplete capture | RESOURCE_LIMIT |
+| E152 | Evidence record corrupted | Restore from verified copy or quarantine | RECOVERY |
+| E153 | Experiment cancelled | Retain partial evidence and reason | CANCELLED |
+| E154 | Experiment superseded | Preserve lineage | SUPERSEDED |
+| E155 | Research branch abandoned | Preserve findings and unresolved gaps | ARCHIVED |
+| E156 | New verifier version released | Reverify affected historical artifacts | REVALIDATION |
+| E157 | Schema version changes | Migrate with compatibility checks | MIGRATION |
+| E158 | Historical evidence becomes invalid | Mark affected claims for reassessment | REASSESS |
+| E159 | Retention policy reached | Apply authorized archival or deletion policy | GOVERNED |
+| E160 | Recovery fails | Preserve incident record and block dependent claims | BLOCKED |
+
+## Mandatory event record
+
+Each event record includes event ID/type, experiment and claim identifiers where applicable, occurrence time, source component, exact input digest where applicable, previous and proposed states, evidence references, verification status, severity, recovery action, governance decision, commit SHA and curriculum reference. Records are append-only or versioned; corrections append superseding events rather than erasing history.
+
+## Universal invariants
+
+- I1: No silent failure.
+- I2: No unverified evidence promotion.
+- I3: No claim without traceable evidence and explicit scope.
+- I4: No state transition without authorized preconditions and governance.
+- I5: No discarded negative, failed, incomplete or contradictory result.
+- I6: No stale CI or verification presented as current.
+- I7: No recovery that destroys audit history.
+- I8: No mathematical conclusion beyond evidence scope.
+
+This is a proposed catalog of 160 identified eventualities, not proof that every possible event has been enumerated. TGA-Ω reassessment, red-team testing, production incidents and new research findings must extend it. Documentation presence is not executable coverage.
+
+
+## Companion specifications
+
+- [Machine-readable event catalog](EVENTUALITY_CATALOG.json)
+- [Catalog JSON Schema](EVENTUALITY_CATALOG.schema.json)
+- [Event record JSON Schema](EVENT_SCHEMA.json)
+- [State transition model](STATE_TRANSITION_MODEL.md)
+- [Coverage requirements](EVENT_COVERAGE_REQUIREMENTS.md)
+- [Failure injection plan](FAILURE_INJECTION_PLAN.md)
+- [Recovery and replay plan](RECOVERY_AND_REPLAY_PLAN.md)
+- [Acceptance tests](EVENTUALITY_ACCEPTANCE_TESTS.md)
+
+The catalog-validation workflow checks the 160 unique IDs, required operational fields, and matrix linkage. That workflow validates catalog integrity only; it does not prove runtime event coverage or verifier correctness.

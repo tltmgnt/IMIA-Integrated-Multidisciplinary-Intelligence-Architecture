@@ -10,6 +10,8 @@
 //! source of machine-checked mathematical claims; this crate does not itself
 //! prove asymptotic runtime bounds or P vs NP results.
 
+pub mod experiment;
+
 /// A CNF literal. `positive = true` denotes x_i; false denotes ¬x_i.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Literal {

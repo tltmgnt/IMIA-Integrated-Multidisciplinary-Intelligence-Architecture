@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IMIA Ω∞ Event Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "occurred_at",
+    "source_component",
+    "previous_state",
+    "proposed_state",
+    "evidence_refs",
+    "verification_status",
+    "severity",
+    "recovery_action",
+    "governance_decision",
+    "commit_sha",
+    "curriculum_reference"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "pattern": "^E[0-9]{3}$"
+    },
+    "event_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "experiment_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "claim_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_component": {
+      "type": "string",
+      "minLength": 1
+    },
+    "input_digest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "previous_state": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "proposed_state": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verification_status": {
+      "enum": [
+        "PENDING",
+        "VERIFIED",
+        "UNVERIFIED",
+        "FAILED",
+        "NOT_APPLICABLE"
+      ]
+    },
+    "severity": {
+      "enum": [
+        "CRITICAL",
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+      ]
+    },
+    "recovery_action": {
+      "type": "string"
+    },
+    "governance_decision": {
+      "enum": [
+        "PENDING",
+        "ACCEPT",
+        "REJECT",
+        "QUARANTINE",
+        "DEFER",
+        "NOT_REQUIRED"
+      ]
+    },
+    "commit_sha": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "curriculum_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "$comment": "Schema validates event-record shape only; it does not prove event truth, artifact authenticity, verifier soundness or mathematical claims."
+}

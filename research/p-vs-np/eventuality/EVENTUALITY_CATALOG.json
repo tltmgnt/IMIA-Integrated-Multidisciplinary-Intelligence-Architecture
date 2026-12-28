@@ -1,0 +1,2901 @@
+{
+  "schema": "imia.eventuality_catalog.v1",
+  "version": "1.0-proposed",
+  "status": "identified_catalog_not_proof_of_exhaustiveness_or_implementation_coverage",
+  "event_count": 160,
+  "operational_fields": [
+    "event_id",
+    "domain",
+    "trigger",
+    "precondition",
+    "eventuality",
+    "required_response",
+    "proposed_transition",
+    "evidence_required",
+    "failure_response",
+    "recovery_action",
+    "terminal_disposition"
+  ],
+  "events": [
+    {
+      "event_id": "E001",
+      "domain": "Input and formula integrity",
+      "trigger": "Valid CNF input",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Valid CNF input",
+      "required_response": "Parse and calculate canonical identity",
+      "proposed_transition": "CONTINUE",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "CONTINUE"
+    },
+    {
+      "event_id": "E002",
+      "domain": "Input and formula integrity",
+      "trigger": "Empty formula",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Empty formula",
+      "required_response": "Apply defined empty-CNF semantics",
+      "proposed_transition": "VALIDATE",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "VALIDATE"
+    },
+    {
+      "event_id": "E003",
+      "domain": "Input and formula integrity",
+      "trigger": "Empty clause",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Empty clause",
+      "required_response": "Recognize immediate contradiction",
+      "proposed_transition": "VERIFY",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "VERIFY"
+    },
+    {
+      "event_id": "E004",
+      "domain": "Input and formula integrity",
+      "trigger": "Zero variables",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Zero variables",
+      "required_response": "Validate formula semantics",
+      "proposed_transition": "CONTINUE",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "CONTINUE"
+    },
+    {
+      "event_id": "E005",
+      "domain": "Input and formula integrity",
+      "trigger": "Zero clauses",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Zero clauses",
+      "required_response": "Recognize trivially satisfiable formula",
+      "proposed_transition": "VERIFY",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "VERIFY"
+    },
+    {
+      "event_id": "E006",
+      "domain": "Input and formula integrity",
+      "trigger": "Duplicate literals",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Duplicate literals",
+      "required_response": "Apply declared normalization policy",
+      "proposed_transition": "RECORD",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "RECORD"
+    },
+    {
+      "event_id": "E007",
+      "domain": "Input and formula integrity",
+      "trigger": "Duplicate clauses",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Duplicate clauses",
+      "required_response": "Preserve or normalize consistently",
+      "proposed_transition": "RECORD",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "RECORD"
+    },
+    {
+      "event_id": "E008",
+      "domain": "Input and formula integrity",
+      "trigger": "Tautological clause",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Tautological clause",
+      "required_response": "Detect complementary literals",
+      "proposed_transition": "RECORD",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "RECORD"
+    },
+    {
+      "event_id": "E009",
+      "domain": "Input and formula integrity",
+      "trigger": "Out-of-range variable",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Out-of-range variable",
+      "required_response": "Reject malformed input",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E010",
+      "domain": "Input and formula integrity",
+      "trigger": "Invalid literal encoding",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Invalid literal encoding",
+      "required_response": "Reject and preserve diagnostic",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E011",
+      "domain": "Input and formula integrity",
+      "trigger": "Malformed DIMACS header",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Malformed DIMACS header",
+      "required_response": "Reject",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E012",
+      "domain": "Input and formula integrity",
+      "trigger": "Declared clause count mismatch",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Declared clause count mismatch",
+      "required_response": "Reject",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E013",
+      "domain": "Input and formula integrity",
+      "trigger": "Declared variable count mismatch",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Declared variable count mismatch",
+      "required_response": "Reject or apply explicit normalization policy",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E014",
+      "domain": "Input and formula integrity",
+      "trigger": "Clause histogram mismatch",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Clause histogram mismatch",
+      "required_response": "Reject manifest",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E015",
+      "domain": "Input and formula integrity",
+      "trigger": "Variable clause literal count mismatch",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Variable clause literal count mismatch",
+      "required_response": "Reject manifest",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E016",
+      "domain": "Input and formula integrity",
+      "trigger": "Input digest mismatch",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Input digest mismatch",
+      "required_response": "Reject identity binding",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E017",
+      "domain": "Input and formula integrity",
+      "trigger": "Input changes after capture",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Input changes after capture",
+      "required_response": "Invalidate dependent evidence",
+      "proposed_transition": "REVERIFY",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVERIFY"
+    },
+    {
+      "event_id": "E018",
+      "domain": "Input and formula integrity",
+      "trigger": "Equivalent formulas with different encodings",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Equivalent formulas with different encodings",
+      "required_response": "Record equivalence separately",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E019",
+      "domain": "Input and formula integrity",
+      "trigger": "Noncanonical serialization",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Noncanonical serialization",
+      "required_response": "Normalize without losing original bytes",
+      "proposed_transition": "RECORD",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "RECORD"
+    },
+    {
+      "event_id": "E020",
+      "domain": "Input and formula integrity",
+      "trigger": "Unsupported encoding",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Unsupported encoding",
+      "required_response": "Do not silently reinterpret",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E021",
+      "domain": "Solver execution",
+      "trigger": "Solver starts normally",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver starts normally",
+      "required_response": "Record exact executable and arguments",
+      "proposed_transition": "CONTINUE",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "CONTINUE"
+    },
+    {
+      "event_id": "E022",
+      "domain": "Solver execution",
+      "trigger": "Solver unavailable",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver unavailable",
+      "required_response": "Record environment failure",
+      "proposed_transition": "ERROR",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "ERROR"
+    },
+    {
+      "event_id": "E023",
+      "domain": "Solver execution",
+      "trigger": "Solver crashes",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver crashes",
+      "required_response": "Preserve exit code output and diagnostics",
+      "proposed_transition": "ERROR",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "ERROR"
+    },
+    {
+      "event_id": "E024",
+      "domain": "Solver execution",
+      "trigger": "Solver exits successfully with SAT",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver exits successfully with SAT",
+      "required_response": "Capture reported result",
+      "proposed_transition": "VERIFY_WITNESS",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "VERIFY_WITNESS"
+    },
+    {
+      "event_id": "E025",
+      "domain": "Solver execution",
+      "trigger": "Solver exits successfully with UNSAT",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver exits successfully with UNSAT",
+      "required_response": "Capture reported result",
+      "proposed_transition": "VERIFY_CERTIFICATE",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "VERIFY_CERTIFICATE"
+    },
+    {
+      "event_id": "E026",
+      "domain": "Solver execution",
+      "trigger": "Solver reports UNKNOWN",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver reports UNKNOWN",
+      "required_response": "Preserve reason and artifacts",
+      "proposed_transition": "INCONCLUSIVE",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "INCONCLUSIVE"
+    },
+    {
+      "event_id": "E027",
+      "domain": "Solver execution",
+      "trigger": "Solver exceeds time limit",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver exceeds time limit",
+      "required_response": "Record timeout and partial output",
+      "proposed_transition": "TIMEOUT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "TIMEOUT"
+    },
+    {
+      "event_id": "E028",
+      "domain": "Solver execution",
+      "trigger": "Solver exceeds memory limit",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver exceeds memory limit",
+      "required_response": "Record resource termination",
+      "proposed_transition": "RESOURCE_LIMIT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "RESOURCE_LIMIT"
+    },
+    {
+      "event_id": "E029",
+      "domain": "Solver execution",
+      "trigger": "Solver returns unexpected exit code",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver returns unexpected exit code",
+      "required_response": "Apply solver-specific adapter rules",
+      "proposed_transition": "ERROR_OR_REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "ERROR_OR_REVIEW"
+    },
+    {
+      "event_id": "E030",
+      "domain": "Solver execution",
+      "trigger": "Exit code contradicts reported outcome",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Exit code contradicts reported outcome",
+      "required_response": "Flag inconsistency",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E031",
+      "domain": "Solver execution",
+      "trigger": "Timeout flag contradicts process record",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Timeout flag contradicts process record",
+      "required_response": "Flag inconsistency",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E032",
+      "domain": "Solver execution",
+      "trigger": "Solver returns no output",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver returns no output",
+      "required_response": "Preserve empty-output artifact",
+      "proposed_transition": "ERROR_OR_REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "ERROR_OR_REVIEW"
+    },
+    {
+      "event_id": "E033",
+      "domain": "Solver execution",
+      "trigger": "Solver output is malformed",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver output is malformed",
+      "required_response": "Preserve raw output and reject parsing",
+      "proposed_transition": "ERROR",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "ERROR"
+    },
+    {
+      "event_id": "E034",
+      "domain": "Solver execution",
+      "trigger": "Solver produces conflicting outputs",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver produces conflicting outputs",
+      "required_response": "Quarantine result",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E035",
+      "domain": "Solver execution",
+      "trigger": "Solver finishes after declared timeout",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver finishes after declared timeout",
+      "required_response": "Record actual timing and policy violation",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E036",
+      "domain": "Solver execution",
+      "trigger": "Solver is interrupted by user",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver is interrupted by user",
+      "required_response": "Preserve partial execution",
+      "proposed_transition": "CANCELLED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "CANCELLED"
+    },
+    {
+      "event_id": "E037",
+      "domain": "Solver execution",
+      "trigger": "Solver is externally terminated",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver is externally terminated",
+      "required_response": "Record termination source",
+      "proposed_transition": "INTERRUPTED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "INTERRUPTED"
+    },
+    {
+      "event_id": "E038",
+      "domain": "Solver execution",
+      "trigger": "Solver runs with different configuration",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver runs with different configuration",
+      "required_response": "Create distinct experiment identity",
+      "proposed_transition": "NEW_RUN",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "NEW_RUN"
+    },
+    {
+      "event_id": "E039",
+      "domain": "Solver execution",
+      "trigger": "Solver binary differs from declared revision",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver binary differs from declared revision",
+      "required_response": "Flag provenance failure",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E040",
+      "domain": "Solver execution",
+      "trigger": "Nondeterministic solver behavior",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Nondeterministic solver behavior",
+      "required_response": "Preserve seeds and all outcomes",
+      "proposed_transition": "REPRODUCE",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REPRODUCE"
+    },
+    {
+      "event_id": "E041",
+      "domain": "SAT witness verification",
+      "trigger": "Complete valid assignment",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Complete valid assignment",
+      "required_response": "Check every clause against exact CNF",
+      "proposed_transition": "VERIFIED_SAT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "VERIFIED_SAT"
+    },
+    {
+      "event_id": "E042",
+      "domain": "SAT witness verification",
+      "trigger": "Assignment violates a clause",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Assignment violates a clause",
+      "required_response": "Return counterexample clause",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E043",
+      "domain": "SAT witness verification",
+      "trigger": "Assignment omits a variable",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Assignment omits a variable",
+      "required_response": "Reject unless defined partial-witness policy safely extends it",
+      "proposed_transition": "REJECT_OR_REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT_OR_REVIEW"
+    },
+    {
+      "event_id": "E044",
+      "domain": "SAT witness verification",
+      "trigger": "Assignment contains duplicate variables",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Assignment contains duplicate variables",
+      "required_response": "Reject malformed witness",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E045",
+      "domain": "SAT witness verification",
+      "trigger": "Assignment contains out-of-range variable",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Assignment contains out-of-range variable",
+      "required_response": "Reject",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E046",
+      "domain": "SAT witness verification",
+      "trigger": "Assignment contains contradictory values",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Assignment contains contradictory values",
+      "required_response": "Reject",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E047",
+      "domain": "SAT witness verification",
+      "trigger": "Assignment references wrong formula digest",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Assignment references wrong formula digest",
+      "required_response": "Reject identity binding",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E048",
+      "domain": "SAT witness verification",
+      "trigger": "Assignment is valid for a different formula",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Assignment is valid for a different formula",
+      "required_response": "Do not transfer verification",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E049",
+      "domain": "SAT witness verification",
+      "trigger": "Multiple satisfying assignments",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Multiple satisfying assignments",
+      "required_response": "Verify each independently",
+      "proposed_transition": "VERIFIED_SAT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "VERIFIED_SAT"
+    },
+    {
+      "event_id": "E050",
+      "domain": "SAT witness verification",
+      "trigger": "Witness parser crashes",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Witness parser crashes",
+      "required_response": "Preserve diagnostic",
+      "proposed_transition": "ERROR",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "ERROR"
+    },
+    {
+      "event_id": "E051",
+      "domain": "SAT witness verification",
+      "trigger": "Rust and C++ disagree on witness",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Rust and C++ disagree on witness",
+      "required_response": "Quarantine both results",
+      "proposed_transition": "RED_TEAM",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "RED_TEAM"
+    },
+    {
+      "event_id": "E052",
+      "domain": "SAT witness verification",
+      "trigger": "Independent checker unavailable",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Independent checker unavailable",
+      "required_response": "Retain solver-reported SAT only",
+      "proposed_transition": "UNVERIFIED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "UNVERIFIED"
+    },
+    {
+      "event_id": "E053",
+      "domain": "UNSAT certificate verification",
+      "trigger": "Valid supported UNSAT certificate",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Valid supported UNSAT certificate",
+      "required_response": "Independently verify against exact CNF",
+      "proposed_transition": "VERIFIED_UNSAT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "VERIFIED_UNSAT"
+    },
+    {
+      "event_id": "E054",
+      "domain": "UNSAT certificate verification",
+      "trigger": "Certificate missing",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Certificate missing",
+      "required_response": "Do not accept solver status as proof",
+      "proposed_transition": "UNVERIFIED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "UNVERIFIED"
+    },
+    {
+      "event_id": "E055",
+      "domain": "UNSAT certificate verification",
+      "trigger": "Certificate malformed",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Certificate malformed",
+      "required_response": "Reject and preserve artifact",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E056",
+      "domain": "UNSAT certificate verification",
+      "trigger": "Certificate references nonexistent clause",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Certificate references nonexistent clause",
+      "required_response": "Reject",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E057",
+      "domain": "UNSAT certificate verification",
+      "trigger": "Certificate contains invalid inference",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Certificate contains invalid inference",
+      "required_response": "Reject",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E058",
+      "domain": "UNSAT certificate verification",
+      "trigger": "Certificate is incomplete",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Certificate is incomplete",
+      "required_response": "Reject",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E059",
+      "domain": "UNSAT certificate verification",
+      "trigger": "Certificate belongs to another formula",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Certificate belongs to another formula",
+      "required_response": "Reject digest binding",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E060",
+      "domain": "UNSAT certificate verification",
+      "trigger": "Certificate checker crashes",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Certificate checker crashes",
+      "required_response": "Preserve diagnostics",
+      "proposed_transition": "ERROR",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "ERROR"
+    },
+    {
+      "event_id": "E061",
+      "domain": "UNSAT certificate verification",
+      "trigger": "Certificate checker versions disagree",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Certificate checker versions disagree",
+      "required_response": "Quarantine result",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E062",
+      "domain": "UNSAT certificate verification",
+      "trigger": "Unsupported certificate format",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Unsupported certificate format",
+      "required_response": "Do not reinterpret",
+      "proposed_transition": "UNVERIFIED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "UNVERIFIED"
+    },
+    {
+      "event_id": "E063",
+      "domain": "UNSAT certificate verification",
+      "trigger": "Certificate passes one checker only",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Certificate passes one checker only",
+      "required_response": "Require defined independent assurance policy",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E064",
+      "domain": "UNSAT certificate verification",
+      "trigger": "Certificate verifies but source provenance is missing",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Certificate verifies but source provenance is missing",
+      "required_response": "Separate proof validity from provenance",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E065",
+      "domain": "UNSAT certificate verification",
+      "trigger": "Certificate cannot be independently reproduced",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Certificate cannot be independently reproduced",
+      "required_response": "Retain discrepancy",
+      "proposed_transition": "FURTHER_TESTING",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "FURTHER_TESTING"
+    },
+    {
+      "event_id": "E066",
+      "domain": "Language and formal integration",
+      "trigger": "Rust build succeeds",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Rust build succeeds",
+      "required_response": "Record exact toolchain",
+      "proposed_transition": "CONTINUE",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "CONTINUE"
+    },
+    {
+      "event_id": "E067",
+      "domain": "Language and formal integration",
+      "trigger": "Rust formatting fails",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Rust formatting fails",
+      "required_response": "Apply minimal repair and regression test",
+      "proposed_transition": "REPAIR",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REPAIR"
+    },
+    {
+      "event_id": "E068",
+      "domain": "Language and formal integration",
+      "trigger": "Rust tests fail",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Rust tests fail",
+      "required_response": "Diagnose root cause",
+      "proposed_transition": "REPAIR",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REPAIR"
+    },
+    {
+      "event_id": "E069",
+      "domain": "Language and formal integration",
+      "trigger": "Clippy fails",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Clippy fails",
+      "required_response": "Correct warnings or justify narrowly",
+      "proposed_transition": "REPAIR",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REPAIR"
+    },
+    {
+      "event_id": "E070",
+      "domain": "Language and formal integration",
+      "trigger": "C++ compilation fails",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "C++ compilation fails",
+      "required_response": "Preserve compiler output",
+      "proposed_transition": "REPAIR",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REPAIR"
+    },
+    {
+      "event_id": "E071",
+      "domain": "Language and formal integration",
+      "trigger": "C++ witness checker fails",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "C++ witness checker fails",
+      "required_response": "Quarantine affected verification",
+      "proposed_transition": "REPAIR",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REPAIR"
+    },
+    {
+      "event_id": "E072",
+      "domain": "Language and formal integration",
+      "trigger": "Rust and C++ results disagree",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Rust and C++ results disagree",
+      "required_response": "Preserve both results and minimize counterexample",
+      "proposed_transition": "RED_TEAM",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "RED_TEAM"
+    },
+    {
+      "event_id": "E073",
+      "domain": "Language and formal integration",
+      "trigger": "Lean compilation fails",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Lean compilation fails",
+      "required_response": "Preserve proof obligation and diagnostics",
+      "proposed_transition": "REPAIR",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REPAIR"
+    },
+    {
+      "event_id": "E074",
+      "domain": "Language and formal integration",
+      "trigger": "Lean theorem is incomplete",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Lean theorem is incomplete",
+      "required_response": "Do not label formally verified",
+      "proposed_transition": "FURTHER_TESTING",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "FURTHER_TESTING"
+    },
+    {
+      "event_id": "E075",
+      "domain": "Language and formal integration",
+      "trigger": "Lean proof succeeds but implementation correspondence is missing",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Lean proof succeeds but implementation correspondence is missing",
+      "required_response": "Do not claim implementation is proved correct",
+      "proposed_transition": "FURTHER_TESTING",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "FURTHER_TESTING"
+    },
+    {
+      "event_id": "E076",
+      "domain": "Language and formal integration",
+      "trigger": "Shared fixture differs across languages",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Shared fixture differs across languages",
+      "required_response": "Identify serialization or semantic mismatch",
+      "proposed_transition": "REPAIR",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REPAIR"
+    },
+    {
+      "event_id": "E077",
+      "domain": "Language and formal integration",
+      "trigger": "Dependency version differs",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Dependency version differs",
+      "required_response": "Record and assess reproducibility",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E078",
+      "domain": "Language and formal integration",
+      "trigger": "Cross-language bridge fails",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Cross-language bridge fails",
+      "required_response": "Stop downstream acceptance",
+      "proposed_transition": "BLOCKED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "BLOCKED"
+    },
+    {
+      "event_id": "E079",
+      "domain": "Language and formal integration",
+      "trigger": "Formal and executable semantics disagree",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Formal and executable semantics disagree",
+      "required_response": "Quarantine affected evidence",
+      "proposed_transition": "RED_TEAM",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "RED_TEAM"
+    },
+    {
+      "event_id": "E080",
+      "domain": "Language and formal integration",
+      "trigger": "Independent implementation reproduces result",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Independent implementation reproduces result",
+      "required_response": "Record implementation and environment identity",
+      "proposed_transition": "REPRODUCED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REPRODUCED"
+    },
+    {
+      "event_id": "E081",
+      "domain": "Evidence and reproducibility",
+      "trigger": "All artifacts present",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "All artifacts present",
+      "required_response": "Verify each digest",
+      "proposed_transition": "CONTINUE",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "CONTINUE"
+    },
+    {
+      "event_id": "E082",
+      "domain": "Evidence and reproducibility",
+      "trigger": "Artifact missing",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Artifact missing",
+      "required_response": "Mark evidence incomplete",
+      "proposed_transition": "INCOMPLETE",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "INCOMPLETE"
+    },
+    {
+      "event_id": "E083",
+      "domain": "Evidence and reproducibility",
+      "trigger": "Artifact digest mismatch",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Artifact digest mismatch",
+      "required_response": "Reject artifact binding",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E084",
+      "domain": "Evidence and reproducibility",
+      "trigger": "Artifact URI inaccessible",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Artifact URI inaccessible",
+      "required_response": "Preserve reference and retrieval failure",
+      "proposed_transition": "INCOMPLETE",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "INCOMPLETE"
+    },
+    {
+      "event_id": "E085",
+      "domain": "Evidence and reproducibility",
+      "trigger": "Artifact origin untrusted",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Artifact origin untrusted",
+      "required_response": "Separate byte integrity from authenticity",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E086",
+      "domain": "Evidence and reproducibility",
+      "trigger": "Timestamp inconsistent",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Timestamp inconsistent",
+      "required_response": "Flag chronology",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E087",
+      "domain": "Evidence and reproducibility",
+      "trigger": "Machine metadata missing",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Machine metadata missing",
+      "required_response": "Mark environment incompletely specified",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E088",
+      "domain": "Evidence and reproducibility",
+      "trigger": "Dependency lock missing",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Dependency lock missing",
+      "required_response": "Record reproducibility limitation",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E089",
+      "domain": "Evidence and reproducibility",
+      "trigger": "Random seed missing",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Random seed missing",
+      "required_response": "Record nondeterminism limitation",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E090",
+      "domain": "Evidence and reproducibility",
+      "trigger": "Primary and replay outputs match",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Primary and replay outputs match",
+      "required_response": "Record reproduction evidence",
+      "proposed_transition": "REPRODUCED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REPRODUCED"
+    },
+    {
+      "event_id": "E091",
+      "domain": "Evidence and reproducibility",
+      "trigger": "Primary and replay outputs differ",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Primary and replay outputs differ",
+      "required_response": "Preserve both and investigate",
+      "proposed_transition": "DISCREPANCY",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "DISCREPANCY"
+    },
+    {
+      "event_id": "E092",
+      "domain": "Evidence and reproducibility",
+      "trigger": "Same operator performs both runs",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Same operator performs both runs",
+      "required_response": "Do not claim fully independent reproduction",
+      "proposed_transition": "LIMITED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "LIMITED"
+    },
+    {
+      "event_id": "E093",
+      "domain": "Evidence and reproducibility",
+      "trigger": "Same implementation performs both runs",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Same implementation performs both runs",
+      "required_response": "Do not claim independent implementation",
+      "proposed_transition": "LIMITED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "LIMITED"
+    },
+    {
+      "event_id": "E094",
+      "domain": "Evidence and reproducibility",
+      "trigger": "Same environment performs both runs",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Same environment performs both runs",
+      "required_response": "Record environment dependence",
+      "proposed_transition": "LIMITED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "LIMITED"
+    },
+    {
+      "event_id": "E095",
+      "domain": "Evidence and reproducibility",
+      "trigger": "Replay cannot complete",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Replay cannot complete",
+      "required_response": "Preserve failure",
+      "proposed_transition": "FURTHER_TESTING",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "FURTHER_TESTING"
+    },
+    {
+      "event_id": "E096",
+      "domain": "Evidence and reproducibility",
+      "trigger": "Evidence is superseded",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Evidence is superseded",
+      "required_response": "Preserve history and mark supersession",
+      "proposed_transition": "SUPERSEDED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "SUPERSEDED"
+    },
+    {
+      "event_id": "E097",
+      "domain": "CI and repository governance",
+      "trigger": "Workflow passes",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Workflow passes",
+      "required_response": "Bind result to exact commit",
+      "proposed_transition": "PASS",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "PASS"
+    },
+    {
+      "event_id": "E098",
+      "domain": "CI and repository governance",
+      "trigger": "Workflow fails",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Workflow fails",
+      "required_response": "Retrieve logs and diagnose",
+      "proposed_transition": "REPAIR",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REPAIR"
+    },
+    {
+      "event_id": "E099",
+      "domain": "CI and repository governance",
+      "trigger": "Workflow queued",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Workflow queued",
+      "required_response": "Do not claim success",
+      "proposed_transition": "PENDING",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "PENDING"
+    },
+    {
+      "event_id": "E100",
+      "domain": "CI and repository governance",
+      "trigger": "Workflow cancelled",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Workflow cancelled",
+      "required_response": "Preserve cancellation reason",
+      "proposed_transition": "CANCELLED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "CANCELLED"
+    },
+    {
+      "event_id": "E101",
+      "domain": "CI and repository governance",
+      "trigger": "Workflow times out",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Workflow times out",
+      "required_response": "Record infrastructure or test timeout",
+      "proposed_transition": "TIMEOUT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "TIMEOUT"
+    },
+    {
+      "event_id": "E102",
+      "domain": "CI and repository governance",
+      "trigger": "Workflow skipped",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Workflow skipped",
+      "required_response": "Verify whether skip was permitted",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E103",
+      "domain": "CI and repository governance",
+      "trigger": "Required check missing",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Required check missing",
+      "required_response": "Block acceptance",
+      "proposed_transition": "BLOCKED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "BLOCKED"
+    },
+    {
+      "event_id": "E104",
+      "domain": "CI and repository governance",
+      "trigger": "Workflow runs on stale commit",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Workflow runs on stale commit",
+      "required_response": "Invalidate as final-head evidence",
+      "proposed_transition": "STALE",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "STALE"
+    },
+    {
+      "event_id": "E105",
+      "domain": "CI and repository governance",
+      "trigger": "Commit changes after successful CI",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Commit changes after successful CI",
+      "required_response": "Require new CI",
+      "proposed_transition": "REVERIFY",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVERIFY"
+    },
+    {
+      "event_id": "E106",
+      "domain": "CI and repository governance",
+      "trigger": "Concurrent commits conflict",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Concurrent commits conflict",
+      "required_response": "Reconcile before merging",
+      "proposed_transition": "BLOCKED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "BLOCKED"
+    },
+    {
+      "event_id": "E107",
+      "domain": "CI and repository governance",
+      "trigger": "Branch protection rejects merge",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Branch protection rejects merge",
+      "required_response": "Preserve rejection and requirements",
+      "proposed_transition": "BLOCKED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "BLOCKED"
+    },
+    {
+      "event_id": "E108",
+      "domain": "CI and repository governance",
+      "trigger": "PR merge attempted before gates pass",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "PR merge attempted before gates pass",
+      "required_response": "Prevent acceptance",
+      "proposed_transition": "BLOCKED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "BLOCKED"
+    },
+    {
+      "event_id": "E109",
+      "domain": "CI and repository governance",
+      "trigger": "CI infrastructure unavailable",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "CI infrastructure unavailable",
+      "required_response": "Preserve outage and rerun",
+      "proposed_transition": "PENDING",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "PENDING"
+    },
+    {
+      "event_id": "E110",
+      "domain": "CI and repository governance",
+      "trigger": "Workflow configuration altered",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Workflow configuration altered",
+      "required_response": "Review trust boundary and permissions",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E111",
+      "domain": "Adversarial testing and security",
+      "trigger": "Maliciously malformed CNF",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Maliciously malformed CNF",
+      "required_response": "Reject safely",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E112",
+      "domain": "Adversarial testing and security",
+      "trigger": "Extremely large CNF",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Extremely large CNF",
+      "required_response": "Enforce resource limits",
+      "proposed_transition": "RESOURCE_LIMIT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "RESOURCE_LIMIT"
+    },
+    {
+      "event_id": "E113",
+      "domain": "Adversarial testing and security",
+      "trigger": "Integer overflow in counts",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Integer overflow in counts",
+      "required_response": "Use checked arithmetic and reject overflow",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E114",
+      "domain": "Adversarial testing and security",
+      "trigger": "Memory exhaustion",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Memory exhaustion",
+      "required_response": "Terminate safely and record",
+      "proposed_transition": "RESOURCE_LIMIT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "RESOURCE_LIMIT"
+    },
+    {
+      "event_id": "E115",
+      "domain": "Adversarial testing and security",
+      "trigger": "Parser denial-of-service input",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Parser denial-of-service input",
+      "required_response": "Enforce bounded parsing",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E116",
+      "domain": "Adversarial testing and security",
+      "trigger": "Path traversal in artifact URI",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Path traversal in artifact URI",
+      "required_response": "Reject unsafe path",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E117",
+      "domain": "Adversarial testing and security",
+      "trigger": "Artifact substitution",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Artifact substitution",
+      "required_response": "Verify digest and provenance",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E118",
+      "domain": "Adversarial testing and security",
+      "trigger": "Symlink or file replacement race",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Symlink or file replacement race",
+      "required_response": "Use safe file handling and immutable snapshots",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E119",
+      "domain": "Adversarial testing and security",
+      "trigger": "Dependency compromise",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Dependency compromise",
+      "required_response": "Verify provenance and pinned versions",
+      "proposed_transition": "QUARANTINE",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "QUARANTINE"
+    },
+    {
+      "event_id": "E120",
+      "domain": "Adversarial testing and security",
+      "trigger": "Workflow permission escalation",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Workflow permission escalation",
+      "required_response": "Enforce least privilege",
+      "proposed_transition": "BLOCKED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "BLOCKED"
+    },
+    {
+      "event_id": "E121",
+      "domain": "Adversarial testing and security",
+      "trigger": "Secrets exposed in logs",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Secrets exposed in logs",
+      "required_response": "Redact contain and report",
+      "proposed_transition": "SECURITY_INCIDENT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "SECURITY_INCIDENT"
+    },
+    {
+      "event_id": "E122",
+      "domain": "Adversarial testing and security",
+      "trigger": "Untrusted contribution modifies verifier",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Untrusted contribution modifies verifier",
+      "required_response": "Require independent review and protected checks",
+      "proposed_transition": "BLOCKED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "BLOCKED"
+    },
+    {
+      "event_id": "E123",
+      "domain": "Adversarial testing and security",
+      "trigger": "Fuzzing finds a crash",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Fuzzing finds a crash",
+      "required_response": "Preserve reproducer and regression fixture",
+      "proposed_transition": "REPAIR",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REPAIR"
+    },
+    {
+      "event_id": "E124",
+      "domain": "Adversarial testing and security",
+      "trigger": "Fuzzing finds semantic disagreement",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Fuzzing finds semantic disagreement",
+      "required_response": "Minimize and classify counterexample",
+      "proposed_transition": "RED_TEAM",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "RED_TEAM"
+    },
+    {
+      "event_id": "E125",
+      "domain": "Adversarial testing and security",
+      "trigger": "Adversarial test passes unexpectedly",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Adversarial test passes unexpectedly",
+      "required_response": "Investigate test adequacy",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E126",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Finite SAT instance verified",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Finite SAT instance verified",
+      "required_response": "Limit conclusion to that instance",
+      "proposed_transition": "SUPPORTED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "SUPPORTED"
+    },
+    {
+      "event_id": "E127",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Finite UNSAT instance verified",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Finite UNSAT instance verified",
+      "required_response": "Limit conclusion to that instance",
+      "proposed_transition": "SUPPORTED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "SUPPORTED"
+    },
+    {
+      "event_id": "E128",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Solver status without certificate",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Solver status without certificate",
+      "required_response": "Do not treat as verified UNSAT",
+      "proposed_transition": "UNVERIFIED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "UNVERIFIED"
+    },
+    {
+      "event_id": "E129",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Benchmark performance improves",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Benchmark performance improves",
+      "required_response": "Record bounded empirical result",
+      "proposed_transition": "SUPPORTED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "SUPPORTED"
+    },
+    {
+      "event_id": "E130",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Benchmark performance worsens",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Benchmark performance worsens",
+      "required_response": "Preserve negative result",
+      "proposed_transition": "SUPPORTED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "SUPPORTED"
+    },
+    {
+      "event_id": "E131",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Claimed asymptotic improvement lacks proof",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Claimed asymptotic improvement lacks proof",
+      "required_response": "Reject generalization",
+      "proposed_transition": "UNPROVEN",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "UNPROVEN"
+    },
+    {
+      "event_id": "E132",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Claimed lower bound lacks proof",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Claimed lower bound lacks proof",
+      "required_response": "Reject generalization",
+      "proposed_transition": "UNPROVEN",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "UNPROVEN"
+    },
+    {
+      "event_id": "E133",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Counterexample disproves a conjecture",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Counterexample disproves a conjecture",
+      "required_response": "Preserve counterexample and revise conjecture",
+      "proposed_transition": "REJECTED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECTED"
+    },
+    {
+      "event_id": "E134",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Independent result contradicts hypothesis",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Independent result contradicts hypothesis",
+      "required_response": "Preserve contradiction",
+      "proposed_transition": "DISPUTED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "DISPUTED"
+    },
+    {
+      "event_id": "E135",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Proof relies on an unstated assumption",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Proof relies on an unstated assumption",
+      "required_response": "Expose and formalize assumption",
+      "proposed_transition": "REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVIEW"
+    },
+    {
+      "event_id": "E136",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Proof has a logical gap",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Proof has a logical gap",
+      "required_response": "Identify exact inference and block acceptance",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E137",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "New evidence changes a claim",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "New evidence changes a claim",
+      "required_response": "Reopen claim evaluation",
+      "proposed_transition": "REASSESS",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REASSESS"
+    },
+    {
+      "event_id": "E138",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Claim is independently reproduced",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Claim is independently reproduced",
+      "required_response": "Record scope and assumptions",
+      "proposed_transition": "REPRODUCED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REPRODUCED"
+    },
+    {
+      "event_id": "E139",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Claim cannot be reproduced",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Claim cannot be reproduced",
+      "required_response": "Preserve failure and uncertainty",
+      "proposed_transition": "DISPUTED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "DISPUTED"
+    },
+    {
+      "event_id": "E140",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Evidence is insufficient",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Evidence is insufficient",
+      "required_response": "Do not force a binary conclusion",
+      "proposed_transition": "INCONCLUSIVE",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "INCONCLUSIVE"
+    },
+    {
+      "event_id": "E141",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "P equals NP claim proposed",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "P equals NP claim proposed",
+      "required_response": "Require complete independently scrutinized proof",
+      "proposed_transition": "UNDER_REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "UNDER_REVIEW"
+    },
+    {
+      "event_id": "E142",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "P differs from NP claim proposed",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "P differs from NP claim proposed",
+      "required_response": "Require complete independently scrutinized proof",
+      "proposed_transition": "UNDER_REVIEW",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "UNDER_REVIEW"
+    },
+    {
+      "event_id": "E143",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Formal theorem proves only a restricted case",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Formal theorem proves only a restricted case",
+      "required_response": "Keep claim scope restricted",
+      "proposed_transition": "SUPPORTED_BOUNDED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "SUPPORTED_BOUNDED"
+    },
+    {
+      "event_id": "E144",
+      "domain": "Research claims and mathematical governance",
+      "trigger": "Research conclusion exceeds evidence scope",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Research conclusion exceeds evidence scope",
+      "required_response": "Block promotion",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E145",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "Duplicate experiment submitted",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Duplicate experiment submitted",
+      "required_response": "Detect idempotency key",
+      "proposed_transition": "DEDUPLICATE",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "DEDUPLICATE"
+    },
+    {
+      "event_id": "E146",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "Same experiment ID has different inputs",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Same experiment ID has different inputs",
+      "required_response": "Reject identity collision",
+      "proposed_transition": "REJECT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REJECT"
+    },
+    {
+      "event_id": "E147",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "Concurrent updates to one record",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Concurrent updates to one record",
+      "required_response": "Use version checks and conflict handling",
+      "proposed_transition": "CONFLICT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "CONFLICT"
+    },
+    {
+      "event_id": "E148",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "Partial database write",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Partial database write",
+      "required_response": "Roll back or recover transaction",
+      "proposed_transition": "RECOVERY",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "RECOVERY"
+    },
+    {
+      "event_id": "E149",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "System restarts during execution",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "System restarts during execution",
+      "required_response": "Recover durable state and partial artifacts",
+      "proposed_transition": "RECOVERY",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "RECOVERY"
+    },
+    {
+      "event_id": "E150",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "Storage unavailable",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Storage unavailable",
+      "required_response": "Preserve execution state and retry safely",
+      "proposed_transition": "PENDING",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "PENDING"
+    },
+    {
+      "event_id": "E151",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "Storage quota exceeded",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Storage quota exceeded",
+      "required_response": "Stop safely and report incomplete capture",
+      "proposed_transition": "RESOURCE_LIMIT",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "RESOURCE_LIMIT"
+    },
+    {
+      "event_id": "E152",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "Evidence record corrupted",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Evidence record corrupted",
+      "required_response": "Restore from verified copy or quarantine",
+      "proposed_transition": "RECOVERY",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "RECOVERY"
+    },
+    {
+      "event_id": "E153",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "Experiment cancelled",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Experiment cancelled",
+      "required_response": "Retain partial evidence and reason",
+      "proposed_transition": "CANCELLED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "CANCELLED"
+    },
+    {
+      "event_id": "E154",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "Experiment superseded",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Experiment superseded",
+      "required_response": "Preserve lineage",
+      "proposed_transition": "SUPERSEDED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "SUPERSEDED"
+    },
+    {
+      "event_id": "E155",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "Research branch abandoned",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Research branch abandoned",
+      "required_response": "Preserve findings and unresolved gaps",
+      "proposed_transition": "ARCHIVED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "ARCHIVED"
+    },
+    {
+      "event_id": "E156",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "New verifier version released",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "New verifier version released",
+      "required_response": "Reverify affected historical artifacts",
+      "proposed_transition": "REVALIDATION",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REVALIDATION"
+    },
+    {
+      "event_id": "E157",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "Schema version changes",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Schema version changes",
+      "required_response": "Migrate with compatibility checks",
+      "proposed_transition": "MIGRATION",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "MIGRATION"
+    },
+    {
+      "event_id": "E158",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "Historical evidence becomes invalid",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Historical evidence becomes invalid",
+      "required_response": "Mark affected claims for reassessment",
+      "proposed_transition": "REASSESS",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "REASSESS"
+    },
+    {
+      "event_id": "E159",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "Retention policy reached",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Retention policy reached",
+      "required_response": "Apply authorized archival or deletion policy",
+      "proposed_transition": "GOVERNED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "GOVERNED"
+    },
+    {
+      "event_id": "E160",
+      "domain": "Operations concurrency and lifecycle",
+      "trigger": "Recovery fails",
+      "precondition": "The source component observes this condition and identifies its experiment, artifact, claim or commit context. If context is unavailable, emit an orphan event and block dependent promotion.",
+      "eventuality": "Recovery fails",
+      "required_response": "Preserve incident record and block dependent claims",
+      "proposed_transition": "BLOCKED",
+      "evidence_required": [
+        "source diagnostic or raw output",
+        "event timestamp and source component",
+        "exact input or artifact digest when applicable",
+        "commit and toolchain identity when applicable"
+      ],
+      "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
+      "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
+      "terminal_disposition": "BLOCKED"
+    }
+  ]
+}
