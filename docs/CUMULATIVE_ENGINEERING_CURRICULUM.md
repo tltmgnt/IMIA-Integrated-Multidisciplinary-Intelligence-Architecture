@@ -185,3 +185,21 @@ Human review remains required before a lesson is accepted as verified knowledge 
 - **Follow-on work:** Keep the focused module build as an early CI gate; retain the full diagnostic artifact; periodically verify that the workflow still uploads logs on both success and failure; obtain independent review of the formal statement and its assumptions before making stronger mathematical claims.
 - **Governance state:** VALIDATED for the recorded root-cause repair and the listed exact-SHA CI checks; independent reproduction and adversarial review remain outstanding.
 
+
+
+## PR #1005 — E17 pinned DRAT-trim evidence hardening — IN PROGRESS
+
+- **Work item:** Strengthen the provenance and reproducibility record for the pinned external DRAT-trim differential path already introduced by PR #1004.
+- **Repository / PR:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`, [PR #1005](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1005).
+- **Reconciliation:** PR #1004 merged the initial pinned-reference implementation into `main` at `94e39e25ee8b15fc1e81743ee945ebec97625ed7`. PR #1005 was force-rebased onto that exact main commit to eliminate duplicate/conflicting implementation history. This follow-up retains only the additional evidence-manifest hardening.
+- **Initial PR #1005 head before reconciliation:** `ca690861ffb038a916624f120fd94eb6b15c237c`.
+- **Baseline after reconciliation:** `94e39e25ee8b15fc1e81743ee945ebec97625ed7`.
+- **Objective:** Bind the three-way DRAT evidence to the exact reference checkout, all checker binaries, every source/proof input, and every checker invocation/result.
+- **Observed gap:** The merged E17 harness recorded source/proof digests and selected binary digests but did not retain the Rust binary digest, exact command argv, per-checker exit codes, normalized output excerpts, or a verified checkout identity inside the JSON manifest. It also raised on the first mismatch before writing the completed diagnostic manifest.
+- **Repair:** Upgrade the evidence schema to `imia-drat-three-way-differential-v2`; record reference checkout HEAD and binary digest, Rust/C++17/reference binary digests, exact argv, exit codes, verdicts, durations, bounded stdout/stderr, per-case input digests, agreement flags, and a failure list. The harness writes its JSON evidence before returning a failing exit code. CI now builds the Rust release binary explicitly and passes the reference checkout path for independent HEAD verification.
+- **Reference semantics:** Use DRAT-trim forward mode (`-f`) to check additions in sequence. Negative fixtures use satisfiable source formulas to avoid the reference's trivial-UNSAT shortcut. Out-of-range proof-variable policy is excluded from the shared three-way corpus because the bounded IMIA profile and reference parser have different accepted domains; Rust/C++ tests continue to exercise IMIA's strict range rule.
+- **Validation required:** Exact-head workflow must pass strict C++ build, pinned reference checkout/build, all three-way cases, Rust regression suite, sanitizer suite, and artifact upload. The uploaded artifact must be inspected for all required manifest fields and hashes.
+- **Adversarial review / independent reproduction:** NOT PERFORMED until an independent reviewer reproduces the pinned build and challenges the corpus/manifest on a separately administered environment.
+- **Limitations:** Finite differential evidence does not prove checker equivalence or correctness. Binary DRAT, LRAT, and solver-specific extensions remain outside scope. Artifact retention is governed by GitHub Actions retention settings; it is not permanent archival.
+- **Governance:** UNDER REVIEW; keep PR #1005 in draft and unmerged until exact-head CI and independent review complete.
+- **Reusable lesson:** When a base branch already contains the primary implementation, rebase and narrow the follow-up to a distinct assurance gap. Preserve complete failure evidence before returning nonzero, and bind every verdict to the exact executable, reference source, and byte-identical test inputs.

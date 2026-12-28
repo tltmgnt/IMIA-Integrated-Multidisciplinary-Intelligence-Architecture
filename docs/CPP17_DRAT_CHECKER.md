@@ -35,3 +35,10 @@ GitHub Actions also runs the C++ self-test, a differential corpus against the Ru
 This is a bounded differential checker. Agreement with Rust reduces some implementation-specific common-mode risk but is not a correctness proof: both implementations may share conceptual errors, and both trust their runtime/compiler environments. This checker does not provide a Rust/Lean refinement proof, formal verification, full DRAT-trim compatibility, or an independent mathematical proof that the source formula is unsatisfiable.
 
 The differential harness checks a small shared corpus; it is not independent reproduction. Follow-up gates include exact source/proof digest binding in the C++ report, pinned comparison against an established reference checker such as DRAT-trim, broader generated/adversarial corpora, independent reproduction, and adversarial review. No P versus NP claim follows from this work.
+
+
+## Pinned reference evidence hardening
+
+The E17 reference comparison is built from the pinned upstream DRAT-trim commit. The follow-up evidence manifest now binds the Rust, C++17, and reference binaries; records the exact checker argv, exit code, normalized verdict, duration, source/proof digests, and reference checkout identity; and is retained as a workflow artifact even when the corpus detects a disagreement.
+
+See [DRAT reference evidence](DRAT_REFERENCE_EVIDENCE.md) for the manifest contract, corpus boundaries, and reproduction commands.
