@@ -97,7 +97,7 @@ theorem satBinUnaryScan_true_step_input_length (rest : List Bool)
     ((Turing.TM2.stepAux (satBinUnaryScan.m SATBinUnaryScanLabel.scan)
       none stackState).stk SATBinStack.input).length = rest.length := by
   rw [satBinUnaryScan_true_step rest stackState hinput]
-  simp [Function.update, SATBinStack]
+  simp [Function.update, dif_pos]
 
 /-- One successful scan iteration adds exactly one bit to the frame counter. -/
 theorem satBinUnaryScan_true_step_counter_length (rest : List Bool)
@@ -107,6 +107,6 @@ theorem satBinUnaryScan_true_step_counter_length (rest : List Bool)
       none stackState).stk SATBinStack.frameCounter).length =
         (stackState SATBinStack.frameCounter).length + 1 := by
   rw [satBinUnaryScan_true_step rest stackState hinput]
-  simp [Function.update, SATBinStack]
+  simp [Function.update, dif_pos]
 
 end IMIA.Complexity
