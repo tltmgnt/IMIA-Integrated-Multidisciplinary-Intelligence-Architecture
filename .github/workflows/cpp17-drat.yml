@@ -50,12 +50,18 @@ jobs:
           python3 tests/drat17/reference_differential.py \
             --reference /tmp/drat-trim/drat-trim \
             --reference-examples /tmp/drat-trim/examples
+      - name: Run deterministic DRAT profile conformance corpus
+        run: |
+          python3 tests/drat17/profile_conformance.py \
+            --reference /tmp/drat-trim/drat-trim
       - name: Upload pinned-reference evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: drat-reference-differential-evidence
-          path: build/drat-reference-evidence.json
+          path: |
+            build/drat-reference-evidence.json
+            build/drat-profile-conformance.json
           if-no-files-found: warn
       - name: Rust checker regression suite
         run: cargo test --manifest-path rust/imia-cnf/Cargo.toml
