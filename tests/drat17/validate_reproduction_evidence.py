@@ -407,6 +407,44 @@ def self_test() -> None:
                }
                for i, name in enumerate(E18_EXPECTED_CASES)
            ]}
+    from profile_conformance import r25_probe_fixtures
+    e18["r25_deletion_probe_count"] = len(R25_EXPECTED_PROBES)
+    e18["r25_deletion_probes"] = []
+    for name, cnf, proof in r25_probe_fixtures():
+        checker_evidence = {}
+        for checker, stdout, exit_code in (
+            ("drat_trim_forward_unsat", b"s VERIFIED\\n", 0),
+            ("cpp17", b"accepted\\n", 0),
+            ("rust", b"accepted\\n", 0),
+        ):
+            stderr = b""
+            checker_evidence[checker] = {
+                "exit_code": exit_code,
+                "stdout": stdout.decode(),
+                "stderr": "",
+                "stdout_sha256": hashlib.sha256(stdout).hexdigest(),
+                "stderr_sha256": hashlib.sha256(stderr).hexdigest(),
+                "stdout_base64": base64.b64encode(stdout).decode("ascii"),
+                "stderr_base64": base64.b64encode(stderr).decode("ascii"),
+            }
+        e18["r25_deletion_probes"].append({
+            "name": name,
+            "adjudication_status": "PENDING_REVIEW_NO_EXPECTED_VERDICT",
+            "checker_modes": {
+                "drat_trim": ["-f"],
+                "cpp17": ["default"],
+                "rust": ["verify-drat", "default"],
+            },
+            "comparison_scope": "observational only; modes are not asserted equivalent",
+            "formula_sha256": hashlib.sha256(cnf).hexdigest(),
+            "proof_sha256": hashlib.sha256(proof).hexdigest(),
+            "observed_verdicts": {
+                "drat_trim_forward_unsat": True,
+                "cpp17": True,
+                "rust": True,
+            },
+            "checker_results": checker_evidence,
+        })
     assert validate(e17, e18) == [], "valid baseline fixture rejected"
     e23 = {
         "schema": "imia-e23-drat-metamorphic-invariance-v1",
@@ -456,6 +494,13 @@ def self_test() -> None:
     mutated("wrong pinned reference", lambda a, b: b.update(reference_commit="0" * 40))
     mutated("missing E18 case count", lambda a, b: b.update(case_count=14))
     mutated("missing E18 profile fixture", lambda a, b: b["cases"].pop(10))
+    mutated("missing R25 probe", lambda a, b: b["r25_deletion_probes"].pop())
+    mutated("R25 fixture hash substitution",
+            lambda a, b: b["r25_deletion_probes"][0].update(formula_sha256="0" * 64))
+    mutated("R25 retained output tamper",
+            lambda a, b: b["r25_deletion_probes"][0]["checker_results"]["rust"].update(stdout_base64="dGFtcGVy"))
+    mutated("R25 premature adjudication",
+            lambda a, b: b["r25_deletion_probes"][0].update(adjudication_status="VALIDATED"))
     with tempfile.TemporaryDirectory(prefix="imia-e21-manifest-test-") as tmp:
         root = pathlib.Path(tmp)
         payload = root / "evidence.json"
@@ -472,7 +517,7 @@ def self_test() -> None:
         assert any("omits files" in error for error in validate_manifest(manifest)), "omitted file escaped detection"
         manifest.write_text(f"{digest}  ../evidence.json\n", encoding="utf-8")
         assert any("unsafe path" in error for error in validate_manifest(manifest)), "path traversal escaped detection"
-    print(f"adversarial validator self-test: PASS ({len(mutations)} E17/E18 mutations, 3 E23 mutations, and 4 manifest attacks rejected)")
+    print(f"adversarial validator self-test: PASS ({len(mutations)} E17/E18/R25 mutations, 3 E23 mutations, and 4 manifest attacks rejected)")
 
 
 def main() -> int:
