@@ -1,5 +1,5 @@
 //! Validate E14 Lean exporter records against the commit-bound source inventory.
-use imia_independent_review::e14_dependency_export::validate_e14_log_against_inventory;
+use imia_independent_review::e14_dependency_export::validate_e14_source_slices;
 use serde_json::Value;
 use std::{env, fs, process};
 
@@ -13,6 +13,10 @@ fn main() {
         eprintln!("usage: verify-e14-dependency-export <lean-export-log> <source-inventory.json>");
         process::exit(2);
     };
+    let Some(source_root) = args.next() else {
+        eprintln!("usage: verify-e14-dependency-export <lean-export-log> <source-inventory.json> <lean-source-root>");
+        process::exit(2);
+    };
     if args.next().is_some() {
         eprintln!("unexpected extra argument");
         process::exit(2);
@@ -22,7 +26,7 @@ fn main() {
         let inventory: Value =
             serde_json::from_slice(&fs::read(inventory_path).map_err(|error| error.to_string())?)
                 .map_err(|error| format!("invalid source inventory JSON: {error}"))?;
-        validate_e14_log_against_inventory(&log, &inventory)
+        validate_e14_source_slices(&log, &inventory, std::path::Path::new(&source_root))
     })();
     match result {
         Ok(count) => println!(
