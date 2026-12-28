@@ -39,6 +39,7 @@ import IMIA.PvsNP.SingleTapeTrajectoryExteriorBlankness
 import IMIA.PvsNP.SingleTapeFiniteWindowHeadSafety
 import IMIA.PvsNP.SingleTapeFiniteWindowBoundaryStability
 import IMIA.PvsNP.SingleTapeSemanticBoundaryPreservation
+import IMIA.Complexity.DRATUnitPropagation
 import IMIA.EIRE
 import IMIA.LanguageBoundary
 import IMIA.CanonicalCoefficients
