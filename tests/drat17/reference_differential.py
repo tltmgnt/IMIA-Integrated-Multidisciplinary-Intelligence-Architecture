@@ -71,9 +71,11 @@ def main():
         sat_cnf.write_text("p cnf 1 1\n1 0\n", encoding="ascii")
         cases.append(("reject-empty-on-satisfiable", sat_cnf, proof, False))
 
-        bad_proof = directory / "invalid-addition.drat"
-        bad_proof.write_text("2 0\n0\n", encoding="ascii")
-        cases.append(("reject-out-of-range-addition", cnf, bad_proof, False))
+        invalid_cnf = directory / "nonredundant-addition.cnf"
+        invalid_cnf.write_text("p cnf 2 1\n-1 2 0\n", encoding="ascii")
+        bad_proof = directory / "nonredundant-addition.drat"
+        bad_proof.write_text("1 0\n0\n", encoding="ascii")
+        cases.append(("reject-nonredundant-addition", invalid_cnf, bad_proof, False))
 
         evidence = {
             "schema": "imia-drat-reference-differential-v1",
