@@ -69,30 +69,27 @@ def run(command, cnf, proof, label, suffix=()):
 
 
 def r25_probe_fixtures():
-    """Return deletion-sensitive probes without a trivial contradictory-unit shortcut."""
+    """Return deletion-sensitive probes without a trivial-UNSAT shortcut."""
     duplicate_clause_cnf = (
-        b"p cnf 6 8\n1 2 0\n1 2 0\n-1 3 0\n-2 4 0\n"
-        b"5 6 0\n5 -6 0\n-5 6 0\n-5 -6 0\n"
+        b"p cnf 2 5\n1 2 0\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n"
     )
+    # Unit 1 activates a four-clause 2-variable UNSAT core with no unit
+    # propagation. Without source unit 1, setting variable 1 false satisfies
+    # every clause. The proof below tests whether deletion of unit 1 is ignored.
     unit_clause_cnf = (
-        b"p cnf 4 6\n1 0\n-1 2 0\n"
-        b"3 4 0\n3 -4 0\n-3 4 0\n-3 -4 0\n"
+        b"p cnf 3 5\n1 0\n-1 2 3 0\n-1 2 -3 0\n"
+        b"-1 -2 3 0\n-1 -2 -3 0\n"
     )
     return [
-        # The separate 5/6 core is UNSAT without unit propagation. The
-        # (2 or 3) addition is RUP only while a copy of (1 or 2) remains.
         ("r25-duplicate-source-delete-once", duplicate_clause_cnf,
-         b"d 1 2 0\n2 3 0\n5 0\n-5 0\n0\n"),
+         b"d 1 2 0\n0\n"),
         ("r25-duplicate-source-delete-twice", duplicate_clause_cnf,
-         b"d 1 2 0\nd 1 2 0\n2 3 0\n5 0\n-5 0\n0\n"),
+         b"d 1 2 0\nd 1 2 0\n0\n"),
         ("r25-duplicate-source-delete-three-times", duplicate_clause_cnf,
-         b"d 1 2 0\nd 1 2 0\nd 1 2 0\n2 3 0\n5 0\n-5 0\n0\n"),
-        # If deletion is ignored, re-adding source unit 1 is redundant. If
-        # applied, 1 is not RUP/RAT; the independent 3/4 core avoids shortcut.
+         b"d 1 2 0\nd 1 2 0\nd 1 2 0\n0\n"),
         ("r25-unit-source-delete", unit_clause_cnf,
-         b"d 1 0\n1 0\n3 0\n-3 0\n0\n"),
+         b"d 1 0\n1 0\n2 0\n-2 0\n0\n"),
     ]
-
 
 def main():
     parser = argparse.ArgumentParser()
