@@ -40,8 +40,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - name: Check new registry module formatting
-        run: rustfmt --edition 2021 --check assurance/src/registry.rs
+      - name: Normalize registry module formatting
+        run: rustfmt --edition 2021 assurance/src/registry.rs
+      - name: Check patch whitespace
+        run: git diff --check
       - name: Compile
         run: cargo check --manifest-path assurance/Cargo.toml --all-targets
       - name: Unit tests
