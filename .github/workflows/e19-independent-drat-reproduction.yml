@@ -26,7 +26,9 @@ jobs:
       - name: Checkout exact target commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.target_commit || github.sha }}
+          # On pull_request, github.sha is GitHub's synthetic merge commit.
+          # Reproduce the PR head itself unless an explicit workflow_dispatch target overrides it.
+          ref: ${{ inputs.target_commit || github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-python@v5
@@ -38,6 +40,9 @@ jobs:
           {
             echo "schema=imia-e19-independent-reproduction-v1"
             echo "target_commit=$(git rev-parse HEAD)"
+            echo "event_name=${{ github.event_name }}"
+            echo "pull_request_head_sha=${{ github.event.pull_request.head.sha || '' }}"
+            echo "workflow_event_sha=${{ github.sha }}"
             echo "workflow_run_id=${{ github.run_id }}"
             echo "workflow_attempt=${{ github.run_attempt }}"
             echo "runner_os=${{ runner.os }}"

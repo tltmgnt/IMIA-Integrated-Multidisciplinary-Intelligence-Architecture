@@ -11,7 +11,8 @@ Reproduce the E17 eight-case reference differential and E18 thirteen-case profil
 Workflow: `.github/workflows/e19-independent-drat-reproduction.yml`
 
 - Runs on a fresh `ubuntu-24.04` hosted runner.
-- Checks out an explicit target commit (or the workflow-trigger SHA).
+- Checks out an explicit `workflow_dispatch` target when supplied; for `pull_request`, checks out `github.event.pull_request.head.sha` (not GitHub's synthetic merge SHA); otherwise checks out the workflow-trigger SHA.
+- Records the event name, PR head SHA, workflow event SHA, and actual checked-out commit separately so the artifact makes the source selection auditable.
 - Records target SHA, workflow run/attempt, runner metadata, OS/kernel, compiler, Python, Rust, Cargo, and Git versions.
 - Rebuilds the Rust checker and C++17 checker from source.
 - Fetches DRAT-trim independently, checks out exact commit `2e3b2dc0ecf938addbd779d42877b6ed69d9a985`, and builds the reference binary.
