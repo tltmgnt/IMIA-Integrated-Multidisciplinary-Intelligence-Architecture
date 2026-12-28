@@ -52,3 +52,6 @@
 - The old present-clause-deletion fixture had an already contradictory unit pair, allowing a trivial-UNSAT shortcut. It is replaced by a four-clause, two-variable core where deleting a required source clause makes the terminal empty-clause claim invalid.
 - E18 uses pinned DRAT-trim's ordinary backward-checking mode. R25's forward -f probes remain separately labeled observational evidence and are not treated as same-mode differential results.
 - Status remains IN PROGRESS until exact-head CI and artifacts are inspected; no deletion rule is frozen by this repair.
+
+
+- Mode-specific clarification: the no-marker truncated-proof observation was obtained under the prior forward (-f) E18 invocation. The E18 runner now uses the default backward-checking mode and the 15-case corpus; its pinned-reference expectation is explicit rejection. The forward-mode R25 probes remain separate. The per-checker outcome map still supports INCONCLUSIVE where a fixture genuinely produces no unique status marker, but no such expectation is inferred from the prior forward-mode run for the default E18 profile.
