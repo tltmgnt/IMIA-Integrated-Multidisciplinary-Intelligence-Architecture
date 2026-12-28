@@ -49,6 +49,7 @@ fn source_position(value: &Value, key: &str) -> Result<(u64, u64), String> {
         .get("line")
         .and_then(Value::as_u64)
         .ok_or_else(|| format!("source_range.{key}.line must be a non-negative integer"))?;
+    if line == 0 { return Err(format!("source_range.{key}.line must be 1-based")); }
     let column = position
         .get("column")
         .and_then(Value::as_u64)
@@ -155,7 +156,7 @@ mod tests {
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.fixtureTheorem",
             "module": "IMIA.Assurance.E14DependencyAuditFixture",
-            "source_range": { "start": {"line": 0, "column": 0}, "end": {"line": 1, "column": 0}, "selection_start": {"line": 0, "column": 0}, "selection_end": {"line": 0, "column": 1} },
+            "source_range": { "start": {"line": 1, "column": 0}, "end": {"line": 1, "column": 0}, "selection_start": {"line": 0, "column": 0}, "selection_end": {"line": 0, "column": 1} },
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": ["IMIA.Assurance.fixtureIntermediate"],
@@ -378,5 +379,162 @@ mod provenance_tests {
         assert!(validate_e14_log_against_inventory(&log, &inventory)
             .unwrap_err()
             .contains("absent from source inventory"));
+    }
+}
+
+
+/// Convert Lean's 1-based line / 0-based Unicode-scalar column coordinates
+/// into a UTF-8 byte offset. This mirrors FileMap.ofPosition's character
+/// stepping without treating a character column as a byte index.
+pub fn lean_position_to_byte_offset(source: &str, line: u64, column: u64) -> Result<usize, String> {
+    if line == 0 {
+        return Err("Lean source lines are 1-based".into());
+    }
+    let mut line_starts = vec![0usize];
+    for (index, byte) in source.bytes().enumerate() {
+        if byte == b'\\n' {
+            line_starts.push(index + 1);
+        }
+    }
+    let line_index = usize::try_from(line - 1).map_err(|_| "line coordinate overflow")?;
+    let start = *line_starts.get(line_index).ok_or("line coordinate is outside source")?;
+    let end = line_starts.get(line_index + 1).copied().unwrap_or(source.len());
+    let line_text = &source[start..end];
+    let column_index = usize::try_from(column).map_err(|_| "column coordinate overflow")?;
+    let relative = line_text
+        .char_indices()
+        .nth(column_index)
+        .map(|(offset, _)| offset)
+        .or_else(|| (line_text.chars().count() == column_index).then_some(line_text.len()))
+        .ok_or("column coordinate is outside source line")?;
+    Ok(start + relative)
+}
+
+/// Reconstruct a half-open source slice from a Lean-native range.
+pub fn reconstruct_lean_source_slice(
+    source: &str,
+    start: (u64, u64),
+    end: (u64, u64),
+) -> Result<&str, String> {
+    if start > end {
+        return Err("source range start is after end".into());
+    }
+    let start_offset = lean_position_to_byte_offset(source, start.0, start.1)?;
+    let end_offset = lean_position_to_byte_offset(source, end.0, end.1)?;
+    source
+        .get(start_offset..end_offset)
+        .ok_or_else(|| "source range does not align to UTF-8 boundaries".into())
+}
+
+/// Independently reconstruct declaration and selection slices from the
+/// commit-bound source bytes. The caller must first validate the inventory
+/// against the checked-out commit; this function additionally rechecks each
+/// file's byte length and SHA-256 before using it.
+pub fn validate_e14_source_slices(
+    log: &str,
+    inventory: &Value,
+    source_root: &std::path::Path,
+) -> Result<usize, String> {
+    if inventory.get("schema").and_then(Value::as_str)
+        != Some(crate::e14_source_inventory::SOURCE_INVENTORY_SCHEMA)
+    {
+        return Err("unsupported or missing E14 source inventory".into());
+    }
+    let files = inventory.get("files").and_then(Value::as_array)
+        .ok_or("source inventory files must be an array")?;
+    let mut indexed = std::collections::BTreeMap::new();
+    for file in files {
+        let path = nonempty(file, "path")?;
+        let relative = std::path::Path::new(path);
+        if relative.is_absolute()
+            || relative.components().any(|c| !matches!(c, std::path::Component::Normal(_)))
+            || !path.ends_with(".lean")
+        {
+            return Err(format!("unsafe source inventory path: {path}"));
+        }
+        let digest = nonempty(file, "sha256")?;
+        let size = file.get("size_bytes").and_then(Value::as_u64)
+            .ok_or_else(|| format!("invalid size_bytes for {path}"))?;
+        if digest.len() != 64
+            || !digest.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        {
+            return Err(format!("invalid source inventory SHA-256 for {path}"));
+        }
+        if indexed.insert(path.to_owned(), (digest.to_owned(), size)).is_some() {
+            return Err(format!("duplicate source inventory path: {path}"));
+        }
+    }
+
+    let mut count = 0usize;
+    for (line_number, line) in log.lines().enumerate() {
+        let Some(payload) = line.split_once("IMIA_DEPS ").map(|(_, p)| p) else { continue };
+        let record: Value = serde_json::from_str(payload)
+            .map_err(|e| format!("line {}: invalid IMIA_DEPS JSON: {e}", line_number + 1))?;
+        validate_e14_dependency_record(&record)
+            .map_err(|e| format!("line {}: {e}", line_number + 1))?;
+        let module = nonempty(&record, "module")?;
+        let path = format!("{}.lean", module.replace('.', "/"));
+        let (expected_digest, expected_size) = indexed.get(&path)
+            .ok_or_else(|| format!("line {}: source file absent from inventory: {path}", line_number + 1))?;
+        let bytes = std::fs::read(source_root.join(&path))
+            .map_err(|e| format!("line {}: cannot read {path}: {e}", line_number + 1))?;
+        if bytes.len() as u64 != *expected_size || crate::sha256_hex(&bytes) != *expected_digest {
+            return Err(format!("line {}: source bytes do not match inventory: {path}", line_number + 1));
+        }
+        let source = std::str::from_utf8(&bytes)
+            .map_err(|e| format!("line {}: source is not valid UTF-8: {e}", line_number + 1))?;
+        let range = record.get("source_range").ok_or("missing source_range")?;
+        let start = source_position(range, "start")?;
+        let end = source_position(range, "end")?;
+        let selection_start = source_position(range, "selection_start")?;
+        let selection_end = source_position(range, "selection_end")?;
+        let declaration_slice = reconstruct_lean_source_slice(source, start, end)
+            .map_err(|e| format!("line {}: declaration range: {e}", line_number + 1))?;
+        let selection_slice = reconstruct_lean_source_slice(source, selection_start, selection_end)
+            .map_err(|e| format!("line {}: selection range: {e}", line_number + 1))?;
+        if declaration_slice.trim().is_empty() || selection_slice.trim().is_empty() {
+            return Err(format!("line {}: reconstructed declaration or selection slice is empty", line_number + 1));
+        }
+        count += 1;
+    }
+    if count == 0 {
+        return Err("no IMIA_DEPS records found".into());
+    }
+    Ok(count)
+}
+
+#[cfg(test)]
+mod source_slice_tests {
+    use super::*;
+
+    #[test]
+    fn maps_unicode_scalar_columns_to_utf8_offsets() {
+        let source = "αβx\\nnext";
+        assert_eq!(lean_position_to_byte_offset(source, 1, 0).unwrap(), 0);
+        assert_eq!(lean_position_to_byte_offset(source, 1, 1).unwrap(), 2);
+        assert_eq!(lean_position_to_byte_offset(source, 1, 2).unwrap(), 4);
+        assert_eq!(lean_position_to_byte_offset(source, 2, 0).unwrap(), 5);
+        assert_eq!(reconstruct_lean_source_slice(source, (1, 1), (1, 3)).unwrap(), "βx");
+    }
+
+    #[test]
+    fn handles_crlf_and_final_empty_line() {
+        let source = "a\\r\\nb\\n";
+        assert_eq!(reconstruct_lean_source_slice(source, (1, 0), (1, 2)).unwrap(), "a\\r");
+        assert_eq!(lean_position_to_byte_offset(source, 2, 0).unwrap(), 3);
+        assert_eq!(lean_position_to_byte_offset(source, 3, 0).unwrap(), 5);
+    }
+
+    #[test]
+    fn rejects_zero_lines_and_out_of_bounds_coordinates() {
+        let source = "abc\\n";
+        assert!(lean_position_to_byte_offset(source, 0, 0).is_err());
+        assert!(lean_position_to_byte_offset(source, 1, 4).is_err());
+        assert!(lean_position_to_byte_offset(source, 3, 0).is_err());
+    }
+
+    #[test]
+    fn rejects_reversed_ranges() {
+        assert!(reconstruct_lean_source_slice("abc", (1, 2), (1, 1)).is_err());
     }
 }
