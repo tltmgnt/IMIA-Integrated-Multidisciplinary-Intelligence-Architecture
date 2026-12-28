@@ -76,6 +76,26 @@ def main():
         ("reject-truncated-proof", satisfiable_cnf, b"1 0\n", False),
     ]
 
+    # R25-11 probes intentionally have no expected verdict yet. They preserve
+    # the pinned reference's observed behavior before the profile freezes a rule.
+    # In particular, DRAT-trim's -f mode may treat unit deletion differently
+    # from ordinary clause deletion. Do not turn these observations into a
+    # normative contract until the outputs have been reviewed.
+    r25_probes = [
+        ("r25-duplicate-source-delete-once",
+         b"p cnf 3 4\\n1 0\\n-1 0\\n2 3 0\\n2 3 0\\n",
+         b"d 2 3 0\\n0\\n"),
+        ("r25-duplicate-source-delete-twice",
+         b"p cnf 3 4\\n1 0\\n-1 0\\n2 3 0\\n2 3 0\\n",
+         b"d 2 3 0\\nd 2 3 0\\n0\\n"),
+        ("r25-duplicate-source-delete-three-times",
+         b"p cnf 3 4\\n1 0\\n-1 0\\n2 3 0\\n2 3 0\\n",
+         b"d 2 3 0\\nd 2 3 0\\nd 2 3 0\\n0\\n"),
+        ("r25-unit-source-delete",
+         b"p cnf 1 2\\n1 0\\n-1 0\\n",
+         b"d 1 0\\n0\\n"),
+    ]
+
     evidence = {
         "schema": "imia-drat-profile-conformance-v1",
         "reference": "https://github.com/marijnheule/drat-trim",
@@ -86,6 +106,7 @@ def main():
         "rust_checker_sha256": sha256(rust.read_bytes()),
         "process_timeout_seconds": PROCESS_TIMEOUT_SECONDS,
         "cases": [],
+        "r25_deletion_probes": [],
     }
     with tempfile.TemporaryDirectory(prefix="imia-drat-profile-") as tmp:
         directory = pathlib.Path(tmp)
@@ -146,8 +167,54 @@ def main():
                     f"{name}: all three {'accepted' if expected else 'rejected'}",
                     flush=True)
 
+        for name, cnf_bytes, proof_bytes in r25_probes:
+            cnf = directory / f"{name}.cnf"
+            proof = directory / f"{name}.drat"
+            cnf.write_bytes(cnf_bytes)
+            proof.write_bytes(proof_bytes)
+            ref = run([str(reference)], cnf, proof,
+                      "pinned DRAT-trim", ("-f",))
+            cpp_result = run([str(cpp)], cnf, proof, "C++17 checker")
+            rust_result = run([str(rust), "verify-drat"], cnf, proof, "Rust checker")
+            reference_output = ref.stdout + ref.stderr
+            reference_verdict = (
+                True if "s VERIFIED" in reference_output
+                else False if "s NOT VERIFIED" in reference_output or ref.returncode != 0
+                else None
+            )
+            evidence["r25_deletion_probes"].append({
+                "name": name,
+                "adjudication_status": "PENDING_REVIEW_NO_EXPECTED_VERDICT",
+                "formula_sha256": sha256(cnf_bytes),
+                "proof_sha256": sha256(proof_bytes),
+                "observed_verdicts": {
+                    "drat_trim_forward_unsat": reference_verdict,
+                    "cpp17": cpp_result.returncode == 0,
+                    "rust": rust_result.returncode == 0,
+                },
+                "checker_results": {
+                    "drat_trim_forward_unsat": {
+                        "exit_code": ref.returncode,
+                        "stdout": ref.stdout[-4000:],
+                        "stderr": ref.stderr[-4000:],
+                    },
+                    "cpp17": {
+                        "exit_code": cpp_result.returncode,
+                        "stdout": cpp_result.stdout[-4000:],
+                        "stderr": cpp_result.stderr[-4000:],
+                    },
+                    "rust": {
+                        "exit_code": rust_result.returncode,
+                        "stdout": rust_result.stdout[-4000:],
+                        "stderr": rust_result.stderr[-4000:],
+                    },
+                },
+            })
+            print(f"{name}: observed only; profile decision remains pending", flush=True)
+
     args.evidence.parent.mkdir(parents=True, exist_ok=True)
     evidence["case_count"] = len(evidence["cases"])
+    evidence["r25_deletion_probe_count"] = len(evidence["r25_deletion_probes"])
     evidence["failure_count"] = len(evidence.get("failures", []))
     args.evidence.write_text(
         json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
