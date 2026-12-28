@@ -221,3 +221,11 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Added in commit `7d25fbe1f98c05b578203933015bf52edcb8c2bd`; exact-head execution is pending.
 
 - The new exhaustive test was formatted in follow-up commit `ab5aee12b5b8cdceea9ba9c6d168ec8de1b8edd0` before relying on CI. The previous commit contained the test addition; the follow-up only normalized its Rust formatting.
+
+
+## PR #978 — DRAT format-conformance correction
+
+- Reference review against the DRAT-trim format specification identified three interoperability mismatches in the first checker draft: absent-clause deletion was rejected rather than treated as a no-op; records after the final empty clause were rejected rather than ignored as redundant; duplicate and tautological proof literals were silently normalized/accepted despite the documented DRAT clause restrictions.
+- Corrected the checker to count absent deletions separately as ignored, stop after the final empty clause, reject duplicate and tautological literals in proof additions/deletions, and reject duplicate/tautological clauses in the source DIMACS formula.
+- Updated regression tests to encode these format semantics. This is a behavior correction, not evidence of independent checker equivalence; exact-head Rust tests, Clippy, and external DRAT-trim comparison remain mandatory.
+- Implemented in commit `b3b6e6abebd67d4713e047359d93a7a5cf4e33c7`. Reference: DRAT-trim README specification (clause restrictions, deletion semantics, final empty-clause handling).
