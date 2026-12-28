@@ -134,7 +134,7 @@ theorem unitPropagation_sound
         exact unitClause_forces_literal assignment assumptions clause unit
           hext hunit (hclauses assumptions clause unit hunit)
   | trans hfirst hsecond ihfirst ihsecond =>
-      exact ihsecond (ihfirst hext hclauses) hclauses
+      exact ihsecond (ihfirst hext)
 
 /-- If unit propagation reaches a conflict, no assignment satisfies
 the initial assumptions and all clauses used as propagation reasons. -/
