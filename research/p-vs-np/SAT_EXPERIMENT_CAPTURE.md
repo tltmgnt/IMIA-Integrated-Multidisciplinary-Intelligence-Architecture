@@ -47,3 +47,22 @@ The P vs NP evidence validator binds the evidence record to the canonical claim 
 - Benchmark strata and source-family boundaries must remain visible; do not pool incompatible encodings or leakage-prone splits.
 
 Unit-test fixtures are synthetic software tests, not empirical SAT evidence.
+
+
+## Independent C++ SAT witness verification
+
+The `cpp/imia-cnf` component is an independent C++17 implementation. It parses
+DIMACS CNF and verifies a complete satisfying assignment against the exact parsed
+formula. It rejects malformed headers, clause-count mismatches, out-of-range
+literals, incomplete/duplicate assignments, and non-satisfying witnesses.
+
+The checker deliberately rejects an UNSAT status line. UNSAT evidence requires a
+separately specified and independently checked proof-certificate format; a status
+string is not sufficient. The C++ implementation does not invoke the Rust library,
+so agreement on shared fixtures provides differential implementation evidence.
+It is not a formal Rust/C++ refinement theorem and does not promote a research
+claim.
+
+CI compiles the checker under C++17 with strict warnings and runs positive and
+adversarial fixtures. These fixtures are synthetic software tests, not empirical
+SAT results.
