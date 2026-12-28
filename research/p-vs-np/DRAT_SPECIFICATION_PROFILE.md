@@ -14,7 +14,7 @@ Reference: https://github.com/marijnheule/drat-trim
 |---|---|---|
 | Clause framing | Token-stream grammar, not physical-line framing | Current code parses each physical line as a clause; open compatibility gap |
 | Comments | Documented comment grammar | First-token c recognized; byte-level coverage needed |
-| Deletions | Ordered operation on active clause database; ignore unit-clause deletions; remove one occurrence of a present non-unit clause; absent deletion is a no-op | Rust and C++ now implement unit-deletion ignore and single-occurrence deletion; pinned three-way fixtures added, execution pending |
+| Deletions | Ordered operation on active clause database; ignore unit-clause deletions; remove one occurrence of a present non-unit clause; absent deletion is a no-op | Rust and C++ implement unit-deletion ignore and single-occurrence deletion; hosted differential checks pending |
 | Absent deletion | Match pinned reference behavior | Current code treats as no-op; retain only with fixture |
 | Duplicate literals | Reject/normalize/preserve per selected profile | Current code rejects |
 | Tautological clauses | Define source and proof treatment | Current code rejects |
@@ -27,7 +27,7 @@ Reference: https://github.com/marijnheule/drat-trim
 
 The pinned DRAT-trim README at commit `2e3b2dc0ecf938addbd779d42877b6ed69d9a985` states that DIMACS formulas are multisets, a deletion removes one occurrence, absent deletions are ignored, and unit-clause deletions are ignored by design. See the [pinned README](https://github.com/marijnheule/drat-trim/blob/2e3b2dc0ecf938addbd779d42877b6ed69d9a985/README.md). These are reference-implementation semantics for this bounded profile, not a claim that DRAT-trim is an infallible normative oracle.
 
-The Rust and C++ checkers now preserve unit clauses when a unit deletion is encountered, and their vector-backed clause databases remove only one matching non-unit occurrence. The conformance corpus includes minimal distinguishing cases for unit deletion, one-of-two duplicate deletion, and two successive duplicate deletions. These fixtures must still pass against the pinned binary before R25-11 can advance.
+The Rust and C++ checkers preserve unit clauses when a unit deletion is encountered, and their vector-backed clause databases remove only one matching non-unit occurrence. The hosted three-way corpus checks unit deletion and one-of-two duplicate deletion against the pinned binary. Repeated duplicate deletion remains covered by Rust and C++ checker-specific regressions, not by a three-way verdict: the attempted fixture used an already-UNSAT source, and the pinned drat-trim -f run reports s VERIFIED through its initial-UNSAT path without establishing the post-deletion database state. That fixture was therefore removed from cross-checking rather than treating the shortcut as evidence. R25-11 remains pending until the remaining hosted artifacts are inspected.
 
 ## Conformance corpus
 
