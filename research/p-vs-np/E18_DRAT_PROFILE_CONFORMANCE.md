@@ -106,3 +106,8 @@ The probes compare pinned DRAT-trim forward-UNSAT (-f) against Rust/C++ default 
 The first retained E19 artifact showed all four R25 probes accepted. Inspection found that their source formulas contained contradictory unit clauses, so DRAT-trim could short-circuit as trivially UNSAT without exercising the deletion sequence. Those observations are retained as a failed fixture design, not as evidence about deletion semantics.
 
 The probes have been replaced with a five-clause two-variable core containing two copies of one essential clause. One deletion leaves the core UNSAT; deleting both copies makes it SAT. The unit-deletion probe now uses one source unit that activates a four-clause conditional UNSAT core with no unit-propagation shortcut; its proof tests whether deleting that source unit changes the validity of the subsequent unit addition. Regression tests guard against reintroducing trivial contradictory-unit fixtures. The corrected probe run and artifact review are pending.
+
+
+## R25 evidence-validator coverage
+
+The independent reproduction validator now checks the four R25 observational records in addition to the E17/E18/E23/E24 corpora. It binds formula/proof hashes to the committed probe fixtures, validates checker-mode metadata and pending-review state, verifies retained raw stdout/stderr bytes and digests, and recomputes observed results from those bytes. It intentionally does not impose expected R25 verdicts or convert the probes into normative same-mode conformance claims. Exact-head execution and artifact review remain pending.
