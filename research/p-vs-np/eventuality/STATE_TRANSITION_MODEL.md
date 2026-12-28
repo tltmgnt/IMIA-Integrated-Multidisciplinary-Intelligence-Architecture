@@ -1,0 +1,35 @@
+# Experiment state-transition model
+
+| State | Entry condition | Allowed next states |
+|---|---|---|
+| CREATED | Unique experiment identity and initial record | INPUT_VALIDATED, INVALID, CANCELLED |
+| INPUT_VALIDATED | CNF, manifest, digests and formula metrics agree | EXECUTING, INVALID |
+| EXECUTING | Solver and resource envelope initialized | OUTCOME_CAPTURED, ERROR, TIMEOUT, CANCELLED, INTERRUPTED, RESOURCE_LIMIT |
+| OUTCOME_CAPTURED | Raw outcome, exit code, timeout and artifacts captured | INDEPENDENTLY_VERIFIED, UNVERIFIED, QUARANTINED, INCONCLUSIVE |
+| INDEPENDENTLY_VERIFIED | SAT witness or supported UNSAT certificate checked against exact input | INDEPENDENTLY_REPRODUCED, GOVERNED, DISPUTED |
+| INDEPENDENTLY_REPRODUCED | Declared independent replay completed and compared | GOVERNED, DISPUTED, FURTHER_TESTING |
+| GOVERNED | TECT-X decision and claim-scope assessment recorded | CLOSED_ACCEPTED, CLOSED_REJECTED, CLOSED_INCONCLUSIVE, SUPERSEDED, ARCHIVED |
+
+Exception states: INVALID, ERROR, TIMEOUT, CANCELLED, INTERRUPTED, RESOURCE_LIMIT, UNVERIFIED, QUARANTINED, DISPUTED, BLOCKED, RECOVERY_REQUIRED, FURTHER_TESTING. These are not success states. A failed run may terminate without pretending it reached verification.
+
+## Transition guards
+
+1. Every transition has a named event, precondition, actor/component and policy version.
+2. Evidence promotion requires exact input digest, artifact references and verification status.
+3. VERIFIED_SAT requires an independently checked satisfying assignment against the exact CNF.
+4. VERIFIED_UNSAT requires a supported proof certificate independently checked against the exact CNF.
+5. Independent reproduction uses the existing CampaignEvidenceRegistry; this model creates no parallel authority.
+6. GOVERNED requires claim scope, assumptions, limitations and TECT-X disposition.
+7. No finite instance, benchmark, CI result or software test promotes unrestricted P vs NP claims.
+8. Changes to input, normalizer, solver/checker, schema, dependencies or relevant commit invalidate dependent evidence until revalidated.
+
+## Safety properties
+
+- No solver-reported SAT directly to VERIFIED_SAT without witness checking.
+- No solver-reported UNSAT directly to VERIFIED_UNSAT without certificate checking.
+- No CI_PASS to theorem-proved transition.
+- No stale commit checks accepted as current-head evidence.
+- No missing evidence promoted to accepted claim.
+- Every exception path has a durable terminal record or explicit recovery state.
+
+Audit each transition with event ID, from/to states, guard result, policy version, actor, evidence references, commit SHA and timestamp. Reject illegal transitions; never silently coerce them.
