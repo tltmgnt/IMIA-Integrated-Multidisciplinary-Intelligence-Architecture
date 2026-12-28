@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from validate_curriculum_evidence import validate_manifest
+from validate_curriculum_evidence import validate_manifest  # noqa: E402
 
 
 def valid_manifest():
