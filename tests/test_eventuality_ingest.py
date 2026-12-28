@@ -178,3 +178,28 @@ def test_review_request_rejects_invalid_or_duplicate_evidence_refs(tmp_path):
         request_evidence_review(store, "s", assessment["payload"]["assessment_id"],
             registry, "claim-1", ["ev-1", "ev-1"], requested_by="reviewer", rationale="Review")
     assert len(store.read_events("s")) == 1
+
+
+def test_rejected_assessment_cannot_enter_evidence_review_queue(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    rejected = report()
+    rejected["status"] = "INPUT_REJECTED"
+    assessment = persist_assessment(store, "s", rejected)
+    with pytest.raises(ValueError, match="successfully assessed"):
+        request_evidence_review(
+            store, "s", assessment["payload"]["assessment_id"], review_registry(),
+            "claim-1", ["ev-1"], requested_by="reviewer", rationale="Review",
+        )
+    assert len(store.read_events("s")) == 1
+
+
+def test_explicit_empty_occurrence_selection_is_rejected(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    assessment = persist_assessment(store, "s", report())
+    with pytest.raises(ValueError, match="candidate occurrence IDs"):
+        request_evidence_review(
+            store, "s", assessment["payload"]["assessment_id"], review_registry(),
+            "claim-1", ["ev-1"], requested_by="reviewer", rationale="Review",
+            candidate_occurrence_ids=[],
+        )
+    assert len(store.read_events("s")) == 1
