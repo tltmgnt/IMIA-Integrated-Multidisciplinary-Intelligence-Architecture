@@ -144,11 +144,11 @@ fn dimacs_bytes(formula: &Formula) -> Result<Vec<u8>, GenerationError> {
                 .ok_or_else(|| GenerationError("variable index overflow".into()))?;
             let signed = i64::try_from(variable)
                 .map_err(|_| GenerationError("variable index exceeds DIMACS range".into()))?;
-            out.push_str(if lit.positive {
-                &format!("{signed} ")
+            if lit.positive {
+                out.push_str(&format!("{signed} "));
             } else {
-                &format!("-{signed} ")
-            });
+                out.push_str(&format!("-{signed} "));
+            }
         }
         out.push_str("0\n");
     }
@@ -399,6 +399,19 @@ pub fn generate(spec: &GeneratorSpec) -> Result<GeneratedInstance, GenerationErr
 mod tests {
     use super::*;
     use crate::{is_well_formed, verify_assignment};
+
+    #[test]
+    fn dimacs_serialization_preserves_positive_and_negative_literal_signs() {
+        let formula = Formula {
+            variable_count: 3,
+            clauses: vec![vec![literal(1, true), literal(2, false), literal(3, true)]],
+        };
+        let bytes = dimacs_bytes(&formula).unwrap();
+        assert_eq!(
+            std::str::from_utf8(&bytes).unwrap(),
+            "p cnf 3 1\\n1 -2 3 0\\n"
+        );
+    }
 
     #[test]
     fn random_generator_replays_byte_identically_and_metrics_match_parse() {
