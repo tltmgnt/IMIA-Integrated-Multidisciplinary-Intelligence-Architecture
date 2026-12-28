@@ -16,7 +16,7 @@
 | R25-08 | Checker identity | Every adapter records version, mode, source/binary identity, and environment | Reproducible checker inventory | PENDING |
 | R25-09 | Raw-output preservation | Normalization never discards native output or exit metadata | Evidence round-trip and tampering tests | PENDING |
 | R25-10 | No majority vote | Disagreement remains unresolved until semantic adjudication is evidenced | Adversarial disagreement test | PENDING |
-| R25-11 | Deletion semantics | Multiplicity, unit deletion, absent deletion, and order follow declared profile | Minimal pair fixtures and reference comparison | PENDING |
+| R25-11 | Deletion semantics | Multiplicity, unit deletion, absent deletion, and order follow declared profile | Rust multiplicity regression plus four exact-byte, three-checker R25 probes; pinned-reference outcomes require review before freezing semantics | IN PROGRESS |
 | R25-12 | Terminal empty clause | Derivation validity and complete-refutation status are independent fields/conditions | Prefix vs complete paired fixture | PENDING |
 | R25-13 | Independent implementations | Rust and C++ do not share the core checker implementation | Dependency/code audit and independent tests | PENDING |
 | R25-14 | Formal soundness | Lean theorem states complete refutation implies unsatisfiability under explicit assumptions | Lean source and successful proof build | PENDING |
@@ -26,6 +26,13 @@
 | R25-18 | Disagreement minimization | Minimized cases preserve original case and derivation history | Reproducer and parent/child hashes | PENDING |
 | R25-19 | Independent reproduction | A clean runner reproduces classifications and verifies artifact manifest | Hosted replay report and artifact inspection | PENDING |
 | R25-20 | Novelty discipline | Claims are mapped against direct prior art and narrowed accordingly | Reviewed prior-art matrix | PENDING |
+
+## R25-11 implementation progress
+
+- Added `r25_deletion_probes` to the deterministic profile-conformance evidence. The four probes cover one/two/three deletions of duplicated source clauses and deletion of a source unit clause.
+- Probe records preserve exact CNF/proof SHA-256, pinned DRAT-trim `-f` output, C++17 and Rust output, exit codes, and the explicit status `PENDING_REVIEW_NO_EXPECTED_VERDICT`.
+- Added a Rust regression test proving the current Rust database removes one duplicate occurrence per deletion and reports the third deletion as absent.
+- These are probe and implementation-regression results, not yet a frozen normative profile decision. Exact-head CI and artifact review are still required.
 
 ## Exit rules
 
