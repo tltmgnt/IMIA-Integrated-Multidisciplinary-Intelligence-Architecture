@@ -197,7 +197,7 @@ mod tests {
     fn rejects_missing_working_directory_before_spawning() {
         let mut call = invocation("not-used", &[]);
         call.working_directory =
-            PathBuf::from(std::env::temp_dir().join("imia-e25-directory-that-must-not-exist"));
+            std::env::temp_dir().join("imia-e25-directory-that-must-not-exist");
         assert!(matches!(
             run_solver_process(&call),
             Err(SolverRunnerError::InvalidInvocation(_))
