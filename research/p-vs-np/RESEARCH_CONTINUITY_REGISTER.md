@@ -430,3 +430,12 @@ PR #1029 — nontrivial DRAT fixtures and deletion-witness correction
 - The initial truncated-proof no-marker observation was captured from the pre-repair E18 runner's forward (-f) DRAT-trim invocation. It is not evidence that the ordinary backward-checking reference mode is inconclusive for that fixture.
 - Follow-up repair integrates the current 15-case E18 corpus from main, including the essential four-clause deletion fixture and explicit checker-specific expected outcomes for documented profile divergences. E18 now invokes default backward-checking mode; the four R25 probes continue to invoke forward (-f) and remain observational only.
 - The expected truncated-proof result in default mode is explicit rejection by all three checkers, as declared by the current E18 corpus. Exact-head CI must confirm this; no pass is claimed.
+
+
+### PR #1023 — hosted R25 artifact audit and fixture correction
+
+- The fresh-hosted E19 artifact on head ffce2c1b74f557108f3b8b1df58a4348e9457766 passed its manifest checksum validation and reported E18 15/15, E17 8 cases, E23 128 cases, and E24 9 cases with zero reproduction failures.
+- The same artifact exposed that the four non-gating R25 probes used complementary source unit clauses. DRAT-trim reported found complementary unit clauses before evaluating deletion traces. Therefore, those probe results are invalid as deletion evidence even though their raw bytes and checksums are intact.
+- Replaced duplicate-deletion probes with the duplicated non-unit clause fixture and a deletion-sensitive RUP addition; replaced unit-deletion probe with a non-complementary unit source plus independent non-unit-propagation UNSAT core. Added regression tests that reject complementary-unit shortcuts and assert intended deletion multiplicity.
+- New runner/test commits: 8f58ce3b08de5bc70b0d732f567bd6e1340f665c, 678a62ad9a62c029166b50864da1035d6be33d7c, 78505a76ed9c2a527b5de77f5af0a9f87fa393a8.
+- Status: E18 and E19 hosted evidence passed on the prior exact head, but R25-11 remains IN PROGRESS until the corrected probes run at the latest SHA and their reference traces are inspected. No normative deletion semantics or P versus NP result is claimed.
