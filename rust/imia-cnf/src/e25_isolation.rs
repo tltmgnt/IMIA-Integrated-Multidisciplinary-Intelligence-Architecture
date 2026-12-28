@@ -446,19 +446,52 @@ mod tests {
     }
 
     #[test]
-    fn rejects_zero_resource_limits_before_spawn() {
-        let mut invalid = limits();
-        invalid.cpu_seconds = 0;
+    fn drains_stdout_and_stderr_after_each_retention_cap_is_reached() {
         let result = run_solver_process_isolated(
-            &invocation(&["-c", "exit 0"]),
-            Duration::from_secs(1),
-            1024,
-            &invalid,
-        );
-        assert!(matches!(
-            result,
-            Err(crate::e25_runner::SolverRunnerError::InvalidInvocation(_))
-        ));
+            &invocation(&[
+                "-c",
+                "head -c 131072 /dev/zero; head -c 131072 /dev/zero >&2",
+            ]),
+            Duration::from_secs(3),
+            4,
+            &limits(),
+        )
+        .unwrap();
+
+        assert!(!result.timed_out);
+        assert!(result.process.success);
+        assert_eq!(result.process.stdout, vec![0; 4]);
+        assert_eq!(result.process.stderr, vec![0; 4]);
+        assert!(result.stdout_truncated);
+        assert!(result.stderr_truncated);
+    }
+
+    #[test]
+    fn rejects_zero_for_each_resource_limit_before_spawn() {
+        for field in ["cpu", "address_space", "file_size", "open_files"] {
+            let mut invalid = limits();
+            match field {
+                "cpu" => invalid.cpu_seconds = 0,
+                "address_space" => invalid.address_space_bytes = 0,
+                "file_size" => invalid.file_size_bytes = 0,
+                "open_files" => invalid.open_files = 0,
+                _ => unreachable!("test enumerates known resource fields"),
+            }
+
+            let result = run_solver_process_isolated(
+                &invocation(&["-c", "exit 0"]),
+                Duration::from_secs(1),
+                1024,
+                &invalid,
+            );
+            assert!(
+                matches!(
+                    result,
+                    Err(crate::e25_runner::SolverRunnerError::InvalidInvocation(_))
+                ),
+                "zero {field} limit must be rejected before spawn"
+            );
+        }
     }
 
     #[test]
