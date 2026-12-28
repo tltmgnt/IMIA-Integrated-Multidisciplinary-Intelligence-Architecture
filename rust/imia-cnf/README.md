@@ -98,3 +98,8 @@ The `verify-drat` command checks RUP and RAT additions, deletion steps, and requ
 ## E25 deterministic benchmark inputs (implementation pending hosted verification)
 
 The `e25` module provides bounded deterministic random k-CNF, planted-satisfiable k-CNF, and graph-coloring-derived CNF generators. It records generator version, parameters, seed, SHA-256, and byte count; generated DIMACS is parsed back before returning, and structural metrics include variable/clause/literal counts and a clause-width histogram. The generator is an input/evidence foundation only: it does not execute a solver or establish a complexity-theoretic result.
+
+
+## E25-04 controlled solver process runner
+
+The `e25_runner` module starts a solver as a direct child process without shell interpolation, clears inherited environment variables, applies an explicit environment allowlist, sets a caller-provided working directory, supplies stdin, and captures stdout/stderr and exit status. This is a controlled process invocation boundary, **not an OS sandbox**. This slice does not yet enforce wall-clock timeouts, CPU or memory limits, process-tree containment, or bounded output capture; those remain separate follow-up obligations. Do not use this runner for untrusted solvers or workloads until those controls are implemented.
