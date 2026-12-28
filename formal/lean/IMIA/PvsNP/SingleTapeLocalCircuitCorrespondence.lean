@@ -1,5 +1,5 @@
 import Mathlib
-import IMIA.PvsNP.SingleTapeDirectCellCircuit
+import IMIA.PvsNP.SingleTapeSparseTransitionCircuit
 
 /-!
 # D11-R03: local Boolean circuit / semantic transition correspondence
@@ -35,7 +35,7 @@ noncomputable def compileLocalCellOutput {Q Γ : Type}
     [Fintype Q] [Fintype Γ] [DecidableEq Q] [DecidableEq Γ]
     (δ : TMTransition Q Γ) (wire : CellOutputWire Q Γ) :
     BoolCircuit (Fintype.card (PerCellWire Q Γ)) :=
-  compileDirectPerCellTransitionOutput δ (cellOutputBit wire)
+  compileSparseLocalTransitionOutput δ (cellOutputBit wire)
 
 /-- The compiled output bit agrees with the semantic local transition on
     every canonically encoded three-cell neighborhood. -/
@@ -47,7 +47,8 @@ theorem compileLocalCellOutput_encode {Q Γ : Type}
       (encodePerCellNeighborhood neighborhood) =
       cellOutputBit wire
         (localStepCell δ neighborhood.1 neighborhood.2.1 neighborhood.2.2) := by
-  exact compileDirectPerCellTransitionOutput_encode δ (cellOutputBit wire) neighborhood
+  rw [compileLocalCellOutput, compileSparseLocalTransitionOutput_correct]
+  exact directPerCellTransitionOutputFunction_encode δ (cellOutputBit wire) neighborhood
 
 /-- At any tape position, the local circuit's output bit equals the
     corresponding bit of the global semantic one-step configuration. -/
