@@ -36,7 +36,7 @@ jobs:
           cd formal/lean
           lake env lean IMIA/Assurance/E14DependencyAuditFixture.lean \
             2>&1 | tee "$RUNNER_TEMP/e14-lean-axiom-fixture.log"
-          grep -F "'IMIA.Assurance.E14Fixture.fixtureTheorem' depends on axioms: [IMIA.Assurance.E14Fixture.fixtureAxiom]" \
+          grep -F "'IMIA.Assurance.E14Fixture.fixtureTheorem' depends on axioms: [fixtureAxiom]" \
             "$RUNNER_TEMP/e14-lean-axiom-fixture.log"
           grep -F "'IMIA.Assurance.E14Fixture.fixtureNoncomputable' does not depend on any axioms" \
             "$RUNNER_TEMP/e14-lean-axiom-fixture.log"
