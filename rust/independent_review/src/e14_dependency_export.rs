@@ -722,7 +722,10 @@ mod source_slice_tests {
         symlink(&outside, root.join("Demo.lean")).unwrap();
 
         let error = validate_e14_source_slices(&log, &inventory, &root).unwrap_err();
-        assert!(error.contains("symlink component is not permitted"), "{error}");
+        assert!(
+            error.contains("symlink component is not permitted"),
+            "{error}"
+        );
 
         std::fs::remove_file(root.join("Demo.lean")).unwrap();
         std::fs::remove_file(outside).unwrap();
