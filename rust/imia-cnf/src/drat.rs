@@ -342,7 +342,7 @@ mod tests {
     #[test]
     fn deletion_removes_exactly_one_duplicate_non_unit_clause() {
         let cnf = b"p cnf 2 4\n1 2 0\n1 2 0\n-1 0\n-2 0\n";
-        let once = verify_drat(cnf, b"d 1 2 0\n0\n", None).unwrap();
+        let once = verify_drat(cnf, b"d 1 2 0\n1 0\n-1 0\n0\n", None).unwrap();
         assert_eq!(once.deletions, 1);
         assert!(once.final_empty_clause);
         assert!(verify_drat(cnf, b"d 1 2 0\nd 2 1 0\n0\n", None).is_err());
@@ -475,14 +475,18 @@ mod tests {
         assert_eq!(once.ignored_deletions, 0);
 
         let twice = verify_drat(cnf, b"d 1 2 0\nd 1 2 0\n0\n", None);
-        assert!(twice.is_err(), "removing both copies must invalidate the empty clause");
+        assert!(
+            twice.is_err(),
+            "removing both copies must invalidate the empty clause"
+        );
     }
 
     #[test]
     fn absent_duplicate_deletion_is_counted_without_trivial_unsat_shortcut() {
         // A second independent non-unit-propagation UNSAT core keeps the proof
         // verifiable after both copies in the first core have been deleted.
-        let cnf = b"p cnf 4 9\n1 2 0\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n3 4 0\n3 -4 0\n-3 4 0\n-3 -4 0\n";
+        let cnf =
+            b"p cnf 4 9\n1 2 0\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n3 4 0\n3 -4 0\n-3 4 0\n-3 -4 0\n";
         let proof = b"d 1 2 0\nd 1 2 0\nd 1 2 0\n3 0\n-3 0\n0\n";
 
         let result = verify_drat(cnf, proof, None).unwrap();
