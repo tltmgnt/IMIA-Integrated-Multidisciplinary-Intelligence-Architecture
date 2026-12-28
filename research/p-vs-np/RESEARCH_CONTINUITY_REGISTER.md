@@ -82,3 +82,12 @@ The 2026-12-25 campaign and Paper1 evidence ledger record a formalized arithmeti
 ## 7. Promotion policy
 
 No status is promoted by this continuity document. The Boolean P vs NP target remains OPEN. No candidate proof, unrestricted lower bound, polynomial-time SAT algorithm, independent reproduction, or Millennium solution is claimed. A successful CI run validates only the relevant software workflow; it does not validate a mathematical theorem.
+
+
+## 8. P vs NP evidence-capture protocol — proposed
+
+The new [Evidence Protocol](EVIDENCE_PROTOCOL.md) and [machine-readable evidence-record schema](P_VS_NP_EVIDENCE_RECORD.schema.json) define a claim-linked record for mathematical derivations, formal proofs, literature reviews, computational experiments, counterexamples, independent reproductions, and human reviews.
+
+The protocol adds no parallel claim-state authority. It requires exact claim text and digest, branch, model/encoding/quantifiers, assumptions, provenance, raw result artifacts, limitations, reproduction differences, and review disposition. It explicitly separates integrity checks, formal compilation, empirical repeatability, and mathematical entailment.
+
+**Disposition:** protocol and schema are proposed on the feature branch. No existing experiment has been retroactively certified, no independent reproduction is asserted, and no P vs NP obligation is discharged by these files. Schema validation and integration tests remain required before merge.
