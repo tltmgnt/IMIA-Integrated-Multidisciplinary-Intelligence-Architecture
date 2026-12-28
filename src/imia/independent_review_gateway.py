@@ -288,12 +288,18 @@ class IndependentReviewGateway:
                 or assessment.get("payload", {}).get("candidate_only") is not True
                 or assessment.get("payload", {}).get("assessment_status") != "ASSESSED"):
             raise ReviewGatewayError("source assessment digest or authority state mismatch")
-        available = {
-            item.get("occurrence_id")
-            for item in assessment["payload"].get("candidate_occurrences", [])
-        }
+        raw_occurrences = assessment["payload"].get("candidate_occurrences", [])
+        if not isinstance(raw_occurrences, list) or any(
+            not isinstance(item, dict)
+            or not isinstance(item.get("occurrence_id"), str)
+            or not item.get("occurrence_id").strip()
+            for item in raw_occurrences
+        ):
+            raise ReviewGatewayError("source assessment candidate occurrences are malformed")
+        available = {item["occurrence_id"] for item in raw_occurrences}
         selected = payload.get("candidate_occurrence_ids")
         if (not isinstance(selected, list) or not selected
+                or any(not isinstance(item, str) or not item.strip() for item in selected)
                 or len(selected) != len(set(selected))
                 or not set(selected).issubset(available)):
             raise ReviewGatewayError("review request candidate occurrences are invalid")
