@@ -464,19 +464,38 @@ mod tests {
     }
 
     #[test]
-    fn deleting_duplicate_source_clause_removes_one_occurrence_at_a_time() {
-        let cnf = b"p cnf 3 4\n1 0\n-1 0\n2 3 0\n2 3 0\n";
+    fn deleting_duplicate_source_clause_preserves_multiplicity_and_core_soundness() {
+        // The four clauses cover every assignment to variables 1 and 2.
+        // One duplicate remains after the first deletion; deleting both copies
+        // makes the formula satisfiable, so the terminal empty clause must fail.
+        let cnf = b"p cnf 2 5\n1 2 0\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n";
 
-        let once = verify_drat(cnf, b"d 2 3 0\n0\n", None).unwrap();
+        let once = verify_drat(cnf, b"d 1 2 0\n0\n", None).unwrap();
         assert_eq!(once.deletions, 1);
         assert_eq!(once.ignored_deletions, 0);
 
-        let twice = verify_drat(cnf, b"d 2 3 0\nd 2 3 0\n0\n", None).unwrap();
-        assert_eq!(twice.deletions, 2);
-        assert_eq!(twice.ignored_deletions, 0);
+        let twice = verify_drat(cnf, b"d 1 2 0\nd 1 2 0\n0\n", None);
+        assert!(twice.is_err(), "removing both copies must invalidate the empty clause");
+    }
 
-        let third_is_absent = verify_drat(cnf, b"d 2 3 0\nd 2 3 0\nd 2 3 0\n0\n", None).unwrap();
-        assert_eq!(third_is_absent.deletions, 2);
-        assert_eq!(third_is_absent.ignored_deletions, 1);
+    #[test]
+    fn absent_duplicate_deletion_is_counted_without_trivial_unsat_shortcut() {
+        // A second independent non-unit-propagation UNSAT core keeps the proof
+        // verifiable after both copies in the first core have been deleted.
+        let cnf = b"p cnf 4 9\n1 2 0\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n3 4 0\n3 -4 0\n-3 4 0\n-3 -4 0\n";
+        let proof = b"d 1 2 0\nd 1 2 0\nd 1 2 0\n3 0\n-3 0\n0\n";
+
+        let result = verify_drat(cnf, proof, None).unwrap();
+        assert_eq!(result.deletions, 2);
+        assert_eq!(result.ignored_deletions, 1);
+    }
+
+    #[test]
+    fn source_unit_deletion_is_ignored_on_a_nontrivial_core() {
+        let cnf = b"p cnf 3 5\n1 0\n-1 2 3 0\n-1 2 -3 0\n-1 -2 3 0\n-1 -2 -3 0\n";
+        let proof = b"d 1 0\n1 0\n2 0\n-2 0\n0\n";
+
+        let result = verify_drat(cnf, proof, None).unwrap();
+        assert_eq!(result.ignored_deletions, 1);
     }
 }
