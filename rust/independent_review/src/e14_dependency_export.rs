@@ -156,7 +156,7 @@ mod tests {
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.fixtureTheorem",
             "module": "IMIA.Assurance.E14DependencyAuditFixture",
-            "source_range": { "start": {"line": 1, "column": 0}, "end": {"line": 2, "column": 0}, "selection_start": {"line": 0, "column": 0}, "selection_end": {"line": 0, "column": 1} },
+            "source_range": { "start": {"line": 1, "column": 0}, "end": {"line": 2, "column": 0}, "selection_start": {"line": 1, "column": 0}, "selection_end": {"line": 1, "column": 1} },
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": ["IMIA.Assurance.fixtureIntermediate"],
@@ -219,7 +219,7 @@ mod tests {
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.fixtureNoncomputable",
             "module": "IMIA.Assurance.E14DependencyAuditFixture",
-            "source_range": { "start": {"line": 0, "column": 0}, "end": {"line": 2, "column": 0}, "selection_start": {"line": 0, "column": 0}, "selection_end": {"line": 0, "column": 1} },
+            "source_range": { "start": {"line": 1, "column": 0}, "end": {"line": 2, "column": 0}, "selection_start": {"line": 1, "column": 0}, "selection_end": {"line": 1, "column": 1} },
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": [],
@@ -242,7 +242,7 @@ mod tests {
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.fixtureNoncomputable",
             "module": "IMIA.Assurance.E14DependencyAuditFixture",
-            "source_range": { "start": {"line": 0, "column": 0}, "end": {"line": 2, "column": 0}, "selection_start": {"line": 0, "column": 0}, "selection_end": {"line": 0, "column": 1} },
+            "source_range": { "start": {"line": 1, "column": 0}, "end": {"line": 2, "column": 0}, "selection_start": {"line": 1, "column": 0}, "selection_end": {"line": 1, "column": 1} },
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": [],
@@ -328,7 +328,7 @@ mod provenance_tests {
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.E14Fixture.fixtureTheorem",
             "module": "IMIA.Assurance.E14DependencyAuditFixture",
-            "source_range": { "start": {"line": 0, "column": 0}, "end": {"line": 2, "column": 0}, "selection_start": {"line": 0, "column": 0}, "selection_end": {"line": 0, "column": 1} },
+            "source_range": { "start": {"line": 1, "column": 0}, "end": {"line": 2, "column": 0}, "selection_start": {"line": 1, "column": 0}, "selection_end": {"line": 1, "column": 1} },
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": [],
@@ -358,7 +358,7 @@ mod provenance_tests {
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.E14Fixture.fixtureTheorem",
             "module": "IMIA.Assurance.NotInventoried",
-            "source_range": { "start": {"line": 0, "column": 0}, "end": {"line": 2, "column": 0}, "selection_start": {"line": 0, "column": 0}, "selection_end": {"line": 0, "column": 1} },
+            "source_range": { "start": {"line": 1, "column": 0}, "end": {"line": 2, "column": 0}, "selection_start": {"line": 1, "column": 0}, "selection_end": {"line": 1, "column": 1} },
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": [],
@@ -392,7 +392,7 @@ pub fn lean_position_to_byte_offset(source: &str, line: u64, column: u64) -> Res
     }
     let mut line_starts = vec![0usize];
     for (index, byte) in source.bytes().enumerate() {
-        if byte == b'\\n' {
+        if byte == b'\n' {
             line_starts.push(index + 1);
         }
     }
@@ -509,7 +509,7 @@ mod source_slice_tests {
 
     #[test]
     fn maps_unicode_scalar_columns_to_utf8_offsets() {
-        let source = "αβx\\nnext";
+        let source = "αβx\nnext";
         assert_eq!(lean_position_to_byte_offset(source, 1, 0).unwrap(), 0);
         assert_eq!(lean_position_to_byte_offset(source, 1, 1).unwrap(), 2);
         assert_eq!(lean_position_to_byte_offset(source, 1, 2).unwrap(), 4);
@@ -519,15 +519,15 @@ mod source_slice_tests {
 
     #[test]
     fn handles_crlf_and_final_empty_line() {
-        let source = "a\\r\\nb\\n";
-        assert_eq!(reconstruct_lean_source_slice(source, (1, 0), (1, 2)).unwrap(), "a\\r");
+        let source = "a\r\nb\n";
+        assert_eq!(reconstruct_lean_source_slice(source, (1, 0), (1, 2)).unwrap(), "a\r");
         assert_eq!(lean_position_to_byte_offset(source, 2, 0).unwrap(), 3);
         assert_eq!(lean_position_to_byte_offset(source, 3, 0).unwrap(), 5);
     }
 
     #[test]
     fn rejects_zero_lines_and_out_of_bounds_coordinates() {
-        let source = "abc\\n";
+        let source = "abc\n";
         assert!(lean_position_to_byte_offset(source, 0, 0).is_err());
         assert!(lean_position_to_byte_offset(source, 1, 4).is_err());
         assert!(lean_position_to_byte_offset(source, 3, 0).is_err());
