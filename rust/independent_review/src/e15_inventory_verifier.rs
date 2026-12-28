@@ -155,12 +155,10 @@ fn git_inventory(
         return Err("manifest commit is not the checked-out Git HEAD".into());
     }
 
-    let mut args = vec!["ls-tree", "-r", "-z", "--full-tree", expected_commit];
-    if !prefix.is_empty() {
-        args.push("--");
-        args.push(&prefix);
-    }
-    let tree = git(&repo, &args)?;
+    let tree = git(
+        &repo,
+        &["ls-tree", "-r", "-z", "--full-tree", expected_commit],
+    )?;
     let mut entries: Vec<(String, String)> = Vec::new();
     for raw in tree
         .split(|byte| *byte == 0)
@@ -180,10 +178,10 @@ fn git_inventory(
             .map_err(|error| format!("Lean path is not UTF-8: {error}"))?;
         let relative = if prefix.is_empty() {
             repository_path
+        } else if let Some(relative) = repository_path.strip_prefix(&format!("{prefix}/")) {
+            relative
         } else {
-            repository_path
-                .strip_prefix(&format!("{prefix}/"))
-                .ok_or("Git returned a path outside the requested source root")?
+            continue;
         };
         if relative.split('/').any(|component| component == ".lake") {
             continue;
@@ -344,6 +342,7 @@ mod tests {
         fs::create_dir_all(root.join("Nested")).unwrap();
         fs::create_dir_all(root.join(".lake/packages/skip")).unwrap();
         fs::write(root.join("A.lean"), "theorem a : True := trivial\n").unwrap();
+        fs::write(repo.join("formal/Other.lean"), "def outside := 1\n").unwrap();
         fs::write(root.join("Nested/B.lean"), "def b := 2\n").unwrap();
         fs::write(
             root.join(".lake/packages/skip/Generated.lean"),
