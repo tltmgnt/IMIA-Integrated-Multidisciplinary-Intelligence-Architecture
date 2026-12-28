@@ -31,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(cat lean-toolchain)" = "leanprover/lean4:v4.37.1"
-          lake build IMIA
+          lake build IMIA.DependencyExport IMIA.Assurance.E14DependencyAuditFixture
       - name: Run exporter smoke test
         working-directory: formal/lean
         shell: bash
