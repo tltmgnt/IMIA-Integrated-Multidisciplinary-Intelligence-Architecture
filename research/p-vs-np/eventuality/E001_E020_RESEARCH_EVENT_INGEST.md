@@ -58,3 +58,21 @@ EvidenceRecord instances, authorize TECT-X transitions, or mark any registry
 coverage dimension PASS. Those require evidence artifact contracts, verified
 identity/provenance, policy guards, and human governance. It is not a proof of
 scientific claims or a P-vs-NP result.
+
+
+## Governed evidence-review request (next integration slice)
+
+`request_evidence_review` accepts only an already persisted assessment ID,
+a caller-supplied existing `CampaignEvidenceRegistry`, a registered claim,
+and evidence IDs that are both present in that registry and explicitly linked
+to the selected claim. It resolves and validates each `EvidenceRecord`, retains
+its record digest and source locator, binds the request to the assessment event
+digest and selected candidate occurrence IDs, then appends one
+`CNF_EVIDENCE_REVIEW_REQUESTED` envelope to the same `ResearchEventStore`.
+
+This is a review-request queue record, not evidence registration or claim
+acceptance. The registry remains caller-managed; the event records a digest of
+the supplied registry state but does not claim that this in-memory object has
+been durably snapshotted. No campaign execution record is fabricated. No
+`SUPPORTED` or `REPRODUCED` transition is made. Human review, independent
+verification, and the existing TECT-X governance gate remain required.
