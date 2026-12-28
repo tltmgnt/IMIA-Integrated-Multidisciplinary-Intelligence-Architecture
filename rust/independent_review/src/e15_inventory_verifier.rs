@@ -406,7 +406,10 @@ mod tests {
         assert!(verify_e14_inventory_independently(&manifest2, &root2).is_err());
         let (root3, mut manifest3) = fixture();
         let duplicate = manifest3["files"][0].clone();
-        manifest3["files"].as_array_mut().unwrap().insert(1, duplicate);
+        manifest3["files"]
+            .as_array_mut()
+            .unwrap()
+            .insert(1, duplicate);
         assert!(verify_e14_inventory_independently(&manifest3, &root3).is_err());
         let (root4, mut manifest4) = fixture();
         manifest4["files"].as_array_mut().unwrap().reverse();
