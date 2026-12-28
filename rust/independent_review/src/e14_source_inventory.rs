@@ -360,7 +360,7 @@ mod tests {
         fs::write(root.join("A.lean"), "changed\n").unwrap();
         assert!(validate_source_inventory(&manifest, &root, &commit)
             .unwrap_err()
-            .contains("mismatch"));
+            .contains("differs"));
         fs::remove_dir_all(root).unwrap();
     }
 
