@@ -415,7 +415,7 @@ def self_test() -> None:
         for checker, stdout, exit_code in (
             ("drat_trim_forward_unsat", b"s VERIFIED\n", 0),
             ("cpp17", b"accepted\n", 0),
-            ("rust", b"accepted\\n", 0),
+            ("rust", b"accepted\n", 0),
         ):
             stderr = b""
             checker_evidence[checker] = {
