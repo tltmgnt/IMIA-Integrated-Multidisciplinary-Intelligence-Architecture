@@ -86,7 +86,8 @@ fn classify_parse_error(message: &str) -> &'static str {
         || message.contains("missing terminating zero")
     {
         "E010"
-    } else if message.contains("more clauses than declared") || message.contains("header declares") {
+    } else if message.contains("more clauses than declared") || message.contains("header declares")
+    {
         "E012"
     } else {
         "E011"
