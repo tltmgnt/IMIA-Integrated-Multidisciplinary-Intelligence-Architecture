@@ -15,7 +15,7 @@ class MetamorphicDratTests(unittest.TestCase):
             self.assertIn(b"p cnf 2 4", cnf)
             self.assertEqual(len(metadata["clause_order"]), len(BASE_CLAUSES))
             self.assertEqual(len(BASE_PROOF), 3)
-            self.assertEqual(proof.count(b"0"), 3)
+            self.assertEqual(proof.count(b"0"), 3)\n            self.assertNotIn(b"\\t", proof)
             self.assertEqual(len(cnf.splitlines()), 5)
             for line in proof.decode("ascii").splitlines():
                 tokens = line.split()
