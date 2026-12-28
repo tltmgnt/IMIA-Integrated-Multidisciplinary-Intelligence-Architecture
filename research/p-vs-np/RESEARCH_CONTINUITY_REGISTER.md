@@ -368,3 +368,14 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Regression coverage: success path and immutable proof-registry check; unknown assessment/occurrence rejection; unregistered versus registered-but-unlinked evidence rejection; duplicate evidence references; hash-chain verification and no-promotion assertions.
 - Implementation branch: feat/e001-e020-governed-evidence-review. Commits include 74ea57f4fdd8803b7eba7d9a470b9ad755ad4a55 (implementation), 131c012aec5cb6e7c47f040e006903ca73189116 (tests), 69c0c360625406b70e378a8f4fe7e95a58131d1d (CI), c5683f3ba1597fe2f2c3f0f7fe2f687860ac5227 (contract), f6bc33775872b60002f07690d115b1baadf2d238 (unlinked-evidence fixture), 141b01b91e8df43880e72cd8308669a1a24857b0 (reject failed assessments), 9a0202457be6b1751ed48ebc6fb93f7ce76f6a32 (strict explicit occurrence selection), and 23a86d3ea0bd2b662d14e53652a068e2e26fb43f (test import cleanup).
 - Verification: exact-head hosted CI pending. No local pytest execution is claimed. No event mapping or coverage dimension is promoted. No P=NP or P!=NP result is implied.
+
+
+## 19. E001-E020 to IRRL invitation handoff
+
+- Baseline: PR #1027 merge commit `f9f75120e31c707ea548e1753b6fbd281816ac91`.
+- Objective: connect the existing ResearchEventStore evidence-review request to the established IndependentReviewGateway without inventing a second review system.
+- Implementation: `IndependentReviewGateway.create_invitation_from_evidence_review_request` verifies the complete source session, resolves exactly one review request and assessment, checks candidate occurrence membership, claim statement digest, registry-state digest, and each EvidenceRecord digest/provenance tuple. It creates an IRRL invitation whose dossier digest is the source review-request event digest.
+- Replay control: a new SQLite `irrl_invitation_sources` table enforces a unique source review-request ID in the same transaction as invitation and IRRL event insertion. A request cannot create two invitations with different invitation IDs.
+- Governance: no claim transition, evidence promotion, source authentication, or scientific-truth assertion. The existing IRRL human reviewer, conflict declaration, report, and independent audit workflow remains authoritative for review activity.
+- Regression coverage: successful digest-pinned handoff; duplicate source-request replay rejection; stale registry state rejection; unknown request rejection; no invitation write on validation failure; IRRL event-chain integrity.
+- Verification status: hosted PR checks pending. No local test execution is claimed. No P=NP or P!=NP result is implied.
