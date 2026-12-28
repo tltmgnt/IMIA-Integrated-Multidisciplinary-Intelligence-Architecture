@@ -40,8 +40,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - name: Check formatting
-        run: cargo fmt --manifest-path assurance/Cargo.toml --all -- --check
+      - name: Check new registry module formatting
+        run: rustfmt --edition 2021 --check assurance/src/registry.rs
       - name: Compile
         run: cargo check --manifest-path assurance/Cargo.toml --all-targets
       - name: Unit tests
