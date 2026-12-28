@@ -54,6 +54,110 @@ fn relative_name(path: &Path) -> Result<String, String> {
     Ok(value.replace('\\', "/"))
 }
 
+fn git_output(root: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
+    let output = std::process::Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(args)
+        .output()
+        .map_err(|e| format!("cannot execute git {}: {e}", args.join(" ")))?;
+    if !output.status.success() {
+        return Err(format!(
+            "git {} failed: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+    Ok(output.stdout)
+}
+
+/// Return committed Lean paths and blob bytes, rejecting any divergence from
+/// the checked-out source tree. Git object IDs, not working-tree reads, define
+/// the bytes entered into the inventory.
+fn committed_lean_sources(
+    source_root: &Path,
+    expected_commit: &str,
+) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let root_output = git_output(source_root, &["rev-parse", "--show-toplevel"])?;
+    let repository_root = PathBuf::from(
+        String::from_utf8(root_output)
+            .map_err(|e| format!("Git repository root is not UTF-8: {e}"))?
+            .trim(),
+    );
+    let repository_root = fs::canonicalize(repository_root)
+        .map_err(|e| format!("cannot canonicalize Git repository root: {e}"))?;
+    let source_root = fs::canonicalize(source_root)
+        .map_err(|e| format!("cannot canonicalize source root: {e}"))?;
+    let prefix = source_root
+        .strip_prefix(&repository_root)
+        .map_err(|_| "source root is outside its Git repository".to_owned())?;
+    let prefix = relative_name(prefix)?;
+    if prefix.is_empty() {
+        return Err("source root must identify a repository subdirectory".into());
+    }
+
+    let head = git_output(source_root.as_path(), &["rev-parse", "HEAD"])?;
+    let head = String::from_utf8(head)
+        .map_err(|e| format!("Git HEAD is not UTF-8: {e}"))?;
+    if head.trim() != expected_commit {
+        return Err("source inventory commit does not match Git HEAD".into());
+    }
+
+    let tree = git_output(
+        &source_root,
+        &["ls-tree", "-r", "-z", "HEAD", "--", &prefix],
+    )?;
+    let mut committed = Vec::new();
+    for entry in tree.split(|byte| *byte == 0).filter(|entry| !entry.is_empty()) {
+        let tab = entry
+            .iter()
+            .position(|byte| *byte == b'\t')
+            .ok_or("malformed git ls-tree entry")?;
+        let metadata = std::str::from_utf8(&entry[..tab])
+            .map_err(|e| format!("Git tree metadata is not UTF-8: {e}"))?;
+        let path_bytes = &entry[tab + 1..];
+        if !path_bytes.ends_with(b".lean") {
+            continue;
+        }
+        let path = std::str::from_utf8(path_bytes)
+            .map_err(|e| format!("committed Lean path is not UTF-8: {e}"))?;
+        let mut fields = metadata.split_whitespace();
+        let mode = fields.next().ok_or("missing Git tree mode")?;
+        let kind = fields.next().ok_or("missing Git tree object type")?;
+        let object = fields.next().ok_or("missing Git tree object ID")?;
+        if kind != "blob" || (mode != "100644" && mode != "100755") {
+            return Err(format!("committed Lean source is not a regular blob: {path}"));
+        }
+        let bytes = git_output(&source_root, &["cat-file", "blob", object])?;
+        committed.push((path.to_owned(), bytes));
+    }
+    committed.sort_by(|a, b| a.0.cmp(&b.0));
+    if committed.is_empty() {
+        return Err("Lean source inventory is empty".into());
+    }
+
+    let mut working_paths = Vec::new();
+    collect(&source_root, &source_root, &mut working_paths)?;
+    let mut working_names = working_paths
+        .iter()
+        .map(|path| relative_name(path))
+        .collect::<Result<Vec<_>, _>>()?;
+    working_names.sort();
+    let committed_names: Vec<_> = committed.iter().map(|(path, _)| path.clone()).collect();
+    if working_names != committed_names {
+        return Err("working-tree Lean source set does not match Git HEAD".into());
+    }
+
+    for (path, committed_bytes) in &committed {
+        let working_bytes = fs::read(source_root.join(path))
+            .map_err(|e| format!("cannot read working-tree source {path}: {e}"))?;
+        if working_bytes != *committed_bytes {
+            return Err(format!("working-tree source differs from Git HEAD: {path}"));
+        }
+    }
+    Ok(committed)
+}
+
 /// Build a deterministic manifest for every .lean file beneath source_root.
 pub fn build_source_inventory(source_root: &Path, source_commit: &str) -> Result<Value, String> {
     if source_commit.len() != 40
@@ -63,25 +167,17 @@ pub fn build_source_inventory(source_root: &Path, source_commit: &str) -> Result
     {
         return Err("source_commit must be a full lowercase 40-character Git SHA".into());
     }
-    let mut paths = Vec::new();
-    collect(source_root, source_root, &mut paths)?;
-    // Sort by the exact normalized representation stored in the manifest.
-    // PathBuf's component ordering is not always the same as string ordering
-    // (for example, "a-" versus "a/"), which the validator enforces.
-    paths.sort_by_key(|path| path.to_string_lossy().replace('\\', "/"));
-    if paths.is_empty() {
-        return Err("Lean source inventory is empty".into());
-    }
-    let mut records = Vec::with_capacity(paths.len());
-    for path in paths {
-        let full = source_root.join(&path);
-        let bytes = fs::read(&full).map_err(|e| format!("read {}: {e}", full.display()))?;
-        records.push(json!({
-            "path": relative_name(&path)?,
-            "size_bytes": bytes.len(),
-            "sha256": sha256(&bytes)
-        }));
-    }
+    let sources = committed_lean_sources(source_root, source_commit)?;
+    let records = sources
+        .into_iter()
+        .map(|(path, bytes)| {
+            json!({
+                "path": path,
+                "size_bytes": bytes.len(),
+                "sha256": sha256(&bytes)
+            })
+        })
+        .collect::<Vec<_>>();
     Ok(json!({
         "schema": SOURCE_INVENTORY_SCHEMA,
         "source_commit": source_commit,
