@@ -2,7 +2,11 @@
 use imia_independent_review::e14_source_inventory::{
     build_source_inventory, validate_source_inventory,
 };
-use std::{env, fs, path::Path, process::{self, Command}};
+use std::{
+    env, fs,
+    path::Path,
+    process::{self, Command},
+};
 
 fn main() {
     let args: Vec<_> = env::args_os().collect();
