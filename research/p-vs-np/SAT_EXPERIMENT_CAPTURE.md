@@ -66,3 +66,18 @@ claim.
 CI compiles the checker under C++17 with strict warnings and runs positive and
 adversarial fixtures. These fixtures are synthetic software tests, not empirical
 SAT results.
+
+
+## Outcome consistency matrix
+
+The Rust validator and JSON Schema enforce the same process-level conventions:
+
+| Outcome | Exit code | timed_out |
+|---|---|---|
+| SAT / UNSAT / UNKNOWN | exactly 0 | false |
+| ERROR | nonzero or unavailable | false |
+| TIMEOUT | nonzero or unavailable | true |
+
+This is a capture-contract convention, not a claim that every solver uses identical native exit codes. Solver adapters must normalize native process results into this contract and retain the raw exit code and output artifacts. A timeout wrapper that returns zero must be normalized explicitly rather than silently recorded as TIMEOUT. The unit-test matrix exercises accepted and rejected combinations.
+
+**Evidence boundary:** this matrix validates internal consistency of a run receipt. It does not independently validate a SAT witness, an UNSAT proof, solver correctness, or a mathematical claim. Solver-reported UNSAT remains unverified unless a separately identified checker validates a supported proof certificate against the exact CNF digest.
