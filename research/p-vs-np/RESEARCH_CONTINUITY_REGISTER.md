@@ -481,3 +481,11 @@ PR #1029 — nontrivial DRAT fixtures and deletion-witness correction
 - Observations: duplicate delete-once accepted by DRAT-trim/C++/Rust (one deletion); delete-twice rejected by all three; delete-three-times rejected by all three with the third deletion absent; source-unit deletion accepted by all three, with C++/Rust reporting one ignored unit deletion. DRAT-trim logs show forward verification/core processing, not the initial-formula shortcut.
 - Scope limitation: DRAT-trim used `-f` and Rust/C++ used default modes. These are observational outcomes, not same-mode equivalence or normative DRAT profile conclusions.
 - The R25-aware validator was added afterward. Fresh E19 exact-head execution at `110bda68e812121a0ad48cd914f114483b06640d` is still pending; therefore this artifact does not verify the new validator. R25-11 remains IN_PROGRESS.
+
+
+### PR #1023 — Rust R25 regression witness correction
+
+- Exact-head CI at `b1d01c9b5f9686433cd6d960e4d55cfe7e65c75d` failed `deleting_duplicate_source_clause_preserves_multiplicity_and_core_soundness`: the test deleted one duplicate from a non-unit-propagation UNSAT core and immediately added the empty clause. Rust correctly rejected line 2 because the empty clause was not RUP or RAT; the witness lacked the intermediate unit derivations.
+- The Python R25 delete-once fixture already used `d 1 2 0; 1 0; -1 0; 0`. Updated the Rust regression to use the same proof sequence, retaining the deletion/multiplicity assertion and avoiding an invalid proof shortcut.
+- The same run's Lean-generated CNF fixture job failed on `cargo fmt -- --check`, identifying two rustfmt layout differences in the Rust test block. Applied the formatter's exact multiline layout. No production logic, acceptance rule, or CI gate was weakened.
+- Repair commit: `4ce5ea5791de74d923f9118aadf19d2afedef7e3`. Fresh exact-head CI is required before this repair can be marked validated.
