@@ -12,6 +12,7 @@
 
 pub mod drat;
 pub mod e25;
+pub mod e25_runner;
 pub mod experiment;
 pub mod solver_output;
 
