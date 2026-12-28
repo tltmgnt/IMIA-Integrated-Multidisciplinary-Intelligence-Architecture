@@ -33,7 +33,7 @@ For every implemented critical event, test detection, classification, handling, 
 
 Run all required checks on exact PR head. Any new commit makes previous head checks stale. Failed critical checks block merge and claim promotion. Append workflow run IDs, job conclusions and commit SHA to continuity evidence. Keep PR draft until gates pass and interface review is complete.
 
-Current status: specification files are being added. Catalog/document/schema presence is not executable event coverage. No event is PASS until implementation and test references exist at an exact commit. UNSAT certificate verification remains an open structural gap.
+Current status: canonical specification files are present and Rust lifecycle primitives are under implementation. Catalog/document/schema presence is not full per-event executable coverage. No event is PASS until implementation and test references exist at an exact commit. UNSAT certificate verification remains an open structural gap.
 
 
 ## Gate F — Rust lifecycle and durable event journal
