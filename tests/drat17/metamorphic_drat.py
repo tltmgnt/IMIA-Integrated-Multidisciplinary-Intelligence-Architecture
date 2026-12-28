@@ -40,7 +40,7 @@ def transform(seed: int) -> tuple[bytes, bytes, dict]:
     clause_lines = []
     for clause in clauses:
         tokens = [str(x) for x in clause] + ["0"]
-        clause_lines.append((" " * rng.randint(0, 2)).join(tokens))
+        clause_lines.append(rng.choice((" ", "  ", "\\t")).join(tokens))
     cnf_text = "p cnf 2 4" + eol + eol.join(clause_lines) + eol
     proof_lines = []
     for clause in proof:
