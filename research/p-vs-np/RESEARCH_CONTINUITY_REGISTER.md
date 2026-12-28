@@ -90,4 +90,15 @@ The new [Evidence Protocol](EVIDENCE_PROTOCOL.md) and [machine-readable evidence
 
 The protocol adds no parallel claim-state authority. It requires exact claim text and digest, branch, model/encoding/quantifiers, assumptions, provenance, raw result artifacts, limitations, reproduction differences, and review disposition. It explicitly separates integrity checks, formal compilation, empirical repeatability, and mathematical entailment.
 
-**Disposition:** protocol and schema are proposed on the feature branch. No existing experiment has been retroactively certified, no independent reproduction is asserted, and no P vs NP obligation is discharged by these files. Schema validation and integration tests remain required before merge.
+**Disposition:** protocol and schema are on `main`. PR #975 added a read-only record validator that checks the schema, exact claim linkage, optional obligation linkage, statement digests, supplied artifact bytes, and duplicate IDs. Its exact head commit passed the full Python test suite and the P vs NP equivalence test in CI before merge. Validation does not register evidence or promote claims. No existing experiment has been retroactively certified, no independent reproduction is asserted, and no P vs NP obligation is discharged by these files.
+
+
+## 9. SAT experiment capture — implementation under review
+
+PR #976 adds a typed Rust SAT experiment manifest in the existing `rust/imia-cnf` crate, plus a JSON Schema and capture contract. The manifest is intended to retain dataset source/version/license, exact input digest, normalizer, formula counts and width histogram, solver source revision/command/configuration, execution environment and resource limits, raw stdout/stderr/result artifacts, and explicit limitations.
+
+The Rust validator checks metadata consistency, formula histogram totals, timeout/outcome consistency, and artifact digests only against bytes supplied by the caller. It does not fetch URIs or execute solvers. A separate formula-validation method checks counts and well-formedness against a parsed CNF.
+
+Independent reproduction remains delegated to the existing CampaignEvidenceRegistry; this manifest does not create a second reproduction or claim-state system. Synthetic unit-test fixtures are software tests, not empirical SAT evidence. Finite SAT/UNSAT runs do not establish unrestricted P vs NP results.
+
+**Disposition:** PR #976 is a proposed engineering capture layer. Rust CI, schema validation, and integration review must pass before this is considered part of the mainline evidence pipeline.
