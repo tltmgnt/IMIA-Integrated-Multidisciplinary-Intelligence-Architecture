@@ -233,41 +233,41 @@ Report verify(std::string_view source, std::string_view proof) {
 
 bool self_test() {
     const std::string unsat = "c two contradictory units\np cnf 1 2\n1 0\n-1 0\n";
-    if (verify(unsat, "c terminal empty clause\n0\n").additions != 1U) return false;
-    if (verify(unsat, "d 0\n0\n").ignored_deletions != 1U) return false;
-    if (verify("p cnf 2 3\n1 0\n-1 0\n2 0\n", "d 2 0\n0\n").deletions != 1U) return false;
+    if (verify(unsat, "c terminal empty clause\n0\n").additions != 1U) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
+    if (verify(unsat, "d 0\n0\n").ignored_deletions != 1U) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
+    if (verify("p cnf 2 3\n1 0\n-1 0\n2 0\n", "d 2 0\n0\n").deletions != 1U) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
     const auto unit_delete = verify(unsat, "d 1 0\n0\n");
-    if (unit_delete.ignored_deletions != 1U || unit_delete.deletions != 0U) return false;
+    if (unit_delete.ignored_deletions != 1U || unit_delete.deletions != 0U) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
     const std::string duplicate_non_unit =
         "p cnf 2 4\n1 2 0\n1 2 0\n-1 0\n-2 0\n";
-    if (verify(duplicate_non_unit, "d 1 2 0\n0\n").deletions != 1U) return false;
+    if (verify(duplicate_non_unit, "d 1 2 0\n0\n").deletions != 1U) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
     auto duplicate_rejects = [](const std::string& cnf, const std::string& drat) {
-        try { (void)verify(cnf, drat); return false; }
+        try { (void)verify(cnf, drat); { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; } }
         catch (const std::exception&) { return true; }
     };
-    if (!duplicate_rejects(duplicate_non_unit, "d 1 2 0\nd 2 1 0\n0\n")) return false;
-    if (verify(unsat, "0\n").additions != 1U) return false;
+    if (!duplicate_rejects(duplicate_non_unit, "d 1 2 0\nd 2 1 0\n0\n")) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
+    if (verify(unsat, "0\n").additions != 1U) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
     // DRAT-trim ignores syntactically valid proof records after the empty clause.
-    if (verify(unsat, "0\n1 0\n").additions != 1U) return false;
-    if (verify(unsat, "\n c comment\n0\n").additions != 1U) return false;
-    if (verify("p cnf 2 3\n1 2 0\n1 0\n-1 0\n", "d\n2 1\n0\n0\n").deletions != 1U) return false;
+    if (verify(unsat, "0\n1 0\n").additions != 1U) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
+    if (verify(unsat, "\n c comment\n0\n").additions != 1U) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
+    if (verify("p cnf 2 3\n1 2 0\n1 0\n-1 0\n", "d\n2 1\n0\n0\n").deletions != 1U) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
     const Database rat_db{{-1, 2}, {2}};
-    if (rup(rat_db, {1, 3}, 3U)) return false;
-    if (!rat(rat_db, {1, 3}, 3U)) return false;
-    if (rat(Database{{-1, 2}}, {1, 3}, 3U)) return false;
+    if (rup(rat_db, {1, 3}, 3U)) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
+    if (!rat(rat_db, {1, 3}, 3U)) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
+    if (rat(Database{{-1, 2}}, {1, 3}, 3U)) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
     auto rejects = [](const std::string& cnf, const std::string& drat) {
-        try { (void)verify(cnf, drat); return false; }
+        try { (void)verify(cnf, drat); { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; } }
         catch (const std::exception&) { return true; }
     };
-    if (!rejects("p cnf 1 1\n1 0\n", "0\n")) return false; // satisfiable source
-    if (!rejects(unsat, "1 x 0\n0\n")) return false;
-    if (!rejects(unsat, "1 0\n")) return false;
-    if (!rejects(unsat, "2 0\n0\n")) return false;
-    if (!rejects(unsat, "1 1 0\n0\n")) return false;
-    if (!rejects(unsat, "1 -1 0\n0\n")) return false;
+    if (!rejects("p cnf 1 1\n1 0\n", "0\n")) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; } // satisfiable source
+    if (!rejects(unsat, "1 x 0\n0\n")) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
+    if (!rejects(unsat, "1 0\n")) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
+    if (!rejects(unsat, "2 0\n0\n")) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
+    if (!rejects(unsat, "1 1 0\n0\n")) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
+    if (!rejects(unsat, "1 -1 0\n0\n")) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
     // Once the first empty clause is reached, later valid records are ignored.
-    if (verify(unsat, "0\n0\n").additions != 1U) return false;
-    if (!rejects("p cnf 1 2\n1 0\n", "0\n")) return false; // bad header count
+    if (verify(unsat, "0\n0\n").additions != 1U) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; }
+    if (!rejects("p cnf 1 2\n1 0\n", "0\n")) { std::cerr << "self-test failure at line " << __LINE__ << "\n"; return false; } // bad header count
     return true;
 }
 } // namespace drat17
