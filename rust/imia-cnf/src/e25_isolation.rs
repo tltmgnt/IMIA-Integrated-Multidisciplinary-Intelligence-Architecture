@@ -89,9 +89,6 @@ impl ProcessGroupGuard {
         }
     }
 
-    fn disarm(&mut self) {
-        self.armed = false;
-    }
 }
 
 impl Drop for ProcessGroupGuard {
@@ -299,7 +296,7 @@ pub fn run_solver_process_isolated(
             let remaining = timeout.saturating_sub(started.elapsed());
             match stderr_rx.recv_timeout(remaining) {
                 Ok(Ok(())) => {}
-                Ok(Err(error)) => return Err(SolverRunnerError::Wait(error.to_string())),
+                Ok(Err(error)) => abort_run!(SolverRunnerError::Wait(error.to_string())),
                 Err(mpsc::RecvTimeoutError::Timeout) => timed_out = true,
                 Err(mpsc::RecvTimeoutError::Disconnected) => {
                     abort_run!(SolverRunnerError::Wait("stderr reader terminated".into()));
@@ -406,17 +403,16 @@ mod tests {
 
     #[test]
     fn cpu_limit_is_applied_to_child() {
-        // A short wall deadline is used so the regression itself remains bounded.
         let mut strict = limits();
         strict.cpu_seconds = 1;
         let result = run_solver_process_isolated(
-            &invocation(&["-c", "printf constrained"]),
-            Duration::from_secs(2),
+            &invocation(&["-c", "while :; do :; done"]),
+            Duration::from_secs(4),
             1024,
             &strict,
         )
         .unwrap();
         assert!(!result.timed_out);
-        assert!(result.process.success);
+        assert!(!result.process.success, "CPU rlimit should terminate the busy child");
     }
 }
