@@ -3,7 +3,7 @@
 use serde_json::Value;
 use std::collections::BTreeSet;
 
-pub const E14_SCHEMA: &str = "imia.lean.dependency-closure.v1";
+pub const E14_SCHEMA: &str = "imia.lean.dependency-closure.v2";
 
 fn nonempty<'a>(value: &'a Value, key: &str) -> Result<&'a str, String> {
     value
@@ -40,6 +40,41 @@ fn names(value: &Value, key: &str) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
+fn source_position(value: &Value, key: &str) -> Result<(u64, u64), String> {
+    let position = value
+        .get(key)
+        .and_then(Value::as_object)
+        .ok_or_else(|| format!("source_range.{key} must be an object"))?;
+    let line = position
+        .get("line")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| format!("source_range.{key}.line must be a non-negative integer"))?;
+    let column = position
+        .get("column")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| format!("source_range.{key}.column must be a non-negative integer"))?;
+    Ok((line, column))
+}
+
+fn validate_source_range(record: &Value) -> Result<(), String> {
+    let range = record
+        .get("source_range")
+        .and_then(Value::as_object)
+        .ok_or("source_range must be an object")?;
+    let start = source_position(&Value::Object(range.clone()), "start")?;
+    let end = source_position(&Value::Object(range.clone()), "end")?;
+    let selection_start = source_position(&Value::Object(range.clone()), "selection_start")?;
+    let selection_end = source_position(&Value::Object(range.clone()), "selection_end")?;
+    if start > end
+        || selection_start > selection_end
+        || selection_start < start
+        || selection_end > end
+    {
+        return Err("source_range positions are inconsistent or out of order".into());
+    }
+    Ok(())
+}
+
 /// Validate one JSON object emitted by the Lean #imia_deps command.
 pub fn validate_e14_dependency_record(record: &Value) -> Result<(), String> {
     if nonempty(record, "schema")? != E14_SCHEMA {
@@ -53,6 +88,7 @@ pub fn validate_e14_dependency_record(record: &Value) -> Result<(), String> {
     {
         return Err("module must be a valid dotted Lean module name".into());
     }
+    validate_source_range(record)?;
     bool_field(record, "value_available")?;
     bool_field(record, "declaration_is_axiom")?;
     let direct = names(record, "dependencies")?;
@@ -119,6 +155,7 @@ mod tests {
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.fixtureTheorem",
             "module": "IMIA.Assurance.E14DependencyAuditFixture",
+            "source_range": { "start": {"line": 0, "column": 0}, "end": {"line": 1, "column": 0}, "selection_start": {"line": 0, "column": 0}, "selection_end": {"line": 0, "column": 1} },
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": ["IMIA.Assurance.fixtureIntermediate"],
@@ -181,6 +218,7 @@ mod tests {
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.fixtureNoncomputable",
             "module": "IMIA.Assurance.E14DependencyAuditFixture",
+            "source_range": { "start": {"line": 0, "column": 0}, "end": {"line": 1, "column": 0}, "selection_start": {"line": 0, "column": 0}, "selection_end": {"line": 0, "column": 1} },
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": [],
@@ -203,6 +241,7 @@ mod tests {
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.fixtureNoncomputable",
             "module": "IMIA.Assurance.E14DependencyAuditFixture",
+            "source_range": { "start": {"line": 0, "column": 0}, "end": {"line": 1, "column": 0}, "selection_start": {"line": 0, "column": 0}, "selection_end": {"line": 0, "column": 1} },
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": [],
@@ -288,6 +327,7 @@ mod provenance_tests {
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.E14Fixture.fixtureTheorem",
             "module": "IMIA.Assurance.E14DependencyAuditFixture",
+            "source_range": { "start": {"line": 0, "column": 0}, "end": {"line": 1, "column": 0}, "selection_start": {"line": 0, "column": 0}, "selection_end": {"line": 0, "column": 1} },
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": [],
@@ -317,6 +357,7 @@ mod provenance_tests {
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.E14Fixture.fixtureTheorem",
             "module": "IMIA.Assurance.NotInventoried",
+            "source_range": { "start": {"line": 0, "column": 0}, "end": {"line": 1, "column": 0}, "selection_start": {"line": 0, "column": 0}, "selection_end": {"line": 0, "column": 1} },
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": [],

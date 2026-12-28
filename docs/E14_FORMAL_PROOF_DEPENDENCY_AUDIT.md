@@ -89,12 +89,21 @@ exist in the commit-bound source inventory before accepting the exporter log.
 Duplicate declaration records, malformed module names, missing inventory files,
 and invalid source digests are rejected.
 
-This is a module/file-level provenance bridge, not declaration line-level
-provenance. It does not claim that a declaration's exact source span has been
-recovered, nor that the compiler log or CI artifact is cryptographically
-authenticated. The source inventory must itself be validated against the
-checked-out commit. The verifier currently checks module-path membership and
-digest shape; the digest is retained in the inventory as the content binding.
+The exporter now also calls Lean's declaration-range environment extension
+and emits the declaration's full range and selection range (start/end line and
+column) in schema v2. Missing range metadata is an exporter error rather than
+an invented or inferred location. Rust validates the range structure, integer
+coordinates, ordering, and containment of the selection range within the full
+declaration range. It then binds the module-derived source path to the
+commit-bound inventory entry.
+
+These are Lean-native source coordinates (zero-based line/column positions),
+not byte offsets or UTF-16 LSP coordinates. The inventory binds the complete
+file bytes by SHA-256; this implementation does not yet independently
+reconstruct the source slice from those coordinates or authenticate the CI
+log/artifact. The declaration range is compiler/elaborator metadata and is
+not a cryptographic signature. A clean-runner reproduction and source-slice
+cross-check remain separate assurance tasks.
 
 ## E13 carry-forward
 
@@ -103,8 +112,8 @@ E13 established that the finite-window gate-bound definition depended on a nonco
 ## Governance
 
 Current state: **IMPLEMENTED IN STAGES / UNDER REVIEW** for source inventory,
-Lean dependency export, and module-to-source-inventory binding. Exact
-declaration source spans, authenticated artifact provenance, full dependency
-completeness assurance, and independent clean-runner reproduction remain open.
+Lean dependency export, and module-to-source-inventory binding. Independent source-slice cross-checking, authenticated artifact provenance,
+full dependency completeness assurance, and independent clean-runner
+reproduction remain open.
 
 No audit implementation, dependency closure, independent reproduction, or theorem review is claimed by this planning document. The module may be promoted only after the acceptance criteria are evidenced at an exact commit.
