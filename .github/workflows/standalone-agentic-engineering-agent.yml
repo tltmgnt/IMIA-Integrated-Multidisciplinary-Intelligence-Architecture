@@ -1,0 +1,31 @@
+name: Standalone Agentic Engineering Agent
+
+on:
+  push:
+    branches:
+      - feat/standalone-agentic-engineering-agent
+  pull_request:
+    paths:
+      - "tools/imia-engineering-agent/**"
+      - ".github/workflows/standalone-agentic-engineering-agent.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  rust-agent:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/imia-engineering-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Format
+        run: cargo fmt --check
+      - name: Test
+        run: cargo test --locked
+      - name: Lint
+        run: cargo clippy --all-targets -- -D warnings
