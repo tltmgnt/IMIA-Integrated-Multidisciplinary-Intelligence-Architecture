@@ -406,15 +406,20 @@ pub fn lean_position_to_byte_offset(source: &str, line: u64, column: u64) -> Res
         .get(line_index + 1)
         .copied()
         .unwrap_or(source.len());
-    let line_text = &source[start..end];
+    // Lean's FileMap records the position immediately after each LF as the
+    // next line's start. The LF itself belongs to neither line's columns.
+    // A CR preceding LF remains a source character, matching String.next.
+    let line_end = source[start..]
+        .find('\n')
+        .map(|offset| start + offset)
+        .unwrap_or(source.len());
+    let line_text = &source[start..line_end];
     let column_index = usize::try_from(column).map_err(|_| "column coordinate overflow")?;
     let relative = line_text
         .char_indices()
         .nth(column_index)
         .map(|(offset, _)| offset)
-        .or_else(|| {
-            (line_text.chars().count() == column_index).then_some(line_text.len())
-        })
+        .or_else(|| (line_text.chars().count() == column_index).then_some(line_text.len()))
         .ok_or("column coordinate is outside source line")?;
     Ok(start + relative)
 }
@@ -570,6 +575,7 @@ mod source_slice_tests {
     fn rejects_zero_lines_and_out_of_bounds_coordinates() {
         let source = "abc\n";
         assert!(lean_position_to_byte_offset(source, 0, 0).is_err());
+        assert_eq!(lean_position_to_byte_offset(source, 1, 3).unwrap(), 3);
         assert!(lean_position_to_byte_offset(source, 1, 4).is_err());
         assert!(lean_position_to_byte_offset(source, 3, 0).is_err());
     }
@@ -577,5 +583,17 @@ mod source_slice_tests {
     #[test]
     fn rejects_reversed_ranges() {
         assert!(reconstruct_lean_source_slice("abc", (1, 2), (1, 1)).is_err());
+    }
+
+    #[test]
+    fn line_end_excludes_lf_but_preserves_crlf_carriage_return() {
+        let source = "abc\nq";
+        assert_eq!(lean_position_to_byte_offset(source, 1, 3).unwrap(), 3);
+        assert!(lean_position_to_byte_offset(source, 1, 4).is_err());
+        assert_eq!(reconstruct_lean_source_slice(source, (1, 0), (1, 3)).unwrap(), "abc");
+
+        let crlf = "a\r\nb";
+        assert_eq!(reconstruct_lean_source_slice(crlf, (1, 0), (1, 2)).unwrap(), "a\r");
+        assert_eq!(lean_position_to_byte_offset(crlf, 2, 0).unwrap(), 3);
     }
 }
