@@ -100,6 +100,11 @@ The `verify-drat` command checks RUP and RAT additions, deletion steps, and requ
 The `e25` module provides bounded deterministic random k-CNF, planted-satisfiable k-CNF, and graph-coloring-derived CNF generators. It records generator version, parameters, seed, SHA-256, and byte count; generated DIMACS is parsed back before returning, and structural metrics include variable/clause/literal counts and a clause-width histogram. The generator is an input/evidence foundation only: it does not execute a solver or establish a complexity-theoretic result.
 
 
-## E25-04 controlled solver process runner
+## E25-04/E25-05 controlled solver process execution
 
-The `e25_runner` module starts a solver as a direct child process without shell interpolation, clears inherited environment variables, applies an explicit environment allowlist, sets a caller-provided working directory, supplies stdin, and captures stdout/stderr and exit status. This is a controlled process invocation boundary, **not an OS sandbox**. This slice does not yet enforce wall-clock timeouts, CPU or memory limits, process-tree containment, or bounded output capture; those remain separate follow-up obligations. Do not use this runner for untrusted solvers or workloads until those controls are implemented.
+The `e25_runner` module provides two APIs:
+
+- `run_solver_process` preserves the E25-04 direct-child invocation behavior for compatibility. It has no wall-clock deadline or output bound.
+- `run_solver_process_bounded` adds a nonzero wall-clock timeout and an independent retained-byte limit for stdout and stderr. Each stream continues to be drained after its retention limit is reached, and the result reports `timed_out`, `stdout_truncated`, and `stderr_truncated` separately from the child exit status. A timeout kills and reaps the direct child; it is not reported as successful completion.
+
+The bounded API limits retained output memory per stream, but it does not impose CPU or memory limits on the child and does not terminate descendant processes. If descendants inherit output pipes, pipe-drain completion is also bounded by the same overall deadline; workers are detached rather than joined indefinitely and can remain alive until inherited descriptors close. This is **not an OS sandbox** and must not be treated as sufficient isolation for hostile solver binaries. Platform-specific process-tree containment and resource controls remain separate obligations.
