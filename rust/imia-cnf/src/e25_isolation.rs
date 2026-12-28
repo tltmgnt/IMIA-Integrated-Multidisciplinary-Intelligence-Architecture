@@ -8,7 +8,7 @@
 use std::{
     io::{Read, Write},
     os::unix::process::CommandExt,
-    process::{Child, Command, ExitStatus, Stdio},
+    process::{Child, Command, Stdio},
     sync::{Arc, Mutex, mpsc},
     thread,
     time::{Duration, Instant},
@@ -107,6 +107,30 @@ fn configure_limit(resource: libc::__rlimit_resource_t, value: u64) -> Result<(l
     let converted = libc::rlim_t::try_from(value)
         .map_err(|_| format!("resource limit {value} exceeds platform rlim_t"))?;
     Ok((resource, converted))
+}
+
+fn child_exited_without_reaping(pid: libc::pid_t) -> std::io::Result<bool> {
+    loop {
+        // WNOWAIT observes termination without releasing the PID. Keeping the
+        // child unreaped prevents PGID reuse before the process group is killed.
+        let mut info = unsafe { std::mem::zeroed::<libc::siginfo_t>() };
+        let result = unsafe {
+            libc::waitid(
+                libc::P_PID,
+                pid as libc::id_t,
+                &mut info,
+                libc::WEXITED | libc::WNOHANG | libc::WNOWAIT,
+            )
+        };
+        if result == 0 {
+            return Ok(info.si_pid() != 0);
+        }
+        let error = std::io::Error::last_os_error();
+        if error.kind() == std::io::ErrorKind::Interrupted {
+            continue;
+        }
+        return Err(error);
+    }
 }
 
 fn spawn_isolated(
@@ -253,20 +277,13 @@ pub fn run_solver_process_isolated(
         let _ = writer_tx.send(stdin.write_all(&input));
     });
 
-    let (status, mut timed_out): (ExitStatus, bool) = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break (status, false),
-            Ok(None) if started.elapsed() < timeout => thread::sleep(Duration::from_millis(5)),
-            Ok(None) => {
-                if let Err(error) = group.terminate() {
-                    abort_run!(SolverRunnerError::Wait(error.to_string()));
-                }
-                let status = match child.wait() {
-                    Ok(status) => status,
-                    Err(error) => abort_run!(SolverRunnerError::Wait(error.to_string())),
-                };
-                break (status, true);
+    let mut timed_out = loop {
+        match child_exited_without_reaping(pgid) {
+            Ok(true) => break false,
+            Ok(false) if started.elapsed() < timeout => {
+                thread::sleep(Duration::from_millis(5));
             }
+            Ok(false) => break true,
             Err(error) => abort_run!(SolverRunnerError::Wait(error.to_string())),
         }
     };
@@ -310,7 +327,13 @@ pub fn run_solver_process_isolated(
     if let Err(error) = group.terminate() {
         abort_run!(SolverRunnerError::Wait(error.to_string()));
     }
-    // The direct child was reaped by try_wait() or wait() above.
+    // The process group is terminated while the direct child remains an
+    // unreaped zombie, preventing its PID/PGID from being reused by another
+    // process group before the negative-PID signal is delivered.
+    let status = match child.wait() {
+        Ok(status) => status,
+        Err(error) => abort_run!(SolverRunnerError::Wait(error.to_string())),
+    };
 
     drop(writer_worker);
     drop(stdout_worker);
