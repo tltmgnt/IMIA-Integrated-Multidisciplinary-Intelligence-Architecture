@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic grammar/profile conformance corpus against pinned DRAT-trim."""
 import argparse
+import base64
 import hashlib
 import json
 import pathlib
@@ -30,12 +31,25 @@ def parse_reference_verdict(output):
     return next(iter(markers)) == "s VERIFIED"
 
 
+def process_evidence(result):
+    """Retain exact process bytes plus bounded decoded previews for review."""
+    return {
+        "exit_code": result.returncode,
+        "stdout": result.stdout[-4000:].decode("utf-8", errors="replace"),
+        "stderr": result.stderr[-4000:].decode("utf-8", errors="replace"),
+        "stdout_sha256": sha256(result.stdout),
+        "stderr_sha256": sha256(result.stderr),
+        "stdout_base64": base64.b64encode(result.stdout).decode("ascii"),
+        "stderr_base64": base64.b64encode(result.stderr).decode("ascii"),
+    }
+
+
 def run(command, cnf, proof, label, suffix=()):
     try:
         return subprocess.run(
             command + [str(cnf), str(proof)] + list(suffix), cwd=ROOT,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, check=False, timeout=PROCESS_TIMEOUT_SECONDS)
+            check=False, timeout=PROCESS_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired as error:
         raise RuntimeError(
             f"{label} timed out after {PROCESS_TIMEOUT_SECONDS}s "
@@ -131,7 +145,10 @@ def main():
                       "pinned DRAT-trim", ("-f",))
             cpp_result = run([str(cpp)], cnf, proof, "C++17 checker")
             rust_result = run([str(rust), "verify-drat"], cnf, proof, "Rust checker")
-            reference_output = ref.stdout + ref.stderr
+            reference_output = (
+                ref.stdout.decode("utf-8", errors="replace")
+                + ref.stderr.decode("utf-8", errors="replace")
+            )
             verdicts = {
                 "drat_trim": (
                     parse_reference_verdict(reference_output)
@@ -146,21 +163,9 @@ def main():
                 "expected_accept": expected,
                 "verdicts": verdicts,
                 "checker_results": {
-                    "drat_trim": {
-                        "exit_code": ref.returncode,
-                        "stdout": ref.stdout[-4000:],
-                        "stderr": ref.stderr[-4000:],
-                    },
-                    "cpp17": {
-                        "exit_code": cpp_result.returncode,
-                        "stdout": cpp_result.stdout[-4000:],
-                        "stderr": cpp_result.stderr[-4000:],
-                    },
-                    "rust": {
-                        "exit_code": rust_result.returncode,
-                        "stdout": rust_result.stdout[-4000:],
-                        "stderr": rust_result.stderr[-4000:],
-                    },
+                    "drat_trim": process_evidence(ref),
+                    "cpp17": process_evidence(cpp_result),
+                    "rust": process_evidence(rust_result),
                 },
             })
             if any(verdict is None or verdict != expected for verdict in verdicts.values()):
@@ -186,7 +191,10 @@ def main():
                       "pinned DRAT-trim", ("-f",))
             cpp_result = run([str(cpp)], cnf, proof, "C++17 checker")
             rust_result = run([str(rust), "verify-drat"], cnf, proof, "Rust checker")
-            reference_output = ref.stdout + ref.stderr
+            reference_output = (
+                ref.stdout.decode("utf-8", errors="replace")
+                + ref.stderr.decode("utf-8", errors="replace")
+            )
             reference_verdict = parse_reference_verdict(reference_output)
             evidence["r25_deletion_probes"].append({
                 "name": name,
@@ -208,21 +216,9 @@ def main():
                     "rust": rust_result.returncode == 0,
                 },
                 "checker_results": {
-                    "drat_trim_forward_unsat": {
-                        "exit_code": ref.returncode,
-                        "stdout": ref.stdout[-4000:],
-                        "stderr": ref.stderr[-4000:],
-                    },
-                    "cpp17": {
-                        "exit_code": cpp_result.returncode,
-                        "stdout": cpp_result.stdout[-4000:],
-                        "stderr": cpp_result.stderr[-4000:],
-                    },
-                    "rust": {
-                        "exit_code": rust_result.returncode,
-                        "stdout": rust_result.stdout[-4000:],
-                        "stderr": rust_result.stderr[-4000:],
-                    },
+                    "drat_trim_forward_unsat": process_evidence(ref),
+                    "cpp17": process_evidence(cpp_result),
+                    "rust": process_evidence(rust_result),
                 },
             })
             print(f"{name}: observed only; profile decision remains pending", flush=True)
