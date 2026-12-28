@@ -79,12 +79,32 @@ Missing data must be `UNKNOWN`, `NOT AVAILABLE`, or `NOT RUN`; it must never be 
 6. **Independent reproduction:** repeat on a clean runner and compare canonicalized reports.
 7. **Human review:** assess theorem statement fidelity, assumptions, and limitations.
 
+## E14 declaration-to-source provenance implementation slice
+
+The exporter now emits the originating Lean module for each selected declaration
+using Lean environment module-index metadata (falling back to the current
+compilation module only when the declaration is local). The Rust verifier maps
+the dotted module name to its expected `.lean` path and requires that path to
+exist in the commit-bound source inventory before accepting the exporter log.
+Duplicate declaration records, malformed module names, missing inventory files,
+and invalid source digests are rejected.
+
+This is a module/file-level provenance bridge, not declaration line-level
+provenance. It does not claim that a declaration's exact source span has been
+recovered, nor that the compiler log or CI artifact is cryptographically
+authenticated. The source inventory must itself be validated against the
+checked-out commit. The verifier currently checks module-path membership and
+digest shape; the digest is retained in the inventory as the content binding.
+
 ## E13 carry-forward
 
 E13 established that the finite-window gate-bound definition depended on a noncomputable finite-type instance and required the `noncomputable` modifier. E14 must preserve the distinction between computability metadata and proof trust: the modifier explains evaluation/compilation behavior; it does not, by itself, introduce an axiom or invalidate a theorem.
 
 ## Governance
 
-Current state: **PROPOSED / UNDER REVIEW**.
+Current state: **IMPLEMENTED IN STAGES / UNDER REVIEW** for source inventory,
+Lean dependency export, and module-to-source-inventory binding. Exact
+declaration source spans, authenticated artifact provenance, full dependency
+completeness assurance, and independent clean-runner reproduction remain open.
 
 No audit implementation, dependency closure, independent reproduction, or theorem review is claimed by this planning document. The module may be promoted only after the acceptance criteria are evidenced at an exact commit.
