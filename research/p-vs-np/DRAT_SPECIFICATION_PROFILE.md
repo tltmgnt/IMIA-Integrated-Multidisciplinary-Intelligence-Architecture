@@ -19,7 +19,7 @@ Reference: https://github.com/marijnheule/drat-trim
 | Duplicate literals | Reject/normalize/preserve per selected profile | Current code rejects |
 | Tautological clauses | Define source and proof treatment | Current code rejects |
 | Empty clause | Valid derived terminal clause | Current code requires final empty addition |
-| Post-empty records | Ignore records after the first empty clause, as DRAT-trim documents | Rust and C++ stop semantic evaluation after the first empty clause; prior E18 reference fixtures did not establish this because their initial formulas were already UNSAT |
+| Post-empty records | Ignore syntactically valid records after the first empty clause, as DRAT-trim documents; malformed trailing bytes may still prevent a reference verdict during whole-file parsing | Rust and C++ stop semantic evaluation after the first empty clause; malformed-tail reference output without one exact status marker is recorded as INCONCLUSIVE, not coerced to acceptance |
 | Binary/compressed variants | Explicitly unsupported unless separately implemented | Current parser is UTF-8 text-only |
 | Literal range | Bound by DIMACS variables and safe integer conversion | Range check exists |
 
