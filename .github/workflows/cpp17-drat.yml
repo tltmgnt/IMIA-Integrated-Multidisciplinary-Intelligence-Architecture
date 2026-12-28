@@ -7,6 +7,8 @@ on:
       - "tests/drat17/**"
       - ".github/workflows/cpp17-drat.yml"
       - "rust/imia-cnf/**"
+      - "docs/DRAT_REFERENCE_EVIDENCE.md"
+      - "docs/CUMULATIVE_ENGINEERING_CURRICULUM.md"
   push:
     paths:
       - "cpp/**"
@@ -46,10 +48,11 @@ jobs:
           sha256sum /tmp/drat-trim/drat-trim
       - name: Differentially compare C++ and Rust against pinned DRAT-trim
         run: |
-          cargo build --manifest-path rust/imia-cnf/Cargo.toml
+          cargo build --release --manifest-path rust/imia-cnf/Cargo.toml --bin imia-cnf
           python3 tests/drat17/reference_differential.py \
             --reference /tmp/drat-trim/drat-trim \
-            --reference-examples /tmp/drat-trim/examples
+            --reference-examples /tmp/drat-trim/examples \
+            --reference-repo /tmp/drat-trim
       - name: Upload pinned-reference evidence
         if: always()
         uses: actions/upload-artifact@v4
