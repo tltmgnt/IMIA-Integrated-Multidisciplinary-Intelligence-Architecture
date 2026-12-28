@@ -229,7 +229,11 @@ jobs:
               ("go.test", "test", e["GO_RESULT"], "go" in raw_detected),
           ]
           checks = []
-          for name, category, result, applicable in jobs:
+          requested = e.get("REQUESTED_PROFILE") or "auto"
+          selected = {"auto": set(raw_detected), "multi-language": set(raw_detected), "rust": {"rust"}, "python": {"python"}, "node": {"node"}, "lean": {"lean"}, "go": {"go"}}.get(requested, set())
+          for name, category, result, detected_applicable in jobs:
+              language = name.split(".", 1)[0]
+              applicable = detected_applicable and language in selected
               status = ("PASS" if result == "success" else "FAIL") if applicable else "NOT_APPLICABLE"
               if name == "repository.discovery" and result != "success":
                   status = "FAIL"
@@ -241,6 +245,14 @@ jobs:
               })
           failed = [c["check_id"] for c in checks if c["status"] == "FAIL"]
           inconclusive = [c["check_id"] for c in checks if c["status"] in ("INCONCLUSIVE", "NOT_RUN")]
+          requested = e.get("REQUESTED_PROFILE") or "auto"
+          supported_profiles = {"rust", "python", "node", "lean", "go"}
+          if requested in supported_profiles and requested not in raw_detected:
+              failed.append("profile.requested-but-not-detected")
+              checks.append({"check_id": "profile.requested-but-not-detected", "category": "repository_integrity", "status": "FAIL", "exit_code": 1, "scope": "Requested profile was not detected in checked-out source.", "evidence": ["workflow-run:" + e["RUN_ID"]]})
+          if requested in ("auto", "multi-language") and not raw_detected:
+              inconclusive.append("profile.no-supported-project-detected")
+              checks.append({"check_id": "profile.no-supported-project-detected", "category": "repository_integrity", "status": "INCONCLUSIVE", "exit_code": None, "scope": "No supported language manifest detected; repository-specific assurance is required.", "evidence": ["workflow-run:" + e["RUN_ID"]]})
           aggregate = "FAIL" if failed else ("INCONCLUSIVE" if inconclusive else "PASS")
           pr = int(e["PR_NUMBER"]) if e["PR_NUMBER"] else None
           record = {
