@@ -54,7 +54,127 @@ fn relative_name(path: &Path) -> Result<String, String> {
     Ok(value.replace('\\', "/"))
 }
 
-/// Build a deterministic manifest for every .lean file beneath source_root.
+fn git_output(root: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
+    let output = std::process::Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(args)
+        .output()
+        .map_err(|e| format!("cannot execute git {}: {e}", args.join(" ")))?;
+    if !output.status.success() {
+        return Err(format!(
+            "git {} failed: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+    Ok(output.stdout)
+}
+
+/// Return committed Lean paths and blob bytes, rejecting any divergence from
+/// the checked-out source tree. Git object IDs, not working-tree reads, define
+/// the bytes entered into the inventory.
+fn committed_lean_sources(
+    source_root: &Path,
+    expected_commit: &str,
+) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let root_output = git_output(source_root, &["rev-parse", "--show-toplevel"])?;
+    let repository_root = PathBuf::from(
+        String::from_utf8(root_output)
+            .map_err(|e| format!("Git repository root is not UTF-8: {e}"))?
+            .trim(),
+    );
+    let repository_root = fs::canonicalize(repository_root)
+        .map_err(|e| format!("cannot canonicalize Git repository root: {e}"))?;
+    let source_root = fs::canonicalize(source_root)
+        .map_err(|e| format!("cannot canonicalize source root: {e}"))?;
+    let prefix = source_root
+        .strip_prefix(&repository_root)
+        .map_err(|_| "source root is outside its Git repository".to_owned())?;
+    let prefix = relative_name(prefix)?;
+    let head = git_output(&repository_root, &["rev-parse", "HEAD"])?;
+    let head = String::from_utf8(head).map_err(|e| format!("Git HEAD is not UTF-8: {e}"))?;
+    if head.trim() != expected_commit {
+        return Err("source inventory commit does not match Git HEAD".into());
+    }
+
+    let tree = if prefix.is_empty() {
+        git_output(&repository_root, &["ls-tree", "-r", "-z", "HEAD"])?
+    } else {
+        git_output(
+            &repository_root,
+            &["ls-tree", "-r", "-z", "HEAD", "--", &prefix],
+        )?
+    };
+    let mut committed = Vec::new();
+    for entry in tree
+        .split(|byte| *byte == 0)
+        .filter(|entry| !entry.is_empty())
+    {
+        let tab = entry
+            .iter()
+            .position(|byte| *byte == b'\t')
+            .ok_or("malformed git ls-tree entry")?;
+        let metadata = std::str::from_utf8(&entry[..tab])
+            .map_err(|e| format!("Git tree metadata is not UTF-8: {e}"))?;
+        let path_bytes = &entry[tab + 1..];
+        if !path_bytes.ends_with(b".lean") {
+            continue;
+        }
+        let repository_path = std::str::from_utf8(path_bytes)
+            .map_err(|e| format!("committed Lean path is not UTF-8: {e}"))?;
+        let path = if prefix.is_empty() {
+            repository_path
+        } else {
+            repository_path
+                .strip_prefix(&format!("{prefix}/"))
+                .ok_or_else(|| {
+                    format!("Git returned a path outside source root: {repository_path}")
+                })?
+        };
+        if path.split('/').any(|component| component == ".lake") {
+            continue;
+        }
+        let mut fields = metadata.split_whitespace();
+        let mode = fields.next().ok_or("missing Git tree mode")?;
+        let kind = fields.next().ok_or("missing Git tree object type")?;
+        let object = fields.next().ok_or("missing Git tree object ID")?;
+        if kind != "blob" || (mode != "100644" && mode != "100755") {
+            return Err(format!(
+                "committed Lean source is not a regular blob: {path}"
+            ));
+        }
+        let bytes = git_output(&repository_root, &["cat-file", "blob", object])?;
+        committed.push((path.to_owned(), bytes));
+    }
+    committed.sort_by(|a, b| a.0.cmp(&b.0));
+    if committed.is_empty() {
+        return Err("Lean source inventory is empty".into());
+    }
+
+    let mut working_paths = Vec::new();
+    collect(&source_root, &source_root, &mut working_paths)?;
+    let mut working_names = working_paths
+        .iter()
+        .map(|path| relative_name(path))
+        .collect::<Result<Vec<_>, _>>()?;
+    working_names.sort();
+    let committed_names: Vec<_> = committed.iter().map(|(path, _)| path.clone()).collect();
+    if working_names != committed_names {
+        return Err("working-tree Lean source set does not match Git HEAD".into());
+    }
+
+    for (path, committed_bytes) in &committed {
+        let working_bytes = fs::read(source_root.join(path))
+            .map_err(|e| format!("cannot read working-tree source {path}: {e}"))?;
+        if working_bytes != *committed_bytes {
+            return Err(format!("working-tree source differs from Git HEAD: {path}"));
+        }
+    }
+    Ok(committed)
+}
+
+/// Build a deterministic manifest from Git HEAD blobs after checking the working tree.
 pub fn build_source_inventory(source_root: &Path, source_commit: &str) -> Result<Value, String> {
     if source_commit.len() != 40
         || !source_commit
@@ -63,25 +183,17 @@ pub fn build_source_inventory(source_root: &Path, source_commit: &str) -> Result
     {
         return Err("source_commit must be a full lowercase 40-character Git SHA".into());
     }
-    let mut paths = Vec::new();
-    collect(source_root, source_root, &mut paths)?;
-    // Sort by the exact normalized representation stored in the manifest.
-    // PathBuf's component ordering is not always the same as string ordering
-    // (for example, "a-" versus "a/"), which the validator enforces.
-    paths.sort_by_key(|path| path.to_string_lossy().replace('\\', "/"));
-    if paths.is_empty() {
-        return Err("Lean source inventory is empty".into());
-    }
-    let mut records = Vec::with_capacity(paths.len());
-    for path in paths {
-        let full = source_root.join(&path);
-        let bytes = fs::read(&full).map_err(|e| format!("read {}: {e}", full.display()))?;
-        records.push(json!({
-            "path": relative_name(&path)?,
-            "size_bytes": bytes.len(),
-            "sha256": sha256(&bytes)
-        }));
-    }
+    let sources = committed_lean_sources(source_root, source_commit)?;
+    let records = sources
+        .into_iter()
+        .map(|(path, bytes)| {
+            json!({
+                "path": path,
+                "size_bytes": bytes.len(),
+                "sha256": sha256(&bytes)
+            })
+        })
+        .collect::<Vec<_>>();
     Ok(json!({
         "schema": SOURCE_INVENTORY_SCHEMA,
         "source_commit": source_commit,
@@ -172,14 +284,35 @@ mod tests {
         time::{SystemTime, UNIX_EPOCH},
     };
 
+    fn git(repo: &Path, args: &[&str]) -> std::process::Output {
+        let output = std::process::Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "git {} failed: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        output
+    }
+
+    fn cleanup_repo(source_root: &Path) {
+        fs::remove_dir_all(source_root.parent().unwrap().parent().unwrap()).unwrap();
+    }
+
     fn fixture() -> (PathBuf, String) {
-        let root = std::env::temp_dir().join(format!(
+        let repo = std::env::temp_dir().join(format!(
             "imia-e14-inventory-{}",
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
         ));
+        let root = repo.join("formal/lean");
         fs::create_dir_all(root.join("Nested")).unwrap();
         fs::write(root.join("A.lean"), "theorem a : True := trivial\n").unwrap();
         fs::write(root.join("Nested/B.lean"), "def b := 2\n").unwrap();
@@ -195,7 +328,25 @@ mod tests {
             "def generated := 99\\n",
         )
         .unwrap();
-        (root, "a".repeat(40))
+        fs::create_dir_all(root.join("Nested/.lake/cache")).unwrap();
+        fs::write(
+            root.join("Nested/.lake/cache/Generated.lean"),
+            "def nested_generated := 100\\n",
+        )
+        .unwrap();
+        git(&repo, &["init"]);
+        git(
+            &repo,
+            &["config", "user.email", "imia-tests@example.invalid"],
+        );
+        git(&repo, &["config", "user.name", "IMIA Test"]);
+        git(&repo, &["add", "formal/lean"]);
+        git(&repo, &["commit", "-m", "fixture"]);
+        let commit = String::from_utf8(git(&repo, &["rev-parse", "HEAD"]).stdout)
+            .unwrap()
+            .trim()
+            .to_owned();
+        (root, commit)
     }
 
     #[test]
@@ -215,7 +366,7 @@ mod tests {
             .map(|entry| entry["path"].as_str().unwrap())
             .collect();
         assert!(listed.windows(2).all(|pair| pair[0] < pair[1]));
-        fs::remove_dir_all(root).unwrap();
+        cleanup_repo(&root);
     }
 
     #[test]
@@ -228,8 +379,8 @@ mod tests {
         fs::write(root.join("A.lean"), "changed\n").unwrap();
         assert!(validate_source_inventory(&manifest, &root, &commit)
             .unwrap_err()
-            .contains("mismatch"));
-        fs::remove_dir_all(root).unwrap();
+            .contains("differs"));
+        cleanup_repo(&root);
     }
 
     #[test]
@@ -240,7 +391,16 @@ mod tests {
         assert!(validate_source_inventory(&manifest, &root, &commit).is_err());
         fs::write(root.join("C.lean"), "def c := 3\n").unwrap();
         assert!(validate_source_inventory(&manifest, &root, &commit).is_err());
-        fs::remove_dir_all(root).unwrap();
+        cleanup_repo(&root);
+    }
+
+    #[test]
+    fn rejects_untracked_lean_source() {
+        let (root, commit) = fixture();
+        fs::write(root.join("Untracked.lean"), "def untracked := 1\n").unwrap();
+        let error = build_source_inventory(&root, &commit).unwrap_err();
+        assert!(error.contains("source set does not match Git HEAD"));
+        cleanup_repo(&root);
     }
 
     #[test]
@@ -251,6 +411,6 @@ mod tests {
         assert!(validate_source_inventory(&manifest, &root, &commit)
             .unwrap_err()
             .contains("sorted"));
-        fs::remove_dir_all(root).unwrap();
+        cleanup_repo(&root);
     }
 }

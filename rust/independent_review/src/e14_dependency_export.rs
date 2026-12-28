@@ -658,6 +658,36 @@ mod source_slice_tests {
     use serde_json::json;
     use std::time::{SystemTime, UNIX_EPOCH};
 
+    fn commit_fixture(root: &std::path::Path) -> String {
+        fn git(root: &std::path::Path, args: &[&str]) -> std::process::Output {
+            let output = std::process::Command::new("git")
+                .arg("-C")
+                .arg(root)
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "git {} failed: {}",
+                args.join(" "),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            output
+        }
+        git(root, &["init"]);
+        git(
+            root,
+            &["config", "user.email", "imia-tests@example.invalid"],
+        );
+        git(root, &["config", "user.name", "IMIA Test"]);
+        git(root, &["add", "."]);
+        git(root, &["commit", "-m", "source slice fixture"]);
+        String::from_utf8(git(root, &["rev-parse", "HEAD"]).stdout)
+            .unwrap()
+            .trim()
+            .to_owned()
+    }
+
     #[test]
     fn maps_unicode_scalar_columns_to_utf8_offsets() {
         let source = "αβx\nnext";
@@ -726,8 +756,9 @@ mod source_slice_tests {
         std::fs::create_dir_all(&root).unwrap();
         let source = "namespace Demo\ndef foo := 1\n";
         std::fs::write(root.join("Demo.lean"), source).unwrap();
+        let commit = commit_fixture(&root);
         let inventory =
-            crate::e14_source_inventory::build_source_inventory(&root, &"a".repeat(40)).unwrap();
+            crate::e14_source_inventory::build_source_inventory(&root, &commit).unwrap();
         let record = json!({
             "schema": E14_SCHEMA,
             "declaration": "Demo.foo",
@@ -774,8 +805,9 @@ mod source_slice_tests {
         std::fs::create_dir_all(&root).unwrap();
         let source = "namespace Demo\ndef foo := 1\n";
         std::fs::write(root.join("Demo.lean"), source).unwrap();
+        let commit = commit_fixture(&root);
         let inventory =
-            crate::e14_source_inventory::build_source_inventory(&root, &"a".repeat(40)).unwrap();
+            crate::e14_source_inventory::build_source_inventory(&root, &commit).unwrap();
         let record = json!({
             "schema": E14_SCHEMA,
             "declaration": "Demo.foo",
@@ -826,8 +858,9 @@ mod source_slice_tests {
         std::fs::create_dir_all(outside.join("Demo")).unwrap();
         let source = "namespace Demo\nnamespace Sub\ndef foo := 1\n";
         std::fs::write(root.join("Demo/Sub.lean"), source).unwrap();
+        let commit = commit_fixture(&root);
         let inventory =
-            crate::e14_source_inventory::build_source_inventory(&root, &"a".repeat(40)).unwrap();
+            crate::e14_source_inventory::build_source_inventory(&root, &commit).unwrap();
         let record = json!({
             "schema": E14_SCHEMA,
             "declaration": "Demo.Sub.foo",
