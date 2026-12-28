@@ -16,12 +16,15 @@
     "recovery_action",
     "governance_decision",
     "commit_sha",
-    "curriculum_reference"
+    "curriculum_reference",
+    "record_id",
+    "artifact_digests",
+    "supersedes"
   ],
   "properties": {
     "event_id": {
       "type": "string",
-      "pattern": "^E[0-9]{3}$"
+      "pattern": "^(E(00[1-9]|0[1-9][0-9]|1[0-5][0-9]|160)|UNCLASSIFIED)$"
     },
     "event_type": {
       "type": "string",
@@ -108,6 +111,23 @@
       "pattern": "^[0-9a-f]{40}$"
     },
     "curriculum_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "record_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "artifact_digests": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "supersedes": {
       "type": [
         "string",
         "null"
