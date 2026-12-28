@@ -69,3 +69,8 @@ The first hosted E19 artifact's E18 corpus passed 15/15, but inspection of the f
 - Replaced the unit-deletion probe with a source unit that activates a conditional four-clause UNSAT core. Removing that unit makes the source satisfiable; the proof then attempts to re-add the unit and derive a contradiction.
 - Added Python regression guards to ensure the duplicate probe contains no unit clauses and exactly two copies of the essential clause, and that the unit probe has only the intended source unit plus non-unit conditional clauses.
 - Corrected R25 probe execution and independent E19 artifact inspection remain pending on the new exact head. R25-11 remains IN PROGRESS.
+
+
+### R25-11 evidence-validator hardening
+
+The fresh-runner evidence validator previously checked E17/E18 expected cases, E23, E24, and the artifact manifest, but did not validate the separate `r25_deletion_probes` collection. It now requires the four named probes in order, binds each CNF/proof digest to the committed fixture definitions, verifies checker-mode metadata and pending adjudication status, decodes retained stdout/stderr bytes, recomputes their SHA-256 digests and previews, and cross-checks observed verdicts against the raw reference status line and Rust/C++ exit codes. Adversarial self-tests reject missing probes, substituted fixture hashes, altered raw output, and premature status promotion. This is evidence-integrity validation only; it does not assign expected R25 outcomes. R25-11 remains IN PROGRESS pending exact-head hosted execution and artifact review.
