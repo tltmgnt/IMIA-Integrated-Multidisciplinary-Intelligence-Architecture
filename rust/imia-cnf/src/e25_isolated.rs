@@ -216,9 +216,6 @@ pub fn run_solver_process_isolated(
         }
     };
 
-    // Kill any remaining descendants even when the direct child exited cleanly.
-    // This closes inherited pipes and prevents detached background work in-group.
-    kill_process_group(pid)?;
     let mut timed_out = timed_out;
     if !timed_out {
         let remaining = timeout.saturating_sub(started.elapsed());
@@ -232,9 +229,10 @@ pub fn run_solver_process_isolated(
             if err_rx.recv_timeout(remaining).is_err() { timed_out = true; }
         }
     }
-    if timed_out {
-        kill_process_group(pid)?;
-    }
+    // Terminate any remaining descendants after pipe-drain completion. If a
+    // descendant retained a pipe, the drain deadline above first records the
+    // timeout; this kill then closes that inherited descriptor and the group.
+    kill_process_group(pid)?;
     drop(write_thread);
     drop(out_thread);
     drop(err_thread);
