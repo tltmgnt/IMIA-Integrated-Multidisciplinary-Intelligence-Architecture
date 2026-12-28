@@ -46,7 +46,7 @@ Local reproduction after building the C++ checker and Rust crate:
 ```sh
 git clone https://github.com/marijnheule/drat-trim.git /tmp/drat-trim
 git -C /tmp/drat-trim checkout --detach 2e3b2dc0ecf938addbd779d42877b6ed69d9a985
-make -C /tmp/drat-trim drat-trim
+gcc -D_GNU_SOURCE -std=c99 -O2 /tmp/drat-trim/drat-trim.c -o /tmp/drat-trim/drat-trim
 mkdir -p build
 c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Werror cpp/drat17_checker.cpp -o build/drat17-checker
 cargo build --manifest-path rust/imia-cnf/Cargo.toml
