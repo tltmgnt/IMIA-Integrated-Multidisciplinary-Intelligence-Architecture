@@ -45,3 +45,13 @@ Any disagreement or unexpected verdict fails the job. An artifact is not created
 ## Assurance boundary
 
 This corpus does not establish full DRAT compatibility, soundness for arbitrary traces, or formal equivalence. Binary DRAT, LRAT, solver-specific extensions, and proof variables beyond the DIMACS header remain outside the bounded profile. Independent reproduction on a separately administered environment and a formal soundness/refinement argument remain separate obligations. No P versus NP claim follows from E18.
+
+## Failure analysis — initial exact-head run
+
+Initial PR-head commit: `eac5cc79fff972953b84cfe49c752f45dccef7ad`.
+
+The `strict-build-and-differential` job completed the strict C++ build, C++ self-test, Rust/C++ differential corpus, and E17 pinned DRAT-trim comparison. It then entered the E18 conformance script and the runner terminated the process with exit code 143 and an explicit runner-shutdown signal. No individual case verdict or assertion failure was emitted, so the evidence does **not** establish a checker disagreement or a specific failing fixture.
+
+Repair hypothesis: repeated `cargo run` invocations and unbounded checker subprocesses made the test harness unnecessarily expensive and provided no per-case progress before process termination. The repair compiles Rust once (the workflow already performs `cargo build`), invokes `target/debug/imia-cnf` directly, adds a 20-second per-checker subprocess timeout, and flushes each case result immediately. This is a bounded-harness improvement; it does not presume that the runner shutdown was caused by a checker defect.
+
+The next exact-head run must determine whether the prior termination was environmental or exposed a particular fixture/compatibility issue. The E18 acceptance gate remains open until all cases complete and the artifact is inspected.
