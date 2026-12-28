@@ -344,8 +344,7 @@ mod tests {
         assert_eq!(twice.deletions, 2);
         assert_eq!(twice.ignored_deletions, 0);
 
-        let third_is_absent =
-            verify_drat(cnf, b"d 2 3 0\nd 2 3 0\nd 2 3 0\n0\n", None).unwrap();
+        let third_is_absent = verify_drat(cnf, b"d 2 3 0\nd 2 3 0\nd 2 3 0\n0\n", None).unwrap();
         assert_eq!(third_is_absent.deletions, 2);
         assert_eq!(third_is_absent.ignored_deletions, 1);
     }
