@@ -9,7 +9,7 @@
 | E23-05 | Fail-closed acceptance | Any non-acceptance, timeout, or inconclusive result fails | IMPLEMENTED; PENDING CI |
 | E23-06 | Hosted exact-commit run | Fresh-hosted-runner workflow succeeds | PENDING |
 | E23-07 | Artifact integrity | E23 evidence and SHA-256 manifest independently inspected | PENDING |
-| E23-08 | Proof tokenization integrity | Regression test requires every proof record to end in a separate zero token and all preceding literals to remain within the declared variable range | IMPLEMENTED; HOSTED VALIDATION PENDING |
+| E23-08 | Proof tokenization integrity | Regression test requires every proof record to end in a separate zero token and all preceding literals to remain within the declared variable range | IMPLEMENTED; HOSTED VALIDATION PENDING |\n| E23-09 | Reference whitespace compatibility | TAB-separated proof record is retained as an explicit known divergence; excluded from shared-profile positive corpus, not discarded | IMPLEMENTED; HOSTED VALIDATION PENDING |
 
 ## Implementation
 
@@ -21,7 +21,7 @@
 
 ## Failure and repair history
 
-The first hosted campaign produced 97 failures. Artifact inspection identified a generator defect: optional omission of the separator before the terminating `0` concatenated a unit literal with the terminator (for example, `-1` + `0` became `-10`). This was malformed DIMACS proof data, not a checker disagreement. The generator now varies only legal separators (space, repeated space, or tab), and the unit test checks token boundaries and literal bounds. The original failed artifact remains preserved in workflow history; the corrected run must independently establish the new result.
+The first hosted campaign produced 97 failures. Artifact inspection identified a generator defect: optional omission of the separator before the terminating `0` concatenated a unit literal with the terminator (for example, `-1` + `0` became `-10`). This was malformed DIMACS proof data, not a checker disagreement. The generator now varies space and repeated-space separators in the shared-profile corpus. Artifact inspection of the next run found a second issue: pinned DRAT-trim rejects TAB between proof tokens while both IMIA checkers accept it. This is preserved as E23-DIV-01, a minimized known reference-profile limitation, and excluded from the three-way positive corpus rather than silently normalized. The unit test checks token boundaries, literal bounds, and absence of TAB in the common-profile generator. The original failed artifact remains preserved in workflow history; the corrected run must independently establish the new result.
 
 ## Governance
 
