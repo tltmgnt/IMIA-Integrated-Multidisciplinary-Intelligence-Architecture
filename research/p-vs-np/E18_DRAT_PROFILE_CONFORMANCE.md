@@ -15,7 +15,8 @@ The corpus records exact CNF/proof SHA-256 digests and verdicts for:
 - multiple proof records on one physical line;
 - valid proof records after the first empty clause;
 - malformed trailing bytes after the first empty clause;
-- deletion of a present clause and deletion of an absent clause;
+- deletion of a present clause, an absent clause, and a unit clause;
+- one-of-two duplicate-clause deletion, where the remaining occurrence is required by a later RUP addition;
 - satisfiable-source empty-clause rejection;
 - nonredundant addition rejection;
 - truncated proof rejection against a satisfiable source.
@@ -33,6 +34,8 @@ The CI artifact drat-reference-differential-evidence contains:
 - expected verdict and all three observed verdicts.
 
 Any disagreement or unexpected verdict fails the job. The artifact is a reproducible record of finite test outcomes, not proof of equivalence.
+
+The truncated-proof case records checker-specific expectations: Rust and C++ must reject the incomplete trace, while DRAT-trim is INCONCLUSIVE when it emits no unique complete `s VERIFIED` or `s NOT VERIFIED` status line. A nonzero process exit is retained as process evidence but is not itself promoted to a semantic verdict. Exact stdout/stderr bytes are retained as base64 with SHA-256 digests and bounded decoded previews.
 
 ## Acceptance criteria
 
@@ -80,3 +83,12 @@ This finding does not invalidate the E19 artifact's byte hashes, manifest check,
 ## Source-backed whitespace boundary
 
 The pinned `drat-trim.c` source at `2e3b2dc0ecf938addbd779d42877b6ed69d9a985` contains a proof-file preflight `binChar` predicate whose documented ASCII whitelist includes LF, CR, space, hyphen, digits, `c`, and `d`, but not horizontal tab (HT, 0x09). Its preflight can therefore switch to binary-mode checking when a tab appears in an otherwise text-DRAT proof. The upstream README grammar defines tab as blank whitespace. This is a source/documentation mismatch, not yet a tested semantic verdict. The corrected shared-profile whitespace fixture uses spaces and CRLF only; HT remains an explicit unresolved profile divergence and must not be silently treated as a passing text-DRAT case.
+
+
+## Follow-up fixture audit — deletion witnesses and verdict evidence
+
+A review of the replacement corpus found that the unit-deletion probe targeted `d 3 0`, although the source unit clause is `1`; it therefore did not exercise unit deletion. The present-clause and duplicate-clause traces also used unrelated `4` / `-4` additions rather than a refutation derived from their independent non-unit-propagation UNSAT core.
+
+The corrected probes delete `1` for the unit case and then require a redundant `1` addition; acceptance therefore depends on the reference's documented rule that unit deletion is ignored. Present and duplicate non-unit deletion now use a later `2 3` addition whose RUP validity depends on whether one copy of `1 2` remains, followed by the valid `5`, `-5`, empty-clause refutation of the separate four-clause core. The single-copy case must reject; the duplicate case must accept.
+
+The truncated-proof case is checker-specific: Rust and C++ must reject, while the pinned reference is expected to be inconclusive if it emits no unique status marker. The runner no longer treats a nonzero exit code alone as a semantic rejection. Exact process bytes are retained and hashed. Exact-head CI and independent artifact review remain pending.
