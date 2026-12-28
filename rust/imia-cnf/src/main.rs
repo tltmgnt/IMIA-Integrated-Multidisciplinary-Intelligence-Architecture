@@ -2,8 +2,9 @@ use std::{env, fs, process, time::Instant};
 
 use imia_cnf::{
     certificate::{sha256_hex, verify_cnf_certificate_json, VerifiedCertificate},
-    parse_assignment, parse_dimacs, verify_assignment, verify_lean_fixtures,
+    parse_assignment, parse_dimacs,
     solver_output::parse_sat_solver_output,
+    verify_assignment, verify_lean_fixtures,
 };
 use serde::Serialize;
 
@@ -131,7 +132,11 @@ fn verify_sat_output_command(args: &[String]) -> Result<i32, String> {
         return Err("formula contains an out-of-range variable index".into());
     }
     let assignment = parse_sat_solver_output(&output, formula.variable_count)?;
-    Ok(if verify_assignment(&formula, &assignment) { 0 } else { 1 })
+    Ok(if verify_assignment(&formula, &assignment) {
+        0
+    } else {
+        1
+    })
 }
 
 fn run() -> Result<i32, String> {
