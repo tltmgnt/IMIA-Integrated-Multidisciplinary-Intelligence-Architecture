@@ -1,0 +1,48 @@
+name: E14 Lean kernel axiom fixture
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  e14-axiom-fixture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          installer="$RUNNER_TEMP/elan-init.sh"
+          curl --fail --show-error --location --retry 6 --retry-all-errors \
+            --retry-delay 2 --retry-max-time 120 \
+            https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            --output "$installer"
+          sh "$installer" -y --default-toolchain leanprover/lean4:v4.37.1
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify pinned toolchain
+        run: |
+          set -euo pipefail
+          cd formal/lean
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.37.1"
+          lean --version
+          lake --version
+      - name: Compile controlled axiom fixture and capture kernel report
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd formal/lean
+          lake env lean IMIA/Assurance/E14DependencyAuditFixture.lean \
+            2>&1 | tee "$RUNNER_TEMP/e14-lean-axiom-fixture.log"
+          grep -F "'IMIA.Assurance.E14Fixture.fixtureTheorem' depends on axioms: [fixtureAxiom]" \
+            "$RUNNER_TEMP/e14-lean-axiom-fixture.log"
+          grep -F "'IMIA.Assurance.E14Fixture.fixtureNoncomputable' does not depend on any axioms" \
+            "$RUNNER_TEMP/e14-lean-axiom-fixture.log"
+      - name: Upload raw Lean output
+        uses: actions/upload-artifact@v4
+        with:
+          name: e14-lean-axiom-fixture
+          path: ${{ runner.temp }}/e14-lean-axiom-fixture.log
+          if-no-files-found: error
