@@ -168,18 +168,18 @@ def self_test() -> None:
     with tempfile.TemporaryDirectory(prefix="imia-e21-manifest-test-") as tmp:
         root = pathlib.Path(tmp)
         payload = root / "evidence.json"
-        payload.write_text('{"ok":true}\\n', encoding="utf-8")
+        payload.write_text('{"ok":true}\n', encoding="utf-8")
         digest = hashlib.sha256(payload.read_bytes()).hexdigest()
         manifest = root / "SHA256SUMS"
-        manifest.write_text(f"{digest}  ./evidence.json\\n", encoding="utf-8")
+        manifest.write_text(f"{digest}  ./evidence.json\n", encoding="utf-8")
         assert validate_manifest(manifest) == [], "valid manifest rejected"
-        manifest.write_text(f"{'0' * 64}  ./evidence.json\\n", encoding="utf-8")
+        manifest.write_text(f"{'0' * 64}  ./evidence.json\n", encoding="utf-8")
         assert validate_manifest(manifest), "altered digest escaped detection"
-        manifest.write_text(f"{digest}  ./evidence.json\\n{'0' * 64}  ./SHA256SUMS\\n", encoding="utf-8")
+        manifest.write_text(f"{digest}  ./evidence.json\n{'0' * 64}  ./SHA256SUMS\n", encoding="utf-8")
         assert any("self-entry" in error for error in validate_manifest(manifest)), "self-entry escaped detection"
         manifest.write_text("", encoding="utf-8")
         assert any("omits files" in error for error in validate_manifest(manifest)), "omitted file escaped detection"
-        manifest.write_text(f"{digest}  ../evidence.json\\n", encoding="utf-8")
+        manifest.write_text(f"{digest}  ../evidence.json\n", encoding="utf-8")
         assert any("unsafe path" in error for error in validate_manifest(manifest)), "path traversal escaped detection"
     print(f"adversarial validator self-test: PASS ({len(mutations)} evidence mutations and 4 manifest attacks rejected)")
 
@@ -210,7 +210,7 @@ def main() -> int:
         "result": "PASS" if not errors else "FAIL",
         "failures": errors,
     }
-    rendered = json.dumps(summary, indent=2) + "\\n"
+    rendered = json.dumps(summary, indent=2) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(rendered, encoding="utf-8")
