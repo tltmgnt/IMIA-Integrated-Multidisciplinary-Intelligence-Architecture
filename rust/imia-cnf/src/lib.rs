@@ -11,6 +11,7 @@
 //! prove asymptotic runtime bounds or P vs NP results.
 
 pub mod drat;
+pub mod drat_adjudication;
 pub mod e25;
 pub mod e25_runner;
 pub mod experiment;
