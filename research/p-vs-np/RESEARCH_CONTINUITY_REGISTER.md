@@ -215,3 +215,7 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Formatting repair commits: `c68dde95110800eb197ce9be2fa41fcb81d40ca3` and `edff5ee64dbbd4e384bee68fd78910e3d318833a`.
 - Required evidence at the new exact head: Rust formatting, all unit tests, Clippy with warnings denied, Lean-generated fixture validation, CLI integration tests, and independent DRAT checker comparison. No such pass is claimed in this entry.
 - Research limitation: even a sound and independently reproduced DRAT checker validates finite UNSAT certificates for particular CNF instances; it does not establish P vs NP.
+
+
+- Additional bounded semantic oracle test added after the formatting repair: exhaustively enumerates all two-variable clauses with at most one polarity per variable, all two-clause databases, and every candidate addition. Whenever the checker accepts an addition as RUP or RAT, a separate truth-table satisfiability evaluator verifies that adding the clause preserves satisfiability. This is finite bounded evidence, not a general proof or a substitute for an independent DRAT implementation.
+- Added in commit `7d25fbe1f98c05b578203933015bf52edcb8c2bd`; exact-head execution is pending.
