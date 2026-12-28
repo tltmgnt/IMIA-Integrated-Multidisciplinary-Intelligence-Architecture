@@ -44,6 +44,12 @@ jobs:
           grep -F '"axioms":["IMIA.Assurance.E14Fixture.fixtureAxiom"]' "$log"
           grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureNoncomputable"' "$log"
           grep -F '"declaration_is_axiom":false' "$log"
+          grep -F '"unresolved_dependencies":[]' "$log"
+      - name: Validate exporter records with Rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-e14-dependency-export -- "$RUNNER_TEMP/e14-dependency-export-smoke.log"
       - name: Upload exporter output
         if: always()
         uses: actions/upload-artifact@v4

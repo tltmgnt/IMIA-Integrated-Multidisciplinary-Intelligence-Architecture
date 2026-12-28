@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub mod assurance_manifest;
 pub mod certificate;
+pub mod e14_dependency_export;
 
 pub const DOSSIER_SCHEMA: &str = "imia.irrl.dossier.v1";
 pub const REVIEW_SCHEMA: &str = "imia.irrl.review-report.v1";

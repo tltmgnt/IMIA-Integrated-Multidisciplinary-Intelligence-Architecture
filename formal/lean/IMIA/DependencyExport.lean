@@ -3,8 +3,6 @@ open Lean Elab Command
 
 namespace IMIA.DependencyExport
 
--- Collect constants in an expression. This is a syntactic dependency scan;
--- the closure below follows the resulting environment declarations.
 partial def constants : Expr → List Name
   | .const n _ => [n]
   | .app f a => constants f ++ constants a
@@ -24,35 +22,33 @@ def isAxiom : ConstantInfo → Bool
   | .axiomInfo _ => true
   | _ => false
 
--- Walk the environment graph, terminating on recursive definitions by keeping
--- an explicit visited set. Missing environment entries are not silently
--- interpreted as an empty proof: they are retained in the dependency list.
+-- Return visited declarations, axiom declarations, and unresolved names.
+-- Unresolved entries are explicit so downstream auditors can fail closed.
 partial def walkClosure (env : Environment) :
-    List Name → List Name → List Name → List Name × List Name
-  | [], seen, axioms => (seen, axioms)
-  | name :: pending, seen, axioms =>
+    List Name → List Name → List Name → List Name → List Name × List Name × List Name
+  | [], seen, axioms, unresolved => (seen, axioms, unresolved)
+  | name :: pending, seen, axioms, unresolved =>
       if name ∈ seen then
-        walkClosure env pending seen axioms
+        walkClosure env pending seen axioms unresolved
       else
         let seen := seen ++ [name]
         match env.find? name with
-        | none => walkClosure env pending seen axioms
+        | none => walkClosure env pending seen axioms (unresolved ++ [name])
         | some info =>
             let axioms := if isAxiom info then axioms ++ [name] else axioms
-            walkClosure env (pending ++ declarationDependencies info) seen axioms
+            walkClosure env (pending ++ declarationDependencies info) seen axioms unresolved
 
 def transitiveDependencies (env : Environment) (root : Name) (direct : List Name) :
-    List Name × List Name :=
-  let (visited, axioms) := walkClosure env direct [root] []
-  (visited.filter (· != root), axioms)
+    List Name × List Name × List Name :=
+  let (visited, axioms, unresolved) := walkClosure env direct [root] [] []
+  (visited.filter (· != root), axioms, unresolved)
 
--- The caller supplies an exact fully qualified declaration name.
 elab "#imia_deps " n:ident : command => do
   let name := n.getId
   let env ← getEnv
   let some info := env.find? name | throwError "unknown declaration {name}"
   let deps := declarationDependencies info
-  let (closure, axioms) := transitiveDependencies env name deps
+  let (closure, axioms, unresolved) := transitiveDependencies env name deps
   let json := Json.mkObj [
     ("schema", toJson "imia.lean.dependency-closure.v1"),
     ("declaration", toJson name.toString),
@@ -60,7 +56,8 @@ elab "#imia_deps " n:ident : command => do
     ("declaration_is_axiom", toJson (isAxiom info)),
     ("dependencies", toJson (deps.map Name.toString)),
     ("transitive_dependencies", toJson (closure.map Name.toString)),
-    ("axioms", toJson (axioms.map Name.toString))]
+    ("axioms", toJson (axioms.map Name.toString)),
+    ("unresolved_dependencies", toJson (unresolved.map Name.toString))]
   logInfo m!"IMIA_DEPS {json.compress}"
 
 end IMIA.DependencyExport
