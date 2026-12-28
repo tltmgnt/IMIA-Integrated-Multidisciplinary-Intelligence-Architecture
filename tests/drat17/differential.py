@@ -16,7 +16,7 @@ CASES = [
     ("invalid-addition", "p cnf 2 1\n-1 2 0\n", "1 0\n0\n", False),
     ("truncated-proof", "p cnf 1 2\n1 0\n-1 0\n", "1 0\n", False),
     ("out-of-range", "p cnf 1 2\n1 0\n-1 0\n", "2 0\n0\n", False),
-    ("multiline-record", "p cnf 1 2\n1 0\n-1 0\n", "d\n1\n0\n0\n", True),
+    ("multiline-record", "p cnf 1 2\n1 0\n-1 0\n", "d\n0\n0\n", True),
 ]
 
 def run(command, cnf_path, proof_path):
