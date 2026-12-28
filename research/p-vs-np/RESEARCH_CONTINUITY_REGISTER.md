@@ -133,3 +133,13 @@ Independent reproduction remains delegated to the existing CampaignEvidenceRegis
 - Updated `research/p-vs-np/SAT_EXPERIMENT_CAPTURE.md` with the independent C++ verification boundary.
 - Scope limitation: this verifies SAT witnesses for individual finite CNF instances. It does not verify UNSAT proof certificates, establish asymptotic complexity, or prove/disprove P vs NP. Fixture agreement is differential software evidence, not a formal refinement theorem.
 - Verification status at this entry: implementation and CI workflow are committed; exact-head compiler/test workflow and full PR CI remain pending. Status: **FURTHER TESTING**. No empirical benchmark reproduction or mathematical claim promotion is asserted.
+
+
+### PR #976 follow-up — exhaustive outcome consistency matrix
+
+- Commit 60e44b727de29854f68b8fb4f42799a9554d8228 strengthens Rust outcome validation: SAT, UNSAT and UNKNOWN require exit code 0 with no timeout; ERROR requires a nonzero or unavailable exit code with no timeout; TIMEOUT requires the timeout flag and a nonzero or unavailable exit code.
+- Added a table-driven Rust regression test covering 16 accepted/rejected outcome, exit-code and timeout combinations.
+- Commit 301dba476880aaf6e614080516c31263dc689201 aligns the JSON Schema with the same conditional rules. The updated schema was parsed successfully as JSON before commit.
+- Contract documentation records that solver adapters must normalize native process conventions and preserve raw outputs; these consistency rules are not proof verification.
+- Pending exact-head Rust tests, Clippy, schema-instance validation, cross-language fixture replay and full PR checks. Status remains **FURTHER TESTING** until those results are observed.
+- No UNSAT certificate checker is implemented by this change; solver-reported UNSAT remains distinct from independently verified UNSAT. No P-vs-NP claim is promoted.
