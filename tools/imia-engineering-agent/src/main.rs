@@ -59,7 +59,7 @@ fn verify(root: &Path) -> Result<String, String> {
     for (program, args) in checks {
         match run(root, program, &args) {
             Ok(out) => { passed += 1; report.push_str(&format!("## PASS: `{program} {}`\n\n```text\n{}\n```\n\n", args.join(" "), out.trim())); }
-            Err(err) => report.push_str(&format!("## FAIL: `{program} {}`\n\n```text\n{err}\n```\n\n", args.join(" "))),
+            Err(err) => return Err(err),
         }
     }
     report.push_str(&format!("## Summary\n\n{passed}/{} built-in checks passed. No test, theorem, or independent-reproduction claim is made by this minimal gate.\n", 1));
