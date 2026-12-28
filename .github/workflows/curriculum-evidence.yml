@@ -1,0 +1,244 @@
+name: Curriculum Evidence Intake
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_run:
+    # Glob selects every repository workflow except this collector, preventing recursion.
+    workflows: ["*", "!Curriculum Evidence Intake"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: curriculum-evidence-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    name: Capture curriculum and evidence intake
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out event revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Capture completed parent workflow jobs
+        if: ${{ github.event_name == 'workflow_run' }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const jobs = await github.paginate(
+              github.rest.actions.listJobsForWorkflowRun,
+              { owner: context.repo.owner, repo: context.repo.repo, run_id: run.id, per_page: 100 }
+            );
+            const records = jobs.map(job => ({
+              id: job.id,
+              name: job.name,
+              status: job.status,
+              conclusion: job.conclusion,
+              started_at: job.started_at,
+              completed_at: job.completed_at,
+              runner_name: job.runner_name,
+              runner_group_name: job.runner_group_name,
+              steps: (job.steps || []).map(step => ({
+                name: step.name,
+                status: step.status,
+                conclusion: step.conclusion,
+                number: step.number,
+              })),
+            }));
+            const fs = require("fs");
+            fs.writeFileSync(
+              `${process.env.RUNNER_TEMP}/parent-jobs.json`,
+              JSON.stringify(records, null, 2)
+            );
+
+      - name: Generate immutable run intake
+        env:
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPOSITORY: ${{ github.repository }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          SERVER_URL: ${{ github.server_url }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
+          TARGET_REF: ${{ github.event.pull_request.head.ref || github.event.workflow_run.head_branch || github.ref_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+          PARENT_RUN_ID: ${{ github.event.workflow_run.id || '' }}
+          PARENT_RUN_NAME: ${{ github.event.workflow_run.name || '' }}
+          PARENT_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion || '' }}
+          PARENT_RUN_URL: ${{ github.event.workflow_run.html_url || '' }}
+          PARENT_RUN_EVENT: ${{ github.event.workflow_run.event || '' }}
+          PARENT_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt || '' }}
+          PARENT_REPOSITORY: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
+          PARENT_JOBS_PATH: ${{ runner.temp }}/parent-jobs.json
+          RUNNER_OS: ${{ runner.os }}
+          RUNNER_ARCH: ${{ runner.arch }}
+          GITHUB_STEP_SUMMARY: ${{ github.step_summary }}
+        run: |
+          set -euo pipefail
+          mkdir -p curriculum-intake
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import platform
+          import subprocess
+          import sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          env = os.environ
+          event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
+          target_sha = env["TARGET_SHA"]
+          if len(target_sha) != 40 or any(c not in "0123456789abcdefABCDEF" for c in target_sha):
+              raise SystemExit(f"Refusing non-immutable source identity: {target_sha!r}")
+          try:
+              changed = subprocess.run(
+                  ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", target_sha],
+                  check=True, capture_output=True, text=True,
+              ).stdout.splitlines()
+          except subprocess.CalledProcessError:
+              changed = []
+          try:
+              commit = subprocess.run(
+                  ["git", "show", "-s", "--format=%H%n%P%n%s", target_sha],
+                  check=True, capture_output=True, text=True,
+              ).stdout.splitlines()
+          except subprocess.CalledProcessError:
+              commit = []
+          try:
+              parent_jobs = json.loads(Path(env["PARENT_JOBS_PATH"]).read_text())
+          except (OSError, json.JSONDecodeError):
+              parent_jobs = []
+          parent = {
+              "run_id": int(env["PARENT_RUN_ID"]) if env["PARENT_RUN_ID"] else None,
+              "name": env["PARENT_RUN_NAME"] or None,
+              "conclusion": env["PARENT_RUN_CONCLUSION"] or None,
+              "event": env["PARENT_RUN_EVENT"] or None,
+              "run_attempt": int(env["PARENT_RUN_ATTEMPT"]) if env["PARENT_RUN_ATTEMPT"] else None,
+              "url": env["PARENT_RUN_URL"] or None,
+              "source_repository": env["PARENT_REPOSITORY"],
+              "jobs": parent_jobs,
+          }
+          job_conclusions = [job.get("conclusion") for job in parent_jobs]
+          counts = {
+              "jobs_total": len(parent_jobs),
+              "jobs_success": job_conclusions.count("success"),
+              "jobs_failure": job_conclusions.count("failure"),
+              "jobs_cancelled": job_conclusions.count("cancelled"),
+              "jobs_skipped": job_conclusions.count("skipped"),
+              "jobs_other_or_unknown": sum(x not in {"success", "failure", "cancelled", "skipped"} for x in job_conclusions),
+          }
+          record = {
+              "schema_version": "1.1.0",
+              "record_type": "curriculum_evidence_intake",
+              "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
+              "repository": env["REPOSITORY"],
+              "event": env["EVENT_NAME"],
+              "workflow": {
+                  "name": env["WORKFLOW_NAME"],
+                  "ref": env["WORKFLOW_REF"],
+                  "workflow_definition_sha": env["WORKFLOW_SHA"],
+                  "run_id": int(env["RUN_ID"]),
+                  "run_attempt": int(env["RUN_ATTEMPT"]),
+                  "url": f'{env["SERVER_URL"]}/{env["REPOSITORY"]}/actions/runs/{env["RUN_ID"]}',
+              },
+              "source": {
+                  "repository": env["PARENT_REPOSITORY"] if env["PARENT_RUN_ID"] else env["REPOSITORY"],
+                  "ref": env["TARGET_REF"],
+                  "commit_sha": target_sha.lower(),
+                  "parents": commit[1].split() if len(commit) > 1 else [],
+                  "subject": commit[2] if len(commit) > 2 else None,
+                  "changed_paths_in_commit": changed,
+                  "change_scope": "commit_only_not_full_pull_request_diff",
+              },
+              "pull_request_number": int(env["PR_NUMBER"]) if env["PR_NUMBER"] else None,
+              "completed_parent_workflow": parent,
+              "workflow_job_summary": counts,
+              "collector_environment": {
+                  "runner_os": env["RUNNER_OS"],
+                  "runner_arch": env["RUNNER_ARCH"],
+                  "python": sys.version,
+                  "platform": platform.platform(),
+                  "git_version": subprocess.run(["git", "--version"], check=True, capture_output=True, text=True).stdout.strip(),
+              },
+              "interpretation": {
+                  "intake_status": "RECORDED",
+                  "verification_status": "NOT_ASSESSED_BY_THIS_INTAKE_WORKFLOW",
+                  "curriculum_status": "REVIEW_REQUIRED",
+                  "claim_promotion": "NOT_AUTHORIZED",
+                  "limitations": [
+                      "This record captures provenance and workflow/job/step outcomes only.",
+                      "It does not establish code correctness, proof validity, scientific truth, or independent reproduction.",
+                      "Toolchain versions and commands must be retained by the source workflow; collector environment is not a substitute.",
+                      "A successful workflow is process evidence, not an unrestricted mathematical result.",
+                  ],
+              },
+          }
+          raw = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode()
+          Path("curriculum-intake/manifest.json").write_bytes(raw)
+          digest = hashlib.sha256(raw).hexdigest()
+          Path("curriculum-intake/manifest.sha256").write_text(digest + "  manifest.json\n")
+          template = """# Curriculum contribution review
+
+          - Module ID/title:
+          - Work item / PR:
+          - Exact source commit:
+          - Baseline commit and ancestry:
+          - Objective and acceptance criteria:
+          - Observed failure or research challenge:
+          - Root cause (or UNKNOWN):
+          - Competing hypotheses and selection rationale:
+          - Attempts, including failed approaches and why:
+          - Corrective method:
+          - Regression/contract evidence:
+          - Formal evidence and assumption/axiom audit (or NOT APPLICABLE / NOT RUN):
+          - Adversarial findings (or NOT RUN):
+          - Independent reproduction (or NOT PERFORMED):
+          - Environment, toolchain, commands, exit statuses, artifacts:
+          - Assumptions, domain, bounds, and limitations:
+          - Reusable lesson and related modules:
+          - Outstanding obligations and next learning objective:
+          - Governance state, reviewer, and review date:
+
+          Do not mark complete or promote a claim without its acceptance evidence and review.
+          """
+          Path("curriculum-intake/curriculum-contribution-template.md").write_text(template)
+          summary = Path(env["GITHUB_STEP_SUMMARY"])
+          lines = [
+              "## IMIA curriculum/evidence intake",
+              "",
+              f"- Source commit: `{target_sha.lower()}`",
+              f"- Parent workflow: {env['PARENT_RUN_NAME'] or 'not applicable'}",
+              f"- Parent conclusion: {env['PARENT_RUN_CONCLUSION'] or 'not applicable'}",
+              f"- Jobs: {counts['jobs_success']} success, {counts['jobs_failure']} failure, {counts['jobs_cancelled']} cancelled, {counts['jobs_skipped']} skipped, {counts['jobs_other_or_unknown']} other/unknown",
+              f"- Manifest SHA-256: `{digest}`",
+              "- Interpretation: provenance and process evidence only; curriculum review required.",
+              "",
+          ]
+          summary.open("a", encoding="utf-8").write("\n".join(lines))
+          print(f"Recorded curriculum intake for {target_sha.lower()} (sha256={digest})")
+          PY
+
+      - name: Retain curriculum intake
+        uses: actions/upload-artifact@v4
+        with:
+          name: curriculum-intake-${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: curriculum-intake/
+          if-no-files-found: error
+          retention-days: 90

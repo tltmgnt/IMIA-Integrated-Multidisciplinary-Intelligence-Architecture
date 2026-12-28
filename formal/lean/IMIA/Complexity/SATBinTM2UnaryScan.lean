@@ -65,11 +65,12 @@ theorem satBinUnaryScan_true_step (rest : List Bool)
         var := some true
         stk := Function.update
           (Function.update stackState SATBinStack.input rest)
-          SATBinStack.frameCounter (true :: stackState SATBinStack.frameCounter) } := by
+          SATBinStack.frameCounter
+          (true :: stackState SATBinStack.frameCounter) } := by
   simp [satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update]
 
-/-- A false delimiter is consumed and enters the delimiter-complete label. -/
-theorem satBinUnaryScan_false_step (rest : List Bool)
+/-- A false input symbol is consumed as a valid delimiter. -/
+theorem satBinUnaryScan_delimiter_step (rest : List Bool)
     (stackState : SATBinStack → List Bool)
     (hinput : stackState SATBinStack.input = false :: rest) :
     Turing.TM2.stepAux (satBinUnaryScan.m SATBinUnaryScanLabel.scan)
@@ -94,8 +95,8 @@ theorem satBinUnaryScan_eof_step (stackState : SATBinStack → List Bool)
 theorem satBinUnaryScan_true_step_input_length (rest : List Bool)
     (stackState : SATBinStack → List Bool)
     (hinput : stackState SATBinStack.input = true :: rest) :
-    (Turing.TM2.stepAux (satBinUnaryScan.m SATBinUnaryScanLabel.scan)
-      none stackState).stk SATBinStack.input |>.length = rest.length := by
+    ((Turing.TM2.stepAux (satBinUnaryScan.m SATBinUnaryScanLabel.scan)
+      none stackState).stk SATBinStack.input).length = rest.length := by
   rw [satBinUnaryScan_true_step rest stackState hinput]
   simp [Function.update]
 
@@ -103,8 +104,8 @@ theorem satBinUnaryScan_true_step_input_length (rest : List Bool)
 theorem satBinUnaryScan_true_step_counter_length (rest : List Bool)
     (stackState : SATBinStack → List Bool)
     (hinput : stackState SATBinStack.input = true :: rest) :
-    (Turing.TM2.stepAux (satBinUnaryScan.m SATBinUnaryScanLabel.scan)
-      none stackState).stk SATBinStack.frameCounter |>.length =
+    ((Turing.TM2.stepAux (satBinUnaryScan.m SATBinUnaryScanLabel.scan)
+      none stackState).stk SATBinStack.frameCounter).length =
         (stackState SATBinStack.frameCounter).length + 1 := by
   rw [satBinUnaryScan_true_step rest stackState hinput]
   simp [Function.update, SATBinStack]
