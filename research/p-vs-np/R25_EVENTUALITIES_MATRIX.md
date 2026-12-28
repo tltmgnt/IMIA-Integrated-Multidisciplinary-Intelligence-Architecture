@@ -33,6 +33,7 @@
 - Probe records preserve exact CNF/proof SHA-256, pinned DRAT-trim `-f` output, C++17 and Rust output, exit codes, and the explicit status `PENDING_REVIEW_NO_EXPECTED_VERDICT`.
 - Added a Rust regression test proving the current Rust database removes one duplicate occurrence per deletion and reports the third deletion as absent.
 - These are probe and implementation-regression results, not yet a frozen normative profile decision. Exact-head CI and artifact review are still required.
+- Reference-verdict parsing now accepts only one complete `s VERIFIED` or `s NOT VERIFIED` line. Missing, malformed, embedded, or contradictory markers remain inconclusive; regression tests cover these cases. Exact-head execution is pending.
 
 ## Exit rules
 
