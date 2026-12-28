@@ -108,3 +108,21 @@ The `e25_runner` module provides two APIs:
 - `run_solver_process_bounded` adds a nonzero wall-clock timeout and an independent retained-byte limit for stdout and stderr. Each stream continues to be drained after its retention limit is reached, and the result reports `timed_out`, `stdout_truncated`, and `stderr_truncated` separately from the child exit status. A timeout kills and reaps the direct child; it is not reported as successful completion.
 
 The bounded API limits retained output memory per stream, but it does not impose CPU or memory limits on the child and does not terminate descendant processes. If descendants inherit output pipes, pipe-drain completion is also bounded by the same overall deadline; workers are detached rather than joined indefinitely and can remain alive until inherited descriptors close. This is **not an OS sandbox** and must not be treated as sufficient isolation for hostile solver binaries. Platform-specific process-tree containment and resource controls remain separate obligations.
+
+
+## E25-06 Linux process-tree isolation and resource limits
+
+On Linux, the optional `e25_isolation` module adds
+`run_solver_process_isolated`. It starts the solver in a dedicated process
+ group, applies inherited per-process `RLIMIT_CPU`, `RLIMIT_AS`,
+`RLIMIT_FSIZE`, and `RLIMIT_NOFILE` limits before exec, bounds stdout/stderr
+retention, and kills the process group when the wall-clock or pipe-drain
+deadline expires. The direct child is reaped on the normal timeout path.
+
+These limits are per process, not aggregate process-tree quotas. A descendant
+that deliberately creates a new session/process group may escape group
+termination. This is not a complete sandbox: it does not configure namespaces,
+seccomp, cgroups, filesystem or network policy, credentials, or a disposable
+container/VM. Use a separately managed container or VM for hostile binaries.
+The legacy E25-04/E25-05 APIs remain unchanged for compatibility. This module
+is Linux-only; other operating systems require their own containment backend.
