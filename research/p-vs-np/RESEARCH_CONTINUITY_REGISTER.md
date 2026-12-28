@@ -370,7 +370,17 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Verification: exact-head hosted CI pending. No local pytest execution is claimed. No event mapping or coverage dimension is promoted. No P=NP or P!=NP result is implied.
 
 
-## PR #1029 — nontrivial DRAT fixtures and deletion-witness correction
+## 19. E001-E020 to IRRL invitation handoff
+
+- Baseline: PR #1027 merge commit `f9f75120e31c707ea548e1753b6fbd281816ac91`.
+- Objective: connect the existing ResearchEventStore evidence-review request to the established IndependentReviewGateway without inventing a second review system.
+- Implementation: `IndependentReviewGateway.create_invitation_from_evidence_review_request` verifies the complete source session, resolves exactly one review request and assessment, checks candidate occurrence membership, claim statement digest, registry-state digest, and each EvidenceRecord digest/provenance tuple. It creates an IRRL invitation whose dossier digest is the source review-request event digest.
+- Replay control: a new SQLite `irrl_invitation_sources` table enforces a unique source review-request ID in the same transaction as invitation and IRRL event insertion. A request cannot create two invitations with different invitation IDs.
+- Governance: no claim transition, evidence promotion, source authentication, or scientific-truth assertion. The existing IRRL human reviewer, conflict declaration, report, and independent audit workflow remains authoritative for review activity.
+- Regression coverage: successful digest-pinned handoff; duplicate source-request replay rejection; stale registry state rejection; unknown request rejection; no invitation write on validation failure; IRRL event-chain integrity.
+- Verification status: hosted PR checks pending. No local test execution is claimed. No P=NP or P!=NP result is implied.
+
+PR #1029 — nontrivial DRAT fixtures and deletion-witness correction
 
 - **Scope:** PR #1029, branch `fix/r25-nontrivial-profile-fixtures`. Initial reviewed head: `a2881398e1de197582aca5b5ecd225b018ab37ae`. The branch replaces E18's earlier trivial-UNSAT positive fixtures with proof-sensitive cases.
 - **New failure analysis:** static review found the unit-deletion fixture used `d 3 0`, although the source unit clause is `1`; it therefore tested an absent deletion, not unit-deletion semantics. The present-clause and duplicate-clause traces attempted unrelated `4` / `-4` additions, so their outcomes were not isolated to the targeted deletion operation.

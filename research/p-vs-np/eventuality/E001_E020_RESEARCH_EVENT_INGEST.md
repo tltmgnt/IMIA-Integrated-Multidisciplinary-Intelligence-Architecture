@@ -76,3 +76,20 @@ the supplied registry state but does not claim that this in-memory object has
 been durably snapshotted. No campaign execution record is fabricated. No
 `SUPPORTED` or `REPRODUCED` transition is made. Human review, independent
 verification, and the existing TECT-X governance gate remain required.
+
+
+## IRRL handoff from a persisted evidence-review request
+
+`IndependentReviewGateway.create_invitation_from_evidence_review_request`
+bridges a verified `CNF_EVIDENCE_REVIEW_REQUESTED` event into the existing
+IRRL invitation workflow. It re-reads and verifies the complete
+ResearchEventStore session, resolves the assessment and selected candidate
+occurrences, checks the claim statement and current registry-state digest, and
+revalidates every referenced EvidenceRecord digest and provenance field.
+
+The invitation dossier is pinned to the review-request event digest. A unique
+SQLite source-key table prevents one review-request ID from creating multiple
+IRRL invitations. The invitation remains a request for independent human
+review: it does not change claim state, promote evidence, prove source
+authenticity, or establish scientific truth. A changed registry requires a
+new review request rather than silently reusing stale review context.
