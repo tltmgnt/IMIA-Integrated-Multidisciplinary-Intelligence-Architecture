@@ -101,8 +101,11 @@ Distinguish conjecture/theorem, evidence/proof, simulation/demonstration, correl
 
 - Preserve every existing workflow trigger, check, test, artifact, permission boundary, and acceptance gate.
 - Use the repository's central `.github/workflows/curriculum-evidence.yml` intake workflow to capture pull-request, push, and completed-workflow context for all workflows; do not duplicate the full instruction in each YAML file.
+- Validate intake manifests against `schemas/curriculum_evidence_intake.schema.json` with `scripts/validate_curriculum_evidence.py`; keep regression tests in `tests/test_curriculum_evidence.py`.
+- For completed workflow runs, collect job/step conclusions and available artifact metadata through the read-only Actions API. If collection fails, record PARTIAL/INCONCLUSIVE and the error; never infer missing job evidence.
+- Record baseline ancestry and distinguish the target commit's changed paths from the full pull-request diff. If the base is unavailable or not an ancestor, mark the broader diff unavailable.
 - Each workflow should identify its exact checked-out SHA in logs/artifacts and retain its own technical evidence. The central intake is provenance, not a replacement for technical test/proof artifacts.
-- Store evidence immutably against commit SHA and workflow run/attempt. Preserve history; do not overwrite prior evidence.
+- Store evidence against the exact commit SHA and workflow run/attempt. Use a unique artifact name per source SHA/run/attempt; never overwrite a prior run. GitHub Actions artifacts currently use a 90-day retention window in this workflow, so they are immutable per-run intake records during retention, not a permanent archive. Long-term archival requires a separately governed retention mechanism.
 - Publish curriculum intake artifacts and make incomplete verification visible. Human review is required before lesson acceptance or claim promotion.
 - Avoid recursive workflow triggers, duplicate curriculum updates, and excessive permissions. Do not grant write permissions merely to collect evidence.
 - Require human approval for sensitive changes and merges.
