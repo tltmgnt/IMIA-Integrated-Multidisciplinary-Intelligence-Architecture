@@ -21,14 +21,14 @@ def sha256(data):
 
 def parse_reference_verdict(output):
     """Return one unambiguous, complete DRAT-trim status line; otherwise inconclusive."""
-    markers = {
+    markers = [
         line.strip()
         for line in output.splitlines()
         if line.strip() in {"s VERIFIED", "s NOT VERIFIED"}
-    }
+    ]
     if len(markers) != 1:
         return None
-    return next(iter(markers)) == "s VERIFIED"
+    return markers[0] == "s VERIFIED"
 
 
 def process_evidence(result):
