@@ -400,6 +400,6 @@ mod tests {
         assert!(validate_source_inventory(&manifest, &root, &commit)
             .unwrap_err()
             .contains("sorted"));
-        fs::remove_dir_all(root).unwrap();
+        cleanup_repo(&root);
     }
 }
