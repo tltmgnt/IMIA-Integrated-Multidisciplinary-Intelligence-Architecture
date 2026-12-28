@@ -731,4 +731,56 @@ mod source_slice_tests {
         std::fs::remove_file(outside).unwrap();
         std::fs::remove_dir_all(root).unwrap();
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn rejects_symlinked_inventory_parent_directory() {
+        use std::os::unix::fs::symlink;
+
+        let root = std::env::temp_dir().join(format!(
+            "imia-e14-parent-symlink-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let outside = root.with_extension("outside");
+        std::fs::create_dir_all(root.join("Demo")).unwrap();
+        std::fs::create_dir_all(outside.join("Demo")).unwrap();
+        let source = "namespace Demo\nnamespace Sub\ndef foo := 1\n";
+        std::fs::write(root.join("Demo/Sub.lean"), source).unwrap();
+        let inventory =
+            crate::e14_source_inventory::build_source_inventory(&root, &"a".repeat(40)).unwrap();
+        let record = json!({
+            "schema": E14_SCHEMA,
+            "declaration": "Demo.Sub.foo",
+            "module": "Demo.Sub",
+            "source_range": {
+                "start": {"line": 3, "column": 0},
+                "end": {"line": 3, "column": 12},
+                "selection_start": {"line": 3, "column": 4},
+                "selection_end": {"line": 3, "column": 7}
+            },
+            "value_available": true,
+            "declaration_is_axiom": false,
+            "dependencies": [],
+            "transitive_dependencies": [],
+            "axioms": [],
+            "unresolved_dependencies": []
+        });
+        let log = format!("info: IMIA_DEPS {}", record);
+        std::fs::write(outside.join("Demo/Sub.lean"), source).unwrap();
+        std::fs::remove_dir_all(root.join("Demo")).unwrap();
+        symlink(outside.join("Demo"), root.join("Demo")).unwrap();
+
+        let error = validate_e14_source_slices(&log, &inventory, &root).unwrap_err();
+        assert!(
+            error.contains("symlink component is not permitted"),
+            "{error}"
+        );
+
+        std::fs::remove_file(root.join("Demo")).unwrap();
+        std::fs::remove_dir_all(root).unwrap();
+        std::fs::remove_dir_all(outside).unwrap();
+    }
 }
