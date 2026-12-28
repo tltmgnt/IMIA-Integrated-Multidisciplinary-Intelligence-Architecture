@@ -120,4 +120,4 @@ The shared result schema is the interoperability boundary. Do not collapse test 
 
 ## Current limitations
 
-This first implementation is a reusable baseline, not a complete organization-wide deployment. It does not yet automatically ingest arbitrary workflow runs from every repository, discover every custom check, validate the JSON artifact against the schema at runtime, or synchronize curriculum lessons across repositories. Those are explicit follow-on work items.
+This first implementation is a reusable baseline, not a complete organization-wide deployment. It validates its generated JSON result against the published schema and retains a run artifact, but it does not yet automatically ingest arbitrary workflow runs from every repository, discover every custom check, or synchronize curriculum lessons across repositories. Exact process exit codes and detailed toolchain versions remain available in the linked job logs rather than being inferred from the aggregate job conclusion. Those are explicit follow-on work items.
