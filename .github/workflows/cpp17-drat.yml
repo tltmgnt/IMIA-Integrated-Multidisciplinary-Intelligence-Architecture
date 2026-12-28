@@ -7,6 +7,8 @@ on:
       - "tests/drat17/**"
       - ".github/workflows/cpp17-drat.yml"
       - "rust/imia-cnf/**"
+      - "docs/DRAT_REFERENCE_EVIDENCE.md"
+      - "docs/CUMULATIVE_ENGINEERING_CURRICULUM.md"
   push:
     paths:
       - "cpp/**"
