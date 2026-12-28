@@ -32,3 +32,7 @@ path = "src/bin/verify-pvsnp-d10-registry.rs"
 [[bin]]
 name = "verify-three-language-assurance"
 path = "src/bin/verify-three-language-assurance.rs"
+
+[[bin]]
+name = "verify-e14-dependency-export"
+path = "src/bin/verify-e14-dependency-export.rs"
