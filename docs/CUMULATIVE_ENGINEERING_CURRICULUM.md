@@ -78,6 +78,7 @@ Do not invent missing fields. Use explicit NOT RUN, NOT AVAILABLE, UNKNOWN, or I
 - **Reusable lesson:** Centralized completion-event intake can add provenance and curriculum review to existing workflows without duplicating prompt text or weakening their technical checks. A successful workflow conclusion remains scope-limited; job-level evidence and original artifacts must be inspected.
 - **Outstanding work:** Pass CI on the exact PR head, inspect generated manifests and parent-job API capture, perform adversarial event-payload tests, and obtain human review. Do not mark E11 complete until these criteria are met.
 - **Governance state:** UNDER REVIEW; technical acceptance pending.
+- **Follow-on hardening (2026-12-28):** Added adversarial validator cases for non-ancestor/unknown baselines, partial collection without an error explanation, cancelled parent workflows, skipped jobs, expired artifact metadata, null job conclusions, parent conclusion/classification consistency, and NOT_APPLICABLE collection consistency. The validator now rejects a claimed full diff when baseline ancestry is false or unknown and rejects a successful parent conclusion classified as FAILED or as unrestricted success. Latest hardening commit: `fbeaa7ef92dfa3c48a281a7c95b1717e3cf05e4e`. **These new tests have not yet been observed passing in GitHub Actions; E11 remains UNDER REVIEW.**
 
 These are proposed learning modules, not completed achievements. Mark a module complete only when its own acceptance criteria and evidence are recorded.
 
