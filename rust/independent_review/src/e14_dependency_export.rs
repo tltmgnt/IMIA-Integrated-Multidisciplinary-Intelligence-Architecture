@@ -584,7 +584,10 @@ mod source_slice_tests {
         let source = "abc\nq";
         assert_eq!(lean_position_to_byte_offset(source, 1, 3).unwrap(), 3);
         assert!(lean_position_to_byte_offset(source, 1, 4).is_err());
-        assert_eq!(reconstruct_lean_source_slice(source, (1, 0), (1, 3)).unwrap(), "abc");
+        assert_eq!(
+            reconstruct_lean_source_slice(source, (1, 0), (1, 3)).unwrap(),
+            "abc"
+        );
 
         let crlf = "a\r\nb";
         assert_eq!(reconstruct_lean_source_slice(crlf, (1, 0), (1, 2)).unwrap(), "a\r");
