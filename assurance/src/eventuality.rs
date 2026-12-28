@@ -34,13 +34,13 @@ impl LifecycleState {
     }
     fn parse(value: &str) -> Result<Self, String> {
         const ALL: [LifecycleState; 25] = [
-            Self::Created, Self::InputValidated, Self::Executing, Self::OutcomeCaptured,
-            Self::IndependentlyVerified, Self::IndependentlyReproduced, Self::Governed,
-            Self::ClosedAccepted, Self::ClosedRejected, Self::ClosedInconclusive,
-            Self::Superseded, Self::Archived, Self::Invalid, Self::Error, Self::Timeout,
-            Self::Cancelled, Self::Interrupted, Self::ResourceLimit, Self::Unverified,
-            Self::Quarantined, Self::Disputed, Self::Blocked, Self::RecoveryRequired,
-            Self::Inconclusive, Self::FurtherTesting,
+            LifecycleState::Created, LifecycleState::InputValidated, LifecycleState::Executing, LifecycleState::OutcomeCaptured,
+            LifecycleState::IndependentlyVerified, LifecycleState::IndependentlyReproduced, LifecycleState::Governed,
+            LifecycleState::ClosedAccepted, LifecycleState::ClosedRejected, LifecycleState::ClosedInconclusive,
+            LifecycleState::Superseded, LifecycleState::Archived, LifecycleState::Invalid, LifecycleState::Error, LifecycleState::Timeout,
+            LifecycleState::Cancelled, LifecycleState::Interrupted, LifecycleState::ResourceLimit, LifecycleState::Unverified,
+            LifecycleState::Quarantined, LifecycleState::Disputed, LifecycleState::Blocked, LifecycleState::RecoveryRequired,
+            LifecycleState::Inconclusive, LifecycleState::FurtherTesting,
         ];
         ALL.into_iter().find(|state| state.as_str() == value)
             .ok_or_else(|| format!("unknown lifecycle state: {value}"))
@@ -222,7 +222,7 @@ impl EventJournal {
     pub fn read_all(&self) -> Result<Vec<EventRecord>, String> {
         if !self.path.exists() { return Ok(Vec::new()); }
         let file = File::open(&self.path).map_err(|e| format!("open event journal: {e}"))?;
-        let mut records = Vec::new();
+        let mut records: Vec<EventRecord> = Vec::new();
         for (expected, line) in BufReader::new(file).lines().enumerate() {
             let line = line.map_err(|e| format!("read event journal: {e}"))?;
             let (sequence, record) = decode_record(&line)?;
@@ -267,15 +267,14 @@ fn unescape(value: &str) -> Result<String, String> {
     String::from_utf8(out).map_err(|e| format!("event journal field is not UTF-8: {e}"))
 }
 fn encode_record(sequence: usize, r: &EventRecord) -> String {
-    let opt = |v: &Option<String>| v.as_deref().unwrap_or("");
     let fields = vec![
         "IMIA_EVENT_V1".to_owned(), sequence.to_string(), r.record_id.clone(), r.event_id.clone(),
-        r.event_type.clone(), opt(&r.experiment_id).to_owned(), opt(&r.claim_id).to_owned(),
-        r.occurred_at.clone(), r.source_component.clone(), opt(&r.input_digest).to_owned(),
+        r.event_type.clone(), r.experiment_id.as_deref().unwrap_or("").to_owned(), r.claim_id.as_deref().unwrap_or("").to_owned(),
+        r.occurred_at.clone(), r.source_component.clone(), r.input_digest.as_deref().unwrap_or("").to_owned(),
         r.artifact_digests.join(","), r.previous_state.map(LifecycleState::as_str).unwrap_or("NONE").to_owned(),
         r.proposed_state.as_str().to_owned(), r.evidence_refs.join(","), r.verification_status.as_str().to_owned(),
         r.severity.as_str().to_owned(), r.recovery_action.clone(), r.governance_decision.as_str().to_owned(),
-        opt(&r.commit_sha).to_owned(), opt(&r.curriculum_reference).to_owned(), opt(&r.supersedes).to_owned(),
+        r.commit_sha.as_deref().unwrap_or("").to_owned(), r.curriculum_reference.as_deref().unwrap_or("").to_owned(), r.supersedes.as_deref().unwrap_or("").to_owned(),
     ];
     fields.iter().map(|f| escape(f)).collect::<Vec<_>>().join("\t")
 }
