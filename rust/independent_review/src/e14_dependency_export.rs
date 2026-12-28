@@ -45,23 +45,30 @@ fn source_position(value: &Value, key: &str) -> Result<(u64, u64), String> {
         .get(key)
         .and_then(Value::as_object)
         .ok_or_else(|| format!("source_range.{key} must be an object"))?;
-    let line = position.get("line").and_then(Value::as_u64)
+    let line = position
+        .get("line")
+        .and_then(Value::as_u64)
         .ok_or_else(|| format!("source_range.{key}.line must be a non-negative integer"))?;
-    let column = position.get("column").and_then(Value::as_u64)
+    let column = position
+        .get("column")
+        .and_then(Value::as_u64)
         .ok_or_else(|| format!("source_range.{key}.column must be a non-negative integer"))?;
     Ok((line, column))
 }
 
 fn validate_source_range(record: &Value) -> Result<(), String> {
-    let range = record.get("source_range")
+    let range = record
+        .get("source_range")
         .and_then(Value::as_object)
         .ok_or("source_range must be an object")?;
     let start = source_position(&Value::Object(range.clone()), "start")?;
     let end = source_position(&Value::Object(range.clone()), "end")?;
     let selection_start = source_position(&Value::Object(range.clone()), "selection_start")?;
     let selection_end = source_position(&Value::Object(range.clone()), "selection_end")?;
-    if start > end || selection_start > selection_end
-        || selection_start < start || selection_end > end
+    if start > end
+        || selection_start > selection_end
+        || selection_start < start
+        || selection_end > end
     {
         return Err("source_range positions are inconsistent or out of order".into());
     }
