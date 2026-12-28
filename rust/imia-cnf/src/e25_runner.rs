@@ -102,7 +102,9 @@ fn drain_bounded<R: Read>(
         if count == 0 {
             break;
         }
-        let mut output = capture.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut output = capture
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let remaining = limit.saturating_sub(output.bytes.len());
         let keep = remaining.min(count);
         output.bytes.extend_from_slice(&buffer[..keep]);
@@ -190,12 +192,14 @@ pub fn run_solver_process_bounded(
     let mut child = command
         .spawn()
         .map_err(|error| SolverRunnerError::Spawn(error.to_string()))?;
-    let stdout = child.stdout.take().ok_or_else(|| {
-        SolverRunnerError::Wait("child stdout pipe was not available".into())
-    })?;
-    let stderr = child.stderr.take().ok_or_else(|| {
-        SolverRunnerError::Wait("child stderr pipe was not available".into())
-    })?;
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| SolverRunnerError::Wait("child stdout pipe was not available".into()))?;
+    let stderr = child
+        .stderr
+        .take()
+        .ok_or_else(|| SolverRunnerError::Wait("child stderr pipe was not available".into()))?;
     let stdout_capture = Arc::new(Mutex::new(OutputCapture::default()));
     let stderr_capture = Arc::new(Mutex::new(OutputCapture::default()));
     let stdout_reader = {
@@ -253,8 +257,12 @@ pub fn run_solver_process_bounded(
             .map_err(|error| SolverRunnerError::Wait(error.to_string()))?;
     }
 
-    let stdout = stdout_capture.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    let stderr = stderr_capture.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let stdout = stdout_capture
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let stderr = stderr_capture
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let stdout_bytes = stdout.bytes.clone();
     let stdout_truncated = stdout.truncated;
     let stderr_bytes = stderr.bytes.clone();
@@ -371,12 +379,9 @@ mod tests {
 
     #[test]
     fn bounded_runner_rejects_zero_timeout() {
-        let error = run_solver_process_bounded(
-            &invocation("not-used", &[]),
-            Duration::ZERO,
-            1024,
-        )
-        .unwrap_err();
+        let error =
+            run_solver_process_bounded(&invocation("not-used", &[]), Duration::ZERO, 1024)
+                .unwrap_err();
         assert!(matches!(error, SolverRunnerError::InvalidInvocation(_)));
     }
 
