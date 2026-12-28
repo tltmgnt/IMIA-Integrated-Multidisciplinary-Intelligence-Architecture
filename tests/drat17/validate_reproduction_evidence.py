@@ -100,8 +100,106 @@ def validate(e17: dict, e18: dict) -> list[str]:
         if any(type(verdicts.get(k)) is not bool or verdicts.get(k) is not expected_verdicts[k]
                for k in CHECKERS):
             errors.append(f"E18 checker verdict mismatch: {name}")
+    errors.extend(validate_r25_probes(e18))
     return errors
 
+
+
+R25_EXPECTED_PROBES = [
+    "r25-duplicate-source-delete-once",
+    "r25-duplicate-source-delete-twice",
+    "r25-duplicate-source-delete-three-times",
+    "r25-unit-source-delete",
+]
+
+
+def validate_r25_probes(e18: dict) -> list[str]:
+    """Validate observational R25 evidence bytes and bind hashes to source fixtures."""
+    from profile_conformance import parse_reference_verdict, r25_probe_fixtures
+
+    errors: list[str] = []
+    expected = {
+        name: (hashlib.sha256(cnf).hexdigest(), hashlib.sha256(proof).hexdigest())
+        for name, cnf, proof in r25_probe_fixtures()
+    }
+    probes = e18.get("r25_deletion_probes")
+    if not isinstance(probes, list) or len(probes) != len(R25_EXPECTED_PROBES):
+        errors.append(f"R25 must contain exactly {len(R25_EXPECTED_PROBES)} observational probes")
+        return errors
+    if e18.get("r25_deletion_probe_count") != len(R25_EXPECTED_PROBES):
+        errors.append("R25 deletion probe count mismatch")
+
+    for index, probe in enumerate(probes):
+        if not isinstance(probe, dict):
+            errors.append(f"R25 probe {index} is not an object")
+            continue
+        name = R25_EXPECTED_PROBES[index]
+        if probe.get("name") != name:
+            errors.append(f"R25 probe order/name mismatch at {index}")
+            continue
+        if probe.get("adjudication_status") != "PENDING_REVIEW_NO_EXPECTED_VERDICT":
+            errors.append(f"R25 adjudication status must remain pending: {name}")
+        if "expected_verdict" in probe or "expected_verdicts" in probe:
+            errors.append(f"R25 observational probe must not encode an expected verdict: {name}")
+        if (probe.get("formula_sha256"), probe.get("proof_sha256")) != expected[name]:
+            errors.append(f"R25 input hashes are not bound to committed fixtures: {name}")
+        for field in ("formula_sha256", "proof_sha256"):
+            if not isinstance(probe.get(field), str) or not HEX64.fullmatch(probe[field]):
+                errors.append(f"R25 {field} is malformed: {name}")
+        if probe.get("checker_modes") != {
+            "drat_trim": ["-f"],
+            "cpp17": ["default"],
+            "rust": ["verify-drat", "default"],
+        }:
+            errors.append(f"R25 checker mode metadata mismatch: {name}")
+        scope = probe.get("comparison_scope")
+        if not isinstance(scope, str) or "observational only" not in scope:
+            errors.append(f"R25 comparison scope is not explicitly observational: {name}")
+
+        observed, results = probe.get("observed_verdicts"), probe.get("checker_results")
+        if not isinstance(observed, dict) or not isinstance(results, dict):
+            errors.append(f"R25 observed verdicts/checker results missing: {name}")
+            continue
+        expected_keys = {"drat_trim_forward_unsat", "cpp17", "rust"}
+        if set(observed) != expected_keys or set(results) != expected_keys:
+            errors.append(f"R25 checker evidence keys mismatch: {name}")
+            continue
+
+        decoded: dict[str, dict[str, bytes]] = {}
+        for checker in expected_keys:
+            record = results.get(checker)
+            if not isinstance(record, dict) or type(record.get("exit_code")) is not int:
+                errors.append(f"R25 checker evidence/exit code invalid: {name}/{checker}")
+                continue
+            streams: dict[str, bytes] = {}
+            for stream in ("stdout", "stderr"):
+                try:
+                    raw = base64.b64decode(record.get(f"{stream}_base64"), validate=True)
+                except (ValueError, TypeError):
+                    errors.append(f"R25 {stream} base64 invalid: {name}/{checker}")
+                    continue
+                digest = record.get(f"{stream}_sha256")
+                if not isinstance(digest, str) or not HEX64.fullmatch(digest):
+                    errors.append(f"R25 {stream} SHA-256 malformed: {name}/{checker}")
+                elif hashlib.sha256(raw).hexdigest() != digest:
+                    errors.append(f"R25 {stream} bytes/hash mismatch: {name}/{checker}")
+                preview = raw[-4000:].decode("utf-8", errors="replace")
+                if record.get(stream) != preview:
+                    errors.append(f"R25 {stream} preview mismatch: {name}/{checker}")
+                streams[stream] = raw
+            decoded[checker] = streams
+
+        ref_streams = decoded.get("drat_trim_forward_unsat", {})
+        if set(ref_streams) == {"stdout", "stderr"}:
+            actual = parse_reference_verdict(ref_streams["stdout"] + ref_streams["stderr"])
+            if observed.get("drat_trim_forward_unsat") is not actual:
+                errors.append(f"R25 reference verdict differs from retained raw bytes: {name}")
+        for checker in ("cpp17", "rust"):
+            record = results.get(checker)
+            if isinstance(record, dict) and type(record.get("exit_code")) is int:
+                if observed.get(checker) is not (record["exit_code"] == 0):
+                    errors.append(f"R25 {checker} verdict differs from exit code: {name}")
+    return errors
 
 def validate_e23(e23: dict) -> list[str]:
     errors: list[str] = []
