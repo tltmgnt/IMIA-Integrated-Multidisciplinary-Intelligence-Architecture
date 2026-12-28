@@ -78,13 +78,16 @@ fn read_batch(root: &Path, object_ids: &[String]) -> Result<Vec<Vec<u8>>, String
     Ok(blobs)
 }
 
-fn git_inventory(source_root: &Path, expected_commit: &str) -> Result<BTreeMap<String, (usize, String)>, String> {
+fn git_inventory(source_root: &Path, expected_commit: &str, expected_root: &str) -> Result<BTreeMap<String, (usize, String)>, String> {
     let repo_text = git(source_root, &["rev-parse", "--show-toplevel"])?;
     let repo = PathBuf::from(String::from_utf8(repo_text).map_err(|error| error.to_string())?.trim());
     let repo = fs::canonicalize(repo).map_err(|error| error.to_string())?;
     let source_root = fs::canonicalize(source_root).map_err(|error| error.to_string())?;
     let prefix = source_root.strip_prefix(&repo).map_err(|_| "source root is outside the Git repository")?;
     let prefix = prefix.to_str().ok_or("source-root path is not UTF-8")?.replace('\\', "/");
+    if prefix != expected_root {
+        return Err("manifest source_root does not match the supplied repository path".into());
+    }
 
     let object_format = String::from_utf8(git(&repo, &["rev-parse", "--show-object-format"])?)
         .map_err(|error| error.to_string())?;
@@ -162,11 +165,6 @@ pub fn verify_e14_inventory_independently(manifest: &Value, source_root: &Path) 
     if listed.is_empty() {
         return Err("manifest file list is empty".into());
     }
-    let actual_root = source_root.file_name().and_then(|name| name.to_str()).ok_or("source-root directory name is not UTF-8")?;
-    if listed_root.rsplit('/').next() != Some(actual_root) {
-        return Err("manifest source_root does not identify the supplied source root".into());
-    }
-
     let mut supplied = BTreeMap::new();
     let mut previous: Option<&str> = None;
     for record in listed {
@@ -191,7 +189,7 @@ pub fn verify_e14_inventory_independently(manifest: &Value, source_root: &Path) 
         }
     }
 
-    let reconstructed = git_inventory(source_root, commit)?;
+    let reconstructed = git_inventory(source_root, commit, listed_root)?;
     if supplied.len() != reconstructed.len() {
         return Err(format!("manifest has {} files but Git reconstructs {}", supplied.len(), reconstructed.len()));
     }
@@ -239,7 +237,7 @@ mod tests {
             "source_commit": commit,
             "source_root": "formal/lean",
             "files": [
-                {"path":"A.lean","size_bytes":26,"sha256":digest(b"theorem a : True := trivial\n")},
+                {"path":"A.lean","size_bytes":28,"sha256":digest(b"theorem a : True := trivial\n")},
                 {"path":"Nested/B.lean","size_bytes":11,"sha256":digest(b"def b := 2\n")}
             ]
         });
@@ -279,6 +277,14 @@ mod tests {
         for root in [root, root2, root3] {
             fs::remove_dir_all(root.parent().unwrap().parent().unwrap()).unwrap();
         }
+    }
+
+    #[test]
+    fn verifies_committed_blobs_even_when_worktree_is_dirty() {
+        let (root, manifest) = fixture();
+        fs::write(root.join("A.lean"), "uncommitted working-tree change\\n").unwrap();
+        assert_eq!(verify_e14_inventory_independently(&manifest, &root).unwrap(), 2);
+        fs::remove_dir_all(root.parent().unwrap().parent().unwrap()).unwrap();
     }
 
     #[test]
