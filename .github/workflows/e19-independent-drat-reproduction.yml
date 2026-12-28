@@ -105,10 +105,11 @@ jobs:
           for case in profile.get("cases", []):
               verdicts = case.get("verdicts", {})
               expected = bool(case.get("expected_accept"))
-              if case.get("three_way_agreement") is not True:
+              observed = [verdicts.get(k) for k in ("drat_trim", "cpp17", "rust")]
+              if any(value is not expected for value in observed):
+                  failures.append(f"E18 expected-verdict mismatch: {case.get('name')}")
+              if len(set(observed)) != 1:
                   failures.append(f"E18 three-way disagreement: {case.get('name')}")
-              if any(verdicts.get(k) is not expected for k in ("drat_trim", "cpp17", "rust")):
-                  failures.append(f"E18 verdict mismatch: {case.get('name')}")
           if ref.get("reference", {}).get("verified_checkout_head") != expected_reference:
               failures.append("E17 pinned reference identity mismatch")
           if profile.get("verified_reference_checkout_head") != expected_reference:
@@ -133,7 +134,7 @@ jobs:
         if: always()
         run: |
           cd build/e19
-          find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\\0' | sort -z | xargs -0 sha256sum > SHA256SUMS
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
           sha256sum -c SHA256SUMS
       - name: Upload independent reproduction evidence
         if: always()
