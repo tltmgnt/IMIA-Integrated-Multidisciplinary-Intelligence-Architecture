@@ -338,6 +338,55 @@ mod tests {
     }
 
     #[test]
+    fn accepted_rup_and_rat_additions_preserve_small_formula_satisfiability() {
+        fn satisfiable(db: &[Vec<i64>], vars: usize) -> bool {
+            (0..(1usize << vars)).any(|assignment| {
+                db.iter().all(|clause| {
+                    clause.iter().any(|literal| {
+                        let variable = literal.unsigned_abs() as usize - 1;
+                        let value = (assignment & (1usize << variable)) != 0;
+                        if *literal > 0 { value } else { !value }
+                    })
+                })
+            })
+        }
+
+        // Generate every clause containing at most one polarity of each of
+        // two variables, including the empty clause.
+        let choices = [0i64, 1, -1, 2, -2];
+        let mut clauses = Vec::new();
+        for first in choices {
+            for second in choices {
+                let mut clause = Vec::new();
+                if first != 0 { clause.push(first); }
+                if second != 0 { clause.push(second); }
+                clauses.push(clause);
+            }
+        }
+
+        // Exhaustively test all databases of up to two clauses and every
+        // candidate addition. The truth-table oracle is separate from the
+        // unit-propagation implementation used by RUP/RAT checking.
+        for i in 0..clauses.len() {
+            for j in i..clauses.len() {
+                let db = vec![clauses[i].clone(), clauses[j].clone()];
+                let before = satisfiable(&db, 2);
+                for candidate in &clauses {
+                    if is_rup(&db, candidate, 2) || is_rat(&db, candidate, 2) {
+                        let mut extended = db.clone();
+                        extended.push(candidate.clone());
+                        assert_eq!(
+                            satisfiable(&extended, 2),
+                            before,
+                            "accepted addition {candidate:?} changed satisfiability of {db:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn rejects_records_after_the_empty_clause() {
         assert!(verify_drat(UNSAT, b"0\n1 0\n", None).is_err());
     }
