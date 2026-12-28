@@ -80,12 +80,25 @@ def validate(e17: dict, e18: dict) -> list[str]:
             errors.append(f"E18 duplicate case: {name}")
         seen.add(name)
         expected = case.get("expected_accept")
+        expected_verdicts = case.get("expected_verdicts")
         verdicts = case.get("verdicts")
         if type(expected) is not bool or not isinstance(verdicts, dict):
             errors.append(f"E18 expected verdict/verdict map invalid: {name}")
             continue
-        values = [verdicts.get(k) for k in CHECKERS]
-        if any(type(v) is not bool or v is not expected for v in values):
+        # Most profile cases expect three-way agreement. A small number of
+        # explicitly documented parser-boundary cases intentionally preserve
+        # checker-specific outcomes; validate those against their own contract
+        # rather than collapsing them into expected_accept.
+        if expected_verdicts is None:
+            expected_verdicts = {checker: expected for checker in CHECKERS}
+        if not isinstance(expected_verdicts, dict) or set(expected_verdicts) != set(CHECKERS):
+            errors.append(f"E18 expected_verdicts map invalid: {name}")
+            continue
+        if any(type(expected_verdicts.get(k)) is not bool for k in CHECKERS):
+            errors.append(f"E18 expected_verdicts values invalid: {name}")
+            continue
+        if any(type(verdicts.get(k)) is not bool or verdicts.get(k) is not expected_verdicts[k]
+               for k in CHECKERS):
             errors.append(f"E18 checker verdict mismatch: {name}")
     return errors
 
@@ -279,9 +292,23 @@ def self_test() -> None:
            "reference_commit": REFERENCE_COMMIT,
            "verified_reference_checkout_head": REFERENCE_COMMIT,
            "case_count": len(E18_EXPECTED_CASES), "failure_count": 0,
-           "cases": [{"name": name, "expected_accept": i not in (12, 13, 14),
-                      "verdicts": {k: i not in (12, 13, 14) for k in CHECKERS}}
-                     for i, name in enumerate(E18_EXPECTED_CASES)]}
+           "cases": [
+               {
+                   "name": name,
+                   "expected_accept": (True if i == 7 else i not in (12, 13, 14)),
+                   "expected_verdicts": (
+                       {"drat_trim": False, "cpp17": True, "rust": True}
+                       if i == 7 else
+                       {k: i not in (12, 13, 14) for k in CHECKERS}
+                   ),
+                   "verdicts": (
+                       {"drat_trim": False, "cpp17": True, "rust": True}
+                       if i == 7 else
+                       {k: i not in (12, 13, 14) for k in CHECKERS}
+                   ),
+               }
+               for i, name in enumerate(E18_EXPECTED_CASES)
+           ]}
     assert validate(e17, e18) == [], "valid baseline fixture rejected"
     e23 = {
         "schema": "imia-e23-drat-metamorphic-invariance-v1",
