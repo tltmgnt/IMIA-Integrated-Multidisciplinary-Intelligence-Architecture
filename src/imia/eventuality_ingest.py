@@ -158,6 +158,8 @@ def request_evidence_review(
     assessment = assessments[0]
     if assessment["payload"].get("candidate_only") is not True:
         raise ValueError("linked assessment is not candidate-only")
+    if assessment["payload"].get("assessment_status") != "ASSESSED":
+        raise ValueError("only successfully assessed inputs can request evidence review")
     available_occurrences = {
         item["occurrence_id"]
         for item in assessment["payload"].get("candidate_occurrences", [])
