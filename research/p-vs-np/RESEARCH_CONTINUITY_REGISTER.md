@@ -239,3 +239,14 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Critical new conformance gap recorded: current Rust proof parsing is physical-line-oriented, while the DRAT-trim grammar is whitespace-delimited. Multiline clauses and multiple clauses per line require implementation and reference-backed tests before broad DRAT compatibility is claimed.
 - Status remains NOT RELEASE-ACCEPTED. Exact-head CI, independent drat-trim/rate comparison, fuzz/resource evidence, Lean RUP/RAT/deletion/sequence soundness, and Rust-to-Lean refinement are not established by adding these plans.
 - No P vs NP result is claimed. This work governs finite certificate verification only.
+
+
+## 12. PR #978 — token-stream parser repair and exact-head evidence
+
+- Re-inspected PR #978 at head `531116f3fd226e32d9634fd23da9ded78b89eccb`. Exact-head workflow logs showed the Rust CNF companion and Lean-to-Rust fixture bridge both stopped at `cargo fmt --check`; Rust tests and Clippy were skipped. The formatting defect was a rustfmt-only layout difference in `drat.rs`.
+- The code inspection also confirmed the more consequential parser gap: proof records were parsed one physical line at a time, contrary to the whitespace-delimited clause stream profile. This rejected valid clauses split across lines and valid multiple records on one line.
+- Repair committed on the PR branch: `1442b1f122a156132753bff920e100be3c02179b` replaces line framing with token-stream record parsing, retains source line numbers for diagnostics, and keeps comment lines separate. It adds multiline, CRLF/comment, same-line multi-record, and truncated-record regressions. Follow-up `cb343f2b8ee80d5e71149170e0336d71e567f3d1` removes the now-unused line parser and corrects the deletion fixture to preserve a valid final empty-clause derivation.
+- Added `EVENTUALITY_TRACEABILITY.csv` at `1ce48529b80a1e8685e1185bee4110084ee3bd97`. Its statuses are deliberately conservative: new parser tests are IMPLEMENTED_UNTESTED until exact-head CI completes; external DRAT differential, Lean soundness/refinement, and resource-limit evidence remain OPEN.
+- Exact-head workflows for `cb343f2b8ee80d5e71149170e0336d71e567f3d1` were queued when checked. No passing Rust test, Clippy, Lean refinement, independent DRAT comparison, or fuzz/resource result is claimed in this record.
+- Remaining P0 semantics work: compare absent/unit deletion, duplicate-clause multiplicity, tautology treatment, and post-empty behavior against a pinned reference implementation and freeze the selected profile. The parser repair alone does not close DRAT conformance.
+- Scientific boundary unchanged: finite certificate verification does not prove P=NP or P≠NP.
