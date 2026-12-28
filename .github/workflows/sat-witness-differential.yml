@@ -1,0 +1,26 @@
+name: Rust C++ SAT witness differential
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - "rust/imia-cnf/**"
+      - "cpp/imia-cnf/**"
+      - ".github/workflows/sat-witness-differential.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  differential-witness-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Verify C++ compiler
+        run: c++ --version
+      - name: Run shared SAT witness fixtures against Rust and C++
+        run: bash cpp/imia-cnf/tests/test_cross_language_sat.sh
