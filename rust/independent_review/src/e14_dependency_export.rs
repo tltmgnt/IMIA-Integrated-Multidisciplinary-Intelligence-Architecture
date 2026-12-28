@@ -476,7 +476,9 @@ fn read_inventory_source_file(
             .map_err(|_| "source inventory path contains a NUL byte".to_string())?;
         let final_component = index + 1 == components.len();
         let flags = if final_component {
-            libc::O_RDONLY | libc::O_CLOEXEC | libc::O_NOFOLLOW
+            // O_NONBLOCK prevents a malicious FIFO substitution from hanging
+            // the verifier before fstat rejects the non-regular file.
+            libc::O_RDONLY | libc::O_CLOEXEC | libc::O_NOFOLLOW | libc::O_NONBLOCK
         } else {
             libc::O_RDONLY | libc::O_CLOEXEC | libc::O_NOFOLLOW | libc::O_DIRECTORY
         };
@@ -858,6 +860,38 @@ mod source_slice_tests {
         std::fs::remove_dir_all(root).unwrap();
         std::fs::remove_dir_all(outside).unwrap();
     }
+    #[cfg(unix)]
+    #[test]
+    fn rejects_fifo_as_inventory_source_without_blocking() {
+        use std::ffi::CString;
+        use std::os::unix::ffi::OsStrExt;
+
+        let root = std::env::temp_dir().join(format!(
+            "imia-e14-fifo-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        let fifo = root.join("source.lean");
+        let fifo_c = CString::new(fifo.as_os_str().as_bytes()).unwrap();
+        // SAFETY: fifo_c is NUL-terminated and points to a path under our
+        // unique temporary directory; mkfifo creates the test fixture.
+        let result = unsafe { libc::mkfifo(fifo_c.as_ptr(), 0o600) };
+        assert_eq!(result, 0, "mkfifo failed: {}", std::io::Error::last_os_error());
+
+        let error = read_inventory_source_file(&root, std::path::Path::new("source.lean"))
+            .unwrap_err();
+        assert!(
+            error.contains("final component is not a regular file"),
+            "{error}"
+        );
+
+        std::fs::remove_file(&fifo).unwrap();
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
     #[cfg(unix)]
     #[test]
     fn concurrent_parent_symlink_swap_never_redirects_source_read() {
