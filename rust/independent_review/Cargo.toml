@@ -17,6 +17,9 @@ sha2 = "0.10"
 serde_json = "1"
 ed25519-dalek = "2"
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [[bin]]
 name = "verify-review-signature"
 path = "src/bin/verify-review-signature.rs"
