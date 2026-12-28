@@ -93,4 +93,8 @@ the independent C++17 checker on shared adversarial fixtures by
 ## DRAT UNSAT certificate verification
 
 The `verify-drat` command checks RUP and RAT additions, deletion steps, and requires a final derived empty clause. Verification binds to exact DIMACS bytes using SHA-256; callers may pin the expected digest with `--source-sha256`. This is finite certificate checking, not a solver-correctness theorem or P-vs-NP result. Lean formalization and independent reproduction remain separate obligations.
-\n\n## E25 deterministic benchmark inputs (implementation pending hosted verification)\n\nThe `e25` module provides bounded deterministic random k-CNF, planted-satisfiable k-CNF, and graph-coloring-derived CNF generators. It records generator version, parameters, seed, SHA-256, and byte count; generated DIMACS is parsed back before returning, and structural metrics include variable/clause/literal counts and a clause-width histogram. The generator is an input/evidence foundation only: it does not execute a solver or establish a complexity-theoretic result.\n
+
+
+## E25 deterministic benchmark inputs (implementation pending hosted verification)
+
+The `e25` module provides bounded deterministic random k-CNF, planted-satisfiable k-CNF, and graph-coloring-derived CNF generators. It records generator version, parameters, seed, SHA-256, and byte count; generated DIMACS is parsed back before returning, and structural metrics include variable/clause/literal counts and a clause-width histogram. The generator is an input/evidence foundation only: it does not execute a solver or establish a complexity-theoretic result.
