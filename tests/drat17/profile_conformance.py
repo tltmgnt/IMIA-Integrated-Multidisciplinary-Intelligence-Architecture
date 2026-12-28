@@ -159,20 +159,28 @@ def main():
          {"drat_trim": False, "cpp17": False, "rust": False}),
     ]
 
+    # Nontrivial UNSAT core with duplicated clause A=(1 or 2). One deletion
+    # leaves the core UNSAT; deleting both copies makes it SAT. No unit
+    # propagation can solve the four-clause core.
+    r25_duplicate_cnf = (
+        b"p cnf 2 5\\n1 2 0\\n1 2 0\\n1 -2 0\\n-1 2 0\\n-1 -2 0\\n"
+    )
+    # Unit 1 activates a four-clause 2-variable UNSAT core with no unit
+    # propagation. Without the source unit, setting variable 1 false satisfies
+    # every clause. This makes unit deletion observable in the following proof.
+    r25_unit_cnf = (
+        b"p cnf 3 5\\n1 0\\n-1 2 3 0\\n-1 2 -3 0\\n"
+        b"-1 -2 3 0\\n-1 -2 -3 0\\n"
+    )
     r25_probes = [
-        ("r25-duplicate-source-delete-once",
-         b"p cnf 3 4\n1 0\n-1 0\n2 3 0\n2 3 0\n",
-         b"d 2 3 0\n0\n"),
-        ("r25-duplicate-source-delete-twice",
-         b"p cnf 3 4\n1 0\n-1 0\n2 3 0\n2 3 0\n",
-         b"d 2 3 0\nd 2 3 0\n0\n"),
-        ("r25-duplicate-source-delete-three-times",
-         b"p cnf 3 4\n1 0\n-1 0\n2 3 0\n2 3 0\n",
-         b"d 2 3 0\nd 2 3 0\nd 2 3 0\n0\n"),
-        ("r25-unit-source-delete",
-         b"p cnf 1 2\n1 0\n-1 0\n",
-         b"d 1 0\n0\n"),
-    ]
+        ("r25-duplicate-source-delete-once", r25_duplicate_cnf,
+         b"d 1 2 0\\n0\\n"),
+        ("r25-duplicate-source-delete-twice", r25_duplicate_cnf,
+         b"d 1 2 0\\nd 1 2 0\\n0\\n"),
+        ("r25-duplicate-source-delete-three-times", r25_duplicate_cnf,
+         b"d 1 2 0\\nd 1 2 0\\nd 1 2 0\\n0\\n"),
+        ("r25-unit-source-delete", r25_unit_cnf,
+         b"d 1 0\\n1 0\\n2 0\\n-2 0\\n0\\n"),
 
     evidence = {
         "schema": "imia-drat-profile-conformance-v1",
