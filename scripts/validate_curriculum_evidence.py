@@ -88,6 +88,8 @@ def validate_manifest(data: dict[str, Any]) -> list[str]:
                         f"parent job {index} requires a name")
                 require(isinstance(job.get("status"), str),
                         f"parent job {index} requires a status")
+                require("conclusion" in job,
+                        f"parent job {index} requires a conclusion field")
                 require(job.get("conclusion") is None or isinstance(job.get("conclusion"), str),
                         f"parent job {index} conclusion must be string or null")
 
