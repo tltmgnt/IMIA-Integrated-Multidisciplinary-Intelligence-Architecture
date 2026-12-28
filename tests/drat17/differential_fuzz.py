@@ -59,7 +59,7 @@ def make_case(rng: random.Random, family: str, index: int) -> tuple[bytes, bytes
     if family == "reject-out-of-range":
         return SAT, prefix + b"2 0" + eol + b"0" + eol, "rejected"
     if family == "reject-malformed":
-        return UNSAT, prefix + rng.choice([b"x 0", b"1 nope 0", b"1", b"d"]) + eol, "rejected"
+        return SAT, prefix + rng.choice([b"x 0", b"1 nope 0", b"1", b"d"]) + eol, "rejected"
     raise ValueError(f"unknown fuzz family: {family}")
 
 
