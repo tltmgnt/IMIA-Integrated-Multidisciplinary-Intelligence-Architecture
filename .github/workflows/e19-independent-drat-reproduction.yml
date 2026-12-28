@@ -82,6 +82,14 @@ jobs:
             --cpp build/drat17-checker \
             --rust rust/imia-cnf/target/release/imia-cnf \
             --evidence build/e19/drat-profile-conformance.json
+          python3 tests/drat17/differential_fuzz.py \
+            --reference /tmp/e19-drat-trim/drat-trim \
+            --reference-repo /tmp/e19-drat-trim \
+            --cpp build/drat17-checker \
+            --rust rust/imia-cnf/target/release/imia-cnf \
+            --seed 20261228 \
+            --cases-per-family 32 \
+            --evidence build/e19/e22-differential-fuzz.json
       - name: Run adversarial validator self-test and validate checker evidence
         run: |
           python3 tests/drat17/validate_reproduction_evidence.py --self-test
