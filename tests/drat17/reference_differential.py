@@ -84,7 +84,8 @@ def main():
             "cases": [],
         }
         for name, formula, certificate, expected in cases:
-            ref = invoke([str(reference), "-I", "-u", "-w"], formula, certificate)
+            # DRAT-trim expects positional input/proof paths before command options.
+            ref = subprocess.run([str(reference), str(formula), str(certificate), "-I", "-u", "-w"],\n                                 cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,\n                                 text=True, check=False)
             cpp_result = invoke([str(cpp)], formula, certificate)
             rust_result = invoke(CARGO, formula, certificate)
             verdicts = {
