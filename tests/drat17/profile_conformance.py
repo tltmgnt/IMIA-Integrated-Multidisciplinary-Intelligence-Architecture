@@ -173,14 +173,20 @@ def main():
         b"-1 -2 3 0\n-1 -2 -3 0\n"
     )
     r25_probes = [
-        ("r25-duplicate-source-delete-once", r25_duplicate_cnf,
-         b"d 1 2 0\n0\n"),
-        ("r25-duplicate-source-delete-twice", r25_duplicate_cnf,
-         b"d 1 2 0\nd 1 2 0\n0\n"),
-        ("r25-duplicate-source-delete-three-times", r25_duplicate_cnf,
-         b"d 1 2 0\nd 1 2 0\nd 1 2 0\n0\n"),
-        ("r25-unit-source-delete", r25_unit_cnf,
-         b"d 1 0\n1 0\n2 0\n-2 0\n0\n"),
+        # Nontrivial duplicate-clause witness: the separate 5/6 four-clause
+        # core is UNSAT without unit propagation. The (2 or 3) addition is
+        # RUP only while at least one copy of (1 or 2) remains.
+        ("r25-duplicate-source-delete-once", duplicate_clause_cnf,
+         b"d 1 2 0\n2 3 0\n5 0\n-5 0\n0\n"),
+        ("r25-duplicate-source-delete-twice", duplicate_clause_cnf,
+         b"d 1 2 0\nd 1 2 0\n2 3 0\n5 0\n-5 0\n0\n"),
+        ("r25-duplicate-source-delete-three-times", duplicate_clause_cnf,
+         b"d 1 2 0\nd 1 2 0\nd 1 2 0\n2 3 0\n5 0\n-5 0\n0\n"),
+        # Unit 1 is not part of a contradictory unit pair. If deletion is
+        # ignored, re-adding 1 is redundant and the independent 3/4 core
+        # completes the refutation; if deletion is applied, 1 is not RUP/RAT.
+        ("r25-unit-source-delete", unit_clause_cnf,
+         b"d 1 0\n1 0\n3 0\n-3 0\n0\n"),
     ]
 
     evidence = {
