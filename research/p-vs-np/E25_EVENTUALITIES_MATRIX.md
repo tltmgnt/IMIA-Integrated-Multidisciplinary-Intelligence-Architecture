@@ -1,12 +1,12 @@
 # E25 eventualities matrix
 
-**Status:** acceptance contract; all rows pending implementation and evidence.
+**Status:** generator/metric vertical slice implemented; E25-01 through E25-03 await hosted CI. Remaining rows pending implementation and evidence.
 
 | ID | Eventuality | Required behavior | Evidence | Status |
 |---|---|---|---|---|
-| E25-01 | Deterministic generator replay | Same family, parameters, seed produce byte-identical CNF | Replay hashes | PENDING |
-| E25-02 | Generator malformed parameters | Reject invalid ranges and arithmetic overflow without panic | Boundary/property tests | PENDING |
-| E25-03 | Formula metric consistency | Counts/histogram match parsed CNF bytes | Independent metric recomputation | PENDING |
+| E25-01 | Deterministic generator replay | Same family, parameters, seed produce byte-identical CNF | Rust unit replay test and SHA-256 assertion; pending hosted execution | IMPLEMENTED; PENDING CI |
+| E25-02 | Generator malformed parameters | Reject invalid ranges and arithmetic overflow without panic | Rust boundary tests and bounded parameter validation; pending hosted execution | IMPLEMENTED; PENDING CI |
+| E25-03 | Formula metric consistency | Counts/histogram match parsed CNF bytes | Rust DIMACS round-trip and metric recomputation tests; pending hosted execution | IMPLEMENTED; PENDING CI |
 | E25-04 | Solver invocation safety | argv-based invocation; no shell interpolation | Process adapter tests | PENDING |
 | E25-05 | Wall-time timeout | Kill/reap child and classify TIMEOUT, not SAT/UNSAT | Timeout integration test | PENDING |
 | E25-06 | Memory/resource cap | Enforce where supported; record unsupported status otherwise | Platform-specific test/evidence | PENDING |
