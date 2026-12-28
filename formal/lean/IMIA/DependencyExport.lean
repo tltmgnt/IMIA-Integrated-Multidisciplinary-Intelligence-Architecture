@@ -54,10 +54,18 @@ elab "#imia_deps " n:ident : command => do
   let moduleName := match env.getModuleIdxFor? name with
     | some modIdx => env.allImportedModuleNames[modIdx.toNat]?.getD env.header.mainModule
     | none => env.header.mainModule
+  let some ranges ← Lean.findDeclarationRanges? name
+    | throwError "declaration source range unavailable for {name}"
+  let sourceRange := Json.mkObj [
+    ("start", toJson ranges.range.pos),
+    ("end", toJson ranges.range.endPos),
+    ("selection_start", toJson ranges.selectionRange.pos),
+    ("selection_end", toJson ranges.selectionRange.endPos)]
   let json := Json.mkObj [
-    ("schema", toJson "imia.lean.dependency-closure.v1"),
+    ("schema", toJson "imia.lean.dependency-closure.v2"),
     ("declaration", toJson name.toString),
     ("module", toJson moduleName.toString),
+    ("source_range", sourceRange),
     ("value_available", toJson (info.value? (allowOpaque := true)).isSome),
     ("declaration_is_axiom", toJson (isAxiom info)),
     ("dependencies", toJson (deps.map Name.toString)),
