@@ -1,13 +1,16 @@
 name: Curriculum Evidence Intake
 
+# Governing policy: docs/IMIA_OMEGA_CUMULATIVE_WORKFLOW_INSTRUCTION.md
+# Curriculum definition: docs/CUMULATIVE_ENGINEERING_CURRICULUM.md
+# Schema and validator: schemas/curriculum_evidence_intake.schema.json and scripts/validate_curriculum_evidence.py
 on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
-  # No workflow-name filter: capture completions from every workflow.
-  # The job-level guard below prevents this intake workflow from recursing.
+  # Omitting the workflows filter intentionally captures completions from every
+  # workflow. The job-level guard below excludes this workflow's own completion.
   workflow_run:
     types: [completed]
   workflow_dispatch:
@@ -17,12 +20,11 @@ permissions:
   actions: read
 
 concurrency:
-  group: curriculum-evidence-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
+  group: curriculum-evidence-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
   cancel-in-progress: false
 
 jobs:
   capture:
-    # workflow_run also observes this workflow's own completion; skip that event.
     if: github.event_name != 'workflow_run' || github.event.workflow_run.name != 'Curriculum Evidence Intake'
     name: Capture curriculum and evidence intake
     runs-on: ubuntu-latest
@@ -34,7 +36,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Generate immutable run intake
+      - name: Test curriculum manifest validator
+        run: python -m unittest discover -s tests -p 'test_curriculum_evidence.py'
+
+      - name: Generate commit-bound intake and collect parent run evidence
         env:
           EVENT_NAME: ${{ github.event_name }}
           REPOSITORY: ${{ github.repository }}
@@ -46,13 +51,17 @@ jobs:
           SERVER_URL: ${{ github.server_url }}
           TARGET_SHA: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
           TARGET_REF: ${{ github.event.pull_request.head.ref || github.event.workflow_run.head_branch || github.ref_name }}
-          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.workflow_run.pull_requests[0].base.sha || '' }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || '' }}
           PARENT_RUN_ID: ${{ github.event.workflow_run.id || '' }}
           PARENT_RUN_NAME: ${{ github.event.workflow_run.name || '' }}
           PARENT_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion || '' }}
           PARENT_RUN_URL: ${{ github.event.workflow_run.html_url || '' }}
           PARENT_WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id || '' }}
           PARENT_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt || '' }}
+          PARENT_JOBS_URL: ${{ github.event.workflow_run.jobs_url || '' }}
+          GH_TOKEN: ${{ github.event_name == 'workflow_run' && secrets.GITHUB_TOKEN || '' }}
+          GITHUB_API_URL: ${{ github.api_url }}
         run: |
           set -euo pipefail
           mkdir -p curriculum-intake
@@ -63,35 +72,79 @@ jobs:
           import platform
           import subprocess
           import sys
+          import urllib.error
+          import urllib.parse
+          import urllib.request
           from datetime import datetime, timezone
           from pathlib import Path
 
           env = os.environ
 
-          def git(*args):
-              return subprocess.run(
-                  ["git", *args], check=True, capture_output=True, text=True
-              ).stdout.strip()
-
-          target_sha = env["TARGET_SHA"]
-          commit_lines = git("show", "-s", "--format=%H%n%P%n%s", target_sha).splitlines()
-          parents = commit_lines[1].split() if len(commit_lines) > 1 else []
-          changed = git(
-              "diff-tree", "--no-commit-id", "--name-only", "-r", target_sha
-          ).splitlines()
-          baseline_sha = parents[0] if parents else None
+          def git(*args, check=True):
+              result = subprocess.run(
+                  ["git", *args], check=check, capture_output=True, text=True
+              )
+              return result.stdout.strip(), result.returncode
 
           def version(command):
               try:
                   result = subprocess.run(
                       command, check=True, capture_output=True, text=True, timeout=15
                   )
-                  return (result.stdout or result.stderr).strip().splitlines()[0]
+                  output = result.stdout or result.stderr
+                  return output.strip().splitlines()[0] if output.strip() else None
               except (OSError, subprocess.SubprocessError, IndexError):
                   return None
 
+          def api_pages(url):
+              if not url:
+                  raise ValueError("GitHub API URL is unavailable")
+              records = []
+              page = 1
+              while True:
+                  separator = "&" if "?" in url else "?"
+                  page_url = f"{url}{separator}per_page=100&page={page}"
+                  request = urllib.request.Request(
+                      page_url,
+                      headers={
+                          "Accept": "application/vnd.github+json",
+                          "Authorization": f"Bearer {env['GH_TOKEN']}",
+                          "X-GitHub-Api-Version": "2022-11-28",
+                      },
+                  )
+                  with urllib.request.urlopen(request, timeout=20) as response:
+                      payload = json.load(response)
+                  key = "jobs" if page_url.split("/").pop().startswith("jobs?") else "artifacts"
+                  items = payload.get(key, [])
+                  records.extend(items)
+                  if len(items) < 100:
+                      break
+                  page += 1
+              return records
+
+          target_sha = env["TARGET_SHA"]
+          commit_output, _ = git("show", "-s", "--format=%H%n%P%n%s", target_sha)
+          commit_lines = commit_output.splitlines()
+          parents = commit_lines[1].split() if len(commit_lines) > 1 else []
+          commit_paths, _ = git(
+              "diff-tree", "--no-commit-id", "--name-only", "-r", target_sha
+          )
+          base_sha = env["BASE_SHA"] or (parents[0] if parents else None)
+          baseline_is_ancestor = None
+          pr_paths = None
+          if base_sha:
+              _, exists_status = git("cat-file", "-e", f"{base_sha}^{{commit}}", check=False)
+              if exists_status == 0:
+                  _, ancestor_status = git(
+                      "merge-base", "--is-ancestor", base_sha, target_sha, check=False
+                  )
+                  baseline_is_ancestor = ancestor_status == 0
+                  if baseline_is_ancestor:
+                      diff, _ = git("diff", "--name-only", f"{base_sha}...{target_sha}")
+                      pr_paths = diff.splitlines()
+
           parent_conclusion = env["PARENT_RUN_CONCLUSION"] or None
-          if parent_conclusion in {"failure", "timed_out", "action_required"}:
+          if parent_conclusion in {"failure", "timed_out", "action_required", "startup_failure"}:
               parent_status = "FAILED"
           elif parent_conclusion == "cancelled":
               parent_status = "CANCELLED"
@@ -102,8 +155,66 @@ jobs:
           else:
               parent_status = "NOT_APPLICABLE_OR_NOT_A_WORKFLOW_RUN_EVENT"
 
+          parent_jobs = []
+          parent_artifacts = []
+          collection_errors = []
+          is_parent_event = env["EVENT_NAME"] == "workflow_run" and bool(env["PARENT_RUN_ID"])
+          if is_parent_event:
+              try:
+                  raw_jobs = api_pages(env["PARENT_JOBS_URL"])
+                  if not raw_jobs:
+                      raise ValueError("parent workflow job listing returned no jobs")
+                  for job in raw_jobs:
+                      parent_jobs.append({
+                          "id": job.get("id"),
+                          "name": job.get("name", "UNKNOWN"),
+                          "status": job.get("status", "UNKNOWN"),
+                          "conclusion": job.get("conclusion"),
+                          "url": job.get("html_url"),
+                          "started_at": job.get("started_at"),
+                          "completed_at": job.get("completed_at"),
+                          "steps": [
+                              {
+                                  "name": step.get("name", "UNKNOWN"),
+                                  "status": step.get("status", "UNKNOWN"),
+                                  "conclusion": step.get("conclusion"),
+                                  "number": step.get("number"),
+                              }
+                              for step in job.get("steps", [])
+                          ],
+                      })
+              except Exception as exc:
+                  collection_errors.append(f"job listing: {type(exc).__name__}: {exc}")
+              try:
+                  artifact_url = (
+                      f"{env['GITHUB_API_URL']}/repos/{env['REPOSITORY']}"
+                      f"/actions/runs/{env['PARENT_RUN_ID']}/artifacts"
+                  )
+                  raw_artifacts = api_pages(artifact_url)
+                  parent_artifacts = [
+                      {
+                          "id": artifact.get("id"),
+                          "name": artifact.get("name"),
+                          "size_in_bytes": artifact.get("size_in_bytes"),
+                          "expired": artifact.get("expired"),
+                          "created_at": artifact.get("created_at"),
+                          "expires_at": artifact.get("expires_at"),
+                          "archive_download_url": artifact.get("archive_download_url"),
+                      }
+                      for artifact in raw_artifacts
+                  ]
+              except Exception as exc:
+                  collection_errors.append(f"artifact listing: {type(exc).__name__}: {exc}")
+
+          if not is_parent_event:
+              collection_status = "NOT_APPLICABLE"
+          elif collection_errors:
+              collection_status = "PARTIAL"
+          else:
+              collection_status = "COMPLETE"
+
           record = {
-              "schema_version": "1.1.0",
+              "schema_version": "1.2.0",
               "record_type": "curriculum_evidence_intake",
               "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
               "repository": env["REPOSITORY"],
@@ -114,16 +225,22 @@ jobs:
                   "workflow_definition_sha": env["WORKFLOW_SHA"],
                   "run_id": int(env["RUN_ID"]),
                   "run_attempt": int(env["RUN_ATTEMPT"]),
-                  "url": f'{env["SERVER_URL"]}/{env["REPOSITORY"]}/actions/runs/{env["RUN_ID"]}',
+                  "url": f"{env['SERVER_URL']}/{env['REPOSITORY']}/actions/runs/{env['RUN_ID']}",
               },
               "source": {
                   "ref": env["TARGET_REF"],
                   "commit_sha": target_sha,
-                  "baseline_sha": baseline_sha,
+                  "baseline_sha": base_sha,
+                  "baseline_is_ancestor": baseline_is_ancestor,
                   "parents": parents,
                   "subject": commit_lines[2] if len(commit_lines) > 2 else None,
-                  "changed_paths_in_commit": changed,
-                  "change_scope": "commit_only_not_full_pull_request_diff",
+                  "changed_paths_in_target_commit": commit_paths.splitlines(),
+                  "changed_paths_from_base": pr_paths,
+                  "change_scope": (
+                      "pull_request_diff_from_base"
+                      if pr_paths is not None
+                      else "target_commit_only_baseline_unavailable_or_not_ancestor"
+                  ),
               },
               "pull_request_number": int(env["PR_NUMBER"]) if env["PR_NUMBER"] else None,
               "completed_parent_workflow": {
@@ -134,6 +251,12 @@ jobs:
                   "conclusion": parent_conclusion,
                   "classification": parent_status,
                   "url": env["PARENT_RUN_URL"] or None,
+                  "jobs": parent_jobs,
+                  "artifacts": parent_artifacts,
+              },
+              "parent_evidence_collection": {
+                  "status": collection_status,
+                  "errors": collection_errors,
               },
               "environment": {
                   "runner_os": platform.platform(),
@@ -147,6 +270,9 @@ jobs:
               "intake_commands": [
                   "git show -s --format=%H%n%P%n%s <source-sha>",
                   "git diff-tree --no-commit-id --name-only -r <source-sha>",
+                  "git merge-base --is-ancestor <baseline-sha> <source-sha>",
+                  "git diff --name-only <baseline-sha>...<source-sha> (when baseline is an ancestor)",
+                  "GitHub Actions API: list parent workflow jobs and artifacts (workflow_run events)",
                   "version probes for git, Python, Rust/Cargo, Lean/Lake when installed",
               ],
               "interpretation": {
@@ -154,9 +280,15 @@ jobs:
                   "parent_workflow_status": parent_status,
                   "verification_status": "NOT_ASSESSED_BY_THIS_INTAKE_WORKFLOW",
                   "claim_promotion": "NOT_AUTHORIZED",
-                  "note": "This record captures provenance and the parent workflow conclusion. It does not replace technical test/proof artifacts and does not establish code correctness, proof validity, scientific truth, independent reproduction, or curriculum-module completion.",
+                  "note": (
+                      "This intake records provenance, parent job/step conclusions, and artifact metadata. "
+                      "It does not replace technical artifacts or establish code correctness, proof validity, "
+                      "scientific truth, independent reproduction, or curriculum completion. A successful "
+                      "workflow conclusion is scope-limited and is not a universal verification claim."
+                  ),
               },
           }
+
           raw = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode()
           Path("curriculum-intake/manifest.json").write_bytes(raw)
           Path("curriculum-intake/manifest.sha256").write_text(
@@ -167,11 +299,11 @@ jobs:
           - Module ID/title:
           - Work item / PR:
           - Exact source commit:
-          - Baseline commit:
+          - Baseline commit and ancestry result:
           - Objective:
           - Observed failure or research challenge:
           - Root cause (or UNKNOWN):
-          - Competing hypotheses:
+          - Competing hypotheses and evaluation:
           - Attempts and rejected approaches:
           - Corrective method:
           - Regression evidence (commands, versions, results, exit codes):
@@ -185,16 +317,42 @@ jobs:
           - Governance state:
           - Reviewer and review date:
 
-          Do not mark complete or promote a claim without the required evidence and review.
+          Do not mark complete or promote a claim without required evidence and human review.
           """
           Path("curriculum-intake/curriculum-contribution-template.md").write_text(template)
           print(f"Recorded curriculum intake for {target_sha}")
+          print(f"Parent workflow classification: {parent_status}")
+          print(f"Parent evidence collection: {collection_status}")
+          for error in collection_errors:
+              print(f"::warning::{error}")
           PY
 
-      - name: Retain curriculum intake
+      - name: Validate intake against the repository contract
+        run: python scripts/validate_curriculum_evidence.py curriculum-intake/manifest.json
+
+      - name: Publish intake summary
+        if: always()
+        env:
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
+          PARENT_RUN_NAME: ${{ github.event.workflow_run.name || '' }}
+          PARENT_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion || '' }}
+        run: |
+          {
+            echo "## IMIA cumulative curriculum intake"
+            echo
+            echo "- Source commit: `$TARGET_SHA`"
+            echo "- Parent workflow: ${PARENT_RUN_NAME:-not applicable}"
+            echo "- Parent conclusion: ${PARENT_RUN_CONCLUSION:-not applicable}"
+            echo "- Curriculum instruction: [master workflow instruction](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/IMIA_OMEGA_CUMULATIVE_WORKFLOW_INSTRUCTION.md)"
+            echo "- Manifest contract: `schemas/curriculum_evidence_intake.schema.json`"
+            echo "- Technical verification: not assessed by this intake workflow"
+            echo "- Governance: human review required; no claim promotion or merge is performed"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain immutable per-run curriculum intake
         uses: actions/upload-artifact@v4
         with:
-          name: curriculum-intake-${{ github.run_id }}-${{ github.run_attempt }}
+          name: curriculum-intake-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: curriculum-intake/
           if-no-files-found: error
           retention-days: 90

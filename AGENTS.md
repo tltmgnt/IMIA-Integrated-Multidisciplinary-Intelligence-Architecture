@@ -6,11 +6,14 @@ These instructions apply to all AI coding agents and automated engineering assis
 
 Before substantive implementation, repair, formalization, or research work, read:
 
+- docs/IMIA_OMEGA_CUMULATIVE_WORKFLOW_INSTRUCTION.md (canonical governing instruction)
 - docs/WORKFLOW_CURRICULUM_PROMPT.md
 - docs/CUMULATIVE_ENGINEERING_CURRICULUM.md
 - docs/VERIFICATION_POLICY.md
 
-Treat the workflow prompt as the required operating procedure for repository inspection, baseline integrity, failure reproduction, root-cause analysis, hypothesis comparison, minimal implementation, layered verification, adversarial review, independent reproduction, evidence reporting, and curriculum updates.
+Treat the canonical master instruction and workflow prompt as the required operating procedure for repository inspection, baseline integrity, failure reproduction, root-cause analysis, hypothesis comparison, minimal implementation, layered verification, adversarial review, independent reproduction, evidence reporting, and curriculum updates.
+
+Every GitHub Actions run is also covered by the central `.github/workflows/curriculum-evidence.yml` intake. Do not duplicate the master instruction in workflow YAML. Preserve the central intake's read-only permission boundary and per-run evidence artifact. Validate manifest changes against `schemas/curriculum_evidence_intake.schema.json` using `scripts/validate_curriculum_evidence.py` and its regression tests.
 
 ## Engineering conventions
 
