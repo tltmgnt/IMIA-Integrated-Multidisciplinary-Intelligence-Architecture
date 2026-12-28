@@ -13,6 +13,7 @@ import tempfile
 REFERENCE_COMMIT = "2e3b2dc0ecf938addbd779d42877b6ed69d9a985"
 CHECKERS = ("rust", "cpp17", "drat_trim")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
+E18_EXPECTED_CASES = ["single-line-empty","leading-and-trailing-whitespace","comment-and-blank-lines","multiline-rup-record","multiple-records-one-line","crlf-records","valid-trailing-record-after-empty","malformed-trailing-data-after-empty","present-clause-deletion","absent-clause-deletion","unit-clause-deletion-is-ignored","duplicate-nonunit-deletion-removes-one","reject-satisfiable-empty","reject-nonredundant-addition","reject-truncated-proof"]
 
 
 def validate(e17: dict, e18: dict) -> list[str]:
@@ -59,11 +60,14 @@ def validate(e17: dict, e18: dict) -> list[str]:
             errors.append(f"E17 checker verdict mismatch: {name}")
 
     e18_cases = e18.get("cases")
-    if not isinstance(e18_cases, list) or len(e18_cases) != 13:
-        errors.append("E18 must contain exactly 13 cases")
+    if not isinstance(e18_cases, list) or len(e18_cases) != len(E18_EXPECTED_CASES):
+        errors.append(f"E18 must contain exactly {len(E18_EXPECTED_CASES)} profile cases")
         e18_cases = e18_cases if isinstance(e18_cases, list) else []
-    if e18.get("case_count") != 13:
-        errors.append("E18 case_count must equal 13")
+    if e18.get("case_count") != len(E18_EXPECTED_CASES):
+        errors.append(f"E18 case_count must equal {len(E18_EXPECTED_CASES)}")
+    actual_names = [case.get("name") for case in e18_cases if isinstance(case, dict)]
+    if actual_names != E18_EXPECTED_CASES:
+        errors.append("E18 case names/order do not match the pinned profile corpus")
     if e18.get("failure_count") != 0:
         errors.append("E18 failure_count must equal zero")
     seen.clear()
@@ -274,10 +278,10 @@ def self_test() -> None:
     e18 = {"schema": "imia-drat-profile-conformance-v1",
            "reference_commit": REFERENCE_COMMIT,
            "verified_reference_checkout_head": REFERENCE_COMMIT,
-           "case_count": 13, "failure_count": 0,
-           "cases": [{"name": f"e18-{i}", "expected_accept": i % 2 == 0,
-                      "verdicts": {k: i % 2 == 0 for k in CHECKERS}}
-                     for i in range(13)]}
+           "case_count": len(E18_EXPECTED_CASES), "failure_count": 0,
+           "cases": [{"name": name, "expected_accept": i not in (12, 13, 14),
+                      "verdicts": {k: i not in (12, 13, 14) for k in CHECKERS}}
+                     for i, name in enumerate(E18_EXPECTED_CASES)]}
     assert validate(e17, e18) == [], "valid baseline fixture rejected"
     e23 = {
         "schema": "imia-e23-drat-metamorphic-invariance-v1",
@@ -325,7 +329,8 @@ def self_test() -> None:
     mutated("E18 boolean verdict tamper",
             lambda a, b: b["cases"][0]["verdicts"].update(rust=False))
     mutated("wrong pinned reference", lambda a, b: b.update(reference_commit="0" * 40))
-    mutated("missing E18 case count", lambda a, b: b.update(case_count=12))
+    mutated("missing E18 case count", lambda a, b: b.update(case_count=14))
+    mutated("missing E18 profile fixture", lambda a, b: b["cases"].pop(10))
     with tempfile.TemporaryDirectory(prefix="imia-e21-manifest-test-") as tmp:
         root = pathlib.Path(tmp)
         payload = root / "evidence.json"
