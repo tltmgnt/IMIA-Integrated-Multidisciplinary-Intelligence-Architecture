@@ -67,8 +67,8 @@ jobs:
   universal-assurance:
     uses: tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/.github/workflows/universal-assurance.yml@FULL_IMMUTABLE_COMMIT_SHA
     with:
-      assurance-profile: auto
-      evidence-retention-days: 30
+      assurance_profile: auto
+      evidence_retention_days: 30
 ```
 
 Pinning to a full commit SHA prevents an upstream branch change from silently changing the workflow used by a consumer. Update the pin only through a reviewed dependency update.
