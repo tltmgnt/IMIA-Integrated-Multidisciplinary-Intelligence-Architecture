@@ -51,6 +51,7 @@ on:
       - "TIC benchmark artifacts"
       - "Topological persistence assurance"
       - "UBGE-Omega Rust checks"
+      - "Universal Eventuality Registry"
       - "IMIA unbounded mathematical research"
       - "Validation failure point triage"
       - "W2.7 held-out persistence alternative evaluation"

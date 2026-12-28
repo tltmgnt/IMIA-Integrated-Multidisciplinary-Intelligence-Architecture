@@ -262,3 +262,17 @@ This is a proposed catalog of 160 identified eventualities, not proof that every
 - [Acceptance tests](EVENTUALITY_ACCEPTANCE_TESTS.md)
 
 The catalog-validation workflow checks the 160 unique IDs, required operational fields, and matrix linkage. That workflow validates catalog integrity only; it does not prove runtime event coverage or verifier correctness.
+
+
+## Universal registry implementation
+
+The canonical catalog is now linked to the initial machine-readable universal registry at `UNIVERSAL_EVENTUALITY_REGISTRY.json`, constrained by `UNIVERSAL_EVENTUALITY_REGISTRY.schema.json`. See `UNIVERSAL_EVENTUALITY_IMPLEMENTATION.md` and the operating agent at `.github/agents/IMIA_OMEGA_UNIVERSAL_EVENTUALITY_AGENT.md`.
+
+The Rust assurance crate exposes typed registry contracts and fail-closed dispatch preflight in `assurance/src/registry.rs`. CI validates catalog-to-registry identity and runs Rust formatting, compilation, tests, and Clippy.
+
+**Coverage status remains unestablished:** all 160 rows are initially unmapped, TGA assessments are NOT_ASSESSED, and all six coverage dimensions are NOT_IMPLEMENTED. The registry does not claim event-specific handlers. A catalog consistency pass is not runtime coverage. Update an event to PASS only with an implementation reference, test reference, and exact tested commit SHA.
+
+
+## E001–E020 input-integrity slice
+
+The first Rust CNF input-integrity classifier is documented in [E001–E020 implementation](E001_E020_INPUT_INTEGRITY_IMPLEMENTATION.md) and implemented in `rust/imia-cnf/src/eventuality.rs`. It emits digest-bound event candidates for parse, formula-shape, metadata, encoding, and canonicalization conditions. These candidates are not yet persisted through `ResearchEventStore` or governed by TECT-X; the universal registry therefore remains conservative and does not count this slice as end-to-end coverage until those integrations and hosted tests are complete.
