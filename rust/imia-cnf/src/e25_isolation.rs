@@ -381,6 +381,22 @@ mod tests {
     }
 
     #[test]
+    fn observes_exit_without_reaping_until_process_group_cleanup() {
+        let mut child = std::process::Command::new("/bin/sh")
+            .args(["-c", "exit 7"])
+            .spawn()
+            .unwrap();
+        let pid = child.id() as libc::pid_t;
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !child_exited_without_reaping(pid).unwrap() {
+            assert!(Instant::now() < deadline, "child did not exit before deadline");
+            thread::sleep(Duration::from_millis(5));
+        }
+        assert!(child_exited_without_reaping(pid).unwrap());
+        assert_eq!(child.wait().unwrap().code(), Some(7));
+    }
+
+    #[test]
     fn kills_descendant_processes_when_direct_child_exits_but_pipe_remains_open() {
         let started = Instant::now();
         let result = run_solver_process_isolated(
