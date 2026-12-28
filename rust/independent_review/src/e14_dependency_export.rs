@@ -879,10 +879,15 @@ mod source_slice_tests {
         // SAFETY: fifo_c is NUL-terminated and points to a path under our
         // unique temporary directory; mkfifo creates the test fixture.
         let result = unsafe { libc::mkfifo(fifo_c.as_ptr(), 0o600) };
-        assert_eq!(result, 0, "mkfifo failed: {}", std::io::Error::last_os_error());
+        assert_eq!(
+            result,
+            0,
+            "mkfifo failed: {}",
+            std::io::Error::last_os_error()
+        );
 
-        let error = read_inventory_source_file(&root, std::path::Path::new("source.lean"))
-            .unwrap_err();
+        let error =
+            read_inventory_source_file(&root, std::path::Path::new("source.lean")).unwrap_err();
         assert!(
             error.contains("final component is not a regular file"),
             "{error}"
