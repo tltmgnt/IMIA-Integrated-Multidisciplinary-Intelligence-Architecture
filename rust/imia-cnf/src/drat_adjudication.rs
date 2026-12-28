@@ -20,12 +20,16 @@ pub enum Interpretation {
         feature_id: String,
         byte_offset: Option<u64>,
     },
-    NotEvaluated { reason: String },
+    NotEvaluated {
+        reason: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Derivation {
-    ValidPrefix { operations_evaluated: usize },
+    ValidPrefix {
+        operations_evaluated: usize,
+    },
     InvalidStep {
         operation_index: usize,
         rule_id: String,
