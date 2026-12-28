@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import sys
+import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -63,38 +64,38 @@ def valid_manifest():
     }
 
 
-def test_valid_manifest_passes():
-    assert validate_manifest(valid_manifest()) == []
+class CurriculumEvidenceManifestTests(unittest.TestCase):
+    def test_valid_manifest_passes(self):
+        self.assertEqual(validate_manifest(valid_manifest()), [])
+
+    def test_missing_job_conclusion_is_rejected(self):
+        manifest = valid_manifest()
+        del manifest["completed_parent_workflow"]["jobs"][0]["conclusion"]
+        self.assertTrue(any("conclusion" in error for error in validate_manifest(manifest)))
+
+    def test_invalid_commit_sha_is_rejected(self):
+        manifest = valid_manifest()
+        manifest["source"]["commit_sha"] = "not-a-sha"
+        self.assertTrue(any("commit_sha" in error for error in validate_manifest(manifest)))
+
+    def test_unknown_parent_classification_is_rejected(self):
+        manifest = valid_manifest()
+        manifest["completed_parent_workflow"]["classification"] = "ASSURED"
+        self.assertTrue(any("classification" in error for error in validate_manifest(manifest)))
+
+    def test_intake_cannot_promote_claims(self):
+        manifest = valid_manifest()
+        manifest["interpretation"]["claim_promotion"] = "AUTHORIZED"
+        self.assertTrue(any("claim promotion" in error for error in validate_manifest(manifest)))
+
+    def test_partial_parent_evidence_remains_explicit(self):
+        manifest = copy.deepcopy(valid_manifest())
+        manifest["completed_parent_workflow"]["artifacts"] = []
+        manifest["parent_evidence_collection"] = {
+            "status": "PARTIAL", "errors": ["artifact listing unavailable"]
+        }
+        self.assertEqual(validate_manifest(manifest), [])
 
 
-def test_missing_job_conclusion_is_rejected():
-    manifest = valid_manifest()
-    del manifest["completed_parent_workflow"]["jobs"][0]["conclusion"]
-    assert any("conclusion" in error for error in validate_manifest(manifest))
-
-
-def test_invalid_commit_sha_is_rejected():
-    manifest = valid_manifest()
-    manifest["source"]["commit_sha"] = "not-a-sha"
-    assert any("commit_sha" in error for error in validate_manifest(manifest))
-
-
-def test_unknown_parent_conclusion_is_not_mapped_to_success():
-    manifest = valid_manifest()
-    manifest["completed_parent_workflow"]["classification"] = "ASSURED"
-    assert any("classification" in error for error in validate_manifest(manifest))
-
-
-def test_intake_cannot_promote_claims():
-    manifest = valid_manifest()
-    manifest["interpretation"]["claim_promotion"] = "AUTHORIZED"
-    assert any("claim promotion" in error for error in validate_manifest(manifest))
-
-
-def test_missing_parent_artifacts_remains_explicit():
-    manifest = copy.deepcopy(valid_manifest())
-    manifest["completed_parent_workflow"]["artifacts"] = []
-    manifest["parent_evidence_collection"] = {
-        "status": "PARTIAL", "errors": ["artifact listing unavailable"]
-    }
-    assert validate_manifest(manifest) == []
+if __name__ == "__main__":
+    unittest.main()
