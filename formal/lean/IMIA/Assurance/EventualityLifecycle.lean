@@ -81,10 +81,8 @@ theorem acceptance_guard_sound
     (state : EventState) (verified reproduced authorized : Bool)
     (h : acceptanceGuard state verified reproduced authorized = true) :
     state = .governed ∧ verified = true ∧ reproduced = true ∧ authorized = true := by
-  have hOuter := Bool.and_eq_true.mp h
-  have hMiddle := Bool.and_eq_true.mp hOuter.1
-  have hInner := Bool.and_eq_true.mp hMiddle.1
-  exact ⟨of_decide_eq_true hInner.1, hInner.2, hMiddle.2, hOuter.2⟩
+  simp only [acceptanceGuard, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h
 
 theorem no_direct_created_acceptance :
     ¬ EventTransition .created .closedAccepted := by
