@@ -140,6 +140,26 @@ class CurriculumEvidenceManifestTests(unittest.TestCase):
         manifest["completed_parent_workflow"]["jobs"][0]["conclusion"] = None
         self.assertEqual(validate_manifest(manifest), [])
 
+    def test_parent_success_is_never_promoted_to_unrestricted_success(self):
+        manifest = valid_manifest()
+        manifest["completed_parent_workflow"]["conclusion"] = "success"
+        manifest["completed_parent_workflow"]["classification"] = "FAILED"
+        self.assertTrue(any("successful parent conclusion" in error for error in validate_manifest(manifest)))
+
+    def test_parent_run_cannot_claim_not_applicable_collection(self):
+        manifest = valid_manifest()
+        manifest["parent_evidence_collection"] = {"status": "NOT_APPLICABLE", "errors": []}
+        self.assertTrue(any("cannot have NOT_APPLICABLE" in error for error in validate_manifest(manifest)))
+
+    def test_missing_parent_run_requires_not_applicable_collection(self):
+        manifest = valid_manifest()
+        manifest["completed_parent_workflow"]["run_id"] = None
+        manifest["completed_parent_workflow"]["conclusion"] = None
+        manifest["completed_parent_workflow"]["classification"] = "NOT_APPLICABLE_OR_NOT_A_WORKFLOW_RUN_EVENT"
+        manifest["completed_parent_workflow"]["jobs"] = []
+        manifest["parent_evidence_collection"] = {"status": "COMPLETE", "errors": []}
+        self.assertTrue(any("missing parent workflow run" in error for error in validate_manifest(manifest)))
+
 
 if __name__ == "__main__":
     unittest.main()
