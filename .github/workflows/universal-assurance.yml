@@ -217,9 +217,20 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
-      - name: Test all Go packages
-        run: go test ./...
+          go-version: stable
+      - name: Test every discovered Go module
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t modules < <(find . -type f -name go.mod -not -path './.git/*' -not -path '*/vendor/*' | sort)
+          if [ ${#modules[@]} -eq 0 ]; then
+            echo '::error::Go profile was detected but no go.mod is available.'
+            exit 1
+          fi
+          for module in ${modules[@]}; do
+            dir="$(dirname "$module")"
+            (cd "$dir" && go test ./...)
+          done
 
   assurance-gate:
     name: Universal assurance gate
