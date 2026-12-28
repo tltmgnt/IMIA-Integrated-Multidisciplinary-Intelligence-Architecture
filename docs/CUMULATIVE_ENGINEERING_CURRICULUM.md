@@ -129,3 +129,17 @@ Each run/attempt gets a distinct artifact containing the manifest, SHA-256 diges
 This intake is provenance and review scaffolding only. It does not replace each workflow's technical test/proof artifacts, infer root cause from a failed status, automatically accept curriculum lessons, judge proof validity, promote claims, or modify pull requests. Missing parent job/artifact metadata is recorded as PARTIAL with errors, not treated as success. Workflow completion status is not a substitute for inspecting job-level evidence.
 
 Human review remains required before a lesson is accepted as verified knowledge or a claim is promoted.
+
+
+## PR #983 application — cumulative workflow and evidence integration
+
+- **Work item:** Apply the IMIA Ω∞ master workflow instruction to PR #983 without replacing or weakening its D11-R05 technical acceptance checks.
+- **Implementation branch:** `feat/d11-r05-sparse-uniform-circuit-compiler`.
+- **Implementation source SHA before this curriculum entry:** `bff20cd599486c876f481daf1527408aca218411`.
+- **Baseline:** `main` at `15f66f118267ce25e590a3bbace5c5ad4bf22e10`.
+- **Changes:** Canonical master instruction referenced by `AGENTS.md`; central evidence intake integrated; manifest JSON Schema, standard-library validator, and regression tests included; CI now runs manifest-contract tests and an exact workflow-name coverage check; the `workflow_run.workflows` list enumerates all 46 repository workflows.
+- **Coverage safeguard:** `scripts/validate_workflow_run_coverage.py` fails when a workflow is added, renamed, or removed without updating the central completion-event list. This converts a maintenance convention into an executable CI contract.
+- **Evidence behavior:** Intake records exact source and baseline identities, parent workflow job/step conclusions, artifact metadata, manifest digest, and an explicit incomplete-collection state. It does not infer root cause or promote claims.
+- **Verification:** New CI run for the integration commit is pending at the time of this record. The central intake workflow itself produced a completed push run with zero jobs during initial integration; the trigger behavior remains INCONCLUSIVE and must be diagnosed from GitHub Actions annotations/logs before relying on that listener. The independent CI contract job has been added to ensure the validator is exercised by the existing PR CI.
+- **Known limitation:** GitHub Actions artifact retention remains 90 days. Permanent archival requires a separately governed destination.
+- **Governance state:** UNDER REVIEW. Do not mark the integration complete until the manifest tests, workflow coverage check, and existing PR checks have results on the exact final SHA.
