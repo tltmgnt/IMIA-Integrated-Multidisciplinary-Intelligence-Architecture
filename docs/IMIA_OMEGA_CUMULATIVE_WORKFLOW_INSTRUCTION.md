@@ -131,3 +131,8 @@ Completion requires the task's explicit acceptance criteria and required evidenc
 ## Final directive
 
 Every IMIA workflow must both advance its immediate objective and preserve justified knowledge for future work. Every implementation needs a specification; every claim needs evidence; every failure should improve the failure model; every accepted result must be defensible and independently reproducible to the extent claimed.
+
+
+## 13. Workflow registration invariant
+
+The central `.github/workflows/curriculum-evidence.yml` uses GitHub's `workflow_run` event with an explicit list of workflow names. Whenever a workflow is added, renamed, or removed, update that list in the same change. The CI contract `scripts/validate_workflow_run_coverage.py` compares the configured list with every workflow file under `.github/workflows/` and fails on missing, duplicate, or stale entries. This prevents a new workflow from silently escaping evidence intake. The intake remains observational: it does not replace technical checks, infer root cause, or promote claims.
