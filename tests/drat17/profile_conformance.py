@@ -13,8 +13,10 @@ CPP_DEFAULT = ROOT / "build" / "drat17-checker"
 RUST_DEFAULT = ROOT / "rust" / "imia-cnf" / "target" / "release" / "imia-cnf"
 PROCESS_TIMEOUT_SECONDS = 20
 
+
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
 
 def run(command, cnf, proof, label, suffix=()):
     try:
@@ -26,6 +28,7 @@ def run(command, cnf, proof, label, suffix=()):
         raise RuntimeError(
             f"{label} timed out after {PROCESS_TIMEOUT_SECONDS}s "
             f"for {cnf.name}") from error
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -42,12 +45,16 @@ def main():
         if not binary.is_file():
             raise SystemExit(f"required checker not found: {binary}")
 
-    checkout = subprocess.run(["git", "-C", str(reference_repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    checkout = subprocess.run(
+        ["git", "-C", str(reference_repo), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True).stdout.strip()
     if checkout != REFERENCE_COMMIT:
-        raise SystemExit(f"DRAT-trim checkout mismatch: expected {REFERENCE_COMMIT}, got {checkout}")
+        raise SystemExit(
+            f"DRAT-trim checkout mismatch: expected {REFERENCE_COMMIT}, got {checkout}")
 
     # Cases stay inside the declared bounded text-DRAT profile.
     base_cnf = b"p cnf 1 2\n1 0\n-1 0\n"
+    satisfiable_cnf = b"p cnf 1 1\n1 0\n"
     cases = [
         ("single-line-empty", base_cnf, b"0\n", True),
         ("leading-and-trailing-whitespace", base_cnf, b"  0   \t\r\n", True),
@@ -61,10 +68,12 @@ def main():
          b"d 2 0\n0\n", True),
         ("absent-clause-deletion", b"p cnf 2 2\n1 0\n-1 0\n",
          b"d 2 0\n0\n", True),
-        ("reject-satisfiable-empty", b"p cnf 1 1\n1 0\n", b"0\n", False),
+        ("reject-satisfiable-empty", satisfiable_cnf, b"0\n", False),
         ("reject-nonredundant-addition", b"p cnf 2 1\n-1 2 0\n",
          b"1 0\n0\n", False),
-        ("reject-truncated-proof", base_cnf, b"1 0\n", False),
+        # A satisfiable source avoids DRAT-trim's trivial-UNSAT shortcut.
+        # The RUP addition is valid, but the trace is incomplete without 0.
+        ("reject-truncated-proof", satisfiable_cnf, b"1 0\n", False),
     ]
 
     evidence = {
@@ -89,8 +98,13 @@ def main():
                       "pinned DRAT-trim", ("-f",))
             cpp_result = run([str(cpp)], cnf, proof, "C++17 checker")
             rust_result = run([str(rust), "verify-drat"], cnf, proof, "Rust checker")
+            reference_output = ref.stdout + ref.stderr
             verdicts = {
-                "drat_trim": (True if "s VERIFIED" in (ref.stdout + ref.stderr) else False if "s NOT VERIFIED" in (ref.stdout + ref.stderr) or ref.returncode != 0 else None),
+                "drat_trim": (
+                    True if "s VERIFIED" in reference_output
+                    else False if "s NOT VERIFIED" in reference_output or ref.returncode != 0
+                    else None
+                ),
                 "cpp17": cpp_result.returncode == 0,
                 "rust": rust_result.returncode == 0,
             }
@@ -100,26 +114,51 @@ def main():
                 "proof_sha256": sha256(proof_bytes),
                 "expected_accept": expected,
                 "verdicts": verdicts,
+                "checker_results": {
+                    "drat_trim": {
+                        "exit_code": ref.returncode,
+                        "stdout": ref.stdout[-4000:],
+                        "stderr": ref.stderr[-4000:],
+                    },
+                    "cpp17": {
+                        "exit_code": cpp_result.returncode,
+                        "stdout": cpp_result.stdout[-4000:],
+                        "stderr": cpp_result.stderr[-4000:],
+                    },
+                    "rust": {
+                        "exit_code": rust_result.returncode,
+                        "stdout": rust_result.stdout[-4000:],
+                        "stderr": rust_result.stderr[-4000:],
+                    },
+                },
             })
-            evidence["cases"][-1]["checker_results"] = {
-                "drat_trim": {"exit_code": ref.returncode, "stdout": ref.stdout[-4000:], "stderr": ref.stderr[-4000:]},
-                "cpp17": {"exit_code": cpp_result.returncode, "stdout": cpp_result.stdout[-4000:], "stderr": cpp_result.stderr[-4000:]},
-                "rust": {"exit_code": rust_result.returncode, "stdout": rust_result.stdout[-4000:], "stderr": rust_result.stderr[-4000:]},
-            }
             if any(verdict is None or verdict != expected for verdict in verdicts.values()):
-                evidence.setdefault("failures", []).append({"case": name, "expected_accept": expected, "verdicts": verdicts})
-                print(f"{name}: FAIL expected={expected}, verdicts={verdicts}", flush=True)
+                evidence.setdefault("failures", []).append({
+                    "case": name,
+                    "expected_accept": expected,
+                    "verdicts": verdicts,
+                })
+                print(
+                    f"{name}: FAIL expected={expected}, verdicts={verdicts}",
+                    flush=True)
             else:
-                print(f"{name}: all three {'accepted' if expected else 'rejected'}", flush=True)
+                print(
+                    f"{name}: all three {'accepted' if expected else 'rejected'}",
+                    flush=True)
 
     args.evidence.parent.mkdir(parents=True, exist_ok=True)
     evidence["case_count"] = len(evidence["cases"])
     evidence["failure_count"] = len(evidence.get("failures", []))
-    args.evidence.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
-    print(f"profile conformance: {'PASS' if not evidence.get('failures') else 'FAIL'} ({len(cases)} cases; {evidence['failure_count']} failures)", flush=True)
+    args.evidence.write_text(
+        json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+    print(
+        f"profile conformance: {'PASS' if not evidence.get('failures') else 'FAIL'} "
+        f"({len(cases)} cases; {evidence['failure_count']} failures)",
+        flush=True)
     print(f"evidence: {args.evidence}", flush=True)
     if evidence.get("failures"):
         raise SystemExit(1)
+
 
 if __name__ == "__main__":
     main()
