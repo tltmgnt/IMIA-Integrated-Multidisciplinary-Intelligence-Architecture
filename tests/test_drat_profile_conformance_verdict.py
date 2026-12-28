@@ -109,3 +109,27 @@ def test_r25_unit_deletion_probe_has_a_noncontradictory_unit_source():
     assert b"1 0\\n" in cnf
     assert b"-1 0\\n" not in cnf
     assert proof.startswith(b"d 1 0\\n1 0\\n")
+
+
+def test_r25_duplicate_deletion_probe_has_no_trivial_unit_shortcut():
+    probes = {name: (cnf, proof) for name, cnf, proof in r25_probe_fixtures()}
+    cnf, once_proof = probes["r25-duplicate-source-delete-once"]
+    clauses = [
+        line for line in cnf.splitlines()
+        if line and not line.startswith(b"p ")
+    ]
+    assert all(len(line.split()) > 2 for line in clauses)
+    assert clauses.count(b"1 2 0") == 2
+    assert once_proof == b"d 1 2 0\\n0\\n"
+
+
+def test_r25_unit_deletion_probe_uses_a_conditional_nontrivial_core():
+    probes = {name: (cnf, proof) for name, cnf, proof in r25_probe_fixtures()}
+    cnf, proof = probes["r25-unit-source-delete"]
+    clauses = [
+        line for line in cnf.splitlines()
+        if line and not line.startswith(b"p ")
+    ]
+    assert clauses.count(b"1 0") == 1
+    assert all(len(line.split()) > 2 for line in clauses if line != b"1 0")
+    assert proof == b"d 1 0\\n1 0\\n2 0\\n-2 0\\n0\\n"
