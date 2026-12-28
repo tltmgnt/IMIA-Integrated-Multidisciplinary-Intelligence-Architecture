@@ -35,6 +35,28 @@ jobs:
         run: build/drat17-checker --self-test
       - name: Differentially compare with Rust checker
         run: python3 tests/drat17/differential.py
+      - name: Build pinned upstream DRAT-trim reference
+        env:
+          DRAT_TRIM_COMMIT: 2e3b2dc0ecf938addbd779d42877b6ed69d9a985
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git /tmp/drat-trim
+          git -C /tmp/drat-trim checkout --detach "$DRAT_TRIM_COMMIT"
+          test "$(git -C /tmp/drat-trim rev-parse HEAD)" = "$DRAT_TRIM_COMMIT"
+          gcc -D_GNU_SOURCE -std=c99 -O2 /tmp/drat-trim/drat-trim.c -o /tmp/drat-trim/drat-trim
+          sha256sum /tmp/drat-trim/drat-trim
+      - name: Differentially compare C++ and Rust against pinned DRAT-trim
+        run: |
+          cargo build --manifest-path rust/imia-cnf/Cargo.toml
+          python3 tests/drat17/reference_differential.py \
+            --reference /tmp/drat-trim/drat-trim \
+            --reference-examples /tmp/drat-trim/examples
+      - name: Upload pinned-reference evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drat-reference-differential-evidence
+          path: build/drat-reference-evidence.json
+          if-no-files-found: warn
       - name: Rust checker regression suite
         run: cargo test --manifest-path rust/imia-cnf/Cargo.toml
   sanitizers:

@@ -11,7 +11,7 @@ cpp/drat17_checker.cpp is a separately implemented C++17 checker for a deliberat
 - RUP is checked by unit propagation under the negation of the candidate clause.
 - RAT checks every non-tautological resolvent against clauses containing the negated pivot.
 - Deletions remove one matching clause; deleting an absent clause is ignored and counted.
-- Acceptance requires a derived empty clause and no trailing proof tokens.
+- Acceptance requires a derived empty clause; syntactically valid records after the first empty clause are ignored, matching DRAT-trim semantics.
 - Tautological and duplicate literals are rejected in this bounded profile.
 
 This is not a claim of full DRAT-trim compatibility. Extended proof formats, binary DRAT, solver-specific extensions, and undocumented parser conventions are outside scope.
