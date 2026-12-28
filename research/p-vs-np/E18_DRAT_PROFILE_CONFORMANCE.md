@@ -73,3 +73,11 @@ The corrected corpus remains pending exact-head CI and artifact inspection. Inde
 The evidence runner parses only explicit DRAT-trim status markers (s VERIFIED / s NOT VERIFIED) as semantic verdicts. A nonzero process exit without either marker is recorded as inconclusive, not silently relabeled as a rejected proof. Each R25 probe records the reference -f mode and the Rust/C++ default modes separately; these observations are not treated as same-mode conformance evidence.
 
 Checker stdout and stderr are captured in binary mode. Evidence stores the complete byte streams as base64 together with SHA-256 digests, while retaining bounded UTF-8 previews for human review. This avoids newline normalization or lossy decoding being mistaken for raw process evidence; R25-09 remains pending exact-head execution and tampering/round-trip review.
+
+## Follow-up adjudication — exact status and deletion fixture semantics
+
+The exact-head CI run on the pre-repair head exposed two fixture-contract defects. First, the truncated-proof case produces no unique DRAT-trim status line in the pinned invocation; this is INCONCLUSIVE for the reference adapter, while Rust and C++ reject the incomplete trace. The runner now declares that per-checker outcome explicitly and compares against the declared map. It does not infer rejection from a process exit code.
+
+Second, the prior present-clause-deletion fixture used an already contradictory pair of source units. The reference could accept without consulting the deleted clause, so that fixture did not test deletion semantics. It is replaced by a four-clause, two-variable UNSAT core with no unit-propagation shortcut; the proof deletes one essential source clause and then attempts the empty clause.
+
+E18 now invokes pinned DRAT-trim in its ordinary backward-checking mode to compare with the Rust/C++ default verifier modes. The forward -f mode remains isolated to R25 observational probes and is labeled separately. The R25 probes remain non-gating and do not freeze a normative deletion rule.
