@@ -347,3 +347,12 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - C++17 differential job `162074958692` compiled and passed its C++ self-test, then failed because adding a second Rust binary made existing `cargo run --manifest-path rust/imia-cnf/Cargo.toml -- ...` commands ambiguous. Root cause confirmed in the log. Set package `default-run = "imia-cnf"` in commit `93b5410bd0247dfd2c5007d4aa602b94e0b8811e`; this preserves the documented default CLI and leaves the new assessment binary explicitly selectable.
 - Corrected the append-sequence regression test to compute a valid event digest and assert the ResearchEventStore's actual `ResearchEventIntegrityError` in commit `173729d0685bbf0242ee29ee3a432b79df591a81`. The previous fixture's deliberately invalid digest failed earlier than the sequence guard and tested the wrong branch.
 - No tests or gates were relaxed. The PR was reopened to request fresh hosted checks after these fixes. The failed runs above are stale evidence for the earlier head; verification of the latest PR head remains pending.
+
+
+### PR #1026 — hosted ingest validation failure and repair
+
+- Exact-head CI at `94a064e968eca42e141e16b81838549b7623a5c9` exposed a fail-closed validation gap: `persist_assessment` rejected non-string/blank evidence entries but accepted an empty evidence list. The focused test correctly expected empty evidence to be rejected; it failed in both the new registry-contract job and the repository-wide pytest suite.
+- Root cause: the evidence predicate used `any(...)` without separately requiring at least one item. An empty list therefore passed by vacuous truth.
+- Repair: require evidence to be a nonempty list before validating each entry. The existing parameterized regression case already covers the empty-list boundary; no test was weakened.
+- The independent M51 full-suite workflow failure was the same failing test, not a separate M51 algorithm regression. Its dedicated M51 equivalence tests passed; the full suite reported 2,335 passed, 40 skipped, 1 failed.
+- Rust assurance, Rust CNF tests/lint, Lean-to-Rust fixtures, differential witness checks, and fresh-hosted-runner reproduction passed at the inspected head. Registry-contract and repository-wide pytest remain to be rerun on the repaired exact head.
