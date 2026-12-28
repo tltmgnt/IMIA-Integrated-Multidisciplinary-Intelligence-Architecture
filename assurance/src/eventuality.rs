@@ -149,8 +149,10 @@ impl EventRecord {
                 || self.verification_status != VerificationStatus::Verified) {
             return Err("accepted closure requires explicit ACCEPT governance and verified evidence".into());
         }
-        if self.event_id == "UNCLASSIFIED" && self.proposed_state == LifecycleState::ClosedAccepted {
-            return Err("unclassified events cannot be accepted or silently promoted".into());
+        if self.event_id == "UNCLASSIFIED" && matches!(self.proposed_state,
+            LifecycleState::IndependentlyVerified | LifecycleState::IndependentlyReproduced
+            | LifecycleState::Governed | LifecycleState::ClosedAccepted) {
+            return Err("unclassified events must be quarantined/investigated before any evidence promotion".into());
         }
         Ok(())
     }
@@ -331,8 +333,16 @@ impl CoverageReport {
 impl EventCoverage {
     pub fn validate(&self) -> Result<(), String> {
         if self.event_id.trim().is_empty() { return Err("coverage event_id is required".into()); }
-        if !self.applicable && self.exclusion_reason.as_deref().unwrap_or("").trim().is_empty() {
-            return Err("NOT_APPLICABLE requires an explicit exclusion reason".into());
+        let statuses = [self.detection, self.classification, self.handling, self.evidence, self.recovery, self.governance];
+        if !self.applicable {
+            if self.exclusion_reason.as_deref().unwrap_or("").trim().is_empty() {
+                return Err("NOT_APPLICABLE requires an explicit exclusion reason".into());
+            }
+            if statuses.iter().any(|status| *status != CoverageStatus::NotApplicable) {
+                return Err("excluded events must use NOT_APPLICABLE for every coverage dimension".into());
+            }
+        } else if statuses.contains(&CoverageStatus::NotApplicable) {
+            return Err("applicable events cannot silently exclude an individual coverage dimension".into());
         }
         let has_pass = [self.detection, self.classification, self.handling, self.evidence, self.recovery, self.governance]
             .contains(&CoverageStatus::Pass);
@@ -398,10 +408,9 @@ mod tests {
         assert!(r.validate().is_ok());
     }
     #[test] fn unclassified_event_cannot_be_promoted() {
-        let mut r = record(LifecycleState::ClosedAccepted);
+        let mut r = record(LifecycleState::IndependentlyVerified);
         r.event_id = "UNCLASSIFIED".into();
         r.verification_status = VerificationStatus::Verified;
-        r.governance_decision = GovernanceDecision::Accept;
         assert!(r.validate().is_err());
     }
     #[test] fn journal_is_append_only_and_survives_reopen() {
