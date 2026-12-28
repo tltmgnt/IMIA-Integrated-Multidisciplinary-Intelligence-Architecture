@@ -61,19 +61,23 @@ def main():
         b"p cnf 2 4\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n"
     )
     satisfiable_cnf = b"p cnf 1 1\n1 0\n"
-    # C=(1 or 2) is duplicated; D=(-1 or 3). With one C left after a
-    # single deletion, (2 or 3) is RUP. If deletion removes every duplicate,
-    # that addition is not RUP. The independent unsat core forces completion.
+    # C=(1 or 2) is duplicated; D=(-1 or 3), E=(-2 or 4).
+    # The proof addition (2 or 3) is RUP and RAT while C remains, but neither
+    # RUP nor RAT after C is removed. No input unit propagation solves this core.
     duplicate_clause_cnf = (
-        b"p cnf 5 7\n1 2 0\n1 2 0\n-1 3 0\n"
-        b"4 5 0\n4 -5 0\n-4 5 0\n-4 -5 0\n"
+        b"p cnf 6 8\n1 2 0\n1 2 0\n-1 3 0\n-2 4 0\n"
+        b"5 6 0\n5 -6 0\n-5 6 0\n-5 -6 0\n"
     )
     single_clause_cnf = (
-        b"p cnf 5 6\n1 2 0\n-1 3 0\n"
-        b"4 5 0\n4 -5 0\n-4 5 0\n-4 -5 0\n"
+        b"p cnf 6 7\n1 2 0\n-1 3 0\n-2 4 0\n"
+        b"5 6 0\n5 -6 0\n-5 6 0\n-5 -6 0\n"
     )
+    # Unit 1 and (-1 or 2) do not make the input contradictory. If unit
+    # deletion is wrongly applied, the following unit-1 addition is neither
+    # RUP nor RAT (the latter has the non-AT resolvent 2).
     unit_clause_cnf = (
-        b"p cnf 3 5\n3 0\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n"
+        b"p cnf 4 6\n1 0\n-1 2 0\n"
+        b"3 4 0\n3 -4 0\n-3 4 0\n-3 -4 0\n"
     )
     core_proof = b"1 0\n-1 0\n0\n"
     core_proof_crlf = b"1 0\r\n-1 0\r\n0\r\n"
