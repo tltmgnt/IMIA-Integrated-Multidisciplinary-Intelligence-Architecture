@@ -1,10 +1,14 @@
 # E25 — scalable SAT benchmark engine
 
-**Status:** specification and eventualities baseline; implementation and empirical evidence not yet started.
+**Status:** architecture baseline plus deterministic Rust generator/metrics vertical slice. Solver execution and empirical evidence remain pending.
 
 ## Objective
 
 Build a reproducible, bounded experimental harness for measuring SAT-solving behavior across declared instance families and controlled size parameters. E25 is an empirical measurement milestone, not a complexity-theory proof.
+
+## Implemented vertical slice (pending hosted verification)
+
+`rust/imia-cnf/src/e25.rs` currently provides deterministic SplitMix64-based random k-CNF and planted-satisfiable k-CNF generators, a bounded graph-coloring-to-CNF generator, canonical DIMACS serialization, parser round-trip checks, formula metrics, and SHA-256/byte-count provenance. The generator algorithm/version and parameters are recorded. Unit tests cover deterministic replay, planted witness satisfaction, graph-family replay, metric recomputation, and malformed parameter rejection. This is not yet a complete benchmark runner: solver process supervision, time/resource limits, output validation orchestration, evidence manifest emission, and independent hosted reproduction remain pending.
 
 ## Architecture
 
