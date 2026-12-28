@@ -21,7 +21,7 @@ or a uniform polynomial-time theorem.
 namespace IMIA.PvsNP
 
 /-- The explicit truth-table formula bound for one local output bit. -/
-def finiteWindowLocalGateBound {Q Γ : Type}
+noncomputable def finiteWindowLocalGateBound {Q Γ : Type}
     [Fintype Q] [Fintype Γ] :=
   (2 * Fintype.card (PerCellWire Q Γ) + 1) *
     Fintype.card (LocalNeighborhood Q Γ)
@@ -58,8 +58,8 @@ theorem finiteWindowWireReplacements_gateCount_zero
       (finiteWindowWireReplacements wireMap boundaryValue localIndex).gateCount = 0 := by
   intro localIndex
   unfold finiteWindowWireReplacements
-  cases hmap : wireMap (perCellWireEquivFin.symm localIndex) <;>
-    simp [hmap, BoolCircuit.gateCount]
+  cases wireMap (perCellWireEquivFin.symm localIndex) <;>
+    simp [BoolCircuit.gateCount]
 
 /-- Each compiled local cell-output formula obeys the fixed truth-table
 bound, independently of the selected symbol/head output coordinate. -/
