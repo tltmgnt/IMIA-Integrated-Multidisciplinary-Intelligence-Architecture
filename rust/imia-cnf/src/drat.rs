@@ -35,48 +35,6 @@ fn is_tautology(clause: &[i64]) -> bool {
     clause.iter().any(|literal| clause.contains(&-*literal))
 }
 
-fn parse_clause(line: &str, vars: usize, line_no: usize) -> Result<Vec<i64>, DratError> {
-    let mut clause = Vec::new();
-    let mut ended = false;
-
-    for token in line.split_whitespace() {
-        let literal = token
-            .parse::<i64>()
-            .map_err(|_| DratError(format!("line {line_no}: malformed literal {token}")))?;
-
-        if ended {
-            return Err(DratError(format!(
-                "line {line_no}: tokens after terminator"
-            )));
-        }
-        if literal == 0 {
-            ended = true;
-            continue;
-        }
-        if literal.unsigned_abs() > vars as u64 {
-            return Err(DratError(format!(
-                "line {line_no}: literal outside DIMACS variable range"
-            )));
-        }
-        if clause.contains(&literal) {
-            return Err(DratError(format!(
-                "line {line_no}: duplicate literal {literal}"
-            )));
-        }
-        if clause.contains(&-literal) {
-            return Err(DratError(format!("line {line_no}: tautological clause")));
-        }
-        clause.push(literal);
-    }
-
-    if !ended {
-        return Err(DratError(format!(
-            "line {line_no}: missing zero terminator"
-        )));
-    }
-
-    Ok(clause)
-}
 
 fn unit_propagates_unsat(db: &[Vec<i64>], assumptions: &[i64], vars: usize) -> bool {
     let mut values = vec![0i8; vars + 1];
@@ -469,10 +427,10 @@ mod tests {
 
     #[test]
     fn parses_multiline_and_multiple_records_per_line() {
-        let cnf = b"p cnf 1 2\\n1 0\\n-1 0\\n";
-        assert!(verify_drat(cnf, b"0\\n", None).is_ok());
+        let cnf = b"p cnf 2 3\\n1 0\\n-1 0\\n2 0\\n";
+        assert!(verify_drat(cnf, b"1\\n0\\n0\\n", None).is_ok());
         assert!(verify_drat(cnf, b"c comment\\r\\n0\\r\\n", None).is_ok());
-        assert!(verify_drat(cnf, b"d 1 0 0\\n", None).is_ok());
+        assert!(verify_drat(cnf, b"d 2 0 0\\n", None).is_ok());
     }
 
     #[test]
