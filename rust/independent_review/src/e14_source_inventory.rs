@@ -68,7 +68,7 @@ pub fn build_source_inventory(source_root: &Path, source_commit: &str) -> Result
     // Sort by the exact normalized representation stored in the manifest.
     // PathBuf's component ordering is not always the same as string ordering
     // (for example, "a-" versus "a/"), which the validator enforces.
-    paths.sort_by_key(|path| path.to_string_lossy().replace('\\\\', "/"));
+    paths.sort_by_key(|path| path.to_string_lossy().replace('\\', "/"));
     if paths.is_empty() {
         return Err("Lean source inventory is empty".into());
     }
