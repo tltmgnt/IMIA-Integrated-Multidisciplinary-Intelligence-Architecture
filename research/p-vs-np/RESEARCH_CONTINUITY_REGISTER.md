@@ -270,3 +270,14 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Evidence boundary: the commit was created through the repository file-update API. No local Cargo execution is recorded here. Exact-head `cargo fmt --check`, `cargo test --lib`, `cargo clippy --all-targets -- -D warnings`, Lean fixture bridge, and full PR CI must run at the resulting head before this repair is marked verified.
 - Reusable lesson: separate parser validation from semantic no-op behavior in test design; an absent clause must still use only declared variables. Ensure fixture byte strings encode real line endings, and inspect bytes/escaped source when a parser test unexpectedly reports a variable-range error.
 - Status: **REPAIRED — EXACT-HEAD CI PENDING**. No DRAT reference-checker equivalence, Lean soundness/refinement, or P-vs-NP result is claimed.
+
+
+## PR #1024 — E25-06 Linux process isolation repair cycle
+
+- PR: #1024, branch `feat/e25-06-process-tree-isolation`, draft and unmerged. Initial failing head: `c6c31f4aba7d55692132a126fdade02e3ddc53cd`.
+- Observed failure: Fresh-hosted-runner job `162033201864` failed Rust compilation with five E0308 diagnostics. On the Linux target, `libc::RLIMIT_CPU`, `RLIMIT_AS`, `RLIMIT_FSIZE`, and `RLIMIT_NOFILE` use `libc::__rlimit_resource_t`; `configure_limit` incorrectly accepted `libc::c_int`, which also mismatched `setrlimit`.
+- Root cause: incorrect platform ABI type at the resource-limit boundary. Repair commit `328c7bd0a2007d528735179d2f369cca02ad9f6d` changes the helper signature and returned resource tuple to the exact libc resource type; no unchecked casts were introduced.
+- Additional lifecycle review found a process-group identity race: `Child::try_wait` reaped the group leader before the final negative-PGID kill, allowing theoretical PGID reuse before cleanup. Repair commit `1cf517ae4e9958aaad8b99312b02550fc80d5c5d` uses `waitid(WNOWAIT)` to observe child exit without releasing its PID, kills the process group while the identity remains reserved, and only then reaps with `Child::wait`.
+- Added regression commit `eaac851faab6fb36509d18f71f4f91b2924f80c8`: the waitid helper observes exit repeatedly without reaping, and the final wait still returns the child's exit status.
+- Verification boundary: the initial compile failure is confirmed at the exact initial head. Hosted format/compile/tests/Clippy and sanitizer runs for the repaired exact head are pending. No local Rust toolchain result is claimed. The module remains Linux-only, applies per-process rlimits rather than aggregate tree quotas, and is not a complete sandbox; process-group escape, namespaces, seccomp, cgroups, filesystem/network policy, and disposable VM/container isolation remain explicit limitations.
+- Status: **REPAIRED — EXACT-HEAD HOSTED VERIFICATION PENDING**. Do not mark E25-06 assured or claim hostile-code containment beyond the documented process-group and per-process rlimit boundary.
