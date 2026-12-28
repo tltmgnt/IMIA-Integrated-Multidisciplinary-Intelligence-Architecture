@@ -97,8 +97,7 @@ fn committed_lean_sources(
     }
 
     let head = git_output(source_root.as_path(), &["rev-parse", "HEAD"])?;
-    let head = String::from_utf8(head)
-        .map_err(|e| format!("Git HEAD is not UTF-8: {e}"))?;
+    let head = String::from_utf8(head).map_err(|e| format!("Git HEAD is not UTF-8: {e}"))?;
     if head.trim() != expected_commit {
         return Err("source inventory commit does not match Git HEAD".into());
     }
@@ -108,7 +107,10 @@ fn committed_lean_sources(
         &["ls-tree", "-r", "-z", "HEAD", "--", &prefix],
     )?;
     let mut committed = Vec::new();
-    for entry in tree.split(|byte| *byte == 0).filter(|entry| !entry.is_empty()) {
+    for entry in tree
+        .split(|byte| *byte == 0)
+        .filter(|entry| !entry.is_empty())
+    {
         let tab = entry
             .iter()
             .position(|byte| *byte == b'\t')
@@ -132,7 +134,9 @@ fn committed_lean_sources(
         let kind = fields.next().ok_or("missing Git tree object type")?;
         let object = fields.next().ok_or("missing Git tree object ID")?;
         if kind != "blob" || (mode != "100644" && mode != "100755") {
-            return Err(format!("committed Lean source is not a regular blob: {path}"));
+            return Err(format!(
+                "committed Lean source is not a regular blob: {path}"
+            ));
         }
         let bytes = git_output(&source_root, &["cat-file", "blob", object])?;
         committed.push((path.to_owned(), bytes));
@@ -319,7 +323,10 @@ mod tests {
         )
         .unwrap();
         git(&repo, &["init"]);
-        git(&repo, &["config", "user.email", "imia-tests@example.invalid"]);
+        git(
+            &repo,
+            &["config", "user.email", "imia-tests@example.invalid"],
+        );
         git(&repo, &["config", "user.name", "IMIA Test"]);
         git(&repo, &["add", "formal/lean"]);
         git(&repo, &["commit", "-m", "fixture"]);
@@ -372,7 +379,7 @@ mod tests {
         assert!(validate_source_inventory(&manifest, &root, &commit).is_err());
         fs::write(root.join("C.lean"), "def c := 3\n").unwrap();
         assert!(validate_source_inventory(&manifest, &root, &commit).is_err());
-        fs::remove_dir_all(root).unwrap();
+        cleanup_repo(&root);
     }
 
 
