@@ -128,10 +128,7 @@ mod tests {
 
     #[test]
     fn handles_zero_variable_empty_formula() {
-        assert_eq!(
-            parse_sat_solver_output("s SATISFIABLE\n", 0),
-            Ok(vec![])
-        );
+        assert_eq!(parse_sat_solver_output("s SATISFIABLE\n", 0), Ok(vec![]));
     }
 
     #[test]
