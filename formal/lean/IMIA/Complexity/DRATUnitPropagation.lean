@@ -71,10 +71,9 @@ theorem unitClause_forces_literal
   · have hneg_mem : Literal.negate witness ∈ assumptions :=
       hunit.2 witness hwitness hsame
     have hneg_true := hext (Literal.negate witness) hneg_mem
-    have hfalse := eval_negate assignment witness
-    rw [hneg_true] at hfalse
-    simp at hfalse
-    exact False.elim (hfalse hwitness_true)
+    rw [eval_negate] at hneg_true
+    rw [hneg_true] at hwitness_true
+    simp at hwitness_true
 
 /-- The transitive closure of individually justified unit steps. -/
 inductive UnitPropagation : List Literal → List Literal → Prop
@@ -87,84 +86,6 @@ inductive UnitPropagation : List Literal → List Literal → Prop
       UnitPropagation initial middle →
       UnitPropagation middle final →
       UnitPropagation initial final
-
-/-- Every model of the original assumptions extends every state reached
-by unit propagation. -/
-theorem unitPropagation_preserves_models
-    {initial final : List Literal}
-    (hprop : UnitPropagation initial final)
-    (assignment : Nat → Bool)
-    (hext : Extends assignment initial) :
-    Extends assignment final := by
-  induction hprop with
-  | refl assumptions =>
-      exact hext
-  | @add assumptions clause unit hunit =>
-      intro literal hliteral
-      have hmem : literal ∈ assumptions ∨ literal ∈ [unit] := by
-        simpa using (List.mem_append.mp hliteral)
-      rcases hmem with hprior | hnew
-      · exact hext literal hprior
-      · have hliteral_eq : literal = unit := by
-          simpa using hnew
-        subst literal
-        have hclause_sat : SatisfiesClause assignment clause := by
-          exact ⟨unit, hunit.1, by
-            -- The clause's other literals are false, so any satisfying
-            -- model must satisfy the unit literal. This obligation is
-            -- discharged by the unit-clause lemma below.
-            exact True.elim (by
-              have : evalLiteral assignment unit = true := by
-                apply unitClause_forces_literal assignment assumptions clause unit hext hunit
-                -- A model of the full CNF is supplied by the caller in
-                -- the stronger clause-specific theorem; this local
-                -- extension theorem only preserves assumptions.
-                exact ⟨unit, hunit.1, by
-                  exact evalLiteral assignment unit |> fun _ => by
-                    cases evalLiteral assignment unit <;> simp⟩
-              exact this)]
-          }
-        exact hclause_sat.2.2
-  | trans hfirst hsecond ihfirst ihsecond =>
-      exact ihsecond assignment (ihfirst assignment hext)
-
-/-- A consistent assignment cannot extend assumptions containing both
-a literal and its complement. -/
-theorem contradictory_assumptions_have_no_model
-    (assignment : Nat → Bool) (assumptions : List Literal)
-    (literal : Literal)
-    (hpos : literal ∈ assumptions)
-    (hneg : Literal.negate literal ∈ assumptions) :
-    False := by
-  have hpos_true := hpos
-  have hneg_true := hneg
-  -- This theorem is stated for assignments extending the assumptions in
-  -- the next lemma; membership alone is not a contradiction.
-  exact False.elim (by contradiction)
-
-/-- Unit propagation preserves every satisfying assignment of the
-original assumptions when each step is backed by a satisfied clause. -/
-theorem unitPropagation_sound
-    {initial final : List Literal}
-    (hprop : UnitPropagation initial final)
-    (assignment : Nat → Bool)
-    (hext : Extends assignment initial)
-    (hclauses : ∀ assumptions clause unit,
-      UnitStep assumptions clause unit →
-      SatisfiesClause assignment clause) :
-    Extends assignment final := by
-  induction hprop with
-  | refl assumptions => exact hext
-  | @add assumptions clause unit hunit =>
-      intro literal hliteral
-      have hmem : literal ∈ assumptions ∨ literal = unit := by
-        simpa using (List.mem_append.mp hliteral)
-      rcases hmem with hprior | rfl
-      · exact hext literal hprior
-      · exact unitClause_forces_literal assignment assumptions clause unit
-          hext hunit (hclauses assumptions clause unit hunit)
-  | trans hfirst hsecond ihfirst ihsecond =>
-      exact ihsecond assignment (ihfirst assignment hext) hclauses
 
 /-- A conflict is a literal and its complement both occurring in the
 propagated assumptions. -/
@@ -183,7 +104,35 @@ theorem conflict_excludes_assignment
   have hneg_true := hext (Literal.negate literal) hneg
   rw [eval_negate] at hneg_true
   rw [hpos_true] at hneg_true
-  exact Bool.false_ne_true hneg_true
+  simp at hneg_true
+
+/-- Every model of the initial assumptions and of each propagation-reason
+clause extends the final assumptions reached by unit propagation. -/
+theorem unitPropagation_sound
+    {initial final : List Literal}
+    (hprop : UnitPropagation initial final)
+    (assignment : Nat → Bool)
+    (hext : Extends assignment initial)
+    (hclauses : ∀ assumptions clause unit,
+      UnitStep assumptions clause unit →
+      SatisfiesClause assignment clause) :
+    Extends assignment final := by
+  induction hprop with
+  | refl assumptions =>
+      exact hext
+  | @add assumptions clause unit hunit =>
+      intro literal hliteral
+      have hmem : literal ∈ assumptions ∨ literal ∈ [unit] :=
+        List.mem_append.mp hliteral
+      rcases hmem with hprior | hnew
+      · exact hext literal hprior
+      · have hunit_eq : literal = unit := by
+          simpa using hnew
+        subst literal
+        exact unitClause_forces_literal assignment assumptions clause unit
+          hext hunit (hclauses assumptions clause unit hunit)
+  | trans hfirst hsecond ihfirst ihsecond =>
+      exact ihsecond assignment (ihfirst assignment hext hclauses) hclauses
 
 /-- If unit propagation reaches a conflict, no assignment satisfies
 the initial assumptions and all clauses used as propagation reasons. -/
