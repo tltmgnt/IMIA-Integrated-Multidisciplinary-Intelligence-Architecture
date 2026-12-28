@@ -32,7 +32,7 @@ theorem satBinUnaryScan_true_advance (rest : List Bool)
           (Function.update stackState SATBinStack.input rest)
           SATBinStack.frameCounter (true :: stackState SATBinStack.frameCounter) } := by
   simp [finTM2Advance, Turing.FinTM2.step, Turing.TM2.step,
-    satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update]
+    satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update] <;> rfl
 
 /-- A false symbol advances the bundled machine to its delimiter-complete
 label, consuming the delimiter without changing the frame counter. -/
