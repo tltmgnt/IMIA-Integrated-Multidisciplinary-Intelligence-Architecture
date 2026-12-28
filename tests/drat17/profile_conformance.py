@@ -35,7 +35,12 @@ def parse_reference_verdict(output):
 
 def matches_expected_verdicts(verdicts, expected):
     """Compare checker results with declared outcomes, including inconclusive."""
-    return all(verdicts.get(checker) == expected[checker] for checker in expected)
+    expected_by_checker = (
+        expected if isinstance(expected, dict)
+        else {checker: expected for checker in ("drat_trim", "cpp17", "rust")}
+    )
+    return all(verdicts.get(checker) == expected_by_checker[checker]
+               for checker in expected_by_checker)
 
 
 def process_evidence(result):
