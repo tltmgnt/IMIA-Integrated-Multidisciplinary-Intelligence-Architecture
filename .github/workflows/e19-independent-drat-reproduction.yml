@@ -90,11 +90,29 @@ jobs:
           ref = json.loads((root / "drat-reference-evidence.json").read_text())
           profile = json.loads((root / "drat-profile-conformance.json").read_text())
           failures = []
+          expected_reference = "2e3b2dc0ecf938addbd779d42877b6ed69d9a985"
           if len(ref.get("cases", [])) != 8: failures.append("E17 expected 8 cases")
           if ref.get("failures"): failures.append("E17 differential failures present")
+          for case in ref.get("cases", []):
+              if not case.get("three_way_agreement") or not case.get("expected_verdict_match"):
+                  failures.append(f"E17 case disagreement: {case.get('name')}")
+              results = case.get("results", {})
+              verdicts = [results.get(k, {}).get("verdict") for k in ("rust", "cpp17", "drat_trim")]
+              if len(set(verdicts)) != 1 or verdicts[0] != case.get("expected_verdict"):
+                  failures.append(f"E17 verdict mismatch: {case.get('name')}")
           if len(profile.get("cases", [])) != 13: failures.append("E18 expected 13 cases")
           if profile.get("failure_count") != 0: failures.append("E18 failures present")
-          if profile.get("verified_reference_checkout_head") != "2e3b2dc0ecf938addbd779d42877b6ed69d9a985":
+          for case in profile.get("cases", []):
+              verdicts = case.get("verdicts", {})
+              expected = bool(case.get("expected_accept"))
+              observed = [verdicts.get(k) for k in ("drat_trim", "cpp17", "rust")]
+              if any(value is not expected for value in observed):
+                  failures.append(f"E18 expected-verdict mismatch: {case.get('name')}")
+              if len(set(observed)) != 1:
+                  failures.append(f"E18 three-way disagreement: {case.get('name')}")
+          if ref.get("reference", {}).get("verified_checkout_head") != expected_reference:
+              failures.append("E17 pinned reference identity mismatch")
+          if profile.get("verified_reference_checkout_head") != expected_reference:
               failures.append("E18 pinned reference identity mismatch")
           summary = {
               "schema": "imia-e19-reproduction-summary-v1",
@@ -115,7 +133,9 @@ jobs:
       - name: Hash reproduction evidence
         if: always()
         run: |
-          find build/e19 -maxdepth 1 -type f -print0 | sort -z | xargs -0 sha256sum | tee build/e19/SHA256SUMS
+          cd build/e19
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
       - name: Upload independent reproduction evidence
         if: always()
         uses: actions/upload-artifact@v4
