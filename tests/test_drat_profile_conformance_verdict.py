@@ -30,3 +30,15 @@ def test_conflicting_status_markers_are_inconclusive():
 
 def test_surrounding_whitespace_is_accepted_for_single_marker():
     assert parse_reference_verdict("  s NOT VERIFIED  \n") is False
+
+
+def test_process_evidence_preserves_exact_output_bytes():
+    import base64
+    from types import SimpleNamespace
+
+    process_evidence = run_path(str(RUNNER))["process_evidence"]
+    result = SimpleNamespace(returncode=2, stdout=b"\\xff\\r\\n", stderr=b"failure\\x00")
+    evidence = process_evidence(result)
+    assert base64.b64decode(evidence["stdout_base64"]) == result.stdout
+    assert base64.b64decode(evidence["stderr_base64"]) == result.stderr
+    assert evidence["exit_code"] == 2
