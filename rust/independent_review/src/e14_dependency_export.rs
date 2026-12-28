@@ -350,6 +350,7 @@ mod provenance_tests {
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.E14Fixture.fixtureTheorem",
             "module": "IMIA.Assurance.NotInventoried",
+            "source_range": { "start": {"line": 0, "column": 0}, "end": {"line": 1, "column": 0}, "selection_start": {"line": 0, "column": 0}, "selection_end": {"line": 0, "column": 1} },
             "value_available": true,
             "declaration_is_axiom": false,
             "dependencies": [],
