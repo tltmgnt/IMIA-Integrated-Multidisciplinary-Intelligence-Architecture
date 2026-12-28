@@ -1,0 +1,156 @@
+name: Curriculum Evidence Intake
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: curriculum-evidence-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    name: Capture curriculum and evidence intake
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out event revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Generate immutable run intake
+        env:
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPOSITORY: ${{ github.repository }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          SERVER_URL: ${{ github.server_url }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
+          TARGET_REF: ${{ github.event.pull_request.head.ref || github.event.workflow_run.head_branch || github.ref_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+          PARENT_RUN_ID: ${{ github.event.workflow_run.id || '' }}
+          PARENT_RUN_NAME: ${{ github.event.workflow_run.name || '' }}
+          PARENT_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion || '' }}
+          PARENT_RUN_URL: ${{ github.event.workflow_run.html_url || '' }}
+        run: |
+          set -euo pipefail
+          mkdir -p curriculum-intake
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import subprocess
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          env = os.environ
+          event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
+          target_sha = env["TARGET_SHA"]
+          try:
+              changed = subprocess.run(
+                  ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", target_sha],
+                  check=True, capture_output=True, text=True,
+              ).stdout.splitlines()
+          except subprocess.CalledProcessError:
+              changed = []
+          try:
+              commit = subprocess.run(
+                  ["git", "show", "-s", "--format=%H%n%P%n%s", target_sha],
+                  check=True, capture_output=True, text=True,
+              ).stdout.splitlines()
+          except subprocess.CalledProcessError:
+              commit = []
+          parent = {
+              "run_id": env["PARENT_RUN_ID"] or None,
+              "name": env["PARENT_RUN_NAME"] or None,
+              "conclusion": env["PARENT_RUN_CONCLUSION"] or None,
+              "url": env["PARENT_RUN_URL"] or None,
+          }
+          record = {
+              "schema_version": "1.0.0",
+              "record_type": "curriculum_evidence_intake",
+              "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
+              "repository": env["REPOSITORY"],
+              "event": env["EVENT_NAME"],
+              "workflow": {
+                  "name": env["WORKFLOW_NAME"],
+                  "ref": env["WORKFLOW_REF"],
+                  "workflow_definition_sha": env["WORKFLOW_SHA"],
+                  "run_id": int(env["RUN_ID"]),
+                  "run_attempt": int(env["RUN_ATTEMPT"]),
+                  "url": f'{env["SERVER_URL"]}/{env["REPOSITORY"]}/actions/runs/{env["RUN_ID"]}',
+              },
+              "source": {
+                  "ref": env["TARGET_REF"],
+                  "commit_sha": target_sha,
+                  "parents": commit[1].split() if len(commit) > 1 else [],
+                  "subject": commit[2] if len(commit) > 2 else None,
+                  "changed_paths_in_commit": changed,
+                  "change_scope": "commit_only_not_full_pull_request_diff",
+              },
+              "pull_request_number": int(env["PR_NUMBER"]) if env["PR_NUMBER"] else None,
+              "completed_parent_workflow": parent,
+              "interpretation": {
+                  "intake_status": "RECORDED",
+                  "verification_status": "NOT_ASSESSED_BY_THIS_INTAKE_WORKFLOW",
+                  "claim_promotion": "NOT_AUTHORIZED",
+                  "note": "This record captures provenance and workflow context. It does not establish code correctness, proof validity, scientific truth, independent reproduction, or curriculum-module completion.",
+              },
+          }
+          raw = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode()
+          Path("curriculum-intake/manifest.json").write_bytes(raw)
+          Path("curriculum-intake/manifest.sha256").write_text(
+              hashlib.sha256(raw).hexdigest() + "  manifest.json\n"
+          )
+          template = """# Curriculum contribution review
+
+          - Module ID/title:
+          - Work item / PR:
+          - Exact source commit:
+          - Baseline commit:
+          - Objective:
+          - Observed failure or research challenge:
+          - Root cause (or UNKNOWN):
+          - Competing hypotheses:
+          - Attempts and rejected approaches:
+          - Corrective method:
+          - Regression evidence:
+          - Formal evidence / axiom audit (or NOT APPLICABLE / NOT RUN):
+          - Adversarial findings:
+          - Independent reproduction (or NOT PERFORMED):
+          - Assumptions, scope, and limitations:
+          - Reusable lesson:
+          - Outstanding obligations:
+          - Governance state:
+          - Reviewer and review date:
+
+          Do not mark complete or promote a claim without the required evidence and review.
+          """
+          Path("curriculum-intake/curriculum-contribution-template.md").write_text(template)
+          print(f"Recorded curriculum intake for {target_sha}")
+          PY
+
+      - name: Retain curriculum intake
+        uses: actions/upload-artifact@v4
+        with:
+          name: curriculum-intake-${{ github.run_id }}-${{ github.run_attempt }}
+          path: curriculum-intake/
+          if-no-files-found: error
+          retention-days: 90
