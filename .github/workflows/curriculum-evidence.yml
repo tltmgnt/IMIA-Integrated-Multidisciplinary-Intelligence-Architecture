@@ -82,7 +82,7 @@ jobs:
                 available: true,
                 parents: (data.parents || []).map(parent => parent.sha),
                 changed_paths: (data.files || []).map(file => file.filename),
-                subject: data.commit?.message?.split("\\n")[0] || null,
+                subject: data.commit?.message?.split("\n")[0] || null,
               };
             } catch (error) {
               metadata.error = `Commit metadata unavailable: ${error.message}`;
