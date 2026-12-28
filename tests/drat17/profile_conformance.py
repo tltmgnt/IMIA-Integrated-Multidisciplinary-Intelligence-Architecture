@@ -89,7 +89,7 @@ def main():
     # Nontrivial UNSAT core without a unit-propagation shortcut. Deleting
     # any source clause makes the terminal empty-clause addition invalid.
     deletion_core_cnf = (
-        b"p cnf 2 4\\n1 2 0\\n1 -2 0\\n-1 2 0\\n-1 -2 0\\n"
+        b"p cnf 2 4\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n"
     )
     cases = [
         ("single-line-empty", base_cnf, b"0\n", True),
@@ -101,7 +101,7 @@ def main():
         ("valid-trailing-record-after-empty", base_cnf, b"0\n1 0\n", True),
         ("malformed-trailing-data-after-empty", base_cnf, b"0\nnot-a-literal\n", True),
         ("present-clause-deletion", deletion_core_cnf,
-         b"d 1 2 0\\n0\\n", False),
+         b"d 1 2 0\n0\n", False),
         ("absent-clause-deletion", b"p cnf 2 2\n1 0\n-1 0\n",
          b"d 2 0\n0\n", True),
         ("reject-satisfiable-empty", satisfiable_cnf, b"0\n", False),
@@ -111,7 +111,7 @@ def main():
         # The RUP addition is valid, but the trace is incomplete without 0.
         # DRAT-trim emits no unique status marker for this incomplete trace.
         # Preserve its reference outcome as inconclusive, not as rejection.
-        ("reject-truncated-proof", satisfiable_cnf, b"1 0\\n",
+        ("reject-truncated-proof", satisfiable_cnf, b"1 0\n",
          {"drat_trim": None, "cpp17": False, "rust": False}),
     ]
 
