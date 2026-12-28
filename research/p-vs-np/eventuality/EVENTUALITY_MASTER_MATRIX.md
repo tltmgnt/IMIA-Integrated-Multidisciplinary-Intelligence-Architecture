@@ -1,7 +1,7 @@
 # IMIA Ω∞ Universal Eventuality and State Assurance Standard
 
 **Version:** 1.0 proposal  
-**Status:** Proposed engineering specification for PR #976; implementation coverage is not yet established.
+**Status:** Canonical identified-event inventory and assurance specification. Rust lifecycle controls are being introduced in PR #983; per-event implementation coverage remains unestablished.
 
 ## Governing invariant
 
