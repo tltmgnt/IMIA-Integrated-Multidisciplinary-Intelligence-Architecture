@@ -12,7 +12,7 @@ Reference: https://github.com/marijnheule/drat-trim
 
 | Topic | Contract to freeze | Current PR observation |
 |---|---|---|
-| Clause framing | Token-stream grammar, not physical-line framing | Current code parses each physical line as a clause; open compatibility gap |
+| Clause framing | Token-stream grammar, not physical-line framing | Rust and C++ parse whitespace-delimited token streams; exact profile conformance remains bounded by the retained corpus |
 | Comments | Documented comment grammar | First-token c recognized; byte-level coverage needed |
 | Deletions | Ordered operation on an active clause multiset; one matching occurrence is removed | Rust/C++ remove one matching occurrence; pinned reference behavior is captured by R25 probes; unit deletion remains mode-sensitive and pending |
 | Absent deletion | Match pinned reference behavior | Current code treats as no-op; retain only with fixture |
