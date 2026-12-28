@@ -1,0 +1,419 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.example/schemas/universal-eventuality-registry.schema.json",
+  "title": "IMIA Ω∞ Universal Eventuality Registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "registry_id",
+    "registry_version",
+    "catalog_ref",
+    "catalog_event_count",
+    "inventory_scope",
+    "governing_invariant",
+    "authoritative_integrations",
+    "coverage_dimensions",
+    "tga_dimensions",
+    "events"
+  ],
+  "properties": {
+    "registry_id": {
+      "const": "imia.omega.universal_eventuality_registry"
+    },
+    "registry_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "catalog_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "catalog_schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "catalog_event_count": {
+      "const": 160
+    },
+    "inventory_scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "governing_invariant": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authoritative_integrations": {
+      "type": "object",
+      "required": [
+        "event_store",
+        "evidence_registry",
+        "governance",
+        "competing_registries_prohibited"
+      ],
+      "properties": {
+        "event_store": {
+          "const": "ResearchEventStore"
+        },
+        "evidence_registry": {
+          "const": "CampaignEvidenceRegistry"
+        },
+        "governance": {
+          "const": "TECT-X"
+        },
+        "competing_registries_prohibited": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "coverage_dimensions": {
+      "const": [
+        "detection",
+        "classification",
+        "handling",
+        "evidence_persistence",
+        "recovery",
+        "governance"
+      ]
+    },
+    "tga_dimensions": {
+      "const": [
+        "structural",
+        "functional",
+        "temporal",
+        "dependency",
+        "constraint",
+        "causal",
+        "evidence",
+        "recovery",
+        "governance",
+        "learning"
+      ]
+    },
+    "events": {
+      "type": "array",
+      "minItems": 160,
+      "maxItems": 160,
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    }
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "domain",
+        "eventuality",
+        "trigger",
+        "precondition",
+        "required_response",
+        "proposed_transition",
+        "evidence_required",
+        "failure_response",
+        "recovery_action",
+        "terminal_disposition",
+        "mapping_status",
+        "source_component",
+        "affected_components",
+        "tga_assessment",
+        "dependencies",
+        "transition_guard_ref",
+        "rust_handler_ref",
+        "lean_invariant_ref",
+        "test_refs",
+        "recovery_procedure_ref",
+        "evidence_artifact_refs",
+        "tect_x_decision",
+        "coverage",
+        "tested_commit",
+        "mapping_notes"
+      ],
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^E(00[1-9]|0[1-9][0-9]|1[0-5][0-9]|160)$"
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "eventuality": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trigger": {
+          "type": "string",
+          "minLength": 1
+        },
+        "precondition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required_response": {
+          "type": "string",
+          "minLength": 1
+        },
+        "proposed_transition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_required": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "failure_response": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery_action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "terminal_disposition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mapping_status": {
+          "enum": [
+            "UNMAPPED",
+            "PARTIALLY_MAPPED",
+            "MAPPED",
+            "VERIFIED"
+          ]
+        },
+        "source_component": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "affected_components": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tga_assessment": {
+          "type": "object",
+          "required": [
+            "status",
+            "dimensions"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "NOT_ASSESSED",
+                "ASSESSED"
+              ]
+            },
+            "dimensions": {
+              "type": "array",
+              "minItems": 10,
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "required": [
+                  "dimension",
+                  "gap_status",
+                  "gap_ref"
+                ],
+                "properties": {
+                  "dimension": {
+                    "enum": [
+                      "structural",
+                      "functional",
+                      "temporal",
+                      "dependency",
+                      "constraint",
+                      "causal",
+                      "evidence",
+                      "recovery",
+                      "governance",
+                      "learning"
+                    ]
+                  },
+                  "gap_status": {
+                    "enum": [
+                      "UNKNOWN",
+                      "PRESENT",
+                      "ABSENT",
+                      "MITIGATED",
+                      "NOT_APPLICABLE"
+                    ]
+                  },
+                  "gap_ref": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "dependencies": {
+          "type": "object",
+          "required": [
+            "upstream_event_ids",
+            "downstream_event_ids",
+            "status"
+          ],
+          "properties": {
+            "upstream_event_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^E[0-9]{3}$"
+              }
+            },
+            "downstream_event_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^E[0-9]{3}$"
+              }
+            },
+            "status": {
+              "enum": [
+                "NOT_MAPPED",
+                "MAPPED"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "transition_guard_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rust_handler_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lean_invariant_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "test_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recovery_procedure_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence_artifact_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tect_x_decision": {
+          "type": "object",
+          "required": [
+            "status",
+            "policy_ref",
+            "decision_ref"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "PENDING",
+                "ACCEPT",
+                "REJECT",
+                "QUARANTINE",
+                "DEFER",
+                "NOT_REQUIRED"
+              ]
+            },
+            "policy_ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "decision_ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "coverage": {
+          "type": "object",
+          "required": [
+            "detection",
+            "classification",
+            "handling",
+            "evidence_persistence",
+            "recovery",
+            "governance"
+          ],
+          "properties": {
+            "detection": {
+              "$ref": "#/$defs/coverageStatus"
+            },
+            "classification": {
+              "$ref": "#/$defs/coverageStatus"
+            },
+            "handling": {
+              "$ref": "#/$defs/coverageStatus"
+            },
+            "evidence_persistence": {
+              "$ref": "#/$defs/coverageStatus"
+            },
+            "recovery": {
+              "$ref": "#/$defs/coverageStatus"
+            },
+            "governance": {
+              "$ref": "#/$defs/coverageStatus"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tested_commit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-fA-F]{40}$"
+        },
+        "mapping_notes": {
+          "type": "string"
+        }
+      }
+    },
+    "coverageStatus": {
+      "enum": [
+        "NOT_IMPLEMENTED",
+        "NOT_TESTED",
+        "PASS",
+        "FAIL",
+        "BLOCKED",
+        "NOT_APPLICABLE"
+      ]
+    }
+  }
+}

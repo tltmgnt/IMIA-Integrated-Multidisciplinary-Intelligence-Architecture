@@ -26,7 +26,9 @@ jobs:
       - name: Checkout exact target commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.target_commit || github.sha }}
+          # On pull_request, github.sha is GitHub's synthetic merge commit.
+          # Reproduce the PR head itself unless an explicit workflow_dispatch target overrides it.
+          ref: ${{ inputs.target_commit || github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-python@v5
@@ -38,6 +40,9 @@ jobs:
           {
             echo "schema=imia-e19-independent-reproduction-v1"
             echo "target_commit=$(git rev-parse HEAD)"
+            echo "event_name=${{ github.event_name }}"
+            echo "pull_request_head_sha=${{ github.event.pull_request.head.sha || '' }}"
+            echo "workflow_event_sha=${{ github.sha }}"
             echo "workflow_run_id=${{ github.run_id }}"
             echo "workflow_attempt=${{ github.run_attempt }}"
             echo "runner_os=${{ runner.os }}"
@@ -118,8 +123,34 @@ jobs:
           find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
           sha256sum -c SHA256SUMS
       - name: Validate complete evidence manifest and all case results
+        shell: bash
         run: |
-          python3 tests/drat17/validate_reproduction_evidence.py --e17 build/e19/drat-reference-evidence.json --e18 build/e19/drat-profile-conformance.json --e23 build/e19/e23-metamorphic-differential.json --e24 build/e19/e24-adversarial-proof-validation.json --manifest build/e19/SHA256SUMS
+          set -euo pipefail
+          # First validate the pre-update manifest and write the final summary
+          # outside the evidence directory so it cannot invalidate its own hash.
+          python3 tests/drat17/validate_reproduction_evidence.py \
+            --e17 build/e19/drat-reference-evidence.json \
+            --e18 build/e19/drat-profile-conformance.json \
+            --e23 build/e19/e23-metamorphic-differential.json \
+            --e24 build/e19/e24-adversarial-proof-validation.json \
+            --manifest build/e19/SHA256SUMS \
+            --output "$RUNNER_TEMP/reproduction-summary.json"
+
+          # The summary now records manifest_checked=true. Re-hash the final
+          # summary, then validate the final manifest without rewriting it.
+          cp "$RUNNER_TEMP/reproduction-summary.json" build/e19/reproduction-summary.json
+          (
+            cd build/e19
+            find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 \
+              | sort -z | xargs -0 sha256sum > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+          python3 tests/drat17/validate_reproduction_evidence.py \
+            --e17 build/e19/drat-reference-evidence.json \
+            --e18 build/e19/drat-profile-conformance.json \
+            --e23 build/e19/e23-metamorphic-differential.json \
+            --e24 build/e19/e24-adversarial-proof-validation.json \
+            --manifest build/e19/SHA256SUMS
       - name: Upload independent reproduction evidence
         if: always()
         uses: actions/upload-artifact@v4
