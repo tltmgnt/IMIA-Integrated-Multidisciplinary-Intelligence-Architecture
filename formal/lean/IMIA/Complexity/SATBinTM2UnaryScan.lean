@@ -89,4 +89,24 @@ theorem satBinUnaryScan_eof_step (stackState : SATBinStack → List Bool)
         stk := Function.update stackState SATBinStack.input [] } := by
   simp [satBinUnaryScan, Turing.TM2.stepAux, hinput, Function.update]
 
+
+/-- One successful scan iteration removes exactly one input bit. -/
+theorem satBinUnaryScan_true_step_input_length (rest : List Bool)
+    (stackState : SATBinStack → List Bool)
+    (hinput : stackState SATBinStack.input = true :: rest) :
+    (Turing.TM2.stepAux (satBinUnaryScan.m SATBinUnaryScanLabel.scan)
+      none stackState).stk SATBinStack.input |>.length = rest.length := by
+  rw [satBinUnaryScan_true_step rest stackState hinput]
+  simp [Function.update]
+
+/-- One successful scan iteration adds exactly one bit to the frame counter. -/
+theorem satBinUnaryScan_true_step_counter_length (rest : List Bool)
+    (stackState : SATBinStack → List Bool)
+    (hinput : stackState SATBinStack.input = true :: rest) :
+    (Turing.TM2.stepAux (satBinUnaryScan.m SATBinUnaryScanLabel.scan)
+      none stackState).stk SATBinStack.frameCounter |>.length =
+        (stackState SATBinStack.frameCounter).length + 1 := by
+  rw [satBinUnaryScan_true_step rest stackState hinput]
+  simp [Function.update, SATBinStack]
+
 end IMIA.Complexity
