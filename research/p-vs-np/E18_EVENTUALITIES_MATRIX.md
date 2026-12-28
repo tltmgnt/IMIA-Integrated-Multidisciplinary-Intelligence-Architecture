@@ -37,6 +37,6 @@ Target: PR #1006, bounded text-DRAT conformance against pinned DRAT-trim.
 | E18-11 | Independent reproduction | Separate environment | Same pinned verdicts | Not performed | NOT STARTED | Independent environment |
 | E18-12 | Governance | PR lifecycle | No merge before acceptance | PR remains open/draft | PASS | Keep draft until gates pass |
 
-Current reconciled head at matrix update: 3c160b158fcca2ddbc8054fc31f5ebdc03559ff7. Its CI was queued/in progress when this matrix was prepared. No exact-head PASS is claimed for that run.
+Current branch head at this matrix update: 0377ae8dad06011c4d5b13721445b03ac135acbf. The fixture correction commit is 5bf59638bb1bea3fb466f33ace4fddd5a1e8beb4; this matrix update is e50092d99837806584172041911dafe1bf9efbc2; the E18 narrative update is 0377ae8dad06011c4d5b13721445b03ac135acbf. Exact-head CI for 0377ae8dad06011c4d5b13721445b03ac135acbf had not yet reported a completed run when this matrix was prepared. No exact-head PASS is claimed.
 
 Status semantics: PASS on prior head is not evidence for the current head. IN PROGRESS means current-head CI has not completed. E18 remains open until all 13 cases pass on the exact current head, the uploaded artifact is inspected, and independent reproduction/review obligations are addressed. This finite corpus does not prove DRAT equivalence or resolve P versus NP.
