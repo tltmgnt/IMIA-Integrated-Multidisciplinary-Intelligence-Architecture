@@ -39,6 +39,10 @@ s SATISFIABLE
 v 1 0
 v -1 2 0
 EOF
+cat > "$tmp/assignment-before-status.out" <<'EOF'
+v 1 2 0
+s SATISFIABLE
+EOF
 
 check_case() {
   local label="$1" output="$2" expected="$3"
@@ -60,4 +64,5 @@ check_case false-witness "$tmp/invalid.out" 0
 check_case unsat-status-only "$tmp/unsat-status.out" 0
 check_case incomplete-witness "$tmp/incomplete.out" 0
 check_case duplicate-variable "$tmp/duplicate.out" 0
+check_case assignment-before-status "$tmp/assignment-before-status.out" 0
 echo "PASS: cross-language SAT witness differential fixtures"
