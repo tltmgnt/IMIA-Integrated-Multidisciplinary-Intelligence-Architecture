@@ -81,3 +81,10 @@ The Rust validator and JSON Schema enforce the same process-level conventions:
 This is a capture-contract convention, not a claim that every solver uses identical native exit codes. Solver adapters must normalize native process results into this contract and retain the raw exit code and output artifacts. A timeout wrapper that returns zero must be normalized explicitly rather than silently recorded as TIMEOUT. The unit-test matrix exercises accepted and rejected combinations.
 
 **Evidence boundary:** this matrix validates internal consistency of a run receipt. It does not independently validate a SAT witness, an UNSAT proof, solver correctness, or a mathematical claim. Solver-reported UNSAT remains unverified unless a separately identified checker validates a supported proof certificate against the exact CNF digest.
+
+
+## Universal eventuality and state assurance
+
+The companion [IMIA Ω∞ eventuality standard](eventuality/EVENTUALITY_MASTER_MATRIX.md) catalogs 160 identified event conditions and defines the required event record, state transitions, coverage dimensions, fault-injection plan, recovery/replay plan and acceptance gates. The machine-readable catalog is [EVENTUALITY_CATALOG.json](eventuality/EVENTUALITY_CATALOG.json); event records are specified by [EVENT_SCHEMA.json](eventuality/EVENT_SCHEMA.json).
+
+Catalog presence is not implementation coverage. An event is covered only when its detection, classification, handling, evidence, recovery/terminal path and governance behavior are tested at the exact commit. The catalog is not claimed exhaustive. The existing CampaignEvidenceRegistry remains the authority for independent reproduction. No solver status, CI result or finite experiment promotes a P-vs-NP claim.
