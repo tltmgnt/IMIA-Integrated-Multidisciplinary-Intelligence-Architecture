@@ -259,3 +259,63 @@ pub fn validate_e14_log_against_inventory(log: &str, inventory: &Value) -> Resul
     if count == 0 { return Err("no IMIA_DEPS records found".into()); }
     Ok(count)
 }
+
+
+#[cfg(test)]
+mod provenance_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn binds_exported_declaration_to_inventory_file_and_digest() {
+        let record = json!({
+            "schema": E14_SCHEMA,
+            "declaration": "IMIA.Assurance.E14Fixture.fixtureTheorem",
+            "module": "IMIA.Assurance.E14DependencyAuditFixture",
+            "value_available": true,
+            "declaration_is_axiom": false,
+            "dependencies": [],
+            "transitive_dependencies": [],
+            "axioms": [],
+            "unresolved_dependencies": []
+        });
+        let log = format!("info: IMIA_DEPS {}", record);
+        let inventory = json!({
+            "schema": crate::e14_source_inventory::SOURCE_INVENTORY_SCHEMA,
+            "source_commit": "a".repeat(40),
+            "files": [{
+                "path": "IMIA/Assurance/E14DependencyAuditFixture.lean",
+                "size_bytes": 128,
+                "sha256": "b".repeat(64)
+            }]
+        });
+        assert_eq!(validate_e14_log_against_inventory(&log, &inventory).unwrap(), 1);
+    }
+
+    #[test]
+    fn rejects_module_absent_from_inventory() {
+        let record = json!({
+            "schema": E14_SCHEMA,
+            "declaration": "IMIA.Assurance.E14Fixture.fixtureTheorem",
+            "module": "IMIA.Assurance.NotInventoried",
+            "value_available": true,
+            "declaration_is_axiom": false,
+            "dependencies": [],
+            "transitive_dependencies": [],
+            "axioms": [],
+            "unresolved_dependencies": []
+        });
+        let log = format!("info: IMIA_DEPS {}", record);
+        let inventory = json!({
+            "schema": crate::e14_source_inventory::SOURCE_INVENTORY_SCHEMA,
+            "source_commit": "a".repeat(40),
+            "files": [{
+                "path": "IMIA/Assurance/E14DependencyAuditFixture.lean",
+                "size_bytes": 128,
+                "sha256": "b".repeat(64)
+            }]
+        });
+        assert!(validate_e14_log_against_inventory(&log, &inventory)
+            .unwrap_err().contains("absent from source inventory"));
+    }
+}
