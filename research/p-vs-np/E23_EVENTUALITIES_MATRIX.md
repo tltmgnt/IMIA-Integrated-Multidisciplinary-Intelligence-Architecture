@@ -1,0 +1,23 @@
+# E23 eventualities matrix
+
+| ID | Requirement | Evidence | Status |
+|---|---|---|---|
+| E23-01 | Deterministic transformation generation | Seeded variable bijections and sign flips | IMPLEMENTED; PENDING CI |
+| E23-02 | Semantics-preserving CNF transformations | Clause and literal permutations; whitespace and line-ending changes | IMPLEMENTED; PENDING CI |
+| E23-03 | Proof transformation consistency | Variable/sign map applied to every proof literal | IMPLEMENTED; PENDING CI |
+| E23-04 | Three-way differential execution | Rust, C++17, pinned DRAT-trim on every transformed pair | IMPLEMENTED; PENDING CI |
+| E23-05 | Fail-closed acceptance | Any non-acceptance, timeout, or inconclusive result fails | IMPLEMENTED; PENDING CI |
+| E23-06 | Hosted exact-commit run | Fresh-hosted-runner workflow succeeds | PENDING |
+| E23-07 | Artifact integrity | E23 evidence and SHA-256 manifest independently inspected | PENDING |
+
+## Implementation
+
+- Branch: `assurance/e23-drat-metamorphic-invariance`
+- Harness: `tests/drat17/metamorphic_drat.py`
+- Unit tests: `tests/drat17/test_metamorphic_drat.py`
+- Workflow: `.github/workflows/e19-independent-drat-reproduction.yml`
+- Default campaign: 128 cases, seed `20261229`.
+
+## Governance
+
+Do not mark E23 complete until exact-commit hosted execution and artifact inspection pass. This finite metamorphic campaign supplements E17/E18 differential evidence and E22 seeded fuzzing; it does not prove checker equivalence or any P-versus-NP claim.
