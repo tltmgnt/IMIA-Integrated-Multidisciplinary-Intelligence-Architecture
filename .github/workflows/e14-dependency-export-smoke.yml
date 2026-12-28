@@ -57,7 +57,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-e14-dependency-export -- "$RUNNER_TEMP/e14-dependency-export-smoke.log" "$RUNNER_TEMP/e14-source-inventory.json"
+          cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-e14-dependency-export -- "$RUNNER_TEMP/e14-dependency-export-smoke.log" "$RUNNER_TEMP/e14-source-inventory.json" formal/lean
       - name: Upload source inventory
         if: always()
         uses: actions/upload-artifact@v4
