@@ -2,7 +2,8 @@
 
 ## Gate A — catalog integrity
 
-- Parse EVENTUALITY_CATALOG.json.
+- Parse EVENTUALITY_CATALOG.json and EVENTUALITY_CATALOG.schema.json.
+- Run the eventuality-catalog-validation workflow on the exact head commit.
 - Assert schema ID and exactly 160 unique IDs E001–E160.
 - Assert every event includes domain, trigger, precondition, response, proposed transition, evidence, failure response, recovery and terminal disposition.
 - Validate emitted event records against EVENT_SCHEMA.json using a Draft 2020-12 validator.
