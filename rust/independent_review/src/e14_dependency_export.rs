@@ -49,7 +49,9 @@ fn source_position(value: &Value, key: &str) -> Result<(u64, u64), String> {
         .get("line")
         .and_then(Value::as_u64)
         .ok_or_else(|| format!("source_range.{key}.line must be a non-negative integer"))?;
-    if line == 0 { return Err(format!("source_range.{key}.line must be 1-based")); }
+    if line == 0 {
+        return Err(format!("source_range.{key}.line must be 1-based"));
+    }
     let column = position
         .get("column")
         .and_then(Value::as_u64)
@@ -440,23 +442,31 @@ pub fn validate_e14_source_slices(
     {
         return Err("unsupported or missing E14 source inventory".into());
     }
-    let files = inventory.get("files").and_then(Value::as_array)
+    let files = inventory
+        .get("files")
+        .and_then(Value::as_array)
         .ok_or("source inventory files must be an array")?;
     let mut indexed = std::collections::BTreeMap::new();
     for file in files {
         let path = nonempty(file, "path")?;
         let relative = std::path::Path::new(path);
         if relative.is_absolute()
-            || relative.components().any(|c| !matches!(c, std::path::Component::Normal(_)))
+            || relative
+                .components()
+                .any(|c| !matches!(c, std::path::Component::Normal(_)))
             || !path.ends_with(".lean")
         {
             return Err(format!("unsafe source inventory path: {path}"));
         }
         let digest = nonempty(file, "sha256")?;
-        let size = file.get("size_bytes").and_then(Value::as_u64)
+        let size = file
+            .get("size_bytes")
+            .and_then(Value::as_u64)
             .ok_or_else(|| format!("invalid size_bytes for {path}"))?;
         if digest.len() != 64
-            || !digest.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+            || !digest
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
         {
             return Err(format!("invalid source inventory SHA-256 for {path}"));
         }
@@ -467,19 +477,30 @@ pub fn validate_e14_source_slices(
 
     let mut count = 0usize;
     for (line_number, line) in log.lines().enumerate() {
-        let Some(payload) = line.split_once("IMIA_DEPS ").map(|(_, p)| p) else { continue };
+        let Some(payload) = line.split_once("IMIA_DEPS ").map(|(_, p)| p) else {
+            continue;
+        };
         let record: Value = serde_json::from_str(payload)
             .map_err(|e| format!("line {}: invalid IMIA_DEPS JSON: {e}", line_number + 1))?;
         validate_e14_dependency_record(&record)
             .map_err(|e| format!("line {}: {e}", line_number + 1))?;
         let module = nonempty(&record, "module")?;
         let path = format!("{}.lean", module.replace('.', "/"));
-        let (expected_digest, expected_size) = indexed.get(&path)
-            .ok_or_else(|| format!("line {}: source file absent from inventory: {path}", line_number + 1))?;
+        let (expected_digest, expected_size) = indexed.get(&path).ok_or_else(|| {
+            format!(
+                "line {}: source file absent from inventory: {path}",
+                line_number + 1
+            )
+        })?;
         let bytes = std::fs::read(source_root.join(&path))
             .map_err(|e| format!("line {}: cannot read {path}: {e}", line_number + 1))?;
-        if bytes.len() as u64 != *expected_size || crate::sha256_hex(&bytes) != *expected_digest {
-            return Err(format!("line {}: source bytes do not match inventory: {path}", line_number + 1));
+        if bytes.len() as u64 != *expected_size
+            || crate::sha256_hex(&bytes) != *expected_digest
+        {
+            return Err(format!(
+                "line {}: source bytes do not match inventory: {path}",
+                line_number + 1
+            ));
         }
         let source = std::str::from_utf8(&bytes)
             .map_err(|e| format!("line {}: source is not valid UTF-8: {e}", line_number + 1))?;
@@ -493,7 +514,10 @@ pub fn validate_e14_source_slices(
         let selection_slice = reconstruct_lean_source_slice(source, selection_start, selection_end)
             .map_err(|e| format!("line {}: selection range: {e}", line_number + 1))?;
         if declaration_slice.trim().is_empty() || selection_slice.trim().is_empty() {
-            return Err(format!("line {}: reconstructed declaration or selection slice is empty", line_number + 1));
+            return Err(format!(
+                "line {}: reconstructed declaration or selection slice is empty",
+                line_number + 1
+            ));
         }
         count += 1;
     }
@@ -514,7 +538,10 @@ mod source_slice_tests {
         assert_eq!(lean_position_to_byte_offset(source, 1, 1).unwrap(), 2);
         assert_eq!(lean_position_to_byte_offset(source, 1, 2).unwrap(), 4);
         assert_eq!(lean_position_to_byte_offset(source, 2, 0).unwrap(), 6);
-        assert_eq!(reconstruct_lean_source_slice(source, (1, 1), (1, 3)).unwrap(), "βx");
+        assert_eq!(
+            reconstruct_lean_source_slice(source, (1, 1), (1, 3)).unwrap(),
+            "βx"
+        );
     }
 
     #[test]
