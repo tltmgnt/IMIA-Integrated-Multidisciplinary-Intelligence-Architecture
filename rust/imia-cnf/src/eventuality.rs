@@ -3,7 +3,7 @@
 //! This module classifies observable input conditions and emits immutable event
 //! candidates with byte-digest evidence. Persistence remains the responsibility
 //! of the existing ResearchEventStore adapter; this module creates no event store.
-use crate::{parse_dimacs, Formula, Literal};
+use crate::{parse_dimacs, Formula};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
@@ -402,12 +402,14 @@ mod tests {
     #[test]
     fn metadata_mismatches_are_explicit_and_digest_bound() {
         let raw = b"p cnf 2 1\n1 -2 0\n";
-        let mut expectations = InputIntegrityExpectations::default();
-        expectations.expected_sha256 = Some("0".repeat(64));
-        expectations.captured_sha256 = Some("f".repeat(64));
-        expectations.expected_variable_count = Some(3);
-        expectations.expected_clause_width_histogram = Some(BTreeMap::from([(1, 1)]));
-        expectations.expected_literal_count = Some(1);
+        let expectations = InputIntegrityExpectations {
+            expected_sha256: Some("0".repeat(64)),
+            captured_sha256: Some("f".repeat(64)),
+            expected_variable_count: Some(3),
+            expected_clause_width_histogram: Some(BTreeMap::from([(1, 1)])),
+            expected_literal_count: Some(1),
+            ..InputIntegrityExpectations::default()
+        };
         let assessment = assess_dimacs_input(raw, &expectations);
         let found = ids(&assessment);
         for id in ["E013", "E014", "E015", "E016", "E017"] {
@@ -419,8 +421,10 @@ mod tests {
     fn equivalent_and_noncanonical_encodings_preserve_original_identity() {
         let raw = b"c comment\np cnf 1 1\n1 0\n";
         let alternate = b"p cnf 1 1\n1 0\n";
-        let mut expectations = InputIntegrityExpectations::default();
-        expectations.equivalent_encoding = Some(alternate.to_vec());
+        let expectations = InputIntegrityExpectations {
+            equivalent_encoding: Some(alternate.to_vec()),
+            ..InputIntegrityExpectations::default()
+        };
         let assessment = assess_dimacs_input(raw, &expectations);
         let found = ids(&assessment);
         assert!(found.contains(&"E018"));
