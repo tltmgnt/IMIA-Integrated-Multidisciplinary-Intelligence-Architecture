@@ -159,6 +159,8 @@ jobs:
           if is_parent_event:
               try:
                   raw_jobs = api_pages(env["PARENT_JOBS_URL"])
+                  if not raw_jobs:
+                      raise ValueError("parent workflow job listing returned no jobs")
                   for job in raw_jobs:
                       parent_jobs.append({
                           "id": job.get("id"),
@@ -194,6 +196,7 @@ jobs:
                           "expired": artifact.get("expired"),
                           "created_at": artifact.get("created_at"),
                           "expires_at": artifact.get("expires_at"),
+                          "archive_download_url": artifact.get("archive_download_url"),
                       }
                       for artifact in raw_artifacts
                   ]
