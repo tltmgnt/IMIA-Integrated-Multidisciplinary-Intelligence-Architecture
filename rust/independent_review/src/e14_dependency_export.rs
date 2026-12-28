@@ -435,9 +435,84 @@ pub fn reconstruct_lean_source_slice(
         .ok_or_else(|| "source range does not align to UTF-8 boundaries".into())
 }
 
-/// Read a manifest-relative source file without following symlink components.
-/// This is defense in depth: callers should still validate the full inventory
-/// against the checked-out Git commit before accepting the reconstructed slices.
+/// Read a manifest-relative source file without following symlinks.
+///
+/// On Unix, every path component is opened relative to an already-open
+/// directory descriptor with O_NOFOLLOW. The final bytes are read from the
+/// opened file descriptor, so a concurrent rename/symlink swap cannot redirect
+/// the read after validation. The source root is the caller-supplied trust
+/// anchor; symlinks used to resolve that root are intentionally outside this
+/// relative-path guarantee.
+#[cfg(unix)]
+fn read_inventory_source_file(
+    source_root: &std::path::Path,
+    relative: &std::path::Path,
+) -> Result<Vec<u8>, String> {
+    use std::ffi::CString;
+    use std::io::Read;
+    use std::os::fd::{AsRawFd, FromRawFd};
+    use std::os::unix::ffi::OsStrExt;
+
+    let root =
+        std::fs::File::open(source_root).map_err(|e| format!("cannot open source root: {e}"))?;
+    if !root
+        .metadata()
+        .map_err(|e| format!("cannot inspect source root: {e}"))?
+        .is_dir()
+    {
+        return Err("source root is not a directory".into());
+    }
+
+    let components: Vec<_> = relative.components().collect();
+    if components.is_empty() {
+        return Err("source inventory path is empty".into());
+    }
+    let mut directory = root;
+    for (index, component) in components.iter().enumerate() {
+        let std::path::Component::Normal(name) = component else {
+            return Err("source inventory path contains a non-normal component".into());
+        };
+        let name = CString::new(name.as_bytes())
+            .map_err(|_| "source inventory path contains a NUL byte".to_string())?;
+        let final_component = index + 1 == components.len();
+        let flags = if final_component {
+            libc::O_RDONLY | libc::O_CLOEXEC | libc::O_NOFOLLOW
+        } else {
+            libc::O_RDONLY | libc::O_CLOEXEC | libc::O_NOFOLLOW | libc::O_DIRECTORY
+        };
+        // SAFETY: directory is a live descriptor; name is NUL-terminated;
+        // openat returns a new owned descriptor or -1.
+        let fd = unsafe { libc::openat(directory.as_raw_fd(), name.as_ptr(), flags) };
+        if fd < 0 {
+            let error = std::io::Error::last_os_error();
+            return Err(format!("cannot safely open source path component: {error}"));
+        }
+        // SAFETY: fd is a newly-created descriptor owned by this File.
+        let opened = unsafe { std::fs::File::from_raw_fd(fd) };
+        let metadata = opened
+            .metadata()
+            .map_err(|e| format!("cannot inspect opened source component: {e}"))?;
+        if final_component {
+            if !metadata.is_file() {
+                return Err("source path final component is not a regular file".into());
+            }
+            let mut bytes = Vec::new();
+            let mut file = opened;
+            file.read_to_end(&mut bytes)
+                .map_err(|e| format!("cannot read opened source file: {e}"))?;
+            return Ok(bytes);
+        }
+        if !metadata.is_dir() {
+            return Err("source path intermediate component is not a directory".into());
+        }
+        directory = opened;
+    }
+    Err("source inventory path did not resolve to a file".into())
+}
+
+/// Non-Unix fallback retains deterministic symlink checks. It cannot provide
+/// the same concurrent-mutation guarantee as descriptor-relative O_NOFOLLOW.
+#[cfg(not(unix))]
 fn read_inventory_source_file(
     source_root: &std::path::Path,
     relative: &std::path::Path,
@@ -723,7 +798,7 @@ mod source_slice_tests {
 
         let error = validate_e14_source_slices(&log, &inventory, &root).unwrap_err();
         assert!(
-            error.contains("symlink component is not permitted"),
+            error.contains("cannot safely open source path component"),
             "{error}"
         );
 
@@ -775,12 +850,72 @@ mod source_slice_tests {
 
         let error = validate_e14_source_slices(&log, &inventory, &root).unwrap_err();
         assert!(
-            error.contains("symlink component is not permitted"),
+            error.contains("cannot safely open source path component"),
             "{error}"
         );
 
         std::fs::remove_file(root.join("Demo")).unwrap();
         std::fs::remove_dir_all(root).unwrap();
         std::fs::remove_dir_all(outside).unwrap();
+    }
+    #[cfg(unix)]
+    #[test]
+    fn concurrent_parent_symlink_swap_never_redirects_source_read() {
+        use std::os::unix::fs::symlink;
+        use std::sync::{
+            atomic::{AtomicBool, Ordering},
+            Arc,
+        };
+
+        let root = std::env::temp_dir().join(format!(
+            "imia-e14-toctou-race-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let outside = root.with_extension("outside");
+        let held = root.with_extension("held");
+        std::fs::create_dir_all(root.join("Demo")).unwrap();
+        std::fs::create_dir_all(outside.join("Demo")).unwrap();
+        std::fs::write(root.join("Demo/Sub.lean"), b"trusted source").unwrap();
+        std::fs::write(outside.join("Demo/Sub.lean"), b"attacker source").unwrap();
+
+        let running = Arc::new(AtomicBool::new(true));
+        let attacker_running = Arc::clone(&running);
+        let attacker_root = root.clone();
+        let attacker_outside = outside.clone();
+        let attacker_held = held.clone();
+        let attacker = std::thread::spawn(move || {
+            while attacker_running.load(Ordering::Relaxed) {
+                if std::fs::rename(attacker_root.join("Demo"), &attacker_held).is_ok() {
+                    if symlink(attacker_outside.join("Demo"), attacker_root.join("Demo")).is_ok() {
+                        let _ = std::fs::remove_file(attacker_root.join("Demo"));
+                    }
+                    let _ = std::fs::rename(&attacker_held, attacker_root.join("Demo"));
+                }
+            }
+        });
+
+        for _ in 0..5_000 {
+            if let Ok(bytes) =
+                read_inventory_source_file(&root, std::path::Path::new("Demo/Sub.lean"))
+            {
+                assert_eq!(
+                    bytes, b"trusted source",
+                    "a concurrent symlink swap redirected the source read"
+                );
+            }
+            // A missing or symlinked component must fail closed.
+        }
+
+        running.store(false, Ordering::Relaxed);
+        attacker.join().unwrap();
+        if held.exists() {
+            let _ = std::fs::rename(&held, root.join("Demo"));
+        }
+        let _ = std::fs::remove_file(root.join("Demo"));
+        std::fs::remove_dir_all(&root).unwrap();
+        std::fs::remove_dir_all(&outside).unwrap();
     }
 }
