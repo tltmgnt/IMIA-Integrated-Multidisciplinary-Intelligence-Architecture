@@ -30,7 +30,7 @@ fn main() {
     })();
     match result {
         Ok(count) => println!(
-            "{{\"schema\":\"imia.lean.dependency-closure.v1\",\"valid\":true,\"records\":{count},\"source_binding\":\"module-path-in-inventory\"}}"
+            "{{\"schema\":\"imia.lean.dependency-closure.v1\",\"valid\":true,\"records\":{count},\"source_binding\":\"sha256-checked-source-slice-reconstruction\"}}"
         ),
         Err(error) => {
             eprintln!("E14_DEPENDENCY_EXPORT: FAIL: {error}");
