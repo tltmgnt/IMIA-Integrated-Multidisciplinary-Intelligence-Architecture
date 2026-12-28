@@ -1,0 +1,9 @@
+# Failure injection and adversarial test plan
+
+Run fault injection only in isolated bounded CI/test environments. Preserve seed, input digest, tool versions, logs and minimized reproducer. Never inject faults into production evidence stores.
+
+Test families: (1) malformed/truncated CNF, count mismatches, invalid literals, empty clauses, tautologies, huge dimensions and integer boundaries; (2) digest mismatch, swapped/mutated artifacts, missing bytes, inaccessible URI, traversal, symlink race and duplicate IDs; (3) missing solver, crash, signal, timeout, memory limit, empty/malformed/conflicting output and exit-code inconsistency; (4) valid/invalid/incomplete/duplicate/contradictory/out-of-range SAT assignments and wrong formula digest; (5) missing, malformed, truncated, wrong-formula, invalid-inference, unsupported UNSAT certificates and checker crash; (6) Rust/C++ disagreement, fixture drift, Lean compile failure, incomplete theorem and semantic mismatch; (7) missing provenance, changed environment/dependencies, seed and replay divergence, non-independent replay; (8) queued/failed/cancelled/skipped/stale CI, missing checks and workflow permission escalation; (9) fuzzing, resource exhaustion, overflow, secret redaction, malicious contribution and dependency compromise; (10) restart, partial write, storage outage/quota, duplicate submission, concurrent update, corruption, migration and failed recovery.
+
+For each injected event assert correct ID/classification, no success on failed preconditions, durable raw diagnostics or explicit evidence-loss event, exact identity, idempotent recovery or linked new attempt, governance block on claim promotion and a regression test for each defect.
+
+Until an UNSAT certificate checker exists, missing or unsupported certificates must remain UNVERIFIED/BLOCKED, never VERIFIED_UNSAT. A test that passes unexpectedly may indicate an inadequate oracle and requires review.
