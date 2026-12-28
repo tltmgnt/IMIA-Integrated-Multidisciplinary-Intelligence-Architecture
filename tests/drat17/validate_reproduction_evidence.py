@@ -101,6 +101,21 @@ def validate_e23(e23: dict) -> list[str]:
         errors.append("E23 case_count must equal 128")
     if e23.get("failure_count") != 0 or e23.get("failures") != []:
         errors.append("E23 reports failures or nonzero failure_count")
+    divergences = e23.get("known_profile_divergences")
+    if not isinstance(divergences, list) or len(divergences) != 1:
+        errors.append("E23 must preserve exactly one known reference-profile divergence")
+    else:
+        divergence = divergences[0]
+        expected = {"rust": "accepted", "cpp17": "accepted", "drat_trim": "rejected"}
+        if divergence.get("id") != "E23-DIV-01" or divergence.get("classification") != "KNOWN_REFERENCE_PROFILE_LIMITATION":
+            errors.append("E23 known divergence identity/classification mismatch")
+        if divergence.get("expected_verdicts") != expected or divergence.get("verdicts") != expected:
+            errors.append("E23 known tab-separator divergence changed or was not reproduced")
+        if divergence.get("passed") is not True:
+            errors.append("E23 known divergence did not match its expected disposition")
+        for field in ("cnf_sha256", "proof_sha256"):
+            if not isinstance(divergence.get(field), str) or not HEX64.fullmatch(divergence[field]):
+                errors.append(f"E23 known divergence {field} invalid")
     seen: set[str] = set()
     for index, case in enumerate(cases):
         if not isinstance(case, dict):
@@ -206,6 +221,12 @@ def self_test() -> None:
         "schema": "imia-e23-drat-metamorphic-invariance-v1",
         "seed": 20261229, "case_count": 128, "failure_count": 0,
         "reference_commit": REFERENCE_COMMIT, "failures": [],
+        "known_profile_divergences": [{
+            "id": "E23-DIV-01", "classification": "KNOWN_REFERENCE_PROFILE_LIMITATION",
+            "expected_verdicts": {"rust": "accepted", "cpp17": "accepted", "drat_trim": "rejected"},
+            "verdicts": {"rust": "accepted", "cpp17": "accepted", "drat_trim": "rejected"},
+            "passed": True, "cnf_sha256": "c" * 64, "proof_sha256": "d" * 64,
+        }],
         "cases": [{
             "name": f"metamorphic-{i:04d}", "expected_verdict": "accepted",
             "passed": True, "cnf_sha256": "a" * 64, "proof_sha256": "b" * 64,
