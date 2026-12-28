@@ -82,11 +82,11 @@ def r25_probe_fixtures():
     )
     return [
         ("r25-duplicate-source-delete-once", duplicate_clause_cnf,
-         b"d 1 2 0\n0\n"),
+         b"d 1 2 0\n1 0\n-1 0\n0\n"),
         ("r25-duplicate-source-delete-twice", duplicate_clause_cnf,
-         b"d 1 2 0\nd 1 2 0\n0\n"),
+         b"d 1 2 0\nd 1 2 0\n1 0\n-1 0\n0\n"),
         ("r25-duplicate-source-delete-three-times", duplicate_clause_cnf,
-         b"d 1 2 0\nd 1 2 0\nd 1 2 0\n0\n"),
+         b"d 1 2 0\nd 1 2 0\nd 1 2 0\n1 0\n-1 0\n0\n"),
         ("r25-unit-source-delete", unit_clause_cnf,
          b"d 1 0\n1 0\n2 0\n-2 0\n0\n"),
     ]
