@@ -12,8 +12,14 @@ pub enum Interpretation {
         parsed_object_digest: String,
         operation_count: usize,
     },
-    InvalidSyntax { diagnostic_code: String, byte_offset: Option<u64> },
-    UnsupportedFeature { feature_id: String, byte_offset: Option<u64> },
+    InvalidSyntax {
+        diagnostic_code: String,
+        byte_offset: Option<u64>,
+    },
+    UnsupportedFeature {
+        feature_id: String,
+        byte_offset: Option<u64>,
+    },
     NotEvaluated { reason: String },
 }
 
@@ -182,7 +188,9 @@ mod tests {
     fn complete_refutation_requires_all_layers() {
         let result = adjudicate(
             &parsed(3),
-            &Derivation::ValidPrefix { operations_evaluated: 3 },
+            &Derivation::ValidPrefix {
+                operations_evaluated: 3,
+            },
             &Completion::TerminalEmptyClause { operation_index: 2 },
             &finished(),
         );
@@ -193,7 +201,9 @@ mod tests {
     fn valid_prefix_is_not_a_complete_refutation() {
         let result = adjudicate(
             &parsed(3),
-            &Derivation::ValidPrefix { operations_evaluated: 3 },
+            &Derivation::ValidPrefix {
+                operations_evaluated: 3,
+            },
             &Completion::NoTerminalEmptyClause,
             &finished(),
         );
@@ -204,7 +214,9 @@ mod tests {
     fn partially_evaluated_valid_prefix_is_not_unsat_evidence() {
         let result = adjudicate(
             &parsed(4),
-            &Derivation::ValidPrefix { operations_evaluated: 2 },
+            &Derivation::ValidPrefix {
+                operations_evaluated: 2,
+            },
             &Completion::NoTerminalEmptyClause,
             &finished(),
         );
@@ -215,8 +227,13 @@ mod tests {
     fn syntax_failure_does_not_become_derivation_failure() {
         let (derivation, completion) = not_evaluated();
         let result = adjudicate(
-            &Interpretation::InvalidSyntax { diagnostic_code: "bad-token".into(), byte_offset: Some(7) },
-            &derivation, &completion, &finished(),
+            &Interpretation::InvalidSyntax {
+                diagnostic_code: "bad-token".into(),
+                byte_offset: Some(7),
+            },
+            &derivation,
+            &completion,
+            &finished(),
         );
         assert_eq!(result.outcome, ProofOutcome::InvalidSyntax);
     }
@@ -225,8 +242,13 @@ mod tests {
     fn unsupported_feature_is_not_invalid_derivation() {
         let (derivation, completion) = not_evaluated();
         let result = adjudicate(
-            &Interpretation::UnsupportedFeature { feature_id: "compressed-proof".into(), byte_offset: None },
-            &derivation, &completion, &finished(),
+            &Interpretation::UnsupportedFeature {
+                feature_id: "compressed-proof".into(),
+                byte_offset: None,
+            },
+            &derivation,
+            &completion,
+            &finished(),
         );
         assert_eq!(result.outcome, ProofOutcome::UnsupportedProfileFeature);
     }
@@ -236,9 +258,13 @@ mod tests {
         let result = adjudicate(
             &parsed(2),
             &Derivation::InvalidStep {
-                operation_index: 1, rule_id: "RAT".into(), diagnostic_code: "pivot-failed".into(),
+                operation_index: 1,
+                rule_id: "RAT".into(),
+                diagnostic_code: "pivot-failed".into(),
             },
-            &Completion::NotEvaluated { reason: "stopped at invalid step".into() },
+            &Completion::NotEvaluated {
+                reason: "stopped at invalid step".into(),
+            },
             &finished(),
         );
         assert_eq!(result.outcome, ProofOutcome::InvalidDerivation);
@@ -249,9 +275,13 @@ mod tests {
         let result = adjudicate(
             &parsed(1),
             &Derivation::InvalidStep {
-                operation_index: 1, rule_id: "RUP".into(), diagnostic_code: "bad-step".into(),
+                operation_index: 1,
+                rule_id: "RUP".into(),
+                diagnostic_code: "bad-step".into(),
             },
-            &Completion::NotEvaluated { reason: "not reached".into() },
+            &Completion::NotEvaluated {
+                reason: "not reached".into(),
+            },
             &finished(),
         );
         assert_eq!(result.outcome, ProofOutcome::Inconclusive);
@@ -261,7 +291,9 @@ mod tests {
     fn terminal_clause_outside_evaluated_prefix_is_inconclusive() {
         let result = adjudicate(
             &parsed(3),
-            &Derivation::ValidPrefix { operations_evaluated: 2 },
+            &Derivation::ValidPrefix {
+                operations_evaluated: 2,
+            },
             &Completion::TerminalEmptyClause { operation_index: 2 },
             &finished(),
         );
@@ -272,7 +304,9 @@ mod tests {
     fn terminal_clause_before_unexamined_suffix_is_inconclusive() {
         let result = adjudicate(
             &parsed(4),
-            &Derivation::ValidPrefix { operations_evaluated: 3 },
+            &Derivation::ValidPrefix {
+                operations_evaluated: 3,
+            },
             &Completion::TerminalEmptyClause { operation_index: 1 },
             &finished(),
         );
@@ -283,7 +317,9 @@ mod tests {
     fn post_terminal_records_remain_inconclusive_until_profile_rule_is_frozen() {
         let result = adjudicate(
             &parsed(3),
-            &Derivation::ValidPrefix { operations_evaluated: 3 },
+            &Derivation::ValidPrefix {
+                operations_evaluated: 3,
+            },
             &Completion::TerminalEmptyClause { operation_index: 1 },
             &finished(),
         );
@@ -294,7 +330,9 @@ mod tests {
     fn execution_failure_never_promotes_prefix_to_complete_refutation() {
         let result = adjudicate(
             &parsed(2),
-            &Derivation::ValidPrefix { operations_evaluated: 2 },
+            &Derivation::ValidPrefix {
+                operations_evaluated: 2,
+            },
             &Completion::TerminalEmptyClause { operation_index: 1 },
             &Execution::TimedOut { limit_ms: 50 },
         );
@@ -304,13 +342,22 @@ mod tests {
     #[test]
     fn crash_and_missing_result_are_inconclusive() {
         for execution in [
-            Execution::Crashed { signal_or_code: "SIGSEGV".into() },
-            Execution::MissingResult { reason: "adapter emitted no record".into() },
-            Execution::ResourceLimited { resource: "memory".into(), limit: "1GiB".into() },
+            Execution::Crashed {
+                signal_or_code: "SIGSEGV".into(),
+            },
+            Execution::MissingResult {
+                reason: "adapter emitted no record".into(),
+            },
+            Execution::ResourceLimited {
+                resource: "memory".into(),
+                limit: "1GiB".into(),
+            },
         ] {
             let result = adjudicate(
                 &parsed(0),
-                &Derivation::ValidPrefix { operations_evaluated: 0 },
+                &Derivation::ValidPrefix {
+                operations_evaluated: 0,
+            },
                 &Completion::NoTerminalEmptyClause,
                 &execution,
             );
@@ -321,8 +368,13 @@ mod tests {
     #[test]
     fn contradictory_downstream_state_after_syntax_error_is_inconclusive() {
         let result = adjudicate(
-            &Interpretation::InvalidSyntax { diagnostic_code: "bad".into(), byte_offset: None },
-            &Derivation::ValidPrefix { operations_evaluated: 1 },
+            &Interpretation::InvalidSyntax {
+                diagnostic_code: "bad".into(),
+                byte_offset: None,
+            },
+            &Derivation::ValidPrefix {
+                operations_evaluated: 1,
+            },
             &Completion::NoTerminalEmptyClause,
             &finished(),
         );
@@ -333,7 +385,9 @@ mod tests {
     fn overreported_operation_count_is_inconclusive() {
         let result = adjudicate(
             &parsed(2),
-            &Derivation::ValidPrefix { operations_evaluated: 3 },
+            &Derivation::ValidPrefix {
+                operations_evaluated: 3,
+            },
             &Completion::NoTerminalEmptyClause,
             &finished(),
         );
@@ -343,7 +397,9 @@ mod tests {
     #[test]
     fn typed_states_round_trip_through_json() {
         let state = Derivation::InvalidStep {
-            operation_index: 4, rule_id: "RAT".into(), diagnostic_code: "failed".into(),
+            operation_index: 4,
+            rule_id: "RAT".into(),
+            diagnostic_code: "failed".into(),
         };
         let json = serde_json::to_string(&state).unwrap();
         let decoded: Derivation = serde_json::from_str(&json).unwrap();
