@@ -9,3 +9,10 @@ Coverage ledger fields: event_id, applicability, implementation reference, test 
 Critical events require 100% applicable implementation, positive/negative tests, evidence capture and recovery/terminal-path tests before merge. Any failed critical event blocks acceptance. A documentation-only entry never counts as executable coverage.
 
 After each repair, recompute TGA-Ω structural, connectivity, evidence, transition and verification gaps. A code addition closes a gap only after its test and evidence pass at the exact head commit.
+
+
+## Executable coverage reference
+
+The Rust assurance module provides a typed coverage ledger with independent detection, classification, handling, evidence, recovery, and governance statuses. A PASS requires an implementation reference, test reference, and exact 40-character tested commit. A NOT_APPLICABLE event requires an exclusion reason and all six dimensions marked NOT_APPLICABLE. Applicable events cannot silently exclude individual dimensions. The aggregate product is reported only when all four core denominators are nonzero; every component fraction remains authoritative.
+
+The Rust API is a coverage-accounting primitive, not a populated 160-event coverage report. Until event-specific implementation/test references are recorded and exact-head checks pass, inventory entries remain NOT_TESTED or NOT_IMPLEMENTED.
