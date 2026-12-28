@@ -401,10 +401,6 @@ pub fn lean_position_to_byte_offset(source: &str, line: u64, column: u64) -> Res
     let start = *line_starts
         .get(line_index)
         .ok_or("line coordinate is outside source")?;
-    let end = line_starts
-        .get(line_index + 1)
-        .copied()
-        .unwrap_or(source.len());
     // Lean's FileMap records the position immediately after each LF as the
     // next line's start. The LF itself belongs to neither line's columns.
     // A CR preceding LF remains a source character, matching String.next.
