@@ -1,6 +1,6 @@
 # E24 — adversarial SAT/proof validation
 
-**Status:** implementation proposed; hosted differential validation pending.
+**Status:** implementation committed; hosted differential validation pending.
 
 ## Objective
 
