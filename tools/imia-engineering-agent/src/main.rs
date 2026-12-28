@@ -76,18 +76,18 @@ fn allowed(program: &str, args: &[String]) -> bool {
 
 fn verify(root: &Path) -> Result<String, String> {
     let checks: Vec<(&str, Vec<&str>)> = vec![("git", vec!["diff", "--check"])];
-    let mut report = String::from("# IMIA Engineering Agent — Verification Run\\n\\n");
+    let mut report = String::from("# IMIA Engineering Agent — Verification Run\n\n");
     let total = checks.len();
     for (program, args) in checks {
         let out = run(root, program, &args)?;
         report.push_str(&format!(
-            "## PASS: `{program} {}`\\n\\n```text\\n{}\\n```\\n\\n",
+            "## PASS: `{program} {}`\n\n```text\n{}\n```\n\n",
             args.join(" "),
             out.trim()
         ));
     }
     report.push_str(&format!(
-        "## Summary\\n\\n{total}/{total} built-in checks passed. No test, theorem, or independent-reproduction claim is made by this minimal gate.\\n"
+        "## Summary\n\n{total}/{total} built-in checks passed. No test, theorem, or independent-reproduction claim is made by this minimal gate.\n"
     ));
     Ok(report)
 }
