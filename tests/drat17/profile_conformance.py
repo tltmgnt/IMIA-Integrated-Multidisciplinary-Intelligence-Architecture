@@ -18,6 +18,15 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def parse_reference_verdict(output):
+    """Return only an explicit DRAT-trim verdict; process errors stay inconclusive."""
+    if "s VERIFIED" in output:
+        return True
+    if "s NOT VERIFIED" in output:
+        return False
+    return None
+
+
 def run(command, cnf, proof, label, suffix=()):
     try:
         return subprocess.run(
@@ -122,9 +131,7 @@ def main():
             reference_output = ref.stdout + ref.stderr
             verdicts = {
                 "drat_trim": (
-                    True if "s VERIFIED" in reference_output
-                    else False if "s NOT VERIFIED" in reference_output or ref.returncode != 0
-                    else None
+                    parse_reference_verdict(reference_output)
                 ),
                 "cpp17": cpp_result.returncode == 0,
                 "rust": rust_result.returncode == 0,
@@ -177,14 +184,19 @@ def main():
             cpp_result = run([str(cpp)], cnf, proof, "C++17 checker")
             rust_result = run([str(rust), "verify-drat"], cnf, proof, "Rust checker")
             reference_output = ref.stdout + ref.stderr
-            reference_verdict = (
-                True if "s VERIFIED" in reference_output
-                else False if "s NOT VERIFIED" in reference_output or ref.returncode != 0
-                else None
-            )
+            reference_verdict = parse_reference_verdict(reference_output)
             evidence["r25_deletion_probes"].append({
                 "name": name,
                 "adjudication_status": "PENDING_REVIEW_NO_EXPECTED_VERDICT",
+                "checker_modes": {
+                    "drat_trim": ["-f"],
+                    "cpp17": ["default"],
+                    "rust": ["verify-drat", "default"],
+                },
+                "comparison_scope": (
+                    "observational only: pinned DRAT-trim forward-UNSAT mode is not "
+                    "asserted to be mode-equivalent to Rust/C++ default modes"
+                ),
                 "formula_sha256": sha256(cnf_bytes),
                 "proof_sha256": sha256(proof_bytes),
                 "observed_verdicts": {
