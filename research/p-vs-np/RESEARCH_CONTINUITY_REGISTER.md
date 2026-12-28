@@ -219,3 +219,5 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 
 - Additional bounded semantic oracle test added after the formatting repair: exhaustively enumerates all two-variable clauses with at most one polarity per variable, all two-clause databases, and every candidate addition. Whenever the checker accepts an addition as RUP or RAT, a separate truth-table satisfiability evaluator verifies that adding the clause preserves satisfiability. This is finite bounded evidence, not a general proof or a substitute for an independent DRAT implementation.
 - Added in commit `7d25fbe1f98c05b578203933015bf52edcb8c2bd`; exact-head execution is pending.
+
+- The new exhaustive test was formatted in follow-up commit `ab5aee12b5b8cdceea9ba9c6d168ec8de1b8edd0` before relying on CI. The previous commit contained the test addition; the follow-up only normalized its Rust formatting.
