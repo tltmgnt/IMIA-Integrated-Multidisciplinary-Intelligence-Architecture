@@ -219,17 +219,29 @@ impl SatExperimentManifest {
             validate_artifact(label, artifact, &mut errors);
         }
         match self.outputs.outcome.as_str() {
-            "SAT" | "UNSAT" => {
+            "SAT" | "UNSAT" | "UNKNOWN" => {
                 if self.outputs.exit_code != Some(0) || self.outputs.timed_out {
-                    errors.push("SAT/UNSAT requires exit code 0 and timed_out=false".into());
+                    errors.push(
+                        "SAT/UNSAT/UNKNOWN requires exit code 0 and timed_out=false".into(),
+                    );
+                }
+            }
+            "ERROR" => {
+                if self.outputs.exit_code == Some(0) || self.outputs.timed_out {
+                    errors.push(
+                        "ERROR requires a nonzero or unavailable exit code and timed_out=false"
+                            .into(),
+                    );
                 }
             }
             "TIMEOUT" => {
-                if !self.outputs.timed_out {
-                    errors.push("TIMEOUT outcome requires timed_out=true".into());
+                if !self.outputs.timed_out || self.outputs.exit_code == Some(0) {
+                    errors.push(
+                        "TIMEOUT requires timed_out=true and a nonzero or unavailable exit code"
+                            .into(),
+                    );
                 }
             }
-            "UNKNOWN" | "ERROR" => {}
             _ => errors.push("outcome must be SAT, UNSAT, UNKNOWN, ERROR, or TIMEOUT".into()),
         }
         errors
@@ -503,12 +515,41 @@ mod tests {
     }
 
     #[test]
-    fn timeout_and_result_status_must_agree() {
-        let (mut m, _) = fixture();
-        m.outputs.outcome = "TIMEOUT".into();
-        assert!(m.validate().iter().any(|e| e.contains("TIMEOUT outcome")));
-        m.outputs.timed_out = true;
-        assert!(m.validate().is_empty());
+    fn outcome_exit_code_timeout_matrix_is_enforced() {
+        // The capture contract uses conventional process semantics:
+        // SAT/UNSAT/UNKNOWN => exit 0, no timeout;
+        // ERROR => nonzero or unavailable exit, no timeout;
+        // TIMEOUT => timeout flag and nonzero or unavailable exit.
+        let cases = [
+            ("SAT", Some(0), false, true),
+            ("SAT", Some(1), false, false),
+            ("SAT", Some(0), true, false),
+            ("UNSAT", Some(0), false, true),
+            ("UNSAT", None, false, false),
+            ("UNKNOWN", Some(0), false, true),
+            ("UNKNOWN", Some(1), false, false),
+            ("UNKNOWN", Some(0), true, false),
+            ("ERROR", Some(1), false, true),
+            ("ERROR", None, false, true),
+            ("ERROR", Some(0), false, false),
+            ("ERROR", Some(1), true, false),
+            ("TIMEOUT", Some(124), true, true),
+            ("TIMEOUT", None, true, true),
+            ("TIMEOUT", Some(0), true, false),
+            ("TIMEOUT", Some(124), false, false),
+        ];
+
+        for (outcome, exit_code, timed_out, expected_valid) in cases {
+            let (mut manifest, _) = fixture();
+            manifest.outputs.outcome = outcome.into();
+            manifest.outputs.exit_code = exit_code;
+            manifest.outputs.timed_out = timed_out;
+            assert_eq!(
+                manifest.validate().is_empty(),
+                expected_valid,
+                "unexpected validation result for outcome={outcome}, exit_code={exit_code:?}, timed_out={timed_out}"
+            );
+        }
     }
     #[test]
     fn invalid_digest_syntax_is_rejected() {
