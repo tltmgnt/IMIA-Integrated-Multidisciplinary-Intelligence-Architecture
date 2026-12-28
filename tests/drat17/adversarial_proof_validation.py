@@ -71,7 +71,9 @@ def main() -> int:
             expected=item["expected"]
             cases.append({"name":item["name"],"expected_verdict":expected,
                 "passed":all(v==expected for v in verdicts.values()),
-                "cnf_sha256":sha256(item["cnf"]),"proof_sha256":sha256(item["proof"]),\n                "cnf_base64":base64.b64encode(item["cnf"]).decode("ascii"),\n                "proof_base64":base64.b64encode(item["proof"]).decode("ascii"),
+                "cnf_sha256":sha256(item["cnf"]),"proof_sha256":sha256(item["proof"]),
+                "cnf_base64":base64.b64encode(item["cnf"]).decode("ascii"),
+                "proof_base64":base64.b64encode(item["proof"]).decode("ascii"),
                 "cnf_bytes":len(item["cnf"]),"proof_bytes":len(item["proof"]),
                 "verdicts":verdicts,"results":results})
     failures=[{"case":c["name"],"expected":c["expected_verdict"],"verdicts":c["verdicts"]} for c in cases if not c["passed"]]
