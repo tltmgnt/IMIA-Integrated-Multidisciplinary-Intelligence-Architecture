@@ -43,6 +43,10 @@ Any disagreement or unexpected verdict fails the job. The artifact is a reproduc
 5. Profile divergences discovered during execution are diagnosed and either repaired or explicitly excluded with a documented reason.
 6. The conflict-resolved workflow retains both E17 and E18 evidence outputs and runs the same pinned reference commit.
 
+## R25 deletion probes
+
+The profile-conformance runner now emits a separate `r25_deletion_probes` evidence section. It contains four non-gating probes for duplicate-source deletion multiplicity and unit-source deletion. Their observed reference/C++17/Rust outcomes and raw process output are retained, but no expected verdict is assigned yet. This prevents a mode-specific DRAT-trim behavior from being silently promoted into a general semantic rule. R25-11 remains in progress pending exact-head artifact inspection and explicit adjudication.
+
 ## Assurance boundary
 
 This corpus does not establish full DRAT compatibility, soundness for arbitrary traces, or formal equivalence. Binary DRAT, LRAT, solver-specific extensions, and proof variables beyond the DIMACS header remain outside the bounded profile. Independent reproduction on a separately administered environment and a formal soundness/refinement argument remain separate obligations. No P versus NP claim follows from E18.
