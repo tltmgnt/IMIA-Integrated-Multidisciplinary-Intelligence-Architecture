@@ -11,6 +11,7 @@
 //! prove asymptotic runtime bounds or P vs NP results.
 
 pub mod experiment;
+pub mod solver_output;
 
 /// A CNF literal. `positive = true` denotes x_i; false denotes ¬x_i.
 #[derive(Clone, Debug, PartialEq, Eq)]
