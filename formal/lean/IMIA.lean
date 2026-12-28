@@ -41,6 +41,7 @@ import IMIA.PvsNP.SingleTapeFiniteWindowBoundaryStability
 import IMIA.PvsNP.SingleTapeSemanticBoundaryPreservation
 import IMIA.Complexity.DRATUnitPropagation
 import IMIA.Complexity.DRATRUPSoundness
+import IMIA.Complexity.DRATRATSoundness
 import IMIA.EIRE
 import IMIA.LanguageBoundary
 import IMIA.CanonicalCoefficients
