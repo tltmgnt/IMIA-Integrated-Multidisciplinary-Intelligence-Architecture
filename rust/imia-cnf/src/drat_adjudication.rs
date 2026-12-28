@@ -88,55 +88,86 @@ pub fn adjudicate(
             if !matches!(derivation, Derivation::NotEvaluated { .. })
                 || !matches!(completion, Completion::NotEvaluated { .. })
             {
-                return inconclusive("syntax failure conflicts with downstream semantic evaluation");
+                return inconclusive(
+                    "syntax failure conflicts with downstream semantic evaluation",
+                );
             }
-            Adjudication { outcome: ProofOutcome::InvalidSyntax, diagnostics: vec![] }
+            Adjudication {
+                outcome: ProofOutcome::InvalidSyntax,
+                diagnostics: vec![],
+            }
         }
         Interpretation::UnsupportedFeature { .. } => {
             if !matches!(derivation, Derivation::NotEvaluated { .. })
                 || !matches!(completion, Completion::NotEvaluated { .. })
             {
-                return inconclusive("unsupported feature conflicts with downstream semantic evaluation");
+                return inconclusive(
+                    "unsupported feature conflicts with downstream semantic evaluation",
+                );
             }
-            Adjudication { outcome: ProofOutcome::UnsupportedProfileFeature, diagnostics: vec![] }
+            Adjudication {
+                outcome: ProofOutcome::UnsupportedProfileFeature,
+                diagnostics: vec![],
+            }
         }
         Interpretation::NotEvaluated { reason } => {
             inconclusive(&format!("input interpretation not evaluated: {reason}"))
         }
-        Interpretation::Parsed { operation_count, .. } => {
+        Interpretation::Parsed {
+            operation_count, ..
+        } => {
             match derivation {
-                Derivation::InvalidStep { operation_index, .. } => {
+                Derivation::InvalidStep {
+                    operation_index, ..
+                } => {
                     if *operation_index >= *operation_count
                         || !matches!(completion, Completion::NotEvaluated { .. })
                     {
-                        return inconclusive("invalid-step index or completion state is inconsistent");
+                        return inconclusive(
+                            "invalid-step index or completion state is inconsistent",
+                        );
                     }
-                    Adjudication { outcome: ProofOutcome::InvalidDerivation, diagnostics: vec![] }
+                    Adjudication {
+                        outcome: ProofOutcome::InvalidDerivation,
+                        diagnostics: vec![],
+                    }
                 }
                 Derivation::NotEvaluated { reason } => {
                     inconclusive(&format!("derivation not evaluated: {reason}"))
                 }
-                Derivation::ValidPrefix { operations_evaluated } => {
+                Derivation::ValidPrefix {
+                    operations_evaluated,
+                } => {
                     if *operations_evaluated > *operation_count {
-                        return inconclusive("evaluated operation count exceeds parsed operation count");
+                        return inconclusive(
+                            "evaluated operation count exceeds parsed operation count",
+                        );
                     }
                     match completion {
                         Completion::TerminalEmptyClause { operation_index } => {
                             if *operation_index >= *operations_evaluated {
-                                return inconclusive("terminal empty-clause index is outside the evaluated prefix");
+                                return inconclusive(
+                                    "terminal empty-clause index is outside the evaluated prefix",
+                                );
                             }
                             if *operations_evaluated != *operation_count {
-                                return inconclusive("terminal completion claimed before all parsed operations were evaluated");
+                                return inconclusive(
+                                    "terminal completion claimed before all parsed operations were evaluated",
+                                );
                             }
                             // R25's post-empty-clause rule is still an open profile
                             // blocker. Until a profile explicitly defines trailing
                             // records, accept only an empty clause as the final
                             // parsed operation; do not silently ignore a suffix.
                             if operation_index.checked_add(1) != Some(*operation_count) {
-                                return inconclusive("post-terminal records require an explicit profile rule");
+                                return inconclusive(
+                                    "post-terminal records require an explicit profile rule",
+                                );
                             }
-                            if !matches!(execution, Execution::Finished { .. }) {
-                                return inconclusive("complete-refutation evidence has non-finished execution status");
+                            if !matches!(execution, Execution::Finished { exit_code: 0, .. }) {
+                                return inconclusive(
+                                    "complete-refutation evidence requires successful finished execution",
+                                );
                             }
                             Adjudication {
                                 outcome: ProofOutcome::ValidCompleteRefutation,
@@ -145,7 +176,9 @@ pub fn adjudicate(
                         }
                         Completion::NoTerminalEmptyClause => {
                             if !matches!(execution, Execution::Finished { .. }) {
-                                return inconclusive("execution did not finish; valid prefix is not a final adjudication");
+                                return inconclusive(
+                                    "execution did not finish successfully; valid prefix is not a final adjudication",
+                                );
                             }
                             Adjudication {
                                 outcome: ProofOutcome::ValidDerivationPrefix,
@@ -175,12 +208,19 @@ mod tests {
         }
     }
     fn finished() -> Execution {
-        Execution::Finished { exit_code: 0, duration_ms: 1 }
+        Execution::Finished {
+            exit_code: 0,
+            duration_ms: 1,
+        }
     }
     fn not_evaluated() -> (Derivation, Completion) {
         (
-            Derivation::NotEvaluated { reason: "not run".into() },
-            Completion::NotEvaluated { reason: "not run".into() },
+            Derivation::NotEvaluated {
+                reason: "not run".into(),
+            },
+            Completion::NotEvaluated {
+                reason: "not run".into(),
+            },
         )
     }
 
@@ -195,6 +235,22 @@ mod tests {
             &finished(),
         );
         assert_eq!(result.outcome, ProofOutcome::ValidCompleteRefutation);
+    }
+
+    #[test]
+    fn nonzero_exit_code_cannot_promote_a_complete_refutation() {
+        let result = adjudicate(
+            &parsed(1),
+            &Derivation::ValidPrefix {
+                operations_evaluated: 1,
+            },
+            &Completion::TerminalEmptyClause { operation_index: 0 },
+            &Execution::Finished {
+                exit_code: 2,
+                duration_ms: 1,
+            },
+        );
+        assert_eq!(result.outcome, ProofOutcome::Inconclusive);
     }
 
     #[test]
@@ -356,8 +412,8 @@ mod tests {
             let result = adjudicate(
                 &parsed(0),
                 &Derivation::ValidPrefix {
-                operations_evaluated: 0,
-            },
+                    operations_evaluated: 0,
+                },
                 &Completion::NoTerminalEmptyClause,
                 &execution,
             );
