@@ -87,8 +87,27 @@ The pinned `drat-trim.c` source at `2e3b2dc0ecf938addbd779d42877b6ed69d9a985` co
 
 ## Follow-up fixture audit — deletion witnesses and verdict evidence
 
-A review of the replacement corpus found that the unit-deletion probe targeted `d 3 0`, although the source unit clause is `1`; it therefore did not exercise unit deletion. The present-clause and duplicate-clause traces also used unrelated `4` / `-4` additions rather than a refutation derived from their independent non-unit-propagation UNSAT core.
+The current R25 duplicate-deletion fixture is a five-clause, two-variable UNSAT formula containing two copies of (1 or 2) plus (1 or not-2), (not-1 or 2), and (not-1 or not-2). Each probe deletes the duplicated clause one, two, or three times, then attempts the RUP sequence 1, -1, and the empty clause. One deletion leaves the four-clause UNSAT core intact and the additions are valid; two deletions remove both copies, make the source satisfiable, and invalidate the first addition; the third deletion is absent and must not change that outcome.
 
-The corrected probes delete `1` for the unit case and then require a redundant `1` addition; acceptance therefore depends on the reference's documented rule that unit deletion is ignored. Present and duplicate non-unit deletion now use a later `2 3` addition whose RUP validity depends on whether one copy of `1 2` remains, followed by the valid `5`, `-5`, empty-clause refutation of the separate four-clause core. The single-copy case must reject; the duplicate case must accept.
+The current unit-deletion fixture is p cnf 3 5 with source unit 1 and the four conditional clauses (not-1 or 2 or 3), (not-1 or 2 or not-3), (not-1 or not-2 or 3), and (not-1 or not-2 or not-3). Its proof deletes 1, then adds 1, 2, -2, and the empty clause. The source unit activates a non-unit-propagation contradiction; if deletion is ignored, re-adding 1 is RUP and the refutation completes, whereas applying the deletion makes the source satisfiable and invalidates that addition. These remain mode-labeled observations (DRAT-trim -f versus Rust/C++ defaults), not same-mode conformance assertions.
 
 The truncated-proof case now expects the pinned reference's explicit `s NOT VERIFIED` verdict as well as Rust/C++ rejection; the earlier INCONCLUSIVE expectation was contradicted by the captured exact status marker. The malformed-tail fixture now contains an actual newline-terminated malformed token, not a literal backslash-plus-n sequence, and expects the reference's explicit rejection while Rust/C++ ignore bytes after the terminal empty clause. Exact process bytes are retained and hashed. Exact-head CI and independent artifact review remain pending.
+
+
+## R25 deletion probes
+
+The profile-conformance runner emits a separate r25_deletion_probes evidence section containing four non-gating observations for duplicate-source deletion multiplicity and source-unit deletion. Each record retains formula/proof digests, checker modes, exact process output bytes, exit codes, and observed verdicts. No expected verdict is assigned before explicit reference-mode adjudication.
+
+The probes compare pinned DRAT-trim forward-UNSAT (-f) against Rust/C++ default modes and therefore are observational only, not same-mode conformance assertions. R25-11 remains IN PROGRESS pending exact-head artifact inspection and adjudication.
+
+
+## R25 probe audit — nontrivial deletion-sensitive inputs
+
+The first retained E19 artifact showed all four R25 probes accepted. Inspection found that their source formulas contained contradictory unit clauses, so DRAT-trim could short-circuit as trivially UNSAT without exercising the deletion sequence. Those observations are retained as a failed fixture design, not as evidence about deletion semantics.
+
+The probes have been replaced with a five-clause two-variable core containing two copies of one essential clause. One deletion leaves the core UNSAT; deleting both copies makes it SAT. The unit-deletion probe now uses one source unit that activates a four-clause conditional UNSAT core with no unit-propagation shortcut; its proof tests whether deleting that source unit changes the validity of the subsequent unit addition. Regression tests guard against reintroducing trivial contradictory-unit fixtures. The corrected probe run and artifact review are pending.
+
+
+## R25 evidence-validator coverage
+
+The independent reproduction validator now checks the four R25 observational records in addition to the E17/E18/E23/E24 corpora. It binds formula/proof hashes to the committed probe fixtures, validates checker-mode metadata and pending-review state, verifies retained raw stdout/stderr bytes and digests, and recomputes observed results from those bytes. It intentionally does not impose expected R25 verdicts or convert the probes into normative same-mode conformance claims. Exact-head execution and artifact review remain pending.

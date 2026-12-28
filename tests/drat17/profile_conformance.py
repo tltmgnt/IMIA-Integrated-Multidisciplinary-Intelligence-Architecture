@@ -33,6 +33,16 @@ def parse_reference_verdict(output):
     return markers[0] == "s VERIFIED"
 
 
+def matches_expected_verdicts(verdicts, expected):
+    """Compare checker results with declared outcomes, including inconclusive."""
+    expected_by_checker = (
+        expected if isinstance(expected, dict)
+        else {checker: expected for checker in ("drat_trim", "cpp17", "rust")}
+    )
+    return all(verdicts.get(checker) == expected_by_checker[checker]
+               for checker in expected_by_checker)
+
+
 def process_evidence(result):
     """Retain exact process bytes plus bounded decoded previews for review."""
     return {
@@ -57,6 +67,29 @@ def run(command, cnf, proof, label, suffix=()):
             f"{label} timed out after {PROCESS_TIMEOUT_SECONDS}s "
             f"for {cnf.name}") from error
 
+
+def r25_probe_fixtures():
+    """Return deletion-sensitive probes without a trivial-UNSAT shortcut."""
+    duplicate_clause_cnf = (
+        b"p cnf 2 5\n1 2 0\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n"
+    )
+    # Unit 1 activates a four-clause 2-variable UNSAT core with no unit
+    # propagation. Without source unit 1, setting variable 1 false satisfies
+    # every clause. The proof below tests whether deletion of unit 1 is ignored.
+    unit_clause_cnf = (
+        b"p cnf 3 5\n1 0\n-1 2 3 0\n-1 2 -3 0\n"
+        b"-1 -2 3 0\n-1 -2 -3 0\n"
+    )
+    return [
+        ("r25-duplicate-source-delete-once", duplicate_clause_cnf,
+         b"d 1 2 0\n1 0\n-1 0\n0\n"),
+        ("r25-duplicate-source-delete-twice", duplicate_clause_cnf,
+         b"d 1 2 0\nd 1 2 0\n1 0\n-1 0\n0\n"),
+        ("r25-duplicate-source-delete-three-times", duplicate_clause_cnf,
+         b"d 1 2 0\nd 1 2 0\nd 1 2 0\n1 0\n-1 0\n0\n"),
+        ("r25-unit-source-delete", unit_clause_cnf,
+         b"d 1 0\n1 0\n2 0\n-2 0\n0\n"),
+    ]
 
 def main():
     parser = argparse.ArgumentParser()
@@ -149,6 +182,8 @@ def main():
          {"drat_trim": False, "cpp17": False, "rust": False}),
     ]
 
+    r25_probes = r25_probe_fixtures()
+
     evidence = {
         "schema": "imia-drat-profile-conformance-v1",
         "reference": "https://github.com/marijnheule/drat-trim",
@@ -163,6 +198,7 @@ def main():
             "missing, repeated, or conflicting markers are inconclusive"
         ),
         "cases": [],
+        "r25_deletion_probes": [],
     }
     with tempfile.TemporaryDirectory(prefix="imia-drat-profile-") as tmp:
         directory = pathlib.Path(tmp)
@@ -202,7 +238,7 @@ def main():
                     "rust": process_evidence(rust_result),
                 },
             })
-            if any(verdicts[checker] != expected_verdicts[checker] for checker in verdicts):
+            if not matches_expected_verdicts(verdicts, expected_verdicts):
                 evidence.setdefault("failures", []).append({
                     "case": name,
                     "expected_accept": expected_accept,
@@ -217,8 +253,50 @@ def main():
                     f"{name}: checker outcomes match {expected_verdicts}",
                     flush=True)
 
+        for name, cnf_bytes, proof_bytes in r25_probes:
+            cnf = directory / f"{name}.cnf"
+            proof = directory / f"{name}.drat"
+            cnf.write_bytes(cnf_bytes)
+            proof.write_bytes(proof_bytes)
+            ref = run([str(reference)], cnf, proof,
+                      "pinned DRAT-trim", ("-f",))
+            cpp_result = run([str(cpp)], cnf, proof, "C++17 checker")
+            rust_result = run([str(rust), "verify-drat"], cnf, proof, "Rust checker")
+            reference_output = (
+                ref.stdout.decode("utf-8", errors="replace")
+                + ref.stderr.decode("utf-8", errors="replace")
+            )
+            reference_verdict = parse_reference_verdict(reference_output)
+            evidence["r25_deletion_probes"].append({
+                "name": name,
+                "adjudication_status": "PENDING_REVIEW_NO_EXPECTED_VERDICT",
+                "checker_modes": {
+                    "drat_trim": ["-f"],
+                    "cpp17": ["default"],
+                    "rust": ["verify-drat", "default"],
+                },
+                "comparison_scope": (
+                    "observational only: pinned DRAT-trim forward-UNSAT mode is not "
+                    "asserted to be mode-equivalent to Rust/C++ default modes"
+                ),
+                "formula_sha256": sha256(cnf_bytes),
+                "proof_sha256": sha256(proof_bytes),
+                "observed_verdicts": {
+                    "drat_trim_forward_unsat": reference_verdict,
+                    "cpp17": cpp_result.returncode == 0,
+                    "rust": rust_result.returncode == 0,
+                },
+                "checker_results": {
+                    "drat_trim_forward_unsat": process_evidence(ref),
+                    "cpp17": process_evidence(cpp_result),
+                    "rust": process_evidence(rust_result),
+                },
+            })
+            print(f"{name}: observed only; profile decision remains pending", flush=True)
+
     args.evidence.parent.mkdir(parents=True, exist_ok=True)
     evidence["case_count"] = len(evidence["cases"])
+    evidence["r25_deletion_probe_count"] = len(evidence["r25_deletion_probes"])
     evidence["failure_count"] = len(evidence.get("failures", []))
     args.evidence.write_text(
         json.dumps(evidence, indent=2) + "\n", encoding="utf-8")

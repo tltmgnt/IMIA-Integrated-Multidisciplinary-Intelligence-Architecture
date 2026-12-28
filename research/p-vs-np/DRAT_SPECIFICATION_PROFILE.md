@@ -38,3 +38,29 @@ For each fixture preserve exact bytes, expected verdict from a pinned reference 
 ## Release rule
 
 Until the parser accepts the declared grammar and differential tests agree with a pinned reference, describe the checker as a restricted text-DRAT prototype, not a general DRAT-compatible verifier.
+
+
+## R25 deletion adjudication (pending)
+
+The PR adds four non-gating probes: delete one of two identical source clauses; delete both; delete a third absent occurrence; and delete a source unit clause using pinned DRAT-trim forward-UNSAT (-f) mode. Each probe preserves exact formula/proof digests, raw stdout/stderr, exit codes, and all checker verdicts. They have no expected verdict until the pinned-reference observations are reviewed.
+
+These probes are mode-specific observations, not same-mode conformance evidence: DRAT-trim runs with -f while Rust/C++ use their default verifier modes. They do not supersede or broaden the bounded deletion behavior already stated in the profile table. The Rust regression separately checks that each deletion removes one duplicate occurrence and that a later absent deletion is counted as ignored. This is an implementation regression, not independent proof of reference equivalence.
+
+
+## R25 hosted-artifact audit — probe shortcut corrected
+
+The first hosted artifact passed all 15 E18 cases, but its four separate R25 observational probes were not valid deletion evidence: their source formulas contained complementary unit clauses, and DRAT-trim reported the initial-formula shortcut before evaluating the intended deletion trace. The raw output was retained; the R25 probes are not adjudicated from that run.
+
+The current duplicate-deletion probes use a five-clause two-variable UNSAT formula with two copies of (1 or 2) and the other three clauses (1 or not-2), (not-1 or 2), (not-1 or not-2). After one, two, or three deletion records, the proof attempts 1, -1, and the empty clause. One deletion preserves the remaining duplicate and the UNSAT core; two deletions remove both copies and make the source satisfiable; a third deletion is absent. The unit-deletion probe uses source unit 1 plus four conditional clauses over variables 2 and 3; deleting unit 1 before re-adding it distinguishes ignored-unit deletion from applied deletion. Python structural regression tests and Rust semantic regressions guard these cases against the earlier trivial-UNSAT shortcut. Exact-head hosted artifact review remains required.
+
+
+## R25 evidence validation boundary
+
+The hosted evidence validator now validates the observational R25 probe collection independently of E18 verdict adjudication. It checks exact probe identity/order, binds CNF and proof hashes to the committed fixture generator, enforces the recorded checker modes and pending-review status, verifies raw stdout/stderr base64 round-trips and SHA-256 digests, checks decoded previews, and recomputes reported outcomes from raw reference status lines and Rust/C++ exit codes. It deliberately does not add expected verdicts or promote an observational probe to conformance. A valid artifact manifest alone is insufficient; both the evidence structure and exact bytes must validate.
+
+
+## R25 hosted probe observations (head 382ed740)
+
+The E19 run at `382ed740805018250e84a62dc7c5c9a6d6f0be88` completed successfully. Its retained artifact manifest verified, and the R25 raw stdout/stderr base64 streams independently reproduced their recorded SHA-256 digests. The observed outcomes were: one duplicate deletion accepted by all three invocations; deleting both copies rejected by all three; a third absent deletion followed by the same invalid addition rejected by all three; and source-unit deletion accepted by all three, with Rust/C++ reporting one ignored unit deletion. DRAT-trim logs show forward proof verification and core processing rather than an initial-formula shortcut.
+
+These observations are not a normative profile decision or a same-mode conformance claim: DRAT-trim used `-f`, Rust/C++ used defaults, and the new R25-aware evidence validator has not yet run on this artifact's exact source head. R25-11 remains IN PROGRESS.

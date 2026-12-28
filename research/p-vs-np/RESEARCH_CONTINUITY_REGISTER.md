@@ -389,3 +389,121 @@ PR #1029 — nontrivial DRAT fixtures and deletion-witness correction
 - **Commits:** `9a0c9454ec46b91ee48d1896136e1cc8c94b6762` (fixture, verdict, and raw-output repair); `191163247d9f8ef41fa280a688eb76e0c2177fe2` (E18 contract documentation).
 - **Verification:** hosted CI for the final branch head is pending. No local Rust/C++ checker execution or pinned-reference verdict is claimed by this entry. The fixture reasoning is a test-design review, not independent reproduction or proof of checker soundness.
 - **Remaining obligations:** inspect exact-head CI; review the resulting E17/E18 artifacts and all process digests; confirm the three-way outcomes for the nontrivial proof fixtures; retain the horizontal-tab profile divergence; complete independent reproduction and formal soundness/refinement obligations. Do not promote DRAT profile coverage or any P-vs-NP claim from the existence of these fixtures.
+
+
+## 20. PR #1023 — R25-11 deletion probes and reference-verdict parser hardening
+
+- Scope: PR #1023, branch `research/r25-11-deletion-multiplicity-fixtures`. Initial inspected head `a49ebefdc770ebf511ebb8bb5a70db93271f0126`; base `8700cf736f1e34aec53d41941171581c518e38dc`.
+- Existing R25-11 work adds four observational probes: one, two, and three deletions against duplicated source clauses, plus source-unit deletion under pinned DRAT-trim forward-UNSAT mode. Probe records preserve formula/proof SHA-256, each checker mode, raw stdout/stderr, exit codes, and intentionally avoid assigning an expected verdict before adjudication.
+- Additional defect found during review: `parse_reference_verdict` used substring matching. This could accept a status token embedded in diagnostic text, and it did not treat contradictory status lines as ambiguous. Root cause: evidence parsing did not enforce the reference's complete status-line grammar.
+- Repair hypothesis A (accepted): collect exact trimmed status lines and accept only exactly one recognized marker. Hypothesis B (rejected): retain substring matching and rely on surrounding test fixtures; this leaves ambiguous or embedded status text able to influence semantic classification.
+- Repair commits: `db017cd5b4fdafb5535a35c3653bc616ba64de5c` hardens the parser; `6b94a4cf3d598ef195c6b8e874b56aebf1eeaf57` adds regression cases for embedded/extra text, contradictory markers, and surrounding whitespace. Follow-up `86a9e2a0ec297e3c1ea8ca2a207489f0c6ae63e3` changes marker collection from a set to a list so repeated identical status lines are also inconclusive; `9d10567584297ada8c6fcae6b4d411a5b65a1f41` adds that regression.
+- Documentation commit: matrix update records the parser contract and pending exact-head execution.
+- Verification: GitHub Actions runs for the prior PR head were queued when inspected. The new exact-head workflow results have not yet completed; no passing test, lint, Rust, C++, Lean, or reference conformance claim is made here.
+- Separate workflow-dispatch diagnosis: push-triggered runs of `.github/workflows/ci.yml` and `curriculum-evidence.yml` on the feature branch have no jobs because their push filters target `main`; the PR-triggered workflows are the relevant validation path. The zero-job push runs are not evidence of a source-code failure.
+- Remaining obligations: inspect exact-head PR workflows and retained artifacts; adjudicate reference mode versus Rust/C++ mode semantics without majority voting; resolve unit-deletion behavior per explicitly named profile/mode; complete independent reproduction and formal soundness/refinement obligations. R25-11 remains IN_PROGRESS.
+
+
+## PR #1023 — R25 verdict and byte-exact evidence hardening
+
+- PR #1023, branch `research/r25-11-deletion-multiplicity-fixtures`, draft/unmerged. The R25 probes remain non-gating and no deletion semantics are frozen by this cycle.
+- Confirmed evidence-integrity defect: the runner originally used `subprocess.run(text=True)` and retained only decoded output tails. That representation cannot substantiate a byte-exact/raw-output claim because decoding and newline handling can lose original byte identity.
+- Repair: capture stdout/stderr as bytes; retain full streams in base64 with SHA-256 digests and bounded UTF-8 previews. Existing JSON `stdout`/`stderr` preview fields remain for compatibility. Commits: `7726bafc38dd1ee871e62ecfe8b6d1a815e0cfd5`, `9d9ea5cfde7cd760a952d7e6a9fce94c0c6c45a6`, `889ada4ae0de8397e7c4b1530ef8d47f9eee4af3`, and documentation commit `eb6314e4b0ea7495c9e61b381f2597839aa64b2c`.
+- Reference verdict hardening: only exactly one complete `s VERIFIED` or `s NOT VERIFIED` line is accepted. Missing, malformed, repeated, or conflicting markers are INCONCLUSIVE; process exit code alone is not a semantic verdict. Tests and code commits include `bf8507132f22b26aa62101191a684307395a58b8`, `fb77e02f6ea18912e8fdbd50e49caeb2d4f95939`, `db017cd5b4fdafb5535a35c3653bc616ba64de5c`, `6b94a4cf3d598ef195c6b8e874b56aebf1eeaf57`, `86a9e2a0ec297e3c1ea8ca2a207489f0c6ae63e3`, and `9d10567584297ada8c6fcae6b4d411a5b65a1f41`.
+- Checker mode metadata explicitly distinguishes pinned DRAT-trim `-f` from Rust/C++ default invocation. These are recorded as observational probes, not same-mode conformance verdicts. R25-11 remains IN PROGRESS pending interpretation of retained artifacts and pinned-reference review.
+- Exact-head hosted Python tests, DRAT corpus, Rust/C++ checks, and artifact round-trip/tamper review are pending. No local or hosted PASS is claimed for the current head.
+
+
+## PR #1023 — E18 fixture adjudication after strict CI failure
+
+- Inspected exact pre-repair head 80b68bd4b7f79dce01cb1a91ccdeec3218a71ddb; strict DRAT job 162075743778 and fresh-hosted reproduction job 162075741094 failed at the E18 truncated-proof fixture. The run's E17 corpus passed 8/8; E18 had one failure.
+- Observed result for reject-truncated-proof: DRAT-trim emitted no unique s VERIFIED / s NOT VERIFIED marker; Rust and C++ returned rejection. The previous runner incorrectly treated every null reference result as a failure even when the case was expected to be rejected by the other checkers. Root cause: a Boolean-only expected verdict contract could not represent a checker-specific INCONCLUSIVE result.
+- Repair: E18 cases now carry an explicit per-checker expected-verdict map. null is preserved as an intentional inconclusive reference outcome; no process exit code is promoted into semantic rejection. Added regression tests for expected inconclusive, unexpected inconclusive, and ordinary three-way agreement.
+- Additional fixture defect: present-clause-deletion used an already contradictory unit-clause source, so DRAT-trim could verify by trivial-UNSAT detection without relying on the deleted clause. Replaced it with a four-clause, two-variable UNSAT core with no unit-propagation shortcut; deleting one essential source clause precedes the terminal empty clause.
+- Mode correction: E18 now runs pinned DRAT-trim in its ordinary backward-checking mode, matching the Rust/C++ default-mode comparison. The R25 forward -f deletion probes remain explicitly observational and mode-separated.
+- Repair commits: runner 53e3ed94f133df9f83ba209391515d6a58497dc9; verdict regression tests 94e3134d8e97f89887a663faf82a66450e28930a. Documentation commits follow in this repair sequence.
+- Verification status: repairs are pushed; exact-head workflow and retained evidence have not yet been inspected. No PASS is claimed. R25-11 remains IN PROGRESS; no normative deletion semantics, independent reproduction, or formal soundness claim is established.
+
+
+### PR #1023 — mode-specific clarification after integrating current E18 baseline
+
+- The initial truncated-proof no-marker observation was captured from the pre-repair E18 runner's forward (-f) DRAT-trim invocation. It is not evidence that the ordinary backward-checking reference mode is inconclusive for that fixture.
+- Follow-up repair integrates the current 15-case E18 corpus from main, including the essential four-clause deletion fixture and explicit checker-specific expected outcomes for documented profile divergences. E18 now invokes default backward-checking mode; the four R25 probes continue to invoke forward (-f) and remain observational only.
+- The expected truncated-proof result in default mode is explicit rejection by all three checkers, as declared by the current E18 corpus. Exact-head CI must confirm this; no pass is claimed.
+
+
+### PR #1023 — hosted R25 artifact audit and fixture correction
+
+- The fresh-hosted E19 artifact on head ffce2c1b74f557108f3b8b1df58a4348e9457766 passed its manifest checksum validation and reported E18 15/15, E17 8 cases, E23 128 cases, and E24 9 cases with zero reproduction failures.
+- The same artifact exposed that the four non-gating R25 probes used complementary source unit clauses. DRAT-trim reported found complementary unit clauses before evaluating deletion traces. Therefore, those probe results are invalid as deletion evidence even though their raw bytes and checksums are intact.
+- Replaced duplicate-deletion probes with the duplicated non-unit clause fixture and a deletion-sensitive RUP addition; replaced unit-deletion probe with a non-complementary unit source plus independent non-unit-propagation UNSAT core. Added regression tests that reject complementary-unit shortcuts and assert intended deletion multiplicity.
+- New runner/test commits: 8f58ce3b08de5bc70b0d732f567bd6e1340f665c, 678a62ad9a62c029166b50864da1035d6be33d7c, 78505a76ed9c2a527b5de77f5af0a9f87fa393a8.
+- Status: E18 and E19 hosted evidence passed on the prior exact head, but R25-11 remains IN PROGRESS until the corrected probes run at the latest SHA and their reference traces are inspected. No normative deletion semantics or P versus NP result is claimed.
+
+
+### PR #1023 — R25 probe audit found trivial-UNSAT shortcut
+
+- Exact artifact inspected from E19 run `52407038250`, artifact `18096901449`, produced on head `ffce2c1b74f557108f3b8b1df58a4348e9457766`. E17 (8 cases), E18 (15 cases), E23 (128 cases), E24 (9 cases), evidence validator, and SHA-256 manifest all passed. The summary recorded `manifest_checked=true` and `result=PASS`; every manifest entry recomputed successfully.
+- The four R25 observations in that artifact were all accepted. Root cause: the R25 probe source formulas included contradictory unit clauses, allowing the reference to recognize a trivial UNSAT source before the deletion sequence was semantically tested. The E19 job's PASS therefore did not validate R25 deletion behavior.
+- Repair: duplicate-deletion probes now use a five-clause two-variable formula with a four-clause UNSAT core and two copies of one essential clause. One deletion leaves UNSAT; deleting both copies makes the formula SAT. The unit-deletion probe now uses one source unit activating a conditional four-clause UNSAT core without a unit-propagation shortcut; deleting the unit makes the source satisfiable and tests the following re-addition.
+- Added Python regression guards for nontrivial duplicate and unit-deletion fixture structure. The runner keeps R25 probes observational and mode-labeled (pinned DRAT-trim -f versus Rust/C++ defaults); no expected verdict or normative rule is assigned.
+- Repair commits: probe fixture implementation `e4daa3a35b36aaaa3eeba7e06974561a514a36fe`; duplicate declaration cleanup `dd92c8e5bf15e531d932496362604539f6cd86a9`; fixture regression tests `fa799b47b165a9270b5aa942eb487e69866be48f`.
+- Verification: new exact-head strict and E19 runs are pending. Do not reuse the prior E19 PASS as evidence for the corrected R25 probes. R25-11 remains IN PROGRESS.
+
+
+### PR #1023 — complete RUP traces for duplicate-deletion probes
+
+- A further fixture audit caught that an immediate empty-clause record is not a valid refutation witness for the four-clause core because the core is UNSAT without unit propagation. The duplicate-deletion probes now append the RUP unit additions 1 and -1 before the empty clause.
+- With one duplicate source clause deleted, one copy remains and both unit additions are RUP. After deleting both copies, the first unit addition is no longer RUP or RAT; a third deletion is absent and leaves the same rejected state. The Rust/Python fixture regression asserts the exact deletion count and complete RUP trace.
+- This is a fixture-construction correction, not an observed reference result. The latest exact-head E19 and strict differential runs must confirm the nontrivial probe outcomes and retain their raw evidence. R25-11 remains IN PROGRESS.
+
+
+### PR #1023 — Rust semantic deletion regressions and final fixture alignment
+
+- Added Rust regressions on nontrivial CNFs: deleting one duplicate preserves the essential clause; deleting both copies makes the terminal empty clause invalid; a third absent deletion is counted while a separate non-unit-propagation UNSAT core still permits a complete proof; source-unit deletion is ignored on a conditional nontrivial core.
+- The R25 three-checker probe traces were aligned to complete RUP refutations (1, -1, empty) after the deletion sequence. The duplicate fixture now has a single two-variable UNSAT core with one duplicated essential clause; the unit fixture has a single source unit activating a four-clause conditional core.
+- Relevant repair commits: e1ace516dae64a71d9e3ebbf2e013c82bca3e792 (Rust semantic regressions), c2df71af540b2dd3e7b9808ee4127c88c3ed9457 (complete RUP traces), 286ce664c7c3359c325d5e08d9541f2e0a6277d1 (fixture regression alignment).
+- Verification remains IN PROGRESS at this point: exact-head hosted checks and fresh E19 artifact review have not yet completed. R25-11 remains IN PROGRESS; no normative DRAT deletion rule or P-vs-NP result is claimed.
+
+
+### PR #1023 — R25 evidence-validator coverage repair
+
+- Follow-up inspection found that `tests/drat17/validate_reproduction_evidence.py` validated E17/E18 expected cases, E23, E24, and artifact hashes but did not inspect the separate `r25_deletion_probes` collection. Thus, the R25 records could be present in a manifest-valid artifact without their internal byte-level evidence being validated.
+- Added `validate_r25_probes`: requires four named records in order; binds CNF/proof hashes to the committed `r25_probe_fixtures()`; verifies recorded checker modes and pending-review status; rejects embedded expected verdicts; decodes stdout/stderr base64; checks SHA-256 and bounded previews; recomputes DRAT-trim status from retained raw bytes; and checks Rust/C++ verdicts against exit codes.
+- Extended the adversarial validator self-test to reject a missing R25 probe, a substituted fixture hash, tampered raw output, and premature adjudication. Added R25 probe count to the summary output.
+- Changes are on the PR branch. Exact-head CI and the new E19 artifact must validate this new validator; no local test result is claimed. R25-11 remains IN_PROGRESS and no normative deletion semantics are promoted.
+
+
+### PR #1023 — checksum-verified R25 observations at head 382ed740
+
+- E19 workflow run `52408071647` completed successfully at exact source head `382ed740805018250e84a62dc7c5c9a6d6f0be88`; artifact `18095649769` (`e19-independent-drat-reproduction`) was downloaded and its `SHA256SUMS` manifest verified for all eight listed files.
+- E18 contained 15 cases with zero failures and four R25 probes. I decoded each R25 checker stdout/stderr base64 stream and independently recomputed its SHA-256.
+- Observations: duplicate delete-once accepted by DRAT-trim/C++/Rust (one deletion); delete-twice rejected by all three; delete-three-times rejected by all three with the third deletion absent; source-unit deletion accepted by all three, with C++/Rust reporting one ignored unit deletion. DRAT-trim logs show forward verification/core processing, not the initial-formula shortcut.
+- Scope limitation: DRAT-trim used `-f` and Rust/C++ used default modes. These are observational outcomes, not same-mode equivalence or normative DRAT profile conclusions.
+- The R25-aware validator was added afterward. Fresh E19 exact-head execution at `110bda68e812121a0ad48cd914f114483b06640d` is still pending; therefore this artifact does not verify the new validator. R25-11 remains IN_PROGRESS.
+
+
+### PR #1023 — Rust R25 regression witness correction
+
+- Exact-head CI at `b1d01c9b5f9686433cd6d960e4d55cfe7e65c75d` failed `deleting_duplicate_source_clause_preserves_multiplicity_and_core_soundness`: the test deleted one duplicate from a non-unit-propagation UNSAT core and immediately added the empty clause. Rust correctly rejected line 2 because the empty clause was not RUP or RAT; the witness lacked the intermediate unit derivations.
+- The Python R25 delete-once fixture already used `d 1 2 0; 1 0; -1 0; 0`. Updated the Rust regression to use the same proof sequence, retaining the deletion/multiplicity assertion and avoiding an invalid proof shortcut.
+- The same run's Lean-generated CNF fixture job failed on `cargo fmt -- --check`, identifying two rustfmt layout differences in the Rust test block. Applied the formatter's exact multiline layout. No production logic, acceptance rule, or CI gate was weakened.
+- Repair commit: `4ce5ea5791de74d923f9118aadf19d2afedef7e3`. Fresh exact-head CI is required before this repair can be marked validated.
+
+
+### PR #1023 / Ω∞ universal eventuality implementation cycle
+
+- Repository: `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`; PR #1023; branch `research/r25-11-deletion-multiplicity-fixtures`.
+- Baseline exact head: `dd947d89fbd15b9e5f1c97d639af7f01f7f19c8d`; PR open/draft, not merged.
+- TGA-Ω inspection found that the requested universal eventuality architecture is not an empty greenfield gap. The repository already contains the canonical 160-event catalog, catalog and event schemas, a 160-row universal registry, a six-dimension coverage contract, TGA dimensions, an executable registry validator, a ResearchEventStore persistence bridge, and Rust event classification/input-integrity components. These are the authoritative assets and must be extended, not duplicated. The validator explicitly distinguishes metadata mapping from runtime handler coverage.
+- The required named deliverables are already present under `research/p-vs-np/eventuality/`: master matrix, catalog, catalog schema, event schema, state-transition model, coverage requirements, failure-injection plan, recovery/replay plan, and acceptance tests. This cycle therefore focuses on closing concrete implementation and exact-head verification gaps rather than creating parallel copies.
+- Baseline CI failures: three Rust test jobs failed on one shared regression. The Rust test removed one duplicate source clause and then attempted to add an empty clause without the unit derivations required to establish RUP. The production verifier correctly rejected that invalid proof step. Registry-contract passed; other independently completed C++/Rust differential, sanitizer, pinned-reference and Lean checks included successes, but the failed Rust tests prevent acceptance.
+- Corrective commit: `3c0a21033976730eae7806e40f891e81d81de2cc`. The regression witness now derives `1` then `-1` before the empty clause. No production DRAT acceptance rule, CI gate, or expected reference verdict was weakened.
+- Failed hypothesis preserved: the earlier status narrative said the test had already been repaired, but the exact checked-in source disproved that assumption. Exact source and hosted logs supersede the prior narrative; the repair was reapplied against the observed source.
+- Evidence boundary: the test correction is IMPLEMENTED, not yet exact-head TESTED. Independent reproduction, formal proof of the executable checker, and universal eventuality coverage are NOT established by this repair. No P vs NP conclusion is claimed.
+- Next gates: inspect all workflows on the new exact head; validate catalog/registry/schema linkage; execute Rust tests, formatting and Clippy; inspect E19 artifact and run the hardened R25 evidence validator against the exact-head artifact; update event coverage only from concrete handler/test evidence. PR remains open and unmerged.
+
+
+#### Ω∞ registry coverage audit correction
+
+A machine read of the canonical `UNIVERSAL_EVENTUALITY_REGISTRY.json` at the current branch head confirms 160 catalog entries and 160 registry rows, but all 160 are `UNMAPPED`; each of the six coverage dimensions is `NOT_IMPLEMENTED` for all 160 rows (0/160 PASS). Thus the catalog, schema, matrix, and validator are implemented as inventory/contract artifacts, but universal runtime handling, evidence persistence, recovery, and governance are not implemented or tested by this registry. Do not describe the 160-event system as runtime complete. The validator correctly prevents fabricated PASS records and distinguishes catalog integrity from executable coverage. The next architecture phase must map a bounded, evidence-backed subset to existing Rust handlers and tests, then expand incrementally; R25's local regression does not change these coverage counts.

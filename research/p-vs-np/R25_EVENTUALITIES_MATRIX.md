@@ -1,7 +1,7 @@
 # R25 — eventualities and acceptance matrix
 
 **Track:** DRAT Semantic Conformance and Independent Adjudication  
-**Status:** planning baseline; every item is PENDING.  
+**Status:** implementation in progress; each row carries its own evidence-based status.  
 **Separation:** R25 is distinct from E25 (scalable SAT benchmark engine).
 
 | ID | Eventuality | Required behavior | Evidence required | Status |
@@ -16,7 +16,7 @@
 | R25-08 | Checker identity | Every adapter records version, mode, source/binary identity, and environment | Reproducible checker inventory | PENDING |
 | R25-09 | Raw-output preservation | Normalization never discards native output or exit metadata | Evidence round-trip and tampering tests | PENDING |
 | R25-10 | No majority vote | Disagreement remains unresolved until semantic adjudication is evidenced | Adversarial disagreement test | PENDING |
-| R25-11 | Deletion semantics | Multiplicity, unit deletion, absent deletion, and order follow declared profile | Minimal pair fixtures and reference comparison | PENDING |
+| R25-11 | Deletion semantics | Multiplicity, unit deletion, absent deletion, and order follow declared profile | Rust multiplicity regression plus four exact-byte, three-checker R25 probes; pinned-reference outcomes require review before freezing semantics | IN PROGRESS |
 | R25-12 | Terminal empty clause | Derivation validity and complete-refutation status are independent fields/conditions | Prefix vs complete paired fixture | PENDING |
 | R25-13 | Independent implementations | Rust and C++ do not share the core checker implementation | Dependency/code audit and independent tests | PENDING |
 | R25-14 | Formal soundness | Lean theorem states complete refutation implies unsatisfiability under explicit assumptions | Lean source and successful proof build | PENDING |
@@ -27,6 +27,14 @@
 | R25-19 | Independent reproduction | A clean runner reproduces classifications and verifies artifact manifest | Hosted replay report and artifact inspection | PENDING |
 | R25-20 | Novelty discipline | Claims are mapped against direct prior art and narrowed accordingly | Reviewed prior-art matrix | PENDING |
 
+## R25-11 implementation progress
+
+- Added `r25_deletion_probes` to the deterministic profile-conformance evidence. The four probes cover one/two/three deletions of duplicated source clauses and deletion of a source unit clause.
+- Probe records preserve exact CNF/proof SHA-256, pinned DRAT-trim `-f` output, C++17 and Rust output, exit codes, and the explicit status `PENDING_REVIEW_NO_EXPECTED_VERDICT`.
+- Added a Rust regression test proving the current Rust database removes one duplicate occurrence per deletion and reports the third deletion as absent.
+- These are probe and implementation-regression results, not yet a frozen normative profile decision. Exact-head CI and artifact review are still required.
+- Reference-verdict parsing now accepts only one complete `s VERIFIED` or `s NOT VERIFIED` line. Missing, malformed, embedded, or contradictory markers remain inconclusive; regression tests cover these cases. Exact-head execution is pending.
+
 ## Exit rules
 
 - No row is complete because code exists; exact-head tests and retained evidence are required.
@@ -35,3 +43,62 @@
 - A passing finite corpus does not establish unrestricted checker correctness.
 - Lean theorems must state their assumptions and must not be represented as verifying the executable parser unless a refinement bridge is proved.
 - No result in this track establishes P = NP or P ≠ NP.
+
+
+### R25-11 / E18 follow-up failure analysis
+
+- The pre-repair strict job failed because the truncated-proof case had no unique pinned DRAT-trim status marker. Rust and C++ rejected it. The runner previously forced all outcomes to a Boolean and treated null as failure even when the reference was explicitly inconclusive.
+- The runner now supports a per-checker expected-outcome map, including drat_trim: null, without mapping process errors to rejection. A regression test ensures an expected inconclusive result is accepted while an unexpected inconclusive result remains a failure.
+- The old present-clause-deletion fixture had an already contradictory unit pair, allowing a trivial-UNSAT shortcut. It is replaced by a four-clause, two-variable core where deleting a required source clause makes the terminal empty-clause claim invalid.
+- E18 uses pinned DRAT-trim's ordinary backward-checking mode. R25's forward -f probes remain separately labeled observational evidence and are not treated as same-mode differential results.
+- Status remains IN PROGRESS until exact-head CI and artifacts are inspected; no deletion rule is frozen by this repair.
+
+
+- Mode-specific clarification: the no-marker truncated-proof observation was obtained under the prior forward (-f) E18 invocation. The E18 runner now uses the default backward-checking mode and the 15-case corpus; its pinned-reference expectation is explicit rejection. The forward-mode R25 probes remain separate. The per-checker outcome map still supports INCONCLUSIVE where a fixture genuinely produces no unique status marker, but no such expectation is inferred from the prior forward-mode run for the default E18 profile.
+
+
+### R25-11 hosted-artifact fixture correction
+
+The first hosted E19 artifact's E18 corpus passed 15/15, but inspection of the four extra R25 probes found all source formulas had complementary unit clauses. DRAT-trim reported the initial-formula shortcut, so those four observations do not test deletion semantics and must not be counted as R25 evidence. The runner now uses a duplicated non-unit clause with a deletion-sensitive RUP addition, plus a unit-deletion witness without complementary units and with an independent non-unit-propagation core. New regression tests guard against the shortcut. R25-11 remains IN PROGRESS until the corrected exact-head artifact is reviewed.
+
+
+### R25-11 probe fixture audit
+
+- The first E19 artifact contained four R25 probes whose source formulas included contradictory units. All four were accepted, but the reference could short-circuit on source UNSAT; these outcomes do not adjudicate deletion semantics.
+- Replaced the duplicate-clause probes with a non-unit-propagation four-clause UNSAT core plus two copies of one essential clause. One deletion preserves UNSAT; deleting both removes the essential clause and makes the source satisfiable.
+- Replaced the unit-deletion probe with a source unit that activates a conditional four-clause UNSAT core. Removing that unit makes the source satisfiable; the proof then attempts to re-add the unit and derive a contradiction.
+- Added Python regression guards to ensure the duplicate probe contains no unit clauses and exactly two copies of the essential clause, and that the unit probe has only the intended source unit plus non-unit conditional clauses.
+- Corrected R25 probe execution and independent E19 artifact inspection remain pending on the new exact head. R25-11 remains IN PROGRESS.
+
+
+### R25-11 evidence-validator hardening
+
+The fresh-runner evidence validator previously checked E17/E18 expected cases, E23, E24, and the artifact manifest, but did not validate the separate `r25_deletion_probes` collection. It now requires the four named probes in order, binds each CNF/proof digest to the committed fixture definitions, verifies checker-mode metadata and pending adjudication status, decodes retained stdout/stderr bytes, recomputes their SHA-256 digests and previews, and cross-checks observed verdicts against the raw reference status line and Rust/C++ exit codes. Adversarial self-tests reject missing probes, substituted fixture hashes, altered raw output, and premature status promotion. This is evidence-integrity validation only; it does not assign expected R25 outcomes. R25-11 remains IN PROGRESS pending exact-head hosted execution and artifact review.
+
+
+### R25-11 observed outcomes — prior exact head
+
+The E19 hosted run on head `382ed740805018250e84a62dc7c5c9a6d6f0be88` completed successfully and produced an artifact whose `SHA256SUMS` entries all verified. I inspected the four R25 raw records and independently recomputed each stdout/stderr SHA-256 from its base64 bytes:
+
+| Probe | DRAT-trim `-f` | C++17 default | Rust default | Observation |
+|---|---:|---:|---:|---|
+| Delete one duplicate | accept | accept | accept | One duplicate remains; C++/Rust each report one deletion |
+| Delete both duplicates | reject | reject | reject | The subsequent unit addition is neither RUP nor RAT |
+| Delete three times | reject | reject | reject | Third deletion is absent; subsequent unit addition is rejected |
+| Delete source unit | accept | accept | accept | C++/Rust each report one ignored unit deletion |
+
+The reference logs show forward verification entering the proof/core path (rather than an initial-formula shortcut). This is fixture-level observational agreement only: DRAT-trim was invoked in `-f` mode while Rust/C++ used their default mode. The artifact predates the R25-aware validator commit, so its R25 records are manually checksum-checked here but are not yet evidence that the new validator passes. R25-11 remains IN PROGRESS pending fresh exact-head CI and artifact validation.
+
+
+### R25-11 regression correction — exact head b1d01c9
+
+The fresh exact-head run exposed a defect in the Rust regression fixture, not in the production verifier: the delete-once test deleted one duplicate from a non-unit-propagation UNSAT core and then attempted to add the empty clause immediately. The verifier correctly rejected that addition as neither RUP nor RAT (`line 2`). The corresponding R25 probe already used the required proof sequence `1 0; -1 0; 0`. The Rust regression now uses the same proof sequence, so the test actually checks duplicate multiplicity while deriving the contradiction through valid proof steps. The same CI run also found two rustfmt-only layout differences in this test block; those were corrected without weakening checks. New exact-head CI remains pending.
+
+
+### PR #1023 / Ω∞ exact-head follow-up — duplicate-deletion witness
+
+- Baseline head inspected: `dd947d89fbd15b9e5f1c97d639af7f01f7f19c8d`; PR #1023 remains open and draft.
+- Exact hosted failures: the Rust assurance, strict C++/Rust differential, Rust CNF, and Lean-generated CNF workflows all failed at the same Rust regression, `deleting_duplicate_source_clause_preserves_multiplicity_and_core_soundness`. The failure was not a checker disagreement: the test removed one duplicate and immediately added the empty clause, which was not RUP/RAT at that proof prefix.
+- Repair commit: `3c0a21033976730eae7806e40f891e81d81de2cc`. The witness now derives units `1` and `-1` after the deletion before adding the terminal empty clause. This tests the intended multiplicity property without weakening production acceptance rules.
+- Hosted job results at baseline: registry-contract passed; sanitizer, C++ unit/adversarial, C++/Rust differential, pinned-reference corpus, and several Lean/M51 checks passed; three Rust test jobs failed on the shared regression above. A passing earlier workflow does not supersede these exact-head failures.
+- Current status: repair committed; exact repair-head CI and the hardened R25-aware evidence validator remain pending. R25-11 is not complete, and no normative deletion semantics or mathematical claim is promoted.
