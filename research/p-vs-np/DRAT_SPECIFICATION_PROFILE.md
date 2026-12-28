@@ -13,7 +13,7 @@ Reference: https://github.com/marijnheule/drat-trim
 | Topic | Contract to freeze | Current PR observation |
 |---|---|---|
 | Clause framing | Token-stream grammar, not physical-line framing | Rust and C++ aggregate whitespace-delimited tokens across physical lines; pinned-reference behavior must be tested with nontrivial proof fixtures |
-| Comments | Documented comment grammar | Whole-line comments are skipped by Rust/C++; reference comment/whitespace edge cases require nontrivial proof fixtures |
+| Comments / whitespace | Documented comment grammar; tab is listed as blank whitespace | Whole-line comments and spaces are covered by nontrivial fixtures; pinned source preflight excludes HT from its ASCII text whitelist, so HT remains an explicit unresolved reference/profile divergence |
 | Deletions | Ordered operation on active clause database; ignore unit-clause deletions; remove one occurrence of a present non-unit clause; absent deletion is a no-op | Rust and C++ implement unit-deletion ignore and single-occurrence deletion; hosted differential checks pending |
 | Absent deletion | Match pinned reference behavior | Current code treats as no-op; retain only with fixture |
 | Duplicate literals | Reject/normalize/preserve per selected profile | Current code rejects |
