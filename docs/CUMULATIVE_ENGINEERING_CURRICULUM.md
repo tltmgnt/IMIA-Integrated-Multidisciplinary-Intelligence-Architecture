@@ -114,3 +114,14 @@ Human review remains required before a lesson is accepted as verified knowledge.
 - **Regression evidence:** The exact-head CI run after `f6d74cd...` is pending/not yet observed at curriculum-update time. Do not mark the repair verified until the standalone module, aggregate `lake build IMIA`, three-language assurance, and canonical coefficient workflow pass at that exact SHA. Axiom audit, adversarial review, and independent reproduction remain outstanding unless separately evidenced.
 - **Reusable lesson:** When Lean's simp linter marks update lemmas unused, inspect the post-rewrite goal and normalize the actual nested update representation; do not assume adding more explicit lemmas is stronger than unfolding the definition with decidable constructor equality. Keep the exact failed goal and artifact digest in the curriculum.
 - **Governance:** FURTHER TESTING / UNDER REVIEW. No theorem-strengthening, full repeated-scan invariant, suffix preservation, pair-frame parser, polynomial-time witness, or P vs NP conclusion is claimed.
+
+
+### W27.73 follow-up — dependent conditional reduction
+
+- **Follow-up source commit:** `166943bfedf8acb25a845843e779994dd22ee99e`; GitHub Actions sandbox used synthetic merge commit `8d323b88d58d75225f9a85d9a7ceb1cb40f98445`.
+- **Exact environment:** Lean 4.37.1, Lake 5.0.0, network disabled, 6 GiB memory, 2 CPUs. Sandbox manifest records `exit_status=1`.
+- **New failure evidence:** CI run `52199546581`, job `161417925504`, artifact `pre-adversarial-sandbox-8d323b88d58d75225f9a85d9a7ceb1cb40f98445`, SHA-256 `8d087471e6a4ad93a78f6da12835d89d50d7d3c8f3a46888dd450d8c2f0740d1`. At lines 98 and 108, Lean leaves dependent conditionals of the form `if h : stack = stack then ... else ...`. The broad `simp [Function.update]` unfolds the update but does not discharge the dependent conditional. The additional `SATBinStack` simp argument was unused. Thus the prior `simp [Function.update, SATBinStack]` change did not fix the proof.
+- **Refined root cause:** The remaining goals require reduction of dependent-if branches after unfolding `Function.update`; ordinary unfolding alone is insufficient.
+- **Next repair hypothesis:** Explicitly include `dif_pos` in simplification so the reflexive equality branch is reduced. This is a new hypothesis, not yet verified. The proof statements and transition semantics remain unchanged.
+- **New repair commit:** `1fde98415d9fc04c030d8ff1c3b6486da67a339d` changes the two proof scripts to `simp [Function.update, dif_pos]`. Exact-head Lean CI must validate this change. If it fails, inspect the new goal state and use an explicit `change`/case split with a reflexivity proof rather than widening simp indiscriminately.
+- **Status:** FURTHER TESTING. No formal proof, aggregate build, adversarial validation, independent reproduction, or P vs NP result is claimed by this attempted correction.
