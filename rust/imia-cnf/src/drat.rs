@@ -470,7 +470,7 @@ mod tests {
         // makes the formula satisfiable, so the terminal empty clause must fail.
         let cnf = b"p cnf 2 5\n1 2 0\n1 2 0\n1 -2 0\n-1 2 0\n-1 -2 0\n";
 
-        let once = verify_drat(cnf, b"d 1 2 0\n0\n", None).unwrap();
+        let once = verify_drat(cnf, b"d 1 2 0\n1 0\n-1 0\n0\n", None).unwrap();
         assert_eq!(once.deletions, 1);
         assert_eq!(once.ignored_deletions, 0);
 
