@@ -13,7 +13,7 @@ Before substantive implementation, repair, formalization, or research work, read
 
 Treat the canonical master instruction and workflow prompt as the required operating procedure for repository inspection, baseline integrity, failure reproduction, root-cause analysis, hypothesis comparison, minimal implementation, layered verification, adversarial review, independent reproduction, evidence reporting, and curriculum updates.
 
-Every GitHub Actions run is also covered by the central `.github/workflows/curriculum-evidence.yml` intake. Do not duplicate the master instruction in workflow YAML. Preserve the central intake's read-only permission boundary and per-run evidence artifact. Validate manifest changes against `schemas/curriculum_evidence_intake.schema.json` using `scripts/validate_curriculum_evidence.py` and its regression tests.
+Every GitHub Actions run is also covered by the central `.github/workflows/curriculum-evidence.yml` intake. Do not duplicate the master instruction in workflow YAML. Preserve the central intake's read-only permission boundary and per-run evidence artifact. Validate manifest changes against `schemas/curriculum_evidence_intake.schema.json` using `scripts/validate_curriculum_evidence.py` and its regression tests. When adding, renaming, or removing a workflow, update the central `workflow_run.workflows` list and pass `scripts/validate_workflow_run_coverage.py`.
 
 ## Engineering conventions
 
