@@ -345,7 +345,11 @@ mod tests {
                     clause.iter().any(|literal| {
                         let variable = literal.unsigned_abs() as usize - 1;
                         let value = (assignment & (1usize << variable)) != 0;
-                        if *literal > 0 { value } else { !value }
+                        if *literal > 0 {
+                            value
+                        } else {
+                            !value
+                        }
                     })
                 })
             })
@@ -358,8 +362,12 @@ mod tests {
         for first in choices {
             for second in choices {
                 let mut clause = Vec::new();
-                if first != 0 { clause.push(first); }
-                if second != 0 { clause.push(second); }
+                if first != 0 {
+                    clause.push(first);
+                }
+                if second != 0 {
+                    clause.push(second);
+                }
                 clauses.push(clause);
             }
         }
