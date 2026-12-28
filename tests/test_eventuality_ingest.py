@@ -3,7 +3,7 @@ from copy import deepcopy
 import pytest
 
 from imia.eventuality_ingest import persist_assessment
-from imia.research_event_store import ResearchEventStore
+from imia.research_event_store import ResearchEventIntegrityError, ResearchEventStore, event_digest
 
 
 def report():
@@ -74,12 +74,13 @@ def test_untrusted_or_out_of_scope_reports_fail_closed_without_writing(tmp_path,
 def test_append_failure_preserves_existing_history(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     first = persist_assessment(store, "s", report())
-    with pytest.raises(ValueError, match="sequence"):
-        store.append_event("s", {
-            "sequence": 0,
-            "event_type": "BROKEN",
-            "payload": {},
-            "previous_digest": "0" * 64,
-            "event_digest": "0" * 64,
-        })
+    invalid = {
+        "sequence": 0,
+        "event_type": "BROKEN",
+        "payload": {},
+        "previous_digest": "0" * 64,
+    }
+    invalid["event_digest"] = event_digest(invalid)
+    with pytest.raises(ResearchEventIntegrityError, match="expected sequence"):
+        store.append_event("s", invalid)
     assert store.read_events("s") == [first]
