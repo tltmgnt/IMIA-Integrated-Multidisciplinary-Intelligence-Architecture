@@ -1,3 +1,4 @@
+import IMIA.Assurance.EventualityLifecycle
 import IMIA.PvsNPAssurance
 import IMIA.PvsNPQuantifierNormalization
 import IMIA.PvsNP.SingleTapeCircuitArithmetic
@@ -26,6 +27,7 @@ import IMIA.PvsNP.SingleTapeHeadPreservation
 import IMIA.PvsNP.SingleTapeLocalTransitionCircuit
 import IMIA.PvsNP.SingleTapeNeighborhoodBundle
 import IMIA.PvsNP.SingleTapeDirectCellCircuit
+import IMIA.PvsNP.SingleTapeSparseTransitionCircuit
 import IMIA.PvsNP.SingleTapeLocalCircuitCorrespondence
 import IMIA.PvsNP.SingleTapeLayeredCircuit
 import IMIA.PvsNP.SingleTapeFiniteWindow

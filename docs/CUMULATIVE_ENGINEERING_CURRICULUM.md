@@ -80,6 +80,29 @@ Do not invent missing fields. Use explicit NOT RUN, NOT AVAILABLE, UNKNOWN, or I
 - **Governance state:** UNDER REVIEW; technical acceptance pending.
 - **Follow-on hardening (2026-12-28):** Added adversarial validator cases for non-ancestor/unknown baselines, partial collection without an error explanation, cancelled parent workflows, skipped jobs, expired artifact metadata, null job conclusions, parent conclusion/classification consistency, and NOT_APPLICABLE collection consistency. The validator now rejects a claimed full diff when baseline ancestry is false or unknown and rejects a successful parent conclusion classified as FAILED or as unrestricted success. Latest hardening commit: `fbeaa7ef92dfa3c48a281a7c95b1717e3cf05e4e`. **These new tests have not yet been observed passing in GitHub Actions; E11 remains UNDER REVIEW.**
 
+
+## PR #983 — D11-R05 sparse semantic-neighborhood compiler record
+
+- **Work item:** PR #983, D11-R05 — compile local transition circuits from semantic neighborhoods.
+- **Repository:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`.
+- **Implementation branch:** `feat/d11-r05-sparse-uniform-circuit-compiler`.
+- **Observed source HEAD:** `c8c6e019143b1b64277e9ce10dda6b0a7cfcadd6`.
+- **Baseline:** `main` at `15f66f118267ce25e590a3bbace5c5ad4bf22e10`.
+- **Objective:** Compile each local transition output by enumerating satisfying semantic three-cell neighborhoods and encoding each as a complete signed minterm, then establish exact correspondence and a gate-count bound.
+- **Observed CI failures:** Lean compilation reports three errors in `SingleTapeSparseTransitionCircuit.lean`: (1) line 64, a `change` tactic target is not definitionally equal to the filtered-list expression; (2) line 150, a mapped-list existential witness has a product-shaped membership witness that does not match the expected list-map witness; (3) line 172, `omega` cannot derive the requested gate-count inequality from the supplied constraints. The relevant CI log is run `52244123343`, job `161560125560`. A separate Lean formal-check job also failed on the same source module; see run `52244123339`, job `161560125830`.
+- **Root cause classification:** FORMALIZATION / PROOF-ELABORATION. The failures are in proof normalization, witness extraction, and arithmetic-bound derivation. The mathematical/compiler specification itself has not yet been shown false or correct by these failures.
+- **Competing hypotheses:** (a) the sparse semantic compiler is incorrectly specified; (b) the specification is sound but the proof's list/Finset normalization and witness extraction do not match Lean's elaborated expressions; (c) the gate-count estimate needs an explicit intermediate cardinality/length lemma. Current diagnostics support (b) and (c) as local proof-engineering hypotheses, but they are not yet independently established.
+- **Implementation under review:** Adds `SingleTapeSparseTransitionCircuit.lean`, imports it through `IMIA.lean`, and routes local output compilation and the finite-window gate-bound proof through sparse semantic minterms. The declared bound is in explicit finite machine-interface cardinalities; it is not yet a bit-complexity bound in the encoded machine-description length.
+- **Failed approaches:** The current `change`-based normalization and direct existential extraction do not elaborate as written. The direct `omega` call does not have sufficient linear constraints. No successful repair is recorded yet.
+- **Regression and verification evidence:** Multiple non-Lean CI checks passed at the observed SHA, including Rust assurance, GUDHI independent reference, annotation governance, independent SymPy reference, C++ CNF witness verifier, finite bridge, Lean equivalence, and real Lean replay. The main CI and three-language assurance workflows failed because Lean build failures remained. These are historical results for `c8c6e019143b1b64277e9ce10dda6b0a7cfcadd6`, not evidence for later commits.
+- **Canonical polynomial coefficients:** A separate check was reported failing in the PR snapshot, but the available log excerpt did not establish its root cause. Record as UNKNOWN; inspect its own run/job log before repair. Do not conflate it with the three Lean proof errors.
+- **Adversarial review:** NOT PERFORMED for the new sparse compiler. Required cases include empty satisfying-neighborhood sets, all neighborhoods satisfying, malformed/noncanonical raw assignments, duplicate semantic encodings if possible, zero-sized or singleton finite interfaces, and gate-count boundary cases.
+- **Independent reproduction:** NOT PERFORMED.
+- **Assumptions and limitations:** The current theorem concerns finite types and the declared local interface. The gate bound is not yet lifted to a polynomial-in-description-length theorem. No P vs NP conclusion follows from this work.
+- **Reusable lesson:** When proving a finite semantic enumeration compiler correct, normalize Finset-to-List filtering explicitly, derive map-membership witnesses with the exact product/tuple shape, and expose arithmetic cardinality/length bounds as named lemmas before invoking automation. Treat each elaboration error as a distinct proof obligation.
+- **Outstanding work:** Repair the three Lean proof errors minimally; inspect the canonical-coefficients failure independently; add adversarial tests for boundary neighborhoods; run Lean and full CI at the new exact PR head; independently reproduce the compiler correspondence and gate bound; update this record with exact evidence and limitations.
+- **Governance state:** UNDER REVIEW; technical acceptance not established.
+
 These are proposed learning modules, not completed achievements. Mark a module complete only when its own acceptance criteria and evidence are recorded.
 
 ## Failure-to-learning loop
@@ -106,3 +129,36 @@ Each run/attempt gets a distinct artifact containing the manifest, SHA-256 diges
 This intake is provenance and review scaffolding only. It does not replace each workflow's technical test/proof artifacts, infer root cause from a failed status, automatically accept curriculum lessons, judge proof validity, promote claims, or modify pull requests. Missing parent job/artifact metadata is recorded as PARTIAL with errors, not treated as success. Workflow completion status is not a substitute for inspecting job-level evidence.
 
 Human review remains required before a lesson is accepted as verified knowledge or a claim is promoted.
+
+
+## PR #983 application — cumulative workflow and evidence integration
+
+- **Work item:** Apply the IMIA Ω∞ master workflow instruction to PR #983 without replacing or weakening its D11-R05 technical acceptance checks.
+- **Implementation branch:** `feat/d11-r05-sparse-uniform-circuit-compiler`.
+- **Implementation source SHA before this curriculum entry:** `bff20cd599486c876f481daf1527408aca218411`.
+- **Baseline:** `main` at `15f66f118267ce25e590a3bbace5c5ad4bf22e10`.
+- **Changes:** Canonical master instruction referenced by `AGENTS.md`; central evidence intake integrated; manifest JSON Schema, standard-library validator, and regression tests included; CI now runs manifest-contract tests and an exact workflow-name coverage check; the `workflow_run.workflows` list enumerates all 46 repository workflows.
+- **Coverage safeguard:** `scripts/validate_workflow_run_coverage.py` fails when a workflow is added, renamed, or removed without updating the central completion-event list. This converts a maintenance convention into an executable CI contract.
+- **Evidence behavior:** Intake records exact source and baseline identities, parent workflow job/step conclusions, artifact metadata, manifest digest, and an explicit incomplete-collection state. It does not infer root cause or promote claims.
+- **Verification:** New CI run for the integration commit is pending at the time of this record. The central intake workflow itself produced a completed push run with zero jobs during initial integration; the trigger behavior remains INCONCLUSIVE and must be diagnosed from GitHub Actions annotations/logs before relying on that listener. The independent CI contract job has been added to ensure the validator is exercised by the existing PR CI.
+- **Known limitation:** GitHub Actions artifact retention remains 90 days. Permanent archival requires a separately governed destination.
+- **Governance state:** UNDER REVIEW. Do not mark the integration complete until the manifest tests, workflow coverage check, and existing PR checks have results on the exact final SHA.
+
+
+## E12 — Universal eventuality runtime controls — IN PROGRESS
+
+- **Work item:** PR #983, D11-R05 plus universal event lifecycle/assurance integration.
+- **Repository/branch:** \`tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture\`, \`feat/d11-r05-sparse-uniform-circuit-compiler\`.
+- **Baseline:** \`15f66f118267ce25e590a3bbace5c5ad4bf22e10\`.
+- **Initial implementation SHA:** \`54ac6056e36a5f97db1e06775087634f51401b83\` (Rust event lifecycle/journal/coverage primitives).
+- **Objective:** Add executable event-state validation, append-only recovery-aware records, and explicit six-dimension eventuality coverage without duplicating the canonical 160-event catalog, ResearchEventStore, CampaignEvidenceRegistry, or TECT-X.
+- **Initial TGA-Ω gaps:** The repository already had a 160-event catalog, event schema, state-transition specification, fault-injection and recovery plans, ResearchEventStore, CampaignEvidenceRegistry, and a Rust assurance crate. The Rust assurance crate had only a small fixed Event-to-Response mapping; it lacked a general typed event record, guarded lifecycle transitions, durable append interface, and event coverage accounting. This is a scoped gap, not a claim that the entire event architecture was absent.
+- **Implementation:** Added \`assurance/src/eventuality.rs\` and exported it from \`assurance/src/lib.rs\`. It defines typed lifecycle/verification/severity/governance states, event record validation, guards for legal lifecycle transitions, a sequence-checked append-only journal with restart reads and fail-closed parsing, explicit unknown-event representation, CampaignEvidenceRegistry reference requirement for reproduction, and six separate coverage dimensions.
+- **Authority boundaries:** Journal persistence is local append-only durability, not cryptographic tamper proof. CampaignEvidenceRegistry remains authoritative for reproduction; TECT-X remains authoritative for claim governance; the existing ResearchEventStore is not replaced.
+- **Lean specification:** Added `formal/lean/IMIA/Assurance/EventualityLifecycle.lean` and imported it from `formal/lean/IMIA.lean`. Theorems specify acceptance-guard soundness, absence of direct CREATED-to-CLOSED_ACCEPTED transition, and exception/success-terminal separation. Lean compilation is NOT RUN at this report point; correspondence to Rust is NOT PROVED.
+- **Tests added:** Illegal transition rejection; verified-state evidence/digest requirements; reproduction registry reference requirement; unclassified promotion rejection; append/reopen/duplicate protection; truncated journal rejection; concurrent-writer lock rejection; per-dimension coverage, exact-commit implementation/test references, and justified exclusions. Catalog CI now validates the catalog and event-record schemas with Draft 2020-12 JSON Schema and checks a valid/invalid event-record example.
+- **Verification:** NOT RUN locally in this execution environment. Exact-head Rust CI is required before marking these tests PASS. The current catalog validation workflow and exact-head event schema validation must also run. The Lean formal specification is authored but aggregate Lean compilation is NOT RUN; Rust/Lean correspondence and cross-language conformance are NOT PROVED.
+- **Adversarial / independent reproduction:** NOT RUN.
+- **Residual risks:** The catalog's 160 entries are not all mapped to runtime handlers/tests. Journal append serialization uses a create-new lock file; crash-left lock recovery requires explicit operator handling. The journal is not cryptographically tamper-evident. The CampaignEvidenceRegistry link is checked for a reference marker only; registry resolution is not integrated into this Rust module. TECT-X governance is represented in the event record but is not called by the module. Per-event test ledger, fault injection across persistence/resource/concurrency cases, C++/Lean cross-language conformance, and formal state-machine correspondence remain open.
+- **Governance:** UNDER REVIEW. No event is marked PASS solely because it is catalogued or because generic lifecycle tests exist.
+- **Reusable lesson:** Reuse canonical catalogs and authorities; implement generic event contracts as a separate executable layer; require exact input/evidence for verification and existing reproduction authority references; distinguish append-only durability from tamper evidence; compute coverage dimension-by-dimension at an exact commit.

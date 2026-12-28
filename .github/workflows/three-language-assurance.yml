@@ -57,11 +57,38 @@ jobs:
         run: |
           curl --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 180 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Build formal library
+      - name: Build formal library with bounded diagnostics
         working-directory: formal/lean
+        shell: bash
         run: |
+          set -uo pipefail
           lake update
-          lake build IMIA
+          log="$RUNNER_TEMP/three-language-lean-build.log"
+          : > "$log"
+          run_build() {
+            target="$1"
+            echo "=== lake build $target ===" | tee -a "$log"
+            lake build "$target" >> "$log" 2>&1
+            status=$?
+            echo "=== exit status: $status ($target) ===" | tee -a "$log"
+            if [ "$status" -ne 0 ]; then
+              echo "::group::First Lean diagnostics for $target"
+              grep -n -m 40 -E '(^| )error:|unsolved goals|declaration has metavariables|failed to synthesize|tactic.*failed' "$log" || true
+              echo "::endgroup::"
+              tail -n 120 "$log"
+              return "$status"
+            fi
+          }
+          run_build IMIA.PvsNP.SingleTapeFiniteWindowGlobalCircuitLayerSize || exit $?
+          run_build IMIA || exit $?
+      - name: Retain Lean build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: three-language-lean-diagnostics-${{ github.sha }}
+          path: ${{ runner.temp }}/three-language-lean-build.log
+          if-no-files-found: warn
+          retention-days: 30
   assurance-integration:
     needs: [python-adapter, rust-contract, lean-formal]
     runs-on: ubuntu-latest

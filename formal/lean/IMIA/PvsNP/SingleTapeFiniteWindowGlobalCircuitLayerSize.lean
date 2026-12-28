@@ -1,6 +1,6 @@
 import Mathlib
 import IMIA.PvsNP.SingleTapeFiniteWindowGlobalCircuitLayer
-import IMIA.PvsNP.SingleTapeDirectCellCircuit
+import IMIA.PvsNP.SingleTapeSparseTransitionCircuit
 
 /-!
 # D11-R03: aggregate gate-count bound for the global finite-window layer
@@ -21,10 +21,10 @@ or a uniform polynomial-time theorem.
 namespace IMIA.PvsNP
 
 /-- The explicit truth-table formula bound for one local output bit. -/
-def finiteWindowLocalGateBound {Q Γ : Type}
+noncomputable def finiteWindowLocalGateBound {Q Γ : Type}
     [Fintype Q] [Fintype Γ] :=
   (2 * Fintype.card (PerCellWire Q Γ) + 1) *
-    2 ^ Fintype.card (PerCellWire Q Γ)
+    Fintype.card (LocalNeighborhood Q Γ)
 
 /-- Substitution by circuits with no logical gates preserves the exact
 formula-tree gate count. -/
@@ -58,8 +58,8 @@ theorem finiteWindowWireReplacements_gateCount_zero
       (finiteWindowWireReplacements wireMap boundaryValue localIndex).gateCount = 0 := by
   intro localIndex
   unfold finiteWindowWireReplacements
-  cases hmap : wireMap (perCellWireEquivFin.symm localIndex) <;>
-    simp [hmap, BoolCircuit.gateCount]
+  cases wireMap (perCellWireEquivFin.symm localIndex) <;>
+    simp [BoolCircuit.gateCount]
 
 /-- Each compiled local cell-output formula obeys the fixed truth-table
 bound, independently of the selected symbol/head output coordinate. -/
@@ -70,7 +70,7 @@ theorem compileLocalCellOutput_gateCount_le
     (compileLocalCellOutput δ wire).gateCount ≤
       finiteWindowLocalGateBound (Q := Q) (Γ := Γ) := by
   simpa [compileLocalCellOutput, finiteWindowLocalGateBound] using
-    (compileDirectPerCellTransitionOutput_gateCount_le
+    (sparseNeighborhoodMinterms_gateCount_le
       δ (cellOutputBit wire))
 
 /-- Substituting the concrete finite-window wiring preserves the local
