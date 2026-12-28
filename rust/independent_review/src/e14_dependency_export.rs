@@ -277,7 +277,6 @@ pub fn validate_e14_log_against_inventory(log: &str, inventory: &Value) -> Resul
     Ok(count)
 }
 
-
 #[cfg(test)]
 mod provenance_tests {
     use super::*;
