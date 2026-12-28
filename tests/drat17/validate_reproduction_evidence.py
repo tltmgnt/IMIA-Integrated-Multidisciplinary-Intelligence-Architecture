@@ -114,6 +114,16 @@ def validate_manifest(path: pathlib.Path) -> list[str]:
         actual = hashlib.sha256(target.read_bytes()).hexdigest()
         if actual != digest:
             errors.append(f"manifest digest mismatch: {relative}")
+    expected_files = {
+        item.name for item in path.parent.iterdir()
+        if item.is_file() and item.name != path.name
+    }
+    missing_entries = expected_files - seen
+    if missing_entries:
+        errors.append("manifest omits files: " + ", ".join(sorted(missing_entries)))
+    extra_entries = seen - expected_files
+    if extra_entries:
+        errors.append("manifest contains unexpected paths: " + ", ".join(sorted(extra_entries)))
     if not seen:
         errors.append("manifest contains no evidence entries")
     return errors
