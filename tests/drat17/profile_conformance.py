@@ -84,7 +84,7 @@ def main():
     cases = [
         ("single-line-empty", core_cnf, b"1 0 -1 0 0\n", True),
         ("leading-and-trailing-whitespace", core_cnf,
-         b"  1 0   -1 0 0 \t\r\n", True),
+         b"  1 0   -1 0 0   \\r\\n", True),
         ("comment-and-blank-lines", core_cnf,
          b"c generated fixture\r\n\n1 0\r\n-1 0\r\n0\r\n", True),
         ("multiline-rup-record", core_cnf, b"1\n0\n-1\n0\n0\n", True),
