@@ -6,15 +6,15 @@ use std::{env, fs, process};
 fn main() {
     let mut args = env::args_os().skip(1);
     let Some(log_path) = args.next() else {
-        eprintln!("usage: verify-e14-dependency-export <lean-export-log> <source-inventory.json>");
+        eprintln!(\n            "usage: verify-e14-dependency-export <lean-export-log> <source-inventory.json> <lean-source-root>"\n        );
         process::exit(2);
     };
     let Some(inventory_path) = args.next() else {
-        eprintln!("usage: verify-e14-dependency-export <lean-export-log> <source-inventory.json>");
+        eprintln!("usage: verify-e14-dependency-export <lean-export-log> <source-inventory.json> <lean-source-root>");
         process::exit(2);
     };
     let Some(source_root) = args.next() else {
-        eprintln!("usage: verify-e14-dependency-export <lean-export-log> <source-inventory.json> <lean-source-root>");
+        eprintln!("usage: verify-e14-dependency-export <lean-export-log> <source-inventory.json> <lean-source-root> <lean-source-root>");
         process::exit(2);
     };
     if args.next().is_some() {
