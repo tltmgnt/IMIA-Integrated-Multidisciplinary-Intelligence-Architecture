@@ -2,12 +2,18 @@
 //! The manifest is reproducible evidence about checked-out bytes, not proof validity.
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::{fs, path::{Path, PathBuf}};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 pub const SOURCE_INVENTORY_SCHEMA: &str = "imia.e14.lean-source-inventory.v1";
 
 fn sha256(bytes: &[u8]) -> String {
-    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+    Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 fn collect(root: &Path, dir: &Path, files: &mut Vec<PathBuf>) -> Result<(), String> {
@@ -15,14 +21,23 @@ fn collect(root: &Path, dir: &Path, files: &mut Vec<PathBuf>) -> Result<(), Stri
     for entry in entries {
         let entry = entry.map_err(|e| format!("read directory entry: {e}"))?;
         let path = entry.path();
-        let kind = entry.file_type().map_err(|e| format!("stat {}: {e}", path.display()))?;
+        let kind = entry
+            .file_type()
+            .map_err(|e| format!("stat {}: {e}", path.display()))?;
         if kind.is_symlink() {
-            return Err(format!("symlink is not permitted in Lean source inventory: {}", path.display()));
+            return Err(format!(
+                "symlink is not permitted in Lean source inventory: {}",
+                path.display()
+            ));
         }
         if kind.is_dir() {
             collect(root, &path, files)?;
         } else if kind.is_file() && path.extension().is_some_and(|ext| ext == "lean") {
-            files.push(path.strip_prefix(root).map_err(|e| e.to_string())?.to_path_buf());
+            files.push(
+                path.strip_prefix(root)
+                    .map_err(|e| e.to_string())?
+                    .to_path_buf(),
+            );
         }
     }
     Ok(())
@@ -35,7 +50,11 @@ fn relative_name(path: &Path) -> Result<String, String> {
 
 /// Build a deterministic manifest for every .lean file beneath source_root.
 pub fn build_source_inventory(source_root: &Path, source_commit: &str) -> Result<Value, String> {
-    if source_commit.len() != 40 || !source_commit.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {
+    if source_commit.len() != 40
+        || !source_commit
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
         return Err("source_commit must be a full lowercase 40-character Git SHA".into());
     }
     let mut paths = Vec::new();
@@ -63,29 +82,53 @@ pub fn build_source_inventory(source_root: &Path, source_commit: &str) -> Result
 }
 
 /// Validate manifest shape, commit identity, exact file set, sizes, and content hashes.
-pub fn validate_source_inventory(manifest: &Value, source_root: &Path, expected_commit: &str) -> Result<usize, String> {
+pub fn validate_source_inventory(
+    manifest: &Value,
+    source_root: &Path,
+    expected_commit: &str,
+) -> Result<usize, String> {
     if manifest.get("schema").and_then(Value::as_str) != Some(SOURCE_INVENTORY_SCHEMA) {
         return Err("unsupported E14 source inventory schema".into());
     }
     if manifest.get("source_commit").and_then(Value::as_str) != Some(expected_commit) {
         return Err("source inventory commit does not match checked-out commit".into());
     }
-    let listed = manifest.get("files").and_then(Value::as_array)
+    let listed = manifest
+        .get("files")
+        .and_then(Value::as_array)
         .ok_or("files must be an array")?;
     if listed.is_empty() {
         return Err("source inventory is empty".into());
     }
     let mut paths = Vec::with_capacity(listed.len());
     for item in listed {
-        let path = item.get("path").and_then(Value::as_str).filter(|s| !s.is_empty())
+        let path = item
+            .get("path")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
             .ok_or("inventory path must be a non-empty string")?;
         let relative = Path::new(path);
-        if relative.is_absolute() || relative.components().any(|c| !matches!(c, std::path::Component::Normal(_))) || !path.ends_with(".lean") {
+        if relative.is_absolute()
+            || relative
+                .components()
+                .any(|c| !matches!(c, std::path::Component::Normal(_)))
+            || !path.ends_with(".lean")
+        {
             return Err(format!("unsafe or invalid Lean source path: {path}"));
         }
-        let size = item.get("size_bytes").and_then(Value::as_u64).ok_or("size_bytes must be an unsigned integer")?;
-        let digest = item.get("sha256").and_then(Value::as_str).ok_or("sha256 must be a string")?;
-        if digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {
+        let size = item
+            .get("size_bytes")
+            .and_then(Value::as_u64)
+            .ok_or("size_bytes must be an unsigned integer")?;
+        let digest = item
+            .get("sha256")
+            .and_then(Value::as_str)
+            .ok_or("sha256 must be a string")?;
+        if digest.len() != 64
+            || !digest
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        {
             return Err(format!("invalid SHA-256 for {path}"));
         }
         paths.push((path.to_owned(), size, digest.to_owned()));
@@ -94,14 +137,18 @@ pub fn validate_source_inventory(manifest: &Value, source_root: &Path, expected_
         return Err("source paths must be unique and lexicographically sorted".into());
     }
     let rebuilt = build_source_inventory(source_root, expected_commit)?;
-    let actual = rebuilt.get("files").and_then(Value::as_array).ok_or("internal inventory error")?;
+    let actual = rebuilt
+        .get("files")
+        .and_then(Value::as_array)
+        .ok_or("internal inventory error")?;
     if actual.len() != paths.len() {
         return Err("source inventory file set does not match checkout".into());
     }
     for (expected, actual) in paths.iter().zip(actual) {
         if actual.get("path").and_then(Value::as_str) != Some(expected.0.as_str())
             || actual.get("size_bytes").and_then(Value::as_u64) != Some(expected.1)
-            || actual.get("sha256").and_then(Value::as_str) != Some(expected.2.as_str()) {
+            || actual.get("sha256").and_then(Value::as_str) != Some(expected.2.as_str())
+        {
             return Err(format!("source inventory mismatch for {}", expected.0));
         }
     }
@@ -111,12 +158,18 @@ pub fn validate_source_inventory(manifest: &Value, source_root: &Path, expected_
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{fs, time::{SystemTime, UNIX_EPOCH}};
+    use std::{
+        fs,
+        time::{SystemTime, UNIX_EPOCH},
+    };
 
     fn fixture() -> (PathBuf, String) {
         let root = std::env::temp_dir().join(format!(
             "imia-e14-inventory-{}",
-            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         fs::create_dir_all(root.join("Nested")).unwrap();
         fs::write(root.join("A.lean"), "theorem a : True := trivial\n").unwrap();
@@ -139,9 +192,13 @@ mod tests {
     fn rejects_commit_mismatch_and_modified_source() {
         let (root, commit) = fixture();
         let manifest = build_source_inventory(&root, &commit).unwrap();
-        assert!(validate_source_inventory(&manifest, &root, &"b".repeat(40)).unwrap_err().contains("commit"));
+        assert!(validate_source_inventory(&manifest, &root, &"b".repeat(40))
+            .unwrap_err()
+            .contains("commit"));
         fs::write(root.join("A.lean"), "changed\n").unwrap();
-        assert!(validate_source_inventory(&manifest, &root, &commit).unwrap_err().contains("mismatch"));
+        assert!(validate_source_inventory(&manifest, &root, &commit)
+            .unwrap_err()
+            .contains("mismatch"));
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -161,7 +218,9 @@ mod tests {
         let (root, commit) = fixture();
         let mut manifest = build_source_inventory(&root, &commit).unwrap();
         manifest["files"].as_array_mut().unwrap().reverse();
-        assert!(validate_source_inventory(&manifest, &root, &commit).unwrap_err().contains("sorted"));
+        assert!(validate_source_inventory(&manifest, &root, &commit)
+            .unwrap_err()
+            .contains("sorted"));
         fs::remove_dir_all(root).unwrap();
     }
 }
