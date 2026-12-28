@@ -48,7 +48,7 @@ fn source_position(value: &Value, key: &str) -> Result<(u64, u64), String> {
     let line = position
         .get("line")
         .and_then(Value::as_u64)
-        .ok_or_else(|| format!("source_range.{key}.line must be a non-negative integer"))?;
+        .ok_or_else(|| format!("source_range.{key}.line must be a positive integer"))?;
     if line == 0 {
         return Err(format!("source_range.{key}.line must be 1-based"));
     }
@@ -399,15 +399,22 @@ pub fn lean_position_to_byte_offset(source: &str, line: u64, column: u64) -> Res
         }
     }
     let line_index = usize::try_from(line - 1).map_err(|_| "line coordinate overflow")?;
-    let start = *line_starts.get(line_index).ok_or("line coordinate is outside source")?;
-    let end = line_starts.get(line_index + 1).copied().unwrap_or(source.len());
+    let start = *line_starts
+        .get(line_index)
+        .ok_or("line coordinate is outside source")?;
+    let end = line_starts
+        .get(line_index + 1)
+        .copied()
+        .unwrap_or(source.len());
     let line_text = &source[start..end];
     let column_index = usize::try_from(column).map_err(|_| "column coordinate overflow")?;
     let relative = line_text
         .char_indices()
         .nth(column_index)
         .map(|(offset, _)| offset)
-        .or_else(|| (line_text.chars().count() == column_index).then_some(line_text.len()))
+        .or_else(|| {
+            (line_text.chars().count() == column_index).then_some(line_text.len())
+        })
         .ok_or("column coordinate is outside source line")?;
     Ok(start + relative)
 }
@@ -511,8 +518,12 @@ pub fn validate_e14_source_slices(
         let selection_end = source_position(range, "selection_end")?;
         let declaration_slice = reconstruct_lean_source_slice(source, start, end)
             .map_err(|e| format!("line {}: declaration range: {e}", line_number + 1))?;
-        let selection_slice = reconstruct_lean_source_slice(source, selection_start, selection_end)
-            .map_err(|e| format!("line {}: selection range: {e}", line_number + 1))?;
+        let selection_slice = reconstruct_lean_source_slice(
+            source,
+            selection_start,
+            selection_end,
+        )
+        .map_err(|e| format!("line {}: selection range: {e}", line_number + 1))?;
         if declaration_slice.trim().is_empty() || selection_slice.trim().is_empty() {
             return Err(format!(
                 "line {}: reconstructed declaration or selection slice is empty",
@@ -547,7 +558,10 @@ mod source_slice_tests {
     #[test]
     fn handles_crlf_and_final_empty_line() {
         let source = "a\r\nb\n";
-        assert_eq!(reconstruct_lean_source_slice(source, (1, 0), (1, 2)).unwrap(), "a\r");
+        assert_eq!(
+            reconstruct_lean_source_slice(source, (1, 0), (1, 2)).unwrap(),
+            "a\r"
+        );
         assert_eq!(lean_position_to_byte_offset(source, 2, 0).unwrap(), 3);
         assert_eq!(lean_position_to_byte_offset(source, 3, 0).unwrap(), 5);
     }
