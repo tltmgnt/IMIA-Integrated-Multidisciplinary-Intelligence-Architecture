@@ -5,7 +5,7 @@
 | E24-01 | Valid positive control | All three checkers accept | Recorded control verdicts | IMPLEMENTED; PENDING CI |
 | E24-02 | Satisfiable formula with empty-clause proof | All three reject | SAT negative case | IMPLEMENTED; PENDING CI |
 | E24-03 | Invalid unit derivation | All three reject | Semantic negative case | IMPLEMENTED; PENDING CI |
-| E24-04 | Missing final empty clause | All three reject | Truncated proof case | IMPLEMENTED; PENDING CI |
+| E24-04 | Invalid addition on satisfiable source | All three reject | Semantic negative case | IMPLEMENTED; PENDING CI |
 | E24-05 | Out-of-range literal | Reject or fail closed | Parser-boundary case | IMPLEMENTED; PENDING CI |
 | E24-06 | Missing terminator / malformed token | Reject or fail closed | Syntax-boundary cases | IMPLEMENTED; PENDING CI |
 | E24-07 | CNF corruption from UNSAT to SAT | All three reject retained proof | Formula mutation case | IMPLEMENTED; PENDING CI |
