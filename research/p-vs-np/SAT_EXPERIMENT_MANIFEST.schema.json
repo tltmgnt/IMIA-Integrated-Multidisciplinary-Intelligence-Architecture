@@ -268,7 +268,32 @@
         "result": {
           "$ref": "#/$defs/artifact"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "outcome": { "enum": ["SAT", "UNSAT", "UNKNOWN"] } } },
+          "then": {
+            "properties": {
+              "exit_code": { "const": 0 },
+              "timed_out": { "const": false }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "outcome": { "const": "ERROR" } } },
+          "then": {
+            "properties": { "timed_out": { "const": false } },
+            "not": { "properties": { "exit_code": { "const": 0 } } }
+          }
+        },
+        {
+          "if": { "properties": { "outcome": { "const": "TIMEOUT" } } },
+          "then": {
+            "properties": { "timed_out": { "const": true } },
+            "not": { "properties": { "exit_code": { "const": 0 } } }
+          }
+        }
+      ]
     },
     "limitations": {
       "type": "array",
