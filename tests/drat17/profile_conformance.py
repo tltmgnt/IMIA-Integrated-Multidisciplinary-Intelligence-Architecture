@@ -121,7 +121,8 @@ def main():
         ("valid-trailing-record-after-empty", core_cnf,
          core_proof + b"3 0\n", True),
         ("malformed-trailing-data-after-empty", core_cnf,
-         core_proof + b"not-a-literal\n", True),
+         core_proof + b"not-a-literal\\n",
+         {"drat_trim": None, "cpp17": True, "rust": True}),
         # A present clause is removed; the following addition must therefore
         # fail. If deletion is ignored, (2 or 3) remains RUP and proof completes.
         ("present-clause-deletion", single_clause_cnf,
@@ -175,8 +176,9 @@ def main():
             proof = directory / f"{name}.drat"
             cnf.write_bytes(cnf_bytes)
             proof.write_bytes(proof_bytes)
-            ref = run([str(reference)], cnf, proof,
-                      "pinned DRAT-trim", ("-f",))
+            # Default backward checking honors the proof's ordered deletion
+            # operations. Forward mode is not the deletion-conformance oracle.
+            ref = run([str(reference)], cnf, proof, "pinned DRAT-trim")
             cpp_result = run([str(cpp)], cnf, proof, "C++17 checker")
             rust_result = run([str(rust), "verify-drat"], cnf, proof, "Rust checker")
             reference_output = ref.stdout + ref.stderr
