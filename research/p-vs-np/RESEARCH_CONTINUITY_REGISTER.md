@@ -360,3 +360,10 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Mode correction: E18 now runs pinned DRAT-trim in its ordinary backward-checking mode, matching the Rust/C++ default-mode comparison. The R25 forward -f deletion probes remain explicitly observational and mode-separated.
 - Repair commits: runner 53e3ed94f133df9f83ba209391515d6a58497dc9; verdict regression tests 94e3134d8e97f89887a663faf82a66450e28930a. Documentation commits follow in this repair sequence.
 - Verification status: repairs are pushed; exact-head workflow and retained evidence have not yet been inspected. No PASS is claimed. R25-11 remains IN PROGRESS; no normative deletion semantics, independent reproduction, or formal soundness claim is established.
+
+
+### PR #1023 — mode-specific clarification after integrating current E18 baseline
+
+- The initial truncated-proof no-marker observation was captured from the pre-repair E18 runner's forward (-f) DRAT-trim invocation. It is not evidence that the ordinary backward-checking reference mode is inconclusive for that fixture.
+- Follow-up repair integrates the current 15-case E18 corpus from main, including the essential four-clause deletion fixture and explicit checker-specific expected outcomes for documented profile divergences. E18 now invokes default backward-checking mode; the four R25 probes continue to invoke forward (-f) and remain observational only.
+- The expected truncated-proof result in default mode is explicit rejection by all three checkers, as declared by the current E18 corpus. Exact-head CI must confirm this; no pass is claimed.
