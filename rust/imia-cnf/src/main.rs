@@ -140,19 +140,27 @@ fn verify_sat_output_command(args: &[String]) -> Result<i32, String> {
     })
 }
 
-
 fn verify_drat_command(args: &[String]) -> Result<i32, String> {
     if args.len() != 4 && args.len() != 6 {
-        return Err("Usage: imia-cnf verify-drat <file.cnf> <proof.drat> [--source-sha256 <hex>]".into());
+        return Err(
+            "Usage: imia-cnf verify-drat <file.cnf> <proof.drat> [--source-sha256 <hex>]".into(),
+        );
     }
     let cnf = fs::read(&args[2]).map_err(|e| format!("cannot read {}: {e}", args[2]))?;
     let proof = fs::read(&args[3]).map_err(|e| format!("cannot read {}: {e}", args[3]))?;
     let expected = if args.len() == 6 {
-        if args[4] != "--source-sha256" { return Err("expected --source-sha256".into()); }
+        if args[4] != "--source-sha256" {
+            return Err("expected --source-sha256".into());
+        }
         Some(args[5].as_str())
-    } else { None };
+    } else {
+        None
+    };
     let report = verify_drat(&cnf, &proof, expected).map_err(|e| e.to_string())?;
-    println!("{}", serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?);
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+    );
     Ok(0)
 }
 
