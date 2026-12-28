@@ -19,11 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate JSON documents and 160-event catalog
+      - name: Install JSON Schema validator
+        run: python -m pip install --disable-pip-version-check jsonschema==4.23.0
+      - name: Validate JSON documents, event schema, and 160-event catalog
         run: |
           python3 - <<'PY'
           import json
           from pathlib import Path
+          from jsonschema import Draft202012Validator
 
           root = Path("research/p-vs-np/eventuality")
           catalog = json.loads((root / "EVENTUALITY_CATALOG.json").read_text())
@@ -54,8 +57,36 @@ jobs:
 
           assert catalog_schema["$schema"].endswith("2020-12/schema")
           assert event_schema["$schema"].endswith("2020-12/schema")
+          Draft202012Validator.check_schema(catalog_schema)
+          Draft202012Validator.check_schema(event_schema)
+          Draft202012Validator(catalog_schema).validate(catalog)
+          assert {"record_id", "artifact_digests", "supersedes"} <= set(event_schema["required"])
+          sample_event = {
+              "record_id": "event-record-0001",
+              "event_id": "E001",
+              "event_type": "input_observed",
+              "occurred_at": "2026-12-28T00:00:00Z",
+              "source_component": "eventuality-catalog-validation",
+              "input_digest": None,
+              "artifact_digests": [],
+              "previous_state": None,
+              "proposed_state": "CREATED",
+              "evidence_refs": [],
+              "verification_status": "PENDING",
+              "severity": "LOW",
+              "recovery_action": "none",
+              "governance_decision": "PENDING",
+              "commit_sha": "a" * 40,
+              "curriculum_reference": "E12",
+              "supersedes": None
+          }
+          event_validator = Draft202012Validator(event_schema)
+          event_validator.validate(sample_event)
+          malformed_event = dict(sample_event)
+          malformed_event.pop("record_id")
+          assert not event_validator.is_valid(malformed_event)
           assert len(catalog_schema["$defs"]["event"]["required"]) == len(required)
-          print("Validated 160 unique eventualities, operational fields, matrix linkage, and JSON schema documents.")
+          print("Validated 160 unique eventualities, catalog schema, event-record schema, valid/invalid event examples, and matrix linkage.")
           PY
       - name: Check whitespace errors
         run: git diff --check
