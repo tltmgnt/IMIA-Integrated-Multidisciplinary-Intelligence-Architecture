@@ -83,8 +83,8 @@ theorem sparseNeighborhoodMinterms_correct
       (assignment_term_characterizes assignment
         (encodePerCellNeighborhood neighborhood)).mp hterm
     have hmatch : decide
-        (assignment = encodePerCellNeighborhood neighborhood) = true :=
-      of_decide_eq_true hassignment
+        (assignment = encodePerCellNeighborhood neighborhood) = true := by
+      simp [hassignment]
     apply List.any_eq_true.mpr
     refine ⟨neighborhood, hrows, ?_⟩
     simp [hmatch, houtput]
@@ -134,15 +134,11 @@ theorem sparseNeighborhoodMinterms_gateCount_le
   let terms := sparseNeighborhoodMinterms δ output
   have hcount : terms.length ≤ Fintype.card (LocalNeighborhood Q Γ) := by
     calc
-      terms.length =
-          (Finset.univ.filter
-            (fun neighborhood : LocalNeighborhood Q Γ =>
-              output (localStepCell δ neighborhood.1 neighborhood.2.1
-                neighborhood.2.2) = true)).card := by
-          simp [terms, sparseNeighborhoodMinterms,
-            satisfyingSemanticNeighborhoods]
-      _ ≤ (Finset.univ : Finset (LocalNeighborhood Q Γ)).card :=
-          Finset.card_filter_le _ _
+      terms.length = (satisfyingSemanticNeighborhoods δ output).length := by
+        simp [terms, sparseNeighborhoodMinterms]
+      _ ≤ (Finset.univ : Finset (LocalNeighborhood Q Γ)).toList.length := by
+        unfold satisfyingSemanticNeighborhoods
+        exact List.length_filter_le _ _
       _ = Fintype.card (LocalNeighborhood Q Γ) := by simp
   have htermLength :
       ∀ term ∈ terms, term.length = Fintype.card (PerCellWire Q Γ) := by
@@ -173,7 +169,12 @@ theorem sparseNeighborhoodMinterms_gateCount_le
           intro term hmem
           exact hall term (by simp [hmem])
         have hrest := ih htail
-        omega
+        calc
+          head.length + (tail.map List.length).sum
+              ≤ Fintype.card (PerCellWire Q Γ) +
+                  tail.length * Fintype.card (PerCellWire Q Γ) :=
+                Nat.add_le_add hhead hrest
+          _ = (tail.length + 1) * Fintype.card (PerCellWire Q Γ) := by ring
   have hsum := hsum_aux terms htermLength
   have hgeneric := compileDNF_gateCount_le terms
   calc
