@@ -92,20 +92,20 @@ fn committed_lean_sources(
         .strip_prefix(&repository_root)
         .map_err(|_| "source root is outside its Git repository".to_owned())?;
     let prefix = relative_name(prefix)?;
-    if prefix.is_empty() {
-        return Err("source root must identify a repository subdirectory".into());
-    }
-
-    let head = git_output(source_root.as_path(), &["rev-parse", "HEAD"])?;
+    let head = git_output(&repository_root, &["rev-parse", "HEAD"])?;
     let head = String::from_utf8(head).map_err(|e| format!("Git HEAD is not UTF-8: {e}"))?;
     if head.trim() != expected_commit {
         return Err("source inventory commit does not match Git HEAD".into());
     }
 
-    let tree = git_output(
-        &source_root,
-        &["ls-tree", "-r", "-z", "HEAD", "--", &prefix],
-    )?;
+    let tree = if prefix.is_empty() {
+        git_output(&repository_root, &["ls-tree", "-r", "-z", "HEAD"])?
+    } else {
+        git_output(
+            &repository_root,
+            &["ls-tree", "-r", "-z", "HEAD", "--", &prefix],
+        )?
+    };
     let mut committed = Vec::new();
     for entry in tree
         .split(|byte| *byte == 0)
@@ -123,9 +123,15 @@ fn committed_lean_sources(
         }
         let repository_path = std::str::from_utf8(path_bytes)
             .map_err(|e| format!("committed Lean path is not UTF-8: {e}"))?;
-        let path = repository_path
-            .strip_prefix(&format!("{prefix}/"))
-            .ok_or_else(|| format!("Git returned a path outside source root: {repository_path}"))?;
+        let path = if prefix.is_empty() {
+            repository_path
+        } else {
+            repository_path
+                .strip_prefix(&format!("{prefix}/"))
+                .ok_or_else(|| {
+                    format!("Git returned a path outside source root: {repository_path}")
+                })?
+        };
         if path == ".lake" || path.starts_with(".lake/") {
             continue;
         }
@@ -138,7 +144,7 @@ fn committed_lean_sources(
                 "committed Lean source is not a regular blob: {path}"
             ));
         }
-        let bytes = git_output(&source_root, &["cat-file", "blob", object])?;
+        let bytes = git_output(&repository_root, &["cat-file", "blob", object])?;
         committed.push((path.to_owned(), bytes));
     }
     committed.sort_by(|a, b| a.0.cmp(&b.0));
