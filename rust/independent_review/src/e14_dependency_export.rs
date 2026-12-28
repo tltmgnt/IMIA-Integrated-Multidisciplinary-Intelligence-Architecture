@@ -675,7 +675,10 @@ mod source_slice_tests {
             output
         }
         git(root, &["init"]);
-        git(root, &["config", "user.email", "imia-tests@example.invalid"]);
+        git(
+            root,
+            &["config", "user.email", "imia-tests@example.invalid"],
+        );
         git(root, &["config", "user.name", "IMIA Test"]);
         git(root, &["add", "."]);
         git(root, &["commit", "-m", "source slice fixture"]);
