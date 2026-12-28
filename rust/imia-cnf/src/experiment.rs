@@ -221,9 +221,8 @@ impl SatExperimentManifest {
         match self.outputs.outcome.as_str() {
             "SAT" | "UNSAT" | "UNKNOWN" => {
                 if self.outputs.exit_code != Some(0) || self.outputs.timed_out {
-                    errors.push(
-                        "SAT/UNSAT/UNKNOWN requires exit code 0 and timed_out=false".into(),
-                    );
+                    errors
+                        .push("SAT/UNSAT/UNKNOWN requires exit code 0 and timed_out=false".into());
                 }
             }
             "ERROR" => {
