@@ -504,8 +504,7 @@ pub fn validate_e14_source_slices(
         })?;
         let bytes = std::fs::read(source_root.join(&path))
             .map_err(|e| format!("line {}: cannot read {path}: {e}", line_number + 1))?;
-        if bytes.len() as u64 != *expected_size || crate::sha256_hex(&bytes) != *expected_digest
-        {
+        if bytes.len() as u64 != *expected_size || crate::sha256_hex(&bytes) != *expected_digest {
             return Err(format!(
                 "line {}: source bytes do not match inventory: {path}",
                 line_number + 1
