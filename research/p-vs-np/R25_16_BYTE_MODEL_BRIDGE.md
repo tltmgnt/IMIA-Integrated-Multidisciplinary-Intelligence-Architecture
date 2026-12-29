@@ -55,7 +55,7 @@ This mapping must preserve clause occurrence multiplicity. It must not replace t
 |---|---|---|---|
 | B16-01 | CNF decoder soundness | Every accepted DIMACS byte string decodes to the exact ordered initial clause database used by the executable checker. | NOT IMPLEMENTED |
 | B16-02 | Proof tokenizer soundness | Every accepted proof byte string yields exactly the ordered token stream and line provenance used by the Rust parser. | NOT IMPLEMENTED |
-| B16-03 | Record decoder soundness | Every accepted token prefix decodes to the same ordered add/delete records as the executable parser. | NOT IMPLEMENTED |
+| B16-03 | Record decoder soundness | Every accepted token prefix decodes to the same ordered add/delete records as the executable parser. | TYPED RUST DECODER IMPLEMENTED; LEAN CORRESPONDENCE NOT PROVED |
 | B16-04 | Literal representation | Signed machine integers map to Lean literals without overflow, zero confusion, or variable-index drift. | NOT IMPLEMENTED |
 | B16-05 | Clause representation | Literal order, duplicates, tautologies, and empty clauses obey one explicit cross-language policy. | NOT IMPLEMENTED |
 | B16-06 | Database correspondence | Initial and post-step concrete databases correspond to Lean databases, including duplicate occurrences and order. | NOT IMPLEMENTED |
@@ -122,3 +122,12 @@ Any change to parser semantics must be handled as a profile revision with new fi
 R25-16 remains open until B16-01 through B16-10 are either proved or explicitly narrowed with a reviewed trust boundary. A passing Lean build of the existing abstract theorem does not satisfy these obligations. Rust/C++ differential agreement does not satisfy them either.
 
 This increment does not implement a parser, prove refinement, establish full DRAT soundness, or prove P ≠ NP. Its deliverable is a traceable, falsifiable contract for the next executable/formal implementation slice.
+
+
+## R25-16 typed decoder implementation
+
+- Rust exposes `DratRecordKind::{Add, Delete}` and `DratRecord { kind, clause, line }`.
+- `decode_drat_records(proof, vars)` decodes the complete byte stream under the existing bounded grammar. It is syntax-only and does not certify RUP/RAT or refutation completion.
+- The checker uses the same `decode_next_record` incrementally, preserving its strict rejection of semantic records after a terminal empty clause and the adjudicated API's unexamined-suffix behavior.
+- Regression coverage exercises record order, literal order, physical line provenance, multiple records per line, multiline records, invalid UTF-8, variable range, duplicate literals, tautologies, deletion marker truncation, and missing zero terminators.
+- This is not a Lean parser-refinement proof. The concrete CNF decoder, cross-language fixture protocol, database correspondence, transition simulation, and completion theorem remain open.
