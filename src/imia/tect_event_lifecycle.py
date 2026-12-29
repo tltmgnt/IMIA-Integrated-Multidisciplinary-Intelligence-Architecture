@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from imia.campaign_evidence_registry import CampaignEvidenceRegistry, canonical_digest
-from imia.research_event_store import ResearchEventStore, ZERO_DIGEST, event_digest
+from imia.research_event_store import ZERO_DIGEST, ResearchEventStore, event_digest
 from imia.tect_controller import Controller
 
 PROPOSED_EVENT = "TECT_X_CLAIM_PROPOSED"
@@ -53,7 +53,7 @@ def _replay_history(history: list[dict[str, Any]]) -> Controller:
         if kind not in {PROPOSED_EVENT, TRANSITION_EVENT}:
             continue
         if not isinstance(payload, dict):
-            raise ValueError("TECT event payload must be an object")
+            raise TypeError("TECT event payload must be an object")
         if kind == PROPOSED_EVENT:
             claim_id = payload.get("claim_id")
             statement = payload.get("statement")
