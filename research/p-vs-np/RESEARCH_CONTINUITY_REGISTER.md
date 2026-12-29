@@ -1423,3 +1423,27 @@ SHA-256 proves byte equality against the supplied expected digest, not source au
 ### Verification status
 
 Focused tests were added. Exact-head workflow evidence and independent clean-checkout reproduction are pending; this record must not be treated as verified until those gates complete.
+
+
+
+### R25-20 — post-merge exact-head verification
+
+**Merged PR:** #1107. **Merge commit / exact tested source head:** `350caf7fb9e0c0082c1ca1d68d3620deacac493f`. **Merge commit:** `cb13cfc8073e5d47bcf7d22195ef122231d080e6`. PR closed and merged 2026-12-29.
+
+At exact tested head `350caf7...`, the previously failing Lean proof correction is now verified by the successful IMIA three-language assurance workflow `52621090212`: Python adapter, Rust contract, and Lean formal jobs all passed. The Lean job completed the pinned toolchain check, formal library build, RAT preservation axiom audit, RAT semantic adversarial fixtures, DRAT sequence theorem axiom audit, and retained diagnostics. The canonical-polynomial workflow `52621090072` and polynomial representation equivalence `52621090182` also passed.
+
+Other exact-head successful workflows:
+- Rust CNF companion `52621090062`: format, tests, Clippy.
+- DRAT assurance `52621090148`: schema, format, Rust tests, typed-record fixture integration, Clippy, pinned DRAT-trim build and differential unit-deletion/absent-deletion checks, evidence manifest.
+- C++ CNF witness verifier `52621090111`: compiler and positive/adversarial fixtures.
+- C++17 independent text-DRAT checker `52621090250`: strict build, unit/adversarial fixtures, Rust differential, pinned DRAT-trim differential, conformance corpus, sanitizers.
+- Eventuality catalog validation `52621090282`: JSON documents, event schema, 160-event catalog, whitespace.
+- Universal Eventuality Registry `52621090213`: Rust assurance and registry contract; canonical catalog/registry validation and ResearchEventStore ingest bridge.
+- E19 independent DRAT reproduction `52621090161`: fresh hosted runner checked out exact target commit, independently built Rust/C++ checkers and pinned DRAT-trim, reproduced E17/E18 corpora, validated evidence manifest.
+- Additional successful exact-head checks: M51 ResearchOS assurance `52621090193`, M51 equivalence `52621090228`, SageMath reference `52621090209`, Rust/C++ SAT witness differential `52621090210`, Lean identity obligation `52621090170`, E14 axiom fixture `52621090153`, real Lean replay `52621090290`, E14 dependency exporter `52621090277`, Lean-to-Rust CNF bridge `52621090259`, polynomial representation `52621090182`, canonical polynomial coefficients `52621090072`.
+
+**Unresolved workflow-level failures:** generic push CI `52621085214` and curriculum-evidence intake `52621086869` concluded failure but their GitHub job APIs returned `total_count=0`, with no step logs or job IDs. Their cause is UNKNOWN / UNCLASSIFIED, not attributed to source code. These failures are not reclassified as passes. The workflow definitions are present on main; further investigation requires GitHub Actions run/check-suite diagnostics or an actionable rerun with jobs.
+
+**Evidence boundary:** successful aggregate Lean build and axiom audits verify the formal library and audited declarations at this commit; they do not establish DRAT checker soundness in general. E19 reproduces its E17/E18 corpus, not an independent reproduction specifically of the new DIMACS-bounded Lean theorem. Rust/Lean boundary fixtures compile as part of the Lean formal build, but a dedicated Rust-vs-Lean differential runner for the new bound boundary is still not separately recorded. Full JSON-byte-to-Lean refinement remains NOT IMPLEMENTED. No unrestricted complexity conclusion or P ≠ NP claim follows.
+
+**Disposition:** R25-20 implementation and its scoped formal obligations are verified at the merged commit; independent reproduction of the specific new cross-language bound contract remains NOT PERFORMED. Broader workflow-level push failures remain BLOCKED / UNKNOWN.
