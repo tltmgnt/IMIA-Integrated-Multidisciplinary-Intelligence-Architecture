@@ -199,3 +199,46 @@ def test_explicit_empty_occurrence_selection_is_rejected(tmp_path):
             candidate_occurrence_ids=[],
         )
     assert len(store.read_events("s")) == 1
+
+
+@pytest.mark.parametrize("mutation, message", [
+    (lambda data: data.update(extra_field="untrusted"), "fields do not match"),
+    (lambda data: data.update(canonical_sha256="bad"), "canonical_sha256"),
+    (lambda data: data.update(parse_error="unexpected"), "ASSESSED reports"),
+    (lambda data: data.update(events=[data["events"][0], data["events"][0]]), "duplicate event candidate"),
+    (lambda data: data.update(events=[{"event_id": "E001", "evidence": ["ok"], "status": "SUPPORTED"}]), "exactly event_id and evidence"),
+    (lambda data: data.update(events=[{"event_id": "E001", "evidence": ["x" * 4097]}]), "bounded nonempty strings"),
+    (lambda data: data.update(events=[{"event_id": "E006", "evidence": ["missing E001"]}]), "must include"),
+])
+def test_assessment_report_rejects_inconsistent_or_oversized_envelopes(tmp_path, mutation, message):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    invalid = deepcopy(report())
+    mutation(invalid)
+    with pytest.raises(ValueError, match=message):
+        persist_assessment(store, "s", invalid)
+    assert store.read_events("s") == []
+
+
+def test_rejected_assessment_requires_parse_error_and_no_canonical_digest(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    invalid = report()
+    invalid["status"] = "INPUT_REJECTED"
+    with pytest.raises(ValueError, match="require a parse error"):
+        persist_assessment(store, "s", invalid)
+    invalid["parse_error"] = "invalid DIMACS input"
+    invalid["canonical_sha256"] = None
+    event = persist_assessment(store, "s", invalid)
+    assert event["payload"]["assessment_status"] == "INPUT_REJECTED"
+    assert store.verify("s")["valid"] is True
+
+
+def test_evidence_envelope_total_size_is_bounded(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    invalid = report()
+    invalid["events"] = [
+        {"event_id": f"E{number:03d}", "evidence": ["x" * 4096] * 4}
+        for number in range(1, 17)
+    ]
+    with pytest.raises(ValueError, match="64 KiB"):
+        persist_assessment(store, "s", invalid)
+    assert store.read_events("s") == []
