@@ -564,3 +564,14 @@ A machine read of the canonical `UNIVERSAL_EVENTUALITY_REGISTRY.json` at the cur
 - **Newly closed coverage gaps (implementation only):** explicit test cases now exist for the configured address-space, open-file, and file-size limits. Execution status remains NOT_TESTED on this SHA.
 - **Remaining obligations:** execute rustfmt, all-target tests, Clippy, and adversarial descendant tests on the exact head; resolve GitHub Actions approval/blocking; independently reproduce; preserve scope limitations.
 - **Status:** IMPLEMENTED; NOT_TESTED on exact head; UNDER REVIEW.
+
+
+### E25-07 — typed solver termination and output classification — IN PROGRESS
+
+- **Repository / branch:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`, `feat/e25-07-solver-exit-classification`.
+- **Baseline:** `6e53d6f11ade289a4b21e4151cbc990c137276f6`.
+- **Implementation:** Added a Rust typed classifier for normal exit codes, Unix signal termination, unknown termination, timeout, truncated output, malformed solver status, and SAT/UNSAT/UNKNOWN status text. It explicitly treats SAT and UNSAT as reported-only outcomes; downstream witness/proof verification remains mandatory.
+- **Compatibility:** Existing E25-04/E25-05 public result structs and runner APIs are unchanged.
+- **Tests:** Unit regressions are authored for nonzero exits, signal/unknown, malformed and duplicate status records, timeout/truncation precedence, and reported-only SAT/UNSAT states. Exact-head CI has not yet run.
+- **Evidence boundary:** Source implementation only; rustfmt, Rust tests, Clippy, independent reproduction, and adversarial OS-signal verification are PENDING. No status is promoted to verified SAT/UNSAT.
+- **Governance:** UNDER REVIEW.
