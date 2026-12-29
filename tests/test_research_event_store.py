@@ -116,3 +116,102 @@ def test_existing_event_store_schema_version_is_not_silently_downgraded(tmp_path
         connection.execute("PRAGMA user_version = 99")
     with pytest.raises(ResearchEventStoreError, match="unsupported event-store schema version"):
         ResearchEventStore(database)
+
+
+def test_reconcile_reports_clean_chain_without_mutation(tmp_path):
+    database = tmp_path / "events.sqlite3"
+    store = ResearchEventStore(database)
+    first = make_event(0, "CREATED", {"value": 1}, "0" * 64)
+    second = make_event(1, "NEXT", {"value": 2}, first["event_digest"])
+    store.append_event("s", first)
+    store.append_event("s", second)
+
+    before = store.read_events("s")
+    report = store.reconcile_session("s")
+    assert report["status"] == "CLEAN"
+    assert report["event_rows"] == report["declared_event_count"] == 2
+    assert report["verified_prefix_count"] == 2
+    assert report["computed_head_digest"] == second["event_digest"]
+    assert report["storage_mutated"] is False
+    assert store.read_events("s") == before
+
+
+def test_reconcile_detects_missing_suffix_and_preserves_head(tmp_path):
+    database = tmp_path / "events.sqlite3"
+    store = ResearchEventStore(database)
+    first = make_event(0, "CREATED", {}, "0" * 64)
+    second = make_event(1, "NEXT", {}, first["event_digest"])
+    store.append_event("s", first)
+    store.append_event("s", second)
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "DELETE FROM research_events WHERE session_id = ? AND sequence = 1", ("s",)
+        )
+
+    report = store.reconcile_session("s")
+    assert report["status"] == "INCONSISTENT"
+    assert "EVENT_COUNT_HEAD_MISMATCH" in report["issues"]
+    assert "HEAD_DIGEST_MISMATCH" in report["issues"]
+    assert report["recovery_action"] == "QUARANTINE_READ_ONLY"
+    assert report["storage_mutated"] is False
+    with sqlite3.connect(database) as connection:
+        count, digest = connection.execute(
+            "SELECT event_count, head_digest FROM session_heads WHERE session_id = ?", ("s",)
+        ).fetchone()
+    assert count == 2
+    assert digest == second["event_digest"]
+
+
+def test_reconcile_detects_invalid_json_without_rewriting_row(tmp_path):
+    database = tmp_path / "events.sqlite3"
+    store = ResearchEventStore(database)
+    first = make_event(0, "CREATED", {}, "0" * 64)
+    store.append_event("s", first)
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "UPDATE research_events SET event_json = ? WHERE session_id = ? AND sequence = 0",
+            ("{broken", "s"),
+        )
+
+    report = store.reconcile_session("s")
+    assert report["status"] == "INCONSISTENT"
+    assert "INVALID_EVENT_JSON" in report["issues"]
+    assert report["verified_prefix_count"] == 0
+    with sqlite3.connect(database) as connection:
+        stored = connection.execute(
+            "SELECT event_json FROM research_events WHERE session_id = ? AND sequence = 0",
+            ("s",),
+        ).fetchone()[0]
+    assert stored == "{broken"
+
+
+def test_reconcile_detects_event_digest_mutation(tmp_path):
+    database = tmp_path / "events.sqlite3"
+    store = ResearchEventStore(database)
+    first = make_event(0, "CREATED", {}, "0" * 64)
+    store.append_event("s", first)
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "UPDATE research_events SET event_json = ? WHERE session_id = ? AND sequence = 0",
+            ('{"event_type":"ALTERED","event_digest":"' + first["event_digest"] +
+             '","payload":{},"previous_digest":"' + "0" * 64 + '","sequence":0}', "s"),
+        )
+
+    report = store.reconcile_session("s")
+    assert report["status"] == "INCONSISTENT"
+    assert "EVENT_DIGEST_MISMATCH" in report["issues"]
+
+
+def test_reconcile_distinguishes_empty_session_from_missing_head_with_rows(tmp_path):
+    database = tmp_path / "events.sqlite3"
+    store = ResearchEventStore(database)
+    assert store.reconcile_session("empty")["status"] == "EMPTY"
+    first = make_event(0, "CREATED", {}, "0" * 64)
+    store.append_event("s", first)
+    with sqlite3.connect(database) as connection:
+        connection.execute("PRAGMA foreign_keys = OFF")
+        connection.execute("DELETE FROM session_heads WHERE session_id = ?", ("s",))
+    report = store.reconcile_session("s")
+    assert report["status"] == "INCONSISTENT"
+    assert "MISSING_SESSION_HEAD" in report["issues"]
+    assert report["recovery_action"] == "QUARANTINE_READ_ONLY"
