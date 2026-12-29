@@ -213,3 +213,15 @@ def test_integrity_attestation_rejects_invalid_expected_version():
         envelope, attestation, expected_adapter_version=""
     )
     assert result["status"] == "INVALID"
+
+
+def test_round_trip_rejects_wrong_snapshot_digest_value():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    digest = next(
+        item for item in envelope["unknowns"]
+        if item["subject"] == "source-scientific-system-sha256:v1"
+    )
+    digest["reason"] = "0" * 64
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        envelope_to_scientific_system(envelope)

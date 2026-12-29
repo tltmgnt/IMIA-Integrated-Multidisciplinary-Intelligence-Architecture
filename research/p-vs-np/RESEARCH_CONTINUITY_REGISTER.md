@@ -1271,3 +1271,44 @@ These are scoped event dispositions, not a percentage coverage claim. The reposi
 - Keep the PR draft until all required gates pass.
 
 **Curriculum disposition:** repair implementation committed; verification pending. This cycle does not establish Rust-to-Lean parser refinement, DRAT checker soundness, or any P-vs-NP theorem.
+
+## Follow-up to PR #1092 — snapshot/projection consistency hardening
+
+- PR #1092 merged at `1f811b14753bab06c8a484607906208673ff1306` before this additional integrity repair was pushed. The repair is therefore isolated in a new branch/PR rather than being described as part of the already-merged PR.
+- New branch: `fix/tga-m2-snapshot-projection-integrity`.
+- The round-trip adapter now rebuilds the canonical envelope from the reconstructed `ScientificSystem` at the original revision and rejects any mismatch against the supplied envelope.
+- Regression tests cover tampering with the visible node projection and tampering with the retained source snapshot while preserving the system ID.
+- Curriculum module M2.5 records the defect, repair, evidence boundary and pending gates.
+- Exact-head CI and independent reproduction remain pending.
+
+
+## PR #1098 follow-up — snapshot-only tampering counterexample
+
+- **Observed failing exact-head run:** M51 equivalence checks run `52603425574`, job `162774920814`, at source head `acac409533bb48a6bf590f0edbd626b029dba654`. The full Python suite reported 1 failed, 2571 passed, 40 skipped, and 35 subtests passed. Targeted `tests/test_equivalence_m51.py` passed. The failure was `test_round_trip_rejects_tampered_snapshot_even_when_state_id_matches`: no error was raised after changing the snapshot title.
+- **Root cause:** the title is stored only in the retained snapshot. Regenerating the visible structured projection from that changed snapshot cannot detect an isolated change to a field with no second representation.
+- **Repair:** commit `85e6f538feea6bcac09b08a5de8ee5fbe9fe6480` adds a separate SHA-256 digest record over the canonical snapshot bytes and checks it before parsing; commit `f5cdd7e948d49db680dae1ba441affd9e3cd8b92` adds missing/tampered digest tests and updates snapshot-only tamper expectation; commit `a293fabf91250d97a60209ec1e2a6c802f667d3d` records M2.6.
+- **Test coverage:** visible projection tamper, snapshot-only tamper, missing digest, and digest tamper.
+- **Security boundary:** the digest is stored inside the same mutable envelope. It detects isolated modification, not a malicious actor who can replace both snapshot and digest. Trusted external digest/signature and protected storage remain necessary for authenticity.
+- **Current verification:** exact-head CI after the digest repair is pending. The failed counterexample is retained and not erased. Independent reproduction NOT PERFORMED.
+
+
+### PR #1098 workflow-level zero-job observations
+
+- On exact head `667b7505c6edc6069c4566d6c2254feb8aff3596`, push-triggered runs `52603813839` (`ci.yml`) and `52603811502` (`curriculum-evidence.yml`) concluded failure, but both job-list endpoints returned zero jobs.
+- Classification: UNCLASSIFIED / BLOCKED at workflow dispatch/job creation. No source-step failure can be inferred. PR-triggered checks are separately queued on the same head and must be inspected.
+
+
+### PR #1098 — TGA lint gate counterexample and repair
+
+- **Observed:** PR workflow run `52603944284`, job `162776738361`, checked out merge commit `92873e9874fd320ccb4bf09760ea2ee845c70c7c` containing PR head `2b37bbe492d00b9aa14700c6fae6bdac52654457`.
+- **Failure:** Ruff `I001` reported a missing blank line between `json` and `pytest` imports in `tests/test_tga_typed_tic_adapter.py`. Schema validation and TGA regression tests were skipped. This is a lint failure, not a test assertion failure.
+- **Repair:** commit `9a0fe5cd4cc92995e0d05ee0e532eba1e847da8f` inserts the required import-group separator; no executable adapter logic changed.
+- **Current head after curriculum and continuity updates:** pending final exact-head fetch. All prior CI evidence is stale for the new head.
+- **Security boundary unchanged:** embedded SHA-256 is an integrity check against isolated changes, not authentication when the snapshot and digest can both be rewritten.
+- **Verification:** repaired-head exact PR checks, full-suite rerun, and independent reproduction are pending. Do not promote M2.6 beyond UNDER REVIEW.
+
+### PR #1098 — merge reconciliation with `main`
+
+- Merged `origin/main` at `901c80d42f1aaf1c68bc3e4fe2b576da79368847`. PR #1097 had already landed equivalent digest and projection checks, so `main`'s adapter is retained unchanged and this branch's prefixed digest format is superseded.
+- Remaining contribution: one wrong-digest-value regression test plus the M2.5/M2.6 history.
+- Exact-head CI and independent reproduction remain pending.
