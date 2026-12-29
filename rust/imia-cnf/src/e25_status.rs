@@ -173,6 +173,21 @@ pub fn classify_solver_run(
     }
 }
 
+/// Classify a native process exit status without discarding Unix signal data.
+pub fn classify_exit_status(
+    status: &ExitStatus,
+    timed_out: bool,
+    output_truncated: bool,
+    stdout: &[u8],
+) -> SolverRunDisposition {
+    classify_solver_run(
+        ProcessTermination::from_exit_status(status),
+        timed_out,
+        output_truncated,
+        stdout,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -229,6 +244,76 @@ mod tests {
         assert_eq!(
             parse_solver_status(&[0xff]),
             Err(SolverOutputError::InvalidUtf8)
+        );
+    }
+
+    #[test]
+    fn rejects_missing_status_values_and_unexpected_records() {
+        assert_eq!(
+            parse_solver_status(b"s\n"),
+            Err(SolverOutputError::MissingStatusValue { line: 1 })
+        );
+        assert_eq!(
+            parse_solver_status(b"solver banner\ns SAT\n"),
+            Err(SolverOutputError::UnexpectedRecord {
+                line: 1,
+                marker: "solver".into(),
+            })
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn classifies_native_exit_status_without_losing_signal_information() {
+        use std::os::unix::process::ExitStatusExt;
+
+        let normal = ExitStatus::from_raw(0);
+        assert_eq!(
+            classify_exit_status(&normal, false, false, b"s SAT\n"),
+            SolverRunDisposition::ReportedSat
+        );
+
+        let nonzero = ExitStatus::from_raw(7 << 8);
+        assert_eq!(
+            classify_exit_status(&nonzero, false, false, b"s SAT\n"),
+            SolverRunDisposition::NonZeroExit { code: 7 }
+        );
+
+        let signaled = ExitStatus::from_raw(9);
+        assert_eq!(
+            classify_exit_status(&signaled, false, false, b"s SAT\n"),
+            SolverRunDisposition::Signaled {
+                signal: 9,
+                core_dumped: false,
+            }
+        );
+    }
+
+    #[test]
+    fn abnormal_termination_precedes_solver_status_text() {
+        assert_eq!(
+            classify_solver_run(
+                ProcessTermination::Exited { code: 7 },
+                false,
+                false,
+                b"s SAT\n"
+            ),
+            SolverRunDisposition::NonZeroExit { code: 7 }
+        );
+        assert_eq!(
+            classify_solver_run(
+                ProcessTermination::Signaled {
+                    signal: 9,
+                    core_dumped: false,
+                },
+                false,
+                false,
+                b"s UNSAT\n"
+            ),
+            SolverRunDisposition::Signaled {
+                signal: 9,
+                core_dumped: false,
+            }
         );
     }
 
