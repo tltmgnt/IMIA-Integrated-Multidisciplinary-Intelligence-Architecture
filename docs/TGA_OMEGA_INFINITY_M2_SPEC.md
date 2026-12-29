@@ -119,8 +119,8 @@ A gap may be classified as:
 - `CLOSED_VERIFIED`
 - `REJECTED`
 - `INCONCLUSIVE`
-- `BLOCKED)
-- `REOPENED)
+- `BLOCKED`
+- `REOPENED`
 
 Closure MUST bind the original gap ID, baseline digest, target digest, plan digest, execution receipt(s), verification report digest, and policy version. A newly missing gap, changed target, stale evidence, changed source, or failed verification prevents closure. Reopening preserves the prior history and adds a new event; it never overwrites the previous disposition.
 
