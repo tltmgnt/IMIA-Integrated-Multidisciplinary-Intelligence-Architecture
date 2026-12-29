@@ -1394,3 +1394,12 @@ At source head 95417b769616c4bfb0ad0babe06701c59c604f5d, Rust CNF companion run 
 - 160×6=960 is possible assessment cardinality, not verified coverage. Six lifecycle dimensions differ from TGA-Ω's ten topology dimensions. Unknown mappings remain UNCLASSIFIED.
 - Documentation-only increment: no runtime adapter or coverage/evidence/governance state changed. IMIA-side importer NOT IMPLEMENTED; independent reproduction NOT PERFORMED.
 - Curriculum module M14.18 is UNDER REVIEW. Next work: after UEE importer release, add a read-only IMIA adapter using existing registry, ResearchEventStore, CampaignEvidenceRegistry, and TECT-X, with stale-source, drift, replay, and authorization fault tests.
+
+
+### R25-20 second exact-head failure: Lean proof tactic correction
+
+At PR head `9bf350478722a1a7ee919fedfecae6c0ec0b6c55`, the Rust CNF companion (run `52618978060`) and DRAT assurance (run `52618977978`) passed formatting, Rust library and typed-wire tests, Clippy, schema validation, and pinned DRAT-trim differential fixtures. The eventuality catalog validator (`52618977956`) and universal registry (`52618978013`) passed. The fresh-hosted-runner E19 DRAT reproduction (`52618977993`) passed its E17/E18 corpus, but it is not independent reproduction of the new Lean bound theorem.
+
+The three-language assurance run (`52618977951`) and canonical-polynomial workflow (`52618978243`) both failed during the aggregate Lean build at `DRATWireRecordBridge.lean:346`: `Tactic split failed: Could not split an if or match expression in the type`. The failing tactic was the proof's attempt to split after simplification had already reduced the conditional. This is a Lean proof-script defect, not evidence that the bounded decoder counterexample is accepted. Replaced the brittle `split` sequence with an explicit `by_cases` on `raw.varId < variableCount`, preserving the theorem statement and fail-closed negative branch. Correction committed as `e1e0b56d43cc6151f363e5d330ffd110f6217448`; all results at `9bf3504...` are historical for acceptance and must be rerun at the corrected head.
+
+The generic push `ci.yml` and `curriculum-evidence.yml` runs (`52618969727`, `52618971644`) returned failed conclusions with empty job lists. Their causes are unclassified/BLOCKED; no specific step failure is inferred. Lean axiom audits and adversarial Lean fixtures were skipped because the preceding Lean build failed. The correction is pending exact-head Lean build, axiom audit, and downstream checks.
