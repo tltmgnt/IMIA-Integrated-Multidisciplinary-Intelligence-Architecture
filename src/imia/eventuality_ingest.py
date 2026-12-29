@@ -38,28 +38,63 @@ def persist_assessment(
         raise ValueError("assessment must be explicitly marked candidate_only")
     if report.get("evidence_promotion") != "NOT_AUTHORIZED":
         raise ValueError("CNF assessment cannot authorize evidence promotion")
+    expected_fields = {
+        "schema", "status", "input_sha256", "canonical_sha256", "events",
+        "parse_error", "candidate_only", "evidence_promotion",
+    }
+    if set(report) != expected_fields:
+        raise ValueError("assessment report fields do not match the v1 schema")
+
     digest = report.get("input_sha256")
     if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
         raise ValueError("input_sha256 must be a lowercase SHA-256 digest")
+    canonical_digest_value = report.get("canonical_sha256")
+    if canonical_digest_value is not None and (
+        not isinstance(canonical_digest_value, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", canonical_digest_value)
+    ):
+        raise ValueError("canonical_sha256 must be null or a lowercase SHA-256 digest")
+
     status = report.get("status")
+    parse_error = report.get("parse_error")
     if status not in {"ASSESSED", "INPUT_REJECTED"}:
         raise ValueError("unsupported assessment status")
+    if parse_error is not None and (
+        not isinstance(parse_error, str) or not parse_error.strip() or len(parse_error) > 4096
+    ):
+        raise ValueError("parse_error must be null or a bounded nonempty string")
+    if status == "ASSESSED" and parse_error is not None:
+        raise ValueError("ASSESSED reports cannot contain a parse error")
+    if status == "INPUT_REJECTED" and (parse_error is None or canonical_digest_value is not None):
+        raise ValueError("INPUT_REJECTED reports require a parse error and no canonical digest")
+
     candidates = report.get("events")
-    if not isinstance(candidates, list) or not candidates:
-        raise ValueError("assessment must retain at least one event candidate")
+    if not isinstance(candidates, list) or not candidates or len(candidates) > 20:
+        raise ValueError("assessment must retain between one and twenty event candidates")
 
     normalized = []
+    seen_event_ids: set[str] = set()
+    evidence_bytes = 0
     for candidate in candidates:
-        if not isinstance(candidate, dict):
-            raise TypeError("event candidates must be objects")
+        if not isinstance(candidate, dict) or set(candidate) != {"event_id", "evidence"}:
+            raise ValueError("each event candidate must contain exactly event_id and evidence")
         event_id = candidate.get("event_id")
-        if event_id not in EVENT_IDS:
+        if not isinstance(event_id, str) or event_id not in EVENT_IDS:
             raise ValueError(f"event ID is outside the E001-E020 classifier scope: {event_id!r}")
+        if event_id in seen_event_ids:
+            raise ValueError(f"duplicate event candidate: {event_id}")
+        seen_event_ids.add(event_id)
         evidence = candidate.get("evidence")
-        if not isinstance(evidence, list) or not evidence or any(
-            not isinstance(item, str) or not item.strip() for item in evidence
+        if not isinstance(evidence, list) or not evidence or len(evidence) > 64:
+            raise ValueError(f"{event_id} evidence must contain between one and sixty-four items")
+        if any(
+            not isinstance(item, str) or not item.strip() or len(item) > 4096
+            for item in evidence
         ):
-            raise ValueError(f"{event_id} evidence must be a list of nonempty strings")
+            raise ValueError(f"{event_id} evidence items must be bounded nonempty strings")
+        evidence_bytes += sum(len(item.encode("utf-8")) for item in evidence)
+        if evidence_bytes > 65536:
+            raise ValueError("assessment evidence exceeds the 64 KiB envelope limit")
         normalized.append({
             "occurrence_id": str(uuid4()),
             "event_id": event_id,
@@ -67,6 +102,8 @@ def persist_assessment(
             "input_sha256": digest,
             "classification_status": "CANDIDATE",
         })
+    if status == "ASSESSED" and "E001" not in seen_event_ids:
+        raise ValueError("ASSESSED reports must include the classifier's E001 valid-input occurrence")
 
     timestamp = occurred_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     if not isinstance(timestamp, str) or not timestamp.strip():
