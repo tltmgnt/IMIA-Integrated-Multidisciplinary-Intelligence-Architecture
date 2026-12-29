@@ -155,6 +155,12 @@ def validate_evidence_bundle(bundle: Mapping[str, Any]) -> dict[str, Any]:
             errors.append(f"iteration {index} did not complete")
         if iteration.get("anomalies") != []:
             errors.append(f"iteration {index} contains anomalies")
+        monitoring = iteration.get("monitoring")
+        if (not isinstance(monitoring, list) or not monitoring
+                or any(not isinstance(item, Mapping)
+                       or item.get("status") != "SAFE_TO_CONTINUE"
+                       for item in monitoring)):
+            errors.append(f"iteration {index} lacks safe monitoring dispositions")
         replay = iteration.get("replay")
         replay_ok = isinstance(replay, Mapping) and replay.get("reproduced") is True
         if not replay_ok:
@@ -189,14 +195,22 @@ def validate_evidence_bundle(bundle: Mapping[str, Any]) -> dict[str, Any]:
                 errors.append("measurement value must be finite")
             if not isinstance(measurement.get("unit"), str) or not measurement.get("unit"):
                 errors.append("measurement unit is required")
-            if isinstance(spec, Mapping) and measurement.get("sample_id") not in spec.get("sample_ids", []):
+            declared_samples = spec.get("sample_ids", []) if isinstance(spec, Mapping) else []
+            if (not isinstance(declared_samples, list)
+                    or measurement.get("sample_id") not in declared_samples):
                 errors.append("measurement sample is not declared in experiment specification")
 
     if not all_measurements:
         errors.append("no verifiable measurements found")
-    ledger = _verify_ledger(result.get("ledger"))
+    ledger_events = result.get("ledger")
+    ledger = _verify_ledger(ledger_events)
     if not ledger["valid"]:
         errors.extend(f"ledger: {item}" for item in ledger["errors"])
+    if isinstance(ledger_events, list) and isinstance(spec, Mapping):
+        for event in ledger_events:
+            if isinstance(event, Mapping) and event.get("experiment_id") != spec.get("experiment_id"):
+                errors.append("ledger event experiment_id does not match experiment specification")
+                break
     declared_ledger = result.get("ledger_verification")
     if not isinstance(declared_ledger, Mapping) or declared_ledger.get("valid") is not True:
         errors.append("execution result does not declare a valid ledger")
