@@ -51,6 +51,17 @@ def test_state_digest_is_stable_under_object_key_order():
     assert state_digest(state) == state_digest(reversed_state)
 
 
+def test_state_digest_is_independent_of_unordered_collection_order():
+    state = envelope()
+    expected = state_digest(state)
+    reordered = copy.deepcopy(state)
+    reordered["nodes"].reverse()
+    reordered["edges"].reverse()
+    reordered["evidence"].reverse()
+    reordered["unknowns"].reverse()
+    assert state_digest(reordered) == expected
+
+
 def test_state_digest_binds_revision_and_all_state_content():
     state = envelope()
     first = state_digest(state)
