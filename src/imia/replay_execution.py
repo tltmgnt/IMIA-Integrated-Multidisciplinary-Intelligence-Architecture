@@ -7,13 +7,12 @@ authenticated identities. A successful run is bounded execution evidence only.
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import re
 import signal
 import subprocess
 import tempfile
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Mapping, Sequence
 
@@ -181,7 +180,11 @@ def execute_reproduction(
         stdout = stdout_path.read_bytes()
         stderr = stderr_path.read_bytes()
 
-    output_limit = len(stdout) > max_output_bytes or len(stderr) > max_output_bytes
+    output_limit = (
+        len(stdout) > max_output_bytes
+        or len(stderr) > max_output_bytes
+        or (os.name == "posix" and exit_code == -signal.SIGXFSZ)
+    )
     output_digest = hashlib.sha256(stdout).hexdigest()
     stderr_digest = hashlib.sha256(stderr).hexdigest()
     matches = None if expected_output_digest is None else output_digest == expected_output_digest
@@ -240,7 +243,10 @@ def record_replay_result(
         "evidence_promotion": "NOT_AUTHORIZED",
         "tect_x_governance": "REVIEW_REQUIRED",
     }
-    fingerprint = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+    # Runtime duration is diagnostic metadata, not replay identity. Excluding it
+    # lets an identical retry remain idempotent when wall-clock timing varies.
+    fingerprint_payload = {key: value for key, value in payload.items() if key != "duration_seconds"}
+    fingerprint = hashlib.sha256(canonical_json(fingerprint_payload).encode("utf-8")).hexdigest()
     history = store.read_events(session_id)
     prior = [
         event for event in history
