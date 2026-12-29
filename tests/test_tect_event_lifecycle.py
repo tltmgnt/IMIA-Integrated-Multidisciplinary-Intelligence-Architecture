@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import jsonschema
@@ -340,6 +341,41 @@ def test_reproduced_requires_campaign_registry_independent_record(tmp_path):
     assert event["payload"]["reproduction_record"] == "campaign-run-1"
     assert replayed.claim("claim-1")["status"] == "reproduced"
     assert replay_tect_controller(store, SESSION, registry, approvals).history() == replayed.history()
+
+
+
+
+def test_reproduced_transition_rejects_campaign_for_different_input_digest(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    registry, approvals = make_registry(), make_approvals()
+    campaign = registry.campaigns["campaign-run-1"]
+    registry.campaigns["campaign-run-1"] = replace(
+        campaign,
+        configuration={"fixture": True, "input_digest": "c" * 64},
+    )
+    review = make_review(store, registry)
+    start_reviewed_claim(store, registry, approvals)
+    approved_transition(
+        store, registry, approvals, "claim-1", "supported",
+        actor="requester", rationale="Evidence reviewed.", evidence_ids=["ev-1"],
+        review_request_id=review["payload"]["review_request_id"],
+    )
+    try:
+        approved_transition(
+            store, registry, approvals, "claim-1", "reproduced",
+            actor="replicator", rationale="Campaign is for a different input.",
+            evidence_ids=["ev-1"], reproduction_record="campaign-run-1",
+            review_request_id=review["payload"]["review_request_id"],
+        )
+    except ValueError as exc:
+        assert "exact input digest" in str(exc)
+    else:
+        raise AssertionError("reproduction for a different input digest was accepted")
+    history = store.read_events(SESSION)
+    assert history[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
+    assert replay_tect_controller(store, SESSION, registry, approvals).claim(
+        "claim-1"
+    )["status"] == "supported"
 
 
 def test_invalid_transition_and_replay_tampering_fail_closed(tmp_path):
