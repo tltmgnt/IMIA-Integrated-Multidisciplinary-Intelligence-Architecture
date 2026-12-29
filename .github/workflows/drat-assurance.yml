@@ -1,0 +1,181 @@
+name: DRAT assurance
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "rust/imia-cnf/**"
+      - "research/p-vs-np/DRAT_*.md"
+      - ".github/workflows/drat-assurance.yml"
+  push:
+    branches: ["repair/drat-unit-deletion-assurance"]
+    paths:
+      - "rust/imia-cnf/**"
+      - "research/p-vs-np/DRAT_*.md"
+      - ".github/workflows/drat-assurance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drat-assurance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  drat:
+    name: Rust and pinned DRAT-trim differential checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install stable Rust with required components
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Record toolchain
+        run: |
+          rustc --version
+          cargo --version
+
+      - name: Rust formatting
+        run: cargo fmt --manifest-path rust/imia-cnf/Cargo.toml --package imia-cnf -- --check
+
+      - name: Rust library tests
+        run: cargo test --manifest-path rust/imia-cnf/Cargo.toml --lib
+
+      - name: Clippy with warnings denied
+        run: cargo clippy --manifest-path rust/imia-cnf/Cargo.toml --all-targets -- -D warnings
+
+      - name: Build pinned independent DRAT-trim reference
+        env:
+          DRAT_TRIM_COMMIT: 2e3b2dc0ecf938addbd779d42877b6ed69d9a985
+        run: |
+          set -euo pipefail
+          git clone https://github.com/marijnheule/drat-trim.git "$RUNNER_TEMP/drat-trim"
+          git -C "$RUNNER_TEMP/drat-trim" checkout "$DRAT_TRIM_COMMIT"
+          test "$(git -C "$RUNNER_TEMP/drat-trim" rev-parse HEAD)" = "$DRAT_TRIM_COMMIT"
+          # The pinned upstream Makefile omits the feature-test macro required
+          # to declare getc_unlocked under strict -std=c99 on current glibc.
+          # Compile the unchanged pinned source with that declaration enabled.
+          gcc -D_GNU_SOURCE "$RUNNER_TEMP/drat-trim/drat-trim.c" -std=c99 -O2 -o "$RUNNER_TEMP/drat-trim/drat-trim"
+          sha256sum "$RUNNER_TEMP/drat-trim/drat-trim" | tee "$RUNNER_TEMP/drat-trim-binary.sha256"
+
+      - name: Differentially check unit deletion and absent deletion semantics
+        env:
+          DRAT_TRIM: ${{ runner.temp }}/drat-trim/drat-trim
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/drat-evidence"
+          cd "$RUNNER_TEMP/drat-evidence"
+
+          cat > unit.cnf <<'EOF'
+          p cnf 1 2
+          1 0
+          -1 0
+          EOF
+          printf 'd 1 0\n0\n' > unit.drat
+
+          # DRAT-trim ignores deletion of unit clauses; IMIA must preserve that
+          # clause in its active database and accept the same terminal refutation.
+          cargo run --quiet --manifest-path "$GITHUB_WORKSPACE/rust/imia-cnf/Cargo.toml" -- verify-drat unit.cnf unit.drat > unit.imia.json
+          "$DRAT_TRIM" unit.cnf unit.drat > unit.drat-trim.log 2>&1
+
+          cat > absent.cnf <<'EOF'
+          p cnf 2 2
+          1 0
+          -1 0
+          EOF
+          printf 'd 2 0\n0\n' > absent.drat
+          cargo run --quiet --manifest-path "$GITHUB_WORKSPACE/rust/imia-cnf/Cargo.toml" -- verify-drat absent.cnf absent.drat > absent.imia.json
+          "$DRAT_TRIM" absent.cnf absent.drat > absent.drat-trim.log 2>&1
+
+          printf '2 0\n0\n' > out-of-range.drat
+          if cargo run --quiet --manifest-path "$GITHUB_WORKSPACE/rust/imia-cnf/Cargo.toml" -- verify-drat unit.cnf out-of-range.drat > out-of-range.imia.log 2>&1; then
+            echo "IMIA incorrectly accepted an out-of-range literal" >&2
+            exit 1
+          fi
+
+          printf '1\n' > truncated.drat
+          if cargo run --quiet --manifest-path "$GITHUB_WORKSPACE/rust/imia-cnf/Cargo.toml" -- verify-drat unit.cnf truncated.drat > truncated.imia.log 2>&1; then
+            echo "IMIA incorrectly accepted a truncated proof" >&2
+            exit 1
+          fi
+
+          sha256sum *.cnf *.drat > input-hashes.sha256
+          cat unit.imia.json absent.imia.json
+
+      - name: Generate exact-commit evidence manifest
+        if: always()
+        env:
+          DRAT_TRIM_COMMIT: 2e3b2dc0ecf938addbd779d42877b6ed69d9a985
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          evidence = pathlib.Path(os.environ["RUNNER_TEMP"]) / "drat-evidence"
+          reference = pathlib.Path(os.environ["RUNNER_TEMP"]) / "drat-trim"
+          def sha(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
+          def version(cmd):
+              try:
+                  return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout.strip().splitlines()[0]
+              except Exception as exc:
+                  return f"UNAVAILABLE: {exc}"
+          manifest = {
+              "schema_version": "1.0.0",
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "pull_request": os.environ.get("GITHUB_EVENT_PATH"),
+              "commit_sha": os.environ["GITHUB_SHA"],
+              "ref": os.environ["GITHUB_REF"],
+              "baseline_sha": os.environ.get("GITHUB_BASE_REF"),
+              "timestamp_utc": subprocess.run(["date", "-u", "+%Y-%m-%dT%H:%M:%SZ"], capture_output=True, text=True).stdout.strip(),
+              "source_files": {
+                  "rust/imia-cnf/src/drat.rs": sha(root / "rust/imia-cnf/src/drat.rs"),
+              },
+              "toolchain": {
+                  "rustc": version(["rustc", "--version"]),
+                  "cargo": version(["cargo", "--version"]),
+                  "drat_trim_commit": os.environ["DRAT_TRIM_COMMIT"],
+                  "drat_trim_binary_sha256": sha(reference / "drat-trim"),
+              },
+              "commands": [
+                  "cargo fmt --manifest-path rust/imia-cnf/Cargo.toml --all -- --check",
+                  "cargo test --manifest-path rust/imia-cnf/Cargo.toml --lib",
+                  "cargo clippy --manifest-path rust/imia-cnf/Cargo.toml --all-targets -- -D warnings",
+                  "drat-trim unit.cnf unit.drat",
+                  "drat-trim absent.cnf absent.drat",
+                  "imia-cnf verify-drat unit.cnf unit.drat",
+                  "imia-cnf verify-drat absent.cnf absent.drat",
+                  "negative: out-of-range literal and truncated proof rejected",
+              ],
+              "inputs": {
+                  p.name: sha(p) for p in evidence.iterdir()
+                  if p.is_file() and (p.suffix in {".cnf", ".drat"})
+              } if evidence.exists() else {},
+              "status": "WORKFLOW_ARTIFACT_ONLY; inspect job conclusion and logs",
+              "limitations": [
+                  "This manifest does not establish formal soundness or Rust-to-Lean refinement.",
+                  "Differential fixtures are bounded and do not establish full DRAT conformance.",
+                  "Independent reproduction by a separate actor/environment remains open."
+              ]
+          }
+          out = pathlib.Path(os.environ["RUNNER_TEMP"]) / "drat-assurance-manifest.json"
+          out.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+          print(out)
+          PY
+
+      - name: Upload exact-commit DRAT evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drat-assurance-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/drat-assurance-manifest.json
+            ${{ runner.temp }}/drat-evidence/
+            ${{ runner.temp }}/drat-trim-binary.sha256
+          if-no-files-found: warn
+          retention-days: 90

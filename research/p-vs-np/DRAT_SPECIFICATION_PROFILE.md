@@ -64,3 +64,13 @@ The hosted evidence validator now validates the observational R25 probe collecti
 The E19 run at `382ed740805018250e84a62dc7c5c9a6d6f0be88` completed successfully. Its retained artifact manifest verified, and the R25 raw stdout/stderr base64 streams independently reproduced their recorded SHA-256 digests. The observed outcomes were: one duplicate deletion accepted by all three invocations; deleting both copies rejected by all three; a third absent deletion followed by the same invalid addition rejected by all three; and source-unit deletion accepted by all three, with Rust/C++ reporting one ignored unit deletion. DRAT-trim logs show forward proof verification and core processing rather than an initial-formula shortcut.
 
 These observations are not a normative profile decision or a same-mode conformance claim: DRAT-trim used `-f`, Rust/C++ used defaults, and the new R25-aware evidence validator has not yet run on this artifact's exact source head. R25-11 remains IN PROGRESS.
+
+
+## Explicit deletion accounting
+
+For the selected compatibility profile, the checker preserves three distinct outcomes: a present non-unit clause deletion removes exactly one matching multiset occurrence; a present unit-clause deletion is ignored and increments `ignored_unit_deletions`; an absent clause deletion is ignored and increments `ignored_deletions`. The distinction is observable accounting and must not change the active clause database. Regression fixtures must include an absent unit clause as well as a present unit clause so the two branches cannot collapse into one counter.
+
+
+## Exact-head failure ledger — PR #1066
+
+The initial merge-head CI run exposed a stale unit-deletion assertion: a present unit deletion was still expected in the absent-deletion counter. The normative accounting is now three-way: present unit → `ignored_unit_deletions`; absent clause → `ignored_deletions`; present non-unit → remove exactly one occurrence and increment `deletions`. The dedicated DRAT workflow also scoped formatting to the `imia-cnf` package because its previous workspace-wide command failed on formatting drift in the separate `assurance` package. These are repair hypotheses grounded in the exact-head logs; both require a new hosted run before being marked PASS.

@@ -514,3 +514,28 @@ The consolidated Module 12 specification and evidence-scoped status record is [M
 - **Safety:** recovery is disabled unless a separate recovery authorizer is configured. The host must implement actual recovery-role identity and separation-of-duties policy. Missing/malformed/conflicting receipts do not promote state. Already-consistent state is a no-op.
 - **Tests authored:** post-commit fault followed by governed recovery; distinct event type and preserved original/recovery timestamps; recovery snapshot replay; unauthorized actor rejection without mutation; no-receipt non-promotion; idempotent already-consistent behavior.
 - **Evidence status:** implementation and regression tests authored on `feat/module-14-14-governed-approval-projection-recovery`; exact-head hosted verification PENDING. No distributed transaction, privileged-storage adversary protection, TECT transition completion, evidence promotion, or scientific correctness is claimed.
+
+
+## DRAT-05 — Deletion Semantics and Conflict-Resolution Record
+
+- **Work item:** PR #1066, DRAT assurance follow-up; branch `repair/drat-unit-deletion-assurance`.
+- **Merge baseline:** `d24c2c7f1a07761ffc8cdf93fb03c55b3c856f0d`; original PR head before conflict resolution: `ed30a653193be349f165ce37afa11f43f711e203`.
+- **Observed merge conflict:** The PR branch diverged from current `main` by 1,298 commits. Its complete `drat.rs` and curriculum/profile snapshots predated substantial main-branch evolution and could not safely replace current files.
+- **Resolution strategy:** Preserve the current main implementations and transplant only the required semantic delta: distinguish absent deletions from ignored present-unit deletions while retaining multiset single-occurrence deletion. Retain the PR's dedicated DRAT workflow as a new workflow file and append this record rather than replacing the cumulative curriculum.
+- **Regression evidence added:** Existing present-unit deletion expectation now checks `ignored_unit_deletions`; a separate absent-unit deletion regression checks `ignored_deletions` and confirms the unit counter remains zero.
+- **Verification status:** Conflict-resolution merge commit created; exact-head CI is required. The earlier PR-head 75/75 Rust test, format and Clippy results do not transfer to this merged tree.
+- **Limitations:** No full DRAT conformance, formal soundness, Rust-to-Lean refinement, or independent reproduction is claimed.
+- **Governance:** UNDER REVIEW pending exact-head checks and artifact inspection.
+
+
+## DRAT-06 — Exact-head CI failure diagnosis and repair
+
+- **Work item:** PR #1066, branch `repair/drat-unit-deletion-assurance`.
+- **Observed exact PR head:** `1571a7a33cce7df97f4195fceff0e455a49bcc72`; GitHub-generated PR merge ref was `2a85c7602bdf8adb5e180d597a3ca56da83cc6d3`.
+- **Observed failures:** DRAT assurance failed in both pull_request run 52542722220 and push run 52542822689. The first failing step was repository-wide `cargo fmt --all -- --check`, which surfaced pre-existing formatting drift in the separate `assurance` workspace member. The DRAT workflow's library tests were skipped after this formatting failure. Independently, Rust library tests in Universal Eventuality Registry run 52542722022 and C++17 independent text-DRAT checker run 52542822627 both exposed the same stale assertion in `drat::tests::source_unit_deletion_is_ignored_on_a_nontrivial_core`: it expected a present unit deletion to increment `ignored_deletions`, whereas the revised contract requires `ignored_unit_deletions`.
+- **Root causes:** (1) the dedicated DRAT workflow used workspace-wide formatting despite its declared scope being the `imia-cnf` package; (2) one legacy regression assertion was not migrated to the new three-way deletion accounting contract.
+- **Repair:** change the assertion to require `ignored_unit_deletions == 1`, `ignored_deletions == 0`, and `deletions == 0`; scope the dedicated workflow formatting gate to `--package imia-cnf`. No broad reformat of unrelated workspace code is performed.
+- **Eventuality disposition:** present-unit deletion / stale expectation = REPAIR_REQUIRED then FIXED_IN_SOURCE, hosted retest pending; workspace formatting noise = OUT_OF_SCOPE_FOR_THIS_GATE, retained for the owning assurance package/workflow; absent-unit deletion remains a distinct required regression; exact-head CI rerun is pending.
+- **Evidence:** failure logs inspected from runs 52542722220, 52542822689, 52542722022, and 52542822627. The C++ workflow's sanitizer, C++ unit/adversarial, Rust/C++ differential, pinned DRAT-trim differential, and deterministic profile corpus steps passed before its final Rust regression suite failed. No claim is made that the repairs pass until a new exact-head run is observed.
+- **Independent reproduction:** NOT PERFORMED. Formal Lean correspondence: NOT ESTABLISHED. Full DRAT conformance: NOT ESTABLISHED.
+- **Governance:** UNDER REVIEW; source correction is not evidence promotion.
