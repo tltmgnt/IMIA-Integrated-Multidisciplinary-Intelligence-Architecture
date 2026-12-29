@@ -663,7 +663,9 @@ def _record_durable_transition(
     SUPPORTED and REPRODUCED require evidence that resolves in the existing
     CampaignEvidenceRegistry and is linked to the claim, plus a matching
     persisted CNF_EVIDENCE_REVIEW_REQUESTED event. This function does not mutate
-    ProofRegistry status or authenticate the supplied actor identity.
+    ProofRegistry status or establish scientific truth. The requester label is
+    audit metadata; the separate approver is checked by ApprovalRegistry's
+    host authorization callback and must differ from the requester.
     """
     if not isinstance(registry, CampaignEvidenceRegistry):
         raise TypeError("registry must be the existing CampaignEvidenceRegistry")
