@@ -211,3 +211,18 @@ A second review found that adding only the shared fixture was insufficient: the 
 
 
 The manifest also copies the Cargo-generated dependency lockfile into the retained artifact at `build-inputs/Cargo.lock` when present and records its source/artifact SHA-256 values. This preserves the resolved dependency graph rather than recording only the lockfile's transient workspace path.
+
+
+### R25-23 — Shared wire integration test omitted from DRAT assurance gate
+
+- **Trigger:** a new parser/serializer integration test exists, but the dedicated DRAT assurance workflow runs only library tests and therefore does not execute the new integration target.
+- **Preconditions:** the test is a separate Cargo integration-test target and is intended to validate the shared fixture contract.
+- **Expected behavior:** the DRAT assurance workflow runs the exact integration target and records its outcome as a required manifest gate.
+- **Required response:** add a named step and explicit manifest outcome; a missing/ skipped step must keep final_status incomplete.
+- **Proposed transition:** `PROPOSED → UNDER_REVIEW → SUPPORTED` only after exact-head hosted execution.
+- **Evidence required:** exact workflow commit, job/step outcome, test output, and manifest field `typed_record_wire_tests`.
+- **Failure response:** if the target does not run or its outcome is absent, do not mark the manifest PASS.
+- **Recovery path:** run `cargo test --manifest-path rust/imia-cnf/Cargo.toml --test drat_record_wire_contract` in the DRAT workflow and include its outcome in the required-gate map.
+- **Terminal disposition:** implementation added in commit `4fcab0e069931cdc4b2d7b869a948c9467105963`; exact-head verification pending.
+- **Applicable test:** inspect final DRAT workflow logs and require the shared-fixture test result plus manifest outcome.
+- **Governance:** this gate is required for PR #1086; prior Rust CNF companion success is related evidence but does not substitute for the dedicated DRAT assurance run.
