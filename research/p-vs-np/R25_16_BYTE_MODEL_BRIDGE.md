@@ -200,3 +200,19 @@ bytes, JSON tokens, Rust serde values, or runtime parser events correspond
 to the Lean `WireDRATRecord` list. Byte-to-record refinement, literal
 projection theorem, CNF database correspondence, and clean-checkout
 reproduction remain open pending exact-head verification.
+
+## R25-18 — ordered literal-sequence preservation
+
+The Lean bridge now includes `decodeWireRecord_clause`, proving that a
+successfully decoded record's clause is exactly the result of ordered
+`decodeWireClause` conversion of its wire literal list. The collection
+theorem `decodeWireRecords_clauses` lifts this result to every record in a
+successfully decoded sequence: the ordered mapM of input wire clauses equals
+the ordered output clause projection. Mixed-sign, nontrivial-order fixtures
+exercise both Add and Delete records.
+
+This establishes the typed-field literal sequence boundary in Lean, conditional
+on successful typed-record decoding. It does not yet prove separate general
+literal-sign or variable-index projection lemmas, nor that Rust bytes/JSON
+parsing and serde values correspond to the Lean wire records. Exact-head
+compilation, axiom audit, and independent reproduction remain required.
