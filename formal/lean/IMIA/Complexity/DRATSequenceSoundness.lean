@@ -65,7 +65,4 @@ theorem dratSequence_preserves_satisfiability
       intro hsat
       exact ih (dratStep_preserves_satisfiability hstep hsat)
 
-/-- Axiom audit target: finite-sequence preservation. -/
-#print axioms dratSequence_preserves_satisfiability
-
 end IMIA.Complexity.DRAT
