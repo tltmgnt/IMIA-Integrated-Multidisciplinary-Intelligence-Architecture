@@ -402,3 +402,78 @@ The bounded decoder's implementation and formal proof were exercised at exact so
 | Generic push CI and curriculum intake no-job failures | Runs `52621085214` and `52621086869`; jobs API returned zero jobs | BLOCKED / UNKNOWN; no logs or step evidence |
 
 No aggregate eventuality coverage percentage is inferred: the inventory is scoped, and passing selected tests does not establish that every documented event has executable detection, handling, persistence, recovery, and governance coverage.
+
+
+## R25-21 — record-level variable-bound eventualities
+
+| Eventuality | Required behavior | Implementation / evidence | Status |
+|---|---|---|---|
+| Valid Add at inclusive variable bound | Accept positive and negative literal at variableCount | Rust regression plus Lean bounded-record fixture | IMPLEMENTED; verification pending |
+| Valid Delete at inclusive variable bound | Apply same bound as Add | Rust regression plus Lean shared decoder | IMPLEMENTED; verification pending |
+| In-range literal followed by out-of-range literal in one record | Reject whole record; return no partial clause | Lean record fixture; Rust parser error | IMPLEMENTED; verification pending |
+| Later record contains out-of-range literal | Reject whole collection; return no decoded prefix | Lean collection fixture; Rust regression | IMPLEMENTED; verification pending |
+| Zero-variable empty clause | Preserve valid empty clause for Add/Delete | Lean and Rust fixtures | IMPLEMENTED; verification pending |
+| Zero-variable nonempty clause | Reject every nonzero literal | Lean and Rust fixtures | IMPLEMENTED; verification pending |
+| Source-line provenance | Preserve physical line numbers across comments/blank lines | Rust regression; Lean record constructor retains line | IMPLEMENTED; verification pending |
+| Legacy unbounded decoder selected by downstream caller | Do not imply it enforces DIMACS bound; audit call sites and migrate security-sensitive paths | Explicit bounded APIs added; consumer audit not yet complete | OPEN |
+| Rust/Lean record projection mismatch | Fail exact-head tests; retain ordered bounded clause projection theorem | Lean theorem and fixtures; exact-head build not yet observed | PENDING |
+| JSON bytes / Serde decoding mismatch | Must be separately tested and formally scoped | Not implemented by this increment | NOT IMPLEMENTED |
+
+No aggregate coverage percentage is inferred. These rows describe scoped obligations, not full DRAT verification or proof-system soundness.
+
+
+### R25-21 observed failure — Rust formatting
+
+- Workflow `52624682065`, job `162847676664`, exact PR source head `f54698ef8c1f5e492008fe201fc28affc6a3c0d1): `cargo fmt --check` failed on whitespace/line wrapping in the newly added test file. Tests and Clippy were skipped, not passed or failed.
+- Repair: commit `d2b424adf0b08b284cc0c936dec3c16afe42ef84` applies the formatter's exact line layout.
+- Corrected-head reruns are pending. Do not promote the R25-21 contract to verified based on this repair commit alone.
+
+
+### R25-21 Rust verification update
+
+- Corrected PR head `ab707253624616f41c425a94588cfc0a37af64ff`: Rust CNF workflow `52624844372` PASS (format, all-target tests, Clippy).
+- This supersedes the initial formatting-only failure for the Rust CNF gate. Lean aggregate build, axiom audits, and independent reproduction remain pending.
+
+
+
+## R25-22 — unbounded-adapter removal and consumer-audit eventualities
+
+| Eventuality | Required behavior | Implementation / evidence | Status |
+|---|---|---|---|
+| Internal caller selects legacy unbounded record decoder | No unbounded default API remains in the Lean bridge | Removed unbounded `decodeWireRecord` / `decodeWireRecords`; migrated bridge fixtures to `decodeWireRecordsWithin 3` | IMPLEMENTED; Lean verification pending |
+| Future record consumer omits DIMACS variable count | Call must fail to compile until caller supplies the formula bound | Bounded-only record/collection signatures | IMPLEMENTED; compile verification pending |
+| Record source-line provenance changes during bounded conversion | Preserve exact physical source line | Added `decodeWireRecordWithin_sourceLine` and collection ordered source-line theorem | IMPLEMENTED; Lean verification pending |
+| Add/Delete identity changes during bounded conversion | Preserve operation tag and order | Added bounded record kind theorem and collection ordered-kind theorem | IMPLEMENTED; Lean verification pending |
+| Record cardinality changes | One accepted input record maps to exactly one output record | Added bounded collection length theorem | IMPLEMENTED; Lean verification pending |
+| Out-of-repository caller still uses old unbounded names | Breaking API migration must be surfaced, not silently inferred | Old names removed; no external consumers are observable from repository search | EXTERNAL DEPENDENCIES UNKNOWN |
+| JSON bytes / Serde values differ from Lean wire structures | Parse and validate the exact serialized bytes, then establish field correspondence | Not implemented in R25-22 | NOT IMPLEMENTED |
+
+R25-22 intentionally narrows the claim: it removes the unsafe in-repository API path and proves bounded field projections. It does not yet parse JSON in Lean or establish Rust Serde-to-Lean byte refinement.
+
+
+
+### R25-22 workflow and reproduction dispositions
+
+| Event | Evidence | Status |
+|---|---|---|
+| Bounded-only API migration Lean build | Three-language workflow `52625810020` queued at last inspection | PENDING |
+| Rust regression and lint | Rust CNF workflow `52625810286` queued | PENDING |
+| Lean replay and DRAT C++ differential/sanitizers | Workflows `52625810440` and `52625810142` queued | PENDING |
+| Registry, axiom fixture, catalog, and Lean-to-Rust bridge | Workflows `52625810122`, `52625810035`, `52625810005`, `52625810162` queued | PENDING |
+| Independent R25-21/22 reproduction | E19 `52625809952` reproduced E17/E18 only | NOT PERFORMED for new contract |
+| Generic push CI / curriculum intake | Runs `52625802284` and `52625803723`, zero jobs exposed | UNKNOWN / UNCLASSIFIED |
+
+Queued is not PASS. E19's prior corpus reproduction is not evidence for the new bounded-only Lean API migration.
+
+### R25-22 observed Lean fixture failure and repair
+
+| Occurrence | Observed failure | Root cause | Repair | Verification / disposition |
+|---|---|---|---|---|
+| R25-22-01 | DRATWireRecordBridgeFixtures.lean referenced missing polarity, variable-index, and nonzero projection theorems | Fixture/API drift: the bounded-only migration removed the theorem declarations while leaving their consumers | Restore decodeWireLiteral_positive, decodeWireLiteral_varId, and decodeWireLiteral_success_nonzero, each conditional on successful decoding | Corrected-head Lean build pending; no theorem promotion yet |
+| R25-22-02 | Cardinality fixture left an unsolved goal | simp did not reduce the concrete Option.map List.length expression through the bounded decoder | Use decide for the closed finite equality | Corrected-head Lean build pending; no theorem promotion yet |
+
+These are software/proof-script repair records, not new canonical E-codes. They do not count as additional event coverage or as proof of JSON-byte/Serde refinement.
+
+- **R25-22 proof hardening:** commit 3961b54bcb3e1a81fb60879a67dc45e476ba5b15 makes the nonzero theorem's contradiction proof explicit. This is a proof-script change; corrected-head Lean verification remains pending.
+- **E19 reproduction boundary:** run 52628143787 PASS covers the established E17/E18 DRAT reference/profile corpus and E22/E23/E24 fuzz, metamorphic, and adversarial tests against reference commit 2e3b2dc0ecf938addbd779d42877b6ed69d9a985. It does not reproduce the R25-22 Lean API migration or new projection lemmas.
+

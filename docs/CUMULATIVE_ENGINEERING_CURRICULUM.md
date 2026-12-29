@@ -762,3 +762,56 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Unresolved:** generic push CI `52621085214` and curriculum-evidence `52621086869` failed with zero jobs exposed by the GitHub API; cause UNKNOWN, not a source-code diagnosis. Specific Rust-vs-Lean differential reproduction of the new bound contract remains NOT PERFORMED. Full JSON-byte-to-Lean refinement NOT IMPLEMENTED.
 - **Disposition:** implementation and scoped formal theorem VERIFIED at merge head; broader campaign IN PROGRESS. This cycle does not prove DRAT soundness generally or P ≠ NP.
 
+
+
+### R25-21 — DIMACS-bounded typed DRAT record contract — IN PROGRESS
+
+- **Work item:** follow-up branch `research/r25-record-level-variable-bound-contract`, based on main `01ed13158c1c32be2904d52833a1986b5f600e83`.
+- **Observed gap:** R25-20 added bounded literal and clause functions, but legacy `decodeWireRecord` and `decodeWireRecords` still invoked unbounded decoders. The safe boundary existed but was not available as a record/collection-level API.
+- **Implementation:** explicit `decodeWireRecordWithin` and `decodeWireRecordsWithin` APIs require the DIMACS variable count, preserve Add/Delete identity, ordered clauses, and source lines, and reject a complete record/sequence on any out-of-range literal.
+- **Formal addition:** theorem for exact bounded clause projection at the record boundary; theorem for ordered bounded clause projection across a successfully decoded collection. Lean examples cover both signs at the inclusive boundary, in-record and later-record failures, zero-variable empty clause, and zero-variable literal rejection.
+- **Rust regression additions:** Add/Delete inclusive-bound acceptance, invalid later Add/Delete rejection, atomic sequence failure, zero-variable empty/nonempty distinction, and physical line provenance.
+- **Failure history:** no new compile/test failure observed yet; this is not evidence of success. Exact-head CI and Lean kernel build remain pending.
+- **Architecture note:** old unbounded adapters remain for compatibility. Consumers requiring DIMACS validity must call the explicit bounded APIs; audit and migration of all downstream consumers remains open.
+- **Independent reproduction:** NOT PERFORMED. JSON-byte/Serde-to-Lean refinement NOT IMPLEMENTED. No DRAT soundness or P ≠ NP claim.
+- **Disposition:** IN PROGRESS; do not mark complete until exact-head Rust format/tests/Clippy, Lean build/axiom audits, and relevant adversarial workflows pass.
+
+
+- **Observed failure:** initial Rust CNF run `52624682065`, job `162847676664`, failed `cargo fmt --check` because the new test file had one extra blank line and two overlong lines. Rust tests and Clippy were skipped.
+- **Correction:** commit `d2b424adf0b08b284cc0c936dec3c16afe42ef84` applies rustfmt's requested layout. Preserve the failed run as historical evidence; corrected-head verification is pending.
+
+
+- **Corrected-head Rust verification:** workflow `52624844372` at `ab707253624616f41c425a94588cfc0a37af64ff` passed formatting, all-target tests, and Clippy with warnings denied. This supersedes the earlier formatting-only failure for the Rust gate.
+- **Remaining gates:** aggregate Lean build/axiom audits still running; independent reproduction of this new record-level bound contract remains NOT PERFORMED.
+
+
+
+### R25-22 — bounded-only Lean DRAT record API — IN PROGRESS
+
+- **Work item:** continuation on branch `research/r25-record-level-variable-bound-contract`, draft PR #1110.
+- **Consumer audit:** GitHub code search and source inspection found no in-repository production consumer of the unbounded Lean record/collection adapters; the only call sites were the bridge's own fixtures. The Rust parser already takes an explicit DIMACS variable count.
+- **Implementation:** removed the unbounded Lean `decodeWireRecord` / `decodeWireRecords` entry points and migrated fixtures to `decodeWireRecordsWithin` with an explicit bound. The bounded APIs are now the only record-level decoding route.
+- **Formal obligations added:** bounded record source-line and kind preservation; bounded collection cardinality, source-line ordering, and kind ordering. The bounded clause projection theorem remains in place.
+- **Compatibility:** callers outside the repository using the removed names must migrate to the bounded APIs. External downstream dependencies were not available to audit.
+- **Failure history:** no new failure observed at authoring time; absence of a build result is not a pass. Exact-head Lean build and axiom audits are pending.
+- **Still open:** JSON-byte/Serde-to-Lean parser refinement, independent reproduction of the bounded contract, and semantic DRAT soundness beyond the existing abstract transition obligations.
+- **Disposition:** IN PROGRESS; retain draft status pending exact-head hosted verification.
+
+
+
+- **R25-22 workflow intake:** code head `2bde72b26f45c633ef5375e1253f0ec33854fa77`; IMIA three-language assurance `52625810020`, Rust CNF `52625810286`, real Lean replay `52625810440`, C++17 DRAT `52625810142`, registry `52625810122`, E14 axiom fixture `52625810035`, catalog `52625810005`, and Lean-to-Rust fixture bridge `52625810162` were queued at last inspection. No pass is claimed.
+- **Reproduction:** E19 run `52625809952` passed E17/E18 corpus reproduction only; independent reproduction of this bounded API migration remains NOT PERFORMED.
+- **Unclassified failures:** generic push CI `52625802284` and curriculum intake `52625803723` failed with zero jobs exposed. Cause UNKNOWN; do not attribute to source changes.
+
+### R25-22 — Lean fixture/API drift repair (IMPLEMENTED; verification pending)
+
+- **Failure:** exact-head three-language assurance run 52625810020, Lean job 162851498337, failed at DRATWireRecordBridgeFixtures.lean:40, :141, :150, and :160–174.
+- **Root cause:** fixture calls remained after three supporting literal projection theorem declarations were absent from DRATWireRecordBridge.lean; the finite cardinality fixture also relied on a simplifier proof that left a goal open.
+- **Correction:** restored the successful-decode polarity, zero-based variable-index, and nonzero theorems; replaced the closed cardinality fixture's simp proof with decide.
+- **Regression discipline:** retain the failed run and exact diagnostics; do not treat skipped axiom audits/adversarial fixtures as PASS. Re-run the complete Lean aggregate and downstream gates at the corrected head.
+- **Verification status:** new corrected-head workflows are queued. This is not yet a verified repair and no independent reproduction is claimed.
+- **Reusable lesson:** keep formal helper lemmas and their fixtures in API lockstep; when removing a public decoder entry point, inventory theorem dependencies as well as function call sites.
+
+- **Proof robustness follow-up:** commit 3961b54bcb3e1a81fb60879a67dc45e476ba5b15 makes the nonzero projection proof use an explicit equality hypothesis and substitution. The theorem statement and decoder semantics are unchanged.
+- **Independent reproduction boundary:** E19 run 52628143787 PASS independently exercised E17/E18 DRAT reference/profile corpora plus E22/E23/E24 fuzz, metamorphic, and adversarial suites. It does not cover the R25-22 Lean bounded record API or restored projection theorems; do not mark this work item independently reproduced.
+
