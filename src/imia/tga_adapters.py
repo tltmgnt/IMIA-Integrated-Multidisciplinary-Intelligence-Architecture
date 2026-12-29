@@ -8,6 +8,7 @@ and reports that conversion is not lossless.
 from __future__ import annotations
 
 from typing import Any
+import json
 
 from .tga_contracts import STATE_SCHEMA, validate_state_envelope
 
@@ -112,7 +113,7 @@ def scientific_system_to_envelope(
             "attributes": {
                 "label": node.label,
                 "domain": node.domain,
-                **dict(node.attributes),
+                "source_attributes": dict(node.attributes),
             },
         }
         for node in system.nodes
@@ -130,7 +131,7 @@ def scientific_system_to_envelope(
         {
             "subject": f"observation:{index}",
             "reason": "Source ScientificSystem observation retained verbatim: "
-            + __import__("json").dumps(
+            + json.dumps(
                 observation, sort_keys=True, ensure_ascii=False, allow_nan=False
             ),
         }
