@@ -107,3 +107,11 @@ def test_external_assumption_conflict_is_rejected():
     registry = ProofRegistry(assumptions=[Assumption("assumption-nat", "Different premise")])
     with pytest.raises(ValueError, match="conflicts"):
         register_theorem_spec(registry, sample_spec())
+
+
+def test_existing_inactive_assumption_cannot_be_reused():
+    registry = ProofRegistry(assumptions=[
+        Assumption("assumption-nat", "n is a natural number.", "CHALLENGED")
+    ])
+    with pytest.raises(ValueError, match="not active"):
+        register_theorem_spec(registry, sample_spec())
