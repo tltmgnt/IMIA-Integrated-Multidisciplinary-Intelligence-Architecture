@@ -1,6 +1,6 @@
 # Module 14.13 — Durable Approval Projection Reconciliation, Quarantine & Recovery
 
-**Status:** IMPLEMENTED — exact-head verification PENDING; acceptance NOT YET ESTABLISHED  
+**Status:** IMPLEMENTED — focused exact-head verification PASS; full acceptance NOT YET ESTABLISHED  
 **Predecessor:** Module 14.12 — Approval Consumption Crash-Boundary Verification  
 **Repository:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`  
 **Baseline:** `main` at `016637ea63fbebd8063c80a0e1db9968b7103a15`  
@@ -174,3 +174,13 @@ The implementation now keeps a quarantine disposition sticky for the lifetime of
 The instance method `restore_verified_snapshot` now forwards its configured durable guard to the class restore path, preventing loss of the one-time-consumption authority during restore.
 
 **Current verification:** these latest two adversarial cases and restore-path test await exact-head hosted execution. The prior 20-test/ruff-green result is scoped to SHA `e09411c9c25b02960281f268a5bbff0c38a2afed` and does not establish the newer code.
+
+
+### Exact-head focused verification — SHA `c80bd9aedec00e0f18079b1d9383e916c08fcf7e`
+
+- Run `52517497126` completed SUCCESS on the exact current PR head.
+- The durable approval integration and recovery pytest step passed: 26 tests across `tests/test_durable_approval_registry_integration.py` and `tests/test_approval_registry_recovery.py`.
+- Ruff passed for `src/imia/approval_registry.py`, `src/imia/durable_approval_guard.py`, and `tests/test_durable_approval_registry_integration.py`; output: `All checks passed!`.
+- The only failure repaired in this cycle was Ruff BLE001 on the multiprocessing worker's broad exception boundary. The final code catches `Exception` and documents the targeted lint suppression because the worker forwards child-process diagnostics to the parent process.
+- Repository-wide `ci.yml` and `curriculum-evidence.yml` runs `52517494889` and `52517493391` completed with zero jobs exposed; root cause UNKNOWN. They are not counted as passes.
+- **Still not established:** independent clean-checkout reproduction, process-kill crash-boundary coverage, formal refinement, six-dimensional eventuality coverage, and human acceptance. Keep Module 14.13 IN PROGRESS for governance; do not merge or claim full acceptance based on focused CI alone.
