@@ -31,7 +31,7 @@ def test_append_events_commits_batch_atomically(tmp_path):
         "sequence": 0,
         "event_type": "FIRST",
         "payload": {"value": 1},
-        "previous_digest": ZERO_DIGEST,
+        "previous_digest": "0" * 64,
     }
     first["event_digest"] = event_digest(first)
     invalid_second = {
