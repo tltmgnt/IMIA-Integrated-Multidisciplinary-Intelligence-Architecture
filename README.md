@@ -370,3 +370,7 @@ See [docs/PEA_OMEGA.md](docs/PEA_OMEGA.md).
 ## IMIA-ALR Ω Runtime Assurance
 
 The runtime-assurance layer adds static adapter-interface conformance checks, calibration-linked measurement provenance, sensor freshness/limit/interlock evaluation, and guarded execution-state transitions with a hash-linked event ledger. These are software checks only: they do not authenticate instruments or operators, certify calibration, establish measurement accuracy, or replace hardware interlocks. No physical instrument driver or emergency-stop circuit is included. See [docs/ALR_RUNTIME_ASSURANCE.md](docs/ALR_RUNTIME_ASSURANCE.md) and [tests/test_alr_assurance.py](tests/test_alr_assurance.py).
+
+## IMIA-ALR Ω Closed-Loop Simulation
+
+The next ALR layer provides a deterministic synthetic instrument simulator, feedback-guided candidate ranking, bounded closed-loop simulation, anomaly-triggered suspension, replay, and an evidence gate for human review. All generated readings are synthetic; this does not connect to physical laboratory equipment or establish scientific conclusions. See [docs/ALR_CLOSED_LOOP_SIMULATION.md](docs/ALR_CLOSED_LOOP_SIMULATION.md) and [tests/test_alr_closed_loop.py](tests/test_alr_closed_loop.py).
