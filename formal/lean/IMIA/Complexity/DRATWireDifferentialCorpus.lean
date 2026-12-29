@@ -6,14 +6,13 @@ open Lean
 namespace IMIA.Complexity.DRAT
 
 def checkDifferentialCase (entry : Json) : Except String Unit := do
-  let fields ← entry.getObj?
-  let idJson ← fields.get? "id"
+  let idJson ← entry.getObjVal? "id"
   let id ← idJson.getStr?
-  let inputJson ← fields.get? "input"
+  let inputJson ← entry.getObjVal? "input"
   let input ← inputJson.getStr?
-  let expectedJson ← fields.get? "expected"
+  let expectedJson ← entry.getObjVal? "expected"
   let expected ← expectedJson.getStr?
-  let variablesJson ← fields.get? "variable_count"
+  let variablesJson ← entry.getObjVal? "variable_count"
   let variables ← variablesJson.getNat?
   let accepted ←
     match decodeJsonWireRecordsWithin variables input with
