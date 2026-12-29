@@ -6,11 +6,11 @@
 
 `verify_durable_approval_receipt` accepts a configured
 `DurableApprovalConsumptionGuard` and approval identifier. It delegates to
-the guard's existing `verified_lookup`, which performs SQLite integrity
+the guard's explicit `verify_lookup` outcome, which performs SQLite integrity
 checking and, when configured, validates the receipt HMAC using the
 host-provisioned key and exact key ID.
 
-The adapter never accepts, returns, logs, or serializes key bytes. A
+The guard returns an explicit status, verification method, receipt version, and key ID after verification. Receipt mappings are exposed as immutable views. The adapter never accepts, returns, logs, or serializes key bytes. A
 non-secret capability property indicates whether HMAC authentication is
 configured; it does not itself prove a receipt is valid.
 
@@ -31,6 +31,14 @@ detail. When supplied, this typed result overrides a caller-provided status
 string. The report still does not authorize actions, promote claims, or infer
 scientific validity. Receipt authentication establishes integrity/authenticity
 under the configured shared-secret trust boundary only.
+
+## Hardening added
+
+- The guard now returns an explicit `ReceiptLookupVerification` outcome rather than requiring the adapter to infer authentication from a separate configuration flag.
+- The outcome distinguishes `AUTHENTICATED`, `UNAUTHENTICATED`, and `NOT_PRESENT` at the authoritative verification boundary.
+- Receipt mappings are immutable views, preventing accidental post-verification mutation through the returned object.
+- The adapter preserves the verifier method, receipt version, and non-secret key ID in its detail field.
+- The existing `verified_lookup` method remains as a backward-compatible receipt-only wrapper.
 
 ## Limitations
 
