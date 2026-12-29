@@ -1073,6 +1073,8 @@ All listed results below are bound to PR head 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90
 - IMIA three-language Python adapter: run `52576008159`, job `162680240996`.
 - IMIA three-language Rust contract: run `52576008159`, job `162680241568`.
 - Real Lean replay integration: run `52576008295`, job `162680241771`; bounded six-campaign Lean certificate build and replay tests passed.
+- Real Lean replay integration run `52576008295`, job `162680241771`, completed PASS: bounded six-campaign Lean certificate build and real Lean replay tests.
+
 - C++17 independent text-DRAT checker: run `52576008220`.
 - E19 independent DRAT reproduction: run `52576008253`; Rust/C++ builds, pinned DRAT-trim, bounded E17/E18 reproduction, adversarial validator, and final evidence-manifest validation passed.
 - C++ CNF witness verifier: run `52576008395`.
@@ -1087,7 +1089,7 @@ All listed results below are bound to PR head 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90
 **IN PROGRESS**
 - IMIA three-language assurance Lean formal-library build: run `52576008159`, job `162680241859`.
 - Canonical polynomial coefficients full formal-library build: run `52576008273`, job `162680241304`.
-- These aggregate builds are the relevant outstanding evidence for compiling the newly imported DRAT wire module; do not infer its compilation from unrelated Lean workflow passes.
+- Canonical polynomial coefficients run `52576008273`, job `162680241304`, completed PASS on this exact source head. Its log shows `lake build IMIA.PvsNP.SingleTapeFiniteWindowGlobalCircuitLayerSize` followed by `lake build IMIA`; because `IMIA.lean` imports `IMIA.Complexity.DRATWireRecordBridge`, this is direct aggregate-build evidence that the new wire module compiled. The separate IMIA three-language assurance Lean job `162680241859` remains IN PROGRESS for its additional RAT/DRAT axiom audits and adversarial fixtures.
 
 **WORKFLOW-LEVEL FAILURE / UNCLASSIFIED**
 - Push runs `52575995063` (`ci.yml`) and `52575992317` (`curriculum-evidence.yml`) concluded failure; their job-list endpoints returned zero jobs. Earlier push runs `52575210940`, `52575208622`, `52575475637`, `52575477931`, `52575673901`, `52575675980`, `52575897242`, and `52575894965` showed the same zero-job pattern.
