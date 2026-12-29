@@ -91,3 +91,5 @@ The Rust lifecycle/event journal and coverage primitives are initial executable 
 - Verify a proposal without an exact lowercase 40-character commit SHA is rejected and durably recorded rather than accepted with null provenance.
 
 - Verify independent campaign reproduction is bound to the same exact input SHA-256 as the candidate-only assessment, not merely the same claim and evidence IDs.
+
+- Verify the independent ReproductionArtifact itself carries the same input digest as its CampaignExecutionRecord configuration and the reviewed candidate-only assessment.
