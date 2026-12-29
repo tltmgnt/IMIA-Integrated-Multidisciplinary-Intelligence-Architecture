@@ -121,3 +121,5 @@ The canonical `EVENTUALITY_CATALOG.json` remains the E001–E160 registry and is
 ### Input and experiment provenance binding
 
 For SUPPORTED/REPRODUCED transitions, the adapter now resolves the unique prior `CNF_INPUT_ASSESSMENT_RECORDED` event referenced by the evidence-review request. It verifies the assessment is candidate-only, that evidence promotion remains unauthorized, and that its SHA-256 input digest is valid. The durable TECT event record carries the assessment ID as `experiment_id` and the exact `input_digest`; replay repeats this binding check. The EVENT_SCHEMA projection is validated in the focused regression suite.
+
+- **Orphan-event defense:** replay requires exactly one prior authorization-intent event for every committed TECT transition and verifies the intent's request, claim, action, evidence, registry digest, commit SHA, and signed snapshot. Authorization-failure events likewise require a matching prior intent and a verifiable historical approval snapshot. Ordinary replay blocks unresolved intents; only the explicit recovery API may process an ISSUED intent.
