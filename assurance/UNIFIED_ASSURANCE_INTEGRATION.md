@@ -25,6 +25,17 @@ It does not replace ResearchEventStore, CampaignEvidenceRegistry, TECT-X, the du
 | Eventuality | `eventuality_dispatch` | Delegates unknown, unmapped and incomplete-event decisions to the canonical `assurance::registry::dispatch_decision`; no parallel event inventory or coverage ledger is introduced. |
 | Composition | `compose_assurance` | Overall acceptance is conjunctive; no subsystem score compensates for a failed or missing gate. |
 
+## UEE integration boundary
+
+The reusable UEE assessment model is documented in
+[`assurance/UEE_INTEGRATION_MAPPING.md`](UEE_INTEGRATION_MAPPING.md).
+UEE's six dimensions are not identical to IMIA's registry dimensions:
+UEE Verification is not IMIA Recovery, and UEE Persistence does not by itself
+prove persistence in ResearchEventStore or CampaignEvidenceRegistry. A
+versioned adapter must preserve both native dimension identities and delegate
+IMIA event coverage to the canonical registry. The 160 × 6 = 960 assessment
+space is a planning target only; it is not a coverage claim.
+
 ## Important limitations
 
 - Temporal sequence checks assume observations are supplied in source-observation order. This function is not a distributed clock or consensus protocol.
