@@ -506,3 +506,17 @@ runtime handlers, event persistence, recovery, or governance paths work.
 The Rust `assurance::eventuality::EventJournal` remains the existing lifecycle
 and append-only journal primitive. A direct GTP Python-to-Rust event-emission
 adapter and exact-head fault-injection/replay tests remain open work.
+
+
+## Rust EventJournal scoped GTP append adapter
+
+Commit `1a595eba820a7a7c8bc109a7807614571e049ba4` adds
+`EventJournal::append_gtp_scoped`. It accepts only GTP-01-001 through
+GTP-01-023, stores the local scope identifier in the event type, and forces the
+canonical event ID to remain `UNCLASSIFIED`. The existing EventRecord validation
+continues to prohibit unclassified-event evidence promotion. Rust regression
+tests cover a valid local append and rejection of an out-of-range local ID.
+
+This is a Rust-side scoped append adapter into the existing journal, not yet a
+Python-to-Rust bridge or a complete per-event lifecycle integration. The tests
+must pass on the exact PR head before this control is counted as verified.
