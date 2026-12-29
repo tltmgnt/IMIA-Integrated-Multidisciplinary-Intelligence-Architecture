@@ -47,14 +47,14 @@ def make_registry():
         started_at="2026-12-28T11:00:00Z", completed_at="2026-12-28T12:00:00Z",
         method="primary-fixture-execution", implementation_id="primary-implementation",
         operator_id="primary-operator", environment_id="primary-environment",
-        configuration={"fixture": True, "input_digest": "a" * 64},\n        output=output, output_digest=digest,
+        configuration={"fixture": True, "input_digest": "a" * 64},
+        output=output, output_digest=digest,
         evidence_ids=("ev-1",),
         reproduction=ReproductionArtifact(
             reproduction_id="repro-1", implementation_id="independent-implementation",
             operator_id="independent-operator", environment_id="independent-environment",
             executed_at="2026-12-28T12:00:00Z", payload=output,
             payload_digest=digest, method="independent-fixture-replay",
-            input_digest="a" * 64,
             input_digest="a" * 64,
         ),
     ))
