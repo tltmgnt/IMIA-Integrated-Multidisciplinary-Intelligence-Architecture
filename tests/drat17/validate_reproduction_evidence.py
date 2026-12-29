@@ -13,6 +13,7 @@ import tempfile
 REFERENCE_COMMIT = "2e3b2dc0ecf938addbd779d42877b6ed69d9a985"
 CHECKERS = ("rust", "cpp17", "drat_trim")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
+E18_EXPECTED_CASES = ["single-line-empty","leading-and-trailing-whitespace","comment-and-blank-lines","multiline-rup-record","multiple-records-one-line","crlf-records","valid-trailing-record-after-empty","malformed-trailing-data-after-empty","present-clause-deletion","absent-clause-deletion","unit-clause-deletion-is-ignored","duplicate-nonunit-deletion-removes-one","reject-satisfiable-empty","reject-nonredundant-addition","reject-truncated-proof"]
 
 
 def validate(e17: dict, e18: dict) -> list[str]:
@@ -59,11 +60,14 @@ def validate(e17: dict, e18: dict) -> list[str]:
             errors.append(f"E17 checker verdict mismatch: {name}")
 
     e18_cases = e18.get("cases")
-    if not isinstance(e18_cases, list) or len(e18_cases) != 13:
-        errors.append("E18 must contain exactly 13 cases")
+    if not isinstance(e18_cases, list) or len(e18_cases) != len(E18_EXPECTED_CASES):
+        errors.append(f"E18 must contain exactly {len(E18_EXPECTED_CASES)} profile cases")
         e18_cases = e18_cases if isinstance(e18_cases, list) else []
-    if e18.get("case_count") != 13:
-        errors.append("E18 case_count must equal 13")
+    if e18.get("case_count") != len(E18_EXPECTED_CASES):
+        errors.append(f"E18 case_count must equal {len(E18_EXPECTED_CASES)}")
+    actual_names = [case.get("name") for case in e18_cases if isinstance(case, dict)]
+    if actual_names != E18_EXPECTED_CASES:
+        errors.append("E18 case names/order do not match the pinned profile corpus")
     if e18.get("failure_count") != 0:
         errors.append("E18 failure_count must equal zero")
     seen.clear()
@@ -76,15 +80,126 @@ def validate(e17: dict, e18: dict) -> list[str]:
             errors.append(f"E18 duplicate case: {name}")
         seen.add(name)
         expected = case.get("expected_accept")
+        expected_verdicts = case.get("expected_verdicts")
         verdicts = case.get("verdicts")
         if type(expected) is not bool or not isinstance(verdicts, dict):
             errors.append(f"E18 expected verdict/verdict map invalid: {name}")
             continue
-        values = [verdicts.get(k) for k in CHECKERS]
-        if any(type(v) is not bool or v is not expected for v in values):
+        # Most profile cases expect three-way agreement. A small number of
+        # explicitly documented parser-boundary cases intentionally preserve
+        # checker-specific outcomes; validate those against their own contract
+        # rather than collapsing them into expected_accept.
+        if expected_verdicts is None:
+            expected_verdicts = {checker: expected for checker in CHECKERS}
+        if not isinstance(expected_verdicts, dict) or set(expected_verdicts) != set(CHECKERS):
+            errors.append(f"E18 expected_verdicts map invalid: {name}")
+            continue
+        if any(type(expected_verdicts.get(k)) is not bool for k in CHECKERS):
+            errors.append(f"E18 expected_verdicts values invalid: {name}")
+            continue
+        if any(type(verdicts.get(k)) is not bool or verdicts.get(k) is not expected_verdicts[k]
+               for k in CHECKERS):
             errors.append(f"E18 checker verdict mismatch: {name}")
+    errors.extend(validate_r25_probes(e18))
     return errors
 
+
+
+R25_EXPECTED_PROBES = [
+    "r25-duplicate-source-delete-once",
+    "r25-duplicate-source-delete-twice",
+    "r25-duplicate-source-delete-three-times",
+    "r25-unit-source-delete",
+]
+
+
+def validate_r25_probes(e18: dict) -> list[str]:
+    """Validate observational R25 evidence bytes and bind hashes to source fixtures."""
+    from profile_conformance import parse_reference_verdict, r25_probe_fixtures
+
+    errors: list[str] = []
+    expected = {
+        name: (hashlib.sha256(cnf).hexdigest(), hashlib.sha256(proof).hexdigest())
+        for name, cnf, proof in r25_probe_fixtures()
+    }
+    probes = e18.get("r25_deletion_probes")
+    if not isinstance(probes, list) or len(probes) != len(R25_EXPECTED_PROBES):
+        errors.append(f"R25 must contain exactly {len(R25_EXPECTED_PROBES)} observational probes")
+        return errors
+    if e18.get("r25_deletion_probe_count") != len(R25_EXPECTED_PROBES):
+        errors.append("R25 deletion probe count mismatch")
+
+    for index, probe in enumerate(probes):
+        if not isinstance(probe, dict):
+            errors.append(f"R25 probe {index} is not an object")
+            continue
+        name = R25_EXPECTED_PROBES[index]
+        if probe.get("name") != name:
+            errors.append(f"R25 probe order/name mismatch at {index}")
+            continue
+        if probe.get("adjudication_status") != "PENDING_REVIEW_NO_EXPECTED_VERDICT":
+            errors.append(f"R25 adjudication status must remain pending: {name}")
+        if "expected_verdict" in probe or "expected_verdicts" in probe:
+            errors.append(f"R25 observational probe must not encode an expected verdict: {name}")
+        if (probe.get("formula_sha256"), probe.get("proof_sha256")) != expected[name]:
+            errors.append(f"R25 input hashes are not bound to committed fixtures: {name}")
+        for field in ("formula_sha256", "proof_sha256"):
+            if not isinstance(probe.get(field), str) or not HEX64.fullmatch(probe[field]):
+                errors.append(f"R25 {field} is malformed: {name}")
+        if probe.get("checker_modes") != {
+            "drat_trim": ["-f"],
+            "cpp17": ["default"],
+            "rust": ["verify-drat", "default"],
+        }:
+            errors.append(f"R25 checker mode metadata mismatch: {name}")
+        scope = probe.get("comparison_scope")
+        if not isinstance(scope, str) or "observational only" not in scope:
+            errors.append(f"R25 comparison scope is not explicitly observational: {name}")
+
+        observed, results = probe.get("observed_verdicts"), probe.get("checker_results")
+        if not isinstance(observed, dict) or not isinstance(results, dict):
+            errors.append(f"R25 observed verdicts/checker results missing: {name}")
+            continue
+        expected_keys = {"drat_trim_forward_unsat", "cpp17", "rust"}
+        if set(observed) != expected_keys or set(results) != expected_keys:
+            errors.append(f"R25 checker evidence keys mismatch: {name}")
+            continue
+
+        decoded: dict[str, dict[str, bytes]] = {}
+        for checker in expected_keys:
+            record = results.get(checker)
+            if not isinstance(record, dict) or type(record.get("exit_code")) is not int:
+                errors.append(f"R25 checker evidence/exit code invalid: {name}/{checker}")
+                continue
+            streams: dict[str, bytes] = {}
+            for stream in ("stdout", "stderr"):
+                try:
+                    raw = base64.b64decode(record.get(f"{stream}_base64"), validate=True)
+                except (ValueError, TypeError):
+                    errors.append(f"R25 {stream} base64 invalid: {name}/{checker}")
+                    continue
+                digest = record.get(f"{stream}_sha256")
+                if not isinstance(digest, str) or not HEX64.fullmatch(digest):
+                    errors.append(f"R25 {stream} SHA-256 malformed: {name}/{checker}")
+                elif hashlib.sha256(raw).hexdigest() != digest:
+                    errors.append(f"R25 {stream} bytes/hash mismatch: {name}/{checker}")
+                preview = raw[-4000:].decode("utf-8", errors="replace")
+                if record.get(stream) != preview:
+                    errors.append(f"R25 {stream} preview mismatch: {name}/{checker}")
+                streams[stream] = raw
+            decoded[checker] = streams
+
+        ref_streams = decoded.get("drat_trim_forward_unsat", {})
+        if set(ref_streams) == {"stdout", "stderr"}:
+            actual = parse_reference_verdict(ref_streams["stdout"] + ref_streams["stderr"])
+            if observed.get("drat_trim_forward_unsat") is not actual:
+                errors.append(f"R25 reference verdict differs from retained raw bytes: {name}")
+        for checker in ("cpp17", "rust"):
+            record = results.get(checker)
+            if isinstance(record, dict) and type(record.get("exit_code")) is int:
+                if observed.get(checker) is not (record["exit_code"] == 0):
+                    errors.append(f"R25 {checker} verdict differs from exit code: {name}")
+    return errors
 
 def validate_e23(e23: dict) -> list[str]:
     errors: list[str] = []
@@ -274,10 +389,62 @@ def self_test() -> None:
     e18 = {"schema": "imia-drat-profile-conformance-v1",
            "reference_commit": REFERENCE_COMMIT,
            "verified_reference_checkout_head": REFERENCE_COMMIT,
-           "case_count": 13, "failure_count": 0,
-           "cases": [{"name": f"e18-{i}", "expected_accept": i % 2 == 0,
-                      "verdicts": {k: i % 2 == 0 for k in CHECKERS}}
-                     for i in range(13)]}
+           "case_count": len(E18_EXPECTED_CASES), "failure_count": 0,
+           "cases": [
+               {
+                   "name": name,
+                   "expected_accept": (True if i == 7 else i not in (12, 13, 14)),
+                   "expected_verdicts": (
+                       {"drat_trim": False, "cpp17": True, "rust": True}
+                       if i == 7 else
+                       {k: i not in (12, 13, 14) for k in CHECKERS}
+                   ),
+                   "verdicts": (
+                       {"drat_trim": False, "cpp17": True, "rust": True}
+                       if i == 7 else
+                       {k: i not in (12, 13, 14) for k in CHECKERS}
+                   ),
+               }
+               for i, name in enumerate(E18_EXPECTED_CASES)
+           ]}
+    from profile_conformance import r25_probe_fixtures
+    e18["r25_deletion_probe_count"] = len(R25_EXPECTED_PROBES)
+    e18["r25_deletion_probes"] = []
+    for name, cnf, proof in r25_probe_fixtures():
+        checker_evidence = {}
+        for checker, stdout, exit_code in (
+            ("drat_trim_forward_unsat", b"s VERIFIED\n", 0),
+            ("cpp17", b"accepted\n", 0),
+            ("rust", b"accepted\n", 0),
+        ):
+            stderr = b""
+            checker_evidence[checker] = {
+                "exit_code": exit_code,
+                "stdout": stdout.decode(),
+                "stderr": "",
+                "stdout_sha256": hashlib.sha256(stdout).hexdigest(),
+                "stderr_sha256": hashlib.sha256(stderr).hexdigest(),
+                "stdout_base64": base64.b64encode(stdout).decode("ascii"),
+                "stderr_base64": base64.b64encode(stderr).decode("ascii"),
+            }
+        e18["r25_deletion_probes"].append({
+            "name": name,
+            "adjudication_status": "PENDING_REVIEW_NO_EXPECTED_VERDICT",
+            "checker_modes": {
+                "drat_trim": ["-f"],
+                "cpp17": ["default"],
+                "rust": ["verify-drat", "default"],
+            },
+            "comparison_scope": "observational only; modes are not asserted equivalent",
+            "formula_sha256": hashlib.sha256(cnf).hexdigest(),
+            "proof_sha256": hashlib.sha256(proof).hexdigest(),
+            "observed_verdicts": {
+                "drat_trim_forward_unsat": True,
+                "cpp17": True,
+                "rust": True,
+            },
+            "checker_results": checker_evidence,
+        })
     assert validate(e17, e18) == [], "valid baseline fixture rejected"
     e23 = {
         "schema": "imia-e23-drat-metamorphic-invariance-v1",
@@ -325,7 +492,22 @@ def self_test() -> None:
     mutated("E18 boolean verdict tamper",
             lambda a, b: b["cases"][0]["verdicts"].update(rust=False))
     mutated("wrong pinned reference", lambda a, b: b.update(reference_commit="0" * 40))
-    mutated("missing E18 case count", lambda a, b: b.update(case_count=12))
+    mutated("missing E18 case count", lambda a, b: b.update(case_count=14))
+    mutated("missing E18 profile fixture", lambda a, b: b["cases"].pop(10))
+    mutated("missing R25 probe", lambda a, b: b["r25_deletion_probes"].pop())
+    mutated("R25 fixture hash substitution",
+            lambda a, b: b["r25_deletion_probes"][0].update(formula_sha256="0" * 64))
+    mutated("R25 raw output tamper",
+            lambda a, b: b["r25_deletion_probes"][0]["checker_results"]["rust"].update(stdout_base64="dGFtcGVy"))
+    mutated("R25 premature adjudication",
+            lambda a, b: b["r25_deletion_probes"][0].update(adjudication_status="VALIDATED"))
+    mutated("missing R25 probe", lambda a, b: b["r25_deletion_probes"].pop())
+    mutated("R25 fixture hash substitution",
+            lambda a, b: b["r25_deletion_probes"][0].update(formula_sha256="0" * 64))
+    mutated("R25 retained output tamper",
+            lambda a, b: b["r25_deletion_probes"][0]["checker_results"]["rust"].update(stdout_base64="dGFtcGVy"))
+    mutated("R25 premature adjudication",
+            lambda a, b: b["r25_deletion_probes"][0].update(adjudication_status="VALIDATED"))
     with tempfile.TemporaryDirectory(prefix="imia-e21-manifest-test-") as tmp:
         root = pathlib.Path(tmp)
         payload = root / "evidence.json"
@@ -342,7 +524,7 @@ def self_test() -> None:
         assert any("omits files" in error for error in validate_manifest(manifest)), "omitted file escaped detection"
         manifest.write_text(f"{digest}  ../evidence.json\n", encoding="utf-8")
         assert any("unsafe path" in error for error in validate_manifest(manifest)), "path traversal escaped detection"
-    print(f"adversarial validator self-test: PASS ({len(mutations)} E17/E18 mutations, 3 E23 mutations, and 4 manifest attacks rejected)")
+    print(f"adversarial validator self-test: PASS ({len(mutations)} E17/E18/R25 mutations, 3 E23 mutations, and 4 manifest attacks rejected)")
 
 
 def main() -> int:
@@ -376,6 +558,7 @@ def main() -> int:
         "schema": "imia-e21-adversarial-evidence-validation-v1",
         "e17_case_count": len(e17.get("cases", [])),
         "e18_case_count": len(e18.get("cases", [])),
+        "r25_probe_count": len(e18.get("r25_deletion_probes", [])),
         "e23_case_count": len(e23.get("cases", [])) if e23 else 0,
         "e24_case_count": len(e24.get("cases", [])) if e24 else 0,
         "reference_commit": REFERENCE_COMMIT,

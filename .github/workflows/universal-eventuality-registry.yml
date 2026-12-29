@@ -5,6 +5,13 @@ on:
     paths:
       - "assurance/**"
       - "rust/imia-cnf/**"
+      - "src/imia/eventuality_ingest.py"
+      - "src/imia/independent_review_gateway.py"
+      - "tests/test_eventuality_ingest.py"
+      - "tests/test_eventuality_review_gateway.py"
+      - "src/imia/campaign_evidence_registry.py"
+      - "src/imia/evidence.py"
+      - "src/imia/proof_registry.py"
       - "research/p-vs-np/eventuality/**"
       - "scripts/validate_universal_eventuality_registry.py"
       - ".github/workflows/universal-eventuality-registry.yml"
@@ -31,6 +38,10 @@ jobs:
           python-version: "3.12"
       - name: Validate canonical catalog and universal registry
         run: python scripts/validate_universal_eventuality_registry.py
+      - name: Install Python package and test ResearchEventStore ingest bridge
+        run: |
+          python -m pip install -e ".[dev]"
+          python -m pytest tests/test_eventuality_ingest.py tests/test_eventuality_review_gateway.py tests/test_independent_review_gateway.py tests/test_campaign_evidence_registry.py tests/test_registry_snapshot_store.py
 
   rust-assurance:
     runs-on: ubuntu-latest
@@ -55,5 +66,33 @@ jobs:
         run: cargo check --manifest-path rust/imia-cnf/Cargo.toml --all-targets
       - name: Test CNF input-integrity runtime
         run: cargo test --manifest-path rust/imia-cnf/Cargo.toml --all-targets
+      - name: Exercise Rust assessment CLI through ResearchEventStore
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+          printf 'p cnf 2 2\n1 1 0\n2 0\n' > "$temp_dir/input.cnf"
+          cargo run --manifest-path rust/imia-cnf/Cargo.toml --bin imia-cnf-assess -- \
+            "$temp_dir/input.cnf" "$temp_dir/assessment.json"
+          PYTHONPATH=src python - "$temp_dir" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          from imia.eventuality_ingest import persist_assessment
+          from imia.research_event_store import ResearchEventStore
+
+          root = Path(sys.argv[1])
+          report = json.loads((root / "assessment.json").read_text(encoding="utf-8"))
+          store = ResearchEventStore(root / "events.sqlite3")
+          event = persist_assessment(store, "ci-eventuality-smoke", report)
+          retained = store.read_events("ci-eventuality-smoke")
+          assert retained == [event]
+          assert store.verify("ci-eventuality-smoke")["valid"] is True
+          ids = {item["event_id"] for item in event["payload"]["candidate_occurrences"]}
+          assert {"E001", "E006"} <= ids
+          assert event["payload"]["evidence_promotion"] == "NOT_AUTHORIZED"
+          print("PASS: Rust assessment report persisted through ResearchEventStore")
+          PY
       - name: Lint CNF input-integrity runtime
         run: cargo clippy --manifest-path rust/imia-cnf/Cargo.toml --all-targets -- -D warnings
