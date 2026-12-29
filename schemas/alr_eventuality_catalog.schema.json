@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.example/schemas/alr-eventuality-catalog.schema.json",
+  "title": "IMIA-ALR bounded verifier eventuality catalog",
+  "type": "object",
+  "required": [
+    "schema",
+    "component",
+    "scope",
+    "events",
+    "coverage"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "imia.alr-eventuality-catalog/1.0"
+    },
+    "component": {
+      "const": "rust-alr-evidence-verifier"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "trigger",
+          "preconditions",
+          "expected_behavior",
+          "required_response",
+          "state_transition",
+          "evidence_requirements",
+          "failure_response",
+          "recovery_path",
+          "terminal_disposition",
+          "test_ref",
+          "governance",
+          "severity",
+          "status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ALR-EVT-[0-9]{3}$"
+          },
+          "trigger": {
+            "type": "string",
+            "minLength": 1
+          },
+          "preconditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expected_behavior": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required_response": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state_transition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_requirements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "failure_response": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recovery_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "terminal_disposition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "test_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "governance": {
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "status": {
+            "enum": [
+              "NOT_IMPLEMENTED",
+              "NOT_TESTED",
+              "PASS",
+              "FAIL",
+              "BLOCKED",
+              "NOT_APPLICABLE"
+            ]
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "detection",
+        "classification",
+        "handling",
+        "evidence",
+        "recovery",
+        "governance"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "detection": {
+          "type": "object",
+          "required": [
+            "implemented",
+            "tested",
+            "total"
+          ],
+          "properties": {
+            "implemented": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tested": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "classification": {
+          "type": "object",
+          "required": [
+            "implemented",
+            "tested",
+            "total"
+          ],
+          "properties": {
+            "implemented": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tested": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "handling": {
+          "type": "object",
+          "required": [
+            "implemented",
+            "tested",
+            "total"
+          ],
+          "properties": {
+            "implemented": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tested": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "evidence": {
+          "type": "object",
+          "required": [
+            "implemented",
+            "tested",
+            "total"
+          ],
+          "properties": {
+            "implemented": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tested": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "recovery": {
+          "type": "object",
+          "required": [
+            "implemented",
+            "tested",
+            "total"
+          ],
+          "properties": {
+            "implemented": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tested": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "governance": {
+          "type": "object",
+          "required": [
+            "implemented",
+            "tested",
+            "total"
+          ],
+          "properties": {
+            "implemented": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tested": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    }
+  }
+}
