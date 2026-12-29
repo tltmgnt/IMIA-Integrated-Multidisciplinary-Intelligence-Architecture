@@ -211,6 +211,15 @@ class DurableApprovalConsumptionGuard:
                 "consumed_at": float(consumed_at),
             }
 
+    @property
+    def receipt_authentication_configured(self) -> bool:
+        """Expose whether host-provisioned receipt authentication is enabled.
+
+        This reveals no key material and does not assert that any receipt passed
+        verification; callers must use verified_lookup for that observation.
+        """
+        return self._receipt_signing_key is not None
+
     def lookup(self, approval_id: str) -> dict[str, object] | None:
         """Return the stored receipt fields without authenticating them."""
         if not isinstance(approval_id, str) or not approval_id.strip():
