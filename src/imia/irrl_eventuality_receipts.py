@@ -5,6 +5,7 @@ registers evidence, or interprets a review as proof of a scientific proposition.
 """
 from __future__ import annotations
 
+from contextlib import closing
 from datetime import datetime, timezone
 from typing import Any
 
@@ -47,7 +48,7 @@ def persist_irrl_adjudication(
     if not isinstance(database, str) or not database:
         raise AdjudicationReceiptError("IRRL gateway database is unavailable")
 
-    with gateway._connect() as db:
+    with closing(gateway._connect()) as db:
         assignment = db.execute(
             """SELECT a.state, a.reviewer_id, a.dossier_revision, a.dossier_digest,
                       i.payload_json
@@ -67,12 +68,14 @@ def persist_irrl_adjudication(
             (review_id,),
         ).fetchone()
 
-    if assignment is None or report_row is None or audit_row is None or decision_row is None:
-        raise AdjudicationReceiptError("review must have a report, independent audit, and governance decision")
-    if assignment["state"] not in {"ACCEPTED_AS_REVIEW", "REVISION_REQUESTED"}:
-        raise AdjudicationReceiptError("review is not in a terminal governance state")
+    if assignment is None or report_row is None or audit_row is None:
+        raise AdjudicationReceiptError("review must have a report and independent audit")
     if audit_row["outcome"] != "COMPLETE":
         raise AdjudicationReceiptError("only COMPLETE independent audits can be receipted")
+    if decision_row is None:
+        raise AdjudicationReceiptError("review must have a governance decision")
+    if assignment["state"] not in {"ACCEPTED_AS_REVIEW", "REVISION_REQUESTED"}:
+        raise AdjudicationReceiptError("review is not in a terminal governance state")
     if audit_row["auditor_id"] == assignment["reviewer_id"]:
         raise AdjudicationReceiptError("reviewer cannot audit their own report")
     if decision_row["decision"] != assignment["state"]:
