@@ -651,3 +651,14 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - Added regression coverage for interruption before approval consumption (resumable) and after approval consumption (manual recovery required). Test code is authored; current-head execution is pending.
 - Latest documentation head: `3646e1592219d191630bcaad162540da15528e5f`. Focused run `52440135648` is QUEUED. Push workflow runs `52440132853` and `52440134202` failed with empty jobs arrays and no logs; cause UNKNOWN.
 - Module 13 remains IN PROGRESS; no latest-head test pass, independent reproduction, or formal proof is claimed.
+
+
+### Module 13 continuity — pending-intent recovery hardening
+
+- **New code:** `restore_approval_registry_from_session` reconstructs the latest host-verified ApprovalRegistry recovery snapshot embedded in the ResearchEventStore journal and checks that successive snapshots extend one append-only approval audit chain.
+- **Recovery contract:** `recover_pending_tect_transitions` resumes only an authorization intent whose approval is still ISSUED and whose exact request and historical approval record match. CONSUMED/REVOKED/EXPIRED approvals block recovery; no terminal approval is reused.
+- **Replay contract:** ordinary `replay_tect_controller` fails closed when an unresolved authorization intent remains. The explicit recovery path is the only operation allowed to process a still-ISSUED pending intent.
+- **New fault injection:** pre-consumption interruption is recoverable from the durable ISSUED snapshot; post-consumption/final-append interruption preserves a terminal approval snapshot and is blocked for manual review/new approval.
+- **Evidence boundary:** these are scoped Module 13 TECT audit events and are not canonical E001–E160 classifications. No canonical event row or six-dimensional coverage measure is promoted to PASS.
+- **Verification state:** tests authored; exact-head execution, focused CI, independent reproduction, and formal refinement proof remain pending. Prior push-triggered CI/curriculum workflow failures with empty jobs/logs remain UNKNOWN, not source-level failures or passes.
+- **Remaining risks:** requester identity is still caller-labelled; approver identity depends on host `authorize_approver`; signing-key custody/external ledger reconciliation and CampaignEvidenceRegistry cross-store atomicity are not solved; Rust-native lifecycle and Lean proof obligations remain open.
