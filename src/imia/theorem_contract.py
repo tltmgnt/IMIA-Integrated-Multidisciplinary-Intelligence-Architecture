@@ -216,8 +216,11 @@ def register_theorem_spec(registry: Any, specification: Mapping[str, Any]):
         assumption_text = item.get("statement", item.get("text"))
         if assumption_id in known_ids:
             existing = next((entry for entry in registry.assumptions if entry.id == assumption_id), None)
-            if existing is None or existing.statement != assumption_text:
-                raise ValueError(f"assumption conflicts with existing registry artifact: {assumption_id}")
+            if (existing is None or existing.statement != assumption_text
+                    or existing.status != "ACTIVE"):
+                raise ValueError(
+                    f"assumption conflicts with or is not active in registry: {assumption_id}"
+                )
         else:
             new_assumptions.append(Assumption(assumption_id, assumption_text, "ACTIVE"))
             known_ids.add(assumption_id)
