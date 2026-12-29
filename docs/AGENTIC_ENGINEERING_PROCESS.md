@@ -139,3 +139,33 @@ Stop and report BLOCKED if the working tree is unexpectedly dirty, branch/head c
 ## P-versus-NP research boundary
 
 This process improves engineering discipline and verification quality. It does not itself prove P = NP or P ≠ NP. Bounded experiments, circuit constructions, solver outputs, and passing CI checks must be described within their exact mathematical scope.
+
+
+## Standalone controller execution
+
+The Rust controller is the executable entry point for the initial orchestration foundation. It reuses the canonical universal eventuality registry and must not create a second catalog.
+
+From the repository root:
+
+1. Run `catalog-audit` to verify registry identity, 160 ordered unique event IDs, and six-dimensional coverage status vocabulary.
+2. Run `audit` and capture the exact current HEAD.
+3. Run `init-task` to create a task record bound to that initial commit.
+4. Record each baseline, test, formal, adversarial, recovery, and independent-reproduction result using `record-evidence`. Bind each record to the exact tested commit.
+5. Use `transition` to request governance promotion. The controller rechecks the event journal, current HEAD, transition graph, and required evidence categories.
+6. Use `status` to verify the task event hash chain and summarize its evidence.
+
+The controller writes local task records beneath `.imia/engineering-agent/tasks/<task-id>/`. These are operational task records, not automatic additions to the scientific ResearchEventStore or CampaignEvidenceRegistry. Integration with those authoritative stores remains a separate implementation gate.
+
+### Evidence category conventions
+
+- `verification`: targeted or full verification result.
+- `independent_reproduction`: result from a separately operated reproduction path.
+- `adversarial`: adversarial or failure-injection evidence.
+- `recovery`: recovery and replay evidence.
+- `human_approval`: explicit human authorization for assurance promotion.
+
+A PASS record is metadata about a result. The controller does not fetch or independently validate its referenced artifact. Keep the original logs, artifacts, commands, toolchain, and tested SHA available for independent review.
+
+### Current implementation boundary
+
+The current foundation provides repository audit, canonical catalog audit, local task journaling, commit-bound evidence metadata, a transition graph, and an external reasoning adapter. It does not yet perform autonomous source edits, spawn independently isolated model agents, run sandboxed commands with resource limits, directly write to ResearchEventStore/CampaignEvidenceRegistry, or independently verify GitHub workflow/job diagnostics. These remain explicit follow-on gates.
