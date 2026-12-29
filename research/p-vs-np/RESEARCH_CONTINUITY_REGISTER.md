@@ -1006,7 +1006,7 @@ A second review of the registry restore APIs found that `restore_verified_snapsh
 **Branch:** research/r25-16-rust-lean-wire-contract  
 **Historical PR #978 continuity SHA:** 94c51577096e3a07c1ea9e6a74b6762c6874b9a0 (not substituted for PR #1081 live head).  
 **PR #1081 baseline inspected:** 59c699edc995b9bb0764c2d62c67c0b5d6aa0ff6.  
-**Implementation sequence:** aa1ad66332352e1094545bb7de9c46795e26cb5b → 23141896e4452aaadf386bbe656a789b34172ead → d916781b4c2b3317192371d75a0108834ac30879 → ca6c52a54776759e9740c20866ab05e16f5109a5.
+**Implementation sequence:** aa1ad66332352e1094545bb7de9c46795e26cb5b → 23141896e4452aaadf386bbe656a789b34172ead → d916781b4c2b3317192371d75a0108834ac30879 → ca6c52a54776759e9740c20866ab05e16f5109a5 → dc8131a15dcd14d2a9903bc3a79ddac8c96c5599 → 4fb6446b2d6d7c0afee4b3df5c5a100a539b28b9.
 
 ### Failure diagnosis and correction
 
@@ -1022,7 +1022,7 @@ A second review of the registry restore APIs found that `restore_verified_snapsh
 - Rust CNF companion run 52571631989 passed formatting, 154 library tests, 4 typed-record integration tests, 4 semantic-property tests, remaining all-target tests, and Clippy.
 - Lean-to-Rust CNF fixture bridge run 52571631836 passed on 23141896; this is fixture bridge execution, not a Rust-byte-parser-to-Lean refinement theorem.
 - Fresh-hosted-runner reproduction run 52571631733 checked out exact target 23141896e4452aaadf386bbe656a789b34172ead, built Rust and C++17 checkers, verified pinned DRAT-trim commit 2e3b2dc0ecf938addbd779d42877b6ed69d9a985, and validated E17 (8), E18 (15), E22 (192), E23 (128), E24 (9), and four R25 probes with zero reported failures. Artifact 18165392492, digest sha256:3167aa960d51e7c39f2147983e499840f477a457ebaef34805b5f8b2430d648e. This is fresh-runner reproduction of finite corpora, not independent implementation review or formal proof.
-- The evidence-hardening and schema-validation commits advance the PR to ca6c52a54776759e9740c20866ab05e16f5109a5. All prior run evidence is stale for that new head. Exact-head workflows for the final revision must complete before promotion.
+- The evidence-hardening and schema-validation commits advance the PR through dc8131a15dcd14d2a9903bc3a79ddac8c96c5599 to implementation head 4fb6446b2d6d7c0afee4b3df5c5a100a539b28b9. The first manifest-hardening run exposed an escaping error in the workflow expressions; dc8131a removed the unintended escape, and 4fb6446 records the actual jsonschema package version and hashes every generated evidence file. All earlier run evidence is stale for this implementation head. Exact-head workflows for the final revision must complete before promotion.
 - PR remains open and draft. No merge, DRAT soundness theorem, full Rust-to-Lean refinement, or P-vs-NP result is claimed.
 
 **Curriculum lesson:** a fixture repair is not complete when only the bytes are corrected; the exact committed test file must also satisfy formatting, all-target integration tests must actually execute the new tests, and the evidence manifest must bind to the PR head rather than a synthetic merge SHA. Preserve formatting failures as test-harness defects; do not weaken production validation to hide them.
