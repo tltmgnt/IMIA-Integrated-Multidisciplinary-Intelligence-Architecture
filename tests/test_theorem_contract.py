@@ -115,3 +115,14 @@ def test_existing_inactive_assumption_cannot_be_reused():
     ])
     with pytest.raises(ValueError, match="not active"):
         register_theorem_spec(registry, sample_spec())
+
+
+def test_json_schema_accepts_theorem_contract():
+    import json
+    from pathlib import Path
+    from jsonschema import Draft202012Validator
+
+    schema_path = Path(__file__).parents[1] / "schemas" / "general_theorem.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    errors = list(Draft202012Validator(schema).iter_errors(sample_spec()))
+    assert errors == []
