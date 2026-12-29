@@ -284,3 +284,18 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Integration repair:** Branch was 33 commits ahead and 19 behind `main`. Integrated the current main tree with the E25-06 implementation, WNOWAIT lifecycle repair, and scoped documentation; GitHub then reported the PR mergeable and accepted the merge.
 - **Verification boundary:** The latest push workflows before merge (`ci.yml` run `52419438661`; `curriculum-evidence.yml` run `52419440449`) concluded FAILURE at workflow level and exposed zero jobs. GitHub rejected rerun attempts with HTTP 403 (`This workflow run cannot be retried`). The merged commit currently has no exposed push/PR workflow runs or status contexts in the connected status view. Do not infer Rust formatting, tests, or Clippy passed.
 - **Governance:** PR merge is complete, but Module 12 remains IN PROGRESS. Exact-merge-commit formatting, all-target Rust tests, Clippy, independent E25-06 reproduction, durable event lifecycle/TECT-X integration, and remaining adversarial coverage are outstanding. No formal process-containment proof or P-vs-NP conclusion is claimed.
+
+
+## Module 13 — E001-E020 durable event lifecycle vertical slice — IN PROGRESS
+
+- **Work item:** Rust CNF classifier to assurance EventJournal bridge.
+- **Baseline:** `c644ad4c75daefa72ccc6c51d531a769cc94b369`.
+- **Objective:** Persist a classifier candidate through the existing Rust lifecycle journal without conflating detection with evidence resolution, governance, or claim promotion.
+- **Implementation:** Added `rust/imia-cnf/src/eventuality_journal.rs`. It recomputes the classifier output from the original bytes and caller-supplied expectations before writing. It creates one append-only lifecycle journal per (E001-E020 event ID, input digest), with CREATED then INPUT_VALIDATED or INVALID.
+- **Failure behavior:** Exact retry is idempotent; conflicting or corrupt histories fail closed. Forged assessment and invalid commit inputs are rejected before journal-root creation.
+- **Evidence boundary:** Candidate evidence is content-addressed in the lifecycle journal. Full evidence remains in the existing ResearchEventStore; digest references do not prove CampaignEvidenceRegistry resolution.
+- **Governance boundary:** VerificationStatus and GovernanceDecision remain PENDING. No TECT-X transition, claim-state change, evidence promotion, or coverage PASS is asserted.
+- **Tests authored:** Valid input, rejected input, forged assessment, invalid commit, idempotent retry, and corrupt journal history.
+- **Verification:** NOT RUN at this source revision. Exact-head rustfmt, all-target Cargo tests, Clippy with warnings denied, hosted workflow evidence, and independent reproduction are pending.
+- **Follow-on:** Connect the durable candidate journal to a resolvable ResearchEventStore assessment reference, then require explicit CampaignEvidenceRegistry resolution and TECT-X authorization as distinct gates. Do not scale to all 160 events until this E001-E020 slice is verified.
+- **Governance:** IMPLEMENTED; UNDER REVIEW; Module 13 IN PROGRESS.

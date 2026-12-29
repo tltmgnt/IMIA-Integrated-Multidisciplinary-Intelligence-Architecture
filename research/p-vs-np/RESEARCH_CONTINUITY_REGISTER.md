@@ -633,3 +633,16 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Residual limitation:** Matching the digest binds source identity to supplied bytes, but does not authenticate the Rust executable or prove that a caller-supplied event list was actually emitted by that executable. Independent executable provenance / replay remains outstanding. Canonical digest semantics also remain a separately computed classifier output.
 - **Exact current branch head:** `4f2a82f6d599ea18c3b7b32cca0950adddf1792b`.
 - **Verification:** Hosted Actions runs and status contexts were not returned for this head at inspection. No pytest, Ruff, Rust, or independent reproduction pass is claimed. PR remains open; Module 13 and Module 12 remain IN PROGRESS.
+
+
+### E001-E020 Rust EventJournal bridge — Module 13 implementation increment
+
+- **Work item:** Rust-native bridge from the E001-E020 CNF classifier to the existing assurance EventJournal.
+- **Baseline:** `c644ad4c75daefa72ccc6c51d531a769cc94b369`.
+- **Implementation:** Added `rust/imia-cnf/src/eventuality_journal.rs` and exposed it from the CNF crate. The bridge recomputes the assessment from the exact source bytes and supplied classifier expectations before creating journal files. Each (event ID, input digest) gets a separate lifecycle journal with CREATED followed by INPUT_VALIDATED or INVALID.
+- **Failure handling:** The append is resumable and idempotent for an exact matching record pair. Conflicting, malformed, or truncated history fails closed. Forged assessments and invalid commit identifiers are rejected before journal-root creation.
+- **Evidence boundary:** Candidate evidence is content-addressed in the lifecycle journal; the full report and evidence strings still belong in the existing ResearchEventStore. The digest reference does not itself resolve evidence in CampaignEvidenceRegistry.
+- **Authority boundary:** Verification and governance remain PENDING; no claim state, evidence promotion, TECT-X transition, or six-dimensional registry coverage is changed.
+- **Tests authored:** Valid and rejected input lifecycle paths, exact Rust reclassification, forged assessment rejection, invalid commit rejection, idempotent retry, and corrupt-history rejection.
+- **Verification:** NOT RUN at this commit. The Rust CNF workflow is expected to exercise the new module, but formatting, all-target tests, Clippy, and independent reproduction are not yet evidenced.
+- **Status:** IMPLEMENTED; EXACT-HEAD VERIFICATION PENDING; Module 13 IN PROGRESS.
