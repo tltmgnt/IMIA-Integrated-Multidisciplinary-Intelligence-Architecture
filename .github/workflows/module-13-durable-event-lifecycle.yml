@@ -44,6 +44,7 @@ jobs:
         run: >-
           python -m pytest
           tests/test_tect_event_lifecycle.py
+          scripts/validate_module13_event_catalog.py
           tests/test_eventuality_ingest.py
           tests/test_research_event_store.py
           tests/test_campaign_evidence_registry.py
