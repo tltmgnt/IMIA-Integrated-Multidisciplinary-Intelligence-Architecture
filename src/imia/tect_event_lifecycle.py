@@ -574,7 +574,7 @@ def recover_pending_tect_transitions(
     after consume but before the consumed snapshot was appended. Retrying either
     case could double-spend a one-time approval.
     """
-    approvals = restore_approval_registry_from_session(
+    restore_approval_registry_from_session(
         store, session_id, signing_key=signing_key,
         authorize_approver=authorize_approver, clock=clock,
     )
