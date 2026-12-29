@@ -1177,3 +1177,14 @@ The first PR #1086 DRAT assurance workflow ran `cargo test --lib`, so it did not
 ### Continuity note
 
 This register update is documentation-only relative to exact-head source `74fe25826b129163c9dfb5150b360018da89d4e6`; it records the above run outcomes and does not alter the executable Lean bridge or schema.
+
+
+## PR #1096 — R25-17 typed DRAT source-line and operation preservation
+
+- **Branch/head at inspection:** `research/r25-wire-record-provenance-kind` / `9731c704004b16644ead1e109d3daa080b07a97b`.
+- **Implementation:** explicit Add/Delete kind decoder; record-local source-line and kind preservation theorems; collection-level position-by-position projections for successfully decoded full lists; mixed Add/Delete fixture with nonconsecutive source lines.
+- **Exact-head checks:** 13 of 14 named checks passed at inspection; `assurance-integration` remained queued. The aggregate Lean build and axiom/dependency audit were included in the passing canonical-coefficients workflow. No failure was observed in the Lean theorem checks.
+- **Residual scope:** Lean proves properties of already-decoded typed records only. Rust byte parser, JSON tokenization/serde correspondence, CNF database transition correspondence, and end-to-end checker soundness remain open.
+- **Independent reproduction:** NOT PERFORMED.
+- **Curriculum:** R25-17 added above; status UNDER REVIEW.
+- **Disposition:** keep PR draft until the last exact-head check completes and independent clean-checkout reproduction is recorded.
