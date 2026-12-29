@@ -163,3 +163,102 @@ def test_fault_before_durable_commit_leaves_approval_retryable(tmp_path, monkeyp
         approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
     )
     assert result["allowed"] is True
+
+
+
+def test_reconciliation_reports_post_commit_projection_gap_without_mutation(tmp_path, monkeypatch):
+    approval_id, snapshot = _issued_snapshot()
+    guard = DurableApprovalConsumptionGuard(tmp_path / "guard.sqlite3")
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+    original_consume = guard.consume
+
+    def commit_then_interrupt(*args, **kwargs):
+        original_consume(*args, **kwargs)
+        raise RuntimeError("interrupted after durable commit")
+
+    monkeypatch.setattr(guard, "consume", commit_then_interrupt)
+    try:
+        registry.consume(approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect")
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("fault injection did not interrupt consumption")
+
+    before = registry.recovery_snapshot()
+    result = registry.reconcile_durable_consumption(approval_id)
+    after = registry.recovery_snapshot()
+    assert result["status"] == "DURABLE_CONSUMPTION_AHEAD_OF_REGISTRY"
+    assert result["durable_receipt"]["consumer_id"] == "tect"
+    assert before == after
+    assert registry.record_snapshot(approval_id)["status"] == "ISSUED"
+
+
+def test_reconciliation_accepts_matching_durable_and_audit_records(tmp_path):
+    approval_id, snapshot = _issued_snapshot()
+    guard = DurableApprovalConsumptionGuard(tmp_path / "guard.sqlite3")
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+    assert registry.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
+    )["allowed"] is True
+    assert registry.reconcile_durable_consumption(approval_id)["status"] == "ALREADY_CONSISTENT"
+
+
+def test_reconciliation_distinguishes_missing_receipt_and_digest_conflict(tmp_path):
+    approval_id, snapshot = _issued_snapshot()
+    guard = DurableApprovalConsumptionGuard(tmp_path / "guard.sqlite3")
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+    assert registry.reconcile_durable_consumption(approval_id)["status"] == "NO_DURABLE_RECEIPT"
+    guard.consume(
+        approval_id, request_digest="a" * 64, consumer_id="other", consumed_at=120.0,
+    )
+    assert registry.reconcile_durable_consumption(approval_id)["status"] == "REQUEST_DIGEST_CONFLICT"
+
+
+def test_reconciliation_quarantines_invalid_audit_and_invalid_record_signature(tmp_path):
+    from dataclasses import replace
+
+    approval_id, snapshot = _issued_snapshot()
+    guard = DurableApprovalConsumptionGuard(tmp_path / "guard.sqlite3")
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+    registry.events[0]["event_digest"] = "0" * 64
+    assert registry.reconcile_durable_consumption(approval_id)["status"] == "AUDIT_CHAIN_INVALID"
+
+    fresh_id, fresh_snapshot = _issued_snapshot()
+    fresh = ApprovalRegistry.from_recovery_snapshot(
+        fresh_snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+    fresh._records[fresh_id] = replace(fresh._records[fresh_id], signature="0" * 64)
+    assert fresh.reconcile_durable_consumption(fresh_id)["status"] == "APPROVAL_SIGNATURE_INVALID"
+
+
+def test_reconciliation_propagates_authoritative_reader_failure(tmp_path, monkeypatch):
+    approval_id, snapshot = _issued_snapshot()
+    guard = DurableApprovalConsumptionGuard(tmp_path / "guard.sqlite3")
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+
+    def unreadable(_approval_id):
+        raise OSError("durable store unavailable")
+
+    monkeypatch.setattr(guard, "verified_lookup", unreadable)
+    try:
+        registry.reconcile_durable_consumption(approval_id)
+    except OSError as exc:
+        assert "unavailable" in str(exc)
+    else:
+        raise AssertionError("reader failure was incorrectly treated as absence")
