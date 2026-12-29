@@ -234,23 +234,38 @@ def _replay_history(
                     raise ValueError("durable TECT transition lacks a matching review request")
                 review = requests[0]
                 assessment_id = review.get("assessment_id")
-                assessments = [
-                    prior.get("payload", {})
-                    for prior in history[:index]
+                assessment_events = [
+                    prior for prior in history[:index]
                     if prior.get("event_type") == "CNF_INPUT_ASSESSMENT_RECORDED"
                     and prior.get("payload", {}).get("assessment_id") == assessment_id
                 ]
-                if len(assessments) != 1:
+                if len(assessment_events) != 1:
                     raise ValueError("durable TECT review lacks one prior input assessment")
-                assessment = assessments[0]
+                assessment_event = assessment_events[0]
+                assessment = assessment_event["payload"]
                 input_digest = assessment.get("input_sha256")
+                assessment_event_digest = assessment_event.get("event_digest")
+                available_occurrences = {
+                    item.get("occurrence_id")
+                    for item in assessment.get("candidate_occurrences", [])
+                    if isinstance(item, dict)
+                }
+                candidate_occurrence_ids = review.get("candidate_occurrence_ids")
                 if (
-                    assessment.get("candidate_only") is not True
+                    review.get("assessment_event_digest") != assessment_event_digest
+                    or assessment.get("candidate_only") is not True
                     or assessment.get("evidence_promotion") != "NOT_AUTHORIZED"
                     or not isinstance(input_digest, str)
                     or not re.fullmatch(r"[0-9a-f]{64}", input_digest)
+                    or not isinstance(candidate_occurrence_ids, list)
+                    or not candidate_occurrence_ids
+                    or any(not isinstance(item, str) or item not in available_occurrences
+                           for item in candidate_occurrence_ids)
+                    or len(candidate_occurrence_ids) != len(set(candidate_occurrence_ids))
                     or payload.get("experiment_id") != assessment_id
                     or payload.get("input_digest") != input_digest
+                    or payload.get("assessment_event_digest") != assessment_event_digest
+                    or payload.get("candidate_occurrence_ids") != candidate_occurrence_ids
                 ):
                     raise ValueError("durable TECT transition input provenance is invalid")
                 reviewed = {
@@ -356,6 +371,10 @@ def _replay_history(
                 or approval_request.get("evidence_ids") != evidence_ids
                 or approval_request.get("reproduction_record") != reproduction
                 or approval_request.get("review_request_id") != payload.get("review_request_id")
+                or approval_request.get("experiment_id") != payload.get("experiment_id")
+                or approval_request.get("input_digest") != payload.get("input_digest")
+                or approval_request.get("assessment_event_digest") != payload.get("assessment_event_digest")
+                or approval_request.get("candidate_occurrence_ids") != payload.get("candidate_occurrence_ids")
                 or approval_request.get("registry_state_digest")
                 != payload.get("registry_state_digest")
                 or approval_request.get("rationale_digest") != canonical_digest(rationale)
