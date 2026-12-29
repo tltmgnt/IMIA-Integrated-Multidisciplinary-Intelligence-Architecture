@@ -313,3 +313,14 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Current source head:** `706917e9c202a862d4f2740fe74d95726b5df179`.
 - **Verification:** Post-repair exact-head workflows not yet visible at record time. The two fixes are IMPLEMENTED, not yet VERIFIED. No module completion or P-vs-NP claim.
 - **Reusable lesson:** A prior formatter correction is not evidence of formatter success. Read the exact hosted diff, make the smallest source correction, and rerun the complete required gates on the new SHA. Treat Clippy as a distinct gate even when tests pass.
+
+
+### PR #1036 — R25-12 parser line-index regression repair
+
+- **Exact failed head:** `1fa0ff93a5ecabc7130d9aa7074495fec1c2ea1d`.
+- **Failure:** `cargo test --all-targets` and dependent workflows could not compile `imia-cnf`: E0425 at `drat.rs:209` because `index` was still used for diagnostic line numbers after `.enumerate()` was removed from the wrong loop. Compiler also reported the still-unused `index` in the boundary scanner at line 340.
+- **Root cause:** A textual repair changed the first matching repeated loop rather than the intended scanner loop. The parser loop requires line-number enumeration; the scanner only counts tokens.
+- **Correction:** Commit `c2c7157e66f5426f23215f14a9b6bb02aac6db19` restores `.enumerate()` to the authoritative token parser and removes it from the scanner only.
+- **Observed workflow outcomes:** Rust CNF `52437924335` failed compilation after formatting passed. Registry contract `52437924328` passed catalog validation and ResearchEventStore ingest, but its Rust CNF assurance subjob failed compile. C++ strict build, C++ fixtures, and sanitizers passed in `52437924277`; Rust differential comparison failed because Rust could not compile. Lean fixture bridge, Rust/C++ SAT witness differential, and E19 reproduction likewise stopped at the same compiler error. These are one shared source root cause, not separate semantic defects.
+- **Status:** IMPLEMENTED; exact-head verification PENDING. Do not mark tests or independent reproduction passed based on previous heads. Module 12 remains IN PROGRESS.
+- **Reusable lesson:** When two similar loops have different invariants, patch by exact surrounding context and verify all references. A lint fix is not complete until compiler, tests, lint, and downstream cross-language jobs run on the new exact SHA.
