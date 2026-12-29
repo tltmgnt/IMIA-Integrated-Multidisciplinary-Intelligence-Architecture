@@ -76,13 +76,7 @@ theorem decodeWireRecord_sourceLine
     {decoded : ConcreteDRATRecord}
     (hdecode : decodeWireRecord record = some decoded) :
     decoded.sourceLine = record.line := by
-  simp only [decodeWireRecord] at hdecode
-  split at hdecode
-  · contradiction
-  · split at hdecode
-    · contradiction
-    · cases hdecode
-      rfl
+  simp_all [decodeWireRecord]
 
 /-- A successfully decoded individual record retains its Add/Delete
 operation identity exactly. -/
