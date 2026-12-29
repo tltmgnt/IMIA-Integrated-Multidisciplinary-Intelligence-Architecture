@@ -1514,3 +1514,22 @@ Other exact-head successful workflows:
 - **Proof-script hardening:** commit 3961b54bcb3e1a81fb60879a67dc45e476ba5b15 rewrites the nonzero theorem as an explicit contradiction introduction and substitution, avoiding reliance on tactic-generated negation shape. This is a proof-script robustness adjustment; it does not change the theorem statement or decoder behavior.
 - **E19 scope check:** fresh-hosted-runner E19 run 52628143787 completed successfully, reproducing its E17/E18 DRAT reference/profile corpus and E22/E23/E24 fuzz, metamorphic, and adversarial suites. It uses reference commit 2e3b2dc0ecf938addbd779d42877b6ed69d9a985. It is not independent reproduction of the R25-22 Lean bounded record API or its newly restored projection lemmas.
 
+
+
+## PR #1121 — GTP-01 universal theorem contract Ω∞ repair
+
+- **Repository:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`
+- **PR:** [#1121](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1121)
+- **Branch:** `feat/general-purpose-theorem-contract-v1`
+- **Repair baseline:** `2987dc27f7383c151fec06ab8174afdf0e491058`
+- **Latest exact-head inspected at this entry:** `6f294923c98db1b98173403230edbd73e1b6b9a1`
+- **Initial failures:** permissive Python contract validation, missing field/schema parity, no exact statement/conclusion binding, no explicit self-dependency guard, and no GTP-local eventuality overlay with executable catalog validation.
+- **Correction:** strict contract validation; added boundary tests; 23-event component overlay; strict schema and validator; CI hook; updates to existing eventuality matrix, coverage, state, recovery, failure injection, and acceptance records.
+- **Architecture:** canonical E001–E160 remains unchanged. GTP-local event scope IDs remain UNCLASSIFIED pending canonical taxonomy approval. Existing Rust EventJournal and ProofRegistry are reused; no duplicate authority created.
+- **Event coverage:** 23 local entries; each of detection, classification, handling, evidence, recovery, and governance is 0/23 PASS, 23/23 NOT_TESTED. Catalog validation does not count as runtime coverage.
+- **Exact-head CI:** workflows observed queued at the last poll; no passing result established.
+- **Independent reproduction:** NOT PERFORMED.
+- **Formal proof/refinement:** NOT IMPLEMENTED for this component overlay.
+- **Residual TGA-Ω gaps:** direct GTP-to-Rust event-emission adapter; per-event fault injection/recovery; exact-head CI/log inspection; independent reproduction; canonical event mapping review.
+- **Curriculum:** cycle recorded in `docs/CUMULATIVE_ENGINEERING_CURRICULUM.md`; UNDER REVIEW.
+- **Disposition:** keep PR #1121 open and draft. Do not merge or promote claims until exact-head acceptance gates and independent reproduction are satisfied.
