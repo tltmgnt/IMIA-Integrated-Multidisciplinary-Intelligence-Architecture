@@ -44,7 +44,7 @@ inductive ConcreteRecordTransition
       (hrat : ∃ pivot, RAT database record.clause pivot) :
       ConcreteRecordTransition database record
         (database ++ [record.clause])
-  | removeActive
+  | removeClause
       (hkind : record.kind = .removeActive)
       (hactive : record.clause ∈ database) :
       ConcreteRecordTransition database record
@@ -62,7 +62,7 @@ theorem concreteRecordTransition_refines_dratStep
       exact DRATStep.rup hrup
   | ratAdd _ ⟨pivot, hrat⟩ =>
       exact DRATStep.rat hrat
-  | removeActive _ hactive =>
+  | removeClause _ hactive =>
       exact DRATStep.deletion hactive
 
 /-- Satisfiability preservation for every admitted typed-record transition,
