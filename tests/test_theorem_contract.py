@@ -133,6 +133,27 @@ def test_json_schema_accepts_theorem_contract():
     assert errors == []
 
 
+
+@pytest.mark.parametrize(
+    ("path", "value"),
+    [
+        (("statement", "formalization_status"), []),
+        (("scope", "kind"), {}),
+        (("variables", 0, "quantifier"), []),
+        (("proof_obligations", 0, "status"), {}),
+    ],
+)
+def test_unhashable_enum_values_fail_closed_without_raising(path, value):
+    spec = sample_spec()
+    target = spec
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = value
+    errors = validate_theorem_spec(spec)
+    assert errors
+    assert any("invalid" in error or "required" in error for error in errors)
+
+
 def test_required_fields_and_unknown_fields_fail_closed():
     spec = sample_spec()
     del spec["proof_obligations"]
