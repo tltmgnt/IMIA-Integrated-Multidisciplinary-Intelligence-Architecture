@@ -175,15 +175,25 @@ class ApprovalRegistry:
             return {"allowed": False, "decision": "APPROVAL_REQUEST_MISMATCH"}
         if self._durable_consumption_guard is not None:
             reconciliation = self._reconcile_durable_projection_unlocked(approval_id)
-            if reconciliation.get("receipt_present") is True:
-                decision = (
-                    "APPROVAL_ALREADY_CONSUMED"
-                    if reconciliation.get("receipt_matches") is True
-                    else "APPROVAL_DURABLE_RECEIPT_CONFLICT"
-                )
+            if reconciliation.get("status", "").startswith("QUARANTINED_"):
+                if reconciliation.get("receipt_present") is True:
+                    decision = (
+                        "APPROVAL_ALREADY_CONSUMED"
+                        if reconciliation.get("receipt_matches") is True
+                        else "APPROVAL_DURABLE_RECEIPT_CONFLICT"
+                    )
+                else:
+                    decision = "APPROVAL_RECONCILIATION_QUARANTINED"
                 return {
                     "allowed": False,
                     "decision": decision,
+                    "approval_id": approval_id,
+                    "reconciliation_status": reconciliation["status"],
+                }
+            if reconciliation.get("receipt_present") is True:
+                return {
+                    "allowed": False,
+                    "decision": "APPROVAL_ALREADY_CONSUMED",
                     "approval_id": approval_id,
                     "reconciliation_status": reconciliation["status"],
                 }
@@ -250,23 +260,31 @@ class ApprovalRegistry:
             return {"approval_id": approval_id, "status": "APPROVAL_NOT_FOUND"}
         receipt = self._durable_consumption_guard.verified_lookup(approval_id)
         previous = self._reconciliation.get(approval_id)
+        # Quarantine is sticky for the lifetime of this registry instance. A
+        # later observation must not silently clear a prior contradiction.
+        if previous and previous.get("status", "").startswith("QUARANTINED_"):
+            return dict(previous)
         if receipt is None:
-            # Once a receipt has been observed, its later disappearance is a
-            # contradiction, not permission to make the approval reusable.
-            if previous and previous.get("receipt_present") is True:
-                result = {
-                    "approval_id": approval_id,
-                    "status": "QUARANTINED_DURABLE_RECEIPT_DISAPPEARED",
-                    "receipt_present": False,
-                    "receipt_matches": False,
-                }
+            signed_consumption = any(
+                event.get("event_type") == "APPROVAL_CONSUMED"
+                and isinstance(event.get("payload"), dict)
+                and event["payload"].get("approval_id") == approval_id
+                for event in self.events
+            )
+            if not self.audit_is_valid():
+                status = "QUARANTINED_INVALID_SIGNED_AUDIT"
+            elif signed_consumption:
+                status = "QUARANTINED_DURABLE_RECEIPT_MISSING_FOR_SIGNED_CONSUMPTION"
+            elif self._status.get(approval_id) == "CONSUMED":
+                status = "QUARANTINED_DURABLE_RECEIPT_MISSING_FOR_CONSUMED_PROJECTION"
             else:
-                result = {
-                    "approval_id": approval_id,
-                    "status": "NO_DURABLE_CONSUMPTION_OBSERVED",
-                    "receipt_present": False,
-                    "receipt_matches": None,
-                }
+                status = "NO_DURABLE_CONSUMPTION_OBSERVED"
+            result = {
+                "approval_id": approval_id,
+                "status": status,
+                "receipt_present": False,
+                "receipt_matches": None if status == "NO_DURABLE_CONSUMPTION_OBSERVED" else False,
+            }
             self._reconciliation[approval_id] = result
             return dict(result)
 

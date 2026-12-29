@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor  # noqa: I001
+import sqlite3
 import pytest
 
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
@@ -320,3 +321,52 @@ def test_instance_restore_preserves_guard_and_reconciles_committed_receipt(tmp_p
     )
     assert denied["allowed"] is False
     assert denied["decision"] == "APPROVAL_ALREADY_CONSUMED"
+
+
+
+def test_quarantine_is_sticky_if_previously_observed_receipt_disappears(tmp_path):
+    approval_id, snapshot = _issued_snapshot()
+    path = tmp_path / "durable-approval.sqlite3"
+    guard = DurableApprovalConsumptionGuard(path)
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+    guard.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect", consumed_at=120.0,
+    )
+    first = registry.reconcile_durable_projection(approval_id)
+    assert first["status"] == "QUARANTINED_DURABLE_CONSUMPTION_AUDIT_GAP"
+
+    with sqlite3.connect(path) as connection:
+        connection.execute("DELETE FROM consumed_approvals WHERE approval_id = ?", (approval_id,))
+
+    second = registry.reconcile_durable_projection(approval_id)
+    assert second == first
+    denied = registry.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
+    )
+    assert denied["allowed"] is False
+    assert denied["decision"] == "APPROVAL_RECONCILIATION_QUARANTINED"
+
+
+def test_signed_consumption_without_durable_receipt_is_quarantined(tmp_path):
+    approval_id, snapshot = _issued_snapshot()
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0,
+    )
+    consumed = registry.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
+    )
+    assert consumed["allowed"] is True
+    registry._durable_consumption_guard = DurableApprovalConsumptionGuard(
+        tmp_path / "durable-approval.sqlite3"
+    )
+
+    result = registry.reconcile_durable_projection(approval_id)
+    assert result["status"] == "QUARANTINED_DURABLE_RECEIPT_MISSING_FOR_SIGNED_CONSUMPTION"
+    denied = registry.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
+    )
+    assert denied["allowed"] is False
