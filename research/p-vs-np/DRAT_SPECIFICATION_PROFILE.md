@@ -19,7 +19,7 @@ Reference: https://github.com/marijnheule/drat-trim
 | Duplicate literals | Reject/normalize/preserve per selected profile | Current code rejects |
 | Tautological clauses | Define source and proof treatment | Current code rejects |
 | Empty clause | Valid derived terminal clause | Current code requires final empty addition |
-| Post-empty records | Ignore syntactically valid records after the first empty clause, as DRAT-trim documents; malformed trailing bytes may still prevent a reference verdict during whole-file parsing | Rust and C++ stop semantic evaluation after the first empty clause; the pinned reference's whole-file preflight rejects malformed trailing bytes with an explicit `s NOT VERIFIED` marker |
+| Post-empty records | Ignore syntactically valid records after the first empty clause; still reject malformed, out-of-range, duplicate, tautological, or truncated suffix records | Rust and C++ validate suffix syntax without further RUP/RAT evaluation; the pinned reference preflight likewise rejects malformed trailing bytes. The adjudicated Rust API separately records any suffix and withholds complete-refutation promotion until its policy is explicitly applied |
 | Binary/compressed variants | Explicitly unsupported unless separately implemented | Current parser is UTF-8 text-only |
 | Literal range | Bound by DIMACS variables and safe integer conversion | Range check exists |
 
@@ -74,3 +74,12 @@ For the selected compatibility profile, the checker preserves three distinct out
 ## Exact-head failure ledger — PR #1066
 
 The initial merge-head CI run exposed a stale unit-deletion assertion: a present unit deletion was still expected in the absent-deletion counter. The normative accounting is now three-way: present unit → `ignored_unit_deletions`; absent clause → `ignored_deletions`; present non-unit → remove exactly one occurrence and increment `deletions`. The dedicated DRAT workflow also scoped formatting to the `imia-cnf` package because its previous workspace-wide command failed on formatting drift in the separate `assurance` package. These are repair hypotheses grounded in the exact-head logs; both require a new hosted run before being marked PASS.
+
+
+## Post-terminal suffix policy correction — follow-up to PR #1081
+
+The exact-head three-way corpus exposed an intentional but contract-inconsistent split: DRAT-trim and C++ accepted a syntactically valid record after the first empty clause, while the strict Rust API rejected it. C++ also accepted malformed suffix tokens because it stopped parsing as soon as it saw the empty clause. The table above is the normative profile: semantic operations after the terminal empty clause are ignored, but the remaining byte stream must still consist of complete, well-formed records.
+
+The follow-up changes both executable checkers to syntax-validate suffix records without applying database mutations or RUP/RAT checks. The differential corpus now expects all three checkers to accept valid suffix records and reject malformed/truncated suffix records. The separate Rust adjudication API remains conservative and records suffix-bearing traces as inconclusive rather than silently promoting them.
+
+This correction does not change DIMACS literal-range bounds or the original absent-deletion fixture diagnosis. It is a newly discovered parser-profile conformance gap.
