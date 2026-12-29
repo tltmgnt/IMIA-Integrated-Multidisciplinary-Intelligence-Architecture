@@ -1077,3 +1077,6 @@ All listed results below are bound to PR head 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90
 - **Implementation commit:** `acfb7588e88eb8df47787a4983b12e02da2b902b`; inventory declaration commit `6eb20f185ba2aaeb84adbaf7b966f1f2b06b436e`; matrix update `e407e917274323528a97d0af649726da7d7afb50`.
 - This second correction supersedes the narrower source-path fix for final evidence purposes. The `92c62d4` manifest remains incomplete as a full source-graph inventory, although its declared tests passed and its included fixture digest is correct.
 - Current branch head after this record: pending final continuity update and exact-head CI; no manifest-completeness claim is promoted until the generated artifact contains the full dynamic inventory and its hashes are inspected.
+
+
+- **Dependency artifact hardening:** the DRAT workflow now copies the Cargo-generated `rust/imia-cnf/Cargo.lock` into `drat-evidence/build-inputs/Cargo.lock` when present and records both source and archived SHA-256 values. This preserves the resolved dependency graph for replay. The exact-head artifact must confirm that the file exists and both hashes match.
