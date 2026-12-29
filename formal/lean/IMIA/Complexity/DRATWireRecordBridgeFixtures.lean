@@ -38,8 +38,7 @@ example :
       [ { kind := .Add, clause := [1], line := 1 }
       , { kind := .Delete, clause := [1], line := 2 }
       ]).map List.length = some 2 := by
-  simp [decodeWireRecordsWithin, decodeWireRecordWithin, decodeWireClauseWithin, decodeWireLiteralWithin,
-    minWireLiteral, maxWireLiteral]
+  decide
 
 /-- Mixed positive and negative literals retain their exact order in the
 decoded Add/Delete record clauses. -/
