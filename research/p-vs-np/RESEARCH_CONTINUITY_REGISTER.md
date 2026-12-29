@@ -819,3 +819,15 @@ Baseline register disposition: 160 identified events, 20 PARTIALLY_MAPPED, 140 U
 - Retained the inventory disposition: 160 canonical events, 20 partially mapped, 140 unmapped, 0 verified, 0/960 PASS cells, and 160 TGA assessments NOT_ASSESSED.
 - Independent clean-room reproduction: NOT PERFORMED. Formal lifecycle refinement: NOT PROVED. Module 12 remains IN PROGRESS.
 - Next action: complete exact-head CI inspection, then finish E001–E020 durable event evidence, CampaignEvidenceRegistry resolution, TECT-X authorization, and recovery fault injection before expanding coverage.
+
+
+### Module 12 / PR #1045 — observed registry workflow failure and replay lint repair
+
+- **Observed workflow:** Universal Eventuality Registry run `52496448230`, PR merge ref `68f9c09ecca1e33416e0054d3ba9cb28f591e30a` (built from branch repair commit `9643ee541200df1afe6a4ccb660497ab9cce4427`).
+- **Registry contract:** schema installation and canonical registry validation PASSED; the validator reported 160 IDs and no fabricated handler mappings. The subsequent Python package/test step ran 103 tests and 5 subtests successfully, then Ruff failed on import ordering and imports of `Mapping`/`Sequence` from `typing` instead of `collections.abc`.
+- **Rust assurance:** PASS on that workflow run: formatting, whitespace, compile, unit tests, Clippy, CNF runtime compile/tests, ResearchEventStore CLI smoke and CNF lint.
+- **Root cause:** pre-existing replay runner import style did not satisfy the repository Ruff rules. This was not a registry schema failure; the schema repair itself passed.
+- **Repair:** commit `39047f7869157f627cd7dba6167c97667c69ab3d` updates import ordering and uses `collections.abc.Mapping/Sequence`. The repair is IMPLEMENTED; a new exact-head workflow result has not yet been observed.
+- **Other workflow status:** push-triggered `ci.yml` and `curriculum-evidence.yml` at the prior branch SHA reported failure with empty job listings; cause remains UNKNOWN. Do not classify these as passing or assign an unobserved cause.
+- **Current branch head at this entry:** `39047f7869157f627cd7dba6167c97667c69ab3d` before this continuity-only commit. The later documentation commit changes the head again; no workflow is claimed for that documentation head.
+- **Independent reproduction:** NOT PERFORMED. **Formal proof:** NOT PERFORMED. Module 12 remains IN PROGRESS.
