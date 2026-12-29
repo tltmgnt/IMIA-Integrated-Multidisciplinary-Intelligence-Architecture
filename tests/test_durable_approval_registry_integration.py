@@ -317,3 +317,114 @@ def test_reconciliation_rejects_malformed_durable_receipts(tmp_path, monkeypatch
         )
         result = registry.reconcile_durable_consumption(approval_id)
         assert result["status"] == "DURABLE_RECEIPT_INVALID"
+
+
+def test_governed_recovery_appends_distinct_event_and_restores_consumed_projection(
+    tmp_path, monkeypatch,
+):
+    approval_id, snapshot = _issued_snapshot()
+    path = tmp_path / "durable.sqlite3"
+    guard = DurableApprovalConsumptionGuard(path)
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 130.0, durable_consumption_guard=guard,
+    )
+    original_consume = guard.consume
+
+    def commit_then_interrupt(*args, **kwargs):
+        original_consume(*args, **kwargs)
+        raise RuntimeError("post-commit interruption")
+
+    monkeypatch.setattr(guard, "consume", commit_then_interrupt)
+    try:
+        registry.consume(
+            approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
+        )
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("fault injection did not interrupt consumption")
+
+    recovered = registry.recover_durable_consumption(
+        approval_id, recovered_by="recovery-reviewer", now=130.0,
+    )
+    assert recovered["recovered"] is True
+    assert recovered["decision"] == "RECOVERY_RECORDED"
+    assert registry.record_snapshot(approval_id)["status"] == "CONSUMED"
+    recovery_event = registry.events[-1]
+    assert recovery_event["event_type"] == "APPROVAL_CONSUMPTION_RECOVERY_RECORDED"
+    assert recovery_event["payload"]["consumed_at"] == 120.0
+    assert recovery_event["payload"]["recovered_at"] == 130.0
+    assert recovery_event["payload"]["recovered_by"] == "recovery-reviewer"
+    assert registry.audit_is_valid()
+
+    restored = ApprovalRegistry.from_recovery_snapshot(
+        registry.recovery_snapshot(), signing_key=KEY,
+        authorize_approver=lambda *_: True, clock=lambda: 140.0,
+        durable_consumption_guard=DurableApprovalConsumptionGuard(path),
+    )
+    assert restored.record_snapshot(approval_id)["status"] == "CONSUMED"
+    assert restored.reconcile_durable_consumption(approval_id)["status"] == "ALREADY_CONSISTENT"
+
+
+def test_governed_recovery_requires_authorized_actor_and_preserves_gap_on_denial(
+    tmp_path, monkeypatch,
+):
+    approval_id, snapshot = _issued_snapshot()
+    path = tmp_path / "durable.sqlite3"
+    guard = DurableApprovalConsumptionGuard(path)
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 130.0, durable_consumption_guard=guard,
+    )
+    original_consume = guard.consume
+
+    def commit_then_interrupt(*args, **kwargs):
+        original_consume(*args, **kwargs)
+        raise RuntimeError("post-commit interruption")
+
+    monkeypatch.setattr(guard, "consume", commit_then_interrupt)
+    try:
+        registry.consume(approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect")
+    except RuntimeError:
+        pass
+
+    registry._authorize_approver = lambda actor, _digest: actor == "authorized-recovery"
+    before = registry.recovery_snapshot()
+    try:
+        registry.recover_durable_consumption(
+            approval_id, recovered_by="unauthorized", now=130.0,
+        )
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("unauthorized recovery was accepted")
+    assert registry.recovery_snapshot() == before
+    assert registry.record_snapshot(approval_id)["status"] == "ISSUED"
+
+
+def test_governed_recovery_is_idempotent_and_does_not_invent_missing_receipt(tmp_path):
+    approval_id, snapshot = _issued_snapshot()
+    guard = DurableApprovalConsumptionGuard(tmp_path / "durable.sqlite3")
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 130.0, durable_consumption_guard=guard,
+    )
+    missing = registry.recover_durable_consumption(
+        approval_id, recovered_by="recovery-reviewer", now=130.0,
+    )
+    assert missing == {
+        "recovered": False, "decision": "NO_DURABLE_RECEIPT",
+        "approval_id": approval_id,
+    }
+
+    assert registry.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect", now=120.0,
+    )["allowed"] is True
+    # An ordinary matching consumption is already consistent and needs no recovery event.
+    before_count = len(registry.events)
+    again = registry.recover_durable_consumption(
+        approval_id, recovered_by="recovery-reviewer", now=130.0,
+    )
+    assert again["decision"] == "ALREADY_CONSISTENT"
+    assert len(registry.events) == before_count
