@@ -1447,3 +1447,16 @@ Other exact-head successful workflows:
 **Evidence boundary:** successful aggregate Lean build and axiom audits verify the formal library and audited declarations at this commit; they do not establish DRAT checker soundness in general. E19 reproduces its E17/E18 corpus, not an independent reproduction specifically of the new DIMACS-bounded Lean theorem. Rust/Lean boundary fixtures compile as part of the Lean formal build, but a dedicated Rust-vs-Lean differential runner for the new bound boundary is still not separately recorded. Full JSON-byte-to-Lean refinement remains NOT IMPLEMENTED. No unrestricted complexity conclusion or P ≠ NP claim follows.
 
 **Disposition:** R25-20 implementation and its scoped formal obligations are verified at the merged commit; independent reproduction of the specific new cross-language bound contract remains NOT PERFORMED. Broader workflow-level push failures remain BLOCKED / UNKNOWN.
+
+
+## R25-21 — DIMACS-bounded typed DRAT record contract
+
+- **Base:** `main` at `01ed13158c1c32be2904d52833a1986b5f600e83`; follow-up branch `research/r25-record-level-variable-bound-contract`.
+- **Pre-change finding:** R25-20 introduced `decodeWireLiteralWithin` and `decodeWireClauseWithin`, but the existing `decodeWireRecord` / `decodeWireRecords` entry points remained unbounded. A downstream consumer could therefore select the legacy collection adapter and bypass the newly introduced DIMACS variable-count constraint.
+- **Implementation:** added `decodeWireRecordWithin(variableCount, record)` and `decodeWireRecordsWithin(variableCount, records)`. Both preserve operation kind, literal order, and source-line provenance while rejecting zero-line records and any literal outside the declared variable domain. Collection decoding is all-or-nothing.
+- **Formal obligations:** added a record-level clause projection theorem and a collection-level theorem showing successful bounded sequence decoding equals the ordered `mapM` of bounded input clauses. Added Lean fixtures for inclusive positive/negative bounds, an out-of-range literal after an in-range literal, later-record rejection, zero-variable empty-clause acceptance, and zero-variable literal rejection.
+- **Rust regression coverage:** tests cover Add and Delete records, positive/negative inclusive bounds, later invalid Add/Delete records, whole-sequence rejection, zero-variable empty clauses versus nonzero literals, and physical source-line preservation.
+- **Architecture boundary:** the unbounded legacy decoder remains available for compatibility; callers requiring DIMACS validity must use the explicit `Within` APIs. This increment does not silently change old call sites. A follow-up audit should identify and migrate any security-sensitive consumer still calling the unbounded adapter.
+- **Verification status:** implementation committed on branch; exact-head Rust/Lean workflows and independent cross-language reproduction are PENDING. No test or theorem is marked passed until the hosted run is inspected.
+- **Limitations:** no JSON-byte parser refinement, Serde/Lean byte-level equivalence, DRAT soundness proof, or P-vs-NP conclusion is claimed.
+- **Disposition:** IN PROGRESS; keep PR draft until exact-head builds, tests, axiom audits, and relevant adversarial checks pass.
