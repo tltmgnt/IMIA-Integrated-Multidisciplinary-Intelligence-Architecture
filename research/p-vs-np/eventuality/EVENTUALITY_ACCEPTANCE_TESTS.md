@@ -86,3 +86,6 @@ The Rust lifecycle/event journal and coverage primitives are initial executable 
 - Verify rejected proposals and rejected transitions are persisted under their distinct local event IDs and do not mutate the TECT projection.
 
 - For governed transitions, verify the evidence-review request resolves exactly one prior candidate-only CNF input assessment; persist its assessment ID and exact input digest and revalidate them during replay.
+
+- Verify ApprovalRegistry audit-chain integrity before authorization intent creation; tampering must block authorization and preserve a rejection record.
+- Verify a proposal without an exact lowercase 40-character commit SHA is rejected and durably recorded rather than accepted with null provenance.
