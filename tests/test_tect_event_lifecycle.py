@@ -60,9 +60,9 @@ def make_approvals():
     )
 
 
-def approved_transition(store, registry, approvals, claim_id, action, *,
-                        actor, rationale, evidence_ids=(),
-                        reproduction_record="", review_request_id=None):
+def issue_transition_approval(approvals, registry, claim_id, action, *,
+                              actor, rationale, evidence_ids=(),
+                              reproduction_record="", review_request_id=None):
     envelope = tect_transition_approval_envelope(
         SESSION, claim_id, action, requested_by=actor, rationale=rationale,
         evidence_ids=list(evidence_ids), reproduction_record=reproduction_record,
@@ -75,12 +75,23 @@ def approved_transition(store, registry, approvals, claim_id, action, *,
         approver_id=f"authorized:{actor}", reason=f"Authorize {action}",
         issued_at=90.0, expires_at=200.0,
     )
+    return issued["approval_id"]
+
+
+def approved_transition(store, registry, approvals, claim_id, action, *,
+                        actor, rationale, evidence_ids=(),
+                        reproduction_record="", review_request_id=None):
+    approval_id = issue_transition_approval(
+        approvals, registry, claim_id, action, actor=actor, rationale=rationale,
+        evidence_ids=evidence_ids, reproduction_record=reproduction_record,
+        review_request_id=review_request_id,
+    )
     return record_durable_transition(
         store, SESSION, registry, claim_id, action, actor=actor,
         rationale=rationale, evidence_ids=evidence_ids,
         reproduction_record=reproduction_record, review_request_id=review_request_id,
         commit_sha=COMMIT, approval_registry=approvals,
-        approval_id=issued["approval_id"],
+        approval_id=approval_id,
     )
 
 
