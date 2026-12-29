@@ -725,6 +725,18 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Limitations:** SHA-256 is not authenticity; IMIA importer NOT IMPLEMENTED; end-to-end integration FURTHER TESTING; independent reproduction NOT PERFORMED; no novelty-priority, patentability, scientific-proof, or P-vs-NP claim.
 - **Next:** after UEE importer is merged/versioned, implement a read-only IMIA adapter over existing authorities; test stale snapshots, drift, replay/interruption, and authorization failure.
 
+
+### R25-20 — DIMACS-bounded DRAT wire decoding — IN PROGRESS
+
+- **Work item:** IMIA PR #1107, branch `research/r25-wire-variable-bound-refinement`; current repair lineage includes Lean proof correction `e1e0b56d43cc6151f363e5d330ffd110f6217448`.
+- **Observed semantic gap:** Rust's DRAT text decoder enforced the DIMACS header variable count, while the typed Lean wire decoder only enforced signed-i64 range and zero rejection. This permitted a typed Lean literal outside the declared formula variable domain.
+- **Implementation:** added bounded Lean literal and clause decoders, a successful-decode range theorem, Lean boundary fixtures, and Rust tests for positive/negative inclusive upper bounds, zero-variable formulas, and all-or-nothing record rejection. The scoped eventuality matrix records out-of-range, zero-domain, cross-language disagreement, legacy unbounded-decoder misuse, proof-script failure, skipped dependent checks, and unclassified workflow failures.
+- **Failed approach preserved:** first Lean theorem proof used `split` after simplification had eliminated the conditional. Exact-head logs at prior PR head `9bf350478722a1a7ee919fedfecae6c0ec0b6c55` identified the failure at line 346. Replaced with explicit `by_cases` on the range predicate; theorem statement unchanged.
+- **Prior-head evidence only:** Rust CNF, DRAT assurance, event catalog, universal registry, and fresh-hosted-runner E19 DRAT corpus workflows passed at the prior head. The three-language and canonical-polynomial workflows failed at the Lean proof. Their passing subchecks do not verify the new Lean theorem.
+- **Current status:** corrected theorem has NOT YET BEEN VERIFIED at the latest branch head; no Lean kernel build, axiom audit, or adversarial Lean fixture result is claimed. Independent DRAT reproduction of the new bounded Lean bridge is NOT PERFORMED. Generic push workflows produced failure conclusions with empty job records and remain UNCLASSIFIED/BLOCKED.
+- **Scope limit:** no proof of Rust JSON-byte parsing, Serde representation refinement, full Rust-to-Lean refinement, DRAT soundness, or unrestricted complexity result. This cycle does not establish P ≠ NP.
+- **Disposition:** IN PROGRESS; keep PR #1107 draft until corrected-head CI, Lean kernel build, axiom audits, and applicable reproduction pass.
+
 ### M14.19 — UEE–IMIA runtime authority bridge (IN PROGRESS)
 
 - **Work item:** IMIA PR #1108, branch `feat/uee-imia-runtime-bridge-v1`.

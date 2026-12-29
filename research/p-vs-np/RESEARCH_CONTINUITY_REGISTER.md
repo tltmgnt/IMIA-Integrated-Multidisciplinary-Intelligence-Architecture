@@ -1347,6 +1347,44 @@ Implementation is committed only after the GitHub source update succeeds. Lean k
 
 The earlier "verification pending" disposition above is superseded by the later exact-head evidence: at repaired head `634ddb6404bff0219174695848947b9812076338`, run `52614426901` completed successfully across Rust contract, Python adapter, and Lean formal jobs. The Lean job completed the formal library build, RAT axiom audit, adversarial fixtures, and DRAT sequence axiom audit. Eventuality catalog validation `52614426908`, universal registry `52614426913`, and canonical polynomial coefficients `52614426839` also passed. The general push `ci.yml` and `curriculum-evidence.yml` runs failed with empty job-list responses, so their causes remain BLOCKED / unclassified; no step-level failure can be inferred. Independent clean-checkout reproduction and Rust-to-Lean refinement remain NOT PERFORMED / NOT IMPLEMENTED in PR #1103.
 
+
+
+## R25-20 — DIMACS variable-count refinement of DRAT literal decoding
+
+**Base:** R25-19 merge commit 063634f44456e34d7c70a7ffd502d0ca02acd32d.  
+**Branch:** research/r25-wire-variable-bound-refinement.  
+**Scope:** variable-domain semantics at the typed literal boundary; not full JSON-byte parsing or a Rust-to-Lean executable refinement theorem.
+
+### TGA-Ω finding
+
+The Rust parser decode_drat_records(proof, vars) rejects literals when unsigned_abs() > vars. The existing Lean decodeWireLiteral checked the signed-i64 range and zero terminator but had no DIMACS-header variable-count parameter. Consequently, the Lean typed adapter could accept a literal such as 3 even when the source DIMACS header declared only two variables. This is a concrete semantic gap, not merely missing documentation.
+
+### Implementation
+
+- Added decodeWireLiteralWithin variableCount, retaining the existing signed-i64 and zero checks while enforcing the header's declared variable bound.
+- Added decodeWireLiteralWithin_success_in_range, proving successful bounded decoding yields a variable identifier below the declared count.
+- Added decodeWireClauseWithin; its mapM behavior rejects the entire clause if any literal is out of range.
+- Extended Rust wire-contract tests for inclusive positive/negative boundary acceptance, zero-variable rejection, and rejection of a later invalid record without returning a partial sequence.
+
+### Event dispositions
+
+| Event | Detection | Classification | Handling | Evidence | Recovery / governance |
+|---|---|---|---|---|---|
+| Literal exactly at declared upper bound | Boundary fixtures and Rust parser tests | VALID_BOUNDARY | Accept | Lean/Rust exact fixtures | Pending exact-head builds |
+| First positive/negative literal above bound | Negative fixtures and Rust tests | OUT_OF_RANGE | Reject whole clause/record sequence | Lean decision fixtures and Rust error assertion | Preserve failure; no partial output |
+| Nonzero literal with variableCount = 0 | Zero-domain fixture and Rust tests | EMPTY_DOMAIN | Reject | Lean and Rust fixtures | Pending exact-head builds |
+| Any successful bounded decode violates index bound | General Lean theorem | INVARIANT_VIOLATION if observed | Theorem obligation fails closed | Kernel build and axiom audit required | Block claim pending formal verification |
+| Rust and Lean disagree at range boundary | Differential fixture comparison | CROSS_LANGUAGE_DISAGREEMENT | Quarantine both results and minimize case | Exact shared test vectors | Repair only after cause established |
+
+### Limits
+
+This narrows the semantic gap at literal bounds. It does not parse Rust JSON in Lean, prove Serde enum/tag correspondence, prove source-byte tokenization refinement, or establish DRAT proof soundness. Independent clean-checkout reproduction remains pending. Curriculum disposition: IN_PROGRESS.
+
+
+### R25-20 first exact-head CI failure and correction
+
+At source head 95417b769616c4bfb0ad0babe06701c59c604f5d, Rust CNF companion run 52617676536 failed at the formatting gate only. Its job log showed rustfmt wanted a single blank line before the first newly added test. This is a formatting-only failure; the new Rust tests had not yet executed in that job. The correction removes the extra blank line in commit cd7a52ea50d61e9b29c513ff8813da250462d28a. All results from the earlier head are stale for acceptance of the corrected head. The concurrent three-language Rust contract job passed, but it targets rust/independent_review and does not substitute for rust/imia-cnf tests.
+
 ## 2026-12-29 — UEE–IMIA interoperability novelty findings (M14.18)
 
 - IMIA PR #1102 merged at `901c80d42f1aaf1c68bc3e4fe2b576da79368847`; its typed crosswalk has five operational mappings, UEE Verification gate-only, and IMIA Recovery host-specific.
@@ -1356,6 +1394,15 @@ The earlier "verification pending" disposition above is superseded by the later 
 - 160×6=960 is possible assessment cardinality, not verified coverage. Six lifecycle dimensions differ from TGA-Ω's ten topology dimensions. Unknown mappings remain UNCLASSIFIED.
 - Documentation-only increment: no runtime adapter or coverage/evidence/governance state changed. IMIA-side importer NOT IMPLEMENTED; independent reproduction NOT PERFORMED.
 - Curriculum module M14.18 is UNDER REVIEW. Next work: after UEE importer release, add a read-only IMIA adapter using existing registry, ResearchEventStore, CampaignEvidenceRegistry, and TECT-X, with stale-source, drift, replay, and authorization fault tests.
+
+
+### R25-20 second exact-head failure: Lean proof tactic correction
+
+At PR head `9bf350478722a1a7ee919fedfecae6c0ec0b6c55`, the Rust CNF companion (run `52618978060`) and DRAT assurance (run `52618977978`) passed formatting, Rust library and typed-wire tests, Clippy, schema validation, and pinned DRAT-trim differential fixtures. The eventuality catalog validator (`52618977956`) and universal registry (`52618978013`) passed. The fresh-hosted-runner E19 DRAT reproduction (`52618977993`) passed its E17/E18 corpus, but it is not independent reproduction of the new Lean bound theorem.
+
+The three-language assurance run (`52618977951`) and canonical-polynomial workflow (`52618978243`) both failed during the aggregate Lean build at `DRATWireRecordBridge.lean:346`: `Tactic split failed: Could not split an if or match expression in the type`. The failing tactic was the proof's attempt to split after simplification had already reduced the conditional. This is a Lean proof-script defect, not evidence that the bounded decoder counterexample is accepted. Replaced the brittle `split` sequence with an explicit `by_cases` on `raw.varId < variableCount`, preserving the theorem statement and fail-closed negative branch. Correction committed as `e1e0b56d43cc6151f363e5d330ffd110f6217448`; all results at `9bf3504...` are historical for acceptance and must be rerun at the corrected head.
+
+The generic push `ci.yml` and `curriculum-evidence.yml` runs (`52618969727`, `52618971644`) returned failed conclusions with empty job lists. Their causes are unclassified/BLOCKED; no specific step failure is inferred. Lean axiom audits and adversarial Lean fixtures were skipped because the preceding Lean build failed. The correction is pending exact-head Lean build, axiom audit, and downstream checks.
 
 ## R25-20 — UEE–IMIA fail-closed runtime event bridge
 
