@@ -404,6 +404,15 @@ def validate_e22(e22: dict) -> list[str]:
         if not isinstance(verdicts, dict) or not isinstance(results, dict):
             errors.append(f"E22 verdict/results missing: {name}")
             continue
+        shared_accept = {checker: "accepted" for checker in CHECKERS}
+        shared_reject = {checker: "rejected" for checker in CHECKERS}
+        known_divergence = {"rust": "rejected", "cpp17": "accepted", "drat_trim": "accepted"}
+        if family == "valid-empty" and expected != shared_accept:
+            errors.append(f"E22 valid-empty expectation invalid: {name}")
+        elif family == "valid-trailing-record" and expected not in (shared_accept, known_divergence):
+            errors.append(f"E22 trailing-record profile expectation invalid: {name}")
+        elif family not in ("valid-empty", "valid-trailing-record") and expected != shared_reject:
+            errors.append(f"E22 negative-family expectation invalid: {name}")
         for checker in CHECKERS:
             actual = verdicts.get(checker)
             detail = results.get(checker)
