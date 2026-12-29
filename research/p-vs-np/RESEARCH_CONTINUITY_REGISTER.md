@@ -704,3 +704,11 @@ Independent campaign reproduction is now bound to the exact CNF assessment input
 - **M13-15 lesson:** a reproduction output matching the primary output is not sufficient if the independent run's input identity is absent or differs. The reproduction artifact now carries an optional input SHA-256 for backward compatibility; TECT `REPRODUCED` requires it to equal the exact assessment digest and the primary campaign configuration digest.
 
 The `ReproductionArtifact` now carries its own optional `input_digest`; Module 13 requires it to be present and equal the CampaignExecutionRecord configuration and the exact reviewed CNF assessment digest for REPRODUCED transitions.
+
+
+### Module 13 exact verification and open obligations
+
+- **Event dispositions:** 12 PASS / 3 BLOCKED. M13-08 requester identity/role-policy authority remains incomplete; M13-09 cross-store atomicity remains incomplete; M13-13 still needs explicit orphan/duplicate-intent fault-injection cases.
+- **Classification:** all 6/6 Module 13 event types validate against local M13 scope IDs. Canonical E001–E160 mapping remains 0/6; the TECT-local event types remain UNCLASSIFIED pending taxonomy review.
+- **Coverage:** six-dimensional detection/classification/handling/evidence/recovery/governance numerators are NOT MEASURED because a complete verified event-to-dimension mapping for the 15 scoped eventualities is not implemented. Do not compute or claim aggregate C_Ω.
+- **Independent verification:** independent exact-SHA reproduction NOT PERFORMED; Lean refinement proof NOT PERFORMED. Module 13 remains IN PROGRESS.
