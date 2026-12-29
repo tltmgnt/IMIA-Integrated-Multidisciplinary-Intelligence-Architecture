@@ -767,3 +767,21 @@ def test_tampered_approval_audit_chain_blocks_before_intent(tmp_path):
         for event in history
     )
     assert history[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
+
+
+def test_proposal_without_exact_commit_sha_is_rejected_and_recorded(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    registry = make_registry()
+    try:
+        propose_durable_claim(
+            store, SESSION, registry, "claim-1",
+            actor="researcher", rationale="Missing exact source commit.",
+        )
+    except ValueError as exc:
+        assert "exact commit_sha" in str(exc)
+    else:
+        raise AssertionError("proposal without exact commit SHA was accepted")
+    history = store.read_events(SESSION)
+    assert not any(item["event_type"] == PROPOSED_EVENT for item in history)
+    assert history[-1]["event_type"] == "TECT_X_CLAIM_PROPOSAL_REJECTED"
+    assert history[-1]["payload"]["event_record"]["commit_sha"] is None
