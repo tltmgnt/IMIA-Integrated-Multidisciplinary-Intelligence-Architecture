@@ -178,27 +178,44 @@ pub fn run_solver_process_isolated(
     }
 
     let started = Instant::now();
-    let mut child = command.spawn().map_err(|e| SolverIsolationError::Spawn(e.to_string()))?;
+    let mut child = command
+        .spawn()
+        .map_err(|e| SolverIsolationError::Spawn(e.to_string()))?;
     let pid = child.id();
-    let stdout = child.stdout.take().ok_or_else(|| SolverIsolationError::Wait("stdout pipe unavailable".into()))?;
-    let stderr = child.stderr.take().ok_or_else(|| SolverIsolationError::Wait("stderr pipe unavailable".into()))?;
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| SolverIsolationError::Wait("stdout pipe unavailable".into()))?;
+    let stderr = child
+        .stderr
+        .take()
+        .ok_or_else(|| SolverIsolationError::Wait("stderr pipe unavailable".into()))?;
     let out = Arc::new(Mutex::new(Capture::default()));
     let err = Arc::new(Mutex::new(Capture::default()));
     let (out_tx, out_rx) = mpsc::channel();
     let (err_tx, err_rx) = mpsc::channel();
     let out_thread = {
         let out = Arc::clone(&out);
-        thread::spawn(move || { let _ = out_tx.send(drain(stdout, max_output_bytes_per_stream, out)); })
+        thread::spawn(move || {
+            let _ = out_tx.send(drain(stdout, max_output_bytes_per_stream, out));
+        })
     };
     let err_thread = {
         let err = Arc::clone(&err);
-        thread::spawn(move || { let _ = err_tx.send(drain(stderr, max_output_bytes_per_stream, err)); })
+        thread::spawn(move || {
+            let _ = err_tx.send(drain(stderr, max_output_bytes_per_stream, err));
+        })
     };
 
-    let mut stdin = child.stdin.take().ok_or_else(|| SolverIsolationError::StdinWrite("stdin pipe unavailable".into()))?;
+    let mut stdin = child
+        .stdin
+        .take()
+        .ok_or_else(|| SolverIsolationError::StdinWrite("stdin pipe unavailable".into()))?;
     let input = invocation.stdin.clone();
     let (write_tx, write_rx) = mpsc::channel();
-    let write_thread = thread::spawn(move || { let _ = write_tx.send(stdin.write_all(&input)); });
+    let write_thread = thread::spawn(move || {
+        let _ = write_tx.send(stdin.write_all(&input));
+    });
 
     let (status, timed_out) = loop {
         match child.try_wait() {
@@ -206,7 +223,9 @@ pub fn run_solver_process_isolated(
             Ok(None) if started.elapsed() < timeout => thread::sleep(Duration::from_millis(5)),
             Ok(None) => {
                 kill_process_group(pid)?;
-                let status = child.wait().map_err(|e| SolverIsolationError::Wait(e.to_string()))?;
+                let status = child
+                    .wait()
+                    .map_err(|e| SolverIsolationError::Wait(e.to_string()))?;
                 break (status, true);
             }
             Err(e) => {
@@ -219,14 +238,20 @@ pub fn run_solver_process_isolated(
     let mut timed_out = timed_out;
     if !timed_out {
         let remaining = timeout.saturating_sub(started.elapsed());
-        if write_rx.recv_timeout(remaining).is_err() { timed_out = true; }
-        if !timed_out {
-            let remaining = timeout.saturating_sub(started.elapsed());
-            if out_rx.recv_timeout(remaining).is_err() { timed_out = true; }
+        if write_rx.recv_timeout(remaining).is_err() {
+            timed_out = true;
         }
         if !timed_out {
             let remaining = timeout.saturating_sub(started.elapsed());
-            if err_rx.recv_timeout(remaining).is_err() { timed_out = true; }
+            if out_rx.recv_timeout(remaining).is_err() {
+                timed_out = true;
+            }
+        }
+        if !timed_out {
+            let remaining = timeout.saturating_sub(started.elapsed());
+            if err_rx.recv_timeout(remaining).is_err() {
+                timed_out = true;
+            }
         }
     }
     // Terminate any remaining descendants after pipe-drain completion. If a
@@ -290,11 +315,24 @@ mod tests {
 
     #[test]
     fn rejects_zero_and_unrepresentable_resource_limits() {
-        let invalid = SolverResourceLimits { open_files: 0, ..limits() };
-        assert!(matches!(invalid.validate(), Err(SolverIsolationError::InvalidLimits(_))));
+        let invalid = SolverResourceLimits {
+            open_files: 0,
+            ..limits()
+        };
         assert!(matches!(
-            run_solver_process_isolated(&invocation(&["-c", "exit 0"]), Duration::from_secs(1), 64,
-                SolverResourceLimits { cpu_time_seconds: 0, ..limits() }),
+            invalid.validate(),
+            Err(SolverIsolationError::InvalidLimits(_))
+        ));
+        assert!(matches!(
+            run_solver_process_isolated(
+                &invocation(&["-c", "exit 0"]),
+                Duration::from_secs(1),
+                64,
+                SolverResourceLimits {
+                    cpu_time_seconds: 0,
+                    ..limits()
+                }
+            ),
             Err(SolverIsolationError::InvalidLimits(_))
         ));
     }
@@ -304,8 +342,11 @@ mod tests {
     fn isolated_runner_completes_normally_and_caps_both_streams() {
         let result = run_solver_process_isolated(
             &invocation(&["-c", "printf 123456; printf abcdef >&2"]),
-            Duration::from_secs(2), 4, limits()
-        ).unwrap();
+            Duration::from_secs(2),
+            4,
+            limits(),
+        )
+        .unwrap();
         assert!(!result.timed_out);
         assert!(result.process.success);
         assert_eq!(result.process.stdout, b"1234");
@@ -321,8 +362,11 @@ mod tests {
         let started = Instant::now();
         let result = run_solver_process_isolated(
             &invocation(&["-c", "(sleep 5) & printf parent-exit"]),
-            Duration::from_millis(300), 128, limits()
-        ).unwrap();
+            Duration::from_millis(300),
+            128,
+            limits(),
+        )
+        .unwrap();
         assert!(result.timed_out);
         assert!(!result.process.success);
         assert_eq!(result.process.stdout, b"parent-exit");
@@ -334,9 +378,14 @@ mod tests {
     fn isolated_runner_enforces_cpu_limit() {
         let result = run_solver_process_isolated(
             &invocation(&["-c", "while :; do :; done"]),
-            Duration::from_secs(4), 128,
-            SolverResourceLimits { cpu_time_seconds: 1, ..limits() }
-        ).unwrap();
+            Duration::from_secs(4),
+            128,
+            SolverResourceLimits {
+                cpu_time_seconds: 1,
+                ..limits()
+            },
+        )
+        .unwrap();
         assert!(!result.process.success);
         assert_ne!(result.process.exit_code, Some(0));
     }
