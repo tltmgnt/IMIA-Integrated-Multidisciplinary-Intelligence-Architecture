@@ -21,7 +21,7 @@
 | R25-13 | Independent implementations | Rust and C++ do not share the core checker implementation | Dependency/code audit and independent tests | PENDING |
 | R25-14 | Formal soundness | Lean theorem states complete refutation implies unsatisfiability under explicit assumptions | Lean source and successful proof build | PENDING |
 | R25-15 | Formal prefix distinction | Lean model does not infer UNSAT from prefix validity alone | Lean definitions and theorem/ countermodel | PENDING |
-| R25-16 | Byte/model bridge | Any claim connecting byte parser to formal semantics has an explicit proof or is marked unverified | Refinement proof or documented trust boundary | PENDING |
+| R25-16 | Byte/model bridge | Any claim connecting byte parser to formal semantics has an explicit proof or is marked unverified | Refinement proof or documented trust boundary | IN PROGRESS — specification implemented; decoder/refinement proof pending |
 | R25-17 | Evidence integrity | Formula/proof bytes and all artifacts have recomputable digests and safe paths | Manifest validator and mutation tests | PENDING |
 | R25-18 | Disagreement minimization | Minimized cases preserve original case and derivation history | Reproducer and parent/child hashes | PENDING |
 | R25-19 | Independent reproduction | A clean runner reproduces classifications and verifies artifact manifest | Hosted replay report and artifact inspection | PENDING |
@@ -117,3 +117,12 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 - Added `R25_15_RAT_PRESERVATION.md` with the target one-step theorem, five-part proof decomposition, exact multiset/filter edge cases, and verification gates.
 - The central theorem `RAT D C p → Satisfiable D → Satisfiable (D ++ [C])` is **not yet proved**. R25-15 remains OPEN.
 - No new axiom or `sorry` was added. No complete DRAT soundness or implementation-refinement claim is made.
+
+
+## R25-16 — byte-to-model bridge specification increment
+
+- Added `R25_16_BYTE_MODEL_BRIDGE.md` to define the concrete-to-abstract correspondence obligations between exact DIMACS/proof bytes, the Rust token/record parser, and the Lean `DRATStep` / `DRATSequence` model.
+- The specification records the current profile identifiers (`imia-text-drat-bounded-v1`, `whitespace-token-records-v1`), lists ten proof obligations, sets the required refinement theorem shape, and defines an adversarial shared-byte corpus.
+- This is a specification increment only. No decoder, parser behavior, Lean theorem, or Rust/C++ implementation has been changed.
+- R25-16 remains IN PROGRESS. The existing Lean finite-sequence theorem remains abstract; no parser refinement or terminal-refutation theorem is claimed.
+- Exact-head build and axiom-audit status for PR #1074 remains separate: the Lean build had not completed at the time this specification was prepared.
