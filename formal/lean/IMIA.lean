@@ -45,6 +45,7 @@ import IMIA.Complexity.DRATUnitPropagation
 import IMIA.Complexity.DRATRUPSoundness
 import IMIA.Complexity.DRATRATSoundness
 import IMIA.Complexity.DRATDeletionSoundness
+import IMIA.Complexity.DRATSequenceSoundness
 import IMIA.EIRE
 import IMIA.LanguageBoundary
 import IMIA.CanonicalCoefficients
