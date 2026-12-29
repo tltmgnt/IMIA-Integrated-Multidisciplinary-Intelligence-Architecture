@@ -87,7 +87,7 @@
       "failure_response": "If intent append fails, do not consume the approval; preserve a rejection if the event store remains writable.",
       "recovery_path": "Because ApprovalRegistry and ResearchEventStore do not share an atomic transaction, an intent-only journal cannot distinguish interruption before consume from interruption after consume but before the consumed snapshot is appended. Fail closed, manually reconcile, and require a newly issued independent approval; never automatically resume.",
       "terminal_disposition": "PENDING / AMBIGUOUS / MANUAL_RECONCILIATION_REQUIRED",
-      "applicable_test": "test_issued_authorization_intent_resumes_after_preconsumption_interruption (updated to assert fail-closed behavior)",
+      "applicable_test": "test_issued_authorization_intent_fails_closed_after_preconsumption_interruption",
       "governance_requirement": "Approval must be independently authorized and one-time."
     },
     {
