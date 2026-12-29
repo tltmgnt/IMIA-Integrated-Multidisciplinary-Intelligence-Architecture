@@ -79,6 +79,26 @@ def main() -> None:
             fail(f"{event_id}: invalid six-dimension coverage record")
         if row["mapping_status"] == "UNMAPPED" and row.get("rust_handler_ref") is not None:
             fail(f"{event_id}: unmapped event cannot claim a Rust handler")
+        if row["mapping_status"] == "PARTIALLY_MAPPED":
+            if not row.get("source_component") or not row.get("test_refs"):
+                fail(f"{event_id}: partially mapped event requires source component and test references")
+            component = row["source_component"]
+            component_path = ROOT / component
+            if not component_path.is_file():
+                fail(f"{event_id}: mapped source component does not exist: {component}")
+            if row.get("rust_handler_ref") is not None:
+                fail(f"{event_id}: classifier-only partial mapping cannot claim an event handler")
+            if "classifier mapping only" not in row.get("mapping_notes", "").lower():
+                fail(f"{event_id}: partial mapping must state its classifier-only assurance boundary")
+            source_text = component_path.read_text(encoding="utf-8")
+            for test_ref in row["test_refs"]:
+                if not test_ref.startswith("rust-test:"):
+                    fail(f"{event_id}: unsupported test reference format: {test_ref}")
+                test_name = test_ref.removeprefix("rust-test:")
+                if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", test_name) or f"fn {test_name}(" not in source_text:
+                    fail(f"{event_id}: referenced Rust test does not exist: {test_ref}")
+            if any(value == "PASS" for value in row.get("coverage", {}).values()):
+                fail(f"{event_id}: partial classifier mapping cannot claim six-dimensional coverage PASS")
         if row["mapping_status"] == "VERIFIED":
             if not all(row.get(k) for k in ("source_component", "transition_guard_ref",
                                              "rust_handler_ref", "test_refs", "tested_commit")):
