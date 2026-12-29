@@ -799,8 +799,10 @@ def _record_durable_transition(
         raise ValueError("approval has already been committed to a TECT transition")
     if len(intents) > 1:
         raise ValueError("duplicate durable authorization intents exist")
+    intent_record_id = None
     if intents:
         intent = intents[0]["payload"]
+        intent_record_id = intent.get("record_id")
         intent_snapshot = intent.get("approval_registry_recovery_snapshot")
         if (
             intent.get("approval_request_digest") != expected_approval_digest
@@ -823,7 +825,7 @@ def _record_durable_transition(
             raise ValueError("restored approval record differs from its durable authorization intent")
     else:
         issued_snapshot = approval_registry.recovery_snapshot()
-        _append(store, session_id, AUTHORIZATION_INTENT_EVENT, {
+        intent_event = _append(store, session_id, AUTHORIZATION_INTENT_EVENT, {
             "approval_id": approval_id,
             "approval_request_digest": expected_approval_digest,
             "approval_request": approval_request,
@@ -849,6 +851,7 @@ def _record_durable_transition(
             "evidence_refs": selected,
             "artifact_digests": [item["record_digest"] for item in resolved],
         }, timestamp, history)
+        intent_record_id = intent_event["payload"]["record_id"]
         history = store.read_events(session_id)
     consumed = approval_registry.consume(
         approval_id,
@@ -876,6 +879,7 @@ def _record_durable_transition(
             "previous_state": previous_state,
             "proposed_state": "BLOCKED",
             "recovery_action": "Do not reuse this approval; issue a new independently authorized request.",
+            "supersedes": intent_record_id,
             "commit_sha": commit_sha,
         }, timestamp, failed_history)
         raise PermissionError(
@@ -923,6 +927,7 @@ def _record_durable_transition(
             *([reproduction_record] if reproduction_record else []),
         ],
         "artifact_digests": [item["record_digest"] for item in resolved],
+        "supersedes": intent_record_id,
         "commit_sha": commit_sha,
     }, timestamp, history)
     projection = _replay_history(
