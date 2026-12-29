@@ -547,7 +547,11 @@ mod tests {
             result: "PASS".into(),
             recorded_at: 1,
         };
-        assert!(has_evidence(std::slice::from_ref(&e), "verification", &"a".repeat(40)));
+        assert!(has_evidence(
+            std::slice::from_ref(&e),
+            "verification",
+            &"a".repeat(40)
+        ));
         assert!(!has_evidence(&[e], "verification", &"b".repeat(40)));
     }
     #[test]
