@@ -7,6 +7,7 @@ on:
       - "src/imia/tga_contracts.py"
       - "src/imia/tga_adapters.py"
       - "tests/test_tga_adapters.py"
+      - "tests/test_tga_typed_tic_adapter.py"
       - "schemas/tga_state_envelope_v1.schema.json"
       - "tests/test_tga_contracts.py"
       - "tests/test_tga_omega.py"
@@ -37,4 +38,4 @@ jobs:
       - name: Validate JSON Schema syntax
         run: python -m json.tool schemas/tga_state_envelope_v1.schema.json > /dev/null
       - name: Run TGA contract and compatibility regressions
-        run: python -m pytest tests/test_tga_contracts.py tests/test_tga_adapters.py tests/test_tga_omega.py tests/test_tic.py -q
+        run: python -m pytest tests/test_tga_contracts.py tests/test_tga_adapters.py tests/test_tga_typed_tic_adapter.py tests/test_tga_omega.py tests/test_tic.py -q
