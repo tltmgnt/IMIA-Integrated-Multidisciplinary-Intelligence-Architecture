@@ -102,7 +102,7 @@ The parser's successful return is a low-level checker result, not by itself a TE
 
 ## 11. Follow-up implementation — integrated parser-boundary adjudication
 
-**Implementation snapshot:** `74aaffc0a153d04b43fedebbd3c03a1a796e94f2`  
+**Implementation snapshot:** `5e103a254809f76f53abe028ddbaa619d2fd64c2`  
 **Branch:** `feat/r25-12-integrated-drat-adjudication`  
 **Verification:** authored; exact-head CI and independent reproduction pending.
 
