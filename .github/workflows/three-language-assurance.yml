@@ -14,7 +14,7 @@ on:
       - "docs/THREE_LANGUAGE_ASSURANCE_ARCHITECTURE.md"
       - ".github/workflows/three-language-assurance.yml"
   push:
-    branches: [main]
+    branches: [main, research/r25-record-level-variable-bound-contract]
     paths:
       - "src/imia/three_language_assurance.py"
       - "tests/test_three_language_assurance.py"
