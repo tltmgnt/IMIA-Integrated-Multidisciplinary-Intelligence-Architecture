@@ -117,3 +117,7 @@ The failure-injection suite now covers both sides of the authorization boundary:
 Added `MODULE_13_EVENT_CATALOG.json` and `MODULE_13_EVENT_CATALOG.schema.json`, plus `scripts/validate_module13_event_catalog.py`. The six local event IDs M13-TECT-001 through M13-TECT-006 map proposals, final transitions, authorization intents, authorization failures, rejected transitions, and rejected proposals. The validator checks the JSON Schema, unique IDs/types, and exact agreement with the executable `EVENT_SCOPE_IDS` mapping.
 
 The canonical `EVENTUALITY_CATALOG.json` remains the E001–E160 registry and is not forked or silently expanded. `EVENT_SCHEMA.json` now permits optional `event_scope_id`, `classification_status`, and `investigation_required` fields. Every TECT record still carries canonical `event_id=UNCLASSIFIED` and requires taxonomy investigation until mapped into E001–E160. Each ResearchEventStore payload contains an `event_record` projection validated against EVENT_SCHEMA.
+
+### Input and experiment provenance binding
+
+For SUPPORTED/REPRODUCED transitions, the adapter now resolves the unique prior `CNF_INPUT_ASSESSMENT_RECORDED` event referenced by the evidence-review request. It verifies the assessment is candidate-only, that evidence promotion remains unauthorized, and that its SHA-256 input digest is valid. The durable TECT event record carries the assessment ID as `experiment_id` and the exact `input_digest`; replay repeats this binding check. The EVENT_SCHEMA projection is validated in the focused regression suite.
