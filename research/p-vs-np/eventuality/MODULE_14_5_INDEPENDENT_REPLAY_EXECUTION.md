@@ -1,6 +1,6 @@
 # Module 14.5 — Independent Reproduction Execution and Replay Evidence
 
-**Status: IMPLEMENTED — VERIFICATION PENDING**
+**Status: IMPLEMENTED — EXACT-HEAD HOSTED CI VERIFIED**
 
 ## Objective
 
@@ -47,3 +47,10 @@ Tests cover successful execution, input/output digest agreement, nonzero exit, t
 5. Any external sandbox, dependency lock, authenticated operator identity, and full artifact retention remain separate future integrations.
 
 No P-vs-NP theorem or scientific-truth claim is made.
+
+
+## Verification record
+
+The implementation was merged through PR #1045. The follow-up CI selection correction was merged through PR #1046. The final PR #1046 head was `7857b9f6df96ac570bb14e65c6e867af61ebd865`; all 11 reported pull-request workflows completed successfully at that exact head, including both jobs in the Universal Eventuality Registry workflow (`registry-contract` and `rust-assurance`). The TECT lifecycle and ApprovalRegistry suites were included in the registry-contract test command by PR #1046.
+
+This is hosted CI evidence for the repository's configured test and assurance jobs. It is not an independently reproduced clean-checkout run by a separate operator, and it does not change the security or scientific-assurance limitations above.
