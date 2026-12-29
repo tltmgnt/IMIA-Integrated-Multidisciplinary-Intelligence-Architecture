@@ -37,3 +37,32 @@ Scope denominator: six local event types, M13-TECT-001 through M13-TECT-006. The
 | Governance | 0 / 6 | 6 / 6 | ApprovalRegistry and host trust boundary integrated; exact-head adversarial tests pending |
 
 These are test-backed coverage counts, not implementation counts. Do not calculate a positive `C_Ω` or claim full six-dimensional coverage until the exact-head workflow and independent reproduction gates pass. The canonical catalog remains E001–E160; local IDs are excluded from canonical coverage denominators.
+
+
+## GTP-01 component-specific eventuality overlay
+
+GTP-01 adds a local overlay at `research/general-theorem/EVENTUALITY_CATALOG.json`
+with schema `EVENTUALITY_CATALOG.schema.json`. It identifies 23 theorem-contract
+event classes, including malformed inputs, identity collisions, digest failures,
+dependency cycles, challenged assumptions, stale evidence, timeout/cancellation,
+resource exhaustion, partial persistence, replay, migration, concurrency,
+cross-language disagreement, stale CI, and an explicit unknown-event route.
+
+These are component-local `event_scope_id` values. They are deliberately NOT
+mapped to canonical E001–E160: each retains `canonical_event_id=UNCLASSIFIED`,
+`classification_status=UNCLASSIFIED`, and `investigation_required=true` until
+the canonical taxonomy authority reviews the mapping. This prevents local
+catalog presence from inflating canonical event coverage.
+
+The validator `scripts/validate_gtp_eventualities.py` checks the Draft 2020-12
+schema, uniqueness, required operational fields, test-reference existence,
+unknown-event handling, and the prohibition on PASS without implementation
+reference and exact tested commit. CI invokes this validator and pytest covers
+its negative cases.
+
+All six coverage dimensions for all 23 local events remain NOT_TESTED. The
+catalog validator tests inventory integrity; it does not prove that individual
+runtime handlers, event persistence, recovery, or governance paths work.
+The Rust `assurance::eventuality::EventJournal` remains the existing lifecycle
+and append-only journal primitive. A direct GTP Python-to-Rust event-emission
+adapter and exact-head fault-injection/replay tests remain open work.
