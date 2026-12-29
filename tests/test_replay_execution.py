@@ -10,12 +10,17 @@ COMMIT = "a" * 40
 
 
 def run(command, **kwargs):
-    return execute_reproduction(
-        run_id="run-1", command=command, input_bytes=b"fixture-input",
-        source_commit=COMMIT, implementation_id="impl-independent",
-        operator_id="operator-independent", environment_id="env-independent",
-        **kwargs,
-    )
+    options = {
+        "run_id": "run-1",
+        "command": command,
+        "input_bytes": b"fixture-input",
+        "source_commit": COMMIT,
+        "implementation_id": "impl-independent",
+        "operator_id": "operator-independent",
+        "environment_id": "env-independent",
+    }
+    options.update(kwargs)
+    return execute_reproduction(**options)
 
 
 def test_successful_execution_pins_input_and_output():
@@ -54,7 +59,8 @@ def test_output_limit_is_reported(tmp_path):
     # platforms, the post-run size check still reports the oversized artifact.
     result = run([sys.executable, "-c", "import sys; sys.stdout.write('x' * 4096)"],
                  max_output_bytes=128)
-    assert result.status in {"OUTPUT_LIMIT_EXCEEDED", "EXIT_NONZERO"}
+    assert result.status == "OUTPUT_LIMIT_EXCEEDED"
+    assert result.output_limit_exceeded is True
 
 
 def test_unsafe_filename_and_invalid_provenance_rejected():
@@ -86,6 +92,17 @@ def test_conflicting_receipt_for_same_run_fails_closed(tmp_path):
     record_replay_result(store, "session", first)
     with pytest.raises(ValueError, match="different replay receipt"):
         record_replay_result(store, "session", second)
+
+
+def test_reexecuted_identical_run_id_has_idempotent_receipt(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    command = [sys.executable, "-c", "print('stable')"]
+    first = run(command)
+    second = run(command)
+    first_event = record_replay_result(store, "retry-session", first)
+    second_event = record_replay_result(store, "retry-session", second)
+    assert first_event == second_event
+    assert store.verify("retry-session")["event_count"] == 1
 
 
 def test_invalid_source_revision_rejected():
