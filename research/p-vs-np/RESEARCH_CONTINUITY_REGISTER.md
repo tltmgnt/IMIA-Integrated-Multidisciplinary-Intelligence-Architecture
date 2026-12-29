@@ -1080,3 +1080,8 @@ All listed results below are bound to PR head 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90
 
 
 - **Dependency artifact hardening:** the DRAT workflow now copies the Cargo-generated `rust/imia-cnf/Cargo.lock` into `drat-evidence/build-inputs/Cargo.lock` when present and records both source and archived SHA-256 values. This preserves the resolved dependency graph for replay. The exact-head artifact must confirm that the file exists and both hashes match.
+
+
+### R25-23 — Dedicated DRAT gate now runs the shared wire integration target
+
+The first PR #1086 DRAT assurance workflow ran `cargo test --lib`, so it did not itself execute the newly added `drat_record_wire_contract` integration-test target. The Rust CNF companion workflow did execute it (five tests passed), but the dedicated DRAT manifest did not record that gate. The workflow now runs `cargo test --test drat_record_wire_contract` explicitly and requires the `typed_record_wire_tests` outcome in its final-status calculation. This is implemented in `4fcab0e069931cdc4b2d7b869a948c9467105963`; exact-head CI and manifest inspection remain pending.
