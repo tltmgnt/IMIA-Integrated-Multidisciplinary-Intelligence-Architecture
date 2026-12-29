@@ -462,7 +462,7 @@ class ApprovalRegistry:
                 authorize_approver=self._authorize_approver,
                 clock=self._clock,
             )
-        except Exception:
+        except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
             return {"status": "AUDIT_CHAIN_INVALID", "approval_id": approval_id}
 
         # Reader errors deliberately propagate. Treating an unreadable store as
