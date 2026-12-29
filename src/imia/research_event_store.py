@@ -178,6 +178,10 @@ class ResearchEventStore:
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id is required")
         with self._connection() as connection:
+            # Pin both reads to one SQLite snapshot. Without an explicit read
+            # transaction, a concurrent WAL commit between these SELECTs can
+            # make a valid new event appear without its matching session head.
+            connection.execute("BEGIN")
             head = connection.execute(
                 "SELECT event_count, head_digest FROM session_heads WHERE session_id = ?",
                 (session_id,),
