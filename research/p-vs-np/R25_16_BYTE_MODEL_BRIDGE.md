@@ -146,6 +146,15 @@ This increment does not implement a parser, prove refinement, establish full DRA
 
 - Added `rust/imia-cnf/tests/fixtures/drat_records.v1.json` as the shared positive fixture for the R25-16 typed-record wire boundary.
 - The Rust integration test decodes actual mixed-CRLF proof bytes, serializes the resulting `DratRecord` values, and compares the exact pretty-serialized output byte-for-byte with the shared fixture.
-- The Python JSON Schema validator reads and validates that same fixture instead of an independently hard-coded positive example. Six malformed negative schema instances remain rejected.
+- The Python JSON Schema validator reads and validates that same fixture instead of an independently hard-coded positive example. Six malformed negative schema instances and two signed-i64 boundary violations remain rejected.
 - This establishes an executable Rust-serializer-to-shared-JSON-to-Python-schema contract after the typed Rust decoder. It does not establish Lean JSON decoding, CNF-byte correspondence, or a proof that Rust parser acceptance implies the Lean `ConcreteDRATRecord` model.
 - Exact-head CI for PR #1086 is pending. The fixture increment remains IMPLEMENTED / NOT YET VERIFIED until its hosted checks complete.
+
+## R25-16 typed wire representation increment
+
+- Added `formal/lean/IMIA/Complexity/DRATWireRecordBridge.lean`, which maps the already-decoded Rust JSON wire fields (operation tag, signed literal list, and source line) into the existing Lean `ConcreteDRATRecord` representation.
+- The conversion preserves record order and clause literal order through `List.mapM`; it rejects zero as a literal and maps signed one-based Rust variables to zero-based Lean variable identifiers.
+- Added Lean examples for positive and negative literal conversion and rejection theorems for zero, `i64::MIN`, and values above the accepted signed-i64 maximum. The Lean record conversion also rejects source line zero, matching the schema's `minimum: 1` constraint.
+- Tightened the typed-record JSON Schema to the nonzero signed-i64 range accepted by the Rust decoder. Added boundary-positive and out-of-range-negative schema fixtures.
+- This increment begins B16-04/B16-05 at the decoded-field representation boundary only. It does not parse JSON bytes, prove Rust serde output correspondence, prove byte/tokenizer soundness, or establish database/transition/completion refinement.
+- Exact-head Lean and schema-validator CI remain required. R25-16 remains IN PROGRESS.

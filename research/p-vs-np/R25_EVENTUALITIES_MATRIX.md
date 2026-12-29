@@ -166,11 +166,10 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 
 **Coverage boundary:** these 12 identified events are a scoped R25-16 contract matrix, not an exhaustive DRAT inventory. The repository's wider eventuality registry remains authoritative. This matrix does not establish six-dimension executable coverage for all DRAT events; unimplemented formal and semantic obligations remain explicitly open.
 
-
 ## R25-16 shared Rust/Python fixture follow-up
 
 - The PR #1081 Rust serializer regression and Python schema validator previously used separate positive examples. The follow-up introduces one fixture at `rust/imia-cnf/tests/fixtures/drat_records.v1.json`.
-- Rust decodes actual mixed-CRLF proof bytes and compares its pretty-serialized output byte-for-byte with that fixture. Python validates the same fixture against the R25-16 Draft 2020-12 schema and retains six malformed negative examples.
+- Rust decodes actual mixed-CRLF proof bytes and compares its pretty-serialized output byte-for-byte with that fixture. Python validates the same fixture against the R25-16 Draft 2020-12 schema and retains six malformed negative examples plus two signed-i64 boundary violations.
 - This closes the cross-tool positive-fixture disconnect only after the new branch's exact-head CI passes. It does not close Lean parsing or Rust-byte-to-Lean refinement.
 - Exact-head hosted verification: PENDING. Governance: UNDER REVIEW.
 
@@ -237,3 +236,10 @@ The manifest also copies the Cargo-generated dependency lockfile into the retain
 | R25-23 omitted integration-test gate | OBSERVED by workflow-step audit | Classified as acceptance-gate omission | Dedicated named test step and required outcome added | Exact-head manifest outcome pending | Rerun workflow at current head | UNDER REVIEW |
 
 No row above is PASS across all six dimensions. The workflow/API zero-job integration test, manifest source-inventory assertion, and exact-head execution of the new wire-test step remain NOT_TESTED until their current-head runs complete.
+
+### R25-16 wire-representation refinement increment
+
+- Added a Lean conversion from the already-decoded JSON wire fields to the semantic typed-record structure. It retains operation identity, ordered literals, and source-line provenance. The conversion rejects zero, `i64::MIN`, out-of-range signed values, and source line zero; the DIMACS-specific variable bound remains a separate context-dependent obligation.
+- The wire schema previously admitted signed integers outside Rust's i64 parser range, including i64::MIN, which the decoder explicitly rejects. The schema now constrains literal values to the accepted nonzero signed-i64 interval; positive and negative boundary tests were added.
+- This closes a concrete representation-contract mismatch, not the byte parser/model bridge. JSON byte parsing, Rust serializer correspondence, CNF decoding, database simulation, completion correspondence, and independent reproduction remain open.
+- Exact-head Lean compilation and schema validation are pending. R25-16 remains IN PROGRESS.
