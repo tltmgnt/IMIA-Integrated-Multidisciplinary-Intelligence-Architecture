@@ -300,7 +300,36 @@ def _replay_history(
             if payload.get("registry_state_digest") != canonical_digest(registry.to_dict()):
                 raise ValueError("CampaignEvidenceRegistry snapshot changed")
             approval_id = payload.get("approval_id")
+            prior_intents = [
+                prior.get("payload", {})
+                for prior in history[:index]
+                if prior.get("event_type") == AUTHORIZATION_INTENT_EVENT
+                and prior.get("payload", {}).get("approval_id") == approval_id
+            ]
+            if len(prior_intents) != 1:
+                raise ValueError(
+                    "durable TECT transition requires exactly one prior authorization intent"
+                )
+            intent = prior_intents[0]
+            intent_snapshot = intent.get("approval_registry_recovery_snapshot")
+            if (
+                intent.get("approval_request_digest") != payload.get("approval_request_digest")
+                or intent.get("claim_id") != claim_id
+                or intent.get("action") != action
+                or intent.get("requested_by") != payload.get("requested_by")
+                or intent.get("commit_sha") != payload.get("commit_sha")
+                or intent.get("registry_state_digest") != payload.get("registry_state_digest")
+                or intent.get("evidence_ids") != evidence_ids
+                or intent.get("reproduction_record") != reproduction
+                or intent.get("review_request_id") != payload.get("review_request_id")
+                or not isinstance(intent_snapshot, dict)
+                or intent.get("approval_registry_snapshot_digest")
+                != canonical_digest(intent_snapshot)
+            ):
+                raise ValueError("durable TECT transition does not match its authorization intent")
             approval_request = payload.get("approval_request")
+            if intent.get("approval_request") != approval_request:
+                raise ValueError("durable TECT approval request differs from its intent")
             stored_approval_snapshot = payload.get("approval_record_snapshot")
             stored_registry_snapshot = payload.get("approval_registry_recovery_snapshot")
             if (not isinstance(stored_approval_snapshot, dict)
