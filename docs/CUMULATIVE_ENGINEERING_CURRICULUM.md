@@ -283,3 +283,14 @@ Human review remains required before a lesson is accepted as verified knowledge 
 - **Unresolved push workflows:** `ci.yml` run `52418377210` and `curriculum-evidence.yml` run `52418378773` both concluded FAILURE for this head, but GitHub returned no jobs and job-log retrieval returned 404. Root cause is therefore UNKNOWN; do not infer a source defect or call these passes. PR-associated checks were green; Copilot check `162150313632` was still IN_PROGRESS at last observation.
 - **Residual E25-06 gaps:** no evidence yet for rlim_t boundary conversion, setrlimit/pre-exec failure injection, worker panic, non-Linux compilation, process-group escape prevention, or concurrency stress. Effective child rlimits and actual exhaustion behavior must be distinguished; do not claim all resource exhaustion modes tested. Runner-level durable event persistence and TECT-X authorization remain outside the implementation.
 - **Status:** formatter repair and scoped Rust/Lean/registry/DRAT checks PASS; push workflow failures unresolved; independent E25-06 runner reproduction NOT PERFORMED; formal process-containment proof NOT PROVIDED. Module 12 remains IN PROGRESS. Do not merge until workflow-level failures are explained and remaining acceptance obligations are reviewed.
+
+
+### E25-06 — process-group identity preservation repair
+
+- **Work item:** PR #1030, branch `feat/e25-06-linux-resource-limits`.
+- **Observed defect:** The normal-completion path used `Child::try_wait()`, which reaps the direct child before the later process-group kill. This reintroduced the PID/PGID reuse window previously identified and repaired in E25-06.
+- **Repair hypothesis:** Observe child exit using Linux `waitid(WNOWAIT)`, signal the process group while the group-leader PID remains reserved, then reap with `Child::wait()`.
+- **Implementation commit:** `f73249fe8ad5e19784f6e74e64d05377b23a4ba8`.
+- **Regression:** Repeatedly observes an exited child without reaping and confirms that a subsequent wait returns the original exit code.
+- **Verification:** Source change committed. No exact-head workflow run or commit status exists yet; rustfmt, tests, Clippy, adversarial lifecycle testing, and independent reproduction remain PENDING.
+- **Governance:** IMPLEMENTED; NOT YET VERIFIED. No process-containment proof is claimed.
