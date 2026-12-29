@@ -9,7 +9,8 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 STATE_SCHEMA = "imia.tga-state/1.0"
 GAP_ID_PREFIX = "tga-gap:v1:"
