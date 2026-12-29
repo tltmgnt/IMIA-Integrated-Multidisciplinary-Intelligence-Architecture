@@ -401,6 +401,9 @@ def verify_integrity_attestation(
     if errors:
         return {"status": "INVALID", "valid": False, "reasons": ["invalid state envelope: " + "; ".join(errors)]}
     try:
+        # Reconstructing also verifies the retained source snapshot digest and
+        # its agreement with the native envelope projection.
+        envelope_to_scientific_system(envelope)
         current_digest = state_digest(envelope)
     except (KeyError, TypeError, ValueError) as exc:
         return {"status": "INVALID", "valid": False, "reasons": [str(exc)]}
