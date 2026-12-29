@@ -72,9 +72,10 @@ theorem same_var_literal_eq_or_negate
   | mk literalVar literalPositive =>
     cases pivot with
     | mk pivotVar pivotPositive =>
-      change literalVar = pivotVar at hvar
-      cases hvar
-      cases literalPositive <;> cases pivotPositive <;> simp [Literal.negate]
+      have hv : literalVar = pivotVar := hvar
+      subst pivotVar
+      cases literalPositive <;> cases pivotPositive <;>
+        simp [Literal.negate]
 
 /-- Every RAT resolvent is entailed by the active database. -/
 theorem rat_resolvents_satisfied
@@ -140,16 +141,18 @@ theorem rat_addition_preserves_satisfiability
               rw [hclause_false witness hleftmem] at hwitness_true
               cases hwitness_true)
           · exact hright
-        have hother_mem : witness ∈ otherClause :=
-          (List.mem_filter.mp hwitness_right).1
-        have hnot_neg : witness ≠ Literal.negate pivot := by
-          simpa using (List.mem_filter.mp hwitness_right).2
+        have hfiltered :
+            witness ∈ List.filter
+              (fun candidate => candidate != Literal.negate pivot) otherClause := by
+          simpa [removeLiteral] using hwitness_right
+        have hfilter_parts := List.mem_filter.mp hfiltered
+        have hother_mem : witness ∈ otherClause := hfilter_parts.1
+        have hnot_neg : witness ≠ Literal.negate pivot := hfilter_parts.2
         have hvar_ne : witness.varId ≠ pivot.varId := by
           intro heq
           rcases same_var_literal_eq_or_negate witness pivot heq with heq | heq
           · subst witness
-            rw [hpivot] at hwitness_true
-            cases hwitness_true
+            simp [hpivot] at hwitness_true
           · exact hnot_neg heq
         refine ⟨witness, hother_mem, ?_⟩
         rw [eval_setPivotAssignment_of_ne assignment pivot witness hvar_ne]
