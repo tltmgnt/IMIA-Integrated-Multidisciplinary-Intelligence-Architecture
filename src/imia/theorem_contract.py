@@ -6,10 +6,11 @@ in the existing ProofRegistry and TECT-X authorities.
 """
 from __future__ import annotations
 
-from collections import deque
-from hashlib import sha256
 import json
-from typing import Any, Mapping
+from collections import deque
+from collections.abc import Mapping
+from hashlib import sha256
+from typing import Any
 
 THEOREM_SCHEMA = "imia.general-theorem.v1"
 FORMALIZATION_STATES = frozenset({"DRAFT", "NEEDS_REVIEW", "REVIEWED", "FORMALIZED"})
@@ -103,8 +104,8 @@ def validate_theorem_spec(specification: Any) -> list[str]:
         errors.append("conclusion.text must be a non-empty string")
     elif set(conclusion) != {"text"}:
         errors.append("conclusion contains missing or unknown fields")
-    if isinstance(statement, Mapping) and isinstance(conclusion, Mapping):
-        if _nonempty(statement.get("text")) and conclusion.get("text") != statement.get("text"):
+    if (isinstance(statement, Mapping) and isinstance(conclusion, Mapping)
+            and _nonempty(statement.get("text")) and conclusion.get("text") != statement.get("text")):
             errors.append("conclusion.text must exactly preserve statement.text in schema v1")
 
     local_ids: set[str] = set()
@@ -159,8 +160,7 @@ def validate_theorem_spec(specification: Any) -> list[str]:
                     not isinstance(refs, list) or not all(_nonempty(ref) for ref in refs)
                 ):
                     errors.append(f"proof_obligations[{index}].evidence_refs must be an array of non-empty strings")
-                if record.get("status") == "DISCHARGED":
-                    if not isinstance(refs, list) or not refs:
+                if record.get("status") == "DISCHARGED" and (not isinstance(refs, list) or not refs):
                         errors.append(f"proof_obligations[{index}] marked DISCHARGED requires evidence_refs")
 
     for field, records in (("definitions", definitions), ("assumptions", assumptions),
