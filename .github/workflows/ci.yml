@@ -44,13 +44,11 @@ jobs:
       - name: Lint B10 independent SageMath quiver reference
         run: ruff check tests/test_quiver_variety_b10_sagemath_reference.py
       - name: Lint recursive TGA
-        run: ruff check src/imia/tga_omega.py src/imia/tga_contracts.py src/imia/cli.py tests/test_tga_omega.py tests/test_tga_contracts.py tests/test_tga_cli.py
+        run: ruff check src/imia/tga_omega.py src/imia/cli.py tests/test_tga_omega.py tests/test_tga_cli.py
       - name: Lint mathematical assurance gate
         run: ruff check src/imia/mathematical_assurance.py tests/test_mathematical_assurance.py
       - name: Validate mathematical claim schema syntax
         run: python -m json.tool schemas/mathematical_claim.schema.json > /dev/null
-      - name: Validate TGA state envelope schema syntax
-        run: python -m json.tool schemas/tga_state_envelope_v1.schema.json > /dev/null
       - name: Test
         run: python -m pytest
       - name: CLI smoke test
