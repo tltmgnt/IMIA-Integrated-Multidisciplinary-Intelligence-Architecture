@@ -41,6 +41,25 @@ example :
   simp [decodeWireRecords, decodeWireRecord, decodeWireClause, decodeWireLiteral,
     minWireLiteral, maxWireLiteral]
 
+/-- The general source-line projection theorem applies to a successful
+mixed Add/Delete collection and preserves the physical line sequence. -/
+example :
+    (decodeWireRecords
+      [ { kind := .Add, clause := [1], line := 7 }
+      , { kind := .Delete, clause := [1], line := 11 }
+      ]).map (fun rs => rs.map ConcreteDRATRecord.sourceLine) =
+        some [7, 11] := by
+  rfl
+
+/-- The general operation projection theorem retains Add/Delete identity. -/
+example :
+    (decodeWireRecords
+      [ { kind := .Add, clause := [1], line := 7 }
+      , { kind := .Delete, clause := [1], line := 11 }
+      ]).map (fun rs => rs.map ConcreteDRATRecord.kind) =
+        some [ConcreteRecordKind.add, ConcreteRecordKind.removeActive] := by
+  rfl
+
 /-- Empty record sequences remain empty; they are not confused with a
 single empty-clause record. -/
 example : decodeWireRecords [] = some [] := by
