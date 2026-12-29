@@ -19,7 +19,7 @@ class DifferentialFuzzGenerationTests(unittest.TestCase):
         # while C++17 and pinned DRAT-trim treat post-empty records as redundant.
         for seed in range(128):
             _, proof, expected = make_case(random.Random(seed), "valid-trailing-record", seed)
-            if not proof.endswith(b"c ignored tail\\n"):
+            if not proof.endswith(b"c ignored tail\n"):
                 self.assertEqual(expected, {
                     "rust": "rejected", "cpp17": "accepted", "drat_trim": "accepted"
                 })
@@ -29,7 +29,7 @@ class DifferentialFuzzGenerationTests(unittest.TestCase):
     def test_post_terminal_comment_is_accepted_by_all_profiles(self):
         for seed in range(128):
             _, proof, expected = make_case(random.Random(seed), "valid-trailing-record", seed)
-            if proof.endswith(b"c ignored tail\\n"):
+            if proof.endswith(b"c ignored tail\n"):
                 self.assertEqual(expected, {
                     "rust": "accepted", "cpp17": "accepted", "drat_trim": "accepted"
                 })
