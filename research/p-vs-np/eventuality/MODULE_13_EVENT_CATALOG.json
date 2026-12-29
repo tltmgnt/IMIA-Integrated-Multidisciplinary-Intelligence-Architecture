@@ -15,7 +15,7 @@
         "requester and rationale are nonempty"
       ],
       "expected_behavior": "Append a proposal event and rebuild the TECT projection from the durable session history.",
-      "required_response": "Record claim statement digest, source component, timestamp, event-chain position, commit SHA when supplied, and curriculum reference.",
+      "required_response": "Record claim statement digest, source component, timestamp, event-chain position, exact commit SHA, and curriculum reference.",
       "expected_state_transition": "UNSEEN -> PROPOSED",
       "evidence_requirements": [
         "registered claim statement",
@@ -24,7 +24,7 @@
       "failure_response": "Append TECT_X_CLAIM_PROPOSAL_REJECTED; do not create a claim projection.",
       "recovery_path": "Retain rejection record; correct the input and submit a new proposal.",
       "terminal_disposition": "PROPOSED or BLOCKED",
-      "applicable_test": "test_durable_approved_transition_replays_from_recovered_approval_registry",
+      "applicable_test": "test_proposal_requires_exact_commit_sha_and_records_rejection",
       "governance_requirement": "Proposal is not evidence promotion or a truth determination."
     },
     {
@@ -79,7 +79,7 @@
     {
       "local_event_id": "M13-TECT-004",
       "event_type": "TECT_X_TRANSITION_AUTHORIZATION_FAILED",
-      "trigger": "ApprovalRegistry refuses consumption because approval is expired, revoked, invalid, or mismatched.",
+      "trigger": "ApprovalRegistry consume denies the previously issued approval, including expiry or invalid consumption state; revoked approvals are rejected before intent.",
       "preconditions": [
         "durable authorization intent exists",
         "ApprovalRegistry consume returns a denial"
@@ -95,7 +95,7 @@
       "failure_response": "If event append fails, preserve original store/approval diagnostics and fail closed.",
       "recovery_path": "Never reuse terminal approval; obtain a new independent approval after review.",
       "terminal_disposition": "BLOCKED / DEFER",
-      "applicable_test": "test_revoked_approval_cannot_authorize_transition",
+      "applicable_test": "test_expired_approval_is_durably_failed_and_not_replayed",
       "governance_requirement": "No terminal approval may authorize a transition."
     },
     {
@@ -137,7 +137,7 @@
       "failure_response": "If event-store persistence is unavailable, surface the error and retain external diagnostics.",
       "recovery_path": "Correct the proposal and submit a new proposal; never overwrite the failed attempt.",
       "terminal_disposition": "BLOCKED / DEFER",
-      "applicable_test": "test_invalid_transition_and_replay_tampering_fail_closed",
+      "applicable_test": "test_proposal_requires_exact_commit_sha_and_records_rejection",
       "governance_requirement": "Proposal rejection is not silently discarded."
     }
   ]
