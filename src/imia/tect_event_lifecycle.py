@@ -513,17 +513,94 @@ def _record_durable_transition(
     current.transition(
         claim_id, action, authorized_actor, rationale, selected, reproduction_record
     )
+    timestamp = _timestamp(occurred_at)
+    intents = [
+        item for item in history
+        if item.get("event_type") == AUTHORIZATION_INTENT_EVENT
+        and item.get("payload", {}).get("approval_id") == approval_id
+    ]
+    completed = [
+        item for item in history
+        if item.get("event_type") == TRANSITION_EVENT
+        and item.get("payload", {}).get("approval_id") == approval_id
+    ]
+    if completed:
+        raise ValueError("approval has already been committed to a TECT transition")
+    if len(intents) > 1:
+        raise ValueError("duplicate durable authorization intents exist")
+    if intents:
+        intent = intents[0]["payload"]
+        if (
+            intent.get("approval_request_digest") != expected_approval_digest
+            or intent.get("approval_request") != approval_request
+            or intent.get("claim_id") != claim_id
+            or intent.get("action") != action
+            or intent.get("requested_by") != actor
+            or intent.get("commit_sha") != commit_sha
+            or intent.get("approval_registry_snapshot_digest")
+            != canonical_digest(intent.get("approval_registry_recovery_snapshot"))
+            or canonical_digest(approval_registry.recovery_snapshot())
+            != canonical_digest(intent.get("approval_registry_recovery_snapshot"))
+        ):
+            raise ValueError("pending authorization intent does not match the restored approval state")
+    else:
+        issued_snapshot = approval_registry.recovery_snapshot()
+        _append(store, session_id, AUTHORIZATION_INTENT_EVENT, {
+            "approval_id": approval_id,
+            "approval_request_digest": expected_approval_digest,
+            "approval_request": approval_request,
+            "approval_registry_recovery_snapshot": issued_snapshot,
+            "approval_registry_snapshot_digest": canonical_digest(issued_snapshot),
+            "claim_id": claim_id,
+            "action": action,
+            "requested_by": actor,
+            "rationale": rationale,
+            "evidence_ids": selected,
+            "reproduction_record": reproduction_record,
+            "review_request_id": review_request_id,
+            "registry_state_digest": canonical_digest(registry.to_dict()),
+            "commit_sha": commit_sha,
+            "previous_state": previous_state,
+            "proposed_state": action.upper(),
+            "governance": "AUTHORIZATION_PENDING",
+            "governance_decision": "PENDING",
+            "evidence_promotion": "NOT_AUTHORIZED",
+            "scientific_truth_established": False,
+            "evidence_refs": selected,
+            "artifact_digests": [item["record_digest"] for item in resolved],
+        }, timestamp, history)
+        history = store.read_events(session_id)
     consumed = approval_registry.consume(
         approval_id,
         request_digest=expected_approval_digest,
         consumer_id="imia-tect-event-lifecycle",
     )
     if consumed.get("allowed") is not True:
-        raise PermissionError("TECT approval could not be consumed: " + consumed.get("decision", "UNKNOWN"))
+        failed_snapshot = approval_registry.recovery_snapshot()
+        failed_history = store.read_events(session_id)
+        _append(store, session_id, AUTHORIZATION_FAILED_EVENT, {
+            "approval_id": approval_id,
+            "approval_request_digest": expected_approval_digest,
+            "approval_registry_recovery_snapshot": failed_snapshot,
+            "approval_registry_snapshot_digest": canonical_digest(failed_snapshot),
+            "decision": consumed.get("decision", "UNKNOWN"),
+            "governance": "AUTHORIZATION_FAILED",
+            "governance_decision": "DEFER",
+            "verification_status": "FAILED",
+            "severity": "HIGH",
+            "previous_state": previous_state,
+            "proposed_state": "BLOCKED",
+            "recovery_action": "Do not reuse this approval; issue a new independently authorized request.",
+            "commit_sha": commit_sha,
+        }, timestamp, failed_history)
+        raise PermissionError(
+            "TECT approval could not be consumed: " + consumed.get("decision", "UNKNOWN")
+        )
     approval_snapshot = approval_registry.record_snapshot(approval_id)
     if not approval_registry.audit_is_valid():
         raise PermissionError("TECT approval audit chain failed verification")
-    timestamp = _timestamp(occurred_at)
+    approval_recovery_snapshot = approval_registry.recovery_snapshot()
+    history = store.read_events(session_id)
     event = _append(store, session_id, TRANSITION_EVENT, {
         "claim_id": claim_id,
         "action": action,
@@ -535,8 +612,8 @@ def _record_durable_transition(
         "approval_signature": approval_snapshot["signature"],
         "approval_consumed_at": approval_snapshot["consumed_at"],
         "approval_audit_valid": True,
-        "approval_registry_recovery_snapshot": approval_registry.recovery_snapshot(),
-        "approval_registry_snapshot_digest": canonical_digest(approval_registry.recovery_snapshot()),
+        "approval_registry_recovery_snapshot": approval_recovery_snapshot,
+        "approval_registry_snapshot_digest": canonical_digest(approval_recovery_snapshot),
         "session_id": session_id,
         "rationale": rationale,
         "evidence_ids": selected,
