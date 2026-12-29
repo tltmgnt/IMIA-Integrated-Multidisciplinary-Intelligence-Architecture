@@ -6,7 +6,7 @@
 
 ## 1. Objective
 
-Make proof completion an explicit semantic condition, independent of whether the records parsed so far form a valid DRAT derivation. A valid prefix is not an UNSAT certificate. A terminal empty-clause record is necessary for this repository's bounded complete-refutation profile, but it is not sufficient unless every preceding operation is valid and the declared completion rule is satisfied.
+Make proof completion an explicit semantic condition, independent of whether the records parsed so far form a valid DRAT derivation. A valid prefix is not an UNSAT certificate. A terminal empty-clause record is necessary for this repository's bounded complete-refutation profile, but it is not sufficient unless every preceding operation is valid and the typed adjudicator can establish the completion boundary.
 
 This work does not establish unrestricted DRAT compatibility or any P-versus-NP result.
 
@@ -46,7 +46,7 @@ The rule in item 4 is a proposed bounded-profile rule and must be checked agains
 | Valid refutation ending in empty clause | Complete refutation | Positive control |
 | Invalid addition followed by empty clause | Invalid derivation | Empty clause cannot repair an earlier invalid step |
 | Empty clause not RUP/RAT | Invalid derivation | Terminal token alone is insufficient |
-| Valid empty clause followed by another semantic record | Completion-boundary rejection | No silent suffix truncation |
+| Valid empty clause followed by another semantic record | Low-level checker stops at empty; typed adjudicator returns inconclusive when suffix remains | No complete-refutation promotion from an unexamined suffix |
 | Valid empty clause followed by whitespace/comments only | Complete refutation | Non-semantic suffix allowed |
 | Truncated record before empty clause | Invalid syntax or incomplete parse, per parser stage | Syntax is separate from proof validity |
 | Timeout/crash during checking | Inconclusive | Execution is not a semantic verdict |
