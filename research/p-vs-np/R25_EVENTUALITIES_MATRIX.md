@@ -176,3 +176,19 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 - **Follow-up implementation in this branch:** a single shared JSON fixture is now consumed by the Rust serializer regression and the Python JSON Schema validator. The Rust test compares pretty-serialized bytes exactly; the Python validator validates the same file and retains six malformed negative examples. This closes the disconnected-positive-fixture gap only after exact-head CI passes.
 - **Still open:** Lean does not decode this JSON fixture into `ConcreteDRATRecord`; B16-01 through B16-10 remain open except for the conditional typed-record-to-`DRATStep` semantic theorem already present. R25-14 formal soundness, R25-15 RAT preservation, R25-17 manifest integrity, R25-18 minimization, and R25-19 independent reproduction remain separately governed.
 - **Governance:** UNDER REVIEW. No DRAT soundness, Rust-to-Lean refinement, full profile conformance, or P-vs-NP claim is promoted.
+
+
+### R25-21 — Workflow run fails before job creation
+
+- **Trigger:** a push or pull-request workflow run reaches a terminal `failure` conclusion while the Actions API reports zero jobs.
+- **Preconditions:** the workflow run has an exact head SHA, workflow ID/name, event type, run ID, and attempt; the job listing is queried after the run is terminal.
+- **Expected behavior:** classify as `UNCLASSIFIED_WORKFLOW_START_FAILURE` until runner/service/workflow-definition evidence identifies a narrower cause. Do not infer that tests ran, passed, or failed.
+- **Required response:** preserve run metadata, exact head, workflow file revision, API response, and any available check-run or artifact metadata; block any acceptance gate that depends on the absent workflow.
+- **Proposed transition:** `EXECUTING → ERROR → QUARANTINED`; only an evidenced retry or root-cause repair may create a new linked attempt.
+- **Evidence required:** workflow run ID and attempt, exact commit SHA, event, workflow path and blob SHA, terminal conclusion, zero-job response, log/artifact availability, and retry lineage.
+- **Failure response:** if logs and job records are unavailable, record root cause as `UNKNOWN`; do not synthesize a job result or mark the workflow NOT_APPLICABLE.
+- **Recovery path:** inspect workflow syntax and trigger/condition configuration; retry through a supported workflow trigger only after preserving the original run; compare new run IDs and exact head. A retry never overwrites the original failure.
+- **Terminal disposition:** `INCONCLUSIVE` pending an evidenced cause and successful exact-head rerun.
+- **Applicable test:** CI/API integration test for terminal workflow runs with zero jobs, missing logs, and no artifacts; exact-hosted run inspection.
+- **Governance requirement:** no dependent acceptance or evidence promotion while this event is unresolved. Keep the failure visible in the continuity register and curriculum.
+- **Observed instance:** merge-commit push runs `52573898989` (`.github/workflows/ci.yml`) and `52573901029` (`.github/workflows/curriculum-evidence.yml`) at `cfd84255f57a7b9a02ea0bf43883e286f90a8892`; both failed with zero jobs and no downloadable job logs. Root cause UNKNOWN. This local R25 identifier is not a canonical E001–E160 mapping.
