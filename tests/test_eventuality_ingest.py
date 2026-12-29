@@ -283,6 +283,8 @@ def test_idempotency_key_returns_original_event_after_ambiguous_retry(tmp_path):
         occurred_at="2026-12-28T00:05:00Z", idempotency_key="job-42",
     )
     assert retry == first
+    assert first["payload"]["idempotency_key_sha256"] == hashlib.sha256(b"job-42").hexdigest()
+    assert "job-42" not in repr(first)
     assert len(store.read_events("s")) == 1
     assert store.verify("s")["valid"] is True
 
