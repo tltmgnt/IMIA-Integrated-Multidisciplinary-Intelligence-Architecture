@@ -9,7 +9,7 @@
 | E25-03 | Formula metric consistency | Counts/histogram match parsed CNF bytes | Rust DIMACS round-trip and metric recomputation tests; pending hosted execution | IMPLEMENTED; PENDING CI |
 | E25-04 | Solver invocation safety | argv-based invocation; no shell interpolation | Process adapter tests | PENDING |
 | E25-05 | Wall-time timeout | Kill/reap child and classify TIMEOUT, not SAT/UNSAT | Timeout integration test | PENDING |
-| E25-06 | Memory/resource cap | Enforce where supported; record unsupported status otherwise | Platform-specific test/evidence | PENDING |
+| E25-06 | CPU, address-space, file-size and descriptor limits; process-group cleanup | Linux pre-exec `setrlimit`, process-group kill, bounded pipe drains, explicit non-Linux unsupported result | Regression tests added; first exact-head Rust workflow failed at formatting before tests; corrected formatter diff and added inherited-limit/stdin-error tests; rerun pending | IMPLEMENTED; TESTS PENDING |
 | E25-07 | Exit/signal ambiguity | Distinguish nonzero exit, signal, malformed output, and UNKNOWN | Adversarial adapter tests | PENDING |
 | E25-08 | SAT witness validation | Validate assignment against exact CNF bytes | Rust checker evidence | PENDING |
 | E25-09 | UNSAT proof validation | Require independently checked proof; reject status-only UNSAT | DRAT verifier integration | PENDING |
@@ -23,3 +23,35 @@
 ## Governance
 
 No E25 case is complete based on implementation alone. Completion requires tests and retained evidence at the exact reviewed commit. Solver outcomes are untrusted until independently validated. No PR is to be merged without explicit authorization.
+
+## E25-06 scoped eventuality matrix
+
+The following component-level events refine E25-06 without creating a competing global event registry. They are scoped to `rust/imia-cnf/src/e25_isolated.rs`. A test listed as present is not PASS until it runs successfully on the exact reviewed head.
+
+| Stable ID | Trigger / precondition | Required behavior and transition | Evidence / failure response / recovery | Test and current disposition |
+|---|---|---|---|---|
+| E25-06-01 | Any configured rlimit is zero | Reject before spawn; remain INVALID | Preserve rejected configuration and diagnostic; correct configuration in a new attempt | Zero-limit unit test present; NOT TESTED on current head |
+| E25-06-02 | A resource value cannot fit platform `rlim_t` | Reject before spawn; INVALID | Preserve value and conversion diagnostic; no child starts | Conversion guard implemented; boundary test NOT IMPLEMENTED |
+| E25-06-03 | Child spawn or pre-exec `setpgid`/`setrlimit` fails | Return spawn error; no outcome promotion | Preserve OS error; retry only as a new linked attempt after environment/config correction | Failure injection NOT IMPLEMENTED |
+| E25-06-04 | Child exceeds cumulative CPU rlimit | Preserve non-success exit/signal; never interpret as SAT/UNSAT | Capture exit/signal and elapsed time; classify resource outcome at adapter boundary | CPU-limit test present; exact-head run PENDING |
+| E25-06-05 | Child address space exceeds `RLIMIT_AS` | OS rejects allocation; preserve solver failure | Capture stderr/exit evidence; rerun only with declared new resource envelope | Effective-limit inspection test present; allocation-failure test NOT IMPLEMENTED |
+| E25-06-06 | Child attempts a file larger than `RLIMIT_FSIZE` | OS enforces file-size ceiling | Preserve signal/diagnostics; inspect only in isolated temp directory | Effective-limit inspection test present; write-over-limit test NOT IMPLEMENTED |
+| E25-06-07 | Child exceeds `RLIMIT_NOFILE` | OS rejects additional descriptors | Preserve exit/diagnostics; no automatic limit escalation | Effective-limit inspection test present; descriptor-exhaustion test NOT IMPLEMENTED |
+| E25-06-08 | Direct child exceeds wall-clock deadline | Kill complete process group and reap direct child; TIMEOUT | Preserve partial output and timeout flag; linked retry only under explicit policy | Existing timeout path; exact-head test pending |
+| E25-06-09 | Retained stdout/stderr reaches configured cap | Continue draining, retain only cap, mark truncation | Preserve retained bytes and truncation flags; never parse truncated output as complete evidence | Independent stream-cap test present; exact-head run PENDING |
+| E25-06-10 | Descendant retains stdout/stderr pipe after direct child exits | Apply shared pipe-drain deadline, then kill in-group descendants; TIMEOUT | Preserve partial output and timeout evidence; investigate process escape separately | Descendant-held-pipe test present; exact-head run PENDING |
+| E25-06-11 | Stdin write or output drain returns I/O error / worker disconnects | Return explicit I/O error after group cleanup; no silent success | Preserve partial captured bytes where available; retry as a new attempt | Stdin broken-pipe regression added; exact-head run PENDING |
+| E25-06-12 | Child calls `setsid` or otherwise escapes process group | Do not claim containment | Quarantine hostile execution; stronger cgroup/namespace/seccomp supervisor required | Known residual risk; NOT IMPLEMENTED |
+| E25-06-13 | Target platform is not Linux | Return explicit unsupported-platform error | Record platform and unsupported disposition; do not silently fall back to weaker runner | Non-Linux branch compiled only when target CI is configured; NOT TESTED |
+| E25-06-14 | Missing pipe handle or internal worker panic | Fail closed and clean up child/group | Preserve diagnostic and recovery-required event | Missing-pipe/panic injection NOT IMPLEMENTED |
+| E25-06-15 | Concurrent isolated invocations | Each child receives its own process group and resource envelope | Bind result to invocation identity; no cross-run evidence sharing | Concurrency stress test NOT IMPLEMENTED |
+
+### E25-06 acceptance gate
+
+- Formatting, all-target Rust tests, and Clippy with `-D warnings` must pass on the exact PR head.
+- CPU, AS, FSIZE and NOFILE settings must be observed in the child; resource-exhaustion behavior must be tested separately before claiming each enforcement path verified.
+- Stdin/output worker errors must remain observable and trigger safe cleanup.
+- Descendant-held pipe behavior must terminate within the shared deadline.
+- Non-Linux behavior and process-group escape limitations must remain explicit.
+- No solver result is verified SAT/UNSAT by this process runner; witness/certificate verification remains downstream.
+- Independent reproduction and TECT-X governance remain pending.
