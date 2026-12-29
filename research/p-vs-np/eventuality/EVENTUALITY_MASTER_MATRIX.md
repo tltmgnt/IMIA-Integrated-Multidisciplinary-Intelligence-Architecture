@@ -464,3 +464,13 @@ R25-22 intentionally narrows the claim: it removes the unsafe in-repository API 
 | Generic push CI / curriculum intake | Runs `52625802284` and `52625803723`, zero jobs exposed | UNKNOWN / UNCLASSIFIED |
 
 Queued is not PASS. E19's prior corpus reproduction is not evidence for the new bounded-only Lean API migration.
+
+### R25-22 observed Lean fixture failure and repair
+
+| Occurrence | Observed failure | Root cause | Repair | Verification / disposition |
+|---|---|---|---|---|
+| R25-22-01 | DRATWireRecordBridgeFixtures.lean referenced missing polarity, variable-index, and nonzero projection theorems | Fixture/API drift: the bounded-only migration removed the theorem declarations while leaving their consumers | Restore decodeWireLiteral_positive, decodeWireLiteral_varId, and decodeWireLiteral_success_nonzero, each conditional on successful decoding | Corrected-head Lean build pending; no theorem promotion yet |
+| R25-22-02 | Cardinality fixture left an unsolved goal | simp did not reduce the concrete Option.map List.length expression through the bounded decoder | Use decide for the closed finite equality | Corrected-head Lean build pending; no theorem promotion yet |
+
+These are software/proof-script repair records, not new canonical E-codes. They do not count as additional event coverage or as proof of JSON-byte/Serde refinement.
+
