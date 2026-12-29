@@ -1187,3 +1187,13 @@ This register update is documentation-only relative to exact-head source `74fe25
 - Regression tests cover tampering with the visible node projection and tampering with the retained source snapshot while preserving the system ID.
 - Curriculum module M2.5 records the defect, repair, evidence boundary and pending gates.
 - Exact-head CI and independent reproduction remain pending.
+
+
+## PR #1098 follow-up — snapshot-only tampering counterexample
+
+- **Observed failing exact-head run:** M51 equivalence checks run `52603425574`, job `162774920814`, at source head `acac409533bb48a6bf590f0edbd626b029dba654`. The full Python suite reported 1 failed, 2571 passed, 40 skipped, and 35 subtests passed. Targeted `tests/test_equivalence_m51.py` passed. The failure was `test_round_trip_rejects_tampered_snapshot_even_when_state_id_matches`: no error was raised after changing the snapshot title.
+- **Root cause:** the title is stored only in the retained snapshot. Regenerating the visible structured projection from that changed snapshot cannot detect an isolated change to a field with no second representation.
+- **Repair:** commit `85e6f538feea6bcac09b08a5de8ee5fbe9fe6480` adds a separate SHA-256 digest record over the canonical snapshot bytes and checks it before parsing; commit `f5cdd7e948d49db680dae1ba441affd9e3cd8b92` adds missing/tampered digest tests and updates snapshot-only tamper expectation; commit `a293fabf91250d97a60209ec1e2a6c802f667d3d` records M2.6.
+- **Test coverage:** visible projection tamper, snapshot-only tamper, missing digest, and digest tamper.
+- **Security boundary:** the digest is stored inside the same mutable envelope. It detects isolated modification, not a malicious actor who can replace both snapshot and digest. Trusted external digest/signature and protected storage remain necessary for authenticity.
+- **Current verification:** exact-head CI after the digest repair is pending. The failed counterexample is retained and not erased. Independent reproduction NOT PERFORMED.
