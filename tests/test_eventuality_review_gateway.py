@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import hashlib
 
 import pytest
 
@@ -10,11 +11,14 @@ from imia.proof_registry import Claim, ProofRegistry
 from imia.research_event_store import ResearchEventStore
 
 
+SOURCE_BYTES = b"p cnf 2 1\\n1 -2 0\\n"
+
+
 def assessment_report():
     return {
         "schema": "imia-cnf-eventuality-assessment-v1",
         "status": "ASSESSED",
-        "input_sha256": "a" * 64,
+        "input_sha256": hashlib.sha256(SOURCE_BYTES).hexdigest(),
         "canonical_sha256": "b" * 64,
         "events": [{"event_id": "E001", "evidence": ["variables=2", "clauses=1"]}],
         "parse_error": None,
@@ -42,7 +46,7 @@ def make_registry():
 
 def make_request(tmp_path):
     store = ResearchEventStore(tmp_path / "research-events.sqlite")
-    assessment = persist_assessment(store, "session-1", assessment_report())
+    assessment = persist_assessment(store, "session-1", assessment_report(), source_bytes=SOURCE_BYTES)
     registry = make_registry()
     request = request_evidence_review(
         store, "session-1", assessment["payload"]["assessment_id"],
