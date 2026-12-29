@@ -6,17 +6,18 @@ promotes claims, or authorizes actions.
 """
 from __future__ import annotations
 
+import json
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from hashlib import sha256
-import json
-from typing import Any, Mapping, Sequence
+from typing import Any
 
-from imia.assurance_contract import AssuranceEnvelope
-from imia.evidence_resolver import EvidenceResolutionReport
 from imia.approval_receipt_assurance import (
     ApprovalReceiptVerification,
     is_adapter_verified_receipt,
 )
+from imia.assurance_contract import AssuranceEnvelope
+from imia.evidence_resolver import EvidenceResolutionReport
 
 _FORMAL_STATUSES = {"NOT_SUBMITTED", "PENDING", "VERIFIED", "FAILED", "UNKNOWN"}
 _REPRODUCTION_STATUSES = {"NOT_RUN", "PENDING", "REPRODUCED", "FAILED", "UNKNOWN"}
