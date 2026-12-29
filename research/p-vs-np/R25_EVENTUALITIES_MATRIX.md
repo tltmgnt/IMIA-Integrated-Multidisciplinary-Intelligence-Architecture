@@ -193,6 +193,77 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 | Recovery | If the rerun disagrees, preserve the counterexample and investigate parser semantics or fixture validity; never rewrite old evidence. |
 | Governance | \`FURTHER TESTING\` until exact-head E19 and C++ workflows finish with all declared gates passing. |
 
+## R25-16 shared Rust/Python fixture follow-up
+
+- The PR #1081 Rust serializer regression and Python schema validator previously used separate positive examples. The follow-up introduces one fixture at `rust/imia-cnf/tests/fixtures/drat_records.v1.json`.
+- Rust decodes actual mixed-CRLF proof bytes and compares its pretty-serialized output byte-for-byte with that fixture. Python validates the same fixture against the R25-16 Draft 2020-12 schema and retains six malformed negative examples plus two signed-i64 boundary violations.
+- This closes the cross-tool positive-fixture disconnect only after the new branch's exact-head CI passes. It does not close Lean parsing or Rust-byte-to-Lean refinement.
+- Exact-head hosted verification: PENDING. Governance: UNDER REVIEW.
+
+### R25-21 — Workflow run fails before job creation
+
+- **Trigger:** a push or pull-request workflow run reaches terminal `failure` while the Actions API reports zero jobs.
+- **Preconditions:** exact head SHA, workflow identity/path, event, run ID and attempt are known; the run is terminal and the job list has been queried.
+- **Expected behavior:** classify as `UNCLASSIFIED_WORKFLOW_START_FAILURE` until workflow-definition, runner or service evidence identifies a narrower cause. Do not infer that tests ran.
+- **Required response:** preserve run metadata, exact head, workflow file revision, API response, and available check-run/artifact metadata; block dependent acceptance gates.
+- **Proposed transition:** `EXECUTING → ERROR → QUARANTINED`; any retry is a new linked attempt.
+- **Evidence required:** run ID/attempt, commit SHA, event, workflow path/blob SHA, terminal conclusion, zero-job response, log/artifact availability, and retry lineage.
+- **Failure response:** when logs and jobs are unavailable, root cause remains `UNKNOWN`; do not synthesize a job result or mark the event NOT_APPLICABLE.
+- **Recovery path:** inspect workflow syntax and trigger/condition configuration; retry only through a supported trigger after preserving the original run; compare new run IDs and exact head.
+- **Terminal disposition:** `INCONCLUSIVE` until cause and successful exact-head rerun are evidenced.
+- **Applicable test:** workflow/API integration test for terminal runs with zero jobs, missing logs, and absent artifacts; exact hosted run inspection.
+- **Governance:** block dependent promotion while unresolved; preserve the event in the continuity register and curriculum.
+- **Observed instance:** merge-commit push runs `52573898989` (`.github/workflows/ci.yml`) and `52573901029` (`.github/workflows/curriculum-evidence.yml`) at `cfd84255f57a7b9a02ea0bf43883e286f90a8892`; both failed with zero jobs and no downloadable job logs. Cause UNKNOWN. R25-21 is a local track ID, not a canonical E001–E160 mapping.
+
+
+### R25-22 — Evidence manifest omits a newly introduced source fixture
+
+- **Trigger:** a new shared fixture is added to the executable Rust/Python contract, but the exact-commit manifest's `source_files` list does not include it.
+- **Preconditions:** the workflow claims to inventory relevant source/test/schema inputs; the new fixture is consumed by Rust and Python tests.
+- **Expected behavior:** every source, test, schema, and fixture that can affect the declared contract is hashed in the exact-commit manifest.
+- **Required response:** mark the manifest incomplete, identify the omitted path, update the manifest generator, and rerun exact-head CI. Do not reuse the earlier manifest as complete evidence.
+- **Proposed transition:** `OUTCOME_CAPTURED → INTEGRITY_GAP → RECOVERY_REQUIRED`; after the corrected manifest is produced and independently hash-checked, create a new linked evidence record.
+- **Evidence required:** prior manifest, its exact tested SHA, omitted path, workflow source revision, repair commit, new manifest, and recomputed file hash.
+- **Failure response:** if any relevant path is missing or hash mismatch occurs, evidence integrity remains FAIL/INCONCLUSIVE and the acceptance gate is blocked.
+- **Recovery path:** add the missing fixture path to `source_paths`, rerun the workflow at the new exact head, inspect the generated manifest, and recompute the fixture SHA-256 from the downloaded artifact or checked-out file.
+- **Terminal disposition:** `RECOVERY_REQUIRED` for head `04e67e6a`; repaired in source at `92c62d4e`; new exact-head evidence pending.
+- **Applicable test:** manifest regression asserting the fixture path exists in `source_files` and its recorded digest equals SHA-256 of the exact fixture bytes.
+- **Governance:** prior run `52576247078` remains a valid test run for head `04e67e6a`, but its manifest is incomplete for the new fixture and must not be used as complete source provenance. All evidence for `92c62d4e` must be regenerated.
+
+
+#### R25-22 source-inventory expansion
+
+A second review found that adding only the shared fixture was insufficient: the fixed manifest list also omitted the DRAT assurance workflow definition, crate manifest, Rust `lib.rs` / CLI entry point / other crate modules, and the `assurance` path-dependency sources. The manifest generator now enumerates all files under `rust/imia-cnf/src/**`, `rust/imia-cnf/tests/**`, and `assurance/src/**`, and explicitly hashes the workflow, both Cargo manifests, schema, and Python validator. A generated `rust/imia-cnf/Cargo.lock` is included when present. The manifest also declares these inventory roots. This repair is source-implemented; exact-head regeneration and inspection remain PENDING.
+
+
+The manifest also copies the Cargo-generated dependency lockfile into the retained artifact at `build-inputs/Cargo.lock` when present and records its source/artifact SHA-256 values. This preserves the resolved dependency graph rather than recording only the lockfile's transient workspace path.
+
+
+### R25-23 — Shared wire integration test omitted from DRAT assurance gate
+
+- **Trigger:** a new parser/serializer integration test exists, but the dedicated DRAT assurance workflow runs only library tests and therefore does not execute the new integration target.
+- **Preconditions:** the test is a separate Cargo integration-test target and is intended to validate the shared fixture contract.
+- **Expected behavior:** the DRAT assurance workflow runs the exact integration target and records its outcome as a required manifest gate.
+- **Required response:** add a named step and explicit manifest outcome; a missing/ skipped step must keep final_status incomplete.
+- **Proposed transition:** `PROPOSED → UNDER_REVIEW → SUPPORTED` only after exact-head hosted execution.
+- **Evidence required:** exact workflow commit, job/step outcome, test output, and manifest field `typed_record_wire_tests`.
+- **Failure response:** if the target does not run or its outcome is absent, do not mark the manifest PASS.
+- **Recovery path:** run `cargo test --manifest-path rust/imia-cnf/Cargo.toml --test drat_record_wire_contract` in the DRAT workflow and include its outcome in the required-gate map.
+- **Terminal disposition:** implementation added in commit `4fcab0e069931cdc4b2d7b869a948c9467105963`; exact-head verification pending.
+- **Applicable test:** inspect final DRAT workflow logs and require the shared-fixture test result plus manifest outcome.
+- **Governance:** this gate is required for PR #1086; prior Rust CNF companion success is related evidence but does not substitute for the dedicated DRAT assurance run.
+
+
+### R25-21 / R25-22 / R25-23 executable coverage disposition
+
+| Event | Detection | Classification | Handling | Evidence | Recovery | Governance |
+|---|---|---|---|---|---|---|
+| R25-21 zero-job workflow failure | OBSERVED manually in two hosted runs; automated detection NOT_IMPLEMENTED | UNCLASSIFIED disposition documented; root cause UNKNOWN | Manual inspection only; automated handling NOT_IMPLEMENTED | Run IDs and zero-job API results recorded | Retry procedure documented; automated recovery NOT_IMPLEMENTED | UNDER REVIEW; dependent acceptance remains blocked |
+| R25-22 incomplete source inventory | OBSERVED by artifact inspection | Classified as provenance completeness defect | Source inventory generator expanded; exact-head validation pending | Earlier manifests retained; final complete manifest pending | Regenerate and inspect new artifact; automated recovery NOT_IMPLEMENTED | UNDER REVIEW |
+| R25-23 omitted integration-test gate | OBSERVED by workflow-step audit | Classified as acceptance-gate omission | Dedicated named test step and required outcome added | Exact-head manifest outcome pending | Rerun workflow at current head | UNDER REVIEW |
+
+No row above is PASS across all six dimensions. The workflow/API zero-job integration test, manifest source-inventory assertion, and exact-head execution of the new wire-test step remain NOT_TESTED until their current-head runs complete.
+
 ### R25-16 wire-representation refinement increment
 
 - Added a Lean conversion from the already-decoded JSON wire fields to the semantic typed-record structure. It retains operation identity, ordered literals, and source-line provenance. The conversion rejects zero, `i64::MIN`, out-of-range signed values, and source line zero; the DIMACS-specific variable bound remains a separate context-dependent obligation.

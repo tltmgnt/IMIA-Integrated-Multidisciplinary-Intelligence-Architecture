@@ -142,6 +142,14 @@ This increment does not implement a parser, prove refinement, establish full DRA
 - Exact-head Lean compilation, aggregate axiom audit, and independent reproduction remain required. R25-16 remains IN PROGRESS.
 
 
+## Shared Rust/Python wire fixture follow-up
+
+- Added `rust/imia-cnf/tests/fixtures/drat_records.v1.json` as the shared positive fixture for the R25-16 typed-record wire boundary.
+- The Rust integration test decodes actual mixed-CRLF proof bytes, serializes the resulting `DratRecord` values, and compares the exact pretty-serialized output byte-for-byte with the shared fixture.
+- The Python JSON Schema validator reads and validates that same fixture instead of an independently hard-coded positive example. Six malformed negative schema instances and two signed-i64 boundary violations remain rejected.
+- This establishes an executable Rust-serializer-to-shared-JSON-to-Python-schema contract after the typed Rust decoder. It does not establish Lean JSON decoding, CNF-byte correspondence, or a proof that Rust parser acceptance implies the Lean `ConcreteDRATRecord` model.
+- Exact-head CI for PR #1086 is pending. The fixture increment remains IMPLEMENTED / NOT YET VERIFIED until its hosted checks complete.
+
 ## R25-16 typed wire representation increment
 
 - Added `formal/lean/IMIA/Complexity/DRATWireRecordBridge.lean`, which maps the already-decoded Rust JSON wire fields (operation tag, signed literal list, and source line) into the existing Lean `ConcreteDRATRecord` representation.

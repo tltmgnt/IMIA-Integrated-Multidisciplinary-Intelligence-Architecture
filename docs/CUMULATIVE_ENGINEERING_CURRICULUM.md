@@ -539,3 +539,85 @@ The consolidated Module 12 specification and evidence-scoped status record is [M
 - **Evidence:** failure logs inspected from runs 52542722220, 52542822689, 52542722022, and 52542822627. The C++ workflow's sanitizer, C++ unit/adversarial, Rust/C++ differential, pinned DRAT-trim differential, and deterministic profile corpus steps passed before its final Rust regression suite failed. No claim is made that the repairs pass until a new exact-head run is observed.
 - **Independent reproduction:** NOT PERFORMED. Formal Lean correspondence: NOT ESTABLISHED. Full DRAT conformance: NOT ESTABLISHED.
 - **Governance:** UNDER REVIEW; source correction is not evidence promotion.
+
+
+## DRAT-01 — Test Fixture Integrity and Literal-Range Validation
+
+**Work items:** PR #978 (DRAT checker implementation) and PR #1081 (R25-16 typed-record wire contract).  
+**Source lineage:** PR #978 head `94c51577096e3a07c1ea9e6a74b6762c6874b9a0`, merge `c2b97f73db20e300e04af3cb2b33ba82c271edea`; PR #1081 head `4e7fa84dc1c22b8b3b5dcc3ebb792b6f90764424`, merge `cfd84255f57a7b9a02ea0bf43883e286f90a8892`.  
+**Current follow-up:** PR #1086; exact-head verification pending.
+
+### Failure and root-cause record
+
+- **Defect A — absent-clause deletion fixture:** the formula declares two variables and contains contradictory unit clauses on variable 1. The deletion references clause `2`, which is within the declared variable range but absent from the active database. Under the selected profile, the absent deletion is a no-op. This does not justify relaxing literal-range validation.
+- **Defect B — multiline/multi-record fixture bytes:** valid cases must contain actual newline and CRLF bytes, not the two-character sequences backslash-plus-`n` or backslash-plus-`r`. The corrected byte fixtures exercise a record split across physical lines, multiple records on one physical line, comments, CRLF, and a truncated record.
+- **Validator conclusion:** the literal-range guard is correct. For a declared variable count `n`, every nonzero literal must lie in `[-n,-1] ∪ [1,n]`; zero is a record terminator, not a literal. Weakening this guard would be a regression and would not repair the defective fixture.
+- **Preserved negative tests:** the typed decoder rejects both positive and negative out-of-range literals (for example `3` and `-3` when `n=2`); malformed and truncated records remain rejected.
+
+### Corrective method and verification evidence
+
+- Correct fixture bytes and semantic preconditions; do not change the production literal-range rule to make a test pass.
+- PR #1081 exact-head DRAT assurance run `52573123787` passed formatting, 154 Rust library tests, Clippy, schema validation, and pinned-reference build. This is hosted CI for that exact PR head, not an independent implementation review.
+- The retained reference artifact pins DRAT-trim source `2e3b2dc0ecf938addbd779d42877b6ed69d9a985` and binary SHA-256 `0d87ba41f2bbb8ab6901a7d8067e18d3e4cbd6dcaf49f4d3e52aa35464ca33f2`. The 8-case differential corpus records one strict-profile/reference disagreement for semantic records after the terminal empty clause. The separate 15-case profile corpus passed its per-checker expectations. Four deletion probes remain observational and pending adjudication because checker modes differ.
+- The Lean typed-record transition module proves a conditional theorem from an already-typed record transition to abstract `DRATStep` and inherits satisfiability preservation. Rust byte parsing to Lean record correspondence is NOT PROVED.
+- Post-merge push runs `52573898989` (CI) and `52573901029` (Curriculum Evidence Intake) failed before job creation; the API returned zero jobs and no downloadable job logs. Cause UNKNOWN; this remains an unclassified workflow-start event, not a pass.
+
+### Shared-fixture follow-up
+
+The follow-up PR adds `rust/imia-cnf/tests/fixtures/drat_records.v1.json`. A Rust regression decodes actual mixed-CRLF proof bytes and compares serialized output byte-for-byte with the fixture. The Python JSON Schema validator consumes the same fixture and retains six malformed negative examples. This closes the disconnected-positive-fixture gap only after PR #1086 exact-head CI passes.
+
+### Status and reusable lesson
+
+- **Implemented:** fixture corrections, strict literal-range regression tests, pinned reference evidence, typed-record contract, and shared fixture integration in PR #1086.
+- **Tested/verified:** PR #1081 exact-head checks and retained artifacts as described above.
+- **Pending:** PR #1086 exact-head CI; deletion-probe adjudication; full DRAT profile conformance; Lean byte/parser refinement; RUP/RAT and terminal-refutation formal obligations; independent reproduction through the authoritative CampaignEvidenceRegistry.
+- **Not established:** unrestricted DRAT soundness, general SAT-solving capability, or any P-vs-NP conclusion.
+- **Governance:** UNDER REVIEW. DRAT-01 is not complete until the follow-up branch passes exact-head checks and remaining scope limits are reviewed.
+- **Reusable rule:** when validation appears to conflict with a test, prove the fixture's bytes and semantic preconditions first. Preserve a correct validator and repair the test oracle instead of weakening the implementation.
+
+
+### DRAT-01 follow-up — source-manifest completeness correction
+
+- The first PR #1086 exact-head DRAT run passed its declared checks, but post-run artifact inspection found that the manifest's `source_files` list omitted the newly introduced shared JSON fixture even though Rust and Python tests consumed it.
+- This was a provenance/coverage defect, not a checker or test failure. The prior run remains valid for its tested source SHA, but its manifest cannot be treated as a complete inventory of contract inputs.
+- The workflow's source inventory now includes `rust/imia-cnf/tests/fixtures/drat_records.v1.json`. The repair is committed; the new exact-head workflow must regenerate the manifest and prove the fixture hash is present and correct.
+- **Learning:** an evidence manifest must enumerate every source, test, schema, and fixture that can affect the claim under test. Passing tests do not compensate for omitted provenance inputs.
+- **Status:** source correction IMPLEMENTED; exact-head verification PENDING. DRAT-01 remains UNDER REVIEW.
+
+
+### DRAT-01 follow-up — complete source-graph provenance
+
+- After the shared fixture was added to the manifest, a broader review found the fixed source list still omitted the DRAT workflow definition, crate manifest, Rust library/CLI and other crate modules, and the `assurance` path-dependency sources.
+- The manifest generator now hashes all files under the Rust crate's `src` and `tests` trees and the path dependency's `assurance/src`, plus the workflow, Cargo manifests, schema, validator, and a generated Cargo.lock when present. The inventory roots are recorded in the manifest.
+- This is a provenance correction, not a DRAT semantic change. The previous head's tests remain valid for that source SHA, but its manifest is not accepted as a complete source graph.
+- **Learning:** exact input hashes are not sufficient if the implementation, parser, workflow, or path dependency can change without appearing in the evidence inventory.
+- **Status:** implementation committed; exact-head artifact audit PENDING. DRAT-01 remains UNDER REVIEW.
+
+
+- The evidence workflow now archives the Cargo-generated `Cargo.lock` under `drat-evidence/build-inputs/` when present and records both source and artifact hashes. This preserves the exact resolved dependency graph for later replay; verify the archived bytes and digests in the final-head artifact.
+
+
+## DRAT assurance curriculum — follow-on module roadmap
+
+These modules extend DRAT-01. They are separate acceptance units; a passing parser corpus or a reference-checker match does not complete a later semantic/formal module.
+
+| Module | Scope | Minimum acceptance evidence | Current disposition |
+|---|---|---|---|
+| **DRAT-02 — DIMACS and DRAT Parser Assurance** | DIMACS declarations/terminators/comments/whitespace; DRAT add/delete framing; LF/CRLF; same-line and multiline records; malformed/truncated input; literal bounds | Exact-byte positive/negative corpus; boundary tests; parser fuzzing; strict range tests; independent fixture review | OPEN — parser behavior has bounded tests, but full parser assurance is not complete |
+| **DRAT-03 — RUP Verification** | Unit propagation, assumptions, contradictory assignments, repeated/opposite literals, empty clause and invalid additions | Independent truth-table/minimized witnesses for bounded cases; property tests; formal RUP-preservation theorem; exact-head CI | OPEN — no complete RUP theorem or exhaustive semantic equivalence |
+| **DRAT-04 — RAT Verification** | Pivot selection, opposite-pivot enumeration, resolvents, tautological resolvents, missing pivots, database mutation | Adversarial pivot/resolvent corpus; independently generated cases; Lean RAT-preservation theorem; exact-head CI | OPEN — RAT preservation theorem remains unproved |
+| **DRAT-05 — Deletion Semantics** | Active/absent/unit/duplicate/empty deletion, multiplicity and order under a declared profile | Mode-matched pinned-reference probes; deletion-sensitive formulas; preserved raw outputs; normative profile adjudication | IN PROGRESS — four probes remain pending adjudication; prior cross-mode observations are not normative |
+| **DRAT-06 — Rust-to-Lean Correspondence** | Byte/token parser, typed records, CNF/database representation, proof transitions and terminal completion | Lean decoder or proved parser refinement; exact fixture bridge; theorem and axiom audit; no sorry/unapproved axioms | OPEN — conditional typed-record transition theorem exists; byte-to-Lean refinement is not proved |
+| **DRAT-07 — Independent DRAT Proof Checking** | Pinned reference checker, source/binary identity, identical CNF/proof bytes, verdict/diagnostic capture and disagreement adjudication | Reproducible independent build; input/output hashes; clean-runner replay; minimized disagreement records; CampaignEvidenceRegistry reproduction record | PARTIAL — pinned DRAT-trim and finite differential/replay evidence exist; no full conformance or independent implementation review |
+| **DRAT-08 — Adversarial and Resource-Boundary Verification** | Malformed/truncated inputs, oversized clauses, memory/time limits, crashes, interruption, artifact tampering, restart and recovery | Deterministic fault injection; resource caps; sanitizers; preserved negative artifacts; recovery/terminal-state tests; exact-head evidence | PARTIAL — E22/E23/E24 finite corpora and sanitizer jobs exist; resource exhaustion/recovery coverage remains incomplete |
+
+### Curriculum governance
+
+- A module may advance only on evidence bound to its exact tested commit and its own acceptance criteria.
+- Keep failed, inconclusive, cross-mode, and profile-disagreement results as separate records; do not collapse them into a majority verdict.
+- Independent checker execution is not a formal proof. A Lean theorem over abstract records is not a proof that the Rust parser emits those records.
+- DRAT-01 remains UNDER REVIEW until the current shared-fixture and complete-source-manifest PR passes exact-head CI and its final artifacts are inspected.
+- No module in this roadmap establishes P = NP or P ≠ NP.
+
+
+- A final gate review found that the dedicated DRAT assurance workflow ran library tests but not the separate shared wire integration target. The workflow now runs the named integration target and records its result as a required manifest outcome. The Rust CNF companion's earlier five-test success is retained as supporting evidence, not substituted for the dedicated DRAT gate. Exact-head verification remains pending.

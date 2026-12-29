@@ -1071,6 +1071,49 @@ On merge commit `cfd84255f57a7b9a02ea0bf43883e286f90a8892`, push-triggered DRAT-
 - A new exact-head E19 rerun was queued at \`4ba2e9f24a2889eafcdaf967bdd477a26089ff52\`, run \`52576872789\`. Current exact PR head at this entry is \`9804585432d31e349ffd34d8ed77b69198ac390b\` (after merging latest main and assigning stable R25 eventuality IDs). Latest E19 run \`52577982155\` and C++17 build/sanitizer run \`52577982067\` are queued; DRAT assurance run \`52577982180\` is pending with no job record yet. Rust CNF run \`52577982063\` and Lean bridge run \`52577982069\` are queued. Exact-head tests have not yet executed to completion. The E22 historical 23/192 count is an expected-oracle mismatch: all observed checker verdicts for those cases were ACCEPTED; the stale oracle incorrectly expected Rust rejection. The generator, unit tests, and R25-16-12 matrix entry now encode the corrected expected outcome. The previous artifact and digest remain immutable. Only runs whose target commit equals the current PR head may close these gates.
 - Governance: \`FURTHER TESTING\`. No general DRAT soundness, complete reference equivalence, Rust-to-Lean parser refinement, or P-vs-NP conclusion is claimed.
 
+## PR #1086 — Shared Rust/Python typed-record fixture and DRAT-01 curriculum continuation
+
+- **Repository:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`.
+- **Base:** current main at `504f039d2182e481adfdf48fae6235adeba7109e), which includes the separately merged PR #1082 finalization of PR #1081's exact-head evidence. This branch was recreated from that updated main rather than overwriting the intervening documentation work.
+- **Branch:** `research/r25-16-shared-wire-fixture-v2`.
+- **Implementation:** add `rust/imia-cnf/tests/fixtures/drat_records.v1.json); assert Rust mixed-CRLF parser output serializes byte-for-byte to the fixture; make the Python Draft 2020-12 schema validator validate the same fixture while retaining six malformed negative examples.
+- **Governance and curriculum:** append R25-21 for terminal workflow runs that fail before job creation; add DRAT-01 to the cumulative engineering curriculum; update the R25-16 byte/model bridge document with the exact trust boundary. Existing canonical E001–E160 catalog, ResearchEventStore, CampaignEvidenceRegistry, and TECT-X authorities are reused; no competing registry is created.
+- **Prior evidence retained:** PR #1081 exact-head DRAT run `52573123787` passed its declared formatting, 154 Rust library tests, Clippy, schema validation, and pinned-reference build. The 8-case differential corpus retains one strict-profile/reference disagreement for post-terminal records; four deletion probes remain pending adjudication. Merge commit `cfd84255f57a7b9a02ea0bf43883e286f90a8892` had 13 successful check runs, while push runs `52573898989` and `52573901029` failed with zero jobs/no logs (cause UNKNOWN).
+- **Latest branch commit:** `acee12fc6ae1effea487e8ae3d87fd287a37db57`.
+- **Verification:** PR #1086 exact-head CI PENDING. No claim is made that the new shared-fixture tests have run until a hosted exact-head result is inspected.
+- **Formal boundary:** the existing Lean typed-record transition theorem is conditional on already-typed records. JSON fixture parsing and Rust byte-to-Lean refinement remain NOT PROVED.
+- **Governance:** UNDER REVIEW. No DRAT soundness, full profile conformance, or P-vs-NP claim is promoted.
+
+
+### PR #1086 manifest audit correction — R25-22
+
+- **First tested head:** `04e67e6a12f6fa73fe46578527b4e193c8c2d2c9`.
+- **Observed:** DRAT assurance run `52576247078` passed formatting, 154 Rust library tests, Clippy, schema validation, pinned-reference build, and the targeted deletion/out-of-range/truncation fixtures. The artifact's input hashes recomputed successfully.
+- **Manifest defect:** the generated `source_files` map hashed `drat.rs`, the Rust integration test, the JSON Schema, and the Python validator, but omitted the new shared fixture `rust/imia-cnf/tests/fixtures/drat_records.v1.json`. The run remains valid test evidence for its exact head, but its manifest is incomplete as a source inventory.
+- **Repair:** add the shared fixture path to the workflow's `source_paths` list. This is a provenance-only workflow correction; no checker semantics or validator behavior changed.
+- **R25-22:** recorded in the R25 eventuality matrix. The earlier manifest is not reused as complete provenance.
+- **New head lineage:** workflow fix `92c62d4ee9de906dd52e113953ddafba4163c003` → matrix record `bd96275024e39904b314c77232d580b7a03370d6`. The current branch head is `bd96275024e39904b314c77232d580b7a03370d6`.
+- **Verification:** all prior head evidence is stale for this new head. Exact-head DRAT assurance and E19 reruns must regenerate and inspect the manifest, including the shared fixture hash. Pending.
+- **Governance:** UNDER REVIEW; R25-22 is source-repaired but not verified.
+
+
+### DRAT manifest source-inventory expansion — second audit
+
+- The first manifest correction at `92c62d4ee9de906dd52e113953ddafba4163c003` added the shared fixture hash, which independently matched `4febb6672700558e2c4a62dd043be3919ccb33a6ead74380fb4327e089482f0a`.
+- A broader source-graph review found the fixed source list still omitted the workflow definition, crate manifest, Rust library/CLI and other crate modules, and the `assurance` path-dependency sources.
+- The manifest generator now hashes every file under `rust/imia-cnf/src/**`, `rust/imia-cnf/tests/**`, and `assurance/src/**`, plus the DRAT workflow, Cargo manifests, schema, Python validator, and generated Cargo.lock when present. The manifest records the inventory roots explicitly.
+- **Implementation commit:** `acfb7588e88eb8df47787a4983b12e02da2b902b`; inventory declaration commit `6eb20f185ba2aaeb84adbaf7b966f1f2b06b436e`; matrix update `e407e917274323528a97d0af649726da7d7afb50`.
+- This second correction supersedes the narrower source-path fix for final evidence purposes. The `92c62d4` manifest remains incomplete as a full source-graph inventory, although its declared tests passed and its included fixture digest is correct.
+- Current branch head after this record: pending final continuity update and exact-head CI; no manifest-completeness claim is promoted until the generated artifact contains the full dynamic inventory and its hashes are inspected.
+
+
+- **Dependency artifact hardening:** the DRAT workflow now copies the Cargo-generated `rust/imia-cnf/Cargo.lock` into `drat-evidence/build-inputs/Cargo.lock` when present and records both source and archived SHA-256 values. This preserves the resolved dependency graph for replay. The exact-head artifact must confirm that the file exists and both hashes match.
+
+
+### R25-23 — Dedicated DRAT gate now runs the shared wire integration target
+
+The first PR #1086 DRAT assurance workflow ran `cargo test --lib`, so it did not itself execute the newly added `drat_record_wire_contract` integration-test target. The Rust CNF companion workflow did execute it (five tests passed), but the dedicated DRAT manifest did not record that gate. The workflow now runs `cargo test --test drat_record_wire_contract` explicitly and requires the `typed_record_wire_tests` outcome in its final-status calculation. This is implemented in `4fcab0e069931cdc4b2d7b869a948c9467105963`; exact-head CI and manifest inspection remain pending.
+
 ## PR #1083 — R25-16 typed DRAT wire-record representation bridge
 
 **Target:** [PR #1083](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1083)  
