@@ -1,0 +1,75 @@
+import pytest
+
+from imia.contracts import Constraint, Edge, Node, ScientificSystem
+from imia.tga_adapters import (
+    analyze_tic_with_canonical_gaps,
+    scientific_system_to_envelope,
+)
+from imia.tga_contracts import state_digest, validate_state_envelope
+
+
+def _systems():
+    observed = ScientificSystem(
+        "observed", "Observed", "synthetic",
+        nodes=[Node("a", "Alpha", kind="component", domain="thermal", attributes={"rank": 1}), Node("b", "Beta")],
+        edges=[Edge("a", "b", "transfers_heat", directed=True, attributes={"confidence": 0.8})],
+        constraints=[Constraint("c1", "temperature below limit", "unknown")],
+        observations=[{"sensor": "s1", "value": 42}],
+        assumptions=["steady-state approximation"],
+    )
+    target = ScientificSystem(
+        "target", "Target", "synthetic",
+        nodes=[Node("a", "Alpha", kind="component", domain="thermal"), Node("b", "Beta"), Node("c", "Gamma")],
+        edges=[Edge("a", "b", "transfers_heat", directed=True), Edge("b", "c", "transfers_heat", directed=False)],
+        constraints=[Constraint("c1", "temperature below limit", "satisfied")],
+    )
+    return observed, target
+
+def test_typed_system_adapter_preserves_direction_relation_and_node_data():
+    observed, _ = _systems()
+    result = scientific_system_to_envelope(observed, revision=3)
+    envelope = result["envelope"]
+    assert validate_state_envelope(envelope) == []
+    assert envelope["edges"] == [{"source": "a", "target": "b", "relation": "transfers_heat", "directed": True}]
+    node = next(item for item in envelope["nodes"] if item["id"] == "a")
+    assert node["type"] == "component"
+    assert node["attributes"] == {"label": "Alpha", "domain": "thermal", "source_attributes": {"rank": 1}}
+    assert envelope["constraints"]["c1"] == {"description": "temperature below limit", "status": "unknown"}
+    assert len(envelope["unknowns"]) == 3
+    assert any(item["subject"] == "edge-attributes:0" and "confidence" in item["reason"] for item in envelope["unknowns"])
+    assert result["lossless"] is False
+
+def test_typed_tic_report_binds_gap_ids_to_both_states():
+    observed, target = _systems()
+    report = analyze_tic_with_canonical_gaps(observed, target)
+    assert report["schema"] == "imia.tga.typed-tic-report.v1"
+    assert report["scientific_truth_established"] is False
+    assert report["state_bindings"]["observed_digest"] == state_digest(report["adapters"]["observed"]["envelope"])
+    assert report["state_bindings"]["target_digest"] == state_digest(report["adapters"]["target"]["envelope"])
+    assert report["gaps"]
+    for gap in report["gaps"]:
+        assert gap["id"].startswith("tga-gap:v1:")
+        assert gap["source_gap_id"]
+
+def test_typed_tic_canonical_ids_change_when_state_changes():
+    observed, target = _systems()
+    first = analyze_tic_with_canonical_gaps(observed, target)
+    changed = ScientificSystem.from_dict(observed.to_dict())
+    changed.nodes[0].label = "Renamed Alpha"
+    second = analyze_tic_with_canonical_gaps(changed, target)
+    assert first["state_bindings"]["observed_digest"] != second["state_bindings"]["observed_digest"]
+    assert [g["id"] for g in first["gaps"]] != [g["id"] for g in second["gaps"]]
+
+def test_typed_adapter_rejects_invalid_system_and_boolean_revision():
+    observed, _ = _systems()
+    with pytest.raises(ValueError, match="revision"):
+        scientific_system_to_envelope(observed, revision=True)
+    observed.edges[0].source = "missing"
+    with pytest.raises(ValueError, match="invalid ScientificSystem"):
+        scientific_system_to_envelope(observed)
+
+def test_typed_adapter_rejects_non_json_observations():
+    observed, _ = _systems()
+    observed.observations = [{"measurement": float("nan")}]
+    with pytest.raises(ValueError):
+        scientific_system_to_envelope(observed)
