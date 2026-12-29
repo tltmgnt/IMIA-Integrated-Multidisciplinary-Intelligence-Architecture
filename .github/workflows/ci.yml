@@ -61,7 +61,19 @@ jobs:
       - name: Execute six domain-faithful bounded campaigns
         run: |
           python -m imia.six_campaign_cycle --out /tmp/imia-six-campaigns
-          test -s /tmp/imia-six-campaigns/*/results.json
+          shopt -s nullglob
+          result_files=(/tmp/imia-six-campaigns/*/results.json)
+          if [[ "${#result_files[@]}" -ne 6 ]]; then
+            echo "::error::Expected exactly six campaign result files; found ${#result_files[@]}."
+            printf 'Discovered: %s\n' "${result_files[@]}"
+            exit 1
+          fi
+          for result_file in "${result_files[@]}"; do
+            if [[ ! -s "$result_file" ]]; then
+              echo "::error::Campaign result is missing or empty: $result_file"
+              exit 1
+            fi
+          done
       - name: Retain six-campaign dossiers
         uses: actions/upload-artifact@v4
         with:
