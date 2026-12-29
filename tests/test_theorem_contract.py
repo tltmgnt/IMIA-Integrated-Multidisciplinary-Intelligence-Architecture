@@ -126,3 +126,30 @@ def test_json_schema_accepts_theorem_contract():
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     errors = list(Draft202012Validator(schema).iter_errors(sample_spec()))
     assert errors == []
+
+
+def test_required_fields_and_unknown_fields_fail_closed():
+    spec = sample_spec()
+    del spec["proof_obligations"]
+    spec["surprise"] = True
+    errors = validate_theorem_spec(spec)
+    assert any("missing required fields" in item for item in errors)
+    assert any("unknown fields" in item for item in errors)
+
+
+def test_statement_formalization_state_is_required():
+    spec = sample_spec()
+    del spec["statement"]["formalization_status"]
+    assert any("formalization_status is required" in item for item in validate_theorem_spec(spec))
+
+
+def test_conclusion_must_preserve_exact_submitted_statement():
+    spec = sample_spec()
+    spec["conclusion"]["text"] = "A different proposition."
+    assert any("must exactly preserve" in item for item in validate_theorem_spec(spec))
+
+
+def test_registration_rejects_self_dependency():
+    spec = sample_spec(dependencies=[{"artifact_id": "thm-nat-add-zero"}])
+    with pytest.raises(ValueError, match="cannot depend on itself"):
+        register_theorem_spec(ProofRegistry(), spec)
