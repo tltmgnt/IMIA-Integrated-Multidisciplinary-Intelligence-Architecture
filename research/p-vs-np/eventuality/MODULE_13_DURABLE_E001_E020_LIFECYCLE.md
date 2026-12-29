@@ -133,3 +133,7 @@ Final transition events and authorization-failure events carry `supersedes` refe
 ### Reproduction-to-input binding
 
 A `REPRODUCED` decision now requires the CampaignExecutionRecord's execution configuration to carry the same `input_digest` as the exact candidate-only CNF assessment bound by the review request. Replay repeats this comparison. A valid independent reproduction of a different input is rejected; the campaign must match both the claim/evidence dependencies and the exact input digest.
+
+### Scope limitation
+
+This Module 13 slice implements the durable TECT proposal/review/approval/supported/reproduced decision projection and its exception/recovery events. It does not implement the entire end-to-end experiment lifecycle `CREATED → INPUT_VALIDATED → EXECUTING → OUTCOME_CAPTURED → INDEPENDENTLY_VERIFIED → INDEPENDENTLY_REPRODUCED → GOVERNED → CLOSED`, nor every listed exception state. Those remain separate system-level obligations; this PR must not be represented as completing the universal runtime lifecycle.
