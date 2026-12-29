@@ -816,7 +816,11 @@ def _record_durable_transition(
         "artifact_digests": [item["record_digest"] for item in resolved],
         "commit_sha": commit_sha,
     }, timestamp, history)
-    return event, replay_tect_controller(store, session_id, registry, approval_registry)
+    projection = _replay_history(
+        store.read_events(session_id), registry, approval_registry,
+        allow_pending_authorization_intents=allow_pending_authorization_intents,
+    )
+    return event, projection
 
 
 def record_durable_transition(
