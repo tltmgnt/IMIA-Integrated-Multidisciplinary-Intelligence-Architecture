@@ -180,6 +180,14 @@ def test_durable_approved_transition_replays_from_recovered_approval_registry(tm
     assert event["payload"]["proposed_state"] == "SUPPORTED"
     assert event["payload"]["governance_decision"] == "ACCEPT"
     assert event["payload"]["approval_audit_valid"] is True
+    assert event["payload"]["experiment_id"] == review["payload"]["assessment_id"]
+    assert event["payload"]["input_digest"] == "a" * 64
+    assert event["payload"]["assessment_event_digest"] == review["payload"]["assessment_event_digest"]
+    assert event["payload"]["candidate_occurrence_ids"] == review["payload"]["candidate_occurrence_ids"]
+    assert event["payload"]["approval_request"]["assessment_event_digest"] == (
+        review["payload"]["assessment_event_digest"]
+    )
+    assert event["payload"]["approval_request"]["input_digest"] == "a" * 64
     intent = next(
         item for item in store.read_events(SESSION)
         if item["event_type"] == "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED"
