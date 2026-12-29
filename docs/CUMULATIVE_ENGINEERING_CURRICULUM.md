@@ -621,3 +621,14 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 
 
 - A final gate review found that the dedicated DRAT assurance workflow ran library tests but not the separate shared wire integration target. The workflow now runs the named integration target and records its result as a required manifest outcome. The Rust CNF companion's earlier five-test success is retained as supporting evidence, not substituted for the dedicated DRAT gate. Exact-head verification remains pending.
+
+
+### M2.5 — Typed state snapshot/projection consistency — UNDER REVIEW
+
+- **Work item:** follow-up to merged PR #1092; branch `fix/tga-m2-snapshot-projection-integrity`.
+- **Initial defect:** reconstruction checked snapshot parseability, model validity, and matching `system_id`, but did not require the snapshot to agree with the visible nodes/edges/constraints projection.
+- **Repair:** regenerate the canonical envelope from the reconstructed source at the same revision and require exact equality before returning a round-trip result.
+- **Regression tests:** reject a tampered visible node projection and reject a tampered snapshot title even when `state_id` is unchanged.
+- **Boundary:** this is internal consistency, not source authentication, immutable storage, provenance verification, or scientific truth.
+- **Verification:** exact-head CI and independent reproduction pending. Do not promote status until both are evidenced.
+- **Disposition:** UNDER REVIEW.
