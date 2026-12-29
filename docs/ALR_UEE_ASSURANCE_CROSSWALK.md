@@ -28,3 +28,8 @@ UEE owns reusable schemas, contracts, and reference assurance semantics. IMIA co
 ## Acceptance boundary
 
 A passing local test establishes only the tested software invariant. A mapped control is not a verified control. Agreement between Python and Rust does not prove mathematical correctness or scientific truth. Synthetic evidence is not physical measurement or independent scientific reproduction.
+
+
+## Pinned UEE source contract
+
+This mapping is pinned to Universal-Eventuality-Engineering commit `28d424b27227635913f6e250a7253e964f73462d`. Revalidate the schema and dimension/status mapping when the UEE contract changes; do not silently follow a moving default branch.
