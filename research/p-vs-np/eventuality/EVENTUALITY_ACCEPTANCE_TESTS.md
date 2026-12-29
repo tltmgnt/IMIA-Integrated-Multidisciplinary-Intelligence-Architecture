@@ -74,3 +74,9 @@ The Rust lifecycle/event journal and coverage primitives are initial executable 
 - Inject crash after approval consumption but before event append; demonstrate reconciliation and prohibit approval reuse.
 - Validate TECT event payload audit fields against EVENT_SCHEMA.json. TECT event types without canonical E001–E160 mappings must remain explicitly UNCLASSIFIED and trigger taxonomy investigation.
 - Keep exact-head pytest/Ruff and all existing registry/approval/event-store regressions required. Independent exact-SHA reproduction and formal refinement proof remain separate gates.
+
+- Verify a durable authorization-intent event exists before one-time approval consumption.
+- Verify restart with an ISSUED approval resumes only when the full request and historical registry snapshot match.
+- Verify a CONSUMED approval without a final TECT transition blocks replay and cannot be reused.
+- Verify historical ApprovalRegistry snapshots are restored and checked against the host-held signing key and approver authorization callback.
+- Inject append failure after approval consumption; preserve both the authorization intent and rejection event, and require manual recovery.
