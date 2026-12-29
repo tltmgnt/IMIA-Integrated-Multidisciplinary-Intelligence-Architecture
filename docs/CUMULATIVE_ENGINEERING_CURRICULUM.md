@@ -673,3 +673,42 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Scope limitation:** no proof yet of physical byte/JSON/tokenizer/serde correspondence, CNF database correspondence, or end-to-end DRAT checker soundness. No P-vs-NP conclusion follows.
 - **Independent clean-checkout reproduction:** NOT PERFORMED.
 - **Disposition:** UNDER REVIEW; remain draft until the final queued assurance integration result and independent reproduction are recorded.
+
+### M2.5 — Typed state snapshot/projection consistency — UNDER REVIEW
+
+- **Work item:** follow-up to merged PR #1092; branch `fix/tga-m2-snapshot-projection-integrity`.
+- **Initial defect:** reconstruction checked snapshot parseability, model validity, and matching `system_id`, but did not require the snapshot to agree with the visible nodes/edges/constraints projection.
+- **Repair:** regenerate the canonical envelope from the reconstructed source at the same revision and require exact equality before returning a round-trip result.
+- **Regression tests:** reject a tampered visible node projection and reject a tampered snapshot title even when `state_id` is unchanged.
+- **Boundary:** this is internal consistency, not source authentication, immutable storage, provenance verification, or scientific truth.
+- **Verification:** exact-head CI and independent reproduction pending. Do not promote status until both are evidenced.
+- **Disposition:** UNDER REVIEW.
+
+
+### M2.6 — Snapshot-only tampering and digest binding — UNDER REVIEW
+
+- **Work item:** follow-up PR #1098, branch `fix/tga-m2-snapshot-projection-integrity`.
+- **Observed failure:** the first exact-head adversarial suite found that changing a snapshot-only field (the source title) did not alter the visible envelope projection, so canonical projection regeneration alone did not detect the change. Full-suite result at head `acac409533bb48a6bf590f0edbd626b029dba654`: 1 failed, 2571 passed, 40 skipped, 35 subtests passed. The targeted M51 test passed; failure was the new snapshot-only tampering oracle.
+- **Root cause:** source fields absent from the visible structured projection have no second representation against which to compare. An embedded canonical projection check cannot detect a change to a field that exists only in the snapshot.
+- **Repair:** store a separate SHA-256 digest record for the exact canonical snapshot bytes; require exactly one snapshot and one digest; recompute and compare the digest before parsing; then regenerate and compare the complete structured envelope projection.
+- **Regression tests:** snapshot-only title tampering, visible projection tampering, missing digest, and digest tampering.
+- **Security limit:** an embedded digest detects isolated/accidental modification, but an attacker able to replace both snapshot and digest can recompute it. Authenticity requires an externally trusted digest/signature and protected storage.
+- **Verification:** the observed failing run is preserved; latest repaired-head CI is pending. Independent reproduction not performed.
+- **Disposition:** UNDER REVIEW.
+
+
+### M2.6 verification correction — Ruff import-group failure
+
+- **Observed exact PR-merge-head failure:** TGA contract workflow run `52603944284`, job `162776738361`, checked out merge commit `92873e9874fd320ccb4bf09760ea2ee845c70c7c` (PR head `2b37bbe492d00b9aa14700c6fae6bdac52654457` merged into base `1f811b14753bab06c8a484607906208673ff1306`).
+- **Failure:** Ruff `I001` in `tests/test_tga_typed_tic_adapter.py`; the standard-library `json` import and third-party `pytest` import lacked the required blank-line group separator. Schema validation and regression tests were skipped because lint failed first.
+- **Repair:** commit `9a0fe5cd4cc92995e0d05ee0e532eba1e847da8f` inserts the import-group separator. No production behavior changed.
+- **Verification:** repaired-head TGA workflow and exact-head full-suite rerun are pending. Do not infer test status from the prior lint-blocked run. Independent clean-checkout reproduction remains pending.
+- **Disposition:** UNDER REVIEW.
+
+### M2.6 merge reconciliation with `main` — UNDER REVIEW
+
+- **Observed:** merging `origin/main` at `901c80d42f1aaf1c68bc3e4fe2b576da79368847` into PR #1098 conflicted because `main` had independently gained the same snapshot-digest and projection checks (PR #1097), followed by attestation code that depends on them.
+- **Resolution:** `main`'s `src/imia/tga_adapters.py` is authoritative, including its bare-hex digest record. This branch's prefixed digest format and error messages were dropped; the M2.5/M2.6 repair commits above are historical and no longer the merged implementation. The only added test relative to `main` rejects a wrong digest value.
+- **Naming:** these curriculum module IDs are distinct from the `TGA_OMEGA_M2_6_PROVENANCE_ATTESTATION.md` milestone.
+- **Reusable lesson:** before extending a follow-up branch, compare it with the current base; two encodings of one record format are a compatibility conflict, not just a textual one.
+- **Disposition:** UNDER REVIEW; exact-head CI and independent reproduction pending.
