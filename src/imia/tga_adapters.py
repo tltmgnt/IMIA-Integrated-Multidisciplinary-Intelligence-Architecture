@@ -7,8 +7,8 @@ and reports that conversion is not lossless.
 """
 from __future__ import annotations
 
-from typing import Any
 import json
+from typing import Any
 
 from .tga_contracts import STATE_SCHEMA, validate_state_envelope
 
@@ -129,6 +129,15 @@ def scientific_system_to_envelope(
     ]
     unknowns = [
         {
+            "subject": f"edge-attributes:{index}",
+            "reason": "Source edge attributes retained verbatim: "
+            + json.dumps(edge.attributes, sort_keys=True, ensure_ascii=False, allow_nan=False),
+        }
+        for index, edge in enumerate(system.edges)
+        if edge.attributes
+    ]
+    unknowns.extend(
+        {
             "subject": f"observation:{index}",
             "reason": "Source ScientificSystem observation retained verbatim: "
             + json.dumps(
@@ -136,7 +145,7 @@ def scientific_system_to_envelope(
             ),
         }
         for index, observation in enumerate(system.observations)
-    ]
+    )
     unknowns.extend(
         {
             "subject": f"assumption:{index}",
@@ -167,7 +176,7 @@ def scientific_system_to_envelope(
         "status": "ADAPTED_WITH_EXPLICIT_MAPPINGS",
         "lossless": False,
         "losses": [
-            "ScientificSystem observations and assumptions are represented as unknown records; "
+            "Edge attributes, observations, and assumptions are retained as unknown records; "
             "their source field types are not independently addressable in the target schema.",
             "ScientificSystem metadata and presentation-only system title/domain are not "
             "represented as first-class target fields.",
@@ -177,7 +186,7 @@ def scientific_system_to_envelope(
             "node_identity": "Node.id preserved",
             "node_type": "Node.kind mapped to envelope node.type",
             "node_attributes": "label and domain retained with source attributes",
-            "edge_identity": "source, target, relation, and directed preserved exactly",
+            "edge_identity": "source, target, relation, and directed preserved exactly; attributes retained as unknowns",
             "constraints": "description and status preserved as structured values",
             "evidence": "empty; no evidence provenance is inferred",
             "observations_assumptions": "retained as explicit unknown records",
