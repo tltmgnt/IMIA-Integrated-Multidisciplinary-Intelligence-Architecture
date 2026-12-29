@@ -280,6 +280,7 @@ def propose_durable_claim(
     rationale: str,
     occurred_at: str | None = None,
     commit_sha: str | None = None,
+    approval_registry: ApprovalRegistry | None = None,
 ) -> tuple[dict[str, Any], Controller]:
     """Persist a proposal for exactly one registered proof claim; no promotion."""
     if not isinstance(registry, CampaignEvidenceRegistry):
@@ -295,7 +296,7 @@ def propose_durable_claim(
     if not isinstance(rationale, str) or not rationale.strip():
         raise ValueError("rationale is required")
     history = store.read_events(session_id)
-    current = _replay_history(history, registry)
+    current = _replay_history(history, registry, approval_registry)
     # Preflight against the same snapshot that determines the append sequence.
     current.propose(claim_id, matches[0].statement, actor)
     timestamp = _timestamp(occurred_at)
@@ -314,7 +315,7 @@ def propose_durable_claim(
         "artifact_digests": [],
         "commit_sha": commit_sha,
     }, timestamp, history)
-    return event, replay_tect_controller(store, session_id, registry)
+    return event, replay_tect_controller(store, session_id, registry, approval_registry)
 
 
 def _resolve_claim_evidence(
@@ -358,6 +359,8 @@ def record_durable_transition(
     review_request_id: str | None = None,
     occurred_at: str | None = None,
     commit_sha: str | None = None,
+    approval_registry: ApprovalRegistry | None = None,
+    approval_id: str | None = None,
 ) -> tuple[dict[str, Any], Controller]:
     """Persist and replay an explicit TECT transition after fail-closed preflight.
 
@@ -397,7 +400,7 @@ def record_durable_transition(
             raise ValueError("campaign reproduction does not cover transition evidence")
 
     history = store.read_events(session_id)
-    current = _replay_history(history, registry)
+    current = _replay_history(history, registry, approval_registry)
     matching_reviews = []
     if action in GOVERNED_ACTIONS:
         if not isinstance(review_request_id, str) or not review_request_id.strip():
@@ -428,19 +431,66 @@ def record_durable_transition(
                for item in resolved):
             raise ValueError("transition evidence is not covered by the persisted review request")
 
+    if not isinstance(approval_registry, ApprovalRegistry):
+        raise PermissionError("TECT transition requires the existing ApprovalRegistry")
+    if not isinstance(approval_id, str) or not approval_id.strip():
+        raise PermissionError("TECT transition requires a one-time approval_id")
+    approval_request = tect_transition_approval_envelope(
+        session_id,
+        claim_id,
+        action,
+        requested_by=actor,
+        rationale=rationale,
+        evidence_ids=selected,
+        reproduction_record=reproduction_record,
+        review_request_id=review_request_id,
+        registry_state_digest=canonical_digest(registry.to_dict()),
+        commit_sha=commit_sha,
+    )
+    expected_approval_digest = approval_request_digest(approval_request)
+    try:
+        pending_approval = approval_registry.record_snapshot(approval_id)
+    except KeyError as exc:
+        raise PermissionError("TECT approval does not resolve") from exc
+    if (
+        pending_approval.get("status") != "ISSUED"
+        or pending_approval.get("request_digest") != expected_approval_digest
+        or pending_approval.get("approver_id") == actor
+    ):
+        raise PermissionError("TECT approval is stale, mismatched, or not independent")
+    authorized_actor = pending_approval["approver_id"]
     previous_state = current.claim(claim_id)["status"]
-    current.transition(claim_id, action, actor, rationale, selected, reproduction_record)
+    current.transition(
+        claim_id, action, authorized_actor, rationale, selected, reproduction_record
+    )
+    consumed = approval_registry.consume(
+        approval_id,
+        request_digest=expected_approval_digest,
+        consumer_id="imia-tect-event-lifecycle",
+    )
+    if consumed.get("allowed") is not True:
+        raise PermissionError("TECT approval could not be consumed: " + consumed.get("decision", "UNKNOWN"))
+    approval_snapshot = approval_registry.record_snapshot(approval_id)
+    if not approval_registry.audit_is_valid():
+        raise PermissionError("TECT approval audit chain failed verification")
     timestamp = _timestamp(occurred_at)
     event = _append(store, session_id, TRANSITION_EVENT, {
         "claim_id": claim_id,
         "action": action,
-        "actor": actor,
+        "actor": authorized_actor,
+        "requested_by": actor,
+        "approval_id": approval_id,
+        "approval_request_digest": expected_approval_digest,
+        "approval_signature": approval_snapshot["signature"],
+        "approval_consumed_at": approval_snapshot["consumed_at"],
+        "approval_audit_valid": True,
         "rationale": rationale,
         "evidence_ids": selected,
         "evidence_digests": resolved,
         "reproduction_record": reproduction_record,
         "review_request_id": review_request_id,
-        "governance": "EXPLICIT_RECORDED_DECISION",
+        "governance": "AUTHORIZED_APPROVAL_CONSUMED",
+        "governance_decision": "ACCEPT",
         "evidence_promotion": "NOT_AUTHORIZED",
         "scientific_truth_established": False,
         "claim_statement_digest": canonical_digest(
@@ -457,4 +507,4 @@ def record_durable_transition(
         "artifact_digests": [item["record_digest"] for item in resolved],
         "commit_sha": commit_sha,
     }, timestamp, history)
-    return event, replay_tect_controller(store, session_id, registry)
+    return event, replay_tect_controller(store, session_id, registry, approval_registry)
