@@ -712,3 +712,9 @@ The `ReproductionArtifact` now carries its own optional `input_digest`; Module 1
 - **Classification:** all 6/6 Module 13 event types validate against local M13 scope IDs. Canonical E001–E160 mapping remains 0/6; the TECT-local event types remain UNCLASSIFIED pending taxonomy review.
 - **Coverage:** six-dimensional detection/classification/handling/evidence/recovery/governance numerators are NOT MEASURED because a complete verified event-to-dimension mapping for the 15 scoped eventualities is not implemented. Do not compute or claim aggregate C_Ω.
 - **Independent verification:** independent exact-SHA reproduction NOT PERFORMED; Lean refinement proof NOT PERFORMED. Module 13 remains IN PROGRESS.
+
+
+### Exact-head verification record
+
+- Focused Module 13 workflow `52443880180` passed at exact source SHA `7f04931f1f2dd2efcfba7514b942a8bc4e5fa729`: lifecycle/persistence tests, 6/6 scoped event catalog validation, and Ruff.
+- The same SHA's push-triggered `ci.yml` and `curriculum-evidence.yml` runs failed with empty job listings and no logs; root cause UNKNOWN. Keep these as unresolved workflow evidence, not source-code pass/fail findings.
