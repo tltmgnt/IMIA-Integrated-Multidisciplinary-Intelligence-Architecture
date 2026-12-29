@@ -72,6 +72,7 @@ class ApprovalRegistry:
         *,
         signing_key: bytes,
         authorize_approver: Callable[[str, str], bool],
+        authorize_recovery: Callable[[str, str], bool] | None = None,
         clock: Callable[[], float] = time.time,
         durable_consumption_guard: DurableApprovalConsumptionGuard | None = None,
     ) -> None:
@@ -79,11 +80,14 @@ class ApprovalRegistry:
             raise ValueError("signing_key must contain at least 32 bytes")
         if not callable(authorize_approver):
             raise TypeError("authorize_approver must be callable")
+        if authorize_recovery is not None and not callable(authorize_recovery):
+            raise TypeError("authorize_recovery must be callable when provided")
         if not callable(clock):
             raise TypeError("clock must be callable")
         self._lock = RLock()
         self._signing_key = signing_key
         self._authorize_approver = authorize_approver
+        self._authorize_recovery = authorize_recovery
         self._clock = clock
         if (durable_consumption_guard is not None
                 and not isinstance(durable_consumption_guard, DurableApprovalConsumptionGuard)):
@@ -290,6 +294,7 @@ class ApprovalRegistry:
             snapshot,
             signing_key=self._signing_key,
             authorize_approver=self._authorize_approver,
+            authorize_recovery=self._authorize_recovery,
             clock=self._clock,
         )
 
@@ -300,6 +305,7 @@ class ApprovalRegistry:
         *,
         signing_key: bytes,
         authorize_approver: Callable[[str, str], bool],
+        authorize_recovery: Callable[[str, str], bool] | None = None,
         clock: Callable[[], float] = time.time,
         durable_consumption_guard: DurableApprovalConsumptionGuard | None = None,
     ) -> ApprovalRegistry:
@@ -328,6 +334,7 @@ class ApprovalRegistry:
         registry = cls(
             signing_key=signing_key,
             authorize_approver=authorize_approver,
+            authorize_recovery=authorize_recovery,
             clock=clock,
             durable_consumption_guard=durable_consumption_guard,
         )
@@ -352,7 +359,7 @@ class ApprovalRegistry:
                 if approval_id in issued_events or approval_id in terminal_events:
                     raise ValueError("duplicate approval issuance event")
                 issued_events[approval_id] = body
-            elif event_type in {"APPROVAL_CONSUMED", "APPROVAL_REVOKED", "APPROVAL_EXPIRED"}:
+            elif event_type in {"APPROVAL_CONSUMED", "APPROVAL_CONSUMPTION_RECOVERY_RECORDED", "APPROVAL_REVOKED", "APPROVAL_EXPIRED"}:
                 if approval_id not in issued_events or approval_id in terminal_events:
                     raise ValueError("invalid or duplicate approval lifecycle transition")
                 terminal_events[approval_id] = (event_type, body)
@@ -401,16 +408,31 @@ class ApprovalRegistry:
                 event_type, body = terminal
                 status = {
                     "APPROVAL_CONSUMED": "CONSUMED",
+                    "APPROVAL_CONSUMPTION_RECOVERY_RECORDED": "CONSUMED",
                     "APPROVAL_REVOKED": "REVOKED",
                     "APPROVAL_EXPIRED": "EXPIRED",
                 }[event_type]
-                if event_type == "APPROVAL_CONSUMED":
+                if event_type in {"APPROVAL_CONSUMED", "APPROVAL_CONSUMPTION_RECOVERY_RECORDED"}:
                     if body.get("request_digest") != record.request_digest:
                         raise ValueError("consumption request does not match approval")
                     consumed_at = body.get("consumed_at")
                     if (isinstance(consumed_at, bool) or not isinstance(consumed_at, (int, float))
                             or not math.isfinite(consumed_at)):
                         raise ValueError("consumption timestamp is invalid")
+                    if event_type == "APPROVAL_CONSUMPTION_RECOVERY_RECORDED":
+                        recovered_by = body.get("recovered_by")
+                        recovered_at = body.get("recovered_at")
+                        receipt_digest = body.get("durable_receipt_digest")
+                        if not isinstance(recovered_by, str) or not recovered_by.strip():
+                            raise ValueError("recovery actor is invalid")
+                        if (isinstance(recovered_at, bool)
+                                or not isinstance(recovered_at, (int, float))
+                                or not math.isfinite(recovered_at)
+                                or recovered_at < consumed_at):
+                            raise ValueError("recovery observation timestamp is invalid")
+                        if (not isinstance(receipt_digest, str) or len(receipt_digest) != 64
+                                or any(ch not in "0123456789abcdef" for ch in receipt_digest)):
+                            raise ValueError("recovery receipt digest is invalid")
                 elif event_type == "APPROVAL_EXPIRED":
                     observed_at = body.get("observed_at")
                     if (isinstance(observed_at, bool) or not isinstance(observed_at, (int, float))
@@ -472,7 +494,9 @@ class ApprovalRegistry:
         consumed_event = next(
             (
                 event["payload"] for event in validated.events
-                if event["event_type"] == "APPROVAL_CONSUMED"
+                if event["event_type"] in {
+                    "APPROVAL_CONSUMED", "APPROVAL_CONSUMPTION_RECOVERY_RECORDED",
+                }
                 and event["payload"].get("approval_id") == approval_id
             ),
             None,
@@ -525,6 +549,14 @@ class ApprovalRegistry:
                 consumed_event.get("request_digest") == receipt.get("request_digest")
                 and consumed_event.get("consumer_id") == receipt.get("consumer_id")
                 and consumed_event.get("consumed_at") == receipt.get("consumed_at")
+                and (
+                    consumed_event.get("durable_receipt_digest") == _digest(dict(receipt))
+                    if any(
+                        event["event_type"] == "APPROVAL_CONSUMPTION_RECOVERY_RECORDED"
+                        and event["payload"] is consumed_event
+                        for event in validated.events
+                    ) else True
+                )
             )
             return {
                 "status": "ALREADY_CONSISTENT" if matches else "RECEIPT_AUDIT_CONFLICT",
@@ -543,6 +575,87 @@ class ApprovalRegistry:
             "approval_id": approval_id,
             "audit_status": audit_status,
             "durable_receipt": dict(receipt),
+        }
+
+    @_synchronized
+    def recover_durable_consumption(
+        self,
+        approval_id: str,
+        *,
+        recovered_by: str,
+        now: float | None = None,
+    ) -> dict[str, Any]:
+        """Append an explicitly authorized recovery observation for a durable receipt.
+
+        This is a new event at recovery time, not a reconstructed historical
+        APPROVAL_CONSUMED event. The original receipt timestamp and digest are
+        retained verbatim in the recovery record.
+        """
+        if not isinstance(recovered_by, str) or not recovered_by.strip():
+            raise ValueError("recovered_by must be non-empty")
+        reconciliation = self.reconcile_durable_consumption(approval_id)
+        if reconciliation["status"] == "ALREADY_CONSISTENT":
+            return {
+                "recovered": False,
+                "decision": "ALREADY_CONSISTENT",
+                "approval_id": approval_id,
+            }
+        if reconciliation["status"] != "DURABLE_CONSUMPTION_AHEAD_OF_REGISTRY":
+            return {
+                "recovered": False,
+                "decision": reconciliation["status"],
+                "approval_id": approval_id,
+            }
+
+        record = self._records[approval_id]
+        if self._authorize_recovery is None:
+            raise PermissionError("a dedicated recovery authorizer is required")
+        try:
+            authorized = self._authorize_recovery(recovered_by, record.request_digest)
+        except Exception as exc:
+            raise PermissionError("recovery authorization check failed") from exc
+        if authorized is not True:
+            raise PermissionError("recovery actor is not authorized")
+
+        # Re-read after authorization; the durable receipt, not the earlier
+        # classification result, is the value bound into the recovery event.
+        receipt = self._durable_consumption_guard.verified_lookup(approval_id)
+        if receipt is None or not isinstance(receipt, Mapping):
+            return {"recovered": False, "decision": "DURABLE_RECEIPT_CHANGED", "approval_id": approval_id}
+        required = {"approval_id", "request_digest", "consumer_id", "consumed_at"}
+        if set(receipt) != required or receipt.get("approval_id") != approval_id:
+            return {"recovered": False, "decision": "DURABLE_RECEIPT_INVALID", "approval_id": approval_id}
+        if (receipt.get("request_digest") != record.request_digest
+                or not isinstance(receipt.get("consumer_id"), str)
+                or not receipt.get("consumer_id", "").strip()
+                or isinstance(receipt.get("consumed_at"), bool)
+                or not isinstance(receipt.get("consumed_at"), (int, float))
+                or not math.isfinite(receipt["consumed_at"])):
+            return {"recovered": False, "decision": "DURABLE_RECEIPT_INVALID", "approval_id": approval_id}
+
+        observed = self._clock() if now is None else now
+        if (isinstance(observed, bool) or not isinstance(observed, (int, float))
+                or not math.isfinite(observed) or observed < receipt["consumed_at"]):
+            raise ValueError("recovery observation time must be finite and not precede consumption")
+
+        self._record("APPROVAL_CONSUMPTION_RECOVERY_RECORDED", {
+            "approval_id": approval_id,
+            "request_digest": record.request_digest,
+            "consumer_id": receipt["consumer_id"],
+            "consumed_at": float(receipt["consumed_at"]),
+            "durable_receipt_digest": _digest(dict(receipt)),
+            "recovered_by": recovered_by,
+            "recovered_at": float(observed),
+        })
+        self._status[approval_id] = "CONSUMED"
+        self._consumed_at[approval_id] = float(receipt["consumed_at"])
+        return {
+            "recovered": True,
+            "decision": "RECOVERY_RECORDED",
+            "approval_id": approval_id,
+            "consumed_at": float(receipt["consumed_at"]),
+            "recovered_at": float(observed),
+            "recovery_event_digest": self.events[-1]["event_digest"],
         }
 
     @_synchronized
