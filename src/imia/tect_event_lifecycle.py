@@ -15,7 +15,7 @@ from uuid import uuid4
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.campaign_evidence_registry import CampaignEvidenceRegistry, canonical_digest
 from imia.research_event_store import (
-    ZERO_DIGEST, ResearchEventIntegrityError, ResearchEventStore, event_digest,
+    ZERO_DIGEST, ResearchEventStore, event_digest,
 )
 from imia.tect_controller import Controller
 
