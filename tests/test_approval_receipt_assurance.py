@@ -1,5 +1,6 @@
 """Tests for the Module 14.16 to UARE cryptographic receipt adapter."""
 import hashlib
+import sqlite3
 
 import pytest
 
@@ -42,6 +43,27 @@ def test_wrong_host_key_fails_closed(tmp_path):
     )
 
     result = verify_durable_approval_receipt(reader, "approval-2")
+
+    assert result.status == "VERIFICATION_FAILED"
+    assert result.receipt is None
+
+
+def test_malformed_receipt_fields_fail_closed(tmp_path):
+    database = tmp_path / "receipts.db"
+    guard = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=b"k" * 32, receipt_key_id="key-a"
+    )
+    guard.consume(
+        "approval-malformed", request_digest=_digest(),
+        consumer_id="worker", consumed_at=2.0,
+    )
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "UPDATE consumed_approvals SET consumed_at = ? WHERE approval_id = ?",
+            ("not-a-number", "approval-malformed"),
+        )
+
+    result = verify_durable_approval_receipt(guard, "approval-malformed")
 
     assert result.status == "VERIFICATION_FAILED"
     assert result.receipt is None
