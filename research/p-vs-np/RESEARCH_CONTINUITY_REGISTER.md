@@ -1192,3 +1192,10 @@ This register update is documentation-only relative to exact-head source `74fe25
 - **TGA-Ω remaining gaps:** authoritative adapters to ResearchEventStore, CampaignEvidenceRegistry and TECT-X; persistent event-record emission from each integration path; cross-component fault injection; exact-head checks and independent reproduction.
 - **Curriculum:** M14.15 added to `docs/CUMULATIVE_ENGINEERING_CURRICULUM.md`, status UNDER REVIEW.
 - **Disposition:** keep PR open. No merge or completion claim until exact-head checks and independent reproduction are available.
+
+
+### PR #1094 follow-up — duplicate definition compile failure
+
+- At head `f7e591040f79ba6800089a482fba0328a6905dd6`, exact-head Rust assurance failed with E0428 duplicate `compose_assurance`, `UnifiedAssuranceReport`, and `tests` definitions, plus E0425/E0433 stale `EventualityDispatch` references. The C++ differential job's Rust reference failed for the same compile cause; its C++ self-test itself passed.
+- Repair commit `4fb2e96886d280016b495c38767eeaa52276e764` removes the duplicated trailing block and retains the first canonical-registry implementation.
+- Curriculum module M14.16 records this regression. The final head still requires fresh exact-head CI and independent reproduction; prior successful checks do not carry forward.
