@@ -890,3 +890,13 @@ A second review of the registry restore APIs found that `restore_verified_snapsh
 - **Governance:** PR was returned to draft while exact-head verification remains outstanding. Preserve the prior failed build as negative evidence; do not promote the theorem to accepted or reproduced.
 - **Residual eventualities:** duplicate pivot literals; both pivot polarities in one candidate or database clause; empty residual resolvents; duplicate clauses; non-opposing clauses with only pivot-variable witnesses; malformed or stale build evidence; dependency/toolchain drift; exact-head replay; axiom audit; independent reproduction.
 - **Curriculum:** R25 RAT preservation repair cycle recorded; Module status **IMPLEMENTED, VERIFICATION PENDING, NOT ACCEPTED**. Add test and reproduction results only when exact artifacts are available. No P-vs-NP conclusion is claimed.
+
+
+### PR #1070 — exact-head Lean retry exposed a remaining substitution defect
+
+- **Observed exact-head run:** three-language assurance run `52549595298` on prior PR head `8dab14c311536f7030c906023615370aca8ad35b`; `lean-formal` job `162588156240` FAILED. Its retained diagnostic artifact is `18154799746`.
+- **Exact compiler diagnostic:** `IMIA/Complexity/DRATRATSoundness.lean:75:6: Tactic subst failed: did not find equation for eliminating 'pivotVar'`. The previous repair's `subst pivotVar` assumption was invalid because the structure projection equality had not been reduced to the constructor field equality. This supersedes the earlier assumption that the three proof defects had all been resolved.
+- **Other observed jobs in the same three-language workflow:** Python adapter PASS; Rust contract PASS; assurance integration SKIPPED because the Lean prerequisite failed. These do not validate the Lean theorem.
+- **Correction committed:** `172ae2fd66eb9c2cf8724cbd63eddc0f88d53fcd` changes the proof to `change literalVar = pivotVar at hvar; cases hvar` before splitting the Boolean polarities.
+- **Current exact-head status at this entry:** no workflow run has yet been returned for `172ae2fd66eb9c2cf8724cbd63eddc0f88d53fcd`; exact-head Lean build remains PENDING / NOT OBSERVED. The previous failed run is retained as negative evidence.
+- **Curriculum:** R25 Module remains IMPLEMENTED, VERIFICATION PENDING, NOT ACCEPTED. Next required action is inspect the new exact-head Lean diagnostics, then perform the axiom audit and adversarial proof cases. No independent reproduction or P-vs-NP conclusion is claimed.
