@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import jsonschema
+
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.campaign_evidence_registry import (
     CampaignEvidenceRegistry, CampaignExecutionRecord, ReproductionArtifact,
@@ -150,6 +152,14 @@ def test_durable_approved_transition_replays_from_recovered_approval_registry(tm
     assert event["payload"]["approval_audit_valid"] is True
     assert event["payload"]["evidence_promotion"] == "NOT_AUTHORIZED"
     assert event["payload"]["scientific_truth_established"] is False
+    schema_path = (
+        Path(__file__).resolve().parents[1]
+        / "research/p-vs-np/eventuality/EVENT_SCHEMA.json"
+    )
+    jsonschema.validate(
+        event["payload"]["event_record"],
+        json.loads(schema_path.read_text(encoding="utf-8")),
+    )
     assert controller.claim("claim-1")["status"] == "supported"
 
     restored = ApprovalRegistry.from_recovery_snapshot(
@@ -637,6 +647,10 @@ def test_scoped_event_catalog_matches_executable_event_ids():
         root / "research/p-vs-np/eventuality/MODULE_13_EVENT_CATALOG.json"
     )
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    schema_path = catalog_path.with_name("MODULE_13_EVENT_CATALOG.schema.json")
+    jsonschema.validate(
+        catalog, json.loads(schema_path.read_text(encoding="utf-8"))
+    )
     actual = {
         item["event_type"]: item["local_event_id"]
         for item in catalog["events"]
