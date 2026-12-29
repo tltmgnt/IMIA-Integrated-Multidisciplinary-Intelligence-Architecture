@@ -465,6 +465,7 @@ def test_consumed_approval_with_failed_append_is_not_reused(tmp_path, monkeypatc
     assert approvals.record_snapshot(approval_id)["status"] == "CONSUMED"
     history = store.read_events(SESSION)
     assert history[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
+    assert history[-1]["payload"]["approval_record_snapshot"]["status"] == "CONSUMED"
     assert not any(event["event_type"] == TRANSITION_EVENT for event in history)
     assert replay_tect_controller(store, SESSION, registry, approvals).claim(
         "claim-1"
