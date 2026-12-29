@@ -425,7 +425,7 @@ def _consume_in_independent_process(database, snapshot, approval_id, start_event
             approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
         )
         output.put(("result", result["allowed"], result["decision"]))
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 -- report child failures to the parent process.
         output.put(("error", type(exc).__name__, str(exc)))
 
 
