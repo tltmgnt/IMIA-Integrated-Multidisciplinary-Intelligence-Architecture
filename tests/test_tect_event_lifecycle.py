@@ -1,6 +1,11 @@
 from __future__ import annotations
 
-from imia.campaign_evidence_registry import CampaignEvidenceRegistry
+from imia.campaign_evidence_registry import (
+    CampaignEvidenceRegistry,
+    CampaignExecutionRecord,
+    ReproductionArtifact,
+    canonical_digest,
+)
 from imia.eventuality_ingest import persist_assessment, request_evidence_review
 from imia.evidence import EvidenceRecord
 from imia.proof_registry import Claim, ProofRegistry
@@ -45,6 +50,34 @@ def make_registry():
         evidence_type="computational-output",
         method="controlled-test-fixture",
         description="Synthetic evidence record; not a proof of a mathematical claim.",
+    ))
+    output = {"bounded_fixture": "result-1"}
+    output_digest = canonical_digest(output)
+    reproduction = ReproductionArtifact(
+        reproduction_id="repro-1",
+        implementation_id="independent-implementation",
+        operator_id="independent-operator",
+        environment_id="independent-environment",
+        executed_at="2026-12-28T12:00:00Z",
+        payload=output,
+        payload_digest=output_digest,
+        method="independent-fixture-replay",
+    )
+    registry.register_campaign(CampaignExecutionRecord(
+        run_id="campaign-run-1",
+        problem_id="p-vs-np",
+        claim_id="claim-1",
+        started_at="2026-12-28T11:00:00Z",
+        completed_at="2026-12-28T12:00:00Z",
+        method="primary-fixture-execution",
+        implementation_id="primary-implementation",
+        operator_id="primary-operator",
+        environment_id="primary-environment",
+        configuration={"fixture": True},
+        output=output,
+        output_digest=output_digest,
+        evidence_ids=("ev-1",),
+        reproduction=reproduction,
     ))
     return registry
 
@@ -95,7 +128,7 @@ def test_proposal_and_transition_are_durable_and_replayable(tmp_path):
     assert controller.claim("claim-1")["status"] == "supported"
 
     reopened = ResearchEventStore(tmp_path / "events.sqlite3")
-    replayed = replay_tect_controller(reopened, "session-1")
+    replayed = replay_tect_controller(reopened, "session-1", registry)
     assert replayed.history() == controller.history()
     assert replayed.claim("claim-1") == controller.claim("claim-1")
     # TECT lifecycle decisions do not silently mutate the separate proof registry.
@@ -203,12 +236,12 @@ def test_reproduced_requires_distinct_reproduction_record_and_replays(tmp_path):
     event, replayed = record_durable_transition(
         store, "session-1", registry, "claim-1", "reproduced",
         actor="independent-replicator", rationale="Independent reproduction record reviewed.",
-        evidence_ids=["ev-1"], reproduction_record="repro-artifact:sha256:" + "c" * 64,
+        evidence_ids=["ev-1"], reproduction_record="campaign-run-1",
         review_request_id=review["payload"]["review_request_id"],
     )
-    assert event["payload"]["reproduction_record"].endswith("c" * 64)
+    assert event["payload"]["reproduction_record"] == "campaign-run-1"
     assert replayed.claim("claim-1")["status"] == "reproduced"
-    assert replay_tect_controller(store, "session-1").history() == replayed.history()
+    assert replay_tect_controller(store, "session-1", registry).history() == replayed.history()
     assert supported.claim("claim-1")["status"] == "supported"
 
 
