@@ -1346,3 +1346,13 @@ Implementation is committed only after the GitHub source update succeeds. Lean k
 ### PR #1103 post-repair verification correction
 
 The earlier "verification pending" disposition above is superseded by the later exact-head evidence: at repaired head `634ddb6404bff0219174695848947b9812076338`, run `52614426901` completed successfully across Rust contract, Python adapter, and Lean formal jobs. The Lean job completed the formal library build, RAT axiom audit, adversarial fixtures, and DRAT sequence axiom audit. Eventuality catalog validation `52614426908`, universal registry `52614426913`, and canonical polynomial coefficients `52614426839` also passed. The general push `ci.yml` and `curriculum-evidence.yml` runs failed with empty job-list responses, so their causes remain BLOCKED / unclassified; no step-level failure can be inferred. Independent clean-checkout reproduction and Rust-to-Lean refinement remain NOT PERFORMED / NOT IMPLEMENTED in PR #1103.
+
+## 2026-12-29 — UEE–IMIA interoperability novelty findings (M14.18)
+
+- IMIA PR #1102 merged at `901c80d42f1aaf1c68bc3e4fe2b576da79368847`; its typed crosswalk has five operational mappings, UEE Verification gate-only, and IMIA Recovery host-specific.
+- Companion UEE PR #5 inspected at `ac4e72d234693cacd9c827bf97c459ee7059c6bc`, open/draft; exact-head CI #52614066125 passed format/tests/Clippy. It validates exact snapshot bytes, SHA-256 digests, E001–E160 continuity, duplicated definitions, dependency reciprocity, and exclusions.
+- Novelty: semantic non-isomorphism is encoded in directional types rather than positional mapping; local assessment, event history, evidence/reproduction, and claim authorization remain separate authorities.
+- SHA-256 integrity is not authenticity. Successful import is not coverage PASS or TECT-X acceptance.
+- 160×6=960 is possible assessment cardinality, not verified coverage. Six lifecycle dimensions differ from TGA-Ω's ten topology dimensions. Unknown mappings remain UNCLASSIFIED.
+- Documentation-only increment: no runtime adapter or coverage/evidence/governance state changed. IMIA-side importer NOT IMPLEMENTED; independent reproduction NOT PERFORMED.
+- Curriculum module M14.18 is UNDER REVIEW. Next work: after UEE importer release, add a read-only IMIA adapter using existing registry, ResearchEventStore, CampaignEvidenceRegistry, and TECT-X, with stale-source, drift, replay, and authorization fault tests.
