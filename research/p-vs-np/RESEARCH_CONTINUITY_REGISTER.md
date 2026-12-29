@@ -694,3 +694,5 @@ The earlier Module 13 residual stating that no actor identity/role authorization
 - Proposals require exact commit SHA; failed proposal attempts are persisted. Governed decisions bind to one candidate-only CNF assessment and its exact input digest.
 - ApprovalRegistry audit-chain integrity is checked before intent creation; historical signed snapshots are validated and required to extend current audit history. Transition/failure/rejection records link to authorization intent via `supersedes`.
 - New negative tests cover missing proposal commit, tampered approval audit, local catalog mismatch, and emitted event-schema conformance. Latest exact-head focused CI remains queued.
+
+- **M13-14 lesson:** binding only a review-request UUID is insufficient. The approval digest must bind the assessment event digest, exact input SHA-256, and selected candidate occurrence IDs. TECT replay rechecks the review-to-assessment event link and occurrence membership; substitution regression tests were added.
