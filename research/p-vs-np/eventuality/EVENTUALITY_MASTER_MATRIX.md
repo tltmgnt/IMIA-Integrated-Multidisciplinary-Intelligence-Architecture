@@ -449,3 +449,18 @@ No aggregate coverage percentage is inferred. These rows describe scoped obligat
 | JSON bytes / Serde values differ from Lean wire structures | Parse and validate the exact serialized bytes, then establish field correspondence | Not implemented in R25-22 | NOT IMPLEMENTED |
 
 R25-22 intentionally narrows the claim: it removes the unsafe in-repository API path and proves bounded field projections. It does not yet parse JSON in Lean or establish Rust Serde-to-Lean byte refinement.
+
+
+
+### R25-22 workflow and reproduction dispositions
+
+| Event | Evidence | Status |
+|---|---|---|
+| Bounded-only API migration Lean build | Three-language workflow `52625810020` queued at last inspection | PENDING |
+| Rust regression and lint | Rust CNF workflow `52625810286` queued | PENDING |
+| Lean replay and DRAT C++ differential/sanitizers | Workflows `52625810440` and `52625810142` queued | PENDING |
+| Registry, axiom fixture, catalog, and Lean-to-Rust bridge | Workflows `52625810122`, `52625810035`, `52625810005`, `52625810162` queued | PENDING |
+| Independent R25-21/22 reproduction | E19 `52625809952` reproduced E17/E18 only | NOT PERFORMED for new contract |
+| Generic push CI / curriculum intake | Runs `52625802284` and `52625803723`, zero jobs exposed | UNKNOWN / UNCLASSIFIED |
+
+Queued is not PASS. E19's prior corpus reproduction is not evidence for the new bounded-only Lean API migration.
