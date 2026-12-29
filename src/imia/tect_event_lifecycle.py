@@ -133,7 +133,8 @@ def _append(store: ResearchEventStore, session_id: str, event_type: str,
     record["event_type"] = event_type
     schema_fields = (
         "event_id", "event_scope_id", "classification_status",
-        "investigation_required", "event_type", "occurred_at",
+        "investigation_required", "event_type", "experiment_id", "claim_id",
+        "input_digest", "occurred_at",
         "source_component", "previous_state", "proposed_state",
         "evidence_refs", "verification_status", "severity",
         "recovery_action", "governance_decision", "commit_sha",
@@ -223,6 +224,27 @@ def _replay_history(
                 ]
                 if len(requests) != 1 or requests[0].get("claim_id") != claim_id:
                     raise ValueError("durable TECT transition lacks a matching review request")
+                review = requests[0]
+                assessment_id = review.get("assessment_id")
+                assessments = [
+                    prior.get("payload", {})
+                    for prior in history[:index]
+                    if prior.get("event_type") == "CNF_INPUT_ASSESSMENT_RECORDED"
+                    and prior.get("payload", {}).get("assessment_id") == assessment_id
+                ]
+                if len(assessments) != 1:
+                    raise ValueError("durable TECT review lacks one prior input assessment")
+                assessment = assessments[0]
+                input_digest = assessment.get("input_sha256")
+                if (
+                    assessment.get("candidate_only") is not True
+                    or assessment.get("evidence_promotion") != "NOT_AUTHORIZED"
+                    or not isinstance(input_digest, str)
+                    or not re.fullmatch(r"[0-9a-f]{64}", input_digest)
+                    or payload.get("experiment_id") != assessment_id
+                    or payload.get("input_digest") != input_digest
+                ):
+                    raise ValueError("durable TECT transition input provenance is invalid")
                 reviewed = {
                     item.get("evidence_id"): item.get("record_digest")
                     for item in requests[0].get("registered_evidence", [])
@@ -616,6 +638,8 @@ def _record_durable_transition(
         allow_pending_authorization_intents=allow_pending_authorization_intents,
     )
     matching_reviews = []
+    experiment_id = None
+    input_digest = None
     if action in GOVERNED_ACTIONS:
         if not isinstance(review_request_id, str) or not review_request_id.strip():
             raise ValueError("supported/reproduced transitions require review_request_id")
@@ -629,6 +653,24 @@ def _record_durable_transition(
         review = matching_reviews[0]["payload"]
         if review.get("claim_id") != claim_id:
             raise ValueError("review request claim does not match transition claim")
+        experiment_id = review.get("assessment_id")
+        assessments = [
+            item.get("payload", {})
+            for item in history
+            if item.get("event_type") == "CNF_INPUT_ASSESSMENT_RECORDED"
+            and item.get("payload", {}).get("assessment_id") == experiment_id
+        ]
+        if len(assessments) != 1:
+            raise ValueError("review request must bind exactly one prior input assessment")
+        assessment = assessments[0]
+        input_digest = assessment.get("input_sha256")
+        if (
+            assessment.get("candidate_only") is not True
+            or assessment.get("evidence_promotion") != "NOT_AUTHORIZED"
+            or not isinstance(input_digest, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", input_digest)
+        ):
+            raise ValueError("input assessment is not valid candidate-only evidence")
         claim = next(
             item for item in registry.proof_registry.claims if item.id == claim_id
         )
@@ -731,6 +773,8 @@ def _record_durable_transition(
             "evidence_ids": selected,
             "reproduction_record": reproduction_record,
             "review_request_id": review_request_id,
+            "experiment_id": experiment_id,
+            "input_digest": input_digest,
             "registry_state_digest": canonical_digest(registry.to_dict()),
             "commit_sha": commit_sha,
             "previous_state": previous_state,
@@ -798,6 +842,8 @@ def _record_durable_transition(
         "evidence_digests": resolved,
         "reproduction_record": reproduction_record,
         "review_request_id": review_request_id,
+        "experiment_id": experiment_id,
+        "input_digest": input_digest,
         "governance": "AUTHORIZED_APPROVAL_CONSUMED",
         "governance_decision": "ACCEPT",
         "evidence_promotion": "NOT_AUTHORIZED",
