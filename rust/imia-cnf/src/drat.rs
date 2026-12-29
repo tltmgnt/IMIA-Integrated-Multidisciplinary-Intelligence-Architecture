@@ -17,6 +17,7 @@ pub struct DratReport {
     pub additions: usize,
     pub deletions: usize,
     pub ignored_deletions: usize,
+    pub ignored_unit_deletions: usize,
     pub final_empty_clause: bool,
 }
 
@@ -196,6 +197,7 @@ fn verify_drat_internal(
     let mut additions = 0usize;
     let mut deletions = 0usize;
     let mut ignored_deletions = 0usize;
+    let mut ignored_unit_deletions = 0usize;
     let mut final_empty = false;
 
     // DRAT records are whitespace-delimited, not physical-line-delimited.
@@ -266,17 +268,19 @@ fn verify_drat_internal(
         }
 
         if deletion {
-            // DRAT-trim deliberately ignores unit-clause deletion instructions.
-            // Retaining these units is required for reference-compatible UCP.
-            if clause.len() == 1 {
-                ignored_deletions += 1;
-            } else if let Some(position) = db
+            if let Some(position) = db
                 .iter()
                 .position(|existing| same_clause(existing, &clause))
             {
-                // The formula is a multiset: remove exactly one matching occurrence.
-                db.remove(position);
-                deletions += 1;
+                // The selected DRAT-trim profile ignores deletion of a present
+                // unit clause, but counts absent deletions separately.
+                if clause.len() == 1 {
+                    ignored_unit_deletions += 1;
+                } else {
+                    // The formula is a multiset: remove exactly one matching occurrence.
+                    db.remove(position);
+                    deletions += 1;
+                }
             } else {
                 ignored_deletions += 1;
             }
@@ -305,6 +309,7 @@ fn verify_drat_internal(
         additions,
         deletions,
         ignored_deletions,
+        ignored_unit_deletions,
         final_empty_clause: true,
     })
 }
@@ -511,9 +516,19 @@ mod tests {
     fn ignores_unit_clause_deletion_like_pinned_drat_trim_profile() {
         let cnf = b"p cnf 1 2\n1 0\n-1 0\n";
         let report = verify_drat(cnf, b"d 1 0\n0\n", None).unwrap();
-        assert_eq!(report.ignored_deletions, 1);
+        assert_eq!(report.ignored_unit_deletions, 1);
+        assert_eq!(report.ignored_deletions, 0);
         assert_eq!(report.deletions, 0);
         assert!(report.final_empty_clause);
+    }
+
+    #[test]
+    fn absent_unit_deletion_is_counted_as_absent_not_ignored_unit() {
+        let cnf = b"p cnf 2 2\n1 0\n-1 0\n";
+        let report = verify_drat(cnf, b"d 2 0\n0\n", None).unwrap();
+        assert_eq!(report.ignored_deletions, 1);
+        assert_eq!(report.ignored_unit_deletions, 0);
+        assert_eq!(report.deletions, 0);
     }
 
     #[test]

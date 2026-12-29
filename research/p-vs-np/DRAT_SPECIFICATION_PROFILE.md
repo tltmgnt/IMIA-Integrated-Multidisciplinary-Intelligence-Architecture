@@ -64,3 +64,8 @@ The hosted evidence validator now validates the observational R25 probe collecti
 The E19 run at `382ed740805018250e84a62dc7c5c9a6d6f0be88` completed successfully. Its retained artifact manifest verified, and the R25 raw stdout/stderr base64 streams independently reproduced their recorded SHA-256 digests. The observed outcomes were: one duplicate deletion accepted by all three invocations; deleting both copies rejected by all three; a third absent deletion followed by the same invalid addition rejected by all three; and source-unit deletion accepted by all three, with Rust/C++ reporting one ignored unit deletion. DRAT-trim logs show forward proof verification and core processing rather than an initial-formula shortcut.
 
 These observations are not a normative profile decision or a same-mode conformance claim: DRAT-trim used `-f`, Rust/C++ used defaults, and the new R25-aware evidence validator has not yet run on this artifact's exact source head. R25-11 remains IN PROGRESS.
+
+
+## Explicit deletion accounting
+
+For the selected compatibility profile, the checker preserves three distinct outcomes: a present non-unit clause deletion removes exactly one matching multiset occurrence; a present unit-clause deletion is ignored and increments `ignored_unit_deletions`; an absent clause deletion is ignored and increments `ignored_deletions`. The distinction is observable accounting and must not change the active clause database. Regression fixtures must include an absent unit clause as well as a present unit clause so the two branches cannot collapse into one counter.

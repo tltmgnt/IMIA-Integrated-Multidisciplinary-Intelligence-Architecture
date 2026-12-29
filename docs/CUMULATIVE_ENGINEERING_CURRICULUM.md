@@ -514,3 +514,15 @@ The consolidated Module 12 specification and evidence-scoped status record is [M
 - **Safety:** recovery is disabled unless a separate recovery authorizer is configured. The host must implement actual recovery-role identity and separation-of-duties policy. Missing/malformed/conflicting receipts do not promote state. Already-consistent state is a no-op.
 - **Tests authored:** post-commit fault followed by governed recovery; distinct event type and preserved original/recovery timestamps; recovery snapshot replay; unauthorized actor rejection without mutation; no-receipt non-promotion; idempotent already-consistent behavior.
 - **Evidence status:** implementation and regression tests authored on `feat/module-14-14-governed-approval-projection-recovery`; exact-head hosted verification PENDING. No distributed transaction, privileged-storage adversary protection, TECT transition completion, evidence promotion, or scientific correctness is claimed.
+
+
+## DRAT-05 — Deletion Semantics and Conflict-Resolution Record
+
+- **Work item:** PR #1066, DRAT assurance follow-up; branch `repair/drat-unit-deletion-assurance`.
+- **Merge baseline:** `d24c2c7f1a07761ffc8cdf93fb03c55b3c856f0d`; original PR head before conflict resolution: `ed30a653193be349f165ce37afa11f43f711e203`.
+- **Observed merge conflict:** The PR branch diverged from current `main` by 1,298 commits. Its complete `drat.rs` and curriculum/profile snapshots predated substantial main-branch evolution and could not safely replace current files.
+- **Resolution strategy:** Preserve the current main implementations and transplant only the required semantic delta: distinguish absent deletions from ignored present-unit deletions while retaining multiset single-occurrence deletion. Retain the PR's dedicated DRAT workflow as a new workflow file and append this record rather than replacing the cumulative curriculum.
+- **Regression evidence added:** Existing present-unit deletion expectation now checks `ignored_unit_deletions`; a separate absent-unit deletion regression checks `ignored_deletions` and confirms the unit counter remains zero.
+- **Verification status:** Conflict-resolution merge commit created; exact-head CI is required. The earlier PR-head 75/75 Rust test, format and Clippy results do not transfer to this merged tree.
+- **Limitations:** No full DRAT conformance, formal soundness, Rust-to-Lean refinement, or independent reproduction is claimed.
+- **Governance:** UNDER REVIEW pending exact-head checks and artifact inspection.
