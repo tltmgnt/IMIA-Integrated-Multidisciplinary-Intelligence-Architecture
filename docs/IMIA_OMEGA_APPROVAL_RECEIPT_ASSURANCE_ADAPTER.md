@@ -48,3 +48,8 @@ under the configured shared-secret trust boundary only.
 - Tests: `tests/test_approval_receipt_assurance.py`
 - Local execution: NOT PERFORMED.
 - Exact-head CI and independent reproduction: pending.
+
+ 
+## Provenance hardening
+
+The report engine accepts an `ApprovalReceiptVerification` as adapter-verified only when it carries the adapter module's private in-process provenance marker. This prevents ordinary callers from constructing a plain dataclass with `status="AUTHENTICATED"` and having it silently treated as a verified result. The marker is an API-integrity safeguard, **not** a security boundary against hostile Python code in the same process; callers must still protect process integrity and the host HMAC key. A caller-supplied status string remains explicitly an assertion, not verification.
