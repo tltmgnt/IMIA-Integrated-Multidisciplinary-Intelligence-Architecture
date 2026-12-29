@@ -266,3 +266,13 @@ Human review remains required before a lesson is accepted as verified knowledge 
 ### E25-07 follow-on regression coverage — commit `50fb0784e31a4425c98eac84316baac589f8178d`
 
 The classifier now exposes `classify_exit_status` to preserve native `ExitStatus` signal information, and tests normal exit, nonzero exit, signal termination, missing status values, unexpected output records, abnormal-termination precedence, and integer boundary exit codes. The existing E25-04/E25-05 runner result types remain unchanged. These tests are authored; the current-head hosted workflow result is still required before marking them passed.
+
+### E25-06 — process-group identity preservation repair
+
+- **Work item:** PR #1030, branch `feat/e25-06-linux-resource-limits`.
+- **Observed defect:** The normal-completion path used `Child::try_wait()`, which reaps the direct child before the later process-group kill. This reintroduced the PID/PGID reuse window previously identified and repaired in E25-06.
+- **Repair hypothesis:** Observe child exit using Linux `waitid(WNOWAIT)`, signal the process group while the group-leader PID remains reserved, then reap with `Child::wait()`.
+- **Implementation commit:** `f73249fe8ad5e19784f6e74e64d05377b23a4ba8`.
+- **Regression:** Repeatedly observes an exited child without reaping and confirms that a subsequent wait returns the original exit code.
+- **Verification:** Source change committed. No exact-head workflow run or commit status exists yet; rustfmt, tests, Clippy, adversarial lifecycle testing, and independent reproduction remain PENDING.
+- **Governance:** IMPLEMENTED; NOT YET VERIFIED. No process-containment proof is claimed.

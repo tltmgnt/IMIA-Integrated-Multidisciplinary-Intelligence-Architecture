@@ -593,3 +593,12 @@ A machine read of the canonical `UNIVERSAL_EVENTUALITY_REGISTRY.json` at the cur
 ### E25-07 follow-on regression coverage — commit `50fb0784e31a4425c98eac84316baac589f8178d`
 
 The classifier now exposes `classify_exit_status` to preserve native `ExitStatus` signal information, and tests normal exit, nonzero exit, signal termination, missing status values, unexpected output records, abnormal-termination precedence, and integer boundary exit codes. The existing E25-04/E25-05 runner result types remain unchanged. These tests are authored; the current-head hosted workflow result is still required before marking them passed.
+
+### PR #1030 — E25-06 process-group identity preservation
+
+- **Observed source head:** `6e0e21524e2e6070990af9e9ccd7946883e6baf8`.
+- **Root cause:** Normal completion called `Child::try_wait()` before group cleanup. Because this reaps the leader, a theoretical PID/PGID reuse window existed before the subsequent negative-PGID signal.
+- **Repair:** Commit `f73249fe8ad5e19784f6e74e64d05377b23a4ba8` adds `waitid(WNOWAIT)` observation and defers `Child::wait()` until after process-group termination. Adds a regression for repeated non-reaping observation and final exit status.
+- **Verification boundary:** At new head `f73249fe8ad5e19784f6e74e64d05377b23a4ba8`, the connected GitHub view reports no push or pull-request workflow runs and no commit status contexts. No exact-head Rust formatting, tests, or Clippy result is claimed.
+- **Residual limits:** Process-group escape, aggregate process-tree quotas, namespace/seccomp/cgroup containment, resource-exhaustion fault injection, worker panic injection, concurrency stress, durable per-invocation event persistence, TECT-X authorization, and independent E25-06 reproduction remain outstanding.
+- **Status:** IMPLEMENTED; EXACT-HEAD VERIFICATION PENDING; UNDER REVIEW.
