@@ -6,7 +6,9 @@ separate from the bundle's SHA-256 integrity digest.
 ## Verify a signed bundle
 
 The signer signs the ASCII hexadecimal value of the bundle's
-`content_digest`. The verifier receives the trusted public key independently
+`content_digest`. Rust canonicalization is aligned with Python's `json.dumps`
+compact, sorted-key encoding, including its default ASCII escaping for
+non-ASCII characters. A golden Unicode digest vector guards this contract. The verifier receives the trusted public key independently
 of the bundle:
 
 ```bash
