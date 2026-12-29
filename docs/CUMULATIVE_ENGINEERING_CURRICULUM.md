@@ -796,3 +796,9 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Failure history:** no new failure observed at authoring time; absence of a build result is not a pass. Exact-head Lean build and axiom audits are pending.
 - **Still open:** JSON-byte/Serde-to-Lean parser refinement, independent reproduction of the bounded contract, and semantic DRAT soundness beyond the existing abstract transition obligations.
 - **Disposition:** IN PROGRESS; retain draft status pending exact-head hosted verification.
+
+
+
+- **R25-22 workflow intake:** code head `2bde72b26f45c633ef5375e1253f0ec33854fa77`; IMIA three-language assurance `52625810020`, Rust CNF `52625810286`, real Lean replay `52625810440`, C++17 DRAT `52625810142`, registry `52625810122`, E14 axiom fixture `52625810035`, catalog `52625810005`, and Lean-to-Rust fixture bridge `52625810162` were queued at last inspection. No pass is claimed.
+- **Reproduction:** E19 run `52625809952` passed E17/E18 corpus reproduction only; independent reproduction of this bounded API migration remains NOT PERFORMED.
+- **Unclassified failures:** generic push CI `52625802284` and curriculum intake `52625803723` failed with zero jobs exposed. Cause UNKNOWN; do not attribute to source changes.
