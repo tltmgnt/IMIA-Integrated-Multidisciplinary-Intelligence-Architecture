@@ -378,3 +378,14 @@ The next ALR layer provides a deterministic synthetic instrument simulator, feed
 ## IMIA-ALR Ω Evidence Assurance
 
 The evidence layer packages simulation runs with a content digest, validates experiment/sample bindings and the execution ledger, and runs deterministic adversarial mutation checks. It validates software artifacts only; it does not authenticate sources, prove scientific truth, or certify physical evidence. See [docs/ALR_EVIDENCE_ASSURANCE.md](docs/ALR_EVIDENCE_ASSURANCE.md) and [tests/test_alr_evidence.py](tests/test_alr_evidence.py).
+
+
+## General-purpose theorem proving (GTP)
+
+IMIA now has an initial universal theorem representation contract with explicit
+scope, quantified variables, definitions, assumptions, dependencies, and proof
+obligations. The contract registers proposed theorem claims into the existing
+ProofRegistry without promoting them. This is the GTP-01 foundation, not yet an
+AI theorem prover or automatic Lean formalizer. See
+[docs/GENERAL_PURPOSE_THEOREM_PROVING.md](docs/GENERAL_PURPOSE_THEOREM_PROVING.md)
+and [docs/ROADMAP.md](docs/ROADMAP.md).
