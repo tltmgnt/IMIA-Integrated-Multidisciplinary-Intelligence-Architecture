@@ -650,3 +650,15 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Adversarial lesson:** a source patch must be checked for duplicate top-level symbols and stale type references, and the exact final head must be built before any differential result is interpreted.
 - **Current verification:** repair commit created; exact-head CI after this commit is pending. No independent reproduction or formal proof claimed.
 - **Disposition:** UNDER REVIEW; do not merge until Rust assurance, C++ differential, registry, and all required exact-head checks are green and logs are inspected.
+
+
+### M14.17 — UEE v1 coverage interchange conformance — UNDER REVIEW
+
+- **Work item:** PR #1094, IMIA-to-UEE coverage interchange increment.
+- **Contract source:** UEE PR #2 branch `feat/imia-coverage-contract-v1`, inspected head `b6b1f361449f854310724c3ac60a503698fe617a`. The upstream PR is still open; the pinned v1.0.0 schema is provisional, not a released dependency.
+- **Implementation:** pinned the Draft 2020-12 schema under `assurance/schemas/imia-coverage-export.v1.schema.json`; retained the deterministic Rust exporter `assurance::uee_export::export_uee_coverage_v1`; added Python schema conformance and adversarial mutation tests; wired them into `assurance-orchestrator.yml`; documented the IMIA → UEE direction and authority boundaries.
+- **Covered cases:** shared fixture acceptance; unsupported schema version; unknown top-level fields; unknown statuses; missing PASS test provenance; empty exclusion reason; partial NOT_APPLICABLE exclusion. Existing Rust tests separately enforce duplicate IDs, event-ID range, source/test commit shape, PASS provenance, deterministic serialization, and fixture byte equality.
+- **Preserved semantics:** PASS remains host-reported PASS, not UEE Verified; FAIL is not reclassified as RegressionDetected; absent rows are not implicit PASS or exclusion; import/export does not authorize TECT-X transitions.
+- **Residual limits:** schema conformance does not authenticate commit identity, recompute artifact digests, prove referenced tests ran, establish independent reproduction, or establish complete 960-obligation coverage. Upstream contract is not yet merged. No UEE-to-IMIA status importer is implemented or implied.
+- **Verification:** source and test/workflow changes committed; hosted exact-head CI pending. Independent clean-checkout reproduction NOT PERFORMED.
+- **Disposition:** UNDER REVIEW.
