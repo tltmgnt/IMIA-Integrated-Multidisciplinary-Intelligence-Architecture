@@ -110,3 +110,11 @@ Two push-triggered workflows for the same head (`ci.yml` run `52418377210`, `cur
 - Added a regression that observes an exited child repeatedly before reaping and confirms its final exit status.
 - This closes the identified group-leader PID/process-group reuse window in the E25-06-08 normal-completion cleanup sequence; it does not prevent descendants from deliberately escaping their process group.
 - **Evidence status:** IMPLEMENTED; exact-head rustfmt, tests, Clippy, and independent reproduction are NOT YET VERIFIED. Do not mark this row PASS until the new head has hosted evidence.
+
+
+### E25-06 merge and verification status — PR #1030
+
+- PR #1030 was merged into `main` at `e48bb13640c2fcae19795a66d92332cdb074e03b` after integrating the branch with the current main head.
+- Exact merge-commit workflow runs and commit status contexts are not exposed in the current connected status view.
+- The immediately preceding branch push workflows `52419438661` and `52419440449` failed at workflow level with zero jobs exposed. Rerun attempts were rejected by GitHub (`403: This workflow run cannot be retried`). Root cause remains UNKNOWN; this is neither a source-test failure diagnosis nor a passing result.
+- E25-06 tests remain IMPLEMENTED / NOT VERIFIED at the merge commit. Resource-exhaustion fault injection, pre-exec failure injection, worker panic, non-Linux compile, concurrency stress, process-group escape containment, durable event persistence, TECT-X authorization, and independent E25-06 reproduction remain outstanding. Module 12 remains IN PROGRESS.
