@@ -151,6 +151,7 @@ def main():
         ("multiline-rup-record", core_cnf, b"1\n0\n-1\n0\n0\n", True),
         ("multiple-records-one-line", core_cnf, b"1 0 -1 0 0\n", True),
         ("crlf-records", core_cnf, core_proof_crlf, True),
+        # Literal 2 is in range for this two-variable formula.
         ("valid-trailing-record-after-empty", core_cnf,
          core_proof + b"2 0\n",
          {"drat_trim": True, "cpp17": True, "rust": True}),
