@@ -58,8 +58,12 @@ impl std::fmt::Display for SolverOutputError {
             Self::InvalidUtf8 => f.write_str("solver output is not valid UTF-8"),
             Self::MissingStatus => f.write_str("solver output has no status record"),
             Self::DuplicateStatus => f.write_str("solver output has duplicate status records"),
-            Self::MissingStatusValue { line } => write!(f, "missing solver status at line {line}"),
-            Self::ExtraStatusTokens { line } => write!(f, "extra tokens in status at line {line}"),
+            Self::MissingStatusValue { line } => {
+                write!(f, "missing solver status at line {line}")
+            }
+            Self::ExtraStatusTokens { line } => {
+                write!(f, "extra tokens in status at line {line}")
+            }
             Self::UnsupportedStatus { line, value } => {
                 write!(f, "unsupported solver status {value} at line {line}")
             }
@@ -80,7 +84,9 @@ pub fn parse_solver_status(output: &[u8]) -> Result<ReportedSolverStatus, Solver
     for (index, raw) in text.lines().enumerate() {
         let line = index + 1;
         let mut fields = raw.split_whitespace();
-        let Some(marker) = fields.next() else { continue };
+        let Some(marker) = fields.next() else {
+            continue;
+        };
         match marker {
             "c" | "v" => continue,
             "s" => {
@@ -101,7 +107,7 @@ pub fn parse_solver_status(output: &[u8]) -> Result<ReportedSolverStatus, Solver
                         return Err(SolverOutputError::UnsupportedStatus {
                             line,
                             value: other.to_owned(),
-                        })
+                        });
                     }
                 });
             }
@@ -109,7 +115,7 @@ pub fn parse_solver_status(output: &[u8]) -> Result<ReportedSolverStatus, Solver
                 return Err(SolverOutputError::UnexpectedRecord {
                     line,
                     marker: other.to_owned(),
-                })
+                });
             }
         }
     }
@@ -147,10 +153,12 @@ pub fn classify_solver_run(
         ProcessTermination::Signaled {
             signal,
             core_dumped,
-        } => return SolverRunDisposition::Signaled {
-            signal,
-            core_dumped,
-        },
+        } => {
+            return SolverRunDisposition::Signaled {
+                signal,
+                core_dumped,
+            };
+        }
         ProcessTermination::Unknown => return SolverRunDisposition::UnknownTermination,
         ProcessTermination::Exited { code: 0 } => {}
         ProcessTermination::Exited { code } => {
@@ -186,37 +194,141 @@ mod tests {
 
     #[test]
     fn parses_each_supported_status_and_ignores_comments_and_assignment_lines() {
-        assert_eq!(parse_solver_status(b"c run\ns SATISFIABLE\nv 1 -2 0\n"), Ok(ReportedSolverStatus::Sat));
-        assert_eq!(parse_solver_status(b"s UNSATISFIABLE\n"), Ok(ReportedSolverStatus::Unsat));
-        assert_eq!(parse_solver_status(b"s UNKNOWN\n"), Ok(ReportedSolverStatus::Unknown));
+        assert_eq!(
+            parse_solver_status(b"c run\ns SATISFIABLE\nv 1 -2 0\n"),
+            Ok(ReportedSolverStatus::Sat)
+        );
+        assert_eq!(
+            parse_solver_status(b"s UNSATISFIABLE\n"),
+            Ok(ReportedSolverStatus::Unsat)
+        );
+        assert_eq!(
+            parse_solver_status(b"s UNKNOWN\n"),
+            Ok(ReportedSolverStatus::Unknown)
+        );
     }
 
     #[test]
     fn rejects_missing_duplicate_unsupported_and_malformed_status() {
-        assert_eq!(parse_solver_status(b"c no status\n"), Err(SolverOutputError::MissingStatus));
-        assert_eq!(parse_solver_status(b"s SAT\ns UNSAT\n"), Err(SolverOutputError::DuplicateStatus));
-        assert!(matches!(parse_solver_status(b"s MAYBE\n"), Err(SolverOutputError::UnsupportedStatus { .. })));
-        assert!(matches!(parse_solver_status(b"s SAT extra\n"), Err(SolverOutputError::ExtraStatusTokens { .. })));
-        assert_eq!(parse_solver_status(&[0xff]), Err(SolverOutputError::InvalidUtf8));
+        assert_eq!(
+            parse_solver_status(b"c no status\n"),
+            Err(SolverOutputError::MissingStatus)
+        );
+        assert_eq!(
+            parse_solver_status(b"s SAT\ns UNSAT\n"),
+            Err(SolverOutputError::DuplicateStatus)
+        );
+        assert!(matches!(
+            parse_solver_status(b"s MAYBE\n"),
+            Err(SolverOutputError::UnsupportedStatus { .. })
+        ));
+        assert!(matches!(
+            parse_solver_status(b"s SAT extra\n"),
+            Err(SolverOutputError::ExtraStatusTokens { .. })
+        ));
+        assert_eq!(
+            parse_solver_status(&[0xff]),
+            Err(SolverOutputError::InvalidUtf8)
+        );
     }
 
     #[test]
     fn distinguishes_nonzero_exit_signal_and_unknown_from_output_errors() {
-        assert_eq!(classify_solver_run(ProcessTermination::Exited { code: 9 }, false, false, b"s SAT\n"), SolverRunDisposition::NonZeroExit { code: 9 });
-        assert_eq!(classify_solver_run(ProcessTermination::Signaled { signal: 9, core_dumped: false }, false, false, b"s SAT\n"), SolverRunDisposition::Signaled { signal: 9, core_dumped: false });
-        assert_eq!(classify_solver_run(ProcessTermination::Unknown, false, false, b"s SAT\n"), SolverRunDisposition::UnknownTermination);
-        assert!(matches!(classify_solver_run(ProcessTermination::Exited { code: 0 }, false, false, b"s MAYBE\n"), SolverRunDisposition::MalformedOutput(_)));
+        assert_eq!(
+            classify_solver_run(
+                ProcessTermination::Exited { code: 9 },
+                false,
+                false,
+                b"s SAT\n"
+            ),
+            SolverRunDisposition::NonZeroExit { code: 9 }
+        );
+        assert_eq!(
+            classify_solver_run(
+                ProcessTermination::Signaled {
+                    signal: 9,
+                    core_dumped: false
+                },
+                false,
+                false,
+                b"s SAT\n"
+            ),
+            SolverRunDisposition::Signaled {
+                signal: 9,
+                core_dumped: false
+            }
+        );
+        assert_eq!(
+            classify_solver_run(ProcessTermination::Unknown, false, false, b"s SAT\n"),
+            SolverRunDisposition::UnknownTermination
+        );
+        assert!(matches!(
+            classify_solver_run(
+                ProcessTermination::Exited { code: 0 },
+                false,
+                false,
+                b"s MAYBE\n"
+            ),
+            SolverRunDisposition::MalformedOutput(_)
+        ));
     }
 
     #[test]
     fn timeout_and_truncation_never_promote_partial_solver_text() {
-        assert_eq!(classify_solver_run(ProcessTermination::Exited { code: 0 }, true, false, b"s SAT\n"), SolverRunDisposition::TimedOut);
-        assert_eq!(classify_solver_run(ProcessTermination::Exited { code: 0 }, false, true, b"s SAT\n"), SolverRunDisposition::OutputTruncated);
+        assert_eq!(
+            classify_solver_run(
+                ProcessTermination::Exited { code: 0 },
+                true,
+                false,
+                b"s SAT\n"
+            ),
+            SolverRunDisposition::TimedOut
+        );
+        assert_eq!(
+            classify_solver_run(
+                ProcessTermination::Exited { code: 0 },
+                false,
+                true,
+                b"s SAT\n"
+            ),
+            SolverRunDisposition::OutputTruncated
+        );
     }
 
     #[test]
     fn sat_and_unsat_are_reported_but_never_claimed_verified() {
-        assert_eq!(classify_solver_run(ProcessTermination::Exited { code: 0 }, false, false, b"s SATISFIABLE\n"), SolverRunDisposition::ReportedSat);
-        assert_eq!(classify_solver_run(ProcessTermination::Exited { code: 0 }, false, false, b"s UNSATISFIABLE\n"), SolverRunDisposition::ReportedUnsatUnverified);
+        assert_eq!(
+            classify_solver_run(
+                ProcessTermination::Exited { code: 0 },
+                false,
+                false,
+                b"s SATISFIABLE\n"
+            ),
+            SolverRunDisposition::ReportedSat
+        );
+        assert_eq!(
+            classify_solver_run(
+                ProcessTermination::Exited { code: 0 },
+                false,
+                false,
+                b"s UNSATISFIABLE\n"
+            ),
+            SolverRunDisposition::ReportedUnsatUnverified
+        );
+    }
+
+    #[test]
+    fn all_nonzero_exit_codes_are_classified_without_match_guards() {
+        for code in [i32::MIN, -1, 1, i32::MAX] {
+            assert_eq!(
+                classify_solver_run(
+                    ProcessTermination::Exited { code },
+                    false,
+                    false,
+                    b"s SAT\n"
+                ),
+                SolverRunDisposition::NonZeroExit { code }
+            );
+        }
     }
 }
