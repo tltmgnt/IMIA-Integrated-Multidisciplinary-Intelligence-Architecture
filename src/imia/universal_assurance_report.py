@@ -13,7 +13,10 @@ from typing import Any, Mapping, Sequence
 
 from imia.assurance_contract import AssuranceEnvelope
 from imia.evidence_resolver import EvidenceResolutionReport
-from imia.approval_receipt_assurance import ApprovalReceiptVerification
+from imia.approval_receipt_assurance import (
+    ApprovalReceiptVerification,
+    is_adapter_verified_receipt,
+)
 
 _FORMAL_STATUSES = {"NOT_SUBMITTED", "PENDING", "VERIFIED", "FAILED", "UNKNOWN"}
 _REPRODUCTION_STATUSES = {"NOT_RUN", "PENDING", "REPRODUCED", "FAILED", "UNKNOWN"}
@@ -134,6 +137,8 @@ def build_assurance_report(
     if approval_receipt_verification is not None:
         if not isinstance(approval_receipt_verification, ApprovalReceiptVerification):
             raise TypeError("approval_receipt_verification must be an ApprovalReceiptVerification")
+        if not is_adapter_verified_receipt(approval_receipt_verification):
+            raise ValueError("approval_receipt_verification must be produced by verify_durable_approval_receipt")
         approval_receipt_status = approval_receipt_verification.status
         if approval_receipt_status not in _RECEIPT_STATUSES:
             raise ValueError("unsupported adapter approval receipt status")
