@@ -54,7 +54,8 @@
         "exact candidate-only assessment event digest",
         "input SHA-256 digest",
         "candidate occurrence IDs",
-        "campaign configuration input digest for REPRODUCED"
+        "campaign configuration input digest for REPRODUCED",
+        "ReproductionArtifact.input_digest matching campaign configuration and reviewed assessment input"
       ],
       "failure_response": "Append a failure/rejection record; never apply an unauthorized transition.",
       "recovery_path": "Replay only with verified ResearchEventStore, CampaignEvidenceRegistry, and restored ApprovalRegistry.",
