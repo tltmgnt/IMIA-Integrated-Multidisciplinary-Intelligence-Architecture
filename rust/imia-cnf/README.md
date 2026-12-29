@@ -126,3 +126,9 @@ seccomp, cgroups, filesystem or network policy, credentials, or a disposable
 container/VM. Use a separately managed container or VM for hostile binaries.
 The legacy E25-04/E25-05 APIs remain unchanged for compatibility. This module
 is Linux-only; other operating systems require their own containment backend.
+The E25-06 regression suite checks inherited CPU, address-space, open-file,
+and file-size limits separately. CPU exhaustion is exercised with a busy
+child; address-space and descriptor limits are observed through the child's
+shell limits; file-size enforcement is exercised by a descendant attempting
+to write beyond its inherited limit. These are Linux-hosted tests and do not
+establish aggregate process-tree quotas or complete hostile-code containment.
