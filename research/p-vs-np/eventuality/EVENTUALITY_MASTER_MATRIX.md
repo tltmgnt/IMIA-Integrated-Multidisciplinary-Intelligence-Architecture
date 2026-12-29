@@ -477,3 +477,16 @@ These are software/proof-script repair records, not new canonical E-codes. They 
 - **R25-22 proof hardening:** commit 3961b54bcb3e1a81fb60879a67dc45e476ba5b15 makes the nonzero theorem's contradiction proof explicit. This is a proof-script change; corrected-head Lean verification remains pending.
 - **E19 reproduction boundary:** run 52628143787 PASS covers the established E17/E18 DRAT reference/profile corpus and E22/E23/E24 fuzz, metamorphic, and adversarial tests against reference commit 2e3b2dc0ecf938addbd779d42877b6ed69d9a985. It does not reproduce the R25-22 Lean API migration or new projection lemmas.
 
+### R25-23 — JSON-byte decoder obligations (implementation; verification pending)
+
+| Occurrence | Boundary / failure class | Implemented control | Required evidence | Current status |
+|---|---|---|---|---|
+| R25-23-01 | JSON syntax and top-level shape | Lean `Json.parse`; require an array | Actual shared fixture bytes plus malformed/top-level-negative corpus | Implemented; run pending |
+| R25-23-02 | Record field ambiguity | Exactly three fields; missing, extra, and duplicate keys rejected | 21 negative JSON cases | Implemented; run pending |
+| R25-23-03 | Operation-tag drift | Only exact Rust Serde spellings Add/Delete accepted | Positive mixed Add/Delete fixture and unknown-tag rejection | Implemented; run pending |
+| R25-23-04 | Numeric coercion / precision loss | Integer-only JSON decoding; signed-i64 and source-line bounds | Fractional, exponent, i64-min, overflow, negative/zero/oversized cases | Implemented; run pending |
+| R25-23-05 | Formula-domain bypass | Parsed records pass through `decodeWireRecordsWithin` with explicit DIMACS bound | Out-of-range positive/negative and exact fixture comparison | Implemented; run pending |
+| R25-23-06 | Order/provenance loss | Runtime checks pin six ordered records, clauses, kinds, and source lines | Exact shared fixture consumed by Lean; Rust serializer byte comparison | Implemented; run pending |
+
+These are implementation-specific failure classes, not new canonical E-codes and not claims of 960 verified controls. No all-input Rust-to-Lean refinement or independent reproduction is claimed.
+
