@@ -126,3 +126,13 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 - This is a specification increment only. No decoder, parser behavior, Lean theorem, or Rust/C++ implementation has been changed.
 - R25-16 remains IN PROGRESS. The existing Lean finite-sequence theorem remains abstract; no parser refinement or terminal-refutation theorem is claimed.
 - Exact-head build and axiom-audit status for PR #1074 remains separate: the Lean build had not completed at the time this specification was prepared.
+
+
+## R25-16 typed decoder implementation increment
+
+- Added public typed Rust parser output `DratRecordKind` and `DratRecord`, retaining operation kind, ordered literal vector, and source line.
+- Extracted the bounded grammar into `tokenize_drat` and incremental `decode_next_record`; the executable checker now consumes these typed records one at a time.
+- Added `decode_drat_records` for full syntax decoding, explicitly separate from RUP/RAT semantic validation and completion adjudication.
+- Added regression tests for multiline and same-line records, record order, literal order, line provenance, invalid UTF-8, out-of-range literals, duplicate/tautological clauses, truncation, and the terminal-empty suffix boundary.
+- No Lean refinement theorem or CNF-byte decoder has been added. B16-02/B16-03 are only partially addressed at the executable parser boundary; formal correspondence remains unproved.
+- Exact-head CI and independent reproduction are required before this increment is considered verified.
