@@ -420,3 +420,10 @@ No aggregate eventuality coverage percentage is inferred: the inventory is scope
 | JSON bytes / Serde decoding mismatch | Must be separately tested and formally scoped | Not implemented by this increment | NOT IMPLEMENTED |
 
 No aggregate coverage percentage is inferred. These rows describe scoped obligations, not full DRAT verification or proof-system soundness.
+
+
+### R25-21 observed failure — Rust formatting
+
+- Workflow `52624682065`, job `162847676664`, exact PR source head `f54698ef8c1f5e492008fe201fc28affc6a3c0d1): `cargo fmt --check` failed on whitespace/line wrapping in the newly added test file. Tests and Clippy were skipped, not passed or failed.
+- Repair: commit `d2b424adf0b08b284cc0c936dec3c16afe42ef84` applies the formatter's exact line layout.
+- Corrected-head reruns are pending. Do not promote the R25-21 contract to verified based on this repair commit alone.
