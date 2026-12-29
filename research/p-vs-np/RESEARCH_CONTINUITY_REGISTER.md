@@ -1067,3 +1067,13 @@ All listed results below are bound to PR head 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90
 - **New head lineage:** workflow fix `92c62d4ee9de906dd52e113953ddafba4163c003` → matrix record `bd96275024e39904b314c77232d580b7a03370d6`. The current branch head is `bd96275024e39904b314c77232d580b7a03370d6`.
 - **Verification:** all prior head evidence is stale for this new head. Exact-head DRAT assurance and E19 reruns must regenerate and inspect the manifest, including the shared fixture hash. Pending.
 - **Governance:** UNDER REVIEW; R25-22 is source-repaired but not verified.
+
+
+### DRAT manifest source-inventory expansion — second audit
+
+- The first manifest correction at `92c62d4ee9de906dd52e113953ddafba4163c003` added the shared fixture hash, which independently matched `4febb6672700558e2c4a62dd043be3919ccb33a6ead74380fb4327e089482f0a`.
+- A broader source-graph review found the fixed source list still omitted the workflow definition, crate manifest, Rust library/CLI and other crate modules, and the `assurance` path-dependency sources.
+- The manifest generator now hashes every file under `rust/imia-cnf/src/**`, `rust/imia-cnf/tests/**`, and `assurance/src/**`, plus the DRAT workflow, Cargo manifests, schema, Python validator, and generated Cargo.lock when present. The manifest records the inventory roots explicitly.
+- **Implementation commit:** `acfb7588e88eb8df47787a4983b12e02da2b902b`; inventory declaration commit `6eb20f185ba2aaeb84adbaf7b966f1f2b06b436e`; matrix update `e407e917274323528a97d0af649726da7d7afb50`.
+- This second correction supersedes the narrower source-path fix for final evidence purposes. The `92c62d4` manifest remains incomplete as a full source-graph inventory, although its declared tests passed and its included fixture digest is correct.
+- Current branch head after this record: pending final continuity update and exact-head CI; no manifest-completeness claim is promoted until the generated artifact contains the full dynamic inventory and its hashes are inspected.
