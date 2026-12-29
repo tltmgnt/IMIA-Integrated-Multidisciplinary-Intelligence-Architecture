@@ -181,8 +181,8 @@ def execute_reproduction(
         stderr = stderr_path.read_bytes()
 
     output_limit = (
-        len(stdout) > max_output_bytes
-        or len(stderr) > max_output_bytes
+        len(stdout) >= max_output_bytes
+        or len(stderr) >= max_output_bytes
         or (os.name == "posix" and exit_code == -signal.SIGXFSZ)
     )
     output_digest = hashlib.sha256(stdout).hexdigest()
