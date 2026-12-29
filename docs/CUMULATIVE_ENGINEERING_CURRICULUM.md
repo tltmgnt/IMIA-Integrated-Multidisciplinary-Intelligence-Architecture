@@ -592,3 +592,6 @@ The follow-up PR adds `rust/imia-cnf/tests/fixtures/drat_records.v1.json`. A Rus
 - This is a provenance correction, not a DRAT semantic change. The previous head's tests remain valid for that source SHA, but its manifest is not accepted as a complete source graph.
 - **Learning:** exact input hashes are not sufficient if the implementation, parser, workflow, or path dependency can change without appearing in the evidence inventory.
 - **Status:** implementation committed; exact-head artifact audit PENDING. DRAT-01 remains UNDER REVIEW.
+
+
+- The evidence workflow now archives the Cargo-generated `Cargo.lock` under `drat-evidence/build-inputs/` when present and records both source and artifact hashes. This preserves the exact resolved dependency graph for later replay; verify the archived bytes and digests in the final-head artifact.
