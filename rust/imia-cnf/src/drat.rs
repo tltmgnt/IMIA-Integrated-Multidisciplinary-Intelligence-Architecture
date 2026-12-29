@@ -255,18 +255,22 @@ pub fn verify_drat(
         }
 
         if deletion {
-            // DRAT-trim's plain-DRAT profile deliberately ignores unit-clause
-            // deletions. Keep the unit clause active: removing it can invalidate
-            // later propagation and diverge from the reference checker.
-            if clause.len() == 1 {
-                ignored_unit_deletions += 1;
-            } else if let Some(position) = db
+            if let Some(position) = db
                 .iter()
                 .position(|existing| same_clause(existing, &clause))
             {
-                db.remove(position);
-                deletions += 1;
+                // DRAT-trim's plain-DRAT profile deliberately ignores deletion
+                // of a present unit clause. Keep it active: removing it can
+                // invalidate later propagation and diverge from the reference.
+                if clause.len() == 1 {
+                    ignored_unit_deletions += 1;
+                } else {
+                    db.remove(position);
+                    deletions += 1;
+                }
             } else {
+                // Preserve the separate absent-deletion accounting, including
+                // absent unit clauses.
                 ignored_deletions += 1;
             }
         } else {
