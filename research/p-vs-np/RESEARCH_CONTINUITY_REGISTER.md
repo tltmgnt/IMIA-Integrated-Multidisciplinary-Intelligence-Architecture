@@ -1553,3 +1553,12 @@ Other exact-head successful workflows:
 - Added two Rust regression tests. Exact-head execution pending.
 - Python-to-Rust invocation bridge and complete event-specific state transitions/recovery remain NOT IMPLEMENTED.
 - All 23 event coverage dimensions remain NOT_TESTED; no coverage PASS is inferred from these tests before they execute.
+
+
+### GTP-01 schema/runtime parity addendum
+
+- **Latest implementation commit before curriculum update:** `8e5a874b578ad86cd6c644efca77c3b8839561cd`.
+- **Curriculum record commit:** `e44732c0c625e336b7e427952ace9c4838f37827`.
+- Corrected JSON Schema proof-obligation contract to accept either non-empty statement or text; Python validator now checks optional artifact fields and assumption dependency references.
+- Added schema/runtime parity tests and removed an unused import.
+- Exact-head CI remains pending; no test PASS claimed.
