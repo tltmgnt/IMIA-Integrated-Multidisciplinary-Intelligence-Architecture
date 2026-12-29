@@ -2,7 +2,7 @@ use std::{env, fs, process, time::Instant};
 
 use imia_cnf::{
     certificate::{sha256_hex, verify_cnf_certificate_json, VerifiedCertificate},
-    drat::verify_drat,
+    drat::{verify_drat, verify_drat_adjudicated},
     parse_assignment, parse_dimacs,
     solver_output::parse_sat_solver_output,
     verify_assignment, verify_lean_fixtures,
@@ -164,6 +164,38 @@ fn verify_drat_command(args: &[String]) -> Result<i32, String> {
     Ok(0)
 }
 
+fn verify_drat_adjudicated_command(args: &[String]) -> Result<i32, String> {
+    if args.len() != 4 && args.len() != 6 {
+        return Err(
+            "Usage: imia-cnf verify-drat-adjudicated <file.cnf> <proof.drat> [--source-sha256 <hex>]".into(),
+        );
+    }
+    let cnf = fs::read(&args[2]).map_err(|e| format!("cannot read {}: {e}", args[2]))?;
+    let proof = fs::read(&args[3]).map_err(|e| format!("cannot read {}: {e}", args[3]))?;
+    let expected = if args.len() == 6 {
+        if args[4] != "--source-sha256" {
+            return Err("expected --source-sha256".into());
+        }
+        Some(args[5].as_str())
+    } else {
+        None
+    };
+    let report = verify_drat_adjudicated(&cnf, &proof, expected).map_err(|e| e.to_string())?;
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+    );
+    Ok(
+        if report.adjudication.outcome
+            == imia_cnf::drat_adjudication::ProofOutcome::ValidCompleteRefutation
+        {
+            0
+        } else {
+            2
+        },
+    )
+}
+
 fn run() -> Result<i32, String> {
     let args: Vec<String> = env::args().collect();
     if args.len() == 3 && args[1] == "verify-lean-fixtures" {
@@ -179,12 +211,15 @@ fn run() -> Result<i32, String> {
     if args.get(1).map(String::as_str) == Some("verify-drat") {
         return verify_drat_command(&args);
     }
+    if args.get(1).map(String::as_str) == Some("verify-drat-adjudicated") {
+        return verify_drat_adjudicated_command(&args);
+    }
     if args.get(1).map(String::as_str) == Some("verify-sat-output") {
         return verify_sat_output_command(&args);
     }
     if args.len() != 5 || args[1] != "verify" || args[3] != "--assignment" {
         return Err(
-            "Usage: imia-cnf verify <file.cnf> --assignment <signed-literals>\n       imia-cnf verify-lean-fixtures <fixture-file>\n       imia-cnf verify-tree-decomposition <certificate.json> --dimacs <file.cnf> [--report <report.json>]\n       imia-cnf verify-sat-output <file.cnf> <solver-output.txt>\n       imia-cnf verify-drat <file.cnf> <proof.drat> [--source-sha256 <hex>]".into(),
+            "Usage: imia-cnf verify <file.cnf> --assignment <signed-literals>\n       imia-cnf verify-lean-fixtures <fixture-file>\n       imia-cnf verify-tree-decomposition <certificate.json> --dimacs <file.cnf> [--report <report.json>]\n       imia-cnf verify-sat-output <file.cnf> <solver-output.txt>\n       imia-cnf verify-drat <file.cnf> <proof.drat> [--source-sha256 <hex>]\n       imia-cnf verify-drat-adjudicated <file.cnf> <proof.drat> [--source-sha256 <hex>]".into(),
         );
     }
 
