@@ -913,3 +913,14 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - Expanded Python validation to check optional artifact names, text fields, source-reference arrays, dependency arrays, variable domains, and assumption dependency edges.
 - Added parity and malformed-reference tests; removed an unused import from the new eventuality test module.
 - Tests are authored but not yet observed passing on exact PR head. The new schema/validator changes must pass exact-head CI before acceptance.
+
+
+### GTP-01 focused workflow integration repair
+
+- **Workflow implementation commit:** `01d2764ee979f6da28acaa8d035159c32ea996e6`.
+- The existing eventuality-catalog validation workflow previously validated the canonical catalog only and did not trigger on GTP-local contract files.
+- Expanded PR and main-push path filters to include the GTP overlay, theorem contract, schema, validator, and tests.
+- The focused workflow now installs the project `[dev]` dependencies, validates the theorem schema, runs the GTP event catalog validator, runs Ruff on changed Python files, and executes both GTP regression test modules.
+- This uses the existing registered workflow; no new workflow name or competing CI intake was introduced.
+- The exact-head focused run was queued at inspection; no pass result is claimed.
+- The general CI and curriculum-evidence push runs continue to report workflow-level FAILURE with zero jobs exposed; cause UNKNOWN. The focused PR workflow is the executable validation path while that infrastructure issue is investigated.
