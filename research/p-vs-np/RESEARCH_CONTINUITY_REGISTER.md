@@ -1177,3 +1177,14 @@ The first PR #1086 DRAT assurance workflow ran `cargo test --lib`, so it did not
 ### Continuity note
 
 This register update is documentation-only relative to exact-head source `74fe25826b129163c9dfb5150b360018da89d4e6`; it records the above run outcomes and does not alter the executable Lean bridge or schema.
+
+
+## PR #1092 — typed state round-trip projection-integrity repair
+
+- **Branch:** `feat/tga-omega-m2-roundtrip-integrity`.
+- **Pre-repair head:** `4fa2426c03c8a1a3eac707525482e9c32004329e`; all 11 PR checks observed at that head completed successfully. Push-triggered `ci.yml` and `curriculum-evidence.yml` runs failed with zero job records; no source-step cause is established, so those are UNCLASSIFIED.
+- **TGA gap found:** `envelope_to_scientific_system` checked the retained snapshot's parseability, source model validation, and `system_id`, but did not prove the snapshot matched the visible nodes/edges/constraints projection. A modified snapshot or visible projection could pass the former checks.
+- **Repair commits:** `ee41510c28898a7736a6dbce28edcfde9e80693b` regenerates the canonical envelope from the reconstructed source and requires exact equality; `1fef33c6d3a77f10eaca65921066bdcfe51c8353` adds snapshot/projection tampering regression tests; `7c2ee2e25d64b9788bff4ece98915c7f187f1687` records curriculum module M2.5.
+- **New tests:** reject a changed visible node label and reject a changed source snapshot title even when `state_id` remains unchanged.
+- **Assurance boundary:** canonical equality is a consistency check, not authentication, provenance verification, or truth assurance. The envelope remains mutable unless a host supplies trusted persistence and integrity controls.
+- **Post-repair exact-head CI:** PENDING. Independent reproduction: NOT PERFORMED. Keep open until latest-head checks and reproduction are recorded.
