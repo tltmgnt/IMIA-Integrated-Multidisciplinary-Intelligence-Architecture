@@ -72,7 +72,8 @@ theorem same_var_literal_eq_or_negate
   | mk literalVar literalPositive =>
     cases pivot with
     | mk pivotVar pivotPositive =>
-      simp_all [Literal.negate]
+      subst pivotVar
+      cases literalPositive <;> cases pivotPositive <;> simp [Literal.negate]
 
 /-- Every RAT resolvent is entailed by the active database. -/
 theorem rat_resolvents_satisfied
@@ -141,7 +142,7 @@ theorem rat_addition_preserves_satisfiability
         have hother_mem : witness ∈ otherClause :=
           (List.mem_filter.mp hwitness_right).1
         have hnot_neg : witness ≠ Literal.negate pivot := by
-          exact (List.mem_filter.mp hwitness_right).2
+          simpa using (List.mem_filter.mp hwitness_right).2
         have hvar_ne : witness.varId ≠ pivot.varId := by
           intro heq
           rcases same_var_literal_eq_or_negate witness pivot heq with heq | heq
@@ -159,7 +160,8 @@ theorem rat_addition_preserves_satisfiability
           · subst witness
             rw [hpivot] at hwitness_true
             cases hwitness_true
-          · exact hcomplement heq
+          · subst witness
+            exact hcomplement hwitness
         refine ⟨witness, hwitness, ?_⟩
         rw [eval_setPivotAssignment_of_ne assignment pivot witness hvar_ne]
         exact hwitness_true
