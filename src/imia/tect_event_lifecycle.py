@@ -684,6 +684,12 @@ def record_durable_transition(
             "approval_id": safe_text(approval_id),
             "commit_sha": commit_sha if isinstance(commit_sha, str) else None,
         })
+        approval_record = None
+        if isinstance(approval_registry, ApprovalRegistry) and isinstance(approval_id, str):
+            try:
+                approval_record = approval_registry.record_snapshot(approval_id)
+            except KeyError:
+                approval_record = None
         try:
             _append(store, session_id, REJECTED_EVENT, {
                 "claim_id": safe_text(claim_id),
@@ -693,6 +699,10 @@ def record_durable_transition(
                 "rejection_type": type(exc).__name__,
                 "rejection_reason": str(exc)[:1000],
                 "approval_id": safe_text(approval_id),
+                "approval_record_snapshot": approval_record,
+                "approval_record_snapshot_digest": (
+                    canonical_digest(approval_record) if approval_record is not None else None
+                ),
                 "governance": "TRANSITION_REJECTED",
                 "governance_decision": "DEFER",
                 "verification_status": "FAILED",
