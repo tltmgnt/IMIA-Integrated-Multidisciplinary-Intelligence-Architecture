@@ -6,6 +6,7 @@ CampaignEvidenceRegistry or make TECT-X claim-state transitions.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
 import re
 from typing import Any
 from uuid import uuid4
@@ -22,6 +23,7 @@ def persist_assessment(
     session_id: str,
     report: dict[str, Any],
     *,
+    source_bytes: bytes,
     occurred_at: str | None = None,
     source_component: str = "imia-cnf",
 ) -> dict[str, Any]:
@@ -34,6 +36,8 @@ def persist_assessment(
         raise ValueError("source_component is required")
     if not isinstance(report, dict) or report.get("schema") != REPORT_SCHEMA:
         raise ValueError("unsupported CNF eventuality assessment schema")
+    if not isinstance(source_bytes, bytes):
+        raise TypeError("source_bytes must be the exact original DIMACS byte sequence")
     if report.get("candidate_only") is not True:
         raise ValueError("assessment must be explicitly marked candidate_only")
     if report.get("evidence_promotion") != "NOT_AUTHORIZED":
@@ -48,6 +52,9 @@ def persist_assessment(
     digest = report.get("input_sha256")
     if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
         raise ValueError("input_sha256 must be a lowercase SHA-256 digest")
+    computed_input_digest = hashlib.sha256(source_bytes).hexdigest()
+    if digest != computed_input_digest:
+        raise ValueError("input_sha256 does not match the supplied original source bytes")
     canonical_digest_value = report.get("canonical_sha256")
     if canonical_digest_value is not None and (
         not isinstance(canonical_digest_value, str)
