@@ -1453,7 +1453,7 @@ Other exact-head successful workflows:
 
 **Repository:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`  
 **Branch:** `feat/imia-alr-signed-evidence`  
-**Final recorded head:** `37cacb3361f2f074a390d248d9cc9f790989c782`  
+**Implementation/workflow head:** `37cacb3361f2f074a390d248d9cc9f790989c782` (subsequent commits are documentation-only).  
 **Base branch:** `fix/imia-alr-rust-format-ci`, currently one commit ahead of the PR merge base; the PR remains stacked on #1117.
 
 ### Initial failure evidence
@@ -1483,3 +1483,26 @@ PR #1119 has been converted to draft. It remains open and mergeable according to
 The local ALRSIG-001..013 inventory is scoped to this stateless signature verifier and is not a competing E001-E160 registry. The verifier does not implement trusted-key enrollment, signer identity/authorization, rotation/revocation, durable event persistence, recovery orchestration, TECT-X transitions, or CampaignEvidenceRegistry claim dependencies. No independent reproduction or formal proof is claimed. A valid signature authenticates use of the private key corresponding to the supplied trusted public key; it does not establish scientific truth, physical reproducibility, or novelty.
 
 **Disposition:** IN PROGRESS / BLOCKED on final-head validation. Preserve the initial interop and Clippy failures; do not mark PR #1119 verified or merge it until focused ALR tests, Rust formatting/tests/Clippy, and applicable exact-head workflows pass and logs are inspected.
+
+
+### Final branch snapshot after curriculum/register updates
+
+The current PR branch head observed after the cumulative curriculum and continuity-register updates is
+e3cf87541335b563585b01a8555c67582606721d. The PR remains open and draft. The
+branch comparison against its #1117 base is 23 commits ahead and one commit
+behind; the one intervening base commit changes only alr_evidence.rs, whose
+current contents were synchronized into this branch, but Git ancestry has not
+been reconciled.
+
+At the observed final branch head, generic push workflow runs 52637751182
+(CI) and 52637752877 (curriculum evidence) both concluded failure while the
+workflow-job API returned no jobs for either run. Their cause is UNKNOWN /
+UNCLASSIFIED; there are no step logs from which to infer a source failure.
+No ALR-focused run or PR-event run is associated with this final head. The
+previous ALR-focused run 52636988093 was queued at an earlier head and is not
+valid evidence for this final branch state.
+
+Therefore the final branch's Rust tests, strict Clippy, Python-to-Rust
+interoperability, and focused ALR workflow are NOT_TESTED at this exact head.
+The old-head passing Rust tests are historical only; the old-head interop and
+Clippy failures remain preserved. Keep the PR draft and do not merge.
