@@ -120,3 +120,18 @@ def test_recovery_rejects_deleted_terminal_event_even_if_chain_is_rewritten():
         ApprovalRegistry.from_recovery_snapshot(
             snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
         )
+
+
+def test_instance_restores_historical_snapshot_with_its_host_trust_root():
+    registry = _registry()
+    issued = _issued(registry)
+    historical = registry.recovery_snapshot()
+    registry.consume(
+        issued["approval_id"],
+        request_digest=issued["request_digest"],
+        now=120.0,
+    )
+
+    restored = registry.restore_verified_snapshot(historical)
+    assert restored.record_snapshot(issued["approval_id"])["status"] == "ISSUED"
+    assert restored.audit_is_valid() is True
