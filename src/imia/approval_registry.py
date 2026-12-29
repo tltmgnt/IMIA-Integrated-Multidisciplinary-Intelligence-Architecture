@@ -263,6 +263,15 @@ class ApprovalRegistry:
         # Quarantine is sticky for the lifetime of this registry instance. A
         # later observation must not silently clear a prior contradiction.
         if previous and previous.get("status", "").startswith("QUARANTINED_"):
+            if previous.get("receipt_present") is True and receipt is None:
+                result = {
+                    "approval_id": approval_id,
+                    "status": "QUARANTINED_DURABLE_RECEIPT_DISAPPEARED",
+                    "receipt_present": False,
+                    "receipt_matches": False,
+                }
+                self._reconciliation[approval_id] = result
+                return dict(result)
             return dict(previous)
         if receipt is None:
             consumption_event = next(

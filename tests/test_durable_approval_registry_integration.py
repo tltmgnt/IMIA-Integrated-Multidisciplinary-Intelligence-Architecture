@@ -342,7 +342,8 @@ def test_quarantine_is_sticky_if_previously_observed_receipt_disappears(tmp_path
         connection.execute("DELETE FROM consumed_approvals WHERE approval_id = ?", (approval_id,))
 
     second = registry.reconcile_durable_projection(approval_id)
-    assert second == first
+    assert second["status"] == "QUARANTINED_DURABLE_RECEIPT_DISAPPEARED"
+    assert second["receipt_present"] is False
     denied = registry.consume(
         approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
     )
