@@ -1013,6 +1013,8 @@ def _record_durable_transition(
         "approval_request": approval_request,
         "approval_signature": approval_snapshot["signature"],
         "approval_consumed_at": approval_snapshot["consumed_at"],
+        "approval_record_snapshot": approval_snapshot,
+        "approval_record_snapshot_digest": canonical_digest(approval_snapshot),
         "approval_audit_valid": True,
         "approval_registry_recovery_snapshot": approval_recovery_snapshot,
         "approval_registry_snapshot_digest": canonical_digest(approval_recovery_snapshot),
