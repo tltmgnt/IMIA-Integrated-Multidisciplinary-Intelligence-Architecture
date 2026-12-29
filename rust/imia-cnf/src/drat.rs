@@ -175,8 +175,8 @@ fn tokenize_drat(proof_text: &str) -> Vec<(&str, usize)> {
 }
 
 /// Decode one record from a token stream, returning the next unconsumed index.
-/// This incremental boundary lets the checker stop at the terminal empty clause
-/// without parsing or interpreting an unexamined suffix.
+/// This incremental boundary lets the checker stop semantic evaluation at the
+/// terminal empty clause while applying the selected suffix-syntax policy.
 fn decode_next_record(
     tokens: &[(&str, usize)],
     start: usize,
@@ -382,7 +382,9 @@ fn verify_drat_internal(
     })
 }
 
-/// Strict DRAT verification. Semantic records after the terminal empty clause are rejected.
+/// Strict DRAT verification. Records after the first terminal empty clause are
+/// syntax-validated but have no further RUP/RAT evaluation or database effect.
+/// Use `verify_drat_adjudicated` when suffix-bearing traces must remain inconclusive.
 pub fn verify_drat(
     dimacs: &[u8],
     proof: &[u8],
