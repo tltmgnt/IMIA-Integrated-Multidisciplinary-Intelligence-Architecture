@@ -215,7 +215,7 @@ fn decode_next_record(
         }
         if literal == i64::MIN || literal.unsigned_abs() > vars as u64 {
             return Err(DratError(format!(
-                "line {token_line}: literal outside DIMACS variable range"
+                "line {token_line}: literal {literal} outside DIMACS variable range 1..={vars}"
             )));
         }
         if clause.contains(&literal) {
