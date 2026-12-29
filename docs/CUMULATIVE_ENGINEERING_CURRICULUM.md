@@ -300,3 +300,16 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Evidence status:** implementation and test source committed; exact-head rustfmt, all-target Rust tests, Clippy, CLI workflow, full CI, and independent reproduction are PENDING. No test is recorded as PASS until observed on the exact head.
 - **Residual TGA-Ω gaps:** durable event persistence, retry/recovery lineage, canonical E001–E160 mapping, CampaignEvidenceRegistry integration, TECT-X authorization, C++/reference adjudication integration, and byte-to-Lean refinement remain unimplemented.
 - **Governance:** IMPLEMENTED; VERIFICATION PENDING; UNDER REVIEW. Module 12 remains IN PROGRESS. No unrestricted DRAT soundness or P-vs-NP theorem is claimed.
+
+
+### R25-12 — follow-up exact-log repair cycle
+
+- **Work item:** PR #1036, `feat/r25-12-integrated-drat-adjudication`.
+- **Observed target:** PR merge ref `1537cc602758f572daf0e6d1a55da900b7e77a5f`, containing source head `bf560153e140bfe8cfeef52b9b616939eece2a89`.
+- **Failure 1 — formatting:** Rust CNF run `52435633265` showed a remaining rustfmt diff in `main.rs`; the earlier attempted formatting correction was incomplete. Lean bridge run `52435633297` stopped at the same formatting gate.
+- **Failure 2 — lint:** Registry assurance job `162205870893` passed compilation, tests, and ResearchEventStore smoke test, then Clippy failed on unused `index` in the boundary scanner's line enumeration.
+- **Repairs:** `2847c5105d2d465a44393d8cc5f8d75ded51cf92` applies the formatter's exact suggested layout. `706917e9c202a862d4f2740fe74d95726b5df179` removes the unused enumeration.
+- **Positive evidence retained:** E19 independent E17/E18 reproduction run `52435633180` passed; C++17 differential and sanitizer run `52435633217` passed. These results have their stated bounded scopes and do not establish the full DRAT lifecycle or formal refinement.
+- **Current source head:** `706917e9c202a862d4f2740fe74d95726b5df179`.
+- **Verification:** Post-repair exact-head workflows not yet visible at record time. The two fixes are IMPLEMENTED, not yet VERIFIED. No module completion or P-vs-NP claim.
+- **Reusable lesson:** A prior formatter correction is not evidence of formatter success. Read the exact hosted diff, make the smallest source correction, and rerun the complete required gates on the new SHA. Treat Clippy as a distinct gate even when tests pass.
