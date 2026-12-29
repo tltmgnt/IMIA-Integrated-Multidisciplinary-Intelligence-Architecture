@@ -432,10 +432,6 @@ def test_governed_recovery_is_idempotent_and_does_not_invent_missing_receipt(tmp
     assert len(registry.events) == before_count
 
 
-assert result["allowed"] is True
-
-
-
 def test_post_commit_crash_reconciles_live_projection_without_fabricating_audit(
     tmp_path, monkeypatch,
 ):
