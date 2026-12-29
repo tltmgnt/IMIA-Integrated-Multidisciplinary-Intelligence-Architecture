@@ -199,14 +199,26 @@ pub fn run_solver_process_isolated(
         .spawn()
         .map_err(|e| SolverIsolationError::Spawn(e.to_string()))?;
     let pid = child.id();
-    let stdout = child
-        .stdout
-        .take()
-        .ok_or_else(|| SolverIsolationError::Wait("stdout pipe unavailable".into()))?;
-    let stderr = child
-        .stderr
-        .take()
-        .ok_or_else(|| SolverIsolationError::Wait("stderr pipe unavailable".into()))?;
+    let stdout = match child.stdout.take() {
+        Some(pipe) => pipe,
+        None => {
+            let _ = kill_process_group(pid);
+            let _ = child.wait();
+            return Err(SolverIsolationError::Wait(
+                "stdout pipe unavailable".into(),
+            ));
+        }
+    };
+    let stderr = match child.stderr.take() {
+        Some(pipe) => pipe,
+        None => {
+            let _ = kill_process_group(pid);
+            let _ = child.wait();
+            return Err(SolverIsolationError::Wait(
+                "stderr pipe unavailable".into(),
+            ));
+        }
+    };
     let out = Arc::new(Mutex::new(Capture::default()));
     let err = Arc::new(Mutex::new(Capture::default()));
     let (out_tx, out_rx) = mpsc::channel();
@@ -224,10 +236,16 @@ pub fn run_solver_process_isolated(
         })
     };
 
-    let mut stdin = child
-        .stdin
-        .take()
-        .ok_or_else(|| SolverIsolationError::StdinWrite("stdin pipe unavailable".into()))?;
+    let mut stdin = match child.stdin.take() {
+        Some(pipe) => pipe,
+        None => {
+            let _ = kill_process_group(pid);
+            let _ = child.wait();
+            return Err(SolverIsolationError::StdinWrite(
+                "stdin pipe unavailable".into(),
+            ));
+        }
+    };
     let input = invocation.stdin.clone();
     let (write_tx, write_rx) = mpsc::channel();
     let write_thread = thread::spawn(move || {
