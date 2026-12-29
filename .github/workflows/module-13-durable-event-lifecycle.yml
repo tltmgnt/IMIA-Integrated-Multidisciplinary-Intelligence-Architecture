@@ -15,6 +15,9 @@ on:
       - "tests/test_campaign_evidence_registry.py"
       - "tests/test_tect_controller.py"
       - "tests/test_approval_registry_recovery.py"
+      - "research/p-vs-np/eventuality/MODULE_13_EVENT_CATALOG.json"
+      - "research/p-vs-np/eventuality/MODULE_13_EVENT_CATALOG.schema.json"
+      - "scripts/validate_module13_event_catalog.py"
       - ".github/workflows/module-13-durable-event-lifecycle.yml"
   push:
     branches:
@@ -35,7 +38,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install package and test tools
-        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]" "jsonschema>=4.20,<5"
       - name: Run lifecycle and existing persistence regressions
         run: >-
           python -m pytest
@@ -46,6 +49,8 @@ jobs:
           tests/test_tect_controller.py
           tests/test_approval_registry_recovery.py
           -q
+      - name: Validate scoped Module 13 event catalog and executable ID mapping
+        run: python scripts/validate_module13_event_catalog.py
       - name: Lint lifecycle implementation and regression tests
         run: >-
           python -m ruff check
