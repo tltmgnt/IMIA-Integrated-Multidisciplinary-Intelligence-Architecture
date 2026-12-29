@@ -1544,3 +1544,12 @@ Other exact-head successful workflows:
 - Exact-head CI: two push-triggered workflow runs (CI and curriculum evidence) completed FAILURE with zero jobs returned by the GitHub Jobs API; root cause UNKNOWN. Fifteen PR check runs were queued at the latest check-run inspection. No successful exact-head gate established.
 - Direct GTP-to-Rust EventJournal emission, per-event fault injection/recovery tests, independent reproduction, and Lean/Rust refinement remain pending.
 - PR remains OPEN and DRAFT. No merge, claim promotion, or completion assertion authorized.
+
+
+### GTP-01 Rust scoped event append increment
+
+- **Rust code commit:** `1a595eba820a7a7c8bc109a7807614571e049ba4`.
+- Added Rust EventJournal scoped append for GTP-local IDs 001–023; canonical event_id is forced to UNCLASSIFIED and local scope is retained in event_type.
+- Added two Rust regression tests. Exact-head execution pending.
+- Python-to-Rust invocation bridge and complete event-specific state transitions/recovery remain NOT IMPLEMENTED.
+- All 23 event coverage dimensions remain NOT_TESTED; no coverage PASS is inferred from these tests before they execute.
