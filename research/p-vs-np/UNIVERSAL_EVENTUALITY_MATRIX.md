@@ -281,6 +281,7 @@ The following integration obligations describe the new TECT/event-store adapter.
 | M13-09 | Registry and event store diverge across process restart | Pin/revalidate CampaignEvidenceRegistry digest; reject drift; retain signed approval snapshots in event journal | Restart, registry drift, and cross-store reconciliation tests | PARTIAL / NOT TESTED |
 | M13-10 | Hash integrity mistaken for authenticity or scientific truth | Explicit non-promotion and non-truth markers | Governance review | IMPLEMENTED / NOT TESTED |
 | M13-11 | Approval consumed or process interrupted between authorization and transition append | Persist signed authorization intent before consume; persist recovery snapshots; resume only ISSUED approvals; block terminal approvals | Pre-consumption and post-consumption fault injection, snapshot restore, no-reuse test | IMPLEMENTED / NOT TESTED |
+| M13-12 | TECT proposal or transition lacks exact source commit provenance | Require lowercase 40-character commit SHA before any durable proposal/transition | Missing/malformed SHA rejection and event-log preservation test | IMPLEMENTED / NOT TESTED |
 
 **Acceptance rule:** implementation and authored tests are not PASS evidence. Keep Module 13 IN PROGRESS until exact-head tests, static checks, failure-injection, and independent reproduction are recorded. Do not change canonical E001–E020 registry coverage rows from UNMAPPED/NOT_IMPLEMENTED based on these slice-level controls.
 
