@@ -1072,8 +1072,7 @@ All listed results below are bound to PR head 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90
 **PASS**
 - IMIA three-language Python adapter: run `52576008159`, job `162680240996`.
 - IMIA three-language Rust contract: run `52576008159`, job `162680241568`.
-- Real Lean replay integration: run `52576008295`, job `162680241771`; bounded six-campaign Lean certificate build and replay tests passed.
-- Real Lean replay integration run `52576008295`, job `162680241771`, completed PASS: bounded six-campaign Lean certificate build and real Lean replay tests.
+- Real Lean replay integration: run `52576008295`, job `162680241771`, completed PASS — bounded six-campaign Lean certificate build and real Lean replay tests.
 
 - C++17 independent text-DRAT checker: run `52576008220`.
 - E19 independent DRAT reproduction: run `52576008253`; Rust/C++ builds, pinned DRAT-trim, bounded E17/E18 reproduction, adversarial validator, and final evidence-manifest validation passed.
