@@ -275,4 +275,32 @@ theorem decodeWireRecord_rejects_zero_line (record : WireDRATRecord)
   simp [decodeWireRecord, hline]
 
 
+
+/-- A successful literal decode preserves the exact zero-based variable
+index obtained from the absolute value of the signed one-based wire literal. -/
+theorem decodeWireLiteral_varId
+    {wireLiteral : Int}
+    {decoded : Literal}
+    (hdecode : decodeWireLiteral wireLiteral = some decoded) :
+    decoded.varId = wireLiteral.natAbs - 1 := by
+  simp only [decodeWireLiteral] at hdecode
+  split at hdecode
+  · contradiction
+  · cases hdecode
+    rfl
+
+/-- A successful literal decode preserves the sign bit: positive wire
+integers decode to positive literals, and negative wire integers decode to
+negative literals. -/
+theorem decodeWireLiteral_positive
+    {wireLiteral : Int}
+    {decoded : Literal}
+    (hdecode : decodeWireLiteral wireLiteral = some decoded) :
+    decoded.positive = decide (0 < wireLiteral) := by
+  simp only [decodeWireLiteral] at hdecode
+  split at hdecode
+  · contradiction
+  · cases hdecode
+    rfl
+
 end IMIA.Complexity.DRAT

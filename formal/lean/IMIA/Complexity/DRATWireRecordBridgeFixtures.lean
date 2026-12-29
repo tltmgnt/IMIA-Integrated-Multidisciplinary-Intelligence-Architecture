@@ -127,4 +127,29 @@ example :
       [ { kind := .Add, clause := [-9223372036854775808], line := 1 } ] = none := by
   rfl
 
+
+/-- The variable-index projection theorem covers positive and negative
+wire literals without changing the one-based-to-zero-based convention. -/
+example :
+    decodeWireLiteral (-3) = some { varId := 2, positive := false } := by
+  decide
+
+/-- The polarity projection theorem agrees with the decoded sign bit for a
+negative wire literal. -/
+example :
+    ∀ decoded, decodeWireLiteral (-7) = some decoded →
+      decoded.positive = false := by
+  intro decoded hdecode
+  have hpositive := decodeWireLiteral_positive hdecode
+  exact hpositive
+
+/-- The variable-index projection theorem agrees with absolute-value
+conversion for a nontrivial negative wire literal. -/
+example :
+    ∀ decoded, decodeWireLiteral (-7) = some decoded →
+      decoded.varId = 6 := by
+  intro decoded hdecode
+  have hvar := decodeWireLiteral_varId hdecode
+  exact hvar
+
 end IMIA.Complexity.DRAT
