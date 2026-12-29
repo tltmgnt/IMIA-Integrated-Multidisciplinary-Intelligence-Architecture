@@ -51,9 +51,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "CONTINUE",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -117,7 +119,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:valid_cnf_and_empty_semantics_are_classified"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -134,7 +138,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E002",
@@ -153,9 +157,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "VALIDATE",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -219,7 +225,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:valid_cnf_and_empty_semantics_are_classified"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -236,7 +244,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E003",
@@ -255,9 +263,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "VERIFY",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -321,7 +331,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:valid_cnf_and_empty_semantics_are_classified"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -338,7 +350,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E004",
@@ -357,9 +369,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "CONTINUE",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -423,7 +437,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:valid_cnf_and_empty_semantics_are_classified"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -440,7 +456,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E005",
@@ -459,9 +475,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "VERIFY",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -525,7 +543,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:valid_cnf_and_empty_semantics_are_classified"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -542,7 +562,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E006",
@@ -561,9 +581,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "RECORD",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -627,7 +649,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:duplicate_tautological_and_duplicate_clause_conditions_are_distinct"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -644,7 +668,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E007",
@@ -663,9 +687,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "RECORD",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -729,7 +755,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:duplicate_tautological_and_duplicate_clause_conditions_are_distinct"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -746,7 +774,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E008",
@@ -765,9 +793,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "RECORD",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -831,7 +861,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:duplicate_tautological_and_duplicate_clause_conditions_are_distinct"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -848,7 +880,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E009",
@@ -867,9 +899,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "REJECT",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -933,7 +967,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:malformed_dimacs_failures_map_to_catalog_ids"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -950,7 +986,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E010",
@@ -969,9 +1005,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "REJECT",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -1035,7 +1073,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:malformed_dimacs_failures_map_to_catalog_ids"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -1052,7 +1092,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E011",
@@ -1071,9 +1111,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "REJECT",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -1137,7 +1179,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:malformed_dimacs_failures_map_to_catalog_ids"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -1154,7 +1198,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E012",
@@ -1173,9 +1217,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "REJECT",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -1239,7 +1285,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:malformed_dimacs_failures_map_to_catalog_ids"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -1256,7 +1304,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E013",
@@ -1275,9 +1323,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "REVIEW",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -1341,7 +1391,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:metadata_mismatches_are_explicit_and_digest_bound"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -1358,7 +1410,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E014",
@@ -1377,9 +1429,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "REJECT",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -1443,7 +1497,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:metadata_mismatches_are_explicit_and_digest_bound"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -1460,7 +1516,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E015",
@@ -1479,9 +1535,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "REJECT",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -1545,7 +1603,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:metadata_mismatches_are_explicit_and_digest_bound"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -1562,7 +1622,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E016",
@@ -1581,9 +1641,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "REJECT",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -1647,7 +1709,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:metadata_mismatches_are_explicit_and_digest_bound"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -1664,7 +1728,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E017",
@@ -1683,9 +1747,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "REVERIFY",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -1749,7 +1815,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:metadata_mismatches_are_explicit_and_digest_bound"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -1766,7 +1834,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E018",
@@ -1785,9 +1853,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "REVIEW",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -1851,7 +1921,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:equivalent_and_noncanonical_encodings_preserve_original_identity"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -1868,7 +1940,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E019",
@@ -1887,9 +1959,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "RECORD",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -1953,7 +2027,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:equivalent_and_noncanonical_encodings_preserve_original_identity"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -1970,7 +2046,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E020",
@@ -1989,9 +2065,11 @@
       "failure_response": "If classification, evidence capture or transition authorization fails, append a secondary failure event, preserve available raw data, and quarantine or block dependent state.",
       "recovery_action": "Apply the domain recovery plan. Retry only when idempotent; otherwise create a linked new attempt. Never overwrite the original event.",
       "terminal_disposition": "REJECT",
-      "mapping_status": "UNMAPPED",
-      "source_component": null,
-      "affected_components": [],
+      "mapping_status": "PARTIALLY_MAPPED",
+      "source_component": "rust/imia-cnf/src/eventuality.rs",
+      "affected_components": [
+        "rust/imia-cnf"
+      ],
       "tga_assessment": {
         "status": "NOT_ASSESSED",
         "dimensions": [
@@ -2055,7 +2133,9 @@
       "transition_guard_ref": null,
       "rust_handler_ref": null,
       "lean_invariant_ref": null,
-      "test_refs": [],
+      "test_refs": [
+        "rust-test:unsupported_encoding_is_rejected_without_reinterpretation"
+      ],
       "recovery_procedure_ref": null,
       "evidence_artifact_refs": [],
       "tect_x_decision": {
@@ -2072,7 +2152,7 @@
         "governance": "NOT_IMPLEMENTED"
       },
       "tested_commit": null,
-      "mapping_notes": "No implementation mapping asserted. Populate only after repository inspection and executable verification."
+      "mapping_notes": "Partial classifier mapping only: assess_dimacs_input emits this candidate event ID and the referenced Rust unit test exercises the associated classification condition. This is not an event-specific runtime handler or a complete six-dimensional lifecycle implementation. Durable ResearchEventStore integration, CampaignEvidenceRegistry resolution, recovery, TECT-X governance, and independent reproduction remain unverified. No coverage PASS is claimed."
     },
     {
       "event_id": "E021",
