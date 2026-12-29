@@ -99,6 +99,22 @@ theorem decodeWireRecord_kind
     · cases hdecode
       rfl
 
+/-- A successfully decoded record contains exactly the literal sequence
+produced by decoding its wire clause. No literal is inserted, removed, or
+reordered at the individual-record boundary. -/
+theorem decodeWireRecord_clause
+    {record : WireDRATRecord}
+    {decoded : ConcreteDRATRecord}
+    (hdecode : decodeWireRecord record = some decoded) :
+    decodeWireClause record.clause = some decoded.clause := by
+  simp only [decodeWireRecord] at hdecode
+  split at hdecode
+  · contradiction
+  · split at hdecode
+    · contradiction
+    · cases hdecode
+      rfl
+
 /-- Decode an ordered collection of wire records without reordering records
 or clauses. Failure of any record rejects the entire collection. The explicit
 recursive definition exposes the one-record/one-output invariant to proofs. -/
