@@ -1460,3 +1460,12 @@ Other exact-head successful workflows:
 - **Verification status:** implementation committed on branch; exact-head Rust/Lean workflows and independent cross-language reproduction are PENDING. No test or theorem is marked passed until the hosted run is inspected.
 - **Limitations:** no JSON-byte parser refinement, Serde/Lean byte-level equivalence, DRAT soundness proof, or P-vs-NP conclusion is claimed.
 - **Disposition:** IN PROGRESS; keep PR draft until exact-head builds, tests, axiom audits, and relevant adversarial checks pass.
+
+
+### R25-21 exact-head failure and correction — Rust formatting
+
+- **Observed head:** `f54698ef8c1f5e492008fe201fc28affc6a3c0d1`; PR merge-checkout `a2eb89d3c5f2dddf207d0a1de1eea6b555748ae2`.
+- **Failure:** Rust CNF workflow `52624682065`, job `162847676664`, failed at `cargo fmt --manifest-path rust/imia-cnf/Cargo.toml -- --check`; tests and Clippy were skipped.
+- **Root cause:** formatting-only differences in the newly appended integration tests (extra blank line and line wrapping). No compiler or semantic test failure was observed because those steps did not run.
+- **Correction:** adjusted whitespace and rustfmt line wrapping in `rust/imia-cnf/tests/drat_record_wire_contract.rs`; repair commit `d2b424adf0b08b284cc0c936dec3c16afe42ef84`.
+- **Status:** original failure retained. Corrected-head formatting, Rust tests, Clippy, and Lean build remain pending until rerun logs are inspected.
