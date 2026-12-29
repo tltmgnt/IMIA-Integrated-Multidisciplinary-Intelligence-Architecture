@@ -323,9 +323,12 @@ fn verify_drat_internal(
             if allow_unexamined_suffix {
                 break;
             }
-            return Err(DratError(format!(
-                "line {line_no}: semantic record follows the terminal empty clause under the bounded text-DRAT profile"
-            )));
+            // DRAT-trim's text profile ignores records after the first empty
+            // clause. Still decode their complete syntax so malformed or
+            // truncated suffix records cannot be hidden by the terminal step.
+            let (_, next_cursor) = decode_next_record(&tokens, cursor, vars)?;
+            cursor = next_cursor;
+            continue;
         }
         let (record, next_cursor) = decode_next_record(&tokens, cursor, vars)?;
         cursor = next_cursor;
@@ -608,14 +611,18 @@ mod tests {
     }
 
     #[test]
-    fn typed_decoder_does_not_change_checker_terminal_suffix_policy() {
-        let proof = b"0\nnot-a-record\n";
-        assert!(decode_drat_records(proof, 1).is_err());
-        assert!(verify_drat(UNSAT, proof, None)
-            .unwrap_err()
-            .0
-            .contains("semantic record follows"));
-        let adjudicated = verify_drat_adjudicated(UNSAT, proof, None).unwrap();
+    fn typed_decoder_and_strict_checker_validate_terminal_suffix_syntax() {
+        let malformed = b"0\nnot-a-record\n";
+        assert!(decode_drat_records(malformed, 1).is_err());
+        assert!(verify_drat(UNSAT, malformed, None).is_err());
+
+        // A syntactically complete suffix is ignored semantically after the
+        // terminal empty clause, as required by the selected text-DRAT profile.
+        assert!(verify_drat(UNSAT, b"0\n1 0\nd 1 0\n", None).is_ok());
+
+        // The adjudicated API remains conservative: it records the suffix as
+        // unexamined and does not promote it to a complete parsed trace.
+        let adjudicated = verify_drat_adjudicated(UNSAT, malformed, None).unwrap();
         assert_eq!(adjudicated.trace.unexamined_suffix_token_count, 1);
     }
 
@@ -769,21 +776,16 @@ mod tests {
     }
 
     #[test]
-    fn rejects_semantic_records_after_the_final_empty_clause() {
-        let valid_suffix = verify_drat(UNSAT, b"0\n1 0\n", None).unwrap_err();
-        assert!(valid_suffix.0.contains("semantic record follows"));
+    fn ignores_well_formed_suffix_records_but_rejects_malformed_or_truncated_suffixes() {
+        assert!(verify_drat(UNSAT, b"0\n1 0\n", None).is_ok());
+        assert!(verify_drat(UNSAT, b"0\nd 1 0\n", None).is_ok());
+        assert!(verify_drat(UNSAT, b"0 1 0\n", None).is_ok());
+        assert!(verify_drat(UNSAT, b"0\n c trailing comment\n", None).is_ok());
 
-        let deletion_suffix = verify_drat(UNSAT, b"0\nd 1 0\n", None).unwrap_err();
-        assert!(deletion_suffix.0.contains("semantic record follows"));
-
-        // A malformed suffix is still a semantic record after completion and
-        // must not be silently skipped or reclassified as harmless text.
         let malformed_suffix = verify_drat(UNSAT, b"0\n1 invalid 0\n", None).unwrap_err();
-        assert!(malformed_suffix.0.contains("semantic record follows"));
-
-        // Multiple records on one physical line are subject to the same rule.
-        let same_line_suffix = verify_drat(UNSAT, b"0 1 0\n", None).unwrap_err();
-        assert!(same_line_suffix.0.contains("semantic record follows"));
+        assert!(malformed_suffix.0.contains("malformed literal"));
+        let truncated_suffix = verify_drat(UNSAT, b"0\n1\n", None).unwrap_err();
+        assert!(truncated_suffix.0.contains("missing zero terminator"));
     }
 
     #[test]
