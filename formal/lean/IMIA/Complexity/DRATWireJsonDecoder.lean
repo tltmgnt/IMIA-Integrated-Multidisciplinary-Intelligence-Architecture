@@ -107,20 +107,21 @@ def matchesSharedFixture (records : List ConcreteDRATRecord) : Bool :=
     , [ { varId := 1, positive := true } ]
     ])
 
+end IMIA.Complexity.DRAT
+
+/-- Executable entry point used by the cross-language CI bridge. -/
 def main : IO Unit := do
   let stdin ← IO.getStdin
   let input ← stdin.readToEnd
-  match decodeJsonWireRecordsWithin 3 input with
+  match IMIA.Complexity.DRAT.decodeJsonWireRecordsWithin 3 input with
   | .error error =>
       throw <| IO.userError s!"shared DRAT JSON fixture rejected: {error}"
   | .ok records =>
-      if !matchesSharedFixture records then
+      if !IMIA.Complexity.DRAT.matchesSharedFixture records then
         throw <| IO.userError "shared DRAT JSON fixture changed operation, literal, or line order"
-      if !invalidJsonCases.all rejectsJsonAtBound then
+      if !IMIA.Complexity.DRAT.invalidJsonCases.all IMIA.Complexity.DRAT.rejectsJsonAtBound then
         throw <| IO.userError "one or more malformed JSON boundary cases were accepted"
-      match decodeJsonWireRecordsWithin 0 "[]" with
+      match IMIA.Complexity.DRAT.decodeJsonWireRecordsWithin 0 "[]" with
       | .ok [] => pure ()
       | _ => throw <| IO.userError "empty record array must decode at variable bound zero"
       IO.println "R25-23 PASS: shared JSON bytes parsed; six bounded records and 21 rejection cases checked"
-
-end IMIA.Complexity.DRAT
