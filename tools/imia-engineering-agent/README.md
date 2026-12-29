@@ -36,7 +36,7 @@ cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- catalog-aud
 cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- init-task . r25-decoder "PR 1076 decoder assurance"
 
 # Record evidence against the exact tested commit
-cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- record-evidence . r25-decoder baseline verification <40-character-commit-sha> ci://run/123 PASS
+cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- record-evidence . r25-decoder baseline verification YOUR_40_CHARACTER_COMMIT_SHA ci://run/123 PASS
 
 # Advance governance only when the evidence gate is satisfied
 cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- transition . r25-decoder UNDER_REVIEW "Scope and baseline recorded"
