@@ -566,6 +566,48 @@ def self_test() -> None:
             "checker_results": checker_evidence,
         })
     assert validate(e17, e18) == [], "valid baseline fixture rejected"
+
+    e22_cases = []
+    e22_families = [
+        "valid-empty", "valid-trailing-record", "reject-incomplete",
+        "reject-non-rup", "reject-out-of-range", "reject-malformed",
+    ]
+    for family in e22_families:
+        for i in range(32):
+            expected = (
+                {"rust": "rejected", "cpp17": "accepted", "drat_trim": "accepted"}
+                if family == "valid-trailing-record" and i < 16
+                else {checker: ("accepted" if family in ("valid-empty", "valid-trailing-record") else "rejected")
+                      for checker in CHECKERS}
+            )
+            verdicts = dict(expected)
+            shared = len(set(expected.values())) == 1
+            e22_cases.append({
+                "name": f"{family}-{i:04d}", "family": family, "index": i,
+                "expected_verdict": next(iter(expected.values())) if shared else None,
+                "expected_verdicts_by_checker": expected,
+                "comparison_classification": "shared_profile_expectation" if shared else "documented_profile_divergence",
+                "three_way_agreement": len(set(verdicts.values())) == 1,
+                "expected_verdict_match": True,
+                "cnf_sha256": "a" * 64, "proof_sha256": "b" * 64,
+                "verdicts": verdicts,
+                "results": {checker: {"verdict": verdicts[checker]} for checker in CHECKERS},
+            })
+    e22 = {
+        "schema": "imia-e22-seeded-drat-differential-fuzz-v1",
+        "seed": 20261228, "cases_per_family": 32, "families": e22_families,
+        "case_count": 192, "failure_count": 0, "failures": [],
+        "reference_commit": REFERENCE_COMMIT, "cases": e22_cases,
+    }
+    assert validate_e22(e22) == [], "valid E22 baseline fixture rejected"
+    bad_e22 = copy.deepcopy(e22)
+    bad_e22["cases"][32]["verdicts"]["rust"] = "accepted"
+    bad_e22["cases"][32]["results"]["rust"]["verdict"] = "accepted"
+    assert validate_e22(bad_e22), "E22 per-checker expectation violation escaped detection"
+    bad_e22 = copy.deepcopy(e22)
+    bad_e22["cases"][32]["comparison_classification"] = "shared_profile_expectation"
+    assert validate_e22(bad_e22), "E22 divergence misclassification escaped detection"
+
     e23 = {
         "schema": "imia-e23-drat-metamorphic-invariance-v1",
         "seed": 20261229, "case_count": 128, "failure_count": 0,
