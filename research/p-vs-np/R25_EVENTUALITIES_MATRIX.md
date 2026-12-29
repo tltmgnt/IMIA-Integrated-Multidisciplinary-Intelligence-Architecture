@@ -203,3 +203,8 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 - **Terminal disposition:** `RECOVERY_REQUIRED` for head `04e67e6a`; repaired in source at `92c62d4e`; new exact-head evidence pending.
 - **Applicable test:** manifest regression asserting the fixture path exists in `source_files` and its recorded digest equals SHA-256 of the exact fixture bytes.
 - **Governance:** prior run `52576247078` remains a valid test run for head `04e67e6a`, but its manifest is incomplete for the new fixture and must not be used as complete source provenance. All evidence for `92c62d4e` must be regenerated.
+
+
+#### R25-22 source-inventory expansion
+
+A second review found that adding only the shared fixture was insufficient: the fixed manifest list also omitted the DRAT assurance workflow definition, crate manifest, Rust `lib.rs` / CLI entry point / other crate modules, and the `assurance` path-dependency sources. The manifest generator now enumerates all files under `rust/imia-cnf/src/**`, `rust/imia-cnf/tests/**`, and `assurance/src/**`, and explicitly hashes the workflow, both Cargo manifests, schema, and Python validator. A generated `rust/imia-cnf/Cargo.lock` is included when present. The manifest also declares these inventory roots. This repair is source-implemented; exact-head regeneration and inspection remain PENDING.
