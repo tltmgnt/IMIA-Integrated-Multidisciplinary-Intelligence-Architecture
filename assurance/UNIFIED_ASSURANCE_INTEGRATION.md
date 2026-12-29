@@ -36,6 +36,26 @@ versioned adapter must preserve both native dimension identities and delegate
 IMIA event coverage to the canonical registry. The 160 × 6 = 960 assessment
 space is a planning target only; it is not a coverage claim.
 
+## UEE coverage interchange implementation
+
+IMIA exports its authoritative six-dimensional `EventCoverage` records through
+`assurance::uee_export::export_uee_coverage_v1`. The v1 schema is pinned at
+`assurance/schemas/imia-coverage-export.v1.schema.json` from UEE PR #2 head
+`b6b1f361449f854310724c3ac60a503698fe617a`. The upstream PR is still open,
+so this remains a provisional, explicitly versioned contract.
+
+The exporter is read-only and delegates semantic checks to IMIA's existing
+`coverage_report` validator. Rust tests check deterministic output against
+the shared fixture. The assurance-orchestrator workflow separately validates
+that fixture against Draft 2020-12 JSON Schema and tests malformed versions,
+unknown fields/statuses, missing PASS provenance, and invalid exclusions.
+
+The interchange preserves host-reported statuses; it does not promote PASS to
+UEE Verified, establish artifact authenticity, prove that referenced tests
+actually ran, or authorize TECT-X transitions. Duplicate event IDs and
+cross-field semantic constraints remain Rust responsibilities. Absent rows
+remain unassessed; no complete 960-obligation coverage claim is made.
+
 ## Important limitations
 
 - Temporal sequence checks assume observations are supplied in source-observation order. This function is not a distributed clock or consensus protocol.
