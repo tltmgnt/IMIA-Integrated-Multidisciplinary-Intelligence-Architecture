@@ -1346,3 +1346,25 @@ Implementation is committed only after the GitHub source update succeeds. Lean k
 ### PR #1103 post-repair verification correction
 
 The earlier "verification pending" disposition above is superseded by the later exact-head evidence: at repaired head `634ddb6404bff0219174695848947b9812076338`, run `52614426901` completed successfully across Rust contract, Python adapter, and Lean formal jobs. The Lean job completed the formal library build, RAT axiom audit, adversarial fixtures, and DRAT sequence axiom audit. Eventuality catalog validation `52614426908`, universal registry `52614426913`, and canonical polynomial coefficients `52614426839` also passed. The general push `ci.yml` and `curriculum-evidence.yml` runs failed with empty job-list responses, so their causes remain BLOCKED / unclassified; no step-level failure can be inferred. Independent clean-checkout reproduction and Rust-to-Lean refinement remain NOT PERFORMED / NOT IMPLEMENTED in PR #1103.
+
+
+
+## R25-20 — UEE–IMIA fail-closed runtime event bridge
+
+**Work item:** IMIA PR #1108, branch `feat/uee-imia-runtime-bridge-v1`.
+
+### Discovery
+
+IMIA has three distinct runtime authorities: a durable SQLite ResearchEventStore, an in-memory CampaignEvidenceRegistry, and an in-memory TECT-X Controller. Treating their state as one transaction would overstate durability and atomicity.
+
+### Implementation
+
+The new adapter validates exact caller-supplied catalog and registry bytes against SHA-256 pins, requires the canonical schemas/authority declaration and complete ordered E001–E160 inventory, checks duplicated definition fields, validates a campaign run and its output/reproduction/evidence, observes an explicit accepting TECT-X decision covering the campaign evidence, and appends a hash-chained observation to ResearchEventStore.
+
+### Limits
+
+SHA-256 proves byte equality against the supplied expected digest, not source authenticity. The adapter does not persist the in-memory authorities, perform a TECT-X transition, promote coverage, or prove that a catalog handler executed. It is not a cross-store transaction.
+
+### Verification status
+
+Focused tests were added. Exact-head workflow evidence and independent clean-checkout reproduction are pending; this record must not be treated as verified until those gates complete.
