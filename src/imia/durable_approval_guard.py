@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import math
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
+from collections.abc import Iterator
 
 
 class DurableApprovalConsumptionGuard:
@@ -23,7 +25,7 @@ class DurableApprovalConsumptionGuard:
         self.database = Path(database)
         self.timeout = float(timeout)
         self.database.parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute("PRAGMA journal_mode = WAL")
             connection.execute("PRAGMA synchronous = FULL")
             connection.execute(
@@ -37,9 +39,18 @@ class DurableApprovalConsumptionGuard:
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.database, timeout=self.timeout)
-        connection.execute("PRAGMA busy_timeout = 5000")
+        connection.execute(f"PRAGMA busy_timeout = {int(self.timeout * 1000)}")
         connection.execute("PRAGMA synchronous = FULL")
         return connection
+
+    @contextmanager
+    def _connection(self) -> Iterator[sqlite3.Connection]:
+        connection = self._connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
 
     def consume(
         self,
