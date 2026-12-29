@@ -83,3 +83,33 @@ The central workflow `.github/workflows/curriculum-evidence.yml` captures pull-r
 This intake is provenance and review scaffolding only. It does not replace each workflow's technical test/proof artifacts, infer root cause from a failed status, automatically write curriculum lessons, judge proof validity, promote claims, or modify pull requests. Workflow completion status is not a substitute for inspecting job-level evidence.
 
 Human review remains required before a lesson is accepted as verified knowledge or a claim is promoted.
+
+
+## DRAT verification curriculum
+
+### DRAT-01 — Test Fixture Integrity and Literal-Range Validation
+- **Work item:** IMIA PR #978; follow-up branch `repair/drat-unit-deletion-assurance`.
+- **Baseline:** `94c51577096e3a07c1ea9e6a74b6762c6874b9a0`.
+- **Original implementation commit:** `784ad0d902978833b6f7413fad90906c36611883`.
+- **Initial repair commit:** `94c51577096e3a07c1ea9e6a74b6762c6874b9a0`.
+- **Root-cause finding:** The original regression fixtures used escaped backslash characters instead of actual newline/CRLF bytes and included an absent clause deletion whose literal was outside the declared variable range. The fixtures were defective; the literal-range validator was correct and must remain strict.
+- **Fixture correction:** Construct byte strings with Rust newline escapes that produce LF/CRLF bytes; test multiline clauses and multiple records per line; reject unterminated/truncated records.
+- **Strictness invariant:** For a formula declaring (n) variables, reject zero and every proof literal whose absolute value exceeds (n), including both signs.
+- **Additional semantic gap found in follow-up:** The checker removed unit clauses on deletion, unlike the selected DRAT-trim compatibility profile, which ignores unit deletions. The follow-up changes this behavior without relaxing literal-range checks.
+- **Evidence state:** Original PR exact-head workflows report success, but neither the main CI nor Lean fixture bridge executes the DRAT crate. Dedicated exact-head Rust and pinned-reference checks are added in the follow-up workflow; results remain pending until that workflow completes.
+- **Formal correspondence:** NOT ESTABLISHED. Existing Lean CNF serialization fixtures do not formalize DRAT parsing, RUP, RAT, deletion, or Rust refinement.
+- **Independent reproduction:** NOT PERFORMED at the original baseline; pinned DRAT-trim differential execution is added as a bounded CI check.
+- **Governance:** UNDER REVIEW. Do not mark complete until exact-head Rust tests, Clippy, reference comparison, adversarial tests, and independent reproduction are evidenced.
+
+### DRAT follow-on modules
+
+| Module | Objective | Current state | Completion evidence required |
+|---|---|---|---|
+| DRAT-02 — DIMACS and DRAT Parser Assurance | Byte-accurate grammar, comments, LF/CRLF, multiline/multi-record, malformed/truncated input | PROPOSED | Parser corpus, strict negative tests, pinned profile comparison |
+| DRAT-03 — RUP Verification | Unit-propagation conflict semantics and RUP acceptance | PROPOSED | Adversarial RUP corpus and independently checked cases |
+| DRAT-04 — RAT Verification | Pivot, opposite-pivot enumeration, resolvents, tautologies | PROPOSED | Adversarial RAT corpus, reference comparison, proof review |
+| DRAT-05 — Deletion Semantics | Absent, unit, duplicate, repeated, and empty-clause deletion | UNDER REVIEW | Exact documented profile and differential tests |
+| DRAT-06 — Rust-to-Lean Correspondence | Formal representations and refinement obligations | PROPOSED | Lean definitions/theorems and explicit Rust correspondence |
+| DRAT-07 — Independent DRAT Proof Checking | Pinned independent checker and reproducible byte-identical corpus | UNDER REVIEW | Pinned source/binary, hashes, commands, outputs, resolved mismatches |
+| DRAT-08 — Adversarial and Resource-Boundary Verification | Malformed inputs, integer limits, large clauses, resource exhaustion | PROPOSED | Executed adversarial matrix, resource bounds, retained evidence |
+
