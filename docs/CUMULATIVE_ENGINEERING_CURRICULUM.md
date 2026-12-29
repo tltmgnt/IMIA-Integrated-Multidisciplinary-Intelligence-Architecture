@@ -350,3 +350,7 @@ Current head after this recovery documentation: `3646e1592219d191630bcaad162540d
 - The focused workflow installs jsonschema, runs the catalog validator, tests the adapter/approval/event-store/registry regressions, and lints the new adapter, tests, and validator. Current exact-head CI remains pending; no pass is claimed.
 
 - **Newly discovered M13-13 eventuality:** replay now requires exactly one prior authorization intent for each committed transition and validates the intent/request/snapshot binding; authorization-failure events must also resolve to a prior intent and verified snapshot. Orphaned or mismatched governance records fail closed. Authored coverage remains unverified until exact-head CI.
+
+### Governance-boundary correction
+
+The earlier Module 13 entry's statement that actor labels were the only governance metadata is superseded by the subsequent ApprovalRegistry integration. The requester remains caller-supplied audit metadata; the approving identity is now checked by the existing host `authorize_approver` callback, must differ from the requester, and is bound to a one-time HMAC-signed approval. This still depends on host identity-provider correctness and signing-key custody. Reproduction now resolves through CampaignEvidenceRegistry rather than a free-form reference.
