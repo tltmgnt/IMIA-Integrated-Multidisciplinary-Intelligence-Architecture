@@ -54,6 +54,7 @@ def make_registry():
             operator_id="independent-operator", environment_id="independent-environment",
             executed_at="2026-12-28T12:00:00Z", payload=output,
             payload_digest=digest, method="independent-fixture-replay",
+            input_digest="a" * 64,
         ),
     ))
     return registry
@@ -368,7 +369,7 @@ def test_reproduced_transition_rejects_campaign_for_different_input_digest(tmp_p
             review_request_id=review["payload"]["review_request_id"],
         )
     except ValueError as exc:
-        assert "exact input digest" in str(exc)
+        assert "input digest" in str(exc)
     else:
         raise AssertionError("reproduction for a different input digest was accepted")
     history = store.read_events(SESSION)
@@ -825,3 +826,32 @@ def test_replay_rejects_assessment_or_candidate_occurrence_substitution(tmp_path
             assert "authorization intent" in str(exc) or "input provenance" in str(exc)
         else:
             raise AssertionError(f"replay accepted substituted {field}")
+
+
+def test_reproduced_transition_requires_independent_reproduction_input_digest(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    registry, approvals = make_registry(), make_approvals()
+    campaign = registry.campaigns["campaign-run-1"]
+    registry.campaigns["campaign-run-1"] = replace(
+        campaign,
+        reproduction=replace(campaign.reproduction, input_digest=None),
+    )
+    review = make_review(store, registry)
+    start_reviewed_claim(store, registry, approvals)
+    approved_transition(
+        store, registry, approvals, "claim-1", "supported",
+        actor="requester", rationale="Evidence reviewed.", evidence_ids=["ev-1"],
+        review_request_id=review["payload"]["review_request_id"],
+    )
+    try:
+        approved_transition(
+            store, registry, approvals, "claim-1", "reproduced",
+            actor="replicator", rationale="Reproduction omits input digest.",
+            evidence_ids=["ev-1"], reproduction_record="campaign-run-1",
+            review_request_id=review["payload"]["review_request_id"],
+        )
+    except ValueError as exc:
+        assert "both bind the exact input digest" in str(exc)
+    else:
+        raise AssertionError("independent reproduction without input digest was accepted")
+    assert store.read_events(SESSION)[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
