@@ -374,3 +374,7 @@ The runtime-assurance layer adds static adapter-interface conformance checks, ca
 ## IMIA-ALR Ω Closed-Loop Simulation
 
 The next ALR layer provides a deterministic synthetic instrument simulator, feedback-guided candidate ranking, bounded closed-loop simulation, anomaly-triggered suspension, replay, and an evidence gate for human review. All generated readings are synthetic; this does not connect to physical laboratory equipment or establish scientific conclusions. See [docs/ALR_CLOSED_LOOP_SIMULATION.md](docs/ALR_CLOSED_LOOP_SIMULATION.md) and [tests/test_alr_closed_loop.py](tests/test_alr_closed_loop.py).
+
+## IMIA-ALR Ω Evidence Assurance
+
+The evidence layer packages simulation runs with a content digest, validates experiment/sample bindings and the execution ledger, and runs deterministic adversarial mutation checks. It validates software artifacts only; it does not authenticate sources, prove scientific truth, or certify physical evidence. See [docs/ALR_EVIDENCE_ASSURANCE.md](docs/ALR_EVIDENCE_ASSURANCE.md) and [tests/test_alr_evidence.py](tests/test_alr_evidence.py).
