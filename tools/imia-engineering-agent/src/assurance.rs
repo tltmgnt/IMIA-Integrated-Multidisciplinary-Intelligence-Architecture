@@ -286,4 +286,23 @@ mod tests {
         changed.payload = json!({"task":"b"});
         assert_ne!(digest, hash(&serde_json::to_vec(&changed).unwrap()));
     }
+    #[test] fn canonical_registry_audit_accepts_repository_inventory() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let report = catalog_audit(&root).expect("canonical registry should pass structural audit");
+        assert!(report.contains("Events: 160"));
+        assert!(report.contains("detection"));
+    }
+    #[test] fn append_and_read_verify_task_event_chain() {
+        let root = std::env::temp_dir().join(format!("imia-agent-{}-{}", std::process::id(), now()));
+        fs::create_dir_all(&root).unwrap();
+        let task_id = "journal-test";
+        append(&root, task_id, "task_created", json!({"task_id":task_id})).unwrap();
+        let path = log_path(&root, task_id).unwrap();
+        let rows = read_log(&path).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].body.event_type, "task_created");
+        fs::write(&path, "{broken-json}\\n").unwrap();
+        assert!(read_log(&path).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
 }
