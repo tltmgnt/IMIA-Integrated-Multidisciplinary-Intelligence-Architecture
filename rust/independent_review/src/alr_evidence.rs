@@ -74,7 +74,7 @@ pub fn verify_alr_evidence_bundle(bundle: &Value) -> Result<Value, String> {
     if expected != digest(&payload(bundle)?)? { return Err("bundle content digest mismatch".into()); }
 
     let spec = obj(bundle, "experiment_spec")?;
-    let experiment_id = str_field(spec, "experiment_id")?;
+    str_field(spec, "experiment_id")?;
     let samples = obj(spec, "sample_ids")?.as_array().ok_or("sample_ids must be an array")?;
     let sample_ids: BTreeSet<&str> = samples.iter().map(|v| v.as_str().ok_or("sample IDs must be strings"))
         .collect::<Result<_,_>>()?;
@@ -195,6 +195,15 @@ mod tests {
         let d = digest(&payload(&b).unwrap()).unwrap();
         b["content_digest"] = Value::String(d);
         b
+    }
+
+    #[test]
+    fn canonical_digest_matches_python_utf8_float_contract() {
+        // SHA-256 of Python json.dumps(sort_keys=True, separators=(",", ":"),
+        // allow_nan=False, ensure_ascii=False) for {"alpha":2.0,"omega":"Ω"}.
+        let value = serde_json::json!({"alpha":2.0,"omega":"Ω"});
+        assert_eq!(digest(&value).unwrap(),
+            "6f4732aff7d727c3e805e59df82276f6d1843d8ded40c1ffc638bc457e75f377");
     }
     #[test] fn accepts_valid_bundle() { assert!(verify_alr_evidence_bundle(&fixture()).is_ok()); }
     #[test] fn rejects_payload_tampering() {
