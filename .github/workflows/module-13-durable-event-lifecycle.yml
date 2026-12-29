@@ -17,6 +17,7 @@ on:
       - "tests/test_approval_registry_recovery.py"
       - "research/p-vs-np/eventuality/MODULE_13_EVENT_CATALOG.json"
       - "research/p-vs-np/eventuality/MODULE_13_EVENT_CATALOG.schema.json"
+      - "research/p-vs-np/eventuality/EVENT_SCHEMA.json"
       - "scripts/validate_module13_event_catalog.py"
       - ".github/workflows/module-13-durable-event-lifecycle.yml"
   push:
