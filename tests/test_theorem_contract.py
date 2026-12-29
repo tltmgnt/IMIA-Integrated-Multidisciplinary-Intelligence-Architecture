@@ -1,11 +1,17 @@
 import json
+
 import pytest
 
 from imia.proof_registry import Assumption, Claim, Dependency, ProofRegistry
 from imia.theorem_contract import (
-    canonical_theorem_json, create_theorem_spec, register_theorem_spec,
-    theorem_digest, validate_theorem_spec,
+    canonical_theorem_json,
+    create_theorem_spec,
+    register_theorem_spec,
+    theorem_digest,
+    validate_theorem_spec,
 )
+from jsonschema import Draft202012Validator
+from pathlib import Path
 
 
 def sample_spec(**overrides):
@@ -56,12 +62,11 @@ def test_unknown_dependency_and_duplicate_ids_are_rejected():
 
 
 def test_local_dependency_cycle_is_rejected():
-    spec = sample_spec(
-        definitions=[
-            {"id": "def-a", "name": "A", "statement": "A", "depends_on": ["def-b"]},
-            {"id": "def-b", "name": "B", "statement": "B", "depends_on": ["def-a"]},
-        ], proof_obligations=[],
-    )
+    spec = sample_spec(proof_obligations=[])
+    spec["definitions"] = [
+        {"id": "def-a", "name": "A", "statement": "A", "depends_on": ["def-b"]},
+        {"id": "def-b", "name": "B", "statement": "B", "depends_on": ["def-a"]},
+    ]
     assert "local definition/proof-obligation dependency graph contains a cycle" in validate_theorem_spec(spec)
 
 
@@ -84,6 +89,10 @@ def test_registers_proposed_claim_and_assumptions_without_promotion():
             {"id": "A-new", "statement": "New explicit premise"},
         ],
         dependencies=[{"artifact_id": "lemma-1", "relation": "uses_lemma"}],
+        proof_obligations=[{
+            "id": "obligation-main", "statement": "Show n + 0 = n.",
+            "depends_on": ["def-add", "A-existing", "A-new"], "status": "OPEN",
+        }],
     )
     updated = register_theorem_spec(registry, spec)
     theorem = next(item for item in updated.claims if item.id == spec["theorem_id"])
@@ -118,10 +127,6 @@ def test_existing_inactive_assumption_cannot_be_reused():
 
 
 def test_json_schema_accepts_theorem_contract():
-    import json
-    from pathlib import Path
-    from jsonschema import Draft202012Validator
-
     schema_path = Path(__file__).parents[1] / "schemas" / "general_theorem.schema.json"
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     errors = list(Draft202012Validator(schema).iter_errors(sample_spec()))
@@ -156,9 +161,6 @@ def test_registration_rejects_self_dependency():
 
 
 def test_text_only_proof_obligation_matches_python_and_json_schema():
-    from jsonschema import Draft202012Validator
-    from pathlib import Path
-
     spec = sample_spec(proof_obligations=[{
         "id": "obligation-main", "text": "Show n + 0 = n.", "status": "OPEN"
     }])
