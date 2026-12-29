@@ -97,3 +97,23 @@ def test_uare_uses_adapter_result_not_caller_asserted_authentication(tmp_path):
     assert report.approval_receipt_id == "approval-5"
     assert report.authorization_granted is False
     assert report.claims_promoted is False
+
+
+def test_uare_labels_adapter_verification_as_verified_not_caller_assertion(tmp_path):
+    guard = DurableApprovalConsumptionGuard(
+        tmp_path / "receipts.db", receipt_signing_key=b"k" * 32
+    )
+    guard.consume("approval-6", request_digest=_digest(), consumer_id="worker", consumed_at=6.0)
+    verification = verify_durable_approval_receipt(guard, "approval-6")
+    envelope = create_envelope(
+        envelope_id="env-6", module_id="test", contract_version="1",
+        input_payload={}, output_payload={},
+    )
+    report = build_assurance_report(
+        envelope, EvidenceResolutionReport(str(tmp_path), ()),
+        approval_receipt_verification=verification,
+    )
+
+    codes = {issue.code for issue in report.issues}
+    assert "APPROVAL_RECEIPT_AUTHENTICATED" in codes
+    assert "APPROVAL_AUTHENTICATION_ASSERTED" not in codes
