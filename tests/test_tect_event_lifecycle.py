@@ -584,12 +584,19 @@ def test_issued_authorization_intent_resumes_after_preconsumption_interruption(
 
     assert approvals.record_snapshot(approval_id)["status"] == "ISSUED"
     monkeypatch.setattr(approvals, "consume", original_consume)
-    event, controller = record_durable_transition(
-        store, SESSION, registry, "claim-1", "supported",
-        actor="requester", rationale=rationale, evidence_ids=["ev-1"],
-        review_request_id=review["payload"]["review_request_id"],
-        commit_sha=COMMIT, approval_registry=approvals, approval_id=approval_id,
+    recovered = recover_pending_tect_transitions(
+        store, SESSION, registry, signing_key=KEY,
+        authorize_approver=lambda approver, digest: True,
+        clock=lambda: 100.0,
     )
+    assert len(recovered) == 1
+    event = recovered[0]
+    final_approvals = restore_approval_registry_from_session(
+        store, SESSION, signing_key=KEY,
+        authorize_approver=lambda approver, digest: True,
+        clock=lambda: 100.0,
+    )
+    controller = replay_tect_controller(store, SESSION, registry, final_approvals)
     history = store.read_events(SESSION)
     assert any(item["event_type"] == "TECT_X_TRANSITION_REJECTED" for item in history)
     assert any(
