@@ -163,3 +163,17 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 | R25-16-10 | Schema or test changes after a successful run | Invalidate exact-head evidence and rerun affected gates | Applied: all 23141896 evidence is stale for ca6c52a5 |
 
 **Coverage rule:** this is a scoped, identified inventory for the R25-16 typed-record contract, not an exhaustive catalog of all future DRAT events. Events 04–10 require final-head reruns before their statuses can be promoted.
+
+
+### R25-16-11 — terminal-empty suffix parsing and semantic boundary
+
+| Field | Contract |
+|---|---|
+| Trigger | A proof contains a valid empty-clause addition followed by another record, or malformed/truncated trailing bytes. |
+| Preconditions | The terminal empty clause has already been accepted as a valid RUP addition; suffix tokens remain in the same proof byte stream. |
+| Expected behavior | Ignore the semantic effect of complete, well-formed suffix records; still reject malformed literals, out-of-range literals, duplicate/tautological clauses, and missing zero terminators. |
+| Prior actual behavior | On exact PR #1081 head `4e7fa84`, pinned DRAT-trim and C++ accepted a valid suffix while Rust rejected it; C++ also accepted malformed trailing tokens while DRAT-trim and Rust rejected them. The E18 runner encoded these divergent outcomes as expected, despite the normative profile requiring syntax-valid suffix handling. |
+| Evidence | E19 run `52573123757`; C++ differential run `52573124004`; source inspection of the Rust parser, C++ checker, and E18 profile runner. |
+| Required response | Rust and C++ now syntax-decode suffix records without further RUP/RAT checks or database mutation. The three-way corpus expects all checkers to accept valid suffixes and reject malformed/truncated suffixes. |
+| Failure / recovery | Preserve the raw mismatch, update expected outcomes only after source-backed profile review, add positive and negative regression fixtures, rerun all three implementations against identical bytes. |
+| Governance | `FURTHER TESTING` until the follow-up exact-head workflows and independent artifact validate. Do not promote full DRAT conformance or soundness. |
