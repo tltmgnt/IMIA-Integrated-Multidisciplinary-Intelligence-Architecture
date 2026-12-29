@@ -390,3 +390,82 @@ def test_concurrent_append_invalidates_stale_tect_preflight(tmp_path, monkeypatc
     assert len(history) == 1
     assert history[0]["event_type"] == "CONCURRENT_NON_TECT_EVENT"
     assert replay_tect_controller(store, SESSION).history() == ()
+
+
+def test_revoked_approval_cannot_authorize_transition(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    registry, approvals = make_registry(), make_approvals()
+    review = make_review(store, registry)
+    start_reviewed_claim(store, registry, approvals)
+    rationale = "Attempt with revoked approval."
+    approval_id = issue_transition_approval(
+        approvals, registry, "claim-1", "supported",
+        actor="requester", rationale=rationale, evidence_ids=["ev-1"],
+        review_request_id=review["payload"]["review_request_id"],
+    )
+    approvals.revoke(
+        approval_id, revoked_by="authorized:security-reviewer",
+        reason="Approval withdrawn before consumption.",
+    )
+    try:
+        record_durable_transition(
+            store, SESSION, registry, "claim-1", "supported",
+            actor="requester", rationale=rationale, evidence_ids=["ev-1"],
+            review_request_id=review["payload"]["review_request_id"],
+            commit_sha=COMMIT, approval_registry=approvals, approval_id=approval_id,
+        )
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("revoked approval authorized a TECT transition")
+    assert approvals.record_snapshot(approval_id)["status"] == "REVOKED"
+    history = store.read_events(SESSION)
+    assert history[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
+    assert replay_tect_controller(store, SESSION, registry, approvals).claim(
+        "claim-1"
+    )["status"] == "under_review"
+
+
+def test_consumed_approval_with_failed_append_is_not_reused(tmp_path, monkeypatch):
+    from imia.research_event_store import ResearchEventIntegrityError
+
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    registry, approvals = make_registry(), make_approvals()
+    review = make_review(store, registry)
+    start_reviewed_claim(store, registry, approvals)
+    rationale = "Simulate failure after approval consumption."
+    approval_id = issue_transition_approval(
+        approvals, registry, "claim-1", "supported",
+        actor="requester", rationale=rationale, evidence_ids=["ev-1"],
+        review_request_id=review["payload"]["review_request_id"],
+    )
+    original_append = store.append_event
+    fail_once = True
+
+    def interrupted_append(session_id, event):
+        nonlocal fail_once
+        if fail_once:
+            fail_once = False
+            raise ResearchEventIntegrityError("injected append interruption")
+        return original_append(session_id, event)
+
+    monkeypatch.setattr(store, "append_event", interrupted_append)
+    try:
+        record_durable_transition(
+            store, SESSION, registry, "claim-1", "supported",
+            actor="requester", rationale=rationale, evidence_ids=["ev-1"],
+            review_request_id=review["payload"]["review_request_id"],
+            commit_sha=COMMIT, approval_registry=approvals, approval_id=approval_id,
+        )
+    except ResearchEventIntegrityError:
+        pass
+    else:
+        raise AssertionError("injected event append failure was not surfaced")
+
+    assert approvals.record_snapshot(approval_id)["status"] == "CONSUMED"
+    history = store.read_events(SESSION)
+    assert history[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
+    assert not any(event["event_type"] == TRANSITION_EVENT for event in history)
+    assert replay_tect_controller(store, SESSION, registry, approvals).claim(
+        "claim-1"
+    )["status"] == "under_review"
