@@ -99,3 +99,50 @@ fn out_of_range_literal_rejects_the_entire_record_sequence() {
         .expect_err("later out-of-range record rejects the complete sequence");
     assert!(error.0.contains("variable range"));
 }
+
+
+/// R25-21: the DIMACS variable bound applies at the record boundary for both
+/// Add and Delete records. A later invalid record rejects the entire
+/// collection; no valid prefix is returned to a downstream typed adapter.
+#[test]
+fn record_level_bound_contract_covers_add_delete_and_atomic_sequence_failure() {
+    let accepted = decode_drat_records(b"2 -1 0\nd -2 0\n", 2)
+        .expect("both operation kinds accept the inclusive upper bound");
+    assert_eq!(accepted.len(), 2);
+    assert_eq!(accepted[0].kind, imia_cnf::drat::DratRecordKind::Add);
+    assert_eq!(accepted[0].clause, vec![2, -1]);
+    assert_eq!(accepted[1].kind, imia_cnf::drat::DratRecordKind::Delete);
+    assert_eq!(accepted[1].clause, vec![-2]);
+
+    for proof in [
+        b"1 0\n3 0\n".as_slice(),
+        b"d -1 0\nd -3 0\n".as_slice(),
+        b"1 0\nd -3 0\n".as_slice(),
+    ] {
+        let error = decode_drat_records(proof, 2)
+            .expect_err("an invalid literal in any later record rejects all");
+        assert!(error.0.contains("variable range"));
+    }
+}
+
+/// Zero-variable DIMACS permits an empty clause record, but no nonzero
+/// literal in either an addition or deletion record.
+#[test]
+fn zero_variable_record_contract_distinguishes_empty_clause_from_literal() {
+    let empty = decode_drat_records(b"0\nd 0\n", 0)
+        .expect("empty Add/Delete clauses are valid at variable bound zero");
+    assert_eq!(empty.len(), 2);
+    assert!(empty.iter().all(|record| record.clause.is_empty()));
+
+    assert!(decode_drat_records(b"1 0\n", 0).is_err());
+    assert!(decode_drat_records(b"d -1 0\n", 0).is_err());
+}
+
+/// The record-level adapter must not lose the original physical source line
+/// when records span comments and blank lines.
+#[test]
+fn bounded_record_contract_preserves_physical_source_lines() {
+    let records = decode_drat_records(b"c preface\n\n2 0\n\nd -2 0\n", 2)
+        .expect("valid bounded records");
+    assert_eq!(records.iter().map(|record| record.line).collect::<Vec<_>>(), vec![3, 5]);
+}
