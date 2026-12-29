@@ -68,7 +68,7 @@ partial def hasNonIntegerJsonNumberSyntax : List Char → Bool → Bool → Bool
   | character :: rest, true, escaped =>
       if escaped then
         hasNonIntegerJsonNumberSyntax rest true false
-      else if character == '\\\\' then
+      else if character == Char.ofNat 92 then
         hasNonIntegerJsonNumberSyntax rest true true
       else if character == '"' then
         hasNonIntegerJsonNumberSyntax rest false false
