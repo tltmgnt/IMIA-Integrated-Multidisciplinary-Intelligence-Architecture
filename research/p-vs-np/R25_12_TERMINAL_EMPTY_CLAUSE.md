@@ -97,6 +97,8 @@ This is a deliberately strict profile rule. It must not be represented as generi
 
 The first exact-head run exposed an assurance-harness defect rather than a Rust unit-test failure: the generic three-way differential treated the intentionally stricter Rust completion profile as if it had to agree with the upstream DRAT-trim behavior. The pinned reference and C++ checker accept a semantic suffix after the empty clause; Rust rejects it by profile design. The differential and profile corpus now encode this as an explicit per-checker expected divergence instead of suppressing it or calling it checker equivalence. A fresh exact-head run is required to validate the harness repair.
 
+The next exact-head run exposed a second, concrete harness implementation defect: `reference_differential.py` referenced `expected_by_checker` before defining it. This caused both the pinned-reference differential and the E19 reproduction step to terminate before producing their intended evidence; the E19 failure was therefore not an independent checker disagreement. The script now derives a per-checker expectation map for both shared expectations and explicitly divergent cases, and compares each observed verdict against that map. The failed run and missing artifact are retained as negative evidence; the corrected script requires a new exact-head hosted run and artifact inspection before acceptance.
+
 ## 9. Known baseline limitation
 
 The baseline parser defect is now addressed in the Rust implementation on this branch, with regression tests for semantic suffix rejection and permitted comment/whitespace suffixes. The exact-head hosted test, formatting, Clippy, independent differential checks, and artifact review remain pending. R25-12 therefore remains IN PROGRESS.
