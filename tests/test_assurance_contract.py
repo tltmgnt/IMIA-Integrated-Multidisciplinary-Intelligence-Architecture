@@ -72,3 +72,18 @@ def test_validation_status_does_not_authorize_or_promote_claims():
     assert envelope.validation_status == "FORMALLY_VERIFIED"
     assert not hasattr(envelope, "authorize")
     assert not hasattr(envelope, "promote_claim")
+
+
+def test_unhashable_status_and_non_mapping_metadata_fail_validation():
+    envelope = AssuranceEnvelope(
+        envelope_id="x",
+        module_id="module",
+        contract_version="1",
+        input_digest="0" * 64,
+        output_digest="1" * 64,
+        validation_status=["FORMALLY_VERIFIED"],
+        metadata=None,
+    )
+    errors = envelope.validate()
+    assert "validation_status is not a supported assurance status" in errors
+    assert "metadata must contain finite JSON-compatible values" in errors
