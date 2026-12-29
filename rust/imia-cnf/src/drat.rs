@@ -232,9 +232,7 @@ fn decode_next_record(
         clause.push(literal);
     }
     if !terminated {
-        return Err(DratError(format!(
-            "line {line}: missing zero terminator"
-        )));
+        return Err(DratError(format!("line {line}: missing zero terminator")));
     }
 
     Ok((DratRecord { kind, clause, line }, cursor))
@@ -554,11 +552,7 @@ mod tests {
 
     #[test]
     fn typed_decoder_preserves_record_order_literals_and_source_lines() {
-        let records = decode_drat_records(
-            b"c header comment\r\n1\n2 0 d 2 1 0\n0\n",
-            2,
-        )
-        .unwrap();
+        let records = decode_drat_records(b"c header comment\r\n1\n2 0 d 2 1 0\n0\n", 2).unwrap();
         assert_eq!(
             records,
             vec![
