@@ -69,13 +69,42 @@ def make_approvals():
 def issue_transition_approval(approvals, registry, claim_id, action, *,
                               actor, rationale, evidence_ids=(),
                               reproduction_record="", review_request_id=None,
-                              expires_at=200.0):
+                              store=None, expires_at=200.0):
+    experiment_id = None
+    input_digest = None
+    assessment_event_digest = None
+    candidate_occurrence_ids = []
+    if review_request_id is not None:
+        if not isinstance(store, ResearchEventStore):
+            raise ValueError("store is required to bind approval to assessment provenance")
+        history = store.read_events(SESSION)
+        reviews = [
+            item for item in history
+            if item.get("event_type") == "CNF_EVIDENCE_REVIEW_REQUESTED"
+            and item.get("payload", {}).get("review_request_id") == review_request_id
+        ]
+        if len(reviews) != 1:
+            raise ValueError("review request must resolve exactly once")
+        review = reviews[0]["payload"]
+        experiment_id = review["assessment_id"]
+        assessments = [
+            item for item in history
+            if item.get("event_type") == "CNF_INPUT_ASSESSMENT_RECORDED"
+            and item.get("payload", {}).get("assessment_id") == experiment_id
+        ]
+        if len(assessments) != 1:
+            raise ValueError("assessment must resolve exactly once")
+        input_digest = assessments[0]["payload"]["input_sha256"]
+        assessment_event_digest = assessments[0]["event_digest"]
+        candidate_occurrence_ids = review["candidate_occurrence_ids"]
     envelope = tect_transition_approval_envelope(
         SESSION, claim_id, action, requested_by=actor, rationale=rationale,
         evidence_ids=list(evidence_ids), reproduction_record=reproduction_record,
         review_request_id=review_request_id,
         registry_state_digest=canonical_digest(registry.to_dict()),
-        commit_sha=COMMIT,
+        commit_sha=COMMIT, experiment_id=experiment_id, input_digest=input_digest,
+        assessment_event_digest=assessment_event_digest,
+        candidate_occurrence_ids=candidate_occurrence_ids,
     )
     issued = approvals.issue(
         request_digest=approval_request_digest(envelope),
@@ -91,7 +120,7 @@ def approved_transition(store, registry, approvals, claim_id, action, *,
     approval_id = issue_transition_approval(
         approvals, registry, claim_id, action, actor=actor, rationale=rationale,
         evidence_ids=evidence_ids, reproduction_record=reproduction_record,
-        review_request_id=review_request_id,
+        review_request_id=review_request_id, store=store,
     )
     return record_durable_transition(
         store, SESSION, registry, claim_id, action, actor=actor,
@@ -445,6 +474,7 @@ def test_revoked_approval_cannot_authorize_transition(tmp_path):
         approvals, registry, "claim-1", "supported",
         actor="requester", rationale=rationale, evidence_ids=["ev-1"],
         review_request_id=review["payload"]["review_request_id"],
+        store=store,
     )
     approvals.revoke(
         approval_id, revoked_by="authorized:security-reviewer",
@@ -481,6 +511,7 @@ def test_consumed_approval_with_failed_append_is_not_reused(tmp_path, monkeypatc
         approvals, registry, "claim-1", "supported",
         actor="requester", rationale=rationale, evidence_ids=["ev-1"],
         review_request_id=review["payload"]["review_request_id"],
+        store=store,
     )
     original_append = store.append_event
     fail_once = True
@@ -531,6 +562,7 @@ def test_consumed_approval_is_not_reused_after_final_append_failure(tmp_path, mo
         approvals, registry, "claim-1", "supported",
         actor="requester", rationale=rationale, evidence_ids=["ev-1"],
         review_request_id=review["payload"]["review_request_id"],
+        store=store,
     )
     original_append = store.append_event
     fail_transition_once = True
@@ -604,6 +636,7 @@ def test_issued_authorization_intent_resumes_after_preconsumption_interruption(
         approvals, registry, "claim-1", "supported",
         actor="requester", rationale=rationale, evidence_ids=["ev-1"],
         review_request_id=review["payload"]["review_request_id"],
+        store=store,
     )
     original_consume = approvals.consume
     fail_once = True
@@ -700,6 +733,7 @@ def test_expired_approval_is_durably_failed_and_not_replayed(tmp_path):
         actor="requester", rationale=rationale, evidence_ids=["ev-1"],
         review_request_id=review["payload"]["review_request_id"],
         expires_at=95.0,
+        store=store,
     )
     try:
         record_durable_transition(
@@ -746,6 +780,7 @@ def test_tampered_approval_audit_chain_blocks_before_intent(tmp_path):
         approvals, registry, "claim-1", "supported",
         actor="requester", rationale=rationale, evidence_ids=["ev-1"],
         review_request_id=review["payload"]["review_request_id"],
+        store=store,
     )
     approvals._events[0]["event_digest"] = "0" * 64
     assert approvals.audit_is_valid() is False
