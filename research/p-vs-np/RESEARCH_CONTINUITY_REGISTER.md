@@ -1179,6 +1179,61 @@ The first PR #1086 DRAT assurance workflow ran `cargo test --lib`, so it did not
 This register update is documentation-only relative to exact-head source `74fe25826b129163c9dfb5150b360018da89d4e6`; it records the above run outcomes and does not alter the executable Lean bridge or schema.
 
 
+## PR #1094 — Unified assurance integration repair cycle (UNDER REVIEW)
+
+- **Branch:** `feat/unified-assurance-integration`.
+- **Initial implementation head:** `c2f93b80674df1fa9f042e459bbc11517554db9f`.
+- **Observed exact-head failure:** Universal Eventuality Registry run `52601035322`; registry-contract passed, but `rust-assurance` Clippy failed because `assurance/src/unified.rs` imported unused `BTreeSet`. The same run's compile and unit tests passed (40 library tests; 3 binary tests). This was a lint failure, not a test failure.
+- **Repairs:** removed unused import; authorization expiry now fails at the expiry boundary; recovery actor is bound to the separately authorized actor; eventuality dispatch delegates to canonical `assurance::registry::dispatch_decision` rather than maintaining a parallel ID/coverage model; added canonical-registry dispatch regression tests.
+- **Repair commit sequence:** `ac35fab7938d3da2880309022d526e1b9038161a`, `4c973651e5c6149e8b3aa6b5f97c7dde1f26f7b1`, `b35d2495f99f756ad56c23e4549506d3012f0954`, `a2ceac9db5c1c79aa51c2b3625ce4f2743b118e2`.
+- **Latest-head verification:** PENDING; no check from the latest source head is to be inferred from the earlier run.
+- **Independent reproduction:** NOT PERFORMED.
+- **Coverage:** no event registry coverage numerator has been promoted. The integration preflight delegates to the existing registry and does not itself implement E001–E160.
+- **TGA-Ω remaining gaps:** authoritative adapters to ResearchEventStore, CampaignEvidenceRegistry and TECT-X; persistent event-record emission from each integration path; cross-component fault injection; exact-head checks and independent reproduction.
+- **Curriculum:** M14.15 added to `docs/CUMULATIVE_ENGINEERING_CURRICULUM.md`, status UNDER REVIEW.
+- **Disposition:** keep PR open. No merge or completion claim until exact-head checks and independent reproduction are available.
+
+
+### PR #1094 follow-up — duplicate definition compile failure
+
+- At head `f7e591040f79ba6800089a482fba0328a6905dd6`, exact-head Rust assurance failed with E0428 duplicate `compose_assurance`, `UnifiedAssuranceReport`, and `tests` definitions, plus E0425/E0433 stale `EventualityDispatch` references. The C++ differential job's Rust reference failed for the same compile cause; its C++ self-test itself passed.
+- Repair commit `4fb2e96886d280016b495c38767eeaa52276e764` removes the duplicated trailing block and retains the first canonical-registry implementation.
+- Curriculum module M14.16 records this regression. The final head still requires fresh exact-head CI and independent reproduction; prior successful checks do not carry forward.
+
+
+### PR #1094 workflow-level zero-job observations
+
+- On exact head `0317174128ecfdcf2fe784202df9581e7f7fe235`, push-triggered runs `52603609637` (`ci.yml`) and `52603611291` (`curriculum-evidence.yml`) concluded failure, but both job-list endpoints returned zero jobs.
+- Classification: UNCLASSIFIED / BLOCKED at workflow dispatch/job creation. No source-step failure can be inferred and no pass can be claimed. PR-triggered checks are separately queued on the same head and must be inspected independently.
+
+
+### PR #1094 — M14.17 UEE coverage interchange conformance
+
+- **Implementation branch:** `feat/unified-assurance-integration`; commits: `6c17f57bc9ff0e60dbe09f7c7606f63ee561c2d8` (pinned schema), `6d277ff252f0a75033ef34ba70d424708928c0f2` (schema adversarial tests), `34fde49da170c303f63796e600ebdf4a03cc32fa` (CI wiring), `b9e34310ea1af33ef821ef1aaeafb62dde53921b` (mapping docs), `0434ea5da39655a15cf6c3038e8049f9b79dd4ec` (integration docs).
+- **Contract source:** UEE PR #2 head `b6b1f361449f854310724c3ac60a503698fe617a`; still open at inspection. The schema is pinned provisionally.
+- **Direction:** IMIA exports authoritative coverage to UEE. This is not a UEE-to-IMIA importer and does not alter IMIA's canonical registry.
+- **Validation:** Rust exporter tests preserve status/applicability and require exact fixture equality; Python Draft 2020-12 tests validate the fixture and reject six malformed/adversarial payload variants. The new Python check is wired into the assurance-orchestrator workflow.
+- **Remaining limitations:** no digest-backed evidence bytes in v1; source commit SHA shape is not commit authentication; referenced test execution is not independently verified by schema validation; no TECT-X authorization or 960-obligation completeness claim.
+- **Current status:** implementation committed; latest exact-head CI pending; independent clean-checkout reproduction NOT PERFORMED. Curriculum M14.17 added, UNDER REVIEW.
+
+
+### PR #1094 — latest-head workflow dispatch observations
+
+- **Exact head:** `54bf16d977f9b79cd079157cbd6929ae3b9e34df`.
+- Push-triggered runs `52604708843` (`ci.yml`) and `52604711206` (`curriculum-evidence.yml`) concluded failure; both workflow-job endpoints returned zero jobs. Classified UNCLASSIFIED / BLOCKED at dispatch or job creation. No step-level failure is inferable and no pass is claimed.
+- Pull-request run `52604713387` (IMIA Omega Assurance Orchestrator) is queued with job `rust-assurance-core`; the broader PR check set is also queued. The newly added schema conformance step has not yet been observed executing.
+- **Disposition:** await PR-triggered jobs, inspect actual logs, and rerun/diagnose the zero-job dispatch issue separately. No independent reproduction performed.
+
+## PR #1096 — R25-17 typed DRAT source-line and operation preservation
+
+- **Branch/head at inspection:** `research/r25-wire-record-provenance-kind` / `9731c704004b16644ead1e109d3daa080b07a97b`.
+- **Implementation:** explicit Add/Delete kind decoder; record-local source-line and kind preservation theorems; collection-level position-by-position projections for successfully decoded full lists; mixed Add/Delete fixture with nonconsecutive source lines.
+- **Exact-head checks:** 13 of 14 named checks passed at inspection; `assurance-integration` remained queued. The aggregate Lean build and axiom/dependency audit were included in the passing canonical-coefficients workflow. No failure was observed in the Lean theorem checks.
+- **Residual scope:** Lean proves properties of already-decoded typed records only. Rust byte parser, JSON tokenization/serde correspondence, CNF database transition correspondence, and end-to-end checker soundness remain open.
+- **Independent reproduction:** NOT PERFORMED.
+- **Curriculum:** R25-17 added above; status UNDER REVIEW.
+- **Disposition:** keep PR draft until the last exact-head check completes and independent clean-checkout reproduction is recorded.
+
 ## Follow-up to PR #1092 — snapshot/projection consistency hardening
 
 - PR #1092 merged at `1f811b14753bab06c8a484607906208673ff1306` before this additional integrity repair was pushed. The repair is therefore isolated in a new branch/PR rather than being described as part of the already-merged PR.
@@ -1214,3 +1269,8 @@ This register update is documentation-only relative to exact-head source `74fe25
 - **Security boundary unchanged:** embedded SHA-256 is an integrity check against isolated changes, not authentication when the snapshot and digest can both be rewritten.
 - **Verification:** repaired-head exact PR checks, full-suite rerun, and independent reproduction are pending. Do not promote M2.6 beyond UNDER REVIEW.
 
+### PR #1098 — merge reconciliation with `main`
+
+- Merged `origin/main` at `901c80d42f1aaf1c68bc3e4fe2b576da79368847`. PR #1097 had already landed equivalent digest and projection checks, so `main`'s adapter is retained unchanged and this branch's prefixed digest format is superseded.
+- Remaining contribution: one wrong-digest-value regression test plus the M2.5/M2.6 history.
+- Exact-head CI and independent reproduction remain pending.

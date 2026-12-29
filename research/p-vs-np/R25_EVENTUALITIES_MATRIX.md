@@ -286,3 +286,12 @@ No row above is PASS across all six dimensions. The workflow/API zero-job integr
 - Added finite fixtures for a two-record decode and the empty sequence.
 - This closes only the typed decoder's cardinality invariant; it does not close source-line projection, operation-tag correspondence, byte parsing, Rust decoder refinement, CNF database correspondence, or end-to-end checker soundness.
 - Aggregate Lean build and independent reproduction remain pending.
+
+### R25-17 — typed record provenance and operation preservation
+
+- Added explicit `decodeWireKind` mapping for Add/Delete.
+- Added record-local Lean theorems for source-line and operation preservation.
+- Added collection-level `decodeWireRecords_sourceLines` and `decodeWireRecords_kinds` theorems, conditional on successful full decoding.
+- Added mixed Add/Delete fixtures with nonconsecutive physical source lines.
+- Scope is limited to the Lean typed-field boundary; Rust bytes/tokenizer/serde correspondence remains open.
+- Exact-head Lean compilation, axiom audit, and independent clean-checkout reproduction are pending. R25-17 remains IN PROGRESS.

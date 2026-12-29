@@ -1,12 +1,12 @@
-import json
-
 import pytest
 
 from imia.contracts import Constraint, Edge, Node, ScientificSystem
 from imia.tga_adapters import (
     analyze_tic_with_canonical_gaps,
+    create_integrity_attestation,
     envelope_to_scientific_system,
     scientific_system_to_envelope,
+    verify_integrity_attestation,
 )
 from imia.tga_contracts import state_digest, validate_state_envelope
 
@@ -107,39 +107,34 @@ def test_round_trip_rejects_snapshot_state_id_mismatch():
         envelope_to_scientific_system(envelope)
 
 
-def test_round_trip_rejects_snapshot_projection_disagreement():
+def test_round_trip_rejects_tampered_native_projection():
     observed, _ = _systems()
     envelope = scientific_system_to_envelope(observed)["envelope"]
-    envelope["nodes"][0]["attributes"]["label"] = "tampered projection"
-    with pytest.raises(ValueError, match="projection disagree"):
+    envelope["nodes"][0]["attributes"]["label"] = "tampered"
+    with pytest.raises(ValueError, match="projection does not match"):
         envelope_to_scientific_system(envelope)
 
 
-def test_round_trip_rejects_tampered_snapshot_even_when_state_id_matches():
+def test_round_trip_rejects_tampered_snapshot_even_if_json_is_valid():
     observed, _ = _systems()
     envelope = scientific_system_to_envelope(observed)["envelope"]
-    snapshot = next(
+    record = next(
         item for item in envelope["unknowns"]
         if item["subject"] == "source-scientific-system:v1"
     )
-    prefix = "Canonical JSON source snapshot: "
-    source = json.loads(snapshot["reason"][len(prefix):])
-    source["title"] = "tampered title"
-    snapshot["reason"] = prefix + json.dumps(
-        source, sort_keys=True, ensure_ascii=False, allow_nan=False
-    )
-    with pytest.raises(ValueError, match="snapshot digest mismatch"):
+    record["reason"] = record["reason"].replace('"Observed"', '"Altered"')
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
         envelope_to_scientific_system(envelope)
 
 
-def test_round_trip_rejects_missing_or_tampered_snapshot_digest():
+def test_round_trip_rejects_missing_or_duplicate_snapshot_digest():
     observed, _ = _systems()
     envelope = scientific_system_to_envelope(observed)["envelope"]
     envelope["unknowns"] = [
         item for item in envelope["unknowns"]
         if item["subject"] != "source-scientific-system-sha256:v1"
     ]
-    with pytest.raises(ValueError, match="exactly one source snapshot digest"):
+    with pytest.raises(ValueError, match="exactly one source snapshot SHA-256"):
         envelope_to_scientific_system(envelope)
 
     envelope = scientific_system_to_envelope(observed)["envelope"]
@@ -147,6 +142,86 @@ def test_round_trip_rejects_missing_or_tampered_snapshot_digest():
         item for item in envelope["unknowns"]
         if item["subject"] == "source-scientific-system-sha256:v1"
     )
-    digest["reason"] = "SHA-256 of canonical source snapshot: " + "0" * 64
-    with pytest.raises(ValueError, match="snapshot digest mismatch"):
+    envelope["unknowns"].append(dict(digest))
+    with pytest.raises(ValueError, match="exactly one source snapshot SHA-256"):
+        envelope_to_scientific_system(envelope)
+
+
+def test_round_trip_rejects_tampered_constraint_projection():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    envelope["constraints"]["c1"]["status"] = "satisfied"
+    with pytest.raises(ValueError, match="projection does not match"):
+        envelope_to_scientific_system(envelope)
+
+
+
+def test_integrity_attestation_binds_envelope_and_version_context():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed, revision=4)["envelope"]
+    attestation = create_integrity_attestation(envelope)
+    result = verify_integrity_attestation(envelope, attestation)
+    assert result["valid"] is True
+    assert result["status"] == "CONTENT_BOUND_UNAUTHENTICATED"
+    assert "unsigned" in result["assurance_boundary"].lower()
+
+
+def test_integrity_attestation_detects_envelope_mutation():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    attestation = create_integrity_attestation(envelope)
+    envelope["revision"] = 2
+    result = verify_integrity_attestation(envelope, attestation)
+    assert result["status"] == "INVALID"
+    assert any("revision" in reason or "state_digest" in reason for reason in result["reasons"])
+
+
+def test_integrity_attestation_marks_adapter_version_change_stale():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    attestation = create_integrity_attestation(envelope)
+    result = verify_integrity_attestation(
+        envelope, attestation, expected_adapter_version="2.0.0"
+    )
+    assert result["status"] == "STALE"
+    assert result["valid"] is False
+
+
+def test_integrity_attestation_rejects_malformed_or_extra_fields():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    attestation = create_integrity_attestation(envelope)
+    attestation["trusted"] = True
+    result = verify_integrity_attestation(envelope, attestation)
+    assert result["status"] == "INVALID"
+
+
+
+def test_integrity_attestation_refuses_inconsistent_projection():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    envelope["nodes"][0]["attributes"]["label"] = "tampered"
+    with pytest.raises(ValueError, match="projection does not match"):
+        create_integrity_attestation(envelope)
+
+
+def test_integrity_attestation_rejects_invalid_expected_version():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    attestation = create_integrity_attestation(envelope)
+    result = verify_integrity_attestation(
+        envelope, attestation, expected_adapter_version=""
+    )
+    assert result["status"] == "INVALID"
+
+
+def test_round_trip_rejects_wrong_snapshot_digest_value():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    digest = next(
+        item for item in envelope["unknowns"]
+        if item["subject"] == "source-scientific-system-sha256:v1"
+    )
+    digest["reason"] = "0" * 64
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
         envelope_to_scientific_system(envelope)
