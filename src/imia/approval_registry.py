@@ -12,6 +12,8 @@ from functools import wraps
 from threading import RLock
 from typing import Any
 
+from imia.durable_approval_guard import DurableApprovalConsumptionGuard
+
 SCHEMA = "imia.operational-approval.v1"
 
 
@@ -71,6 +73,7 @@ class ApprovalRegistry:
         signing_key: bytes,
         authorize_approver: Callable[[str, str], bool],
         clock: Callable[[], float] = time.time,
+        durable_consumption_guard: DurableApprovalConsumptionGuard | None = None,
     ) -> None:
         if not isinstance(signing_key, bytes) or len(signing_key) < 32:
             raise ValueError("signing_key must contain at least 32 bytes")
@@ -82,6 +85,10 @@ class ApprovalRegistry:
         self._signing_key = signing_key
         self._authorize_approver = authorize_approver
         self._clock = clock
+        if (durable_consumption_guard is not None
+                and not isinstance(durable_consumption_guard, DurableApprovalConsumptionGuard)):
+            raise TypeError("durable_consumption_guard must be a DurableApprovalConsumptionGuard")
+        self._durable_consumption_guard = durable_consumption_guard
         self._records: dict[str, ApprovalRecord] = {}
         self._status: dict[str, str] = {}
         self._consumed_at: dict[str, float] = {}
@@ -185,6 +192,15 @@ class ApprovalRegistry:
                 "approval_id": approval_id, "observed_at": float(current),
             })
             return {"allowed": False, "decision": "APPROVAL_EXPIRED"}
+        if self._durable_consumption_guard is not None:
+            durable_result = self._durable_consumption_guard.consume(
+                approval_id,
+                request_digest=request_digest,
+                consumer_id=consumer_id,
+                consumed_at=float(current),
+            )
+            if durable_result.get("allowed") is not True:
+                return durable_result
         self._status[approval_id] = "CONSUMED"
         self._consumed_at[approval_id] = float(current)
         self._record("APPROVAL_CONSUMED", {
@@ -285,6 +301,7 @@ class ApprovalRegistry:
         signing_key: bytes,
         authorize_approver: Callable[[str, str], bool],
         clock: Callable[[], float] = time.time,
+        durable_consumption_guard: DurableApprovalConsumptionGuard | None = None,
     ) -> ApprovalRegistry:
         """Restore only after validating HMACs, event-chain integrity and lifecycle state.
 
@@ -312,6 +329,7 @@ class ApprovalRegistry:
             signing_key=signing_key,
             authorize_approver=authorize_approver,
             clock=clock,
+            durable_consumption_guard=durable_consumption_guard,
         )
         previous = "0" * 64
         issued_events: dict[str, dict[str, Any]] = {}
