@@ -12,7 +12,13 @@ from typing import Any
 from uuid import uuid4
 
 from imia.campaign_evidence_registry import CampaignEvidenceRegistry, canonical_digest
-from imia.research_event_store import ResearchEventStore, ZERO_DIGEST, event_digest
+from imia.research_event_store import (
+    ResearchEventIntegrityError,
+    ResearchEventStore,
+    ZERO_DIGEST,
+    canonical_json,
+    event_digest,
+)
 
 REPORT_SCHEMA = "imia-cnf-eventuality-assessment-v1"
 EVENT_IDS = {f"E{number:03d}" for number in range(1, 21)}
@@ -26,14 +32,25 @@ def persist_assessment(
     source_bytes: bytes,
     occurred_at: str | None = None,
     source_component: str = "imia-cnf",
+    idempotency_key: str | None = None,
 ) -> dict[str, Any]:
-    """Append one atomic assessment envelope and return its retained audit event."""
+    """Append an assessment; an optional key makes retries return the first record.
+
+    Reusing a key with different assessment content fails closed. Without a key,
+    each call is a distinct attempt, preserving the original append semantics.
+    """
     if not isinstance(store, ResearchEventStore):
         raise TypeError("store must be the existing ResearchEventStore")
     if not isinstance(session_id, str) or not session_id.strip():
         raise ValueError("session_id is required")
     if not isinstance(source_component, str) or not source_component.strip():
         raise ValueError("source_component is required")
+    if idempotency_key is not None and (
+        not isinstance(idempotency_key, str)
+        or not idempotency_key.strip()
+        or len(idempotency_key) > 256
+    ):
+        raise ValueError("idempotency_key must be a nonempty string of at most 256 characters")
     if not isinstance(report, dict) or report.get("schema") != REPORT_SCHEMA:
         raise ValueError("unsupported CNF eventuality assessment schema")
     if not isinstance(source_bytes, bytes):
@@ -116,34 +133,80 @@ def persist_assessment(
     ):
         raise ValueError("INPUT_REJECTED reports must contain exactly one parser/encoding failure candidate")
 
+    request_digest = hashlib.sha256(canonical_json({
+        "assessment_schema": REPORT_SCHEMA,
+        "assessment_status": status,
+        "input_sha256": digest,
+        "canonical_sha256": canonical_digest_value,
+        "parse_error": parse_error,
+        "events": report["events"],
+        "source_component": source_component,
+    }).encode("utf-8")).hexdigest()
+    idempotency_digest = (
+        hashlib.sha256(idempotency_key.encode("utf-8")).hexdigest()
+        if idempotency_key is not None else None
+    )
+
     timestamp = occurred_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     if not isinstance(timestamp, str) or not timestamp.strip():
         raise ValueError("occurred_at must be a nonempty timestamp")
     history = store.read_events(session_id)
+    if idempotency_digest is not None:
+        prior = [
+            item for item in history
+            if item.get("event_type") == "CNF_INPUT_ASSESSMENT_RECORDED"
+            and item.get("payload", {}).get("idempotency_key_sha256") == idempotency_digest
+        ]
+        if len(prior) > 1:
+            raise ResearchEventIntegrityError("idempotency key appears more than once in session history")
+        if prior:
+            if prior[0]["payload"].get("request_digest") != request_digest:
+                raise ValueError("idempotency key was already used for different assessment content")
+            return prior[0]
     previous = history[-1]["event_digest"] if history else ZERO_DIGEST
+    payload = {
+        "assessment_id": str(uuid4()),
+        "assessment_schema": REPORT_SCHEMA,
+        "assessment_status": status,
+        "occurred_at": timestamp,
+        "source_component": source_component,
+        "input_sha256": digest,
+        "canonical_sha256": report.get("canonical_sha256"),
+        "parse_error": report.get("parse_error"),
+        "candidate_occurrences": normalized,
+        "candidate_only": True,
+        "campaign_evidence_resolution": "PENDING",
+        "tect_x_governance": "REVIEW_REQUIRED",
+        "claim_state_transition": "NONE",
+        "evidence_promotion": "NOT_AUTHORIZED",
+        "request_digest": request_digest,
+    }
+    if idempotency_digest is not None:
+        payload["idempotency_key_sha256"] = idempotency_digest
     event = {
         "sequence": len(history),
         "event_type": "CNF_INPUT_ASSESSMENT_RECORDED",
-        "payload": {
-            "assessment_id": str(uuid4()),
-            "assessment_schema": REPORT_SCHEMA,
-            "assessment_status": status,
-            "occurred_at": timestamp,
-            "source_component": source_component,
-            "input_sha256": digest,
-            "canonical_sha256": report.get("canonical_sha256"),
-            "parse_error": report.get("parse_error"),
-            "candidate_occurrences": normalized,
-            "candidate_only": True,
-            "campaign_evidence_resolution": "PENDING",
-            "tect_x_governance": "REVIEW_REQUIRED",
-            "claim_state_transition": "NONE",
-            "evidence_promotion": "NOT_AUTHORIZED",
-        },
+        "payload": payload,
         "previous_digest": previous,
     }
     event["event_digest"] = event_digest(event)
-    store.append_event(session_id, event)
+    try:
+        store.append_event(session_id, event)
+    except ResearchEventIntegrityError:
+        # A concurrent caller may have committed the same keyed request after
+        # our initial read. Resolve that race by reading the authoritative chain.
+        if idempotency_digest is None:
+            raise
+        concurrent = [
+            item for item in store.read_events(session_id)
+            if item.get("event_type") == "CNF_INPUT_ASSESSMENT_RECORDED"
+            and item.get("payload", {}).get("idempotency_key_sha256") == idempotency_digest
+        ]
+        if len(concurrent) != 1:
+            raise
+        if concurrent[0]["payload"].get("request_digest") != request_digest:
+            raise ValueError("idempotency key was concurrently used for different assessment content")
+        return concurrent[0]
     return event
 
 

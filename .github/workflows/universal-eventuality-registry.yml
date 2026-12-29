@@ -24,6 +24,8 @@ on:
       - "assurance/**"
       - "rust/imia-cnf/**"
       - "src/imia/eventuality_coverage.py"
+      - "src/imia/eventuality_ingest.py"
+      - "tests/test_eventuality_ingest.py"
       - "tests/test_universal_eventuality_coverage.py"
       - "research/p-vs-np/eventuality/**"
       - "scripts/validate_universal_eventuality_registry.py"
