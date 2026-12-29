@@ -1403,3 +1403,23 @@ At PR head `9bf350478722a1a7ee919fedfecae6c0ec0b6c55`, the Rust CNF companion (r
 The three-language assurance run (`52618977951`) and canonical-polynomial workflow (`52618978243`) both failed during the aggregate Lean build at `DRATWireRecordBridge.lean:346`: `Tactic split failed: Could not split an if or match expression in the type`. The failing tactic was the proof's attempt to split after simplification had already reduced the conditional. This is a Lean proof-script defect, not evidence that the bounded decoder counterexample is accepted. Replaced the brittle `split` sequence with an explicit `by_cases` on `raw.varId < variableCount`, preserving the theorem statement and fail-closed negative branch. Correction committed as `e1e0b56d43cc6151f363e5d330ffd110f6217448`; all results at `9bf3504...` are historical for acceptance and must be rerun at the corrected head.
 
 The generic push `ci.yml` and `curriculum-evidence.yml` runs (`52618969727`, `52618971644`) returned failed conclusions with empty job lists. Their causes are unclassified/BLOCKED; no specific step failure is inferred. Lean axiom audits and adversarial Lean fixtures were skipped because the preceding Lean build failed. The correction is pending exact-head Lean build, axiom audit, and downstream checks.
+
+## R25-20 — UEE–IMIA fail-closed runtime event bridge
+
+**Work item:** IMIA PR #1108, branch `feat/uee-imia-runtime-bridge-v1`.
+
+### Discovery
+
+IMIA has three distinct runtime authorities: a durable SQLite ResearchEventStore, an in-memory CampaignEvidenceRegistry, and an in-memory TECT-X Controller. Treating their state as one transaction would overstate durability and atomicity.
+
+### Implementation
+
+The new adapter validates exact caller-supplied catalog and registry bytes against SHA-256 pins, requires the canonical schemas/authority declaration and complete ordered E001–E160 inventory, checks duplicated definition fields, validates a campaign run and its output/reproduction/evidence, observes an explicit accepting TECT-X decision covering the campaign evidence, and appends a hash-chained observation to ResearchEventStore.
+
+### Limits
+
+SHA-256 proves byte equality against the supplied expected digest, not source authenticity. The adapter does not persist the in-memory authorities, perform a TECT-X transition, promote coverage, or prove that a catalog handler executed. It is not a cross-store transaction.
+
+### Verification status
+
+Focused tests were added. Exact-head workflow evidence and independent clean-checkout reproduction are pending; this record must not be treated as verified until those gates complete.

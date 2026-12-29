@@ -736,3 +736,15 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Current status:** corrected theorem has NOT YET BEEN VERIFIED at the latest branch head; no Lean kernel build, axiom audit, or adversarial Lean fixture result is claimed. Independent DRAT reproduction of the new bounded Lean bridge is NOT PERFORMED. Generic push workflows produced failure conclusions with empty job records and remain UNCLASSIFIED/BLOCKED.
 - **Scope limit:** no proof of Rust JSON-byte parsing, Serde representation refinement, full Rust-to-Lean refinement, DRAT soundness, or unrestricted complexity result. This cycle does not establish P ≠ NP.
 - **Disposition:** IN PROGRESS; keep PR #1107 draft until corrected-head CI, Lean kernel build, axiom audits, and applicable reproduction pass.
+
+### M14.19 — UEE–IMIA runtime authority bridge (IN PROGRESS)
+
+- **Work item:** IMIA PR #1108, branch `feat/uee-imia-runtime-bridge-v1`.
+- **Observed architecture:** the canonical UEE catalog and registry define 160 event IDs; IMIA already provides ResearchEventStore, CampaignEvidenceRegistry, and TECT-X Controller as distinct authorities.
+- **Failure modes addressed:** snapshot byte tampering; malformed or incomplete event inventories; catalog/registry definition drift; absent or invalid campaign evidence; incomplete reproduction checks; missing/non-accepting TECT-X decisions; governance decisions that omit campaign evidence.
+- **Implementation:** a fail-closed adapter validates caller-pinned catalog/registry bytes and digests, checks E001–E160 continuity and duplicated definitions, validates a registered campaign, observes an explicit TECT-X decision, and appends a bound observation to ResearchEventStore.
+- **Important architecture limit:** CampaignEvidenceRegistry and TECT-X Controller are in-memory. The adapter explicitly records this and does not claim cross-store atomicity or durable governance.
+- **Regression tests:** valid append, digest tampering, definition drift, non-accepting TECT-X decision, campaign validation failure, and missing TECT-X evidence references.
+- **Authority boundary:** no claim transition, coverage promotion, event-handler implementation inference, source authenticity, or scientific truth is asserted.
+- **Verification:** exact-head CI has not yet produced a workflow run at the time of this entry. Independent clean-checkout reproduction not performed.
+- **Disposition:** IN PROGRESS; do not mark complete until exact-head CI passes and independent reproduction is recorded.
