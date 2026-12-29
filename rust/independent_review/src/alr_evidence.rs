@@ -65,6 +65,11 @@ fn verify_ledger(events: &Value) -> Result<String, String> {
     Ok(state)
 }
 
+/// Recompute the content digest over the exact evidence payload fields.
+pub fn evidence_content_digest(bundle: &Value) -> Result<String, String> {
+    digest(&payload(bundle)?)
+}
+
 /// Verify a Python-produced ALR evidence bundle using a separate Rust implementation.
 pub fn verify_alr_evidence_bundle(bundle: &Value) -> Result<Value, String> {
     if str_field(bundle, "schema")? != SCHEMA { return Err("unsupported evidence schema".into()); }
