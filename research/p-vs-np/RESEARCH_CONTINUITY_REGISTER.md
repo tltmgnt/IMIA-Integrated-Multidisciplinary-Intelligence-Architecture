@@ -958,3 +958,10 @@ A second review of the registry restore APIs found that `restore_verified_snapsh
 - No independent verifier orchestration, autonomous patch worker, sandbox/resource isolation, formal Lean transition proof, or P-vs-NP mathematical result is established.
 
 **Disposition:** implementation foundation present; formatting and unit tests verified on the preceding source head; Clippy repair committed but current-head rerun pending. PR remains open and draft. Continue with exact-head Rust CI, stale-lock/restart recovery design, strict evidence-payload decoding, and eventuality coverage mapped to executable tests before promotion.
+
+### PR #1077 follow-up — Clippy repair formatting
+
+- Follow-up formatting commit `d2c9908034ba1f87b9a5057b645327c51c95e674` reformats the `std::slice::from_ref` assertion introduced by the Clippy repair.
+- This commit is present on the PR branch. No exact-head PR workflow result has yet been observed for this follow-up commit.
+- The prior run `52564680603` on parent `f24731525a26f8962d924fed71d431e059269a2f` failed at formatting before tests; that result predates the formatting-only follow-up and is not a result for `d2c9908034ba1f87b9a5057b645327c51c95e674`.
+- Status remains **FURTHER TESTING** pending exact-head formatting, unit tests, and Clippy.
