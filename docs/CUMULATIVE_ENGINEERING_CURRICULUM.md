@@ -924,3 +924,14 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - This uses the existing registered workflow; no new workflow name or competing CI intake was introduced.
 - The exact-head focused run was queued at inspection; no pass result is claimed.
 - The general CI and curriculum-evidence push runs continue to report workflow-level FAILURE with zero jobs exposed; cause UNKNOWN. The focused PR workflow is the executable validation path while that infrastructure issue is investigated.
+
+
+### GTP-01 malformed-enum fail-closed hardening
+
+- **Validator commit:** `a2112a868a504831e07223aba27120ae0daa9c5f`.
+- **Regression-test commit:** `b56daab1918364e9f27a215a7ec7449497d1a105`.
+- Hardened enum validation for theorem formalization status, scope kind, variable quantifier, and proof-obligation status. Non-string JSON values (including arrays and objects) now produce validation errors rather than reaching set membership and raising `TypeError`.
+- Added parameterized adversarial tests for these malformed values.
+- Exact-head CI is still not established: the latest inspected push-triggered CI and curriculum-evidence runs were workflow-level failures with zero jobs returned by the GitHub Jobs API; no check-runs/statuses were exposed on the prior exact head. Cause remains UNKNOWN. The newest commits have not yet produced observable check runs.
+- This is input-boundary hardening only. It does not prove theorem validity, discharge obligations, implement Lean refinement, or establish the 23-event runtime coverage.
+- **Disposition:** UNDER REVIEW; PR remains draft and unmerged.
