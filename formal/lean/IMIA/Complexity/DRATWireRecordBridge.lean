@@ -24,10 +24,18 @@ structure WireDRATRecord where
   line : Nat
   deriving Repr
 
-/-- Convert a nonzero signed, one-based Rust literal into the zero-based
-Lean variable representation. Zero is the record terminator, never a literal. -/
+/-- The bounded Rust decoder accepts signed i64 literals except zero and
+i64::MIN. Keep the representation bridge's domain identical to that wire
+contract rather than accepting arbitrary Lean integers. -/
+def minWireLiteral : Int := -9223372036854775807
+
+def maxWireLiteral : Int := 9223372036854775807
+
+/-- Convert an accepted nonzero signed, one-based Rust literal into the
+zero-based Lean variable representation. Zero is the record terminator;
+i64::MIN and values outside the accepted signed-i64 interval are rejected. -/
 def decodeWireLiteral (literal : Int) : Option Literal :=
-  if literal = 0 then
+  if literal = 0 ∨ literal < minWireLiteral ∨ maxWireLiteral < literal then
     none
   else
     some {
@@ -43,6 +51,8 @@ def decodeWireClause (clause : List Int) : Option (List Literal) :=
 the R25-16 conditional transition theorem. -/
 def decodeWireRecord (record : WireDRATRecord) :
     Option ConcreteDRATRecord := do
+  if record.line = 0 then
+    failure
   let clause ← decodeWireClause record.clause
   let kind :=
     match record.kind with
@@ -65,6 +75,16 @@ theorem decodeWireLiteral_rejects_zero :
     decodeWireLiteral 0 = none := by
   simp [decodeWireLiteral]
 
+/-- The Rust i64 minimum is explicitly rejected by its bounded decoder. -/
+theorem decodeWireLiteral_rejects_i64_min :
+    decodeWireLiteral (-9223372036854775808) = none := by
+  simp [decodeWireLiteral, minWireLiteral]
+
+/-- Values above the accepted signed-i64 maximum are rejected. -/
+theorem decodeWireLiteral_rejects_i64_overflow :
+    decodeWireLiteral 9223372036854775808 = none := by
+  simp [decodeWireLiteral, maxWireLiteral]
+
 /-- Rust's positive one-based literal maps to Lean variable zero, positive. -/
 example : decodeWireLiteral 1 = some { varId := 0, positive := true } := by
   decide
@@ -73,5 +93,20 @@ example : decodeWireLiteral 1 = some { varId := 0, positive := true } := by
 example : decodeWireLiteral (-2) =
     some { varId := 1, positive := false } := by
   decide
+
+/-- The lowest accepted Rust literal remains in-domain. -/
+example : decodeWireLiteral (-9223372036854775807) ≠ none := by
+  simp [decodeWireLiteral, minWireLiteral, maxWireLiteral]
+
+/-- The highest accepted Rust literal remains in-domain. -/
+example : decodeWireLiteral 9223372036854775807 ≠ none := by
+  simp [decodeWireLiteral, minWireLiteral, maxWireLiteral]
+
+/-- A zero source line is rejected to match the wire schema's minimum of one. -/
+theorem decodeWireRecord_rejects_zero_line (record : WireDRATRecord)
+    (hline : record.line = 0) :
+    decodeWireRecord record = none := by
+  simp [decodeWireRecord, hline]
+
 
 end IMIA.Complexity.DRAT
