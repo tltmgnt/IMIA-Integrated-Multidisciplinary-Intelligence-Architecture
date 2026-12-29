@@ -881,3 +881,16 @@ contract validity is not mathematical proof or claim acceptance.
 ### Next action
 
 Run exact-head CI, inspect job logs, fix all observed failures, add per-event executable tests and the GTP-to-Rust event adapter, then request independent reproduction. This cycle remains UNDER REVIEW until those gates pass.
+
+
+### GTP-01 curriculum addendum — strict contract and component eventuality overlay
+
+- **Implementation commit before curriculum update:** `e1ef56a60870eeffc6eb36aac47a539fa2e14508`.
+- Added GTP-01 component eventuality inventory (23 local events), schema, validator, and negative tests.
+- Hardened theorem boundary validation for mandatory fields, unknown keys, formalization status, exact statement/conclusion equality, and self-dependencies.
+- CI workflow now runs Ruff on the new Python files, parses the theorem schema, and invokes the local event catalog validator.
+- Existing eventuality master matrix, coverage, failure injection, recovery/replay, transition model, and acceptance test documents now link the GTP overlay.
+- Coverage remains 0/23 PASS in each of six dimensions; all 23 are NOT_TESTED. This is deliberate and evidence-conservative.
+- Exact-head CI has not yet produced a passing result. The CI and curriculum-evidence push runs on the latest inspected commit completed FAILURE with zero jobs returned by the GitHub Jobs API; cause UNKNOWN. Separate PR workflows remained queued at last poll.
+- Independent reproduction NOT PERFORMED; Lean/Rust refinement NOT IMPLEMENTED; direct GTP-to-Rust journal adapter NOT IMPLEMENTED.
+- **Disposition:** UNDER REVIEW; keep PR draft and open.
