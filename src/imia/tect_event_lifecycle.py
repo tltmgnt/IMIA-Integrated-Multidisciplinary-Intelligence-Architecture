@@ -15,7 +15,9 @@ from uuid import uuid4
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.campaign_evidence_registry import CampaignEvidenceRegistry, canonical_digest
 from imia.research_event_store import (
-    ZERO_DIGEST, ResearchEventStore, event_digest,
+    ZERO_DIGEST,
+    ResearchEventStore,
+    event_digest,
 )
 from imia.tect_controller import Controller
 
@@ -118,7 +120,6 @@ def _append(store: ResearchEventStore, session_id: str, event_type: str,
         "investigation_required": True,
         "record_id": str(uuid4()),
         "source_component": "imia.tect-event-lifecycle",
-        "occurred_at": occurred_at,
         "previous_state": payload.get("previous_state"),
         "proposed_state": payload.get("proposed_state", "PENDING"),
         "evidence_refs": payload.get("evidence_refs", []),
