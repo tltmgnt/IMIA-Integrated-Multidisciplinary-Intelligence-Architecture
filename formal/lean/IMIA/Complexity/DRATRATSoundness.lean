@@ -147,7 +147,8 @@ theorem rat_addition_preserves_satisfiability
           simpa [removeLiteral] using hwitness_right
         have hfilter_parts := List.mem_filter.mp hfiltered
         have hother_mem : witness ∈ otherClause := hfilter_parts.1
-        have hnot_neg : witness ≠ Literal.negate pivot := hfilter_parts.2
+        have hnot_neg : witness ≠ Literal.negate pivot := by
+          simpa using hfilter_parts.2
         have hvar_ne : witness.varId ≠ pivot.varId := by
           intro heq
           rcases same_var_literal_eq_or_negate witness pivot heq with heq | heq
