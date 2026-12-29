@@ -23,7 +23,39 @@
       "test_ref": "tests/test_alr_rust_interop.py::test_invalid_json_is_rejected",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "critical",
-      "status": "PASS"
+      "status": "PASS",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "ALR-EVT-002",
@@ -45,7 +77,39 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "critical",
-      "status": "PASS"
+      "status": "PASS",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "ALR-EVT-003",
@@ -67,7 +131,39 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "critical",
-      "status": "PASS"
+      "status": "PASS",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "ALR-EVT-004",
@@ -89,7 +185,39 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "critical",
-      "status": "PASS"
+      "status": "PASS",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "ALR-EVT-005",
@@ -111,7 +239,39 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "critical",
-      "status": "PASS"
+      "status": "PASS",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "ALR-EVT-006",
@@ -133,7 +293,39 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "high",
-      "status": "PASS"
+      "status": "PASS",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "ALR-EVT-007",
@@ -155,7 +347,39 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "critical",
-      "status": "PASS"
+      "status": "PASS",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "ALR-EVT-008",
@@ -177,7 +401,39 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "critical",
-      "status": "PASS"
+      "status": "PASS",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "ALR-EVT-009",
@@ -199,7 +455,39 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "high",
-      "status": "PASS"
+      "status": "PASS",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "ALR-EVT-010",
@@ -221,7 +509,39 @@
       "test_ref": null,
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "critical",
-      "status": "NOT_TESTED"
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "ALR-EVT-011",
@@ -243,7 +563,39 @@
       "test_ref": null,
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "high",
-      "status": "NOT_TESTED"
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "ALR-EVT-012",
@@ -265,7 +617,39 @@
       "test_ref": null,
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "medium",
-      "status": "NOT_TESTED"
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "ALR-EVT-013",
@@ -287,7 +671,39 @@
       "test_ref": null,
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "high",
-      "status": "NOT_TESTED"
+      "status": "NOT_TESTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "ALR-EVT-014",
@@ -309,7 +725,39 @@
       "test_ref": null,
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "medium",
-      "status": "NOT_IMPLEMENTED"
+      "status": "NOT_IMPLEMENTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "ALR-EVT-015",
@@ -331,7 +779,39 @@
       "test_ref": null,
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "high",
-      "status": "NOT_IMPLEMENTED"
+      "status": "NOT_IMPLEMENTED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "mapped",
+          "evidence": []
+        },
+        {
+          "dimension": "persistence",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "not_assessed",
+          "evidence": []
+        },
+        {
+          "dimension": "verification",
+          "status": "not_assessed",
+          "evidence": []
+        }
+      ]
     }
   ],
   "coverage": {
