@@ -38,6 +38,7 @@ Added `DurableApprovalConsumptionGuard`, backed by SQLite:
 - Durable consumption survives constructing a new guard instance.
 - A different request digest cannot reuse a consumed approval ID.
 - Eight independent guard instances racing on one approval produce exactly one winner.
+- Six separate processes racing on one shared database produce exactly one winner.
 - Two separately restored ApprovalRegistry instances sharing one guard database produce exactly one winner.
 - A consumed approval remains denied after registry restart from an earlier issued snapshot.
 - Invalid IDs, digests, consumers, and timestamps are rejected.
