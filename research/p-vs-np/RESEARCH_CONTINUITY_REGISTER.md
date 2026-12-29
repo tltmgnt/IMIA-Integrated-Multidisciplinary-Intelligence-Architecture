@@ -1066,6 +1066,7 @@ All listed results below are bound to PR head 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90
 - Run `52575210940` (`.github/workflows/ci.yml`) and run `52575208622` (`.github/workflows/curriculum-evidence.yml`) failed on initial head `09812ad...`. Their jobs endpoints returned zero job records.
 - Follow-up runs `52575475637` / `52575477931` on `021e404...` also concluded failure with zero job records.
 - After the matrix conflict-resolution commit `c3a3562d083be52e8a9df86bd722e9be7cbbc4c0`, runs `52575673901` / `52575675980` again concluded failure and returned zero job records.
+- After the two-parent synchronization commit `408bc49ea770443b81cb5a5d57ceb06aa533ca87`, runs `52575897242` (`ci.yml`) and `52575894965` (`curriculum-evidence.yml`) again concluded failure; both job-list endpoints returned zero jobs. These results do not identify a source-code failure or establish Lean compilation.
 - No job logs, job-level failure, Lean compile result, or workflow-step result are available from these runs. The cause of the workflow-level failure is **UNCLASSIFIED / BLOCKED**, not a source-level test failure. Do not mark Lean or schema CI as passed or failed at the code-step level based on zero-job runs.
 - The schema validator was independently executed in the available local Python environment against the PR schema: schema check passed; 4 positive fixtures were accepted and 8 negative fixtures were rejected. This does not substitute for the repository's exact-head workflow.
 - The environment did not have Lean/Lake installed, and a public Git clone attempt was blocked by DNS resolution. Lean compilation therefore remains unverified.
@@ -1075,7 +1076,7 @@ All listed results below are bound to PR head 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90
 - Main advanced from the PR's original base `cfd84255...` through `34d25e05...`, `dcfb90c1...`, and merge commit `504f039d...`. Those commits updated the R25-16 eventuality matrix and continuity register.
 - GitHub reported PR mergeability `dirty` with `mergeable=false`; the divergent compare showed the PR branch three commits behind main.
 - Resolved the matrix content conflict by carrying forward the current main matrix (including the completed PR #1081 evidence rows) and retaining the PR #1083 wire-representation section.
-- The branch continuity register must also retain current main's PR #1081 entries before a two-parent synchronization commit is created. Do not force-update the PR branch or discard either parent history.
+- Preserved current main's PR #1081 continuity entries in this register, then created two-parent synchronization commit `408bc49ea770443b81cb5a5d57ceb06aa533ca87` with parents PR branch `3d0b70ffb9c8d07530d9c9d8dab737654e29db30` and main `504f039d2182e481adfdf48fae6235adeba7109e`. Updated the branch ref with a non-force expected-SHA check. The subsequent compare reports `ahead_by=13`, `behind_by=0`, merge base `504f039d...`; GitHub now reports `mergeable=true` (merge state `unstable` while checks are failing).
 
 ### Scope and assurance limits
 
