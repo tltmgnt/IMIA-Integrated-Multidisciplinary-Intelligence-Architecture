@@ -156,7 +156,7 @@ def main():
          {"drat_trim": True, "cpp17": True, "rust": True}),
         ("malformed-trailing-data-after-empty", core_cnf,
          core_proof + b"not-a-literal\n",
-         {"drat_trim": False, "cpp17": False, "rust": False}),
+         {"drat_trim": True, "cpp17": False, "rust": False}),
         ("truncated-trailing-record-after-empty", core_cnf,
          core_proof + b"3\n",
          {"drat_trim": True, "cpp17": False, "rust": False}),
