@@ -200,7 +200,7 @@ pub fn verify_drat(
     // DRAT records are whitespace-delimited, not physical-line-delimited.
     // Preserve line numbers for diagnostics; comments occupy whole lines.
     let mut tokens = Vec::new();
-    for (index, raw) in proof_text.lines().enumerate() {
+    for raw in proof_text.lines() {
         let line = raw.trim();
         if line.is_empty() || line.starts_with('c') {
             continue;
