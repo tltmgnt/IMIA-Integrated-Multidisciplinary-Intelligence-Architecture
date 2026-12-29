@@ -1233,3 +1233,41 @@ This register update is documentation-only relative to exact-head source `74fe25
 - **Independent reproduction:** NOT PERFORMED.
 - **Curriculum:** R25-17 added above; status UNDER REVIEW.
 - **Disposition:** keep PR draft until the last exact-head check completes and independent clean-checkout reproduction is recorded.
+
+
+## 10. R25 DRAT wire literal projection repair — PR #1103
+
+**Work item:** [PR #1103](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1103)  
+**Repository:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`  
+**Initial failing head:** `3b62c1f37068dc053a36d45f48ce533d65186b30`  
+**Repair commit:** `35262d6cb12d3ee679c13b791538b4c692145d97`
+
+### Observed failure and root cause
+
+The exact-head `IMIA three-language assurance` Lean job built the bridge module, then failed compiling `DRATWireRecordBridgeFixtures.lean` at lines 141 and 150. The diagnostic contexts showed that `hpositive` and `hvar` already had exactly the target propositions, while `norm_num at ...` left those goals open. The aggregate `lake build IMIA` failed on the same fixture target. This is a fixture proof-script defect, not a failure of the two projection theorem declarations.
+
+### Correction
+
+Replace the two ineffective normalization tactics with `exact hpositive` and `exact hvar`. The theorem statements and decoder definition are unchanged. Existing Rust and Python assurance jobs passed; the Lean axiom audit and adversarial fixture steps were skipped because the Lean build failed.
+
+### Eventuality dispositions for this PR scope
+
+| Event | Detection | Classification | Handling | Evidence | Recovery | Governance |
+|---|---|---|---|---|---|---|
+| Projection fixture leaves goal open | PASS (Lean diagnostics) | PASS (fixture proof failure) | PASS (exact hypothesis application) | PASS (artifact + exact commit) | NOT_TESTED | NOT_TESTED |
+| Projection theorem itself fails to compile | PASS (Lean target) | NOT_APPLICABLE to observed failure | PASS (module built) | PASS (build log) | NOT_TESTED | NOT_TESTED |
+| Axiom audit after failed build | PASS (workflow skipped) | PASS (skipped, not pass) | BLOCKED | NOT_TESTED | NOT_TESTED | BLOCKED |
+| Cross-language wire refinement | NOT_TESTED | NOT_TESTED | NOT_IMPLEMENTED in this PR | NOT_TESTED | NOT_TESTED | NOT_TESTED |
+| Independent clean-checkout reproduction | NOT_TESTED | NOT_TESTED | NOT_TESTED | NOT_TESTED | NOT_TESTED | NOT_TESTED |
+
+These are scoped event dispositions, not a percentage coverage claim. The repository's canonical E001–E160 catalog, universal registry, ResearchEventStore and TECT-X governance remain authoritative; this PR does not create a parallel event catalog or reproduction authority.
+
+### Residual gaps and next gates
+
+- Re-run Lean build, theorem axiom audit and adversarial fixtures at the repaired exact head.
+- Re-run aggregate `lake build IMIA`; the earlier aggregate failure was the same fixture target.
+- Inspect CI and curriculum-evidence workflows and their exact-head logs.
+- Independently reproduce from a clean checkout.
+- Keep the PR draft until all required gates pass.
+
+**Curriculum disposition:** repair implementation committed; verification pending. This cycle does not establish Rust-to-Lean parser refinement, DRAT checker soundness, or any P-vs-NP theorem.
