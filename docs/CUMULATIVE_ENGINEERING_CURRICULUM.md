@@ -815,3 +815,14 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Proof robustness follow-up:** commit 3961b54bcb3e1a81fb60879a67dc45e476ba5b15 makes the nonzero projection proof use an explicit equality hypothesis and substitution. The theorem statement and decoder semantics are unchanged.
 - **Independent reproduction boundary:** E19 run 52628143787 PASS independently exercised E17/E18 DRAT reference/profile corpora plus E22/E23/E24 fuzz, metamorphic, and adversarial suites. It does not cover the R25-22 Lean bounded record API or restored projection theorems; do not mark this work item independently reproduced.
 
+### R25-23 — executable JSON-byte to Lean bounded decoder (IMPLEMENTED; verification pending)
+
+- **Prior boundary:** Rust already serialized typed `DratRecord` values to the shared `drat_records.v1.json` fixture, and Lean already decoded typed fields. The missing layer was actual JSON-byte parsing in Lean.
+- **Implementation:** added `formal/lean/IMIA/Complexity/DRATWireJsonDecoder.lean` using Lean 4.37.1 `Json.parse`; exact three-key record schema; exact Add/Delete tags; integer-only literal and source-line decoding; and handoff to `decodeWireRecordsWithin` with explicit variable bound.
+- **Positive behavior:** reads the same checked-in bytes as the Rust Serde integration test and checks six records, exact operation order, exact clause/literal order, and physical source lines.
+- **Adversarial behavior:** 21 runtime negative inputs cover malformed JSON, top-level shape, missing/extra/duplicate fields, wrong types, unsupported tags, fractional/exponent numbers, zero and out-of-range literals, signed-i64 edges, and invalid source lines.
+- **CI:** added a dedicated bridge workflow and inserted the executable into the existing three-language Lean job after `lake build IMIA`. The focused workflow is defined but not yet observed running; the existing three-language run is executing.
+- **Verification status:** implementation committed; no exact-head pass until the Lean executable step and Rust shared-fixture test are observed successful. No independent reproduction.
+- **Reusable lesson:** a typed-field theorem does not parse JSON. A parser boundary must consume the actual shared bytes, reject coercions/unknown structure, and call the same bounded decoder rather than reimplementing its semantics.
+- **Scope limitation:** no proof of arbitrary Rust parser/Serde-to-Lean refinement, CNF bytes, database transition simulation, completion correspondence, general DRAT soundness, or P-vs-NP.
+
