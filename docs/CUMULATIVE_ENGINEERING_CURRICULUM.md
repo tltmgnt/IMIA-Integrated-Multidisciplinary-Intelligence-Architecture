@@ -373,3 +373,5 @@ The earlier Module 13 entry's statement that actor labels were the only governan
 The CampaignExecutionRecord's `configuration.input_digest` must equal the exact candidate-only CNF assessment digest; a valid reproduction of a different input is rejected during transition and replay. Module 13 remains limited to TECT claim lifecycle and authorization/recovery; it does not complete the full experiment execution lifecycle or all universal exception states.
 
 - **M13-15 reproduction input identity:** the campaign configuration and independent `ReproductionArtifact` must both carry the exact assessment input SHA-256 for `REPRODUCED`; registry validation rejects conflicting hashes and TECT blocks missing reproduction input provenance. Added registry and lifecycle regression cases. Exact-head CI remains pending.
+
+The independent `ReproductionArtifact.input_digest` must also equal the candidate-only assessment digest; CampaignEvidenceRegistry checks it against the campaign configuration, and TECT checks both against the reviewed input during transition and replay.
