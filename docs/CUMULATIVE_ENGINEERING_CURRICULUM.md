@@ -257,3 +257,16 @@ Human review remains required before a lesson is accepted as verified knowledge 
 - **Verification:** tests are IMPLEMENTED at this commit. Exact-head rustfmt, all-target cargo tests, and Clippy have not yet been observed for this commit. No pass is claimed.
 - **Residual risks:** resource limits remain per-process; process-group escape and aggregate tree quotas remain outside this implementation. Independent reproduction and adversarial review remain pending.
 - **Governance:** UNDER REVIEW. Do not mark E25-06 complete or promote the module to a hostile-code sandbox.
+
+
+### PR #1030 — Module 12 registry/runtime assurance and E25-06 formatter repair
+
+- **Current source commit:** `bb6827860c913f78ac5ae54869f111a6b048a6e8` (branch head after the source-only formatter correction; confirm current PR head before relying on this SHA).
+- **Exact prior merge-candidate:** `7861d144f5a8ec09e22667be0355165d1f0cb5e3`, containing source head `07ba665203f7618ccc527d6fe238b6c4bb159057`.
+- Rust CNF run `52416937484`, job `162142821327`, failed at `cargo fmt -- --check`. The exact diff was limited to the two missing-pipe error returns in `e25_isolated.rs`: rustfmt requires each short `SolverIsolationError::Wait` return on one line. Rust tests and Clippy were skipped.
+- Lean-to-Rust fixture run `52416937294`, job `162142820277`, failed in its Rust validation step after Lean fixture generation. The job log must be treated as a formatter-gate failure until a fresh exact-head run establishes otherwise; it is not a Lean theorem failure.
+- Applied the exact two-line formatter correction in commit `bb6827860c913f78ac5ae54869f111a6b048a6e8`. No behavior, test expectation, or CI gate was weakened.
+- Independent E19 reproduction run `52416937334` passed its fresh-runner reproduction and evidence-manifest steps; C++17 DRAT run `52416937307` passed strict build, sanitizers, Rust/C++ differential checks, and pinned-reference comparison. These are separate DRAT assurance workflows, not validation of the E25-06 process runner.
+- Universal Eventuality Registry run `52416937353` passed canonical catalog/registry validation, ResearchEventStore ingest bridge, Rust registry assurance, CNF input-integrity runtime tests, and the Rust assessment CLI bridge. This validates the registry foundation and selected bridge checks only; it does not establish six-dimensional runtime coverage for all 160 events or complete E001–E020 durable lifecycle governance.
+- Exact-head reruns after `bb6827860c913f78ac5ae54869f111a6b048a6e8` are required. Until then, E25-06 Rust tests, Clippy, and Lean-to-Rust fixture validation remain PENDING. Independent reproduction of the E25-06 runner and formal proof of its process-containment properties are NOT established.
+- Module 12 remains IN PROGRESS. The Module 13 durable event lifecycle vertical slice remains the next architecture milestone; this PR's runner must not claim durable event persistence or TECT-X authorization merely because the registry bridge workflow passes.
