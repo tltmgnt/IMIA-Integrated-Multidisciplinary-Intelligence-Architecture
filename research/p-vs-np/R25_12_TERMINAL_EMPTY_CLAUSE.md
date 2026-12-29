@@ -132,3 +132,5 @@ Commits:
 - `e97c6ae86479ad6d954bef9bc3b7b98f07bc9b99` — self-test import-order correction.
 
 The repair is source-reviewed but not yet executed on a hosted runner. Exact-head Python self-test, E22 generation, E19 reproduction, artifact/manifest review, Rust tests, C++17 checks, and independent reproduction remain pending.
+
+The E22 validator additionally constrains expected verdict maps by fuzz family: valid-empty must be accepted by all checkers; negative families must be rejected by all; valid-trailing-record permits either all-checker acceptance for a whole-line comment or the documented Rust-versus-reference semantic-suffix divergence. This prevents a self-consistent but semantically incorrect expectation map from passing. Source commit: `6187ca0c05b8dcc6b27ee1e0f792fb0d1d0978e0`.
