@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - "rust/imia-cnf/**"
+      - "formal/lean/IMIA/Complexity/DRATWireJsonDecoder.lean"
       - ".github/workflows/rust-cnf.yml"
   push:
     branches: [main, fix/drat-terminal-suffix-syntax-v1]
     paths:
       - "rust/imia-cnf/**"
+      - "formal/lean/IMIA/Complexity/DRATWireJsonDecoder.lean"
       - ".github/workflows/rust-cnf.yml"
 
 permissions:
