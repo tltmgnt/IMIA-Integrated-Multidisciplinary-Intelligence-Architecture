@@ -113,6 +113,7 @@ pub fn persist_assessment(
     }
 
     let mut seen = std::collections::BTreeSet::new();
+    let mut total_evidence_bytes = 0usize;
     for event in &assessment.events {
         if !valid_event_id(event.event_id) || !seen.insert(event.event_id) {
             return Err(format!(
@@ -125,7 +126,7 @@ pub fn persist_assessment(
         });
         if event.evidence.is_empty()
             || event.evidence.len() > 64
-            || evidence_size.is_none_or(|size| size > 65_536)
+            || evidence_size.map_or(true, |size| size > 65_536)
             || event
                 .evidence
                 .iter()
@@ -135,6 +136,13 @@ pub fn persist_assessment(
                 "candidate {} has empty or oversized evidence",
                 event.event_id
             ));
+        }
+        let evidence_size = evidence_size.expect("validated evidence size is present");
+        total_evidence_bytes = total_evidence_bytes
+            .checked_add(evidence_size)
+            .ok_or_else(|| "assessment evidence size overflow".to_owned())?;
+        if total_evidence_bytes > 65_536 {
+            return Err("assessment evidence exceeds the 64 KiB aggregate limit".into());
         }
     }
 
@@ -149,7 +157,7 @@ pub fn persist_assessment(
 
     for event in &assessment.events {
         let candidate_evidence_digest = evidence_digest(event);
-        let stem = format!("{}-{}", event.event_id, assessment.input_sha256);
+        let stem = format!("{}-{}-{}", event.event_id, assessment.input_sha256, candidate_evidence_digest);
         let path = root.join(format!("{stem}.journal"));
         let journal = EventJournal::new(&path);
 
