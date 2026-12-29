@@ -273,3 +273,42 @@ def test_replay_fails_closed_on_invalid_durable_transition(tmp_path):
         pass
     else:
         raise AssertionError("invalid lifecycle history was replayed")
+
+
+def test_concurrent_append_invalidates_stale_tect_preflight(tmp_path, monkeypatch):
+    from imia.research_event_store import ResearchEventIntegrityError, event_digest
+
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    registry = make_registry()
+    original_append = store.append_event
+    injected = False
+
+    def append_with_interleaving(session_id, event):
+        nonlocal injected
+        if not injected:
+            injected = True
+            concurrent = {
+                "sequence": 0,
+                "event_type": "CONCURRENT_NON_TECT_EVENT",
+                "payload": {"source": "race-injection"},
+                "previous_digest": "0" * 64,
+            }
+            concurrent["event_digest"] = event_digest(concurrent)
+            original_append(session_id, concurrent)
+        return original_append(session_id, event)
+
+    monkeypatch.setattr(store, "append_event", append_with_interleaving)
+    try:
+        propose_durable_claim(
+            store, "session-1", registry, "claim-1",
+            actor="researcher", rationale="Proposal raced with another writer.",
+        )
+    except ResearchEventIntegrityError:
+        pass
+    else:
+        raise AssertionError("stale TECT preflight was appended after concurrent write")
+
+    history = store.read_events("session-1")
+    assert len(history) == 1
+    assert history[0]["event_type"] == "CONCURRENT_NON_TECT_EVENT"
+    assert replay_tect_controller(store, "session-1").history() == ()
