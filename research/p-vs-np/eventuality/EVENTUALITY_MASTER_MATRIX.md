@@ -427,3 +427,9 @@ No aggregate coverage percentage is inferred. These rows describe scoped obligat
 - Workflow `52624682065`, job `162847676664`, exact PR source head `f54698ef8c1f5e492008fe201fc28affc6a3c0d1): `cargo fmt --check` failed on whitespace/line wrapping in the newly added test file. Tests and Clippy were skipped, not passed or failed.
 - Repair: commit `d2b424adf0b08b284cc0c936dec3c16afe42ef84` applies the formatter's exact line layout.
 - Corrected-head reruns are pending. Do not promote the R25-21 contract to verified based on this repair commit alone.
+
+
+### R25-21 Rust verification update
+
+- Corrected PR head `ab707253624616f41c425a94588cfc0a37af64ff`: Rust CNF workflow `52624844372` PASS (format, all-target tests, Clippy).
+- This supersedes the initial formatting-only failure for the Rust CNF gate. Lean aggregate build, axiom audits, and independent reproduction remain pending.
