@@ -1447,3 +1447,39 @@ Other exact-head successful workflows:
 **Evidence boundary:** successful aggregate Lean build and axiom audits verify the formal library and audited declarations at this commit; they do not establish DRAT checker soundness in general. E19 reproduces its E17/E18 corpus, not an independent reproduction specifically of the new DIMACS-bounded Lean theorem. Rust/Lean boundary fixtures compile as part of the Lean formal build, but a dedicated Rust-vs-Lean differential runner for the new bound boundary is still not separately recorded. Full JSON-byte-to-Lean refinement remains NOT IMPLEMENTED. No unrestricted complexity conclusion or P ≠ NP claim follows.
 
 **Disposition:** R25-20 implementation and its scoped formal obligations are verified at the merged commit; independent reproduction of the specific new cross-language bound contract remains NOT PERFORMED. Broader workflow-level push failures remain BLOCKED / UNKNOWN.
+
+
+## M14.20 — ALR detached signature verifier hardening (PR #1119)
+
+**Repository:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`  
+**Branch:** `feat/imia-alr-signed-evidence`  
+**Final recorded head:** `37cacb3361f2f074a390d248d9cc9f790989c782`  
+**Base branch:** `fix/imia-alr-rust-format-ci`, currently one commit ahead of the PR merge base; the PR remains stacked on #1117.
+
+### Initial failure evidence
+
+At initial PR head `3bd27550231c052990ce236d61eefafec44dbef4`, focused ALR run `52633525667` passed Python compilation, ALR regression tests, Rust unit tests, and both Rust CLI builds, then failed `tests/test_alr_rust_interop.py::test_python_bundle_is_accepted_by_rust_verifier` with `bundle content digest mismatch`. The exact log establishes the Python producer and Rust verifier canonicalization disagreement.
+
+Three-language assurance run `52633530060` and IRRL contract run `52633529997` passed formatting and Rust tests but failed strict Clippy on two warnings-as-errors in `alr_evidence.rs`: `unnecessary_map_or` and `collapsible_if`. Both failed logs were inspected and retained as negative evidence.
+
+### Root cause and repair history
+
+The signature branch had preserved ASCII-escaped JSON digesting while the current producer and #1117 base use compact sorted-key UTF-8 JSON (`ensure_ascii=False`). It also contained the stale Clippy patterns. A separate adversarial review found that `decode_hex` sliced a Rust string using byte offsets; a multibyte input could panic when its byte length happened to match the expected hex length.
+
+- `636910639c83c86bc6edd4d28b58833801952f20`: synchronize the Rust evidence verifier with the current #1117 canonicalization and Clippy fixes.
+- `2b600c33942522460018eaca0b0c7b179b2c2166`: byte-wise ASCII hex decoder and malformed Unicode/hex tests.
+- `81fafb463ccb6316dd5b98813dd344957be83839`: strict Ed25519 verification.
+- `2dea36b52ba0ce7196265ceb07a544399285a8c8`: signed-invalid-bundle and weak/small-order public-key tests.
+- `8438498d0b32c83accb34c20a5cc07f96c572fff`, `d4951f272342e19e424983643cbf194c68fb760f`, `37cacb3361f2f074a390d248d9cc9f790989c782`: scoped eventuality documentation, status corrections, and ALR workflow trigger updates.
+
+### Current verification and governance
+
+No final-head check is currently verified. ALR focused run `52636988093` was still queued and attached to an earlier source head. Generic CI run `52637236721` failed but exposed zero jobs; disposition UNKNOWN/UNCLASSIFIED. No clean-checkout independent reproduction was performed. The branch comparison shows 21 commits ahead and one behind the current #1117 base branch; the only intervening base change is the ALR verifier source file, whose current content was synchronized into this branch, but ancestry has not been reconciled.
+
+PR #1119 has been converted to draft. It remains open and mergeable according to GitHub metadata, but neither condition substitutes for required exact-head CI. The ALR workflow now supports manual dispatch and pull requests targeting the stacked base branch.
+
+### Residual scope
+
+The local ALRSIG-001..013 inventory is scoped to this stateless signature verifier and is not a competing E001-E160 registry. The verifier does not implement trusted-key enrollment, signer identity/authorization, rotation/revocation, durable event persistence, recovery orchestration, TECT-X transitions, or CampaignEvidenceRegistry claim dependencies. No independent reproduction or formal proof is claimed. A valid signature authenticates use of the private key corresponding to the supplied trusted public key; it does not establish scientific truth, physical reproducibility, or novelty.
+
+**Disposition:** IN PROGRESS / BLOCKED on final-head validation. Preserve the initial interop and Clippy failures; do not mark PR #1119 verified or merge it until focused ALR tests, Rust formatting/tests/Clippy, and applicable exact-head workflows pass and logs are inspected.
