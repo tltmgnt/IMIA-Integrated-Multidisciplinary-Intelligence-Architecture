@@ -845,3 +845,8 @@ Baseline register disposition: 160 identified events, 20 PARTIALLY_MAPPED, 140 U
 - **Verification:** NOT RUN / NOT OBSERVED. GitHub Actions API returned zero workflow runs and zero check runs for this exact SHA. Local clone/test execution was blocked by DNS resolution failure for github.com. No pytest, Ruff, full-suite, or independent reproduction PASS is claimed.
 - **Residual gaps:** execute focused tests and Ruff; inspect every exact-head CI job; expand concurrency/process race and crash-boundary matrix; independent clean-checkout reproduction; formal refinement proof; six-dimensional eventuality coverage measurement.
 - **Governance:** PR remains draft/unmerged. Module 14.13 is IMPLEMENTED, VERIFICATION PENDING, and NOT ACCEPTED. No scientific or P-vs-NP conclusion is claimed.
+
+
+### PR #1058 — first exact-head Module 14.13 CI evidence
+
+At SHA `a0dd37026419e223a4c8ac8ddbdabb8e0b321c0a`, hosted workflow `Module 14.13 durable approval reconciliation` run `52514407501` completed. The pytest step passed with **20 passed** across `test_durable_approval_registry_integration.py` and `test_approval_registry_recovery.py`. The Ruff step failed only on I001 in the pre-existing, unchanged `tests/test_approval_registry_recovery.py`. The implementation/test step itself passed. A workflow-only correction narrows Ruff to changed files; rerun on the new exact head is required. Do not report the workflow as fully green.

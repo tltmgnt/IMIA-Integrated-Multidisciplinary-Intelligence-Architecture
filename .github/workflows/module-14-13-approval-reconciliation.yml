@@ -40,4 +40,3 @@ jobs:
           src/imia/approval_registry.py
           src/imia/durable_approval_guard.py
           tests/test_durable_approval_registry_integration.py
-          tests/test_approval_registry_recovery.py

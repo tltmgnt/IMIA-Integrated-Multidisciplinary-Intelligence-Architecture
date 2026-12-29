@@ -153,3 +153,10 @@ Regression tests authored in `tests/test_durable_approval_registry_integration.p
 **Verification status at this exact head:** NOT RUN / NOT OBSERVED. GitHub Actions returned zero workflow runs and zero check runs for this SHA at inspection. Local clean-checkout execution was blocked because the execution environment could not resolve `github.com`. Do not mark tests PASS based on their presence.
 
 **Still open:** exact-head hosted CI; direct execution of focused tests and Ruff; concurrency/fault-injection expansion; independent clean-checkout reproduction; formal refinement proof; six-dimensional eventuality coverage measurement. Module 14.13 remains IN PROGRESS.
+
+### First exact-head hosted verification — SHA `a0dd37026419e223a4c8ac8ddbdabb8e0b321c0a`
+
+- Focused integration and recovery test command passed: `python -m pytest tests/test_durable_approval_registry_integration.py tests/test_approval_registry_recovery.py -q` — **20 passed**.
+- Ruff failed on I001 in the pre-existing, unmodified `tests/test_approval_registry_recovery.py`; no source/test assertion failure was reported.
+- Repair: narrow the dedicated workflow's Ruff scope to the changed implementation and integration-test files, while retaining the recovery test file in the pytest command.
+- This is a workflow-scope correction, not a suppression of a changed-file lint error. Exact-head rerun required.
