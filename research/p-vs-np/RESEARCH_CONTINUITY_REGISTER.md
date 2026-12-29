@@ -1197,3 +1197,9 @@ This register update is documentation-only relative to exact-head source `74fe25
 - **Test coverage:** visible projection tamper, snapshot-only tamper, missing digest, and digest tamper.
 - **Security boundary:** the digest is stored inside the same mutable envelope. It detects isolated modification, not a malicious actor who can replace both snapshot and digest. Trusted external digest/signature and protected storage remain necessary for authenticity.
 - **Current verification:** exact-head CI after the digest repair is pending. The failed counterexample is retained and not erased. Independent reproduction NOT PERFORMED.
+
+
+### PR #1098 workflow-level zero-job observations
+
+- On exact head `667b7505c6edc6069c4566d6c2254feb8aff3596`, push-triggered runs `52603813839` (`ci.yml`) and `52603811502` (`curriculum-evidence.yml`) concluded failure, but both job-list endpoints returned zero jobs.
+- Classification: UNCLASSIFIED / BLOCKED at workflow dispatch/job creation. No source-step failure can be inferred. PR-triggered checks are separately queued on the same head and must be inspected.
