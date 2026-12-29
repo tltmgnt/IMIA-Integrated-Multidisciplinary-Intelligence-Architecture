@@ -1,0 +1,67 @@
+import IMIA.Complexity.DRATWireRecordBridge
+
+/-!
+# R25-16 wire-record bridge fixtures
+
+These kernel-checked examples pin the representation behavior of the Lean
+wire-field adapter against the versioned Rust typed-record contract:
+operation identity, literal order, record order, and source-line provenance.
+
+They are finite representation fixtures only. They do not parse JSON bytes,
+prove Rust serde/tokenizer refinement, or establish that an executable checker
+acceptance is represented by these records.
+-/
+
+namespace IMIA.Complexity.DRAT
+
+/-- The shared Rust wire shape maps Add/Delete records in order, preserving
+literal order and physical source-line provenance. -/
+example :
+    decodeWireRecords
+      [ { kind := .Add, clause := [1, -2], line := 2 }
+      , { kind := .Delete, clause := [2], line := 3 }
+      ] =
+    some
+      [ { kind := .add
+          clause := [ { varId := 0, positive := true }
+                    , { varId := 1, positive := false } ]
+          sourceLine := 2 }
+      , { kind := .removeActive
+          clause := [ { varId := 1, positive := true } ]
+          sourceLine := 3 }
+      ] := by
+  rfl
+
+/-- Empty clauses retain their operation tags; an empty deletion is not
+silently rewritten as an addition or omitted. -/
+example :
+    decodeWireRecords
+      [ { kind := .Add, clause := [], line := 1 }
+      , { kind := .Delete, clause := [], line := 2 }
+      ] =
+    some
+      [ { kind := .add, clause := [], sourceLine := 1 }
+      , { kind := .removeActive, clause := [], sourceLine := 2 }
+      ] := by
+  rfl
+
+/-- A malformed zero literal rejects the complete wire-record collection. -/
+example :
+    decodeWireRecords
+      [ { kind := .Add, clause := [1, 0, -2], line := 1 } ] = none := by
+  rfl
+
+/-- A zero source line is rejected at the typed-record boundary. -/
+example :
+    decodeWireRecords
+      [ { kind := .Delete, clause := [1], line := 0 } ] = none := by
+  rfl
+
+/-- The Rust i64 minimum is rejected rather than overflowing during absolute
+value conversion to the zero-based Lean variable identifier. -/
+example :
+    decodeWireRecords
+      [ { kind := .Add, clause := [-9223372036854775808], line := 1 } ] = none := by
+  rfl
+
+end IMIA.Complexity.DRAT

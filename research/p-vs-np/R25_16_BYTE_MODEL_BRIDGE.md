@@ -158,3 +158,15 @@ This increment does not implement a parser, prove refinement, establish full DRA
 - Tightened the typed-record JSON Schema to the nonzero signed-i64 range accepted by the Rust decoder. Added boundary-positive and out-of-range-negative schema fixtures.
 - This increment begins B16-04/B16-05 at the decoded-field representation boundary only. It does not parse JSON bytes, prove Rust serde output correspondence, prove byte/tokenizer soundness, or establish database/transition/completion refinement.
 - Exact-head Lean and schema-validator CI remain required. R25-16 remains IN PROGRESS.
+
+## Lean wire-field fixture increment
+
+The aggregate Lean target now imports `DRATWireRecordBridgeFixtures.lean`, which contains kernel-checked finite examples for:
+
+- Add/Delete operation identity and record order.
+- Literal order and one-based signed-literal to zero-based variable mapping.
+- Source-line provenance.
+- Empty additions and empty deletions.
+- Rejection of zero literals, zero source lines, and the Rust `i64::MIN` boundary.
+
+These fixtures verify selected computations of the Lean field-level adapter. They do not parse the shared JSON fixture, prove Rust serialization or tokenizer refinement, establish database-state correspondence, or close B16-01 through B16-10. Exact-head aggregate build, axiom inspection, and independent reproduction remain required.
