@@ -5,8 +5,8 @@ DurableApprovalConsumptionGuard. It never receives or exposes key bytes.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import sqlite3
+from dataclasses import dataclass, field
 
 from imia.durable_approval_guard import DurableApprovalConsumptionGuard
 
