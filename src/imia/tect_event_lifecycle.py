@@ -946,6 +946,15 @@ def _record_durable_transition(
         _append(store, session_id, AUTHORIZATION_FAILED_EVENT, {
             "approval_id": approval_id,
             "approval_request_digest": expected_approval_digest,
+            "claim_id": claim_id,
+            "experiment_id": experiment_id,
+            "input_digest": input_digest,
+            "assessment_event_digest": assessment_event_digest,
+            "candidate_occurrence_ids": candidate_occurrence_ids,
+            "evidence_refs": selected,
+            "artifact_digests": [item["record_digest"] for item in resolved],
+            "reproduction_record": reproduction_record,
+            "review_request_id": review_request_id,
             "approval_registry_recovery_snapshot": failed_snapshot,
             "approval_registry_snapshot_digest": canonical_digest(failed_snapshot),
             "decision": consumed.get("decision", "UNKNOWN"),
@@ -1081,7 +1090,8 @@ def record_durable_transition(
             if item.get("event_type") == AUTHORIZATION_INTENT_EVENT
             and item.get("payload", {}).get("approval_id") == approval_id
         ]
-        supersedes = related_intents[-1].get("record_id") if related_intents else None
+        related_intent = related_intents[-1] if related_intents else {}
+        supersedes = related_intent.get("record_id")
         approval_record = None
         approval_recovery_snapshot = None
         if isinstance(approval_registry, ApprovalRegistry) and isinstance(approval_id, str):
@@ -1099,6 +1109,10 @@ def record_durable_transition(
                 "rejection_type": type(exc).__name__,
                 "rejection_reason": str(exc)[:1000],
                 "approval_id": safe_text(approval_id),
+                "experiment_id": related_intent.get("experiment_id"),
+                "input_digest": related_intent.get("input_digest"),
+                "assessment_event_digest": related_intent.get("assessment_event_digest"),
+                "candidate_occurrence_ids": related_intent.get("candidate_occurrence_ids", []),
                 "approval_record_snapshot": approval_record,
                 "approval_record_snapshot_digest": (
                     canonical_digest(approval_record) if approval_record is not None else None
@@ -1113,9 +1127,10 @@ def record_durable_transition(
                 "governance_decision": "DEFER",
                 "verification_status": "FAILED",
                 "severity": "HIGH",
-                "previous_state": None,
+                "previous_state": related_intent.get("previous_state"),
                 "proposed_state": "BLOCKED",
-                "evidence_refs": selected,
+                "evidence_refs": related_intent.get("evidence_refs", selected),
+                "artifact_digests": related_intent.get("artifact_digests", []),
                 "evidence_promotion": "NOT_AUTHORIZED",
                 "scientific_truth_established": False,
                 "commit_sha": commit_sha if isinstance(commit_sha, str)
