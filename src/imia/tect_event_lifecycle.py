@@ -247,6 +247,12 @@ def _replay_history(
                 or approval_request.get("registry_state_digest")
                 != payload.get("registry_state_digest")
                 or approval_request.get("rationale_digest") != canonical_digest(rationale)
+                or approval_request.get("requested_by") != payload.get("requested_by")
+                or approval_request.get("session_id") != payload.get("session_id")
+                or approval_request.get("commit_sha") != payload.get("commit_sha")
+                or payload.get("approval_audit_valid") is not True
+                or not isinstance(payload.get("commit_sha"), str)
+                or not re.fullmatch(r"[0-9a-f]{40}", payload["commit_sha"])
             ):
                 raise ValueError("durable TECT approval request does not bind the recorded decision")
             if approval_registry is None or not approval_registry.audit_is_valid():
@@ -446,6 +452,8 @@ def record_durable_transition(
                for item in resolved):
             raise ValueError("transition evidence is not covered by the persisted review request")
 
+    if commit_sha is None:
+        raise ValueError("exact commit_sha is required for an authorized TECT transition")
     if not isinstance(approval_registry, ApprovalRegistry):
         raise PermissionError("TECT transition requires the existing ApprovalRegistry")
     if not isinstance(approval_id, str) or not approval_id.strip():
