@@ -45,21 +45,21 @@ This is a component-scoped inventory, not a replacement for IMIA's canonical
 Universal Eventuality Registry or CampaignEvidenceRegistry. Event identifiers
 below are local to this verifier document and are not E001-E160 assignments.
 
-| Local event | Trigger | Required disposition | Executable test |
+| Local event | Trigger | Required disposition | Executable test | Current status |
 |---|---|---|---|
-| ALRSIG-001 | Correct key, signature, and valid bundle | Accept authentication and validated evidence | valid-signature test |
-| ALRSIG-002 | Payload changed after signing | Reject | tampering regression test |
-| ALRSIG-003 | Key/signature wrong length | Reject without panic | malformed-length test |
-| ALRSIG-004 | Non-ASCII input with byte length matching hex length | Reject without panic | non-ASCII regression test |
-| ALRSIG-005 | Invalid ASCII hex digit | Reject | invalid-hex regression test |
-| ALRSIG-006 | Valid-length but untrusted public key | Reject | wrong-key regression test |
-| ALRSIG-007 | Modified signature bytes | Reject | altered-signature regression test |
-| ALRSIG-008 | Invalid bundle or stale content digest | Reject; no authenticated-valid result | underlying Rust evidence-verifier negative tests |
-| ALRSIG-009 | Weak/non-canonical Ed25519 signature encodings | Strict verifier rejects | strict Ed25519 API; dedicated corpus pending |
-| ALRSIG-010 | Trust-store key revoked, unknown, or identity mismatch | Caller must reject before trusting key | NOT IMPLEMENTED here; external governance |
-| ALRSIG-011 | Key rotation/revocation during verification | Bind key snapshot/version to verification record | NOT IMPLEMENTED |
-| ALRSIG-012 | Interruption, resource exhaustion, or persistence failure | Host records failure and retries/rejects without promotion | NOT IMPLEMENTED in this CLI |
-| ALRSIG-013 | Cross-language digest disagreement | Preserve both digests and reject | golden Unicode vector; generated differential corpus pending |
+| ALRSIG-001 | Correct key, signature, and valid bundle | Accept authentication and validated evidence | valid-signature test | NOT_TESTED at latest head |
+| ALRSIG-002 | Payload changed after signing | Reject | tampering regression test | NOT_TESTED at latest head |
+| ALRSIG-003 | Key/signature wrong length | Reject without panic | malformed-length test | NOT_TESTED at latest head |
+| ALRSIG-004 | Non-ASCII input with byte length matching hex length | Reject without panic | non-ASCII regression test | NOT_TESTED at latest head |
+| ALRSIG-005 | Invalid ASCII hex digit | Reject | invalid-hex regression test | NOT_TESTED at latest head |
+| ALRSIG-006 | Valid-length but untrusted public key | Reject | wrong-key regression test | NOT_TESTED at latest head |
+| ALRSIG-007 | Modified signature bytes | Reject | altered-signature regression test | NOT_TESTED at latest head |
+| ALRSIG-008 | Signed bundle fails semantic validation | Reject; no authenticated-valid result | signed-invalid-bundle regression test | NOT_TESTED at latest head |
+| ALRSIG-009 | Weak/non-canonical Ed25519 key/signature encodings | Strict verifier rejects | weak-key regression test; broader corpus pending | NOT_TESTED at latest head |
+| ALRSIG-010 | Trust-store key revoked, unknown, or identity mismatch | Caller must reject before trusting key | NOT IMPLEMENTED here; external governance | NOT_IMPLEMENTED |
+| ALRSIG-011 | Key rotation/revocation during verification | Bind key snapshot/version to verification record | NOT IMPLEMENTED | NOT_IMPLEMENTED |
+| ALRSIG-012 | Interruption, resource exhaustion, or persistence failure | Host records failure and retries/rejects without promotion | NOT IMPLEMENTED in this CLI | NOT_IMPLEMENTED |
+| ALRSIG-013 | Cross-language digest disagreement | Preserve both digests and reject | golden Unicode vector; generated differential corpus pending | NOT_TESTED at latest head |
 
 ### Lifecycle and evidence boundary
 
@@ -74,9 +74,23 @@ ResearchEventStore and CampaignEvidenceRegistry authorities.
 
 ### Coverage status
 
-Implemented and regression-tested: malformed byte decoding, invalid hex, wrong
-key, changed signature, and payload tampering. Strict Ed25519 verification is
-implemented; the dedicated weak-key/encoding corpus is pending. Key enrollment,
-signer identity, revocation, durable records, interruption recovery, independent
-reproduction, and TECT-X governance remain explicit integration gaps.
-Documentation rows are not counted as executable coverage.
+Latest-head execution is pending. Ten of thirteen local events have executable
+test cases or a pinned test oracle, but none is marked PASS until the latest
+head's focused workflow completes successfully. Three events (key lifecycle,
+durable interruption/recovery, and external governance) are NOT_IMPLEMENTED in
+this stateless component.
+
+| Dimension | Latest-head PASS | Applicable local events | Status |
+|---|---:|---:|---|
+| Detection | 0 | 13 | NOT_TESTED / NOT_IMPLEMENTED |
+| Classification | 0 | 13 | NOT_TESTED / NOT_IMPLEMENTED |
+| Handling | 0 | 13 | NOT_TESTED / NOT_IMPLEMENTED |
+| Evidence persistence | 0 | 13 | NOT_IMPLEMENTED in this component |
+| Recovery | 0 | 13 | NOT_IMPLEMENTED in this component |
+| Governance | 0 | 13 | NOT_IMPLEMENTED in this component |
+
+With the required multiplicative coverage model, C_Ω is currently 0 because
+recovery coverage is 0/13. This is a scoped statement about this verifier, not
+a repository-wide event-coverage score. Documentation does not count as
+executable coverage. Recompute these values only after exact-head test evidence
+is available.
