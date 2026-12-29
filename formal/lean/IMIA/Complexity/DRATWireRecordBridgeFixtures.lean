@@ -59,9 +59,10 @@ example :
 /-- The general collection clause theorem returns the same ordered
 per-record literal decoding as the concrete fixture. -/
 example :
-    [ { kind := .Add, clause := [3, -1, 2], line := 4 }
-    , { kind := .Delete, clause := [-2, 1], line := 9 }
-    ].mapM (fun record => decodeWireClause record.clause) =
+    (([ { kind := .Add, clause := [3, -1, 2], line := 4 }
+      , { kind := .Delete, clause := [-2, 1], line := 9 }
+      ] : List WireDRATRecord).mapM
+        (fun record => decodeWireClause record.clause)) =
       some
         [ [ { varId := 2, positive := true }
           , { varId := 0, positive := false }
