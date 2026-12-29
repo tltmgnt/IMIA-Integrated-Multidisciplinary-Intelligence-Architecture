@@ -8,22 +8,10 @@ use std::collections::BTreeSet;
 const SCHEMA: &str = "imia.alr-evidence-bundle/1.0";
 const SIM_SCHEMA: &str = "imia.alr-closed-loop/1.0";
 
-#[rustfmt::skip]
 fn canonical_json(value: &Value) -> Result<String, String> {
-    let compact = serde_json::to_string(value).map_err(|e| format!("canonical JSON: {e}"))?;
-    let mut escaped = String::with_capacity(compact.len());
-    for ch in compact.chars() {
-        let code = ch as u32;
-        if code <= 0x7f { escaped.push(ch); }
-        else if code <= 0xffff { escaped.push_str(&format!("\\u{code:04x}")); }
-        else {
-            let adjusted = code - 0x10000;
-            let high = 0xd800 + (adjusted >> 10);
-            let low = 0xdc00 + (adjusted & 0x3ff);
-            escaped.push_str(&format!("\\u{high:04x}\\u{low:04x}"));
-        }
-    }
-    Ok(escaped)
+    // Match Python's json.dumps(..., ensure_ascii=False) contract: compact,
+    // key-sorted JSON with non-ASCII Unicode emitted as UTF-8.
+    serde_json::to_string(value).map_err(|e| format!("canonical JSON: {e}"))
 }
 
 #[rustfmt::skip]
@@ -136,7 +124,7 @@ pub fn verify_alr_evidence_bundle(bundle: &Value) -> Result<Value, String> {
         if str_field(iteration, "disposition")? != "COMPLETED_SIMULATION" {
             return Err(format!("iteration {} did not complete", i+1));
         }
-        if obj(iteration,"anomalies")?.as_array().map_or(true, |a| !a.is_empty()) {
+        if !matches!(obj(iteration, "anomalies")?.as_array(), Some(anomalies) if anomalies.is_empty()) {
             return Err(format!("iteration {} contains anomalies", i+1));
         }
         let monitoring = obj(iteration,"monitoring")?.as_array().ok_or("monitoring must be an array")?;
@@ -172,11 +160,13 @@ pub fn verify_alr_evidence_bundle(bundle: &Value) -> Result<Value, String> {
     if obj(result,"ledger_verification")?.get("valid").and_then(Value::as_bool) != Some(true) {
         return Err("declared ledger verification is not valid".into());
     }
-    if status == "ELIGIBLE_FOR_HUMAN_REVIEW" {
-        if ledger_state != "COMPLETED" || str_field(gate,"status")? != "ELIGIBLE_FOR_HUMAN_REVIEW" ||
-            !is_true(result,"reproduction_passed") || !is_true(result,"anomaly_free") {
-            return Err("human-review eligibility gates are inconsistent".into());
-        }
+    if status == "ELIGIBLE_FOR_HUMAN_REVIEW"
+        && (ledger_state != "COMPLETED"
+            || str_field(gate, "status")? != "ELIGIBLE_FOR_HUMAN_REVIEW"
+            || !is_true(result, "reproduction_passed")
+            || !is_true(result, "anomaly_free"))
+    {
+        return Err("human-review eligibility gates are inconsistent".into());
     }
     Ok(serde_json::json!({
         "valid": true,
@@ -199,7 +189,7 @@ mod tests {
     use super::*;
     fn event(sequence:u64, from:&str, to:&str, previous:&str) -> Value {
         let mut e = serde_json::json!({"sequence":sequence,"from":from,"to":to,
-            "previous_digest":previous,"experiment_id":"e1","reason":"test"});
+            "previous_digest":previous,"reason":"test"});
         let d = digest(&e).unwrap();
         e["event_digest"] = Value::String(d);
         e
@@ -233,11 +223,11 @@ mod tests {
 
     #[test]
     fn canonical_digest_matches_python_utf8_float_contract() {
-        // SHA-256 of Python json.dumps defaults (ensure_ascii=True) for
+        // SHA-256 of Python json.dumps(..., ensure_ascii=False) for
         // {"alpha":2.0,"omega":"Ω"}.
         let value = serde_json::json!({"alpha":2.0,"omega":"Ω"});
         assert_eq!(digest(&value).unwrap(),
-            "f3e697ca0385c40f3324f2d1fd6b2099c6de14e2e0ca9f2a40167ef36930d41f");
+            "6f4732aff7d727c3e805e59df82276f6d1843d8ded40c1ffc638bc457e75f377");
     }
     #[test] fn accepts_valid_bundle() { assert!(verify_alr_evidence_bundle(&fixture()).is_ok()); }
     #[test] fn rejects_payload_tampering() {
