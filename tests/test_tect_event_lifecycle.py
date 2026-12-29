@@ -239,7 +239,7 @@ def test_transition_without_approval_fails_closed(tmp_path):
             commit_sha=COMMIT, approval_registry=approvals,
         )
     except PermissionError as exc:
-        assert "ApprovalRegistry" in str(exc)
+        assert "one-time approval_id" in str(exc)
     else:
         raise AssertionError("unauthorized transition accepted")
     after = store.read_events(SESSION)
