@@ -71,6 +71,63 @@ def decodeWireRecords (records : List WireDRATRecord) :
   records.mapM decodeWireRecord
 
 /-- The wire terminator value is never accepted as a literal. -/
+/-- Successful decoding is total over the supplied record list: no
+record can be silently dropped, merged, or reordered. This cardinality
+invariant is a first-order part of the typed representation contract. -/
+theorem decodeWireRecords_length
+    {records : List WireDRATRecord}
+    {decoded : List ConcreteDRATRecord}
+    (hdecode : decodeWireRecords records = some decoded) :
+    decoded.length = records.length := by
+  induction records generalizing decoded with
+  | nil =>
+      simp [decodeWireRecords] at hdecode
+      subst decoded
+      rfl
+  | cons record rest ih =>
+      simp only [decodeWireRecords, List.mapM_cons] at hdecode
+      cases hrecord : decodeWireRecord record with
+      | none =>
+          simp [hrecord] at hdecode
+      | some decodedRecord =>
+          simp only [hrecord] at hdecode
+          cases hrest : decodeWireRecords rest with
+          | none =>
+              simp [hrest] at hdecode
+          | some decodedRest =>
+              simp only [hrest] at hdecode
+              cases hdecode
+              simp [ih hrest]
+
+/-- If the complete collection decodes, every source record's physical line
+is retained at the same list position. The theorem follows from the decoder's
+record-local sourceLine assignment and the order-preserving mapM traversal. -/
+theorem decodeWireRecords_source_lines
+    {records : List WireDRATRecord}
+    {decoded : List ConcreteDRATRecord}
+    (hdecode : decodeWireRecords records = some decoded) :
+    decoded.map ConcreteDRATRecord.sourceLine =
+      records.map WireDRATRecord.line := by
+  induction records generalizing decoded with
+  | nil =>
+      simp [decodeWireRecords] at hdecode
+      subst decoded
+      rfl
+  | cons record rest ih =>
+      simp only [decodeWireRecords, List.mapM_cons] at hdecode
+      cases hrecord : decodeWireRecord record with
+      | none =>
+          simp [hrecord] at hdecode
+      | some decodedRecord =>
+          simp only [hrecord] at hdecode
+          cases hrest : decodeWireRecords rest with
+          | none =>
+              simp [hrest] at hdecode
+          | some decodedRest =>
+              simp only [hrest] at hdecode
+              cases hdecode
+              simp [ih hrest, decodeWireRecord, record]
+
 theorem decodeWireLiteral_rejects_zero :
     decodeWireLiteral 0 = none := by
   simp [decodeWireLiteral]
