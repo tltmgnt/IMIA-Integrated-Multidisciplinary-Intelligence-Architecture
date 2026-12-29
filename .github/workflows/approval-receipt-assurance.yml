@@ -1,6 +1,16 @@
 name: Approval receipt assurance adapter
 
 on:
+  push:
+    branches: [feat/approval-receipt-assurance-adapter-v1]
+    paths:
+      - "src/imia/approval_receipt_assurance.py"
+      - "src/imia/durable_approval_guard.py"
+      - "src/imia/universal_assurance_report.py"
+      - "tests/test_approval_receipt_assurance.py"
+      - "tests/test_durable_approval_guard.py"
+      - "tests/test_universal_assurance_report.py"
+      - ".github/workflows/approval-receipt-assurance.yml"
   pull_request:
     branches: [main]
     paths:
