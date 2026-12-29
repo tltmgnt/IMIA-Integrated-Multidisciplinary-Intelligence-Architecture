@@ -555,16 +555,28 @@ mod tests {
     #[test]
     fn typed_decoder_preserves_record_order_literals_and_source_lines() {
         let records = decode_drat_records(
-            b"c header comment\\r\\n1\\n2 0 d 2 1 0\\n0\\n",
+            b"c header comment\r\n1\n2 0 d 2 1 0\n0\n",
             2,
         )
         .unwrap();
         assert_eq!(
             records,
             vec![
-                DratRecord { kind: DratRecordKind::Add, clause: vec![1, 2], line: 2 },
-                DratRecord { kind: DratRecordKind::Delete, clause: vec![2, 1], line: 3 },
-                DratRecord { kind: DratRecordKind::Add, clause: vec![], line: 4 },
+                DratRecord {
+                    kind: DratRecordKind::Add,
+                    clause: vec![1, 2],
+                    line: 2,
+                },
+                DratRecord {
+                    kind: DratRecordKind::Delete,
+                    clause: vec![2, 1],
+                    line: 3,
+                },
+                DratRecord {
+                    kind: DratRecordKind::Add,
+                    clause: vec![],
+                    line: 4,
+                },
             ]
         );
     }
@@ -599,7 +611,7 @@ mod tests {
 
     #[test]
     fn typed_decoder_does_not_change_checker_terminal_suffix_policy() {
-        let proof = b"0\\nnot-a-record\\n";
+        let proof = b"0\nnot-a-record\n";
         assert!(decode_drat_records(proof, 1).is_err());
         assert!(verify_drat(UNSAT, proof, None)
             .unwrap_err()
