@@ -51,3 +51,17 @@ For SUPPORTED and REPRODUCED, the session must also contain exactly one prior ma
 A rejected transition attempt appends TECT_X_TRANSITION_REJECTED with FAILED verification and DEFER governance; it does not change the Controller projection. TECT event types without a canonical E001–E160 mapping are explicitly UNCLASSIFIED and require taxonomy investigation. Event persistence and approval consumption are separate transactions: a consumed approval with a failed event append requires reconciliation and must not be reused.
 
 The resulting TECT status is a governed lifecycle decision only. It does not mutate ProofRegistry claim status, authorize evidence promotion, establish source authenticity, or prove a mathematical statement.
+
+
+### Authorization intent sub-state
+
+A transition request follows this durable sequence:
+
+`VALIDATED → AUTHORIZATION_REQUESTED → APPROVAL_CONSUMED → TRANSITION_RECORDED`
+
+- `AUTHORIZATION_REQUESTED` is appended before the one-time approval is consumed.
+- If the process restarts while the approval remains ISSUED, the same request may resume only if the request digest and signed historical approval-registry snapshot still match.
+- If approval consumption is denied, append `AUTHORIZATION_FAILED`; the TECT claim projection remains unchanged.
+- If approval is CONSUMED but the final transition record is absent, replay enters RECOVERY_REQUIRED and blocks rather than inferring a transition.
+- A successful final transition records the exact approval, approver, request digest, signed approval-registry recovery snapshot, prior state, proposed state, evidence references, and exact commit SHA.
+- Rejected attempts remain in the event chain but never apply the requested state.
