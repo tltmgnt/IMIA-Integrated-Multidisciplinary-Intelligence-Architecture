@@ -702,3 +702,5 @@ The earlier Module 13 residual stating that no actor identity/role authorization
 Independent campaign reproduction is now bound to the exact CNF assessment input digest via `CampaignExecutionRecord.configuration.input_digest`; a different-input reproduction is rejected and tested. The current Module 13 slice governs TECT claim lifecycle only, not the full CREATED→CLOSED experiment lifecycle or all exception states.
 
 - **M13-15 lesson:** a reproduction output matching the primary output is not sufficient if the independent run's input identity is absent or differs. The reproduction artifact now carries an optional input SHA-256 for backward compatibility; TECT `REPRODUCED` requires it to equal the exact assessment digest and the primary campaign configuration digest.
+
+The `ReproductionArtifact` now carries its own optional `input_digest`; Module 13 requires it to be present and equal the CampaignExecutionRecord configuration and the exact reviewed CNF assessment digest for REPRODUCED transitions.
