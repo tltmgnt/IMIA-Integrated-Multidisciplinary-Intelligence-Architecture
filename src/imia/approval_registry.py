@@ -336,18 +336,34 @@ class ApprovalRegistry:
                 "receipt_request_digest": receipt["request_digest"],
             }
         else:
-            signed_consumption = any(
-                event.get("event_type") == "APPROVAL_CONSUMED"
-                and isinstance(event.get("payload"), dict)
-                and event["payload"].get("approval_id") == approval_id
-                and event["payload"].get("request_digest") == record.request_digest
-                for event in self.events
+            consumption_event = next(
+                (
+                    event for event in self.events
+                    if event.get("event_type") == "APPROVAL_CONSUMED"
+                    and isinstance(event.get("payload"), dict)
+                    and event["payload"].get("approval_id") == approval_id
+                    and event["payload"].get("request_digest") == record.request_digest
+                ),
+                None,
             )
-            if self._status.get(approval_id) == "CONSUMED" and signed_consumption:
+            if not self.audit_is_valid():
+                status = "QUARANTINED_INVALID_SIGNED_AUDIT"
+            elif self._status.get(approval_id) == "CONSUMED" and consumption_event is not None:
+                signed_payload = consumption_event["payload"]
+                signed_consumer = signed_payload.get("consumer_id")
+                signed_consumed_at = signed_payload.get("consumed_at")
+                receipt_matches_audit = (
+                    isinstance(signed_consumer, str)
+                    and signed_consumer == receipt["consumer_id"]
+                    and not isinstance(signed_consumed_at, bool)
+                    and isinstance(signed_consumed_at, (int, float))
+                    and math.isfinite(signed_consumed_at)
+                    and float(signed_consumed_at) == float(receipt["consumed_at"])
+                )
                 status = (
                     "CONSISTENT_DURABLE_CONSUMPTION"
-                    if self.audit_is_valid()
-                    else "QUARANTINED_INVALID_SIGNED_AUDIT"
+                    if receipt_matches_audit
+                    else "QUARANTINED_DURABLE_RECEIPT_AUDIT_CONFLICT"
                 )
             else:
                 status = "QUARANTINED_DURABLE_CONSUMPTION_AUDIT_GAP"
