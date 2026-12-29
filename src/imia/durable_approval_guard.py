@@ -120,3 +120,30 @@ class DurableApprovalConsumptionGuard:
             "consumer_id": row[2],
             "consumed_at": row[3],
         }
+
+    def verified_lookup(self, approval_id: str) -> dict[str, object] | None:
+        """Read one receipt after SQLite integrity_check in the same read transaction.
+
+        A missing row is authoritative only if integrity_check succeeds and the
+        query completes. This does not protect against a malicious storage owner.
+        """
+        if not isinstance(approval_id, str) or not approval_id.strip():
+            raise ValueError("approval_id is required")
+        with self._connection() as connection:
+            connection.execute("BEGIN")
+            integrity = connection.execute("PRAGMA integrity_check").fetchone()
+            if integrity is None or integrity[0] != "ok":
+                raise sqlite3.DatabaseError("approval guard integrity check failed")
+            row = connection.execute(
+                """SELECT approval_id, request_digest, consumer_id, consumed_at
+                   FROM consumed_approvals WHERE approval_id = ?""",
+                (approval_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            "approval_id": row[0],
+            "request_digest": row[1],
+            "consumer_id": row[2],
+            "consumed_at": row[3],
+        }

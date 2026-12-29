@@ -263,13 +263,17 @@ class ResearchEventStore:
                 "SELECT event_count, head_digest FROM session_heads WHERE session_id = ?",
                 (session_id,),
             ).fetchone()
-            if head is None:
-                return []
             rows = connection.execute(
                 """SELECT sequence, event_json, event_digest FROM research_events
                    WHERE session_id = ? ORDER BY sequence""",
                 (session_id,),
             ).fetchall()
+        if head is None:
+            if rows:
+                raise ResearchEventIntegrityError(
+                    "event rows exist without a session head"
+                )
+            return []
         events = []
         previous = ZERO_DIGEST
         for index, row in enumerate(rows):
