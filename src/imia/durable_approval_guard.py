@@ -1,29 +1,55 @@
 """SQLite-backed one-time approval consumption guard.
 
-The ApprovalRegistry authenticates approval records; this component supplies a
-cross-instance, cross-process single-use claim. It deliberately stores no signing
-keys or approval reasons. A committed consumption remains terminal after restart.
+Optional receipt authentication protects durable receipts from undetected edits by
+a storage owner. The HMAC key is supplied by the host and is never persisted here.
+Without a key, legacy integrity-check-only behavior remains available.
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
 import math
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
+
+
+def _canonical(value: Any) -> bytes:
+    return json.dumps(
+        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
 
 
 class DurableApprovalConsumptionGuard:
     """Serialize one-time approval consumption through a shared SQLite database."""
 
-    def __init__(self, database: str | Path, *, timeout: float = 5.0) -> None:
+    def __init__(
+        self,
+        database: str | Path,
+        *,
+        timeout: float = 5.0,
+        receipt_signing_key: bytes | None = None,
+        receipt_key_id: str = "default",
+    ) -> None:
         if not isinstance(database, (str, Path)) or not str(database).strip():
             raise ValueError("database path is required")
         if (isinstance(timeout, bool) or not isinstance(timeout, (int, float))
                 or not math.isfinite(timeout) or timeout <= 0):
             raise ValueError("timeout must be a positive finite number")
+        if receipt_signing_key is not None and (
+            not isinstance(receipt_signing_key, bytes) or len(receipt_signing_key) < 32
+        ):
+            raise ValueError("receipt_signing_key must contain at least 32 bytes")
+        if not isinstance(receipt_key_id, str) or not receipt_key_id.strip():
+            raise ValueError("receipt_key_id must be non-empty")
         self.database = Path(database)
         self.timeout = float(timeout)
+        self._receipt_signing_key = receipt_signing_key
+        self._receipt_key_id = receipt_key_id
         self.database.parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as connection:
             connection.execute("PRAGMA synchronous = FULL")
@@ -32,9 +58,31 @@ class DurableApprovalConsumptionGuard:
                     approval_id TEXT PRIMARY KEY,
                     request_digest TEXT NOT NULL,
                     consumer_id TEXT NOT NULL,
-                    consumed_at REAL NOT NULL
+                    consumed_at REAL NOT NULL,
+                    receipt_version INTEGER NOT NULL DEFAULT 0,
+                    receipt_key_id TEXT,
+                    receipt_mac TEXT
                 )"""
             )
+            columns = {
+                row[1] for row in connection.execute(
+                    "PRAGMA table_info(consumed_approvals)"
+                )
+            }
+            # In-place, additive migration: existing receipts remain explicitly v0.
+            if "receipt_version" not in columns:
+                connection.execute(
+                    "ALTER TABLE consumed_approvals ADD COLUMN "
+                    "receipt_version INTEGER NOT NULL DEFAULT 0"
+                )
+            if "receipt_key_id" not in columns:
+                connection.execute(
+                    "ALTER TABLE consumed_approvals ADD COLUMN receipt_key_id TEXT"
+                )
+            if "receipt_mac" not in columns:
+                connection.execute(
+                    "ALTER TABLE consumed_approvals ADD COLUMN receipt_mac TEXT"
+                )
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.database, timeout=self.timeout)
@@ -50,6 +98,53 @@ class DurableApprovalConsumptionGuard:
                 yield connection
         finally:
             connection.close()
+
+    @staticmethod
+    def _receipt_payload(
+        approval_id: str, request_digest: str, consumer_id: str, consumed_at: float,
+        key_id: str,
+    ) -> dict[str, object]:
+        return {
+            "schema": "imia.durable-approval-receipt.v1",
+            "approval_id": approval_id,
+            "request_digest": request_digest,
+            "consumer_id": consumer_id,
+            "consumed_at": float(consumed_at),
+            "key_id": key_id,
+        }
+
+    def _mac(self, payload: dict[str, object]) -> str:
+        assert self._receipt_signing_key is not None
+        return hmac.new(
+            self._receipt_signing_key, _canonical(payload), hashlib.sha256,
+        ).hexdigest()
+
+    def _decode_row(self, row: tuple[object, ...]) -> dict[str, object]:
+        approval_id, request_digest, consumer_id, consumed_at, version, key_id, mac = row
+        if version == 0:
+            if key_id is not None or mac is not None:
+                raise sqlite3.DatabaseError("legacy approval receipt has unexpected authentication fields")
+            if self._receipt_signing_key is not None:
+                raise sqlite3.DatabaseError("unauthenticated legacy approval receipt rejected")
+        elif version == 1:
+            if self._receipt_signing_key is None:
+                raise sqlite3.DatabaseError("authenticated approval receipt requires its verification key")
+            if key_id != self._receipt_key_id or not isinstance(mac, str):
+                raise sqlite3.DatabaseError("approval receipt key identity is unavailable or mismatched")
+            payload = self._receipt_payload(
+                str(approval_id), str(request_digest), str(consumer_id),
+                float(consumed_at), str(key_id),
+            )
+            if not hmac.compare_digest(self._mac(payload), mac):
+                raise sqlite3.DatabaseError("approval receipt authentication failed")
+        else:
+            raise sqlite3.DatabaseError("unsupported approval receipt version")
+        return {
+            "approval_id": approval_id,
+            "request_digest": request_digest,
+            "consumer_id": consumer_id,
+            "consumed_at": consumed_at,
+        }
 
     def consume(
         self,
@@ -74,12 +169,14 @@ class DurableApprovalConsumptionGuard:
         with self._connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             existing = connection.execute(
-                """SELECT request_digest, consumer_id, consumed_at
+                """SELECT approval_id, request_digest, consumer_id, consumed_at,
+                          receipt_version, receipt_key_id, receipt_mac
                    FROM consumed_approvals WHERE approval_id = ?""",
                 (approval_id,),
             ).fetchone()
             if existing is not None:
-                same_request = existing[0] == request_digest
+                receipt = self._decode_row(existing)
+                same_request = receipt["request_digest"] == request_digest
                 return {
                     "allowed": False,
                     "decision": (
@@ -88,11 +185,23 @@ class DurableApprovalConsumptionGuard:
                     ),
                     "approval_id": approval_id,
                 }
+
+            version = 1 if self._receipt_signing_key is not None else 0
+            key_id = self._receipt_key_id if version == 1 else None
+            mac = None
+            if version == 1:
+                mac = self._mac(self._receipt_payload(
+                    approval_id, request_digest, consumer_id, float(consumed_at), key_id,
+                ))
             connection.execute(
                 """INSERT INTO consumed_approvals
-                   (approval_id, request_digest, consumer_id, consumed_at)
-                   VALUES (?, ?, ?, ?)""",
-                (approval_id, request_digest, consumer_id, float(consumed_at)),
+                   (approval_id, request_digest, consumer_id, consumed_at,
+                    receipt_version, receipt_key_id, receipt_mac)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    approval_id, request_digest, consumer_id, float(consumed_at),
+                    version, key_id, mac,
+                ),
             )
             return {
                 "allowed": True,
@@ -103,7 +212,7 @@ class DurableApprovalConsumptionGuard:
             }
 
     def lookup(self, approval_id: str) -> dict[str, object] | None:
-        """Return the durable consumption receipt, if one exists."""
+        """Return the stored receipt fields without authenticating them."""
         if not isinstance(approval_id, str) or not approval_id.strip():
             raise ValueError("approval_id is required")
         with self._connection() as connection:
@@ -115,17 +224,16 @@ class DurableApprovalConsumptionGuard:
         if row is None:
             return None
         return {
-            "approval_id": row[0],
-            "request_digest": row[1],
-            "consumer_id": row[2],
-            "consumed_at": row[3],
+            "approval_id": row[0], "request_digest": row[1],
+            "consumer_id": row[2], "consumed_at": row[3],
         }
 
     def verified_lookup(self, approval_id: str) -> dict[str, object] | None:
-        """Read one receipt after SQLite integrity_check in the same read transaction.
+        """Read an integrity-checked receipt and verify its HMAC when configured.
 
         A missing row is authoritative only if integrity_check succeeds and the
-        query completes. This does not protect against a malicious storage owner.
+        query completes. HMAC mode requires the same externally provisioned key
+        and key ID on every reader; legacy unsigned rows are rejected in that mode.
         """
         if not isinstance(approval_id, str) or not approval_id.strip():
             raise ValueError("approval_id is required")
@@ -135,15 +243,11 @@ class DurableApprovalConsumptionGuard:
             if integrity is None or integrity[0] != "ok":
                 raise sqlite3.DatabaseError("approval guard integrity check failed")
             row = connection.execute(
-                """SELECT approval_id, request_digest, consumer_id, consumed_at
+                """SELECT approval_id, request_digest, consumer_id, consumed_at,
+                          receipt_version, receipt_key_id, receipt_mac
                    FROM consumed_approvals WHERE approval_id = ?""",
                 (approval_id,),
             ).fetchone()
         if row is None:
             return None
-        return {
-            "approval_id": row[0],
-            "request_digest": row[1],
-            "consumer_id": row[2],
-            "consumed_at": row[3],
-        }
+        return self._decode_row(row)
