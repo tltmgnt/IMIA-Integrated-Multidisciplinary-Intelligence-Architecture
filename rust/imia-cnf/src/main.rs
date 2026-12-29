@@ -180,8 +180,7 @@ fn verify_drat_adjudicated_command(args: &[String]) -> Result<i32, String> {
     } else {
         None
     };
-    let report =
-        verify_drat_adjudicated(&cnf, &proof, expected).map_err(|e| e.to_string())?;
+    let report = verify_drat_adjudicated(&cnf, &proof, expected).map_err(|e| e.to_string())?;
     println!(
         "{}",
         serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
