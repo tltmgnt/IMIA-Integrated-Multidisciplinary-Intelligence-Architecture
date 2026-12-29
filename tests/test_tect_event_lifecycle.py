@@ -541,9 +541,12 @@ def test_consumed_approval_is_not_reused_after_final_append_failure(tmp_path, mo
         and event["payload"].get("approval_id") == approval_id
         for event in store.read_events(SESSION)
     )
-    assert replay_tect_controller(store, SESSION, registry, approvals).claim(
-        "claim-1"
-    )["status"] == "under_review"
+    try:
+        replay_tect_controller(store, SESSION, registry, restored)
+    except ValueError as exc:
+        assert "requires recovery before controller replay" in str(exc)
+    else:
+        raise AssertionError("ordinary replay accepted an unresolved authorization intent")
 
 
 def test_issued_authorization_intent_resumes_after_preconsumption_interruption(
