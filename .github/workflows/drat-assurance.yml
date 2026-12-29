@@ -185,6 +185,11 @@ jobs:
           if optional_lock.is_file():
               source_paths.append(str(optional_lock.relative_to(root)))
           source_paths = sorted(set(source_paths))
+          archived_lock = None
+          if optional_lock.is_file() and evidence.exists():
+              archived_lock = evidence / "build-inputs" / "Cargo.lock"
+              archived_lock.parent.mkdir(parents=True, exist_ok=True)
+              archived_lock.write_bytes(optional_lock.read_bytes())
           manifest = {
               "schema_version": "1.1.0",
               "repository": os.environ["GITHUB_REPOSITORY"],
@@ -212,6 +217,12 @@ jobs:
                   "tests/drat17/validate_typed_record_schema.py",
               ],
               "source_files": {path: sha(root / path) for path in source_paths},
+              "dependency_lock": {
+                  "source_path": str(optional_lock.relative_to(root)) if optional_lock.is_file() else None,
+                  "sha256": sha(optional_lock) if optional_lock.is_file() else None,
+                  "artifact_path": str(archived_lock.relative_to(evidence)) if archived_lock else None,
+                  "artifact_sha256": sha(archived_lock) if archived_lock else None,
+              },
               "toolchain": {
                   "rustc": version(["rustc", "--version"]),
                   "cargo": version(["cargo", "--version"]),
