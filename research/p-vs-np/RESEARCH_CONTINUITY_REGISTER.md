@@ -1215,3 +1215,11 @@ This register update is documentation-only relative to exact-head source `74fe25
 - **Validation:** Rust exporter tests preserve status/applicability and require exact fixture equality; Python Draft 2020-12 tests validate the fixture and reject six malformed/adversarial payload variants. The new Python check is wired into the assurance-orchestrator workflow.
 - **Remaining limitations:** no digest-backed evidence bytes in v1; source commit SHA shape is not commit authentication; referenced test execution is not independently verified by schema validation; no TECT-X authorization or 960-obligation completeness claim.
 - **Current status:** implementation committed; latest exact-head CI pending; independent clean-checkout reproduction NOT PERFORMED. Curriculum M14.17 added, UNDER REVIEW.
+
+
+### PR #1094 — latest-head workflow dispatch observations
+
+- **Exact head:** `54bf16d977f9b79cd079157cbd6929ae3b9e34df`.
+- Push-triggered runs `52604708843` (`ci.yml`) and `52604711206` (`curriculum-evidence.yml`) concluded failure; both workflow-job endpoints returned zero jobs. Classified UNCLASSIFIED / BLOCKED at dispatch or job creation. No step-level failure is inferable and no pass is claimed.
+- Pull-request run `52604713387` (IMIA Omega Assurance Orchestrator) is queued with job `rust-assurance-core`; the broader PR check set is also queued. The newly added schema conformance step has not yet been observed executing.
+- **Disposition:** await PR-triggered jobs, inspect actual logs, and rerun/diagnose the zero-job dispatch issue separately. No independent reproduction performed.
