@@ -1,0 +1,144 @@
+{
+  "schema_version": "1.0",
+  "scope": "IMIA Module 13 TECT-X durable lifecycle adapter",
+  "canonical_catalog": "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json",
+  "classification_note": "These local IDs classify Module 13 adapter event types only. The canonical event_id remains UNCLASSIFIED until taxonomy review maps each type into E001-E160.",
+  "events": [
+    {
+      "local_event_id": "M13-TECT-001",
+      "event_type": "TECT_X_CLAIM_PROPOSED",
+      "trigger": "A caller proposes exactly one claim registered in the existing ProofRegistry.",
+      "preconditions": [
+        "ResearchEventStore is readable",
+        "CampaignEvidenceRegistry validates",
+        "claim ID resolves exactly once",
+        "requester and rationale are nonempty"
+      ],
+      "expected_behavior": "Append a proposal event and rebuild the TECT projection from the durable session history.",
+      "required_response": "Record claim statement digest, source component, timestamp, event-chain position, commit SHA when supplied, and curriculum reference.",
+      "expected_state_transition": "UNSEEN -> PROPOSED",
+      "evidence_requirements": [
+        "registered claim statement",
+        "claim statement digest"
+      ],
+      "failure_response": "Append TECT_X_CLAIM_PROPOSAL_REJECTED; do not create a claim projection.",
+      "recovery_path": "Retain rejection record; correct the input and submit a new proposal.",
+      "terminal_disposition": "PROPOSED or BLOCKED",
+      "applicable_test": "test_durable_approved_transition_replays_from_recovered_approval_registry",
+      "governance_requirement": "Proposal is not evidence promotion or a truth determination."
+    },
+    {
+      "local_event_id": "M13-TECT-002",
+      "event_type": "TECT_X_TRANSITION_RECORDED",
+      "trigger": "A TECT transition passes state, evidence, review, commit, and approval checks.",
+      "preconditions": [
+        "exact prior state is replayable",
+        "ApprovalRegistry has one matching ISSUED approval",
+        "approver differs from requester",
+        "exact commit SHA is present",
+        "required evidence/review/campaign constraints pass"
+      ],
+      "expected_behavior": "Consume the one-time approval and append the final transition with approval and registry evidence.",
+      "required_response": "Persist previous/proposed state, evidence digests, request digest, approval record, signed historical approval snapshot, exact commit SHA, and governance decision.",
+      "expected_state_transition": "Previous TECT state -> approved target state",
+      "evidence_requirements": [
+        "approval request envelope",
+        "consumed approval record",
+        "CampaignEvidenceRegistry snapshot",
+        "evidence records",
+        "review request where required"
+      ],
+      "failure_response": "Append a failure/rejection record; never apply an unauthorized transition.",
+      "recovery_path": "Replay only with verified ResearchEventStore, CampaignEvidenceRegistry, and restored ApprovalRegistry.",
+      "terminal_disposition": "RECORDED or RECOVERY_REQUIRED",
+      "applicable_test": "test_durable_approved_transition_replays_from_recovered_approval_registry",
+      "governance_requirement": "One-time host-authorized approval; no automatic ProofRegistry promotion."
+    },
+    {
+      "local_event_id": "M13-TECT-003",
+      "event_type": "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED",
+      "trigger": "All transition preconditions pass and a matching ISSUED approval is ready to consume.",
+      "preconditions": [
+        "approval request digest matches all requested transition fields",
+        "no duplicate intent exists"
+      ],
+      "expected_behavior": "Append the authorization intent before consuming the approval.",
+      "required_response": "Persist approval ID, full request envelope, signed pre-consumption registry snapshot, state, evidence, and exact commit SHA.",
+      "expected_state_transition": "No claim-state change; authorization pending",
+      "evidence_requirements": [
+        "issued approval record",
+        "signed ApprovalRegistry recovery snapshot",
+        "request digest"
+      ],
+      "failure_response": "If intent append fails, do not consume the approval; preserve a rejection if the event store remains writable.",
+      "recovery_path": "Resume only if the approval remains ISSUED and the exact request/snapshot still match.",
+      "terminal_disposition": "PENDING, RESUMABLE, or BLOCKED",
+      "applicable_test": "test_issued_authorization_intent_resumes_after_preconsumption_interruption",
+      "governance_requirement": "Approval must be independently authorized and one-time."
+    },
+    {
+      "local_event_id": "M13-TECT-004",
+      "event_type": "TECT_X_TRANSITION_AUTHORIZATION_FAILED",
+      "trigger": "ApprovalRegistry refuses consumption because approval is expired, revoked, invalid, or mismatched.",
+      "preconditions": [
+        "durable authorization intent exists",
+        "ApprovalRegistry consume returns a denial"
+      ],
+      "expected_behavior": "Append an authorization-failure event and leave the claim state unchanged.",
+      "required_response": "Persist decision, failed status, approval recovery snapshot, severity, prior state, and recovery action.",
+      "expected_state_transition": "No claim-state change; authorization blocked",
+      "evidence_requirements": [
+        "approval record",
+        "request digest",
+        "signed ApprovalRegistry snapshot"
+      ],
+      "failure_response": "If event append fails, preserve original store/approval diagnostics and fail closed.",
+      "recovery_path": "Never reuse terminal approval; obtain a new independent approval after review.",
+      "terminal_disposition": "BLOCKED / DEFER",
+      "applicable_test": "test_revoked_approval_cannot_authorize_transition",
+      "governance_requirement": "No terminal approval may authorize a transition."
+    },
+    {
+      "local_event_id": "M13-TECT-005",
+      "event_type": "TECT_X_TRANSITION_REJECTED",
+      "trigger": "Transition preflight, approval, replay, or event append fails.",
+      "preconditions": [
+        "session event store is readable and can accept an append"
+      ],
+      "expected_behavior": "Append a rejection record without applying the requested TECT state change.",
+      "required_response": "Persist attempt digest, error type/reason, requester, approval state where available, FAILED verification, DEFER governance, and recovery action.",
+      "expected_state_transition": "No claim-state change; BLOCKED",
+      "evidence_requirements": [
+        "attempt request digest",
+        "current event-chain head",
+        "approval record/snapshot where available"
+      ],
+      "failure_response": "If the event store itself is unavailable/corrupt, surface persistence failure and make no durability claim.",
+      "recovery_path": "Investigate, preserve the negative result, repair cause, and submit a new authorized request.",
+      "terminal_disposition": "BLOCKED / DEFER / RECOVERY_REQUIRED",
+      "applicable_test": "test_consumed_approval_is_not_reused_after_final_append_failure",
+      "governance_requirement": "Rejected attempts remain immutable and do not promote evidence."
+    },
+    {
+      "local_event_id": "M13-TECT-006",
+      "event_type": "TECT_X_CLAIM_PROPOSAL_REJECTED",
+      "trigger": "Proposal validation, registry resolution, replay, or append preflight fails.",
+      "preconditions": [
+        "session event store is readable and writable"
+      ],
+      "expected_behavior": "Append a proposal-rejection record and do not create a TECT claim projection.",
+      "required_response": "Persist attempt digest, error type/reason, requester, commit SHA where valid, and DEFER governance.",
+      "expected_state_transition": "No claim-state change; BLOCKED",
+      "evidence_requirements": [
+        "proposal request digest",
+        "event-chain head",
+        "registered claim lookup result where available"
+      ],
+      "failure_response": "If event-store persistence is unavailable, surface the error and retain external diagnostics.",
+      "recovery_path": "Correct the proposal and submit a new proposal; never overwrite the failed attempt.",
+      "terminal_disposition": "BLOCKED / DEFER",
+      "applicable_test": "test_invalid_transition_and_replay_tampering_fail_closed",
+      "governance_requirement": "Proposal rejection is not silently discarded."
+    }
+  ]
+}
