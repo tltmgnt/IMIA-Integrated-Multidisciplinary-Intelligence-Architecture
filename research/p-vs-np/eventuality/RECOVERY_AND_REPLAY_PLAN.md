@@ -29,3 +29,15 @@ Append original event, recovery attempt, replay result and governance decision. 
 ## Rust journal recovery boundary
 
 The PR #983 Rust journal uses a create-new sidecar lock to serialize concurrent append attempts. A concurrent writer receives a fail-closed lock error; it must not retry by overwriting. If the process terminates while holding the lock, the leftover lock requires explicit operator investigation before a new append. A malformed or truncated journal blocks reads and appends. Preserve the original file, record the recovery incident separately, and recover into a new versioned journal only after review. This journal does not provide cryptographic tamper evidence; use the established ResearchEventStore and archival policy for their defined roles.
+
+
+## Module 13 TECT lifecycle recovery
+
+- The ResearchEventStore remains the authoritative ordered session log. Rebuild the Controller projection only from `read_events`, which verifies the stored hash chain.
+- A session containing any TECT transition requires the current CampaignEvidenceRegistry snapshot and a verified/restored ApprovalRegistry. Missing authorities block replay.
+- Restore ApprovalRegistry only through `ApprovalRegistry.from_recovery_snapshot` with host-supplied signing key and approver authorizer. The recovery loader checks HMACs, audit-chain order, issuance/terminal lifecycle agreement, and record signatures.
+- Revalidate the claim statement digest, registry snapshot digest, evidence record digests, review-request linkage, and campaign reproduction before applying a governed transition during replay.
+- A rejected attempt is a separate `TECT_X_TRANSITION_REJECTED` event. Replay preserves it in the event log but does not apply it to the claim projection.
+- If an approval is consumed but the ResearchEventStore append fails, do not reuse the approval. Reconcile the ApprovalRegistry recovery snapshot with the session event history. A new approval requires explicit review.
+- If the ResearchEventStore is corrupt or unavailable, fail closed; no safe rejection append is claimed. Preserve the original store and diagnostics for operator recovery.
+- If the CampaignEvidenceRegistry digest changes, quarantine replay and reopen affected claims for reassessment. Do not rewrite old events or substitute a new evidence record under the same ID.
