@@ -130,6 +130,20 @@ def _append(store: ResearchEventStore, session_id: str, event_type: str,
         **payload,
         "occurred_at": occurred_at,
     }
+    record["event_type"] = event_type
+    schema_fields = (
+        "event_id", "event_scope_id", "classification_status",
+        "investigation_required", "event_type", "occurred_at",
+        "source_component", "previous_state", "proposed_state",
+        "evidence_refs", "verification_status", "severity",
+        "recovery_action", "governance_decision", "commit_sha",
+        "curriculum_reference", "record_id", "artifact_digests", "supersedes",
+    )
+    record["event_record"] = {
+        field: record[field]
+        for field in schema_fields
+        if field in record
+    }
     event = {
         "sequence": len(history),
         "event_type": event_type,
