@@ -1,6 +1,6 @@
 # UEE–IMIA Interoperability: Discovered Technical Novelties
 
-**Date:** 2026-12-29
+**Date:** 2026-12-29  
 **Governance:** UNDER REVIEW. This records implementation-backed design findings, not a claim of worldwide priority, patentability, or scientific proof.
 
 ## Executive finding
