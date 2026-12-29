@@ -47,13 +47,35 @@ not make source PASS equivalent to UEE Verified or to TECT-X authorization.
 | Governance | Governance | May map only with a TECT-X decision reference and the relevant authorization policy evidence. |
 | Verification | Technical verification evidence | Does **not** map to IMIA Recovery. Verification and recovery are separate obligations; recovery needs its own recovery procedure, durable recovery observation, and governance evidence. |
 
-## Proposed versioned IMIA coverage export
+## Implemented versioned IMIA-to-UEE coverage export
 
-UEE PR #2 proposes schema `1.0.0` with `taxonomy_version`,
-`source_repository`, `source_commit`, event rows, explicit applicability,
-six source statuses, exclusion reason, implementation/test references, and
-tested commit. It preserves IMIA's source statuses rather than coercing them
-into UEE's local status enum. In particular:
+The integration direction is **IMIA → UEE**, not UEE → IMIA: IMIA owns the
+event definitions, applicability decisions, and six-dimensional coverage.
+UEE PR #2 supplies the receiving interchange contract. IMIA now implements
+the read-only exporter `assurance::uee_export::export_uee_coverage_v1`
+and pins the candidate v1.0.0 JSON Schema at
+`assurance/schemas/imia-coverage-export.v1.schema.json`.
+
+The schema was copied from UEE PR #2 head
+`b6b1f361449f854310724c3ac60a503698fe617a`. That upstream PR remains open,
+so this is a **provisional pinned contract**, not a released dependency.
+The exporter reuses IMIA's `EventCoverage` validator and emits
+`taxonomy_version`, `source_repository`, `source_commit`, event rows,
+explicit applicability, six source statuses, exclusion reason, implementation
+and test references, and tested commit.
+
+Executable conformance is split across two checks:
+
+- Rust unit tests require deterministic exporter output to match the shared
+  fixture byte-for-byte and reject invalid event IDs, malformed source commits,
+  missing PASS provenance, and invalid exclusions.
+- `assurance/tests/validate_uee_contract.py` validates the shared fixture
+  against the pinned Draft 2020-12 schema and applies negative mutations for
+  unsupported versions, unknown fields/statuses, missing PASS provenance,
+  empty exclusion reasons, and partial exclusions. The
+  `assurance-orchestrator.yml` workflow runs this check.
+
+The interchange preserves source semantics:
 
 - source `PASS` remains host-reported PASS, not UEE `Verified`;
 - source `FAIL` remains a failure and is not automatically
@@ -63,8 +85,8 @@ into UEE's local status enum. In particular:
 - digest-backed evidence and independent verifier provenance remain later
   contract extensions.
 
-This is the preferred future adapter direction, subject to upstream PR review,
-merge, release/version pinning, and exact-head evidence.
+This is a read-only export. It does not import UEE status into IMIA, update the
+canonical registry, authorize TECT-X transitions, or promote claims.
 
 ## Evidence rules
 
@@ -85,12 +107,12 @@ versioned before numerators or completion claims are reported.
 
 ## Integration acceptance
 
-1. Use the UEE model only through an explicit versioned adapter.
+1. Use the UEE model only through the explicit versioned IMIA-to-UEE exporter and pinned interchange schema.
 2. Preserve the native UEE dimension and IMIA dimension identifiers in records.
 3. Reject ambiguous or many-to-one mappings unless a reviewed mapping rule exists.
 4. Preserve exact artifact digests, source commits, outcomes, and provenance.
 5. Delegate event identity and IMIA coverage decisions to the canonical IMIA registry.
 6. Delegate claim-state authorization to TECT-X.
 7. Delegate independent reproduction authority to CampaignEvidenceRegistry.
-8. Test malformed, duplicate, stale, incomplete, conflicting, and tampered mappings.
+8. Test malformed, duplicate, stale, incomplete, conflicting, and tampered mappings; schema tests do not replace Rust semantic checks.
 9. Never treat successful UEE local validation as end-to-end IMIA assurance.
