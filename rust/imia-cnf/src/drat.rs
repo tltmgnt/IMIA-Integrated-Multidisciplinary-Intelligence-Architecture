@@ -300,7 +300,6 @@ pub fn verify_drat(
     })
 }
 
-
 /// Parser-boundary facts retained for higher-level completion adjudication.
 ///
 /// The low-level checker intentionally stops semantic evaluation at the first
