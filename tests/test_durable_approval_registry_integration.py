@@ -1,4 +1,4 @@
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor  # noqa: I001
 
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.durable_approval_guard import DurableApprovalConsumptionGuard
