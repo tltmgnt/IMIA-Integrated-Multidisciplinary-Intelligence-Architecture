@@ -556,3 +556,11 @@ PR #1029 — nontrivial DRAT fixtures and deletion-witness correction
 #### Ω∞ registry coverage audit correction
 
 A machine read of the canonical `UNIVERSAL_EVENTUALITY_REGISTRY.json` at the current branch head confirms 160 catalog entries and 160 registry rows, but all 160 are `UNMAPPED`; each of the six coverage dimensions is `NOT_IMPLEMENTED` for all 160 rows (0/160 PASS). Thus the catalog, schema, matrix, and validator are implemented as inventory/contract artifacts, but universal runtime handling, evidence persistence, recovery, and governance are not implemented or tested by this registry. Do not describe the 160-event system as runtime complete. The validator correctly prevents fabricated PASS records and distinguishes catalog integrity from executable coverage. The next architecture phase must map a bounded, evidence-backed subset to existing Rust handlers and tests, then expand incrementally; R25's local regression does not change these coverage counts.
+### PR #1024 — inherited resource-limit enforcement regression increment
+ 
+- **Exact source commit:** `70744483534396e2f32376b87aae56e708fa496d`.
+- **Transformation:** added direct tests for inherited `RLIMIT_AS` and `RLIMIT_NOFILE` values and an actual over-limit file-write attempt under `RLIMIT_FSIZE`. The pre-existing CPU-busy-loop test covers `RLIMIT_CPU`; zero-value validation covers all four limit fields.
+- **Evidence status:** source and tests inspected at exact commit. No hosted pull-request run is listed for this SHA. Prior GitHub Actions runs on the preceding SHA concluded `action_required` with no jobs, so they provide no test evidence. No local cargo execution is claimed.
+- **Newly closed coverage gaps (implementation only):** explicit test cases now exist for the configured address-space, open-file, and file-size limits. Execution status remains NOT_TESTED on this SHA.
+- **Remaining obligations:** execute rustfmt, all-target tests, Clippy, and adversarial descendant tests on the exact head; resolve GitHub Actions approval/blocking; independently reproduce; preserve scope limitations.
+- **Status:** IMPLEMENTED; NOT_TESTED on exact head; UNDER REVIEW.
