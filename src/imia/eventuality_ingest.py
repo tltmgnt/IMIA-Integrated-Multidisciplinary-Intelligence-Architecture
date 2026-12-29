@@ -5,8 +5,8 @@ CampaignEvidenceRegistry or make TECT-X claim-state transitions.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import hashlib
+from datetime import datetime, timezone
 import re
 from typing import Any
 from uuid import uuid4
