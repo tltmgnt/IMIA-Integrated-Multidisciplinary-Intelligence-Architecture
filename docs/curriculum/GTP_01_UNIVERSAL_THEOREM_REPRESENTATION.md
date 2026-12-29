@@ -51,3 +51,37 @@ be mistaken for mathematical validity.
 GTP-02: build a human-reviewed formalization adapter that maps a theorem
 contract to a pinned Lean declaration, preserving exact statement fidelity,
 assumptions, imports, and source provenance.
+
+
+## Ω∞ repair extension — eventuality and boundary assurance
+
+**Status:** IMPLEMENTED IN BRANCH; EXACT-HEAD VERIFICATION PENDING.
+
+The GTP-01 repair identified and corrected permissive input-boundary behavior:
+required contract fields and formalization status are now mandatory; unknown
+fields are rejected; v1 conclusion text must exactly equal the submitted
+proposition; and theorem self-dependencies are rejected. Regression tests cover
+these cases.
+
+A 23-event GTP-local eventuality overlay is stored in
+`research/general-theorem/EVENTUALITY_CATALOG.json`, with its Draft 2020-12
+schema and fail-closed validator. It covers malformed and stale input, duplicate
+identity, registry dependency failures, assumption conflicts/inactivity,
+missing/stale evidence, timeout, cancellation, resource limits, partial writes,
+restart/replay, migration, concurrency, cross-language disagreement, stale CI,
+and unknown events.
+
+All local event IDs remain `UNCLASSIFIED` relative to canonical E001–E160.
+No canonical mappings are self-assigned. All six coverage dimensions remain
+NOT_TESTED for all 23 entries. The catalog validator verifies inventory shape
+and classification safety; it does not establish per-event runtime coverage.
+
+The existing Rust `assurance::eventuality::EventJournal` is the intended durable
+lifecycle primitive. Direct GTP event emission into that journal is not yet
+implemented. Per-event fault injection, recovery replay, cross-language
+conformance, independent reproduction, and Lean/Rust refinement remain pending.
+
+**Reusable distinction:** a valid theorem contract is not a formalized theorem;
+a formalized theorem is not a kernel-checked proof; a kernel-checked proof is
+not independent reproduction; and none of those statuses may be inferred from
+catalog validation or CI success alone.
