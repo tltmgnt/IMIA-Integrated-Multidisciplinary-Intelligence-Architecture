@@ -371,6 +371,15 @@ def _replay_history(
                 approval = approval_registry.record_snapshot(approval_id)
             except (KeyError, ValueError) as exc:
                 raise ValueError("durable TECT approval snapshot or record does not resolve") from exc
+            current_snapshot = approval_registry.recovery_snapshot()
+            historical_events = stored_registry_snapshot.get("events")
+            current_events = current_snapshot.get("events")
+            if (
+                not isinstance(historical_events, list)
+                or not isinstance(current_events, list)
+                or current_events[:len(historical_events)] != historical_events
+            ):
+                raise ValueError("historical ApprovalRegistry snapshot is not a prefix of current history")
             if (
                 canonical_digest(historical_approval) != canonical_digest(stored_approval_snapshot)
                 or canonical_digest(approval) != canonical_digest(stored_approval_snapshot)
@@ -824,6 +833,11 @@ def _record_durable_transition(
             current_approval = approval_registry.record_snapshot(approval_id)
         except (KeyError, ValueError) as exc:
             raise ValueError("pending authorization intent approval cannot be restored") from exc
+        current_snapshot = approval_registry.recovery_snapshot()
+        intent_events = intent_snapshot.get("events", [])
+        current_events = current_snapshot.get("events", [])
+        if current_events[:len(intent_events)] != intent_events:
+            raise ValueError("authorization intent snapshot is not a prefix of current approval history")
         if current_approval != intent_approval:
             raise ValueError("restored approval record differs from its durable authorization intent")
     else:
