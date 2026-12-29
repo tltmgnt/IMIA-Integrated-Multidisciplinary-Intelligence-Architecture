@@ -543,10 +543,10 @@ def test_consumed_approval_is_not_reused_after_final_append_failure(tmp_path, mo
     )
     try:
         replay_tect_controller(store, SESSION, registry, restored)
-    except ValueError as exc:
-        assert "requires recovery before controller replay" in str(exc)
+    except PermissionError as exc:
+        assert "terminal approval" in str(exc)
     else:
-        raise AssertionError("ordinary replay accepted an unresolved authorization intent")
+        raise AssertionError("ordinary replay accepted an unresolved terminal authorization intent")
 
 
 def test_issued_authorization_intent_resumes_after_preconsumption_interruption(
