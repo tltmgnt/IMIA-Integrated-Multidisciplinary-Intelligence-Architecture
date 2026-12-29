@@ -1,7 +1,7 @@
 # R25-12 — Terminal Empty-Clause Semantics
 
 **Track:** DRAT Semantic Conformance and Independent Adjudication  
-**Status:** implementation and exact-head verification pending  
+**Status:** profile adjudication corrected; exact-head verification pending  
 **Base audited:** `main` at `0d637090c34d4095b697f9ec530bdb697d823e18`
 
 ## 1. Objective
@@ -31,7 +31,7 @@ For the bounded text-DRAT profile under test:
 2. A valid proof that ends without an accepted empty-clause addition is a valid prefix, never a complete UNSAT refutation.
 3. A complete refutation requires an accepted empty-clause addition.
 4. The empty-clause addition must be the final semantic proof record under the declared profile. Whitespace and whole-line comments after it do not count as semantic records.
-5. Any additional semantic record after the terminal empty clause is rejected as a completion-boundary violation; it is not silently ignored.
+5. The byte-level bounded checker stops semantic evaluation at the first accepted empty clause. Suffix records are not evaluated by that checker. A higher-level adjudicator must not promote a trace to `ValidCompleteRefutation` unless the terminal empty clause is the final parsed operation. A suffix therefore remains `Inconclusive` until its profile treatment is resolved.
 6. An empty clause that is syntactically present but fails RUP/RAT is an invalid derivation, not a complete refutation.
 7. Parser errors, unsupported features, checker crashes, timeouts, and missing results remain distinct from mathematical rejection.
 
@@ -55,7 +55,7 @@ The rule in item 4 is a proposed bounded-profile rule and must be checked agains
 
 - Preserve the public Rust API unless an additive typed API is necessary and explicitly reviewed.
 - Do not change RUP/RAT acceptance rules as part of this completion-only repair.
-- Reject any unconsumed semantic tokens after the terminal empty clause; retain line-aware diagnostics.
+- Preserve the established bounded byte-checker behavior: stop at the accepted empty clause without evaluating later tokens. Do not infer that the suffix is valid. Require the typed adjudicator to see the complete parsed operation count and block complete-refutation promotion when operations follow the terminal empty clause.
 - Add regression tests for both allowed comment/whitespace suffixes and rejected semantic suffixes.
 - Add tests proving invalid earlier additions cannot be promoted by a later empty clause.
 - Keep `drat_adjudication` typed states aligned with the parser's observable outcomes; do not fabricate a valid-prefix result from an unparsed or partially evaluated record stream.
@@ -84,4 +84,9 @@ Do not claim that this proves the Rust byte parser implements the Lean model. Th
 
 ## 8. Known baseline limitation
 
-The baseline Rust parser's post-empty-clause token handling is a concrete candidate defect discovered by source inspection. This branch's specification records the defect and acceptance contract; it does not claim the executable repair or any passing test result. The implementation and exact-head verification must be completed before R25-12 can advance.
+The initial R25-12 hypothesis treated ignored suffix records as a parser defect. Exact-head three-way evidence falsified the proposed repair: Rust rejected a valid suffix while C++17 and pinned DRAT-trim accepted it. The strict rejection was therefore reverted to preserve the already-declared E18 bounded profile. The remaining assurance boundary is at adjudication: an unexamined suffix must not be promoted as a fully parsed, complete trace. This is a profile/governance distinction, not a claim of unrestricted DRAT semantics.
+
+
+## 9. Module 12 assurance interpretation
+
+The parser's successful return is a low-level checker result, not by itself a TECT-X authorization or a durable event record. For this R25-12 case, the six dimensions are: detection — observed by the parser boundary; classification — typed adjudication can classify a suffix-bearing trace as `Inconclusive`; handling — no downstream promotion or dispatch is permitted while inconclusive; evidence persistence — must be bound to the exact input/proof digests and run artifacts; recovery — preserve original bytes and create a linked retry rather than overwrite; governance — keep the state `IN_PROGRESS` until exact-head checks and independent artifact review are complete. No E001–E020 input-integrity ID is assigned to a DRAT proof-suffix condition without a canonical catalog mapping; it remains `UNCLASSIFIED` for registry dispatch purposes and must fail closed.
