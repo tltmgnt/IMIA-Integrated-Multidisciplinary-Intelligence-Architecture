@@ -1,0 +1,228 @@
+"""Durable TECT-X lifecycle projection over the authoritative ResearchEventStore.
+
+The event store is the source of truth. Controller instances are rebuilt from
+verified events, so a crash after append cannot leave an unrecorded in-memory
+claim transition. This records human decisions; it does not authenticate actors
+or establish scientific truth.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any
+
+from imia.campaign_evidence_registry import CampaignEvidenceRegistry, canonical_digest
+from imia.research_event_store import ResearchEventStore, ZERO_DIGEST, event_digest
+from imia.tect_controller import Controller
+
+PROPOSED_EVENT = "TECT_X_CLAIM_PROPOSED"
+TRANSITION_EVENT = "TECT_X_TRANSITION_RECORDED"
+GOVERNED_ACTIONS = frozenset({"supported", "reproduced"})
+
+
+def _timestamp(value: str | None) -> str:
+    result = value or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    if not isinstance(result, str) or not result.strip():
+        raise ValueError("occurred_at must be a nonempty timestamp")
+    try:
+        datetime.fromisoformat(result.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("occurred_at must be an ISO-8601 timestamp") from exc
+    return result
+
+
+def _append(store: ResearchEventStore, session_id: str, event_type: str,
+            payload: dict[str, Any], occurred_at: str) -> dict[str, Any]:
+    history = store.read_events(session_id)
+    event = {
+        "sequence": len(history),
+        "event_type": event_type,
+        "payload": {**payload, "occurred_at": occurred_at},
+        "previous_digest": history[-1]["event_digest"] if history else ZERO_DIGEST,
+    }
+    event["event_digest"] = event_digest(event)
+    store.append_event(session_id, event)
+    return event
+
+
+def replay_tect_controller(store: ResearchEventStore, session_id: str) -> Controller:
+    """Rebuild TECT state exclusively from the verified durable session history."""
+    if not isinstance(store, ResearchEventStore):
+        raise TypeError("store must be the existing ResearchEventStore")
+    if not isinstance(session_id, str) or not session_id.strip():
+        raise ValueError("session_id is required")
+    controller = Controller()
+    for envelope in store.read_events(session_id):
+        kind = envelope.get("event_type")
+        payload = envelope.get("payload")
+        if kind not in {PROPOSED_EVENT, TRANSITION_EVENT}:
+            continue
+        if not isinstance(payload, dict):
+            raise ValueError("TECT event payload must be an object")
+        if kind == PROPOSED_EVENT:
+            claim_id = payload.get("claim_id")
+            statement = payload.get("statement")
+            actor = payload.get("actor")
+            if (not all(isinstance(item, str) and item.strip()
+                        for item in (claim_id, statement, actor))
+                    or payload.get("statement_digest") != canonical_digest(statement)):
+                raise ValueError("invalid durable TECT proposal event")
+            controller.propose(claim_id, statement, actor)
+        else:
+            claim_id = payload.get("claim_id")
+            action = payload.get("action")
+            actor = payload.get("actor")
+            rationale = payload.get("rationale")
+            evidence_ids = payload.get("evidence_ids")
+            reproduction = payload.get("reproduction_record", "")
+            if (not all(isinstance(item, str) and item.strip()
+                        for item in (claim_id, action, actor, rationale))
+                    or not isinstance(evidence_ids, list)
+                    or not isinstance(reproduction, str)):
+                raise ValueError("invalid durable TECT transition event")
+            controller.transition(
+                claim_id, action, actor, rationale, evidence_ids, reproduction
+            )
+    return controller
+
+
+def propose_durable_claim(
+    store: ResearchEventStore,
+    session_id: str,
+    registry: CampaignEvidenceRegistry,
+    claim_id: str,
+    *,
+    actor: str,
+    rationale: str,
+    occurred_at: str | None = None,
+) -> tuple[dict[str, Any], Controller]:
+    """Persist a proposal for exactly one registered proof claim; no promotion."""
+    if not isinstance(registry, CampaignEvidenceRegistry):
+        raise TypeError("registry must be the existing CampaignEvidenceRegistry")
+    if registry.proof_registry.validate():
+        raise ValueError("proof registry must validate before TECT proposal")
+    matches = [claim for claim in registry.proof_registry.claims if claim.id == claim_id]
+    if len(matches) != 1:
+        raise KeyError(f"claim must resolve exactly once: {claim_id}")
+    if not isinstance(actor, str) or not actor.strip():
+        raise ValueError("actor is required")
+    if not isinstance(rationale, str) or not rationale.strip():
+        raise ValueError("rationale is required")
+    current = replay_tect_controller(store, session_id)
+    # Preflight against a disposable replay so invalid actions never reach storage.
+    current.propose(claim_id, matches[0].statement, actor)
+    timestamp = _timestamp(occurred_at)
+    event = _append(store, session_id, PROPOSED_EVENT, {
+        "claim_id": claim_id,
+        "statement": matches[0].statement,
+        "statement_digest": canonical_digest(matches[0].statement),
+        "actor": actor,
+        "rationale": rationale,
+        "governance": "PROPOSAL_ONLY",
+        "evidence_promotion": "NOT_AUTHORIZED",
+        "scientific_truth_established": False,
+    }, timestamp)
+    return event, replay_tect_controller(store, session_id)
+
+
+def _resolve_claim_evidence(
+    registry: CampaignEvidenceRegistry, claim_id: str, evidence_ids: list[str]
+) -> list[dict[str, str]]:
+    if registry.proof_registry.validate():
+        raise ValueError("proof registry must validate before TECT transition")
+    claims = [claim for claim in registry.proof_registry.claims if claim.id == claim_id]
+    if len(claims) != 1:
+        raise KeyError(f"claim must resolve exactly once: {claim_id}")
+    if not isinstance(evidence_ids, list) or any(
+        not isinstance(item, str) or not item.strip() for item in evidence_ids
+    ):
+        raise ValueError("evidence_ids must be a list of nonempty strings")
+    if len(evidence_ids) != len(set(evidence_ids)):
+        raise ValueError("duplicate evidence IDs are not allowed")
+    linked = set(claims[0].evidence_ids)
+    resolved = []
+    for evidence_id in evidence_ids:
+        if evidence_id not in linked:
+            raise ValueError(f"evidence is not linked to claim: {evidence_id}")
+        record = registry.resolve_evidence(evidence_id)
+        errors = record.validate()
+        if errors:
+            raise ValueError(f"invalid evidence {evidence_id}: " + "; ".join(errors))
+        resolved.append({"evidence_id": evidence_id, "record_digest": record.digest()})
+    return resolved
+
+
+def record_durable_transition(
+    store: ResearchEventStore,
+    session_id: str,
+    registry: CampaignEvidenceRegistry,
+    claim_id: str,
+    action: str,
+    *,
+    actor: str,
+    rationale: str,
+    evidence_ids: list[str] | tuple[str, ...] = (),
+    reproduction_record: str = "",
+    review_request_id: str | None = None,
+    occurred_at: str | None = None,
+) -> tuple[dict[str, Any], Controller]:
+    """Persist and replay an explicit TECT transition after fail-closed preflight.
+
+    SUPPORTED and REPRODUCED require evidence that resolves in the existing
+    CampaignEvidenceRegistry and is linked to the claim, plus a matching
+    persisted CNF_EVIDENCE_REVIEW_REQUESTED event. This function does not mutate
+    ProofRegistry status or authenticate the supplied actor identity.
+    """
+    if not isinstance(registry, CampaignEvidenceRegistry):
+        raise TypeError("registry must be the existing CampaignEvidenceRegistry")
+    if not isinstance(actor, str) or not actor.strip():
+        raise ValueError("actor is required")
+    if not isinstance(rationale, str) or not rationale.strip():
+        raise ValueError("rationale is required")
+    if not isinstance(evidence_ids, (list, tuple)):
+        raise TypeError("evidence_ids must be a list or tuple")
+    selected = list(evidence_ids)
+    resolved = _resolve_claim_evidence(registry, claim_id, selected)
+    if action in GOVERNED_ACTIONS and not selected:
+        raise ValueError(f"{action} requires resolved evidence")
+
+    history = store.read_events(session_id)
+    matching_reviews = []
+    if action in GOVERNED_ACTIONS:
+        if not isinstance(review_request_id, str) or not review_request_id.strip():
+            raise ValueError("supported/reproduced transitions require review_request_id")
+        matching_reviews = [
+            item for item in history
+            if item.get("event_type") == "CNF_EVIDENCE_REVIEW_REQUESTED"
+            and item.get("payload", {}).get("review_request_id") == review_request_id
+        ]
+        if len(matching_reviews) != 1:
+            raise KeyError("review request must resolve exactly once in this session")
+        review = matching_reviews[0]["payload"]
+        if review.get("claim_id") != claim_id:
+            raise ValueError("review request claim does not match transition claim")
+        review_evidence = {
+            item.get("evidence_id"): item.get("record_digest")
+            for item in review.get("registered_evidence", [])
+            if isinstance(item, dict)
+        }
+        if any(review_evidence.get(item["evidence_id"]) != item["record_digest"]
+               for item in resolved):
+            raise ValueError("transition evidence is not covered by the persisted review request")
+
+    current = replay_tect_controller(store, session_id)
+    current.transition(claim_id, action, actor, rationale, selected, reproduction_record)
+    timestamp = _timestamp(occurred_at)
+    event = _append(store, session_id, TRANSITION_EVENT, {
+        "claim_id": claim_id,
+        "action": action,
+        "actor": actor,
+        "rationale": rationale,
+        "evidence_ids": selected,
+        "evidence_digests": resolved,
+        "reproduction_record": reproduction_record,
+        "review_request_id": review_request_id,
+        "governance": "EXPLICIT_RECORDED_DECISION",
+        "evidence_promotion": "NOT_AUTHORIZED",
+        "scientific_truth_established": False,
+    }, timestamp)
+    return event, replay_tect_controller(store, session_id)
