@@ -366,3 +366,8 @@ The earlier pending-verification sentence above is historical and superseded for
 | R25-20-05 | Future code uses the legacy unbounded decodeWireLiteral where a DIMACS bound is required | Require the bounded decoder at the integration boundary. | Static review plus future bounded record-decoder integration test. | Legacy function remains for signed-i64-only facts; governed scope must not call it as full DIMACS validation. |
 
 This is a scoped inventory, not a claim of exhaustive event coverage. Documentation entries do not count as executable coverage.
+
+
+### R25-20 format failure event update
+
+R25-20 first-head Rust CNF companion run 52617676536 failed at cargo fmt because of one extra blank line before the added test. Exact job log identified the whitespace-only diff. Corrected in commit cd7a52ea50d61e9b29c513ff8813da250462d28a. Mark earlier-head results stale; rerun Rust CNF, DRAT assurance, Lean and aggregate checks at the corrected head.
