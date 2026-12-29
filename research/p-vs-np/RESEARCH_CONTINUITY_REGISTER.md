@@ -272,6 +272,17 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Status: **REPAIRED — EXACT-HEAD CI PENDING**. No DRAT reference-checker equivalence, Lean soundness/refinement, or P-vs-NP result is claimed.
 
 
+## PR #1024 — E25-06 Linux process isolation repair cycle
+
+- PR: #1024, branch `feat/e25-06-process-tree-isolation`, draft and unmerged. Initial failing head: `c6c31f4aba7d55692132a126fdade02e3ddc53cd`.
+- Observed failure: Fresh-hosted-runner job `162033201864` failed Rust compilation with five E0308 diagnostics. On the Linux target, `libc::RLIMIT_CPU`, `RLIMIT_AS`, `RLIMIT_FSIZE`, and `RLIMIT_NOFILE` use `libc::__rlimit_resource_t`; `configure_limit` incorrectly accepted `libc::c_int`, which also mismatched `setrlimit`.
+- Root cause: incorrect platform ABI type at the resource-limit boundary. Repair commit `328c7bd0a2007d528735179d2f369cca02ad9f6d` changes the helper signature and returned resource tuple to the exact libc resource type; no unchecked casts were introduced.
+- Additional lifecycle review found a process-group identity race: `Child::try_wait` reaped the group leader before the final negative-PGID kill, allowing theoretical PGID reuse before cleanup. Repair commit `1cf517ae4e9958aaad8b99312b02550fc80d5c5d` uses `waitid(WNOWAIT)` to observe child exit without releasing its PID, kills the process group while the identity remains reserved, and only then reaps with `Child::wait`.
+- Added regression commit `eaac851faab6fb36509d18f71f4f91b2924f80c8`: the waitid helper observes exit repeatedly without reaping, and the final wait still returns the child's exit status.
+- Verification boundary: the initial compile failure is confirmed at the exact initial head. Hosted format/compile/tests/Clippy and sanitizer runs for the repaired exact head are pending. No local Rust toolchain result is claimed. The module remains Linux-only, applies per-process rlimits rather than aggregate tree quotas, and is not a complete sandbox; process-group escape, namespaces, seccomp, cgroups, filesystem/network policy, and disposable VM/container isolation remain explicit limitations.
+- Status: **REPAIRED — EXACT-HEAD HOSTED VERIFICATION PENDING**. Do not mark E25-06 assured or claim hostile-code containment beyond the documented process-group and per-process rlimit boundary.
+
+
 ## 15. PR #1021 — IMIA Ω∞ universal eventuality foundation and E001–E020 classifier
 
 - PR: https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1021, draft and unmerged. Implementation branch is feat/eventuality-catalog-runtime-e2e.
@@ -326,6 +337,44 @@ The first Rust CNF workflow run failed at `cargo fmt -- --check`; compilation, t
 - Root cause: the prior manual formatting correction did not match the pinned runner's rustfmt 1.101 output. The Lean fixture exporter itself built successfully; its downstream Rust fixture validation was blocked by the shared formatting precondition.
 - Repair: applied the exact rustfmt layout in `rust/imia-cnf/src/eventuality.rs`. Commit: `f58e028b986a0f140dc1be35b83c2de1cda5fb76`.
 - Verification: fresh exact-head CI has been triggered by the branch commit. Rust tests, Clippy, and the Lean-generated fixture consumer must be checked on that new head; no pass is claimed from the prior SHA.
+
+
+## PR #1024 — E25-06 Linux process isolation: compile, runtime, and lifecycle repair
+
+- **Work item:** PR #1024, branch `feat/e25-06-process-tree-isolation`, draft and unmerged.
+- **Initial implementation head:** `c6c31f4aba7d55692132a126fdade02e3ddc53cd`.
+- **Failure 1 — ABI type:** Hosted compilation reported five E0308 diagnostics because the helper used `libc::c_int` where Linux `setrlimit` requires `libc::__rlimit_resource_t`. Repair: use the exact libc resource type; no unchecked casts.
+- **Failure 2 — unsafe accessor:** Hosted compile reported E0133 for `siginfo_t::si_pid()`. Repair: place the accessor call in an explicit unsafe block with a local safety explanation.
+- **Failure 3 — observer fallthrough:** Four hosted Rust tests returned `Wait("Success (os error 0")`. Root cause: a literal escaped newline was accidentally inserted in a line comment, commenting out the successful `waitid` return and falling through to `last_os_error()`. Repair: commit `c1de0d7ae2c3fdfd7a617cc7f26bde762c42c3e5` restores a real newline and the success return.
+- **Lifecycle design:** Linux `waitid(WNOWAIT)` observes the direct child's exit without reaping it; the process group is then killed while the group-leader PID remains reserved, and `Child::wait` reaps the direct child. This addresses the reviewed PGID-reuse window. It is not a proof against deliberate process-group escape.
+- **Exact-source hosted evidence at `c1de0d7ae2c3fdfd7a617cc7f26bde762c42c3e5`:** C++17 strict-build/differential job SUCCESS; sanitizer job SUCCESS; Rust checker regression suite 108 passed, 0 failed, plus additional test targets with 2, 4, and 5 tests all passing. Differential corpus and pinned DRAT-trim comparison steps passed. The strict workflow and sanitizer check-runs both concluded SUCCESS.
+- **Verification boundary:** This evidence validates the named hosted Rust test and C++/DRAT differential/sanitizer workflows only. The dedicated Rust CNF companion workflow (rustfmt, all-target tests, Clippy) has not yet produced an exact-head result for this repair revision. Repository CI and curriculum-evidence workflow-run records returned workflow-level failures with no jobs listed; causes remain unknown.
+- **Remaining limits:** Per-process rlimits are not aggregate process-tree quotas. Process-group escape, namespaces, seccomp, cgroups, filesystem/network policy, and disposable container/VM isolation are not provided. The module remains Linux-only and is not a complete hostile-code sandbox.
+- **Governance:** IMPLEMENTATION REPAIRED; NAMED EXACT-HEAD TESTS PASS; FULL PR ASSURANCE PENDING. Keep PR draft and unmerged. No formal proof or P-vs-NP conclusion is claimed.
+- **Reusable lesson:** Match libc ABI types exactly; mark unsafe union access at the narrowest boundary; inspect generated source for literal escape sequences when control flow behaves as though a branch was skipped; and treat test failures as separate root-cause diagnoses rather than grouping them under a single compile fix.
+
+
+### PR #1024 — exact-head rustfmt failure and repair
+
+- **Failing PR head:** `64f8366152ebf2e5621867b7f8a07f2cac428351`.
+- **Observed failures:** Rust CNF companion run `52397589710`, job `162080527514`, failed at `cargo fmt --manifest-path rust/imia-cnf/Cargo.toml -- --check`. Lean-to-Rust fixture bridge run `52397589855`, job `162080532450`, failed at the same formatting precondition before invoking Rust fixture validation.
+- **Root cause:** Two disconnected-reader error arms in `rust/imia-cnf/src/e25_isolation.rs` used multi-line macro arguments that pinned rustfmt 1.101 collapses to one line. This is a formatting-only defect; the Rust test and Clippy steps were skipped by the Rust companion workflow, and the fixture consumer did not run.
+- **Repair:** Committed `c7046b145723c50083b0e2d3342531c8f34ca9a8` on `feat/e25-06-process-tree-isolation`. Both error arms now use the exact rustfmt-required single-line invocation. No runtime behavior, assertions, or lint rules changed.
+- **Verification:** The two failing logs establish the formatting mismatch. Fresh exact-head CI on `c7046b145723c50083b0e2d3342531c8f34ca9a8` is pending; no repaired-head pass is claimed.
+- **Remaining obligations:** Verify rustfmt, all-target Rust tests, strict Clippy, Lean fixture bridge, and broader required workflows on the repaired exact head; review process-group/resource-limit adversarial behavior and independent reproduction.
+- **Status:** REPAIRED — EXACT-HEAD VERIFICATION PENDING.
+
+
+### PR #1024 — E25-06 expanded output and resource-limit regression coverage
+
+- **Repository / branch:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`, `feat/e25-06-process-tree-isolation`; PR #1024 remains draft and unmerged.
+- **Inspected source head:** `4639499031efc4d9484c1faf661a12025191ce2f`. The E25-06 Linux-only module and unchanged E25-04/E25-05 public APIs were reviewed before editing.
+- **Historical exact failure evidence:** At PR head `64f8366152ebf2e5621867b7f8a07f2cac428351`, Rust CNF companion job `162080527514` and Lean-to-Rust fixture bridge job `162080532450` both failed at `cargo fmt -- --check`. The logs show two formatting diffs in `e25_isolation.rs`; the fixture consumer was blocked by the formatting precondition. The recorded formatting repair was applied in a subsequent commit, but a new pull-request run was not observed for the later source head.
+- **Additional regression tests implemented:** Commit `cf390dc4acf3a2123c1dc590b23733531218d36c` adds a high-volume dual-stream case (131072 bytes to stdout and stderr) asserting that both streams continue draining after independent 4-byte retention caps, complete without timeout, and report truncation. It also checks zero values for each of CPU, address-space, file-size, and open-file limits, rather than only CPU.
+- **Verification status:** The new tests are IMPLEMENTED, not yet TESTED on a hosted exact head. The current source head before these tests had push-triggered CI and curriculum workflow runs that concluded failure with zero jobs; those are workflow-level failures with no job logs, not evidence of Rust test failure or success. No local toolchain run is claimed.
+- **TGA-Ω residuals:** Exact-head rustfmt, all-target Rust tests, Clippy, process-group adversarial tests, and independent reproduction remain pending. The runner remains a defense-in-depth process-group/rlimit primitive, not a hostile-code sandbox; it lacks aggregate tree quotas and protection against process-group escape, namespaces, seccomp, cgroups, and filesystem/network policy.
+- **Governance:** Keep PR open and draft. Do not promote E25-06 to assured until all required exact-head workflows complete and logs are inspected. No formal proof or mathematical claim is implied.
+
 
 ## 17. E001–E020 Rust-to-ResearchEventStore ingest bridge
 
@@ -507,3 +556,11 @@ PR #1029 — nontrivial DRAT fixtures and deletion-witness correction
 #### Ω∞ registry coverage audit correction
 
 A machine read of the canonical `UNIVERSAL_EVENTUALITY_REGISTRY.json` at the current branch head confirms 160 catalog entries and 160 registry rows, but all 160 are `UNMAPPED`; each of the six coverage dimensions is `NOT_IMPLEMENTED` for all 160 rows (0/160 PASS). Thus the catalog, schema, matrix, and validator are implemented as inventory/contract artifacts, but universal runtime handling, evidence persistence, recovery, and governance are not implemented or tested by this registry. Do not describe the 160-event system as runtime complete. The validator correctly prevents fabricated PASS records and distinguishes catalog integrity from executable coverage. The next architecture phase must map a bounded, evidence-backed subset to existing Rust handlers and tests, then expand incrementally; R25's local regression does not change these coverage counts.
+### PR #1024 — inherited resource-limit enforcement regression increment
+ 
+- **Exact source commit:** `70744483534396e2f32376b87aae56e708fa496d`.
+- **Transformation:** added direct tests for inherited `RLIMIT_AS` and `RLIMIT_NOFILE` values and an actual over-limit file-write attempt under `RLIMIT_FSIZE`. The pre-existing CPU-busy-loop test covers `RLIMIT_CPU`; zero-value validation covers all four limit fields.
+- **Evidence status:** source and tests inspected at exact commit. No hosted pull-request run is listed for this SHA. Prior GitHub Actions runs on the preceding SHA concluded `action_required` with no jobs, so they provide no test evidence. No local cargo execution is claimed.
+- **Newly closed coverage gaps (implementation only):** explicit test cases now exist for the configured address-space, open-file, and file-size limits. Execution status remains NOT_TESTED on this SHA.
+- **Remaining obligations:** execute rustfmt, all-target tests, Clippy, and adversarial descendant tests on the exact head; resolve GitHub Actions approval/blocking; independently reproduce; preserve scope limitations.
+- **Status:** IMPLEMENTED; NOT_TESTED on exact head; UNDER REVIEW.

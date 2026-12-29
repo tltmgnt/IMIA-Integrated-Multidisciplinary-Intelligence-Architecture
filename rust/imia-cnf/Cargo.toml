@@ -18,3 +18,4 @@ path = "src/bin/assess.rs"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+libc = "0.2"

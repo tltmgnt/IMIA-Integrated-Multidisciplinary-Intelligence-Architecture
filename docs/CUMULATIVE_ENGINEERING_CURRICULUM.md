@@ -203,3 +203,34 @@ Human review remains required before a lesson is accepted as verified knowledge 
 - **Limitations:** Finite differential evidence does not prove checker equivalence or correctness. Binary DRAT, LRAT, and solver-specific extensions remain outside scope. Artifact retention is governed by GitHub Actions retention settings; it is not permanent archival.
 - **Governance:** UNDER REVIEW; keep PR #1005 in draft and unmerged until exact-head CI and independent review complete.
 - **Reusable lesson:** When a base branch already contains the primary implementation, rebase and narrow the follow-up to a distinct assurance gap. Preserve complete failure evidence before returning nonzero, and bind every verdict to the exact executable, reference source, and byte-identical test inputs.
+
+
+## Engineering cycle — PR #1024 E25-06 Linux process isolation
+
+**Status: implementation repaired; named exact-source hosted tests pass; full assurance pending.**
+
+- Work item: [PR #1024](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1024), draft and unmerged.
+- Learning objectives: Linux process-group lifecycle, inherited POSIX rlimits, Rust libc ABI typing, unsafe `siginfo_t` access, bounded pipe-drain deadlines, and exact-head failure diagnosis.
+- Observed failures and root causes: (1) `setrlimit` resource identifiers were typed as `c_int` instead of `__rlimit_resource_t`; (2) `siginfo_t::si_pid()` required an explicit unsafe block; (3) a literal `\\n` in a line comment swallowed the `waitid` success return and caused false `Success (os error 0)` errors.
+- Corrective methods: use the exact platform ABI type; keep unsafe access narrowly scoped and documented; verify actual source bytes and line boundaries when an apparently successful syscall falls through; keep the child unreaped until process-group cleanup, then reap it.
+- Exact-source evidence at `c1de0d7ae2c3fdfd7a617cc7f26bde762c42c3e5`: 108 Rust library tests passed, 0 failed; additional test targets of 2, 4, and 5 tests passed; C++17 strict differential and pinned DRAT-trim comparison passed; sanitizer job passed.
+- Failed approaches: initial manual ABI typing; an incorrectly escaped newline in the safety-comment edit. Both were corrected and their failures retained in the continuity register.
+- Scope limits: no aggregate tree quotas, no defense against process-group escape, no namespaces/seccomp/cgroups/filesystem/network policy, and no VM/container sandbox. This is not a complete hostile-code sandbox.
+- Outstanding obligations: exact-head rustfmt, all-target Clippy, and dedicated Rust CNF companion verification; explain the workflow-level CI/curriculum failures that exposed no jobs; independent reproduction and adversarial review. Do not mark this cycle complete until those obligations are met.
+- Scientific boundary: no claim about P=NP or P≠NP follows from this implementation or its tests.
+
+
+### PR #1024 — E25-06 expanded regression coverage
+
+- **Implemented commit:** `cf390dc4acf3a2123c1dc590b23733531218d36c`.
+- Added high-volume stdout/stderr regression coverage to verify independent retained-byte caps while both pipes continue draining, and expanded invalid-limit coverage to all four resource fields.
+- Historical formatting failures were confirmed from jobs `162080527514` and `162080532450`; both failed before Rust tests/fixture consumption due to rustfmt differences in `e25_isolation.rs`. The later format repair is recorded above; it is not a substitute for running the new tests at this new exact head.
+- **Status:** IMPLEMENTED; exact-head formatting, tests, Clippy, and full PR assurance PENDING. Preserve the known limitation that process groups and per-process rlimits do not constitute complete hostile-code containment.
+### PR #1024 — E25-06 resource-limit enforcement coverage
+ 
+- **Implementation commit:** `70744483534396e2f32376b87aae56e708fa496d`.
+- Added two Linux regression tests: one observes inherited address-space and open-file limits from the solver shell; the other verifies a descendant's file write is capped by the kernel's inherited `RLIMIT_FSIZE`.
+- Existing CPU exhaustion test covers `RLIMIT_CPU`; existing invalid-input test checks zero values for all four configured resource limits.
+- **Verification:** tests are IMPLEMENTED at this commit. Exact-head rustfmt, all-target cargo tests, and Clippy have not yet been observed for this commit. No pass is claimed.
+- **Residual risks:** resource limits remain per-process; process-group escape and aggregate tree quotas remain outside this implementation. Independent reproduction and adversarial review remain pending.
+- **Governance:** UNDER REVIEW. Do not mark E25-06 complete or promote the module to a hostile-code sandbox.

@@ -13,6 +13,8 @@
 pub mod drat;
 pub mod drat_adjudication;
 pub mod e25;
+#[cfg(target_os = "linux")]
+pub mod e25_isolation;
 pub mod e25_runner;
 pub mod eventuality;
 pub mod experiment;
