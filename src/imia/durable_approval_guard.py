@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import math
 import sqlite3
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from collections.abc import Iterator
 
 
 class DurableApprovalConsumptionGuard:
@@ -72,7 +72,7 @@ class DurableApprovalConsumptionGuard:
                 or not math.isfinite(consumed_at)):
             raise ValueError("consumed_at must be finite")
 
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             existing = connection.execute(
                 """SELECT request_digest, consumer_id, consumed_at
@@ -107,7 +107,7 @@ class DurableApprovalConsumptionGuard:
         """Return the durable consumption receipt, if one exists."""
         if not isinstance(approval_id, str) or not approval_id.strip():
             raise ValueError("approval_id is required")
-        with self._connect() as connection:
+        with self._connection() as connection:
             row = connection.execute(
                 """SELECT approval_id, request_digest, consumer_id, consumed_at
                    FROM consumed_approvals WHERE approval_id = ?""",
