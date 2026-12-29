@@ -153,3 +153,25 @@ def test_registration_rejects_self_dependency():
     spec = sample_spec(dependencies=[{"artifact_id": "thm-nat-add-zero"}])
     with pytest.raises(ValueError, match="cannot depend on itself"):
         register_theorem_spec(ProofRegistry(), spec)
+
+
+def test_text_only_proof_obligation_matches_python_and_json_schema():
+    from jsonschema import Draft202012Validator
+    from pathlib import Path
+
+    spec = sample_spec(proof_obligations=[{
+        "id": "obligation-main", "text": "Show n + 0 = n.", "status": "OPEN"
+    }])
+    assert validate_theorem_spec(spec) == []
+    schema_path = Path(__file__).parents[1] / "schemas" / "general_theorem.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    assert list(Draft202012Validator(schema).iter_errors(spec)) == []
+
+
+def test_empty_artifact_text_and_malformed_source_refs_are_rejected():
+    spec = sample_spec()
+    spec["assumptions"][0]["source_refs"] = "not-an-array"
+    assert any("source_refs must be an array" in item for item in validate_theorem_spec(spec))
+    spec = sample_spec()
+    spec["definitions"][0]["statement"] = ""
+    assert any("statement must be a non-empty string" in item for item in validate_theorem_spec(spec))
