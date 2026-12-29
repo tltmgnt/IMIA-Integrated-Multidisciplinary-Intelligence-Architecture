@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
@@ -41,8 +41,7 @@ def validate(catalog_path: Path = CATALOG, schema_path: Path = SCHEMA) -> dict[s
             raise ValueError(f"missing test reference: {event['test_reference']}")
         for dimension, status in event["coverage"].items():
             counts[dimension][status] = counts[dimension].get(status, 0) + 1
-            if status == "PASS":
-                if not event["implementation_reference"] or not event["tested_commit"]:
+            if status == "PASS" and (not event["implementation_reference"] or not event["tested_commit"]):
                     raise ValueError(f"{event['event_scope_id']} claims PASS without implementation and exact commit")
     return counts
 
