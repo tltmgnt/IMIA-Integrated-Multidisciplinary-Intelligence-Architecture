@@ -812,3 +812,6 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Verification status:** new corrected-head workflows are queued. This is not yet a verified repair and no independent reproduction is claimed.
 - **Reusable lesson:** keep formal helper lemmas and their fixtures in API lockstep; when removing a public decoder entry point, inventory theorem dependencies as well as function call sites.
 
+- **Proof robustness follow-up:** commit 3961b54bcb3e1a81fb60879a67dc45e476ba5b15 makes the nonzero projection proof use an explicit equality hypothesis and substitution. The theorem statement and decoder semantics are unchanged.
+- **Independent reproduction boundary:** E19 run 52628143787 PASS independently exercised E17/E18 DRAT reference/profile corpora plus E22/E23/E24 fuzz, metamorphic, and adversarial suites. It does not cover the R25-22 Lean bounded record API or restored projection theorems; do not mark this work item independently reproduced.
+
