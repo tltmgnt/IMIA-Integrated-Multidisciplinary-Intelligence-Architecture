@@ -120,6 +120,8 @@ fn kill_process_group(pgid: u32) -> Result<(), SolverIsolationError> {
 /// The complete group is terminated on wall-clock expiry, output-pipe drain
 /// expiry, and direct-child completion. Output capture is capped independently
 /// for stdout and stderr. Existing E25-04/E25-05 entry points are untouched.
+/// The returned process status is execution evidence only; this function does
+/// not validate SAT witnesses or UNSAT certificates.
 #[cfg(target_os = "linux")]
 pub fn run_solver_process_isolated(
     invocation: &SolverInvocation,
