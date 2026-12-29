@@ -799,3 +799,12 @@ The `ReproductionArtifact` now carries its own optional `input_digest`; Module 1
 ### Additional repair finding — output cap boundary
 
 A hosted regression showed that a POSIX file-size limit can leave the captured stream exactly at the cap and make Python exit with a buffered-write failure rather than a negative SIGXFSZ return code. The signal-only detection was insufficient. The corrected policy treats reaching the configured cap as an output-limit event, deliberately preferring conservative classification over a false successful or generic failure disposition. Intermediate hosted result: 99 passed, 1 failed. Exact-head rerun remains pending.
+
+
+## 2026-12-29 — Universal Eventuality Register integrity repair
+
+PR #1045, branch `feat/module-14-5-independent-replay-execution`. At the documentation update, source head was `7c69631ed36adf7ead1a120cb94a2fd15d3342ed`.
+
+Implemented hardened validation of canonical and universal event registers using Draft 2020-12 JSON Schema; schema meta-validation; catalog schema/reference linkage; ordered unique E001–E160 identities; canonical field equality; dependency reference integrity; and fail-closed mapping/coverage promotion rules. Added coverage regressions for unsupported PASS promotion and incomplete VERIFIED state. Reconciled documented authority boundaries for Module 13 local events, event occurrence records, research traceability, and the universal registry.
+
+Baseline register disposition: 160 identified events, 20 PARTIALLY_MAPPED, 140 UNMAPPED, 0 VERIFIED, 0/960 PASS coverage cells, 160 TGA assessments NOT_ASSESSED. This is inventory metadata, not a claim of exhaustive event discovery or proof that no implementations exist elsewhere. Exact-head CI is pending/in progress; no independent reproduction or formal proof is claimed. Remaining event-specific implementation and assurance obligations remain open.
