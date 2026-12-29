@@ -23,8 +23,8 @@ from imia.tect_event_lifecycle import (
     TRANSITION_EVENT,
     propose_durable_claim,
     record_durable_transition,
-    replay_tect_controller,
     recover_pending_tect_transitions,
+    replay_tect_controller,
     restore_approval_registry_from_session,
     tect_transition_approval_envelope,
 )
