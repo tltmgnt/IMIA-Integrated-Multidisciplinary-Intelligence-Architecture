@@ -71,7 +71,7 @@ def topology_state_to_envelope(
         "source_schema": "recursive-tga.TopologyState",
         "target_schema": STATE_SCHEMA,
         "status": "ADAPTED_WITH_EXPLICIT_MAPPINGS",
-        "lossless": True,
+        "lossless": False,
         "losses": [],
         "representational_notes": [
             "TopologyState has no typed edge relation; edge_relation was supplied by caller.",
