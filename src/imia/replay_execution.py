@@ -14,12 +14,12 @@ import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from imia.research_event_store import (
+    ZERO_DIGEST,
     ResearchEventIntegrityError,
     ResearchEventStore,
-    ZERO_DIGEST,
     canonical_json,
     event_digest,
 )
