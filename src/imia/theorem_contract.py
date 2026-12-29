@@ -52,6 +52,18 @@ def validate_theorem_spec(specification: Any) -> list[str]:
     if not isinstance(specification, Mapping):
         return ["theorem specification must be an object"]
     errors: list[str] = []
+    required = {"schema", "theorem_id", "title", "domain", "statement", "scope",
+                "variables", "definitions", "assumptions", "conclusion",
+                "dependencies", "proof_obligations"}
+    allowed = required | {"metadata"}
+    missing = sorted(required - set(specification))
+    unknown = sorted(set(specification) - allowed)
+    if missing:
+        errors.append("missing required fields: " + ", ".join(missing))
+    if unknown:
+        errors.append("unknown fields: " + ", ".join(unknown))
+    if "metadata" in specification and not isinstance(specification["metadata"], Mapping):
+        errors.append("metadata must be an object")
     if specification.get("schema") != THEOREM_SCHEMA:
         errors.append("unsupported theorem schema")
     for field in ("theorem_id", "title", "domain"):
@@ -65,8 +77,10 @@ def validate_theorem_spec(specification: Any) -> list[str]:
         for field in ("language", "text"):
             if not _nonempty(statement.get(field)):
                 errors.append(f"statement.{field} must be a non-empty string")
-        if statement.get("formalization_status", "DRAFT") not in FORMALIZATION_STATES:
-            errors.append("statement.formalization_status is invalid")
+        if statement.get("formalization_status") not in FORMALIZATION_STATES:
+            errors.append("statement.formalization_status is required and must be valid")
+        if set(statement) != {"language", "text", "formalization_status"}:
+            errors.append("statement contains missing or unknown fields")
 
     scope = specification.get("scope")
     if not isinstance(scope, Mapping):
@@ -76,6 +90,8 @@ def validate_theorem_spec(specification: Any) -> list[str]:
             errors.append("scope.kind is invalid")
         if not _nonempty(scope.get("description")):
             errors.append("scope.description must be a non-empty string")
+        if set(scope) != {"kind", "description"}:
+            errors.append("scope contains missing or unknown fields")
 
     variables = _records(specification.get("variables", []), "variables", errors)
     definitions = _records(specification.get("definitions", []), "definitions", errors)
@@ -85,6 +101,11 @@ def validate_theorem_spec(specification: Any) -> list[str]:
     conclusion = specification.get("conclusion")
     if not isinstance(conclusion, Mapping) or not _nonempty(conclusion.get("text")):
         errors.append("conclusion.text must be a non-empty string")
+    elif set(conclusion) != {"text"}:
+        errors.append("conclusion contains missing or unknown fields")
+    if isinstance(statement, Mapping) and isinstance(conclusion, Mapping):
+        if _nonempty(statement.get("text")) and conclusion.get("text") != statement.get("text"):
+            errors.append("conclusion.text must exactly preserve statement.text in schema v1")
 
     local_ids: set[str] = set()
     adjacency: dict[str, set[str]] = {}
@@ -95,6 +116,16 @@ def validate_theorem_spec(specification: Any) -> list[str]:
             if not _nonempty(identifier):
                 errors.append(f"{field}[{index}].id must be a non-empty string")
                 continue
+            allowed_record_fields = {
+                "variables": {"id", "symbol", "type", "quantifier", "domain"},
+                "definitions": {"id", "name", "statement", "text", "depends_on", "source_refs"},
+                "assumptions": {"id", "name", "statement", "text", "depends_on", "source_refs"},
+                "proof_obligations": {"id", "name", "statement", "text", "depends_on",
+                                      "source_refs", "status", "evidence_refs"},
+            }[field]
+            if set(record) - allowed_record_fields:
+                errors.append(f"{field}[{index}] contains unknown fields: "
+                              + ", ".join(sorted(set(record) - allowed_record_fields)))
             if identifier in local_ids:
                 errors.append(f"duplicate local artifact id: {identifier}")
             local_ids.add(identifier)
@@ -133,6 +164,8 @@ def validate_theorem_spec(specification: Any) -> list[str]:
     for index, dependency in enumerate(dependencies):
         artifact_id = dependency.get("artifact_id")
         relation = dependency.get("relation", "depends_on")
+        if set(dependency) - {"artifact_id", "relation"}:
+            errors.append(f"dependencies[{index}] contains unknown fields")
         if not _nonempty(artifact_id):
             errors.append(f"dependencies[{index}].artifact_id must be non-empty")
         if not _nonempty(relation):
@@ -205,6 +238,8 @@ def register_theorem_spec(registry: Any, specification: Mapping[str, Any]):
     if spec_errors:
         raise ValueError("theorem specification must validate: " + "; ".join(spec_errors))
     theorem_id = specification["theorem_id"]
+    if any(item.get("artifact_id") == theorem_id for item in specification.get("dependencies", [])):
+        raise ValueError("theorem cannot depend on itself")
     if any(item.id == theorem_id for item in registry.claims + registry.assumptions):
         raise ValueError(f"theorem artifact already exists in proof registry: {theorem_id}")
 
