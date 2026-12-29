@@ -775,3 +775,7 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Architecture note:** old unbounded adapters remain for compatibility. Consumers requiring DIMACS validity must call the explicit bounded APIs; audit and migration of all downstream consumers remains open.
 - **Independent reproduction:** NOT PERFORMED. JSON-byte/Serde-to-Lean refinement NOT IMPLEMENTED. No DRAT soundness or P ≠ NP claim.
 - **Disposition:** IN PROGRESS; do not mark complete until exact-head Rust format/tests/Clippy, Lean build/axiom audits, and relevant adversarial workflows pass.
+
+
+- **Observed failure:** initial Rust CNF run `52624682065`, job `162847676664`, failed `cargo fmt --check` because the new test file had one extra blank line and two overlong lines. Rust tests and Clippy were skipped.
+- **Correction:** commit `d2b424adf0b08b284cc0c936dec3c16afe42ef84` applies rustfmt's requested layout. Preserve the failed run as historical evidence; corrected-head verification is pending.
