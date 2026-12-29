@@ -276,7 +276,7 @@ The following integration obligations describe the new TECT/event-store adapter.
 | M13-04 | Evidence ID is missing or not linked to claim | Resolve EvidenceRecord and check ProofRegistry claim linkage | Missing/unlinked evidence tests | IMPLEMENTED / NOT TESTED |
 | M13-05 | Evidence mapping changes between review and decision | Pin and compare record digests during decision and replay | Tamper/registry-drift tests | PARTIAL / NOT TESTED |
 | M13-06 | Invalid lifecycle transition is persisted | Preflight with Controller before append; replay revalidates | Invalid transition and malformed-history tests | IMPLEMENTED / NOT TESTED |
-| M13-07 | Event append succeeds but process exits before in-memory update | Treat event store as authority and reconstruct projection | Crash/reopen injection | IMPLEMENTED / NOT TESTED |
+| M13-07 | Event append succeeds but process exits before in-memory update or another writer advances the session | Treat event store as authority; rebuild projection; bind preflight to one sequence/hash snapshot | Crash/reopen and interleaving-writer tests | IMPLEMENTED / NOT TESTED |
 | M13-08 | Caller claims identity/authorization without proof | Explicitly label actor as unauthenticated audit metadata | Identity/role policy integration | NOT IMPLEMENTED |
 | M13-09 | Registry and event store diverge across process restart | Pin registry/evidence digests; require caller-managed registry | Durable registry snapshot/transactional consistency | NOT IMPLEMENTED |
 | M13-10 | Hash integrity mistaken for authenticity or scientific truth | Explicit non-promotion and non-truth markers | Governance review | IMPLEMENTED / NOT TESTED |
