@@ -229,6 +229,22 @@ mod tests {
         assert_eq!(digest(&value).unwrap(),
             "6f4732aff7d727c3e805e59df82276f6d1843d8ded40c1ffc638bc457e75f377");
     }
+
+    #[test]
+    fn canonical_json_preserves_python_exponent_and_negative_zero_lexemes() {
+        // Python 3.11 json.dumps(..., sort_keys=True, separators=(",", ":"),
+        // ensure_ascii=False) emits these exact numeric tokens. serde_json's
+        // arbitrary_precision feature must preserve them when parsing the
+        // original JSON bytes before canonical key ordering.
+        let raw = r#"{"exp_small":1e-06,"exp_tiny":1e-07,"large":1e+20,"negative_zero":-0.0,"unicode":"Ω"}"#;
+        let value: Value = serde_json::from_str(raw).unwrap();
+        let expected = r#"{"exp_small":1e-06,"exp_tiny":1e-07,"large":1e+20,"negative_zero":-0.0,"unicode":"Ω"}"#;
+        assert_eq!(canonical_json(&value).unwrap(), expected);
+        assert_eq!(
+            digest(&value).unwrap(),
+            "d07b929cfdfda86fc2753f84c19316c151c1ced947a265d927f6f07eedae1af8"
+        );
+    }
     #[test] fn accepts_valid_bundle() { assert!(verify_alr_evidence_bundle(&fixture()).is_ok()); }
     #[test] fn rejects_payload_tampering() {
         let mut b=fixture(); b["provenance"]["source_kind"]=Value::String("changed".into());
