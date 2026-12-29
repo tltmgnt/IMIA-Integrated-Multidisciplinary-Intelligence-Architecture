@@ -226,3 +226,11 @@ Human review remains required before a lesson is accepted as verified knowledge 
 - Added high-volume stdout/stderr regression coverage to verify independent retained-byte caps while both pipes continue draining, and expanded invalid-limit coverage to all four resource fields.
 - Historical formatting failures were confirmed from jobs `162080527514` and `162080532450`; both failed before Rust tests/fixture consumption due to rustfmt differences in `e25_isolation.rs`. The later format repair is recorded above; it is not a substitute for running the new tests at this new exact head.
 - **Status:** IMPLEMENTED; exact-head formatting, tests, Clippy, and full PR assurance PENDING. Preserve the known limitation that process groups and per-process rlimits do not constitute complete hostile-code containment.
+### PR #1024 — E25-06 resource-limit enforcement coverage
+ 
+- **Implementation commit:** `70744483534396e2f32376b87aae56e708fa496d`.
+- Added two Linux regression tests: one observes inherited address-space and open-file limits from the solver shell; the other verifies a descendant's file write is capped by the kernel's inherited `RLIMIT_FSIZE`.
+- Existing CPU exhaustion test covers `RLIMIT_CPU`; existing invalid-input test checks zero values for all four configured resource limits.
+- **Verification:** tests are IMPLEMENTED at this commit. Exact-head rustfmt, all-target cargo tests, and Clippy have not yet been observed for this commit. No pass is claimed.
+- **Residual risks:** resource limits remain per-process; process-group escape and aggregate tree quotas remain outside this implementation. Independent reproduction and adversarial review remain pending.
+- **Governance:** UNDER REVIEW. Do not mark E25-06 complete or promote the module to a hostile-code sandbox.
