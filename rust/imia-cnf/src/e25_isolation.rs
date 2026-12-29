@@ -545,6 +545,9 @@ mod tests {
         .unwrap();
         assert!(!result.timed_out);
         assert!(result.process.success);
-        assert_eq!(String::from_utf8_lossy(&result.process.stdout).trim(), "4096");
+        assert_eq!(
+            String::from_utf8_lossy(&result.process.stdout).trim(),
+            "4096"
+        );
     }
 }
