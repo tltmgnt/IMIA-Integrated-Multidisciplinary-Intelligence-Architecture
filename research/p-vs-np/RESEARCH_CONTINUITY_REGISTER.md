@@ -831,3 +831,49 @@ Baseline register disposition: 160 identified events, 20 PARTIALLY_MAPPED, 140 U
 - **Other workflow status:** push-triggered `ci.yml` and `curriculum-evidence.yml` at the prior branch SHA reported failure with empty job listings; cause remains UNKNOWN. Do not classify these as passing or assign an unobserved cause.
 - **Current branch head at this entry:** `39047f7869157f627cd7dba6167c97667c69ab3d` before this continuity-only commit. The later documentation commit changes the head again; no workflow is claimed for that documentation head.
 - **Independent reproduction:** NOT PERFORMED. **Formal proof:** NOT PERFORMED. Module 12 remains IN PROGRESS.
+
+
+## 2026-12-29 — PR #1058 / Module 14.13 executable implementation increment
+
+- **Work item:** Durable Approval Projection Reconciliation, Quarantine & Recovery.
+- **Baseline:** `main` SHA `016637ea63fbebd8063c80a0e1db9968b7103a15`.
+- **Implementation branch:** `feat/module-14-13-durable-approval-reconciliation`; PR #1058 remains draft and unmerged.
+- **Observed root cause:** SQLite can commit the one-time consumption receipt, then a fault can occur before `ApprovalRegistry.consume` updates the in-memory `_status`. The live registry may continue to report `ISSUED`; the durable guard still prevents reuse, but the projection is stale and lacks an explicit reconciliation disposition.
+- **Repair:** Added a process-local reconciliation overlay and `reconcile_durable_projection`, using the guard's integrity-checked `verified_lookup`. Consume preflights the durable receipt; guard denials trigger a verified reread; restore reconciles records when a durable guard is supplied. The overlay is kept out of signed audit history and recovery snapshots. Reconciliation never fabricates a consume event or treats read failure as absence.
+- **Adversarial regression cases authored:** same-process post-commit interruption; repeated reconciliation/idempotency; no audit mutation; recovery snapshot separation; failed verified read; receipt digest conflict; malformed receipt; verified absence.
+- **Exact head when authored:** `9e6a919e61c9dceadb00007bdaeb30fd0a302c49`. A subsequent documentation/workflow commit may change the current head; always re-check.
+- **Verification:** NOT RUN / NOT OBSERVED. GitHub Actions API returned zero workflow runs and zero check runs for this exact SHA. Local clone/test execution was blocked by DNS resolution failure for github.com. No pytest, Ruff, full-suite, or independent reproduction PASS is claimed.
+- **Residual gaps:** execute focused tests and Ruff; inspect every exact-head CI job; expand concurrency/process race and crash-boundary matrix; independent clean-checkout reproduction; formal refinement proof; six-dimensional eventuality coverage measurement.
+- **Governance:** PR remains draft/unmerged. Module 14.13 is IMPLEMENTED, VERIFICATION PENDING, and NOT ACCEPTED. No scientific or P-vs-NP conclusion is claimed.
+
+
+### PR #1058 — first exact-head Module 14.13 CI evidence
+
+At SHA `a0dd37026419e223a4c8ac8ddbdabb8e0b321c0a`, hosted workflow `Module 14.13 durable approval reconciliation` run `52514407501` completed. The pytest step passed with **20 passed** across `test_durable_approval_registry_integration.py` and `test_approval_registry_recovery.py`. The Ruff step failed only on I001 in the pre-existing, unchanged `tests/test_approval_registry_recovery.py`. The implementation/test step itself passed. A workflow-only correction narrows Ruff to changed files; rerun on the new exact head is required. Do not report the workflow as fully green.
+
+
+### PR #1058 — restore-path guard preservation correction
+
+A second review of the registry restore APIs found that `restore_verified_snapshot` did not pass the existing instance's `durable_consumption_guard` into `from_recovery_snapshot`. This could discard the durable single-use authority during instance-based restore. The method now forwards the configured guard, and `test_instance_restore_preserves_guard_and_reconciles_committed_receipt` covers the committed-receipt case. Implementation commit: `27e2b589e8749c4bc858506dd976cd041df61341`. Test and exact-head CI status: PENDING; no pass is claimed for this new test yet.
+
+
+### PR #1058 — sticky quarantine and restore authority follow-up
+
+- Added sticky quarantine semantics: once a contradictory durable receipt observation is classified, later absence cannot clear the quarantine in the same live registry instance.
+- Added explicit contradiction classification for signed consumption history or a CONSUMED local projection when the durable receipt is absent.
+- Added regression tests for receipt disappearance and signed consumption without a durable receipt.
+- Preserved the instance restore path's configured durable guard and added its restore regression.
+- Source/test head for this increment: `47491cf428df77ab6237a63c9429c3bab76cc931`.
+- Prior SHA `e09411c9c25b02960281f268a5bbff0c38a2afed` had a green focused workflow (pytest and Ruff); it predates these two adversarial cases and the restore-path test. New exact-head workflow runs for this increment were queued at inspection; no PASS is claimed yet.
+- General `ci.yml` and `curriculum-evidence.yml` also reported workflow-level failures with empty job lists at this SHA; cause UNKNOWN. These are not attributed to Module 14.13.
+
+
+### PR #1058 — exact-head focused verification and Ruff repair
+
+- **Exact verified source head:** `c80bd9aedec00e0f18079b1d9383e916c08fcf7e`.
+- **Root cause:** the new spawn-based process-race worker used a broad exception handler. Exact-head run `52517023932` passed all 26 focused pytest cases but Ruff failed with BLE001 at `tests/test_durable_approval_registry_integration.py:428`.
+- **Repair sequence:** `b0e1c4e7a0a32d3f874aa40fa8368e783ca9e665` narrowed the handler to `Exception`; Ruff also flags broad `Exception`, so `c80bd9aedec00e0f18079b1d9383e916c08fcf7e` added an inline BLE001 suppression with rationale: the worker reports child-process failures to the parent queue so diagnostics are not lost.
+- **Exact-head focused workflow:** run `52517497126` completed **SUCCESS** on SHA `c80bd9aedec00e0f18079b1d9383e916c08fcf7e`. Both pytest and Ruff steps passed. Pytest output showed 26 passing tests across `test_durable_approval_registry_integration.py` and `test_approval_registry_recovery.py`; Ruff reported `All checks passed!`.
+- **Other workflows:** `ci.yml` run `52517494889` and `curriculum-evidence.yml` run `52517493391` completed as workflow-level failures with zero jobs exposed by the Jobs API. Their cause is UNKNOWN; no source defect or pass is inferred from these records.
+- **Remaining gates:** full-repository CI root cause and exact-head coverage; independent clean-checkout reproduction; process-kill/crash-interleaving tests; formal refinement proof; six-dimensional eventuality coverage measurement and human review.
+- **Governance:** PR #1058 remains draft and unmerged. Module 14.13 is IMPLEMENTED; FOCUSED VERIFICATION PASS; ACCEPTANCE NOT YET ESTABLISHED. No scientific or P-vs-NP conclusion is claimed.
