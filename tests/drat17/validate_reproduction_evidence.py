@@ -354,6 +354,82 @@ def validate_e24(e24: dict) -> list[str]:
                 errors.append(f"E24 {checker} detailed result mismatch: {name}")
     return errors
 
+
+def validate_e22(e22: dict) -> list[str]:
+    """Validate every seeded E22 case against explicit per-checker expectations."""
+    errors: list[str] = []
+    if e22.get("schema") != "imia-e22-seeded-drat-differential-fuzz-v1":
+        errors.append("E22 schema mismatch")
+    if e22.get("reference_commit") != REFERENCE_COMMIT:
+        errors.append("E22 pinned reference commit mismatch")
+    if e22.get("seed") != 20261228 or e22.get("cases_per_family") != 32:
+        errors.append("E22 seed or cases-per-family mismatch")
+    families = [
+        "valid-empty", "valid-trailing-record", "reject-incomplete",
+        "reject-non-rup", "reject-out-of-range", "reject-malformed",
+    ]
+    if e22.get("families") != families:
+        errors.append("E22 family declaration mismatch")
+    cases = e22.get("cases")
+    if not isinstance(cases, list) or len(cases) != 192:
+        errors.append("E22 must contain exactly 192 cases")
+        cases = cases if isinstance(cases, list) else []
+    if e22.get("case_count") != 192 or e22.get("failure_count") != 0 or e22.get("failures") != []:
+        errors.append("E22 case/failure counts or failure list mismatch")
+    seen: set[str] = set()
+    counts = {family: 0 for family in families}
+    for index, case in enumerate(cases):
+        if not isinstance(case, dict):
+            errors.append(f"E22 case {index} is not an object")
+            continue
+        name, family = case.get("name"), case.get("family")
+        if not isinstance(name, str) or name in seen:
+            errors.append(f"E22 invalid or duplicate case name at index {index}")
+            continue
+        seen.add(name)
+        if family not in counts:
+            errors.append(f"E22 unknown family: {family}")
+            continue
+        counts[family] += 1
+        if case.get("index") != counts[family] - 1 or name != f"{family}-{counts[family]-1:04d}":
+            errors.append(f"E22 case order/index mismatch: {name}")
+        expected = case.get("expected_verdicts_by_checker")
+        verdicts = case.get("verdicts")
+        results = case.get("results")
+        if not isinstance(expected, dict) or set(expected) != set(CHECKERS) or any(
+            expected.get(checker) not in ("accepted", "rejected") for checker in CHECKERS
+        ):
+            errors.append(f"E22 per-checker expectations invalid: {name}")
+            continue
+        if not isinstance(verdicts, dict) or not isinstance(results, dict):
+            errors.append(f"E22 verdict/results missing: {name}")
+            continue
+        for checker in CHECKERS:
+            actual = verdicts.get(checker)
+            detail = results.get(checker)
+            if actual not in ("accepted", "rejected", "inconclusive"):
+                errors.append(f"E22 invalid {checker} verdict: {name}")
+            if not isinstance(detail, dict) or detail.get("verdict") != actual:
+                errors.append(f"E22 {checker} detailed result mismatch: {name}")
+            if actual != expected[checker]:
+                errors.append(f"E22 {checker} differs from declared expectation: {name}")
+        shared = len(set(expected.values())) == 1
+        classification = "shared_profile_expectation" if shared else "documented_profile_divergence"
+        if case.get("comparison_classification") != classification:
+            errors.append(f"E22 comparison classification mismatch: {name}")
+        agreement = len(set(verdicts.values())) == 1
+        if case.get("three_way_agreement") is not agreement or case.get("expected_verdict_match") is not True:
+            errors.append(f"E22 agreement/expectation flags mismatch: {name}")
+        if case.get("expected_verdict") != (next(iter(expected.values())) if shared else None):
+            errors.append(f"E22 shared expected verdict mismatch: {name}")
+        for field in ("cnf_sha256", "proof_sha256"):
+            if not isinstance(case.get(field), str) or not HEX64.fullmatch(case[field]):
+                errors.append(f"E22 {field} invalid: {name}")
+    if any(count != 32 for count in counts.values()):
+        errors.append("E22 family counts must each equal 32")
+    return errors
+
+
 def validate_manifest(path: pathlib.Path) -> list[str]:
     errors: list[str] = []
     if not path.is_file():
@@ -577,6 +653,7 @@ def main() -> int:
     parser.add_argument("--e18", type=pathlib.Path)
     parser.add_argument("--e23", type=pathlib.Path)
     parser.add_argument("--e24", type=pathlib.Path)
+    parser.add_argument("--e22", type=pathlib.Path)
     parser.add_argument("--manifest", type=pathlib.Path)
     parser.add_argument("--output", type=pathlib.Path)
     parser.add_argument("--self-test", action="store_true")
@@ -596,6 +673,10 @@ def main() -> int:
     if args.e24:
         e24 = json.loads(args.e24.read_text(encoding="utf-8"))
         errors.extend(validate_e24(e24))
+    e22 = None
+    if args.e22:
+        e22 = json.loads(args.e22.read_text(encoding="utf-8"))
+        errors.extend(validate_e22(e22))
     if args.manifest:
         errors.extend(validate_manifest(args.manifest))
     summary = {
@@ -605,6 +686,7 @@ def main() -> int:
         "r25_probe_count": len(e18.get("r25_deletion_probes", [])),
         "e23_case_count": len(e23.get("cases", [])) if e23 else 0,
         "e24_case_count": len(e24.get("cases", [])) if e24 else 0,
+        "e22_case_count": len(e22.get("cases", [])) if e22 else 0,
         "reference_commit": REFERENCE_COMMIT,
         "manifest_checked": bool(args.manifest),
         "result": "PASS" if not errors else "FAIL",
