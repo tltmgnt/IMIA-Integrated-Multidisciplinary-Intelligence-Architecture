@@ -47,3 +47,7 @@ path = "src/bin/e14-source-inventory.rs"
 [[bin]]
 name = "verify-e15-inventory"
 path = "src/bin/verify-e15-inventory.rs"
+
+[[bin]]
+name = "verify-alr-evidence"
+path = "src/bin/verify-alr-evidence.rs"
