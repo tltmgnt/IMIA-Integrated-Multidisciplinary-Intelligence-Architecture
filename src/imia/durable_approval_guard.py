@@ -26,7 +26,6 @@ class DurableApprovalConsumptionGuard:
         self.timeout = float(timeout)
         self.database.parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as connection:
-            connection.execute("PRAGMA journal_mode = WAL")
             connection.execute("PRAGMA synchronous = FULL")
             connection.execute(
                 """CREATE TABLE IF NOT EXISTS consumed_approvals (
