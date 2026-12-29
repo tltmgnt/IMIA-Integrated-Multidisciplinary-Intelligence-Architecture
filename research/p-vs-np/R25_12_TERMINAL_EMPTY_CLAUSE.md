@@ -125,3 +125,15 @@ Regression tests are authored for:
 The low-level `verify_drat` API remains available and retains its existing bounded semantics. Callers must use `verify_drat_adjudicated` or the adjudicated CLI when they require the higher-level completion-promotion decision. The low-level report alone must not be treated as TECT-X authorization or durable evidence registration.
 
 **Remaining limitations:** the trace scanner only inventories the unexamined suffix token count; it does not establish suffix syntax or semantics. It is not a byte-to-Lean refinement proof. Durable event persistence, retry/recovery linkage, canonical E001–E160 mapping, CampaignEvidenceRegistry registration, TECT-X authorization, C++/pinned-reference end-to-end adjudication, and independent reproduction are not implemented by this follow-up. Exact-head tests and workflow artifacts must pass before this integration is accepted.
+
+
+## 12. Exact-log repair record
+
+The PR merge-ref checks exposed two independent source issues after the initial formatting attempts:
+
+1. Rust CNF run `52435633265` showed that rustfmt required the adjudicated CLI return expression in `main.rs` to be wrapped in a multiline `Ok(...)`. The Lean-to-Rust fixture bridge stopped at this same formatting gate.
+2. Universal Eventuality Registry job `162205870893` passed compilation, unit tests, and the ResearchEventStore smoke test, then Clippy rejected the unused `index` variable in the new boundary scanner.
+
+Commits `2847c5105d2d465a44393d8cc5f8d75ded51cf92` and `706917e9c202a862d4f2740fe74d95726b5df179` address those exact diagnostics. The latter does not change scanner semantics; it removes an unused enumeration only.
+
+The E19 reproduction and C++17 differential/sanitizer jobs passed on the earlier inspected merge-ref run, within their E17/E18 and checker-comparison scopes. The new repair head still requires fresh exact-head formatting, tests, Clippy, Lean fixture, registry, and reproduction evidence. No result from the earlier merge ref is substituted for a post-repair result.
