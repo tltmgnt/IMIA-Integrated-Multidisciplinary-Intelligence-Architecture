@@ -422,14 +422,14 @@ def verify_integrity_attestation(
         reasons.append("source_snapshot_sha256 does not match the envelope")
     if reasons:
         return {"status": "INVALID", "valid": False, "reasons": reasons}
+    if not isinstance(attestation["adapter_version"], str) or not attestation["adapter_version"]:
+        return {"status": "INVALID", "valid": False, "reasons": ["adapter_version must be non-empty"]}
     if attestation["adapter_version"] != expected_adapter_version:
         return {
             "status": "STALE",
             "valid": False,
             "reasons": ["adapter version changed; re-attestation and revalidation are required"],
         }
-    if not isinstance(attestation["adapter_version"], str) or not attestation["adapter_version"]:
-        return {"status": "INVALID", "valid": False, "reasons": ["adapter_version must be non-empty"]}
     return {
         "status": "CONTENT_BOUND_UNAUTHENTICATED",
         "valid": True,
