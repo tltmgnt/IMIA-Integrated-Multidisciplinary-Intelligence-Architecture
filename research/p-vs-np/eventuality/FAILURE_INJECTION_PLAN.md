@@ -29,3 +29,6 @@ A failed injection is retained as a counterexample. Do not update the correspond
 | FIM13-11 | Crash after authorization intent append, before approval consumption | Retry only if approval remains ISSUED and request plus snapshot are identical | Recovery/resume path pending |
 | FIM13-12 | Crash after approval consumption, before final transition append | Preserve consumed approval and rejection event; replay must block for manual reconciliation | Test authored; exact-head CI pending |
 | FIM13-13 | Historical ApprovalRegistry snapshot is altered or signed by an untrusted key | Host trust-root restoration rejects the snapshot | Existing ApprovalRegistry recovery validation plus Module 13 replay; exact-head CI pending |
+
+| FIM13-14 | Restart with a durable intent and still-ISSUED approval | Restore signed approval state from session and resume the exact request once | Test authored; exact-head workflow pending |
+| FIM13-15 | Restart with a durable intent and terminal/consumed approval | Refuse reuse; require manual review and new approval | Test authored; exact-head workflow pending |
