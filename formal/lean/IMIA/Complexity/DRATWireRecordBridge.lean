@@ -303,4 +303,18 @@ theorem decodeWireLiteral_positive
   · cases hdecode
     rfl
 
+
+/-- Successful literal decoding excludes the zero clause terminator. This
+lifts the decoder's zero-rejection boundary into a reusable precondition for
+any downstream theorem consuming a decoded literal. -/
+theorem decodeWireLiteral_success_nonzero
+    {wireLiteral : Int}
+    {decoded : Literal}
+    (hdecode : decodeWireLiteral wireLiteral = some decoded) :
+    wireLiteral ≠ 0 := by
+  intro hzero
+  subst wireLiteral
+  rw [decodeWireLiteral_rejects_zero] at hdecode
+  contradiction
+
 end IMIA.Complexity.DRAT

@@ -333,3 +333,23 @@ This subsection specializes the canonical Lean-build, incomplete-proof, stale-ev
 At head `3b62c1f37068dc053a36d45f48ce533d65186b30`, the Lean bridge module built, but fixture compilation reported unsolved goals at `DRATWireRecordBridgeFixtures.lean:141` and `:150`. The diagnostic context showed the hypotheses `hpositive` and `hvar` were already identical to their respective goals; the fixture's `norm_num` invocations failed to close those goals. The repair at `35262d6cb12d3ee679c13b791538b4c692145d97` uses `exact hpositive` and `exact hvar`.
 
 The same fixture target caused the aggregate `lake build IMIA` failure. Rust formatting/tests/Clippy and Python adapter tests passed in that run; Lean axiom audit and adversarial fixture steps were skipped after the build failure. The repaired head has not yet produced actionable exact-head job diagnostics, so the repaired proofs remain **implemented, not yet CI-verified**. No independent reproduction or Rust-to-Lean refinement is claimed.
+
+
+## R25-19 scoped eventuality assessment — successful literal domain
+
+This assessment reuses canonical catalog events and does not create new E-codes or a competing registry.
+
+| Local occurrence | Trigger / precondition | Required behavior | Evidence / failure response | Recovery / terminal disposition | Test / governance |
+|---|---|---|---|---|---|
+| R25-19-01 | A consumer receives a successfully decoded wire literal. | Establish the source integer is nonzero; zero remains a rejected terminator. | Kernel-checked implication from successful decode to nonzero; retain source and exact commit. | If proof/build fails, preserve diagnostics and keep theorem UNVERIFIED. | `decodeWireLiteral_success_nonzero`; exact-head Lean build and axiom audit required. |
+| R25-19-02 | Positive signed-literal fixture is decoded. | Preserve nonzero precondition for positive input. | Fixture must compile; failed proof remains a negative result. | Correct proof without changing decoder semantics. | Positive fixture plus general theorem application. |
+| R25-19-03 | Negative signed-literal fixture is decoded. | Preserve nonzero precondition for negative input. | Fixture must compile; failed proof remains a negative result. | Correct proof without changing decoder semantics. | Negative fixture plus general theorem application. |
+| R25-19-04 | A downstream proof omits the successful-decode precondition. | Do not infer nonzero for arbitrary raw wire integers. | Theorem hypothesis must remain explicit; raw zero is outside successful decode. | Keep downstream claim blocked until it supplies the decode hypothesis. | Universal fixture documents implication boundary; no unconditional claim is authorized. |
+| R25-19-05 | A later source change alters zero handling. | Mark earlier theorem evidence stale and rerun all dependent checks. | Bind verification to exact commit and preserve previous results. | Rebuild, re-audit, and independently reproduce. | Exact-head workflow and clean-checkout reproduction. |
+
+Documentation records intended handling only; executable coverage is not promoted until the exact-head checks pass.
+
+
+### PR #1103 post-repair evidence correction
+
+The earlier pending-verification sentence above is historical and superseded for repaired head `634ddb6404bff0219174695848947b9812076338`: IMIA three-language assurance run `52614426901` passed all four jobs, including Lean build, axiom audits, adversarial fixtures, Rust formatting/tests/Clippy, and Python Ruff/pytest. Eventuality catalog validation `52614426908`, universal registry `52614426913`, and canonical polynomial coefficients `52614426839` passed. General push CI and curriculum-evidence runs failed without retrievable job records and remain BLOCKED / unclassified. Independent clean-checkout reproduction and Rust-to-Lean refinement are not claimed.
