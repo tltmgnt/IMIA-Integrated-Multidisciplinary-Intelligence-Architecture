@@ -62,6 +62,37 @@ cycle = assess_frontier(plan)
 
 Selection creates a finite cycle plan only; it does not execute research or promote claims. See [docs/BURA_OMEGA.md](docs/BURA_OMEGA.md). BURA composes with the open-research policy, adaptive research queue and injected open-ended orchestrator rather than bypassing them.
 
+## IMIA-ALR Ω — Autonomous Laboratory Research
+
+The first ALR milestone adds a hardware-independent experiment specification,
+competing-hypothesis experiment ranking, a deterministic simulation adapter,
+and a fail-closed authorization contract for optional external physical-lab
+adapters. Simulated measurements are explicitly marked synthetic and are never
+reported as observed measurements. No physical instrument or robotics adapter
+is bundled. See [docs/AUTONOMOUS_LABORATORY_RESEARCH.md](docs/AUTONOMOUS_LABORATORY_RESEARCH.md)
+and [tests/test_alr.py](tests/test_alr.py).
+
+```python
+from imia.alr import build_experiment_spec, SimulatedLabAdapter, execute_experiment
+
+spec = build_experiment_spec(
+    experiment_id="pilot-001",
+    title="Response comparison",
+    objective="Compare candidate response models.",
+    sample_ids=["sample-001"],
+    instruments=["simulated-spectrometer"],
+    protocol=[{"step": 1, "action": "equilibrate"}],
+    measurements=[{"name": "response", "unit": "arbitrary_unit"}],
+)
+record = execute_experiment(spec, SimulatedLabAdapter())
+assert record["adapter_result"]["synthetic"] is True
+```
+
+Physical execution is unavailable without a separately supplied adapter,
+approved safety review, matching unexpired human authorization, and adapter-
+level hardware safeguards. The authorization object is not identity
+authentication or proof of institutional approval.
+
 ## Reproducible computational experiments
 
 Create a versioned experiment record and replay it:
