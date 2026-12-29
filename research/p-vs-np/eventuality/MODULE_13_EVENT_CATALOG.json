@@ -50,7 +50,11 @@
         "evidence records",
         "review request where required",
         "assessment event digest and exact input SHA-256",
-        "candidate occurrence IDs bound to that assessment"
+        "candidate occurrence IDs bound to that assessment",
+        "exact candidate-only assessment event digest",
+        "input SHA-256 digest",
+        "candidate occurrence IDs",
+        "campaign configuration input digest for REPRODUCED"
       ],
       "failure_response": "Append a failure/rejection record; never apply an unauthorized transition.",
       "recovery_path": "Replay only with verified ResearchEventStore, CampaignEvidenceRegistry, and restored ApprovalRegistry.",
@@ -74,7 +78,10 @@
         "signed ApprovalRegistry recovery snapshot",
         "request digest",
         "assessment event digest",
-        "candidate occurrence IDs and input digest"
+        "candidate occurrence IDs and input digest",
+        "exact candidate-only assessment event digest",
+        "input SHA-256 digest",
+        "candidate occurrence IDs"
       ],
       "failure_response": "If intent append fails, do not consume the approval; preserve a rejection if the event store remains writable.",
       "recovery_path": "Resume only if the approval remains ISSUED and the exact request/snapshot still match.",
