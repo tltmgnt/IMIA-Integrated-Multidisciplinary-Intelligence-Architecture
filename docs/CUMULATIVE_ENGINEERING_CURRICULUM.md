@@ -284,3 +284,24 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Integration repair:** Branch was 33 commits ahead and 19 behind `main`. Integrated the current main tree with the E25-06 implementation, WNOWAIT lifecycle repair, and scoped documentation; GitHub then reported the PR mergeable and accepted the merge.
 - **Verification boundary:** The latest push workflows before merge (`ci.yml` run `52419438661`; `curriculum-evidence.yml` run `52419440449`) concluded FAILURE at workflow level and exposed zero jobs. GitHub rejected rerun attempts with HTTP 403 (`This workflow run cannot be retried`). The merged commit currently has no exposed push/PR workflow runs or status contexts in the connected status view. Do not infer Rust formatting, tests, or Clippy passed.
 - **Governance:** PR merge is complete, but Module 12 remains IN PROGRESS. Exact-merge-commit formatting, all-target Rust tests, Clippy, independent E25-06 reproduction, durable event lifecycle/TECT-X integration, and remaining adversarial coverage are outstanding. No formal process-containment proof or P-vs-NP conclusion is claimed.
+
+
+## Module 13 — E001-E020 durable event lifecycle vertical slice — IN PROGRESS
+
+- **Work item:** Rust CNF classifier to assurance EventJournal bridge.
+- **Baseline:** `c644ad4c75daefa72ccc6c51d531a769cc94b369`.
+- **Objective:** Persist a classifier candidate through the existing Rust lifecycle journal without conflating detection with evidence resolution, governance, or claim promotion.
+- **Implementation:** Added `rust/imia-cnf/src/eventuality_journal.rs`. It recomputes the classifier output from the original bytes and caller-supplied expectations before writing. It creates one append-only lifecycle journal per (E001-E020 event ID, input digest), with CREATED then INPUT_VALIDATED or INVALID.
+- **Failure behavior:** Exact retry is idempotent; conflicting or corrupt histories fail closed. Forged assessment and invalid commit inputs are rejected before journal-root creation.
+- **Evidence boundary:** Candidate evidence is content-addressed in the lifecycle journal. Full evidence remains in the existing ResearchEventStore; digest references do not prove CampaignEvidenceRegistry resolution.
+- **Governance boundary:** VerificationStatus and GovernanceDecision remain PENDING. No TECT-X transition, claim-state change, evidence promotion, or coverage PASS is asserted.
+- **Tests authored:** Valid input, rejected input, forged assessment, invalid commit, idempotent retry, and corrupt journal history.
+- **Observed baseline CI failures:** On the initial PR head, the Rust CNF companion stopped at `cargo fmt --check`. The assurance workflow compiled the CNF runtime, passed Rust tests, and passed the ResearchEventStore CLI smoke test, but Clippy failed on a test-only `Ordering` import, a test-only counter exposed to the library build, and a nine-argument record constructor. The Lean-to-Rust fixture job was blocked at its formatting gate before fixture validation.
+- **Repair sequence:** `b548982f3b691e3ca3ae0edb7af952c8e1fc7972` moved the counter/import behind test configuration and grouped record context to reduce constructor arguments; `e951e00c44321075cb822ca7a98451d2f00b7230` corrected the exact rustfmt import layout; `6c8a555b68f944024c7aff287e67e2bfec385bbf` removed the remaining unused `Ordering` import identified by the next Clippy run.
+- **Observed intermediate evidence:** At `e951e00c44321075cb822ca7a98451d2f00b7230`, hosted rustfmt and all-target Cargo tests passed; Clippy still failed solely on the unused `Ordering` import. The universal registry contract and catalog validation passed; Rust assurance integration reached CNF test execution; independent C++ CNF witness verification and ResearchOS integration passed.
+- **Final-head verification:** Pending on the subsequent code/documentation head. Do not transfer intermediate results to a later SHA. The container could not clone the repository because outbound DNS/network access was unavailable.
+- **Independent reproduction:** NOT PERFORMED for this adapter. Hosted workflow tests are not an independent clean-room reproduction.
+- **Follow-on:** Connect the durable candidate journal to a resolvable ResearchEventStore assessment reference, then require explicit CampaignEvidenceRegistry resolution and TECT-X authorization as distinct gates. Add targeted interruption/partial-batch and changed-metadata retry tests before widening beyond E001-E020.
+- **Governance:** IMPLEMENTED; UNDER REVIEW; Module 13 IN PROGRESS. No six-dimensional registry PASS is asserted.
+- **Follow-on:** Connect the durable candidate journal to a resolvable ResearchEventStore assessment reference, then require explicit CampaignEvidenceRegistry resolution and TECT-X authorization as distinct gates. Do not scale to all 160 events until this E001-E020 slice is verified.
+- **Governance:** IMPLEMENTED; UNDER REVIEW; Module 13 IN PROGRESS.
