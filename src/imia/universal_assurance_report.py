@@ -118,11 +118,12 @@ def build_assurance_report(
         raise TypeError("envelope must be an AssuranceEnvelope")
     if not isinstance(evidence_report, EvidenceResolutionReport):
         raise TypeError("evidence_report must be an EvidenceResolutionReport")
-    if formal_proof_status not in _FORMAL_STATUSES:
+    if not isinstance(formal_proof_status, str) or formal_proof_status not in _FORMAL_STATUSES:
         raise ValueError("unsupported formal_proof_status")
-    if independent_reproduction_status not in _REPRODUCTION_STATUSES:
+    if (not isinstance(independent_reproduction_status, str)
+            or independent_reproduction_status not in _REPRODUCTION_STATUSES):
         raise ValueError("unsupported independent_reproduction_status")
-    if approval_receipt_status not in _RECEIPT_STATUSES:
+    if not isinstance(approval_receipt_status, str) or approval_receipt_status not in _RECEIPT_STATUSES:
         raise ValueError("unsupported approval_receipt_status")
 
     issues: list[AssuranceIssue] = []
@@ -192,14 +193,21 @@ def build_assurance_report(
     for receipt in verification_receipts:
         if not isinstance(receipt, VerificationReceipt):
             raise TypeError("verification_receipts must contain VerificationReceipt values")
-        if not receipt.receipt_id.strip() or receipt.receipt_id in seen_receipts:
+        if not isinstance(receipt.receipt_id, str) or not receipt.receipt_id.strip():
+            raise ValueError("verification receipt receipt_id must be a non-empty string")
+        if receipt.receipt_id in seen_receipts:
             issues.append(AssuranceIssue(
-                "INVALID_RECEIPT_ID", "ERROR", receipt.receipt_id,
-                "receipt identifiers must be non-empty and unique",
+                "DUPLICATE_RECEIPT_ID", "ERROR", receipt.receipt_id,
+                "verification receipt identifiers must be unique",
             ))
         seen_receipts.add(receipt.receipt_id)
-        if receipt.status not in _VERIFICATION_STATUSES:
+        if not isinstance(receipt.status, str) or receipt.status not in _VERIFICATION_STATUSES:
             raise ValueError(f"unsupported verification receipt status: {receipt.status}")
+        if not isinstance(receipt.verification_type, str) or not receipt.verification_type.strip():
+            raise ValueError("verification_type must be a non-empty string")
+        if (not isinstance(receipt.evidence_ids, tuple)
+                or any(not isinstance(item, str) or not item.strip() for item in receipt.evidence_ids)):
+            raise ValueError("evidence_ids must be a tuple of non-empty strings")
         receipt_rows.append({
             "receipt_id": receipt.receipt_id,
             "verification_type": receipt.verification_type,
@@ -234,6 +242,19 @@ def build_assurance_report(
         issues.append(AssuranceIssue(
             "APPROVAL_AUTHENTICATION_ASSERTED", "INFO", envelope.envelope_id,
             "authentication status was supplied by the caller and was not checked by this report engine",
+        ))
+
+    if formal_proof_status == "VERIFIED" and envelope.validation_status == "FAILED":
+        issues.append(AssuranceIssue(
+            "CONTRADICTORY_VERIFICATION_STATES", "ERROR", envelope.envelope_id,
+            "formal proof is reported VERIFIED while envelope validation is FAILED",
+        ))
+    if independent_reproduction_status == "REPRODUCED" and any(
+        receipt.status == "FAILED" for receipt in verification_receipts
+    ):
+        issues.append(AssuranceIssue(
+            "CONTRADICTORY_VERIFICATION_STATES", "ERROR", envelope.envelope_id,
+            "independent reproduction is reported REPRODUCED while a verification receipt is FAILED",
         ))
 
     if envelope.validation_status in {"FAILED", "UNKNOWN", "NOT_RUN"}:
