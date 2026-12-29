@@ -35,8 +35,7 @@ fn empty_clause_and_empty_deletion_keep_operation_identity() {
 
 #[test]
 fn record_wire_output_preserves_literal_order_and_source_line() {
-    let records =
-        decode_drat_records(b"c first\n-3 1 0\n2 0\n", 3).expect("valid records");
+    let records = decode_drat_records(b"c first\n-3 1 0\n2 0\n", 3).expect("valid records");
     let wire = serde_json::to_value(&records).expect("records serialize");
     assert_eq!(
         wire,
