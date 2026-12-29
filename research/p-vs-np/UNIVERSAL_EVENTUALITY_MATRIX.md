@@ -262,3 +262,23 @@ At inspected head 1b698ff2c265cf88c05cd69e3dc0d4f6e3948622, PR #978 contains a R
 - Supplementary format notes: https://github.com/curtisbright/drat-trim-t
 
 References inform the profile; they do not replace pinned binaries, differential execution, or formal proof.
+
+
+## N. Module 13 — durable E001–E020 lifecycle integration (bounded slice)
+
+The following integration obligations describe the new TECT/event-store adapter. They are not canonical E001–E020 event IDs and must not be counted as universal registry coverage.
+
+| Slice ID | Eventuality / failure | Implemented control | Required evidence | Status |
+|---|---|---|---|---|
+| M13-01 | TECT proposal exists only in volatile controller memory | Append proposal to ResearchEventStore | Exact-head persistence/reopen test | IMPLEMENTED / NOT TESTED |
+| M13-02 | Transition is not durable or replay diverges | Rebuild Controller projection from verified event history | Replay equivalence and restart test | IMPLEMENTED / NOT TESTED |
+| M13-03 | Supported/reproduced transition has no review request | Require unique prior review-request event for same claim | Negative and positive transition tests | IMPLEMENTED / NOT TESTED |
+| M13-04 | Evidence ID is missing or not linked to claim | Resolve EvidenceRecord and check ProofRegistry claim linkage | Missing/unlinked evidence tests | IMPLEMENTED / NOT TESTED |
+| M13-05 | Evidence mapping changes between review and decision | Pin and compare record digests during decision and replay | Tamper/registry-drift tests | PARTIAL / NOT TESTED |
+| M13-06 | Invalid lifecycle transition is persisted | Preflight with Controller before append; replay revalidates | Invalid transition and malformed-history tests | IMPLEMENTED / NOT TESTED |
+| M13-07 | Event append succeeds but process exits before in-memory update | Treat event store as authority and reconstruct projection | Crash/reopen injection | IMPLEMENTED / NOT TESTED |
+| M13-08 | Caller claims identity/authorization without proof | Explicitly label actor as unauthenticated audit metadata | Identity/role policy integration | NOT IMPLEMENTED |
+| M13-09 | Registry and event store diverge across process restart | Pin registry/evidence digests; require caller-managed registry | Durable registry snapshot/transactional consistency | NOT IMPLEMENTED |
+| M13-10 | Hash integrity mistaken for authenticity or scientific truth | Explicit non-promotion and non-truth markers | Governance review | IMPLEMENTED / NOT TESTED |
+
+**Acceptance rule:** implementation and authored tests are not PASS evidence. Keep Module 13 IN PROGRESS until exact-head tests, static checks, failure-injection, and independent reproduction are recorded. Do not change canonical E001–E020 registry coverage rows from UNMAPPED/NOT_IMPLEMENTED based on these slice-level controls.
