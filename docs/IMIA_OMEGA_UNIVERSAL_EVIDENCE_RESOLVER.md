@@ -1,7 +1,7 @@
 # IMIA Ω∞ Universal Evidence Resolver — Phase 2
 
 **Status:** Proposed implementation  
-**Depends on:** Universal Assurance Integration Phase 1 (PR #1062)
+**Designed to integrate with:** Universal Assurance Integration Phase 1 (PR #1062); resolver core is independently usable.
 
 ## Purpose
 
