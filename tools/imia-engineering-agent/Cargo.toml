@@ -1,6 +1,6 @@
 [package]
 name = "imia-engineering-agent"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Standalone evidence-gated agentic engineering and verification controller for IMIA"
 license = "Apache-2.0"
@@ -8,3 +8,8 @@ license = "Apache-2.0"
 [[bin]]
 name = "imia-engineering-agent"
 path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
