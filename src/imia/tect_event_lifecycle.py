@@ -31,8 +31,8 @@ def _timestamp(value: str | None) -> str:
 
 
 def _append(store: ResearchEventStore, session_id: str, event_type: str,
-            payload: dict[str, Any], occurred_at: str) -> dict[str, Any]:
-    history = store.read_events(session_id)
+            payload: dict[str, Any], occurred_at: str,
+            history: list[dict[str, Any]]) -> dict[str, Any]:
     event = {
         "sequence": len(history),
         "event_type": event_type,
@@ -44,14 +44,9 @@ def _append(store: ResearchEventStore, session_id: str, event_type: str,
     return event
 
 
-def replay_tect_controller(store: ResearchEventStore, session_id: str) -> Controller:
-    """Rebuild TECT state exclusively from the verified durable session history."""
-    if not isinstance(store, ResearchEventStore):
-        raise TypeError("store must be the existing ResearchEventStore")
-    if not isinstance(session_id, str) or not session_id.strip():
-        raise ValueError("session_id is required")
+def _replay_history(history: list[dict[str, Any]]) -> Controller:
+    """Rebuild a TECT projection from one already verified history snapshot."""
     controller = Controller()
-    history = store.read_events(session_id)
     for index, envelope in enumerate(history):
         kind = envelope.get("event_type")
         payload = envelope.get("payload")
@@ -125,6 +120,15 @@ def replay_tect_controller(store: ResearchEventStore, session_id: str) -> Contro
     return controller
 
 
+def replay_tect_controller(store: ResearchEventStore, session_id: str) -> Controller:
+    """Rebuild TECT state exclusively from the verified durable session history."""
+    if not isinstance(store, ResearchEventStore):
+        raise TypeError("store must be the existing ResearchEventStore")
+    if not isinstance(session_id, str) or not session_id.strip():
+        raise ValueError("session_id is required")
+    return _replay_history(store.read_events(session_id))
+
+
 def propose_durable_claim(
     store: ResearchEventStore,
     session_id: str,
@@ -147,8 +151,9 @@ def propose_durable_claim(
         raise ValueError("actor is required")
     if not isinstance(rationale, str) or not rationale.strip():
         raise ValueError("rationale is required")
-    current = replay_tect_controller(store, session_id)
-    # Preflight against a disposable replay so invalid actions never reach storage.
+    history = store.read_events(session_id)
+    current = _replay_history(history)
+    # Preflight against the same snapshot that determines the append sequence.
     current.propose(claim_id, matches[0].statement, actor)
     timestamp = _timestamp(occurred_at)
     event = _append(store, session_id, PROPOSED_EVENT, {
@@ -160,7 +165,7 @@ def propose_durable_claim(
         "governance": "PROPOSAL_ONLY",
         "evidence_promotion": "NOT_AUTHORIZED",
         "scientific_truth_established": False,
-    }, timestamp)
+    }, timestamp, history)
     return event, replay_tect_controller(store, session_id)
 
 
@@ -230,6 +235,7 @@ def record_durable_transition(
         raise ValueError(f"{action} requires resolved evidence")
 
     history = store.read_events(session_id)
+    current = _replay_history(history)
     matching_reviews = []
     if action in GOVERNED_ACTIONS:
         if not isinstance(review_request_id, str) or not review_request_id.strip():
@@ -253,7 +259,6 @@ def record_durable_transition(
                for item in resolved):
             raise ValueError("transition evidence is not covered by the persisted review request")
 
-    current = replay_tect_controller(store, session_id)
     current.transition(claim_id, action, actor, rationale, selected, reproduction_record)
     timestamp = _timestamp(occurred_at)
     event = _append(store, session_id, TRANSITION_EVENT, {
@@ -268,5 +273,5 @@ def record_durable_transition(
         "governance": "EXPLICIT_RECORDED_DECISION",
         "evidence_promotion": "NOT_AUTHORIZED",
         "scientific_truth_established": False,
-    }, timestamp)
+    }, timestamp, history)
     return event, replay_tect_controller(store, session_id)
