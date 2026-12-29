@@ -116,3 +116,13 @@ versioned before numerators or completion claims are reported.
 7. Delegate independent reproduction authority to CampaignEvidenceRegistry.
 8. Test malformed, duplicate, stale, incomplete, conflicting, and tampered mappings; schema tests do not replace Rust semantic checks.
 9. Never treat successful UEE local validation as end-to-end IMIA assurance.
+
+## 2026-12-29 interoperability novelty update
+
+The merged IMIA PR #1102 (`901c80d42f1aaf1c68bc3e4fe2b576da79368847`) encodes the UEE/IMIA semantic mismatch with directional types: five operational correspondences, UEE Verification as a gate-only concept, and IMIA Recovery as host-specific. Equal six-dimension cardinality is not semantic equivalence.
+
+The companion UEE PR #5 importer (inspected open/draft at `ac4e72d234693cacd9c827bf97c459ee7059c6bc`; exact-head CI #52614066125 passed format/tests/Clippy) validates exact catalog/registry bytes, SHA-256 snapshot digests, E001–E160 continuity, duplicated definition consistency, dependency reciprocity, and exclusion semantics. This is not a released dependency or an IMIA runtime importer. SHA-256 integrity is not source authenticity.
+
+Keep canonical event identity/coverage, ResearchEventStore history, CampaignEvidenceRegistry evidence/reproduction, and TECT-X claim authorization as separate authorities. A valid import does not create a coverage PASS or authorize a claim. The 160×6=960 figure is a possible assessment space, not a verified coverage count. Six lifecycle dimensions remain distinct from TGA-Ω's ten topology dimensions. Unknown event semantics remain UNCLASSIFIED.
+
+No runtime importer, coverage state, evidence record, or TECT-X transition is added by this documentation. See [novelty findings](../research/p-vs-np/UEE_IMIA_INTEROPERABILITY_NOVELTY_FINDINGS.md).
