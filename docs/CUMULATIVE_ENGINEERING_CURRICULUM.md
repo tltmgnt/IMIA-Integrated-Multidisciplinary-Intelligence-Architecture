@@ -762,3 +762,16 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Unresolved:** generic push CI `52621085214` and curriculum-evidence `52621086869` failed with zero jobs exposed by the GitHub API; cause UNKNOWN, not a source-code diagnosis. Specific Rust-vs-Lean differential reproduction of the new bound contract remains NOT PERFORMED. Full JSON-byte-to-Lean refinement NOT IMPLEMENTED.
 - **Disposition:** implementation and scoped formal theorem VERIFIED at merge head; broader campaign IN PROGRESS. This cycle does not prove DRAT soundness generally or P ≠ NP.
 
+
+
+### R25-21 — DIMACS-bounded typed DRAT record contract — IN PROGRESS
+
+- **Work item:** follow-up branch `research/r25-record-level-variable-bound-contract`, based on main `01ed13158c1c32be2904d52833a1986b5f600e83`.
+- **Observed gap:** R25-20 added bounded literal and clause functions, but legacy `decodeWireRecord` and `decodeWireRecords` still invoked unbounded decoders. The safe boundary existed but was not available as a record/collection-level API.
+- **Implementation:** explicit `decodeWireRecordWithin` and `decodeWireRecordsWithin` APIs require the DIMACS variable count, preserve Add/Delete identity, ordered clauses, and source lines, and reject a complete record/sequence on any out-of-range literal.
+- **Formal addition:** theorem for exact bounded clause projection at the record boundary; theorem for ordered bounded clause projection across a successfully decoded collection. Lean examples cover both signs at the inclusive boundary, in-record and later-record failures, zero-variable empty clause, and zero-variable literal rejection.
+- **Rust regression additions:** Add/Delete inclusive-bound acceptance, invalid later Add/Delete rejection, atomic sequence failure, zero-variable empty/nonempty distinction, and physical line provenance.
+- **Failure history:** no new compile/test failure observed yet; this is not evidence of success. Exact-head CI and Lean kernel build remain pending.
+- **Architecture note:** old unbounded adapters remain for compatibility. Consumers requiring DIMACS validity must call the explicit bounded APIs; audit and migration of all downstream consumers remains open.
+- **Independent reproduction:** NOT PERFORMED. JSON-byte/Serde-to-Lean refinement NOT IMPLEMENTED. No DRAT soundness or P ≠ NP claim.
+- **Disposition:** IN PROGRESS; do not mark complete until exact-head Rust format/tests/Clippy, Lean build/axiom audits, and relevant adversarial workflows pass.
