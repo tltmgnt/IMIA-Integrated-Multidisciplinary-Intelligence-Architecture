@@ -8,7 +8,7 @@ on:
       - "research/p-vs-np/DRAT_*.md"
       - ".github/workflows/drat-assurance.yml"
   push:
-    branches: ["repair/drat-unit-deletion-assurance"]
+    branches: ["repair/drat-unit-deletion-assurance", "fix/drat-terminal-suffix-syntax-v1"]
     paths:
       - "rust/imia-cnf/**"
       - "research/p-vs-np/DRAT_*.md"
