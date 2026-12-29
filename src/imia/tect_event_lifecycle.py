@@ -480,6 +480,8 @@ def _propose_durable_claim(
     if not isinstance(registry, CampaignEvidenceRegistry):
         raise TypeError("registry must be the existing CampaignEvidenceRegistry")
     commit_sha = _validate_commit_sha(commit_sha)
+    if commit_sha is None:
+        raise ValueError("exact commit_sha is required for a durable TECT proposal")
     if registry.proof_registry.validate():
         raise ValueError("proof registry must validate before TECT proposal")
     matches = [claim for claim in registry.proof_registry.claims if claim.id == claim_id]
