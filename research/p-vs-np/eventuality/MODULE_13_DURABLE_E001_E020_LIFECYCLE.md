@@ -27,26 +27,25 @@ New module: `src/imia/tect_event_lifecycle.py`.
 
 ## Authority and interpretation boundaries
 
-- This adapter records explicit actor-labelled decisions but **does not authenticate actor identity, roles, signatures, or approval authority**. A caller-supplied actor string is audit metadata, not proof of authorization.
+- The requester label is caller-supplied audit metadata, not an authenticated identity. The approving identity is checked by the existing `ApprovalRegistry` host `authorize_approver` callback and an HMAC-signed, one-time approval. Host identity-provider correctness and signing-key custody remain trust boundaries; this adapter does not independently establish them.
 - TECT lifecycle state is a replayable decision projection. It does not silently mutate `ProofRegistry` claim status.
 - Event and evidence digests establish consistency/linkage, not source authenticity or resistance to an attacker able to rewrite the database and its integrity metadata.
 - Candidate E001–E020 observations remain candidate-only. They are not automatically registered as evidence.
-- A `SUPPORTED` or `REPRODUCED` TECT transition is an explicitly recorded lifecycle decision, not a mathematical proof or scientific-truth determination. Independent reproduction must have its own independently verified artifact and governance record; the current API only requires a nonempty reproduction-record reference at the TECT controller boundary.
-- Atomicity is guaranteed per ResearchEventStore append. Registry state is caller-managed and not atomically snapshotted with the event store. Review requests pin registry/evidence digests so later mismatches can be detected by callers and future policy layers.
+- A `SUPPORTED` or `REPRODUCED` TECT transition is an explicitly authorized lifecycle decision, not a mathematical proof or scientific-truth determination. `REPRODUCED` resolves a `CampaignExecutionRecord` from `CampaignEvidenceRegistry` and requires `validate_campaign` to pass, including output/reproduction digest agreement and distinct implementation, operator, and environment identities. The adapter validates the registered record; it does not itself rerun the independent computation.
+- Atomicity is guaranteed per ResearchEventStore append. Approval intent and recovery snapshots are embedded in the event journal, but CampaignEvidenceRegistry remains caller-managed and is not transactionally committed with the event store. Review requests pin registry/evidence digests; later mismatches block transition/replay.
 
 ## Regression coverage authored
 
 `tests/test_tect_event_lifecycle.py` covers:
 
-- proposal and transition durability across store reopen;
-- replay equivalence with the in-process projection;
+- proposal and transition durability across store reopen, including signed approval recovery;
+- replay equivalence and rejection of unresolved authorization intents;
 - no silent ProofRegistry promotion;
-- missing review request rejection;
-- unresolved and empty evidence rejection;
-- review request / claim mismatch rejection;
-- reproduction-record requirement;
-- duplicate proposal and illegal transition rejection;
-- replay rejection of a governed transition without a matching review request.
+- missing/mismatched review request and unresolved/empty evidence rejection;
+- CampaignEvidenceRegistry drift and invalid campaign reproduction rejection;
+- duplicate proposal, illegal transition, revoked/missing approval, and self-approval rejection;
+- interleaving-writer and append-interruption fault injection;
+- safe resumption of an ISSUED intent and no reuse of a terminal approval.
 
 These tests are **authored, not yet reported as passed**. Exact-head pytest, Ruff, existing event-store/ingest/controller regression suites, and hosted CI remain required.
 
@@ -58,7 +57,7 @@ These tests are **authored, not yet reported as passed**. Exact-head pytest, Ruf
 | G2 | Ruff/static checks | PENDING |
 | G3 | Failure injection for append interruption, concurrent writers, malformed/tampered review mappings, and registry drift | PARTIAL / PENDING |
 | G4 | Independent reproduction from a clean checkout at exact SHA | PENDING |
-| G5 | Actor authentication/role authorization and signed governance policy | NOT IMPLEMENTED |
+| G5 | Authenticated requester identity, role-policy administration, and externally governed key custody beyond the host ApprovalRegistry callback | NOT IMPLEMENTED |
 | G6 | Durable registry snapshot/transactional cross-store consistency | NOT IMPLEMENTED |
 | G7 | Formal refinement proof of Python projection and transition policy | NOT IMPLEMENTED |
 
