@@ -1341,3 +1341,8 @@ Added `decodeWireLiteral_success_nonzero`: if `decodeWireLiteral wireLiteral = s
 Implementation is committed only after the GitHub source update succeeds. Lean kernel compilation, axiom/dependency audit, aggregate build, and clean-checkout reproduction remain pending until observed at the exact PR head. This theorem is a local decoder-domain fact; it does not establish JSON parsing correctness, Rust/Lean refinement, DRAT checker soundness, or P vs NP.
 
 **Curriculum disposition:** IN_PROGRESS; no module completion or coverage percentage is asserted.
+
+
+### PR #1103 post-repair verification correction
+
+The earlier "verification pending" disposition above is superseded by the later exact-head evidence: at repaired head `634ddb6404bff0219174695848947b9812076338`, run `52614426901` completed successfully across Rust contract, Python adapter, and Lean formal jobs. The Lean job completed the formal library build, RAT axiom audit, adversarial fixtures, and DRAT sequence axiom audit. Eventuality catalog validation `52614426908`, universal registry `52614426913`, and canonical polynomial coefficients `52614426839` also passed. The general push `ci.yml` and `curriculum-evidence.yml` runs failed with empty job-list responses, so their causes remain BLOCKED / unclassified; no step-level failure can be inferred. Independent clean-checkout reproduction and Rust-to-Lean refinement remain NOT PERFORMED / NOT IMPLEMENTED in PR #1103.
