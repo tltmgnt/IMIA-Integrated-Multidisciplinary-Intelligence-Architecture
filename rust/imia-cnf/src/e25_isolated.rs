@@ -107,6 +107,32 @@ fn to_rlim(value: u64, name: &str) -> Result<libc::rlim_t, SolverIsolationError>
 }
 
 #[cfg(target_os = "linux")]
+fn child_exited_without_reaping(pid: libc::pid_t) -> Result<bool, SolverIsolationError> {
+    loop {
+        // WNOWAIT observes termination while keeping the group-leader PID
+        // reserved, preventing process-group ID reuse before cleanup.
+        let mut info = unsafe { std::mem::zeroed::<libc::siginfo_t>() };
+        let result = unsafe {
+            libc::waitid(
+                libc::P_PID,
+                pid as libc::id_t,
+                &mut info,
+                libc::WEXITED | libc::WNOHANG | libc::WNOWAIT,
+            )
+        };
+        if result == 0 {
+            // SAFETY: successful waitid initialized siginfo_t for P_PID.
+            return Ok(unsafe { info.si_pid() } != 0);
+        }
+        let error = std::io::Error::last_os_error();
+        if error.kind() == std::io::ErrorKind::Interrupted {
+            continue;
+        }
+        return Err(SolverIsolationError::Wait(error.to_string()));
+    }
+}
+
+#[cfg(target_os = "linux")]
 fn kill_process_group(pgid: u32) -> Result<(), SolverIsolationError> {
     // A process group can already be gone after normal completion.
     let result = unsafe { libc::kill(-(pgid as libc::pid_t), libc::SIGKILL) };
@@ -248,25 +274,23 @@ pub fn run_solver_process_isolated(
         let _ = write_tx.send(stdin.write_all(&input));
     });
 
-    let (status, timed_out) = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break (status, false),
-            Ok(None) if started.elapsed() < timeout => thread::sleep(Duration::from_millis(5)),
-            Ok(None) => {
-                kill_process_group(pid)?;
-                let status = child
-                    .wait()
-                    .map_err(|e| SolverIsolationError::Wait(e.to_string()))?;
-                break (status, true);
+    let mut timed_out = loop {
+        match child_exited_without_reaping(pid as libc::pid_t) {
+            Ok(true) => break false,
+            Ok(false) if started.elapsed() < timeout => {
+                thread::sleep(Duration::from_millis(5));
             }
-            Err(e) => {
+            Ok(false) => {
+                kill_process_group(pid)?;
+                break true;
+            }
+            Err(error) => {
                 let _ = kill_process_group(pid);
-                return Err(SolverIsolationError::Wait(e.to_string()));
+                let _ = child.wait();
+                return Err(error);
             }
         }
     };
-
-    let mut timed_out = timed_out;
     let mut io_failure = None;
     if !timed_out {
         let remaining = timeout.saturating_sub(started.elapsed());
@@ -320,7 +344,15 @@ pub fn run_solver_process_isolated(
     // Terminate any remaining descendants after pipe-drain completion. If a
     // descendant retained a pipe, the drain deadline above first records the
     // timeout; this kill then closes that inherited descriptor and the group.
-    kill_process_group(pid)?;
+    if let Err(error) = kill_process_group(pid) {
+        let _ = child.wait();
+        return Err(error);
+    }
+    // Reap only after the process-group signal has been delivered while the
+    // group-leader PID is still reserved by the unreaped child.
+    let status = child
+        .wait()
+        .map_err(|e| SolverIsolationError::Wait(e.to_string()))?;
     if let Some(error) = io_failure {
         return Err(error);
     }
@@ -401,6 +433,26 @@ mod tests {
             ),
             Err(SolverIsolationError::InvalidLimits(_))
         ));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn observes_child_exit_without_reaping_before_process_group_cleanup() {
+        let mut child = Command::new("/bin/sh")
+            .args(["-c", "exit 7"])
+            .spawn()
+            .unwrap();
+        let pid = libc::pid_t::try_from(child.id()).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !child_exited_without_reaping(pid).unwrap() {
+            assert!(
+                Instant::now() < deadline,
+                "child did not exit before deadline"
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
+        assert!(child_exited_without_reaping(pid).unwrap());
+        assert_eq!(child.wait().unwrap().code(), Some(7));
     }
 
     #[cfg(target_os = "linux")]
