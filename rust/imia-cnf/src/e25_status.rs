@@ -152,10 +152,10 @@ pub fn classify_solver_run(
             core_dumped,
         },
         ProcessTermination::Unknown => return SolverRunDisposition::UnknownTermination,
-        ProcessTermination::Exited { code } if code != 0 => {
-            return SolverRunDisposition::NonZeroExit { code }
-        }
         ProcessTermination::Exited { code: 0 } => {}
+        ProcessTermination::Exited { code } => {
+            return SolverRunDisposition::NonZeroExit { code };
+        }
     }
     match parse_solver_status(stdout) {
         Ok(ReportedSolverStatus::Sat) => SolverRunDisposition::ReportedSat,
@@ -168,6 +168,21 @@ pub fn classify_solver_run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn extracts_signal_termination_from_unix_exit_status() {
+        use std::os::unix::process::ExitStatusExt;
+
+        let status = ExitStatus::from_raw(9);
+        assert_eq!(
+            ProcessTermination::from_exit_status(&status),
+            ProcessTermination::Signaled {
+                signal: 9,
+                core_dumped: false,
+            }
+        );
+    }
 
     #[test]
     fn parses_each_supported_status_and_ignores_comments_and_assignment_lines() {
