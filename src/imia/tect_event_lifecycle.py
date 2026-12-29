@@ -814,6 +814,7 @@ def _record_durable_transition(
                 campaign is None
                 or campaign.claim_id != claim_id
                 or campaign.configuration.get("input_digest") != input_digest
+                or campaign.reproduction.input_digest != input_digest
             ):
                 raise ValueError(
                     "campaign reproduction is not bound to the exact input digest"
