@@ -30,7 +30,7 @@ fn rust_accepts(input: &str, variable_count: u64) -> bool {
         Err(_) => return false,
     };
     records.iter().all(|record| {
-        let _operation_is_preserved = match record.kind {
+        let _operation_is_preserved = match &record.kind {
             WireKind::Add | WireKind::Delete => true,
         };
         record.line > 0
