@@ -95,7 +95,7 @@ Regression tests cover:
 
 This is a deliberately strict profile rule. It must not be represented as generic DRAT behavior: upstream DRAT-trim documentation describes records after the empty clause as redundant/ignored. Differential testing must record the profile divergence rather than treating it as checker disagreement without mode context.
 
-Exact-head hosted Rust formatting, tests, Clippy, C++ differential runs, pinned-reference observations, and independent artifact review have not yet been completed.
+The first exact-head run exposed an assurance-harness defect rather than a Rust unit-test failure: the generic three-way differential treated the intentionally stricter Rust completion profile as if it had to agree with the upstream DRAT-trim behavior. The pinned reference and C++ checker accept a semantic suffix after the empty clause; Rust rejects it by profile design. The differential and profile corpus now encode this as an explicit per-checker expected divergence instead of suppressing it or calling it checker equivalence. A fresh exact-head run is required to validate the harness repair.
 
 ## 9. Known baseline limitation
 
