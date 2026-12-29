@@ -54,7 +54,7 @@ This mapping must preserve clause occurrence multiplicity. It must not replace t
 | ID | Obligation | Minimum statement / evidence | Status |
 |---|---|---|---|
 | B16-01 | CNF decoder soundness | Every accepted DIMACS byte string decodes to the exact ordered initial clause database used by the executable checker. | NOT IMPLEMENTED |
-| B16-02 | Proof tokenizer soundness | Every accepted proof byte string yields exactly the ordered token stream and line provenance used by the Rust parser. | NOT IMPLEMENTED |
+| B16-02 | Proof tokenizer soundness | Every accepted proof byte string yields exactly the ordered token stream and line provenance used by the Rust parser. | EXECUTABLE TOKENIZER EXPOSED; FORMAL SOUNDNESS NOT PROVED |
 | B16-03 | Record decoder soundness | Every accepted token prefix decodes to the same ordered add/delete records as the executable parser. | TYPED RUST DECODER IMPLEMENTED; LEAN CORRESPONDENCE NOT PROVED |
 | B16-04 | Literal representation | Signed machine integers map to Lean literals without overflow, zero confusion, or variable-index drift. | NOT IMPLEMENTED |
 | B16-05 | Clause representation | Literal order, duplicates, tautologies, and empty clauses obey one explicit cross-language policy. | NOT IMPLEMENTED |
