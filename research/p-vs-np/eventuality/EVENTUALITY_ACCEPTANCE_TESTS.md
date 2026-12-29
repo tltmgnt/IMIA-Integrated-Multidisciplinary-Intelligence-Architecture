@@ -89,3 +89,5 @@ The Rust lifecycle/event journal and coverage primitives are initial executable 
 
 - Verify ApprovalRegistry audit-chain integrity before authorization intent creation; tampering must block authorization and preserve a rejection record.
 - Verify a proposal without an exact lowercase 40-character commit SHA is rejected and durably recorded rather than accepted with null provenance.
+
+- Verify independent campaign reproduction is bound to the same exact input SHA-256 as the candidate-only assessment, not merely the same claim and evidence IDs.
