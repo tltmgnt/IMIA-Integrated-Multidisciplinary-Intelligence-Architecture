@@ -1041,3 +1041,17 @@ All listed results below are bound to PR head 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90
 - No complete DRAT soundness theorem, full Rust-to-Lean refinement, unrestricted DRAT conformance, or P-versus-NP result is claimed.
 
 **Governance:** PR #1081 is merged at cfd84255f57a7b9a02ea0bf43883e286f90a8892. The merge is recorded from GitHub PR metadata; this assistant did not invoke a merge action. The final PR-head checks passed. ResearchOS/TECT-X status for the scoped wire-contract increment is SUPPORTED and REPRODUCED on finite tests; it is not VALIDATED/STABLE/ASSURED as a general DRAT checker.
+
+
+## PR #1086 — Shared Rust/Python typed-record fixture and DRAT-01 curriculum continuation
+
+- **Repository:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`.
+- **Base:** current main at `504f039d2182e481adfdf48fae6235adeba7109e), which includes the separately merged PR #1082 finalization of PR #1081's exact-head evidence. This branch was recreated from that updated main rather than overwriting the intervening documentation work.
+- **Branch:** `research/r25-16-shared-wire-fixture-v2`.
+- **Implementation:** add `rust/imia-cnf/tests/fixtures/drat_records.v1.json); assert Rust mixed-CRLF parser output serializes byte-for-byte to the fixture; make the Python Draft 2020-12 schema validator validate the same fixture while retaining six malformed negative examples.
+- **Governance and curriculum:** append R25-21 for terminal workflow runs that fail before job creation; add DRAT-01 to the cumulative engineering curriculum; update the R25-16 byte/model bridge document with the exact trust boundary. Existing canonical E001–E160 catalog, ResearchEventStore, CampaignEvidenceRegistry, and TECT-X authorities are reused; no competing registry is created.
+- **Prior evidence retained:** PR #1081 exact-head DRAT run `52573123787` passed its declared formatting, 154 Rust library tests, Clippy, schema validation, and pinned-reference build. The 8-case differential corpus retains one strict-profile/reference disagreement for post-terminal records; four deletion probes remain pending adjudication. Merge commit `cfd84255f57a7b9a02ea0bf43883e286f90a8892` had 13 successful check runs, while push runs `52573898989` and `52573901029` failed with zero jobs/no logs (cause UNKNOWN).
+- **Latest branch commit:** `acee12fc6ae1effea487e8ae3d87fd287a37db57`.
+- **Verification:** PR #1086 exact-head CI PENDING. No claim is made that the new shared-fixture tests have run until a hosted exact-head result is inspected.
+- **Formal boundary:** the existing Lean typed-record transition theorem is conditional on already-typed records. JSON fixture parsing and Rust byte-to-Lean refinement remain NOT PROVED.
+- **Governance:** UNDER REVIEW. No DRAT soundness, full profile conformance, or P-vs-NP claim is promoted.
