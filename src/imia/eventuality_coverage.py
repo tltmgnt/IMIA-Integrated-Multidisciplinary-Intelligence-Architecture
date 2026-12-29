@@ -25,6 +25,14 @@ COVERAGE_STATUSES = (
     "BLOCKED",
     "NOT_APPLICABLE",
 )
+DISPLAY_STATUSES = (
+    "PASS",
+    "NOT_IMPLEMENTED",
+    "NOT_TESTED",
+    "FAIL",
+    "BLOCKED",
+    "NOT_APPLICABLE",
+)
 MAPPING_STATUSES = ("UNMAPPED", "PARTIALLY_MAPPED", "MAPPED", "VERIFIED")
 
 
@@ -110,18 +118,14 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"- Events with all six dimensions PASS: {report['fully_passing_event_count']}/{report['event_count']}",
         f"- Events with at least one non-PASS dimension: {report['events_with_at_least_one_non_pass_dimension']}",
         "",
-        "| Dimension | PASS | NOT_IMPLEMENTED | NOT_TESTED | FAIL | BLOCKED | NOT_APPLICABLE |",
-        "|---|---:|---:|---:|---:|---:|---:|",
+        "| Dimension | " + " | ".join(DISPLAY_STATUSES) + " |",
+        "|---|" + "---:|" * len(DISPLAY_STATUSES),
     ]
     for dimension in report["coverage_dimensions"]:
         counts = report["dimensions"][dimension]["counts"]
-        lines.append(
-            "| "
-            + dimension
-            + " | "
-            + " | ".join(str(counts[status]) for status in COVERAGE_STATUSES)
-            + " |"
-        )
+        lines.append("| " + dimension + " | " + " | ".join(
+            str(counts[status]) for status in DISPLAY_STATUSES
+        ) + " |")
     lines.extend(
         [
             "",
