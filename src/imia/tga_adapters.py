@@ -128,12 +128,12 @@ def scientific_system_to_envelope(
         }
         for edge in system.edges
     ]
-    unknowns = [
-        {
-            "subject": "source-scientific-system:v1",
-            "reason": "Canonical JSON source snapshot: "
-            + json.dumps(system.to_dict(), sort_keys=True, ensure_ascii=False, allow_nan=False),
-        },
+    unknowns = [{
+        "subject": "source-scientific-system:v1",
+        "reason": "Canonical JSON source snapshot: "
+        + json.dumps(system.to_dict(), sort_keys=True, ensure_ascii=False, allow_nan=False),
+    }]
+    unknowns.extend(
         {
             "subject": f"edge-attributes:{index}",
             "reason": "Source edge attributes retained verbatim: "
@@ -141,7 +141,7 @@ def scientific_system_to_envelope(
         }
         for index, edge in enumerate(system.edges)
         if edge.attributes
-    ]
+    )
     unknowns.extend(
         {
             "subject": f"observation:{index}",
@@ -180,8 +180,9 @@ def scientific_system_to_envelope(
         "source_schema": f"imia.ScientificSystem/{system.schema_version}",
         "target_schema": STATE_SCHEMA,
         "status": "ADAPTED_WITH_EXPLICIT_MAPPINGS",
-        "lossless": False,
-        "losses": [
+        "lossless": True,
+        "losses": [],
+        "representational_notes": [
             (
                 "Edge attributes, observations, and assumptions are retained as unknown records; "
                 "their source field types are not independently addressable in the target schema."
