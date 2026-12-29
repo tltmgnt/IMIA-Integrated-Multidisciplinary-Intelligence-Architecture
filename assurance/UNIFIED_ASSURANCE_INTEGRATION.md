@@ -22,7 +22,7 @@ It does not replace ResearchEventStore, CampaignEvidenceRegistry, TECT-X, the du
 | Evidence / authorization | `authorize_action` | Verified evidence is insufficient without a separate, live, unrevoked policy decision and independent authorizer. |
 | Governed recovery | `validate_recovery` | Requires authorization by the same actor recorded on the recovery observation, a durable receipt digest and a distinct recovery observation no earlier than the original event. |
 | Mathematical adjudication | `adjudicate_mathematical_claim` | Requires syntax, semantics, certificate, provenance, independent reproduction and governance to be verified. |
-| Eventuality | `eventuality_dispatch` | Unknown, unmapped or incomplete events are quarantined/blocked; readiness requires handler, guard, evidence, recovery and governance route. |
+| Eventuality | `eventuality_dispatch` | Delegates unknown, unmapped and incomplete-event decisions to the canonical `assurance::registry::dispatch_decision`; no parallel event inventory or coverage ledger is introduced. |
 | Composition | `compose_assurance` | Overall acceptance is conjunctive; no subsystem score compensates for a failed or missing gate. |
 
 ## Important limitations
@@ -32,11 +32,11 @@ It does not replace ResearchEventStore, CampaignEvidenceRegistry, TECT-X, the du
 - The authorization context is a typed policy result supplied by the host. This library does not authenticate identities, evaluate organizational policy, or mint credentials.
 - Recovery validation does not perform database reconciliation or append the recovery event. The existing approval registry and ResearchEventStore remain responsible.
 - Mathematical adjudication composes typed statuses; it does not parse or prove DRAT semantics and does not establish a P-vs-NP theorem.
-- Eventuality readiness is an integration preflight, not implementation coverage. The existing 160-event registry remains authoritative and its coverage counts must not be promoted by this module.
+- Eventuality dispatch reuses the canonical Rust registry and its six-dimensional PASS requirements. This adapter does not create event handlers, promote mappings, or change catalog coverage.
 - No Lean/Rust refinement theorem is claimed.
 
 ## Verification
 
-Inline unit tests cover positive, negative and boundary cases for all five directions. The existing `assurance-orchestrator.yml` and `universal-eventuality-registry.yml` workflows include `assurance/**` paths and will exercise the Rust crate on the PR.
+Inline unit tests cover positive, negative and boundary cases for all five directions, including delegation to the canonical registry. The exact-head CI run must still be inspected after every source change. The existing `assurance-orchestrator.yml` and `universal-eventuality-registry.yml` workflows include `assurance/**` paths and will exercise the Rust crate on the PR.
 
 Acceptance requires exact-head CI, inspection of all job logs, independent reproduction and review of residual limitations. Until then, this increment is implemented but not independently verified.
