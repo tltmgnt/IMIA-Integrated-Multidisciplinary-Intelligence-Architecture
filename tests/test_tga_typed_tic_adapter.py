@@ -3,6 +3,7 @@ import pytest
 from imia.contracts import Constraint, Edge, Node, ScientificSystem
 from imia.tga_adapters import (
     analyze_tic_with_canonical_gaps,
+    envelope_to_scientific_system,
     scientific_system_to_envelope,
 )
 from imia.tga_contracts import state_digest, validate_state_envelope
@@ -35,9 +36,9 @@ def test_typed_system_adapter_preserves_direction_relation_and_node_data():
     assert node["type"] == "component"
     assert node["attributes"] == {"label": "Alpha", "domain": "thermal", "source_attributes": {"rank": 1}}
     assert envelope["constraints"]["c1"] == {"description": "temperature below limit", "status": "unknown"}
-    assert len(envelope["unknowns"]) == 3
+    assert len(envelope["unknowns"]) == 4
     assert any(item["subject"] == "edge-attributes:0" and "confidence" in item["reason"] for item in envelope["unknowns"])
-    assert result["lossless"] is False
+    assert result["lossless"] is True
 
 def test_typed_tic_report_binds_gap_ids_to_both_states():
     observed, target = _systems()
@@ -73,3 +74,32 @@ def test_typed_adapter_rejects_non_json_observations():
     observed.observations = [{"measurement": float("nan")}]
     with pytest.raises(ValueError):
         scientific_system_to_envelope(observed)
+
+
+
+def test_scientific_system_round_trip_preserves_complete_source_model():
+    observed, _ = _systems()
+    observed.metadata = {"origin": "test-fixture", "nested": {"version": 2}}
+    adapted = scientific_system_to_envelope(observed, revision=7)
+    assert adapted["lossless"] is True
+    restored = envelope_to_scientific_system(adapted["envelope"])
+    assert restored.to_dict() == observed.to_dict()
+
+
+def test_round_trip_rejects_missing_or_ambiguous_source_snapshot():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    envelope["unknowns"] = [
+        item for item in envelope["unknowns"]
+        if item["subject"] != "source-scientific-system:v1"
+    ]
+    with pytest.raises(ValueError, match="exactly one"):
+        envelope_to_scientific_system(envelope)
+
+
+def test_round_trip_rejects_snapshot_state_id_mismatch():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    envelope["state_id"] = "different-id"
+    with pytest.raises(ValueError, match="does not match"):
+        envelope_to_scientific_system(envelope)

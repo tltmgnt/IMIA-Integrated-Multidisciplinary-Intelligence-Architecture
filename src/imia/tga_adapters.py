@@ -72,7 +72,8 @@ def topology_state_to_envelope(
         "target_schema": STATE_SCHEMA,
         "status": "ADAPTED_WITH_EXPLICIT_MAPPINGS",
         "lossless": False,
-        "losses": [
+        "losses": [],
+        "representational_notes": [
             "TopologyState has no typed edge relation; edge_relation was supplied by caller.",
             "Evidence labels have no provenance/authentication contract and remain unknown.",
         ],
@@ -127,7 +128,12 @@ def scientific_system_to_envelope(
         }
         for edge in system.edges
     ]
-    unknowns = [
+    unknowns = [{
+        "subject": "source-scientific-system:v1",
+        "reason": "Canonical JSON source snapshot: "
+        + json.dumps(system.to_dict(), sort_keys=True, ensure_ascii=False, allow_nan=False),
+    }]
+    unknowns.extend(
         {
             "subject": f"edge-attributes:{index}",
             "reason": "Source edge attributes retained verbatim: "
@@ -135,7 +141,7 @@ def scientific_system_to_envelope(
         }
         for index, edge in enumerate(system.edges)
         if edge.attributes
-    ]
+    )
     unknowns.extend(
         {
             "subject": f"observation:{index}",
@@ -174,8 +180,9 @@ def scientific_system_to_envelope(
         "source_schema": f"imia.ScientificSystem/{system.schema_version}",
         "target_schema": STATE_SCHEMA,
         "status": "ADAPTED_WITH_EXPLICIT_MAPPINGS",
-        "lossless": False,
-        "losses": [
+        "lossless": True,
+        "losses": [],
+        "representational_notes": [
             (
                 "Edge attributes, observations, and assumptions are retained as unknown records; "
                 "their source field types are not independently addressable in the target schema."
@@ -258,3 +265,31 @@ def analyze_tic_with_canonical_gaps(
             "score, establish causal validity, or prove scientific truth."
         ),
     }
+
+
+def envelope_to_scientific_system(envelope: Any) -> Any:
+    """Reconstruct a ScientificSystem from its retained canonical snapshot."""
+    from .contracts import ScientificSystem
+
+    errors = validate_state_envelope(envelope)
+    if errors:
+        raise ValueError("invalid state envelope: " + "; ".join(errors))
+    prefix = "Canonical JSON source snapshot: "
+    snapshots = [
+        item["reason"][len(prefix):]
+        for item in envelope["unknowns"]
+        if item["subject"] == "source-scientific-system:v1"
+        and item["reason"].startswith(prefix)
+    ]
+    if len(snapshots) != 1:
+        raise ValueError("envelope must contain exactly one source ScientificSystem snapshot")
+    try:
+        system = ScientificSystem.from_dict(json.loads(snapshots[0]))
+    except (TypeError, ValueError, KeyError) as exc:
+        raise ValueError("source ScientificSystem snapshot is invalid") from exc
+    source_errors = system.validate()
+    if source_errors:
+        raise ValueError("source ScientificSystem snapshot fails validation: " + "; ".join(source_errors))
+    if system.system_id != envelope["state_id"]:
+        raise ValueError("snapshot system_id does not match envelope state_id")
+    return system
