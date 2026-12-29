@@ -17,6 +17,10 @@ on:
       - "tests/test_alr_closed_loop.py"
       - "tests/test_alr_evidence.py"
       - "tests/test_alr_rust_interop.py"
+      - "tests/test_alr_eventuality_catalog.py"
+      - "schemas/alr_eventuality_catalog.json"
+      - "schemas/alr_eventuality_catalog.schema.json"
+      - "docs/ALR_EVENTUALITY_MASTER_MATRIX.md"
       - "pyproject.toml"
       - ".github/workflows/alr-tests.yml"
 
@@ -48,5 +52,7 @@ jobs:
           cargo build --manifest-path rust/independent_review/Cargo.toml --bin verify-alr-evidence
       - name: Lint Rust verifier crate
         run: cargo clippy --manifest-path rust/independent_review/Cargo.toml --all-targets -- -D warnings
+      - name: Validate ALR eventuality catalog
+        run: python -m pytest -q tests/test_alr_eventuality_catalog.py
       - name: Run Python-to-Rust interoperability test
         run: python -m pytest -q tests/test_alr_rust_interop.py
