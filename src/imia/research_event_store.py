@@ -101,24 +101,37 @@ class ResearchEventStore:
             connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     def append_event(self, session_id: str, event: Mapping[str, Any]) -> None:
-        """Atomically append exactly the next valid event; never overwrite history."""
+        """Atomically append one event; retained for backwards compatibility."""
+        self.append_events(session_id, [event])
+
+    def append_events(
+        self, session_id: str, events: list[Mapping[str, Any]],
+    ) -> None:
+        """Atomically append a contiguous batch of hash-chained events.
+
+        Either every event and the session head update commit, or none do. This
+        supports state transitions whose authorization intent and terminal result
+        must never be visible as a partially committed pair.
+        """
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session_id is required")
-        if not isinstance(event, Mapping):
-            raise TypeError("event must be a mapping")
-        stable = json.loads(canonical_json(dict(event)))
+        if not isinstance(events, list) or not events:
+            raise ValueError("events must be a non-empty list")
+        stable_events = [json.loads(canonical_json(dict(event))) for event in events]
         required = {"sequence", "event_type", "payload", "previous_digest", "event_digest"}
-        if set(stable) != required:
-            raise ValueError("event fields do not match the audit-event schema")
-        if (isinstance(stable["sequence"], bool) or not isinstance(stable["sequence"], int)
-                or stable["sequence"] < 0):
-            raise ValueError("event sequence must be a non-negative integer")
-        if not isinstance(stable["event_type"], str) or not stable["event_type"]:
-            raise ValueError("event_type is required")
-        if not isinstance(stable["payload"], dict):
-            raise TypeError("event payload must be an object")
-        if stable["event_digest"] != event_digest(stable):
-            raise ResearchEventIntegrityError("event digest does not match its payload")
+        for stable in stable_events:
+            if not isinstance(stable, dict) or set(stable) != required:
+                raise ValueError("event fields do not match the audit-event schema")
+            if (isinstance(stable["sequence"], bool)
+                    or not isinstance(stable["sequence"], int)
+                    or stable["sequence"] < 0):
+                raise ValueError("event sequence must be a non-negative integer")
+            if not isinstance(stable["event_type"], str) or not stable["event_type"]:
+                raise ValueError("event_type is required")
+            if not isinstance(stable["payload"], dict):
+                raise TypeError("event payload must be an object")
+            if stable["event_digest"] != event_digest(stable):
+                raise ResearchEventIntegrityError("event digest does not match its payload")
 
         with self._connection() as connection:
             connection.execute("PRAGMA synchronous = FULL")
@@ -129,28 +142,31 @@ class ResearchEventStore:
             ).fetchone()
             expected_sequence = head["event_count"] if head else 0
             expected_previous = head["head_digest"] if head else ZERO_DIGEST
-            if stable["sequence"] != expected_sequence:
-                raise ResearchEventIntegrityError(
-                    f"expected sequence {expected_sequence}, got {stable['sequence']}"
-                )
-            if stable["previous_digest"] != expected_previous:
-                raise ResearchEventIntegrityError("event does not extend the stored hash chain")
+            for offset, stable in enumerate(stable_events):
+                if stable["sequence"] != expected_sequence + offset:
+                    raise ResearchEventIntegrityError(
+                        f"expected sequence {expected_sequence + offset}, got {stable['sequence']}"
+                    )
+                if stable["previous_digest"] != expected_previous:
+                    raise ResearchEventIntegrityError("event does not extend the stored hash chain")
+                expected_previous = stable["event_digest"]
             connection.execute(
                 """INSERT INTO session_heads(session_id, event_count, head_digest)
                    VALUES (?, 0, ?)
                    ON CONFLICT(session_id) DO NOTHING""",
                 (session_id, ZERO_DIGEST),
             )
-            connection.execute(
-                """INSERT INTO research_events(session_id, sequence, event_json, event_digest)
-                   VALUES (?, ?, ?, ?)""",
-                (session_id, stable["sequence"], canonical_json(stable),
-                 stable["event_digest"]),
-            )
+            for stable in stable_events:
+                connection.execute(
+                    """INSERT INTO research_events(session_id, sequence, event_json, event_digest)
+                       VALUES (?, ?, ?, ?)""",
+                    (session_id, stable["sequence"], canonical_json(stable),
+                     stable["event_digest"]),
+                )
             connection.execute(
                 """UPDATE session_heads SET event_count = ?, head_digest = ?
                    WHERE session_id = ?""",
-                (expected_sequence + 1, stable["event_digest"], session_id),
+                (expected_sequence + len(stable_events), expected_previous, session_id),
             )
 
     def reconcile_session(self, session_id: str) -> dict[str, Any]:
