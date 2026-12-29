@@ -383,3 +383,8 @@ The evidence layer packages simulation runs with a content digest, validates exp
 ## IMIA-ALR Ω Rust Evidence Verification
 
 A separately implemented Rust verifier and CLI re-check evidence bundle digests, synthetic-only execution, measurement/sample bindings, replay digests, execution-ledger transitions, and the no-claim-promotion gate. CI tests the Rust implementation and passes a Python-produced evidence bundle to the Rust CLI. This is cross-language implementation diversity, not proof of scientific truth, authenticated provenance, or physical reproducibility. See [docs/ALR_RUST_EVIDENCE_VERIFIER.md](docs/ALR_RUST_EVIDENCE_VERIFIER.md) and [tests/test_alr_rust_interop.py](tests/test_alr_rust_interop.py).
+
+
+## IMIA-ALR Ω Signed Evidence Authentication
+
+ALR evidence can be authenticated with a detached Ed25519 signature over its canonical content digest. The Rust verifier validates the evidence bundle and checks the signature against a trusted public key supplied out-of-band. Key enrollment, custody, rotation, and revocation remain operator governance responsibilities; a valid signature does not prove scientific truth or physical reproducibility. See [docs/ALR_SIGNED_EVIDENCE.md](docs/ALR_SIGNED_EVIDENCE.md).
