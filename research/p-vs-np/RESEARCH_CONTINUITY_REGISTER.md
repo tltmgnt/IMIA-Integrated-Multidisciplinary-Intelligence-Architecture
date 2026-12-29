@@ -1346,3 +1346,35 @@ Implementation is committed only after the GitHub source update succeeds. Lean k
 ### PR #1103 post-repair verification correction
 
 The earlier "verification pending" disposition above is superseded by the later exact-head evidence: at repaired head `634ddb6404bff0219174695848947b9812076338`, run `52614426901` completed successfully across Rust contract, Python adapter, and Lean formal jobs. The Lean job completed the formal library build, RAT axiom audit, adversarial fixtures, and DRAT sequence axiom audit. Eventuality catalog validation `52614426908`, universal registry `52614426913`, and canonical polynomial coefficients `52614426839` also passed. The general push `ci.yml` and `curriculum-evidence.yml` runs failed with empty job-list responses, so their causes remain BLOCKED / unclassified; no step-level failure can be inferred. Independent clean-checkout reproduction and Rust-to-Lean refinement remain NOT PERFORMED / NOT IMPLEMENTED in PR #1103.
+
+
+## R25-20 — DIMACS variable-count refinement of DRAT literal decoding
+
+**Base:** R25-19 merge commit 063634f44456e34d7c70a7ffd502d0ca02acd32d.  
+**Branch:** research/r25-wire-variable-bound-refinement.  
+**Scope:** variable-domain semantics at the typed literal boundary; not full JSON-byte parsing or a Rust-to-Lean executable refinement theorem.
+
+### TGA-Ω finding
+
+The Rust parser decode_drat_records(proof, vars) rejects literals when unsigned_abs() > vars. The existing Lean decodeWireLiteral checked the signed-i64 range and zero terminator but had no DIMACS-header variable-count parameter. Consequently, the Lean typed adapter could accept a literal such as 3 even when the source DIMACS header declared only two variables. This is a concrete semantic gap, not merely missing documentation.
+
+### Implementation
+
+- Added decodeWireLiteralWithin variableCount, retaining the existing signed-i64 and zero checks while enforcing the header's declared variable bound.
+- Added decodeWireLiteralWithin_success_in_range, proving successful bounded decoding yields a variable identifier below the declared count.
+- Added decodeWireClauseWithin; its mapM behavior rejects the entire clause if any literal is out of range.
+- Extended Rust wire-contract tests for inclusive positive/negative boundary acceptance, zero-variable rejection, and rejection of a later invalid record without returning a partial sequence.
+
+### Event dispositions
+
+| Event | Detection | Classification | Handling | Evidence | Recovery / governance |
+|---|---|---|---|---|---|
+| Literal exactly at declared upper bound | Boundary fixtures and Rust parser tests | VALID_BOUNDARY | Accept | Lean/Rust exact fixtures | Pending exact-head builds |
+| First positive/negative literal above bound | Negative fixtures and Rust tests | OUT_OF_RANGE | Reject whole clause/record sequence | Lean decision fixtures and Rust error assertion | Preserve failure; no partial output |
+| Nonzero literal with variableCount = 0 | Zero-domain fixture and Rust tests | EMPTY_DOMAIN | Reject | Lean and Rust fixtures | Pending exact-head builds |
+| Any successful bounded decode violates index bound | General Lean theorem | INVARIANT_VIOLATION if observed | Theorem obligation fails closed | Kernel build and axiom audit required | Block claim pending formal verification |
+| Rust and Lean disagree at range boundary | Differential fixture comparison | CROSS_LANGUAGE_DISAGREEMENT | Quarantine both results and minimize case | Exact shared test vectors | Repair only after cause established |
+
+### Limits
+
+This narrows the semantic gap at literal bounds. It does not parse Rust JSON in Lean, prove Serde enum/tag correspondence, prove source-byte tokenization refinement, or establish DRAT proof soundness. Independent clean-checkout reproduction remains pending. Curriculum disposition: IN_PROGRESS.
