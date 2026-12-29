@@ -623,7 +623,7 @@ def self_test() -> None:
     bad_e22["cases"][32]["results"]["rust"]["verdict"] = "rejected"
     assert validate_e22(bad_e22), "E22 per-checker expectation violation escaped detection"
     bad_e22 = copy.deepcopy(e22)
-    bad_e22["cases"][32]["comparison_classification"] = "shared_profile_expectation"
+    bad_e22["cases"][32]["comparison_classification"] = "documented_profile_divergence"
     assert validate_e22(bad_e22), "E22 divergence misclassification escaped detection"
     bad_e22 = copy.deepcopy(e22)
     bad_e22["cases"][0]["proof_sha256"] = "b" * 64
