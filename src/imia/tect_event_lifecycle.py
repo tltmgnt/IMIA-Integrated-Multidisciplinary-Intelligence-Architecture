@@ -102,9 +102,8 @@ def _validate_commit_sha(commit_sha: str | None) -> str | None:
     return commit_sha
 
 
-def _append(store: ResearchEventStore, session_id: str, event_type: str,
-            payload: dict[str, Any], occurred_at: str,
-            history: list[dict[str, Any]]) -> dict[str, Any]:
+def _build_event(event_type: str, payload: dict[str, Any],
+                 occurred_at: str, history: list[dict[str, Any]]) -> dict[str, Any]:
     record = {
         "event_id": "UNCLASSIFIED",
         "event_scope_id": EVENT_SCOPE_IDS[event_type],
@@ -154,6 +153,13 @@ def _append(store: ResearchEventStore, session_id: str, event_type: str,
         "previous_digest": history[-1]["event_digest"] if history else ZERO_DIGEST,
     }
     event["event_digest"] = event_digest(event)
+    return event
+
+
+def _append(store: ResearchEventStore, session_id: str, event_type: str,
+            payload: dict[str, Any], occurred_at: str,
+            history: list[dict[str, Any]]) -> dict[str, Any]:
+    event = _build_event(event_type, payload, occurred_at, history)
     store.append_event(session_id, event)
     return event
 
@@ -911,7 +917,7 @@ def _record_durable_transition(
             raise ValueError("restored approval record differs from its durable authorization intent")
     else:
         issued_snapshot = approval_registry.recovery_snapshot()
-        intent_event = _append(store, session_id, AUTHORIZATION_INTENT_EVENT, {
+        intent_event = _build_event(AUTHORIZATION_INTENT_EVENT, {
             "approval_id": approval_id,
             "approval_request_digest": expected_approval_digest,
             "approval_request": approval_request,
@@ -940,7 +946,6 @@ def _record_durable_transition(
             "artifact_digests": [item["record_digest"] for item in resolved],
         }, timestamp, history)
         intent_record_id = intent_event["payload"]["record_id"]
-        history = store.read_events(session_id)
     if intents:
         raise PermissionError(
             "pending TECT authorization has an ambiguous approval-consumption outcome; "
@@ -959,8 +964,8 @@ def _record_durable_transition(
                 "approval was consumed by a concurrent attempt; reconcile its intent"
             )
         failed_snapshot = approval_registry.recovery_snapshot()
-        failed_history = store.read_events(session_id)
-        _append(store, session_id, AUTHORIZATION_FAILED_EVENT, {
+        failed_history = [*history, intent_event]
+        failed_event = _build_event(AUTHORIZATION_FAILED_EVENT, {
             "approval_id": approval_id,
             "approval_request_digest": expected_approval_digest,
             "claim_id": claim_id,
@@ -985,6 +990,7 @@ def _record_durable_transition(
             "supersedes": intent_record_id,
             "commit_sha": commit_sha,
         }, timestamp, failed_history)
+        store.append_events(session_id, [intent_event, failed_event])
         raise PermissionError(
             "TECT approval could not be consumed: " + consumed.get("decision", "UNKNOWN")
         )
@@ -992,8 +998,8 @@ def _record_durable_transition(
     if not approval_registry.audit_is_valid():
         raise PermissionError("TECT approval audit chain failed verification")
     approval_recovery_snapshot = approval_registry.recovery_snapshot()
-    history = store.read_events(session_id)
-    event = _append(store, session_id, TRANSITION_EVENT, {
+    transition_history = [*history, intent_event]
+    event = _build_event(TRANSITION_EVENT, {
         "claim_id": claim_id,
         "action": action,
         "actor": authorized_actor,
@@ -1036,7 +1042,8 @@ def _record_durable_transition(
         "artifact_digests": [item["record_digest"] for item in resolved],
         "supersedes": intent_record_id,
         "commit_sha": commit_sha,
-    }, timestamp, history)
+    }, timestamp, transition_history)
+    store.append_events(session_id, [intent_event, event])
     projection = _replay_history(
         store.read_events(session_id), registry, approval_registry,
     )

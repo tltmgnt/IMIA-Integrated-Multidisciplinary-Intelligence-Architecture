@@ -24,6 +24,42 @@ def make_event(sequence, event_type, payload, previous):
     return event
 
 
+
+def test_append_events_commits_batch_atomically(tmp_path):
+    store = ResearchEventStore(tmp_path / "atomic-batch.sqlite3")
+    first = {
+        "sequence": 0,
+        "event_type": "FIRST",
+        "payload": {"value": 1},
+        "previous_digest": "0" * 64,
+    }
+    first["event_digest"] = event_digest(first)
+    invalid_second = {
+        "sequence": 2,
+        "event_type": "SECOND",
+        "payload": {"value": 2},
+        "previous_digest": first["event_digest"],
+    }
+    invalid_second["event_digest"] = event_digest(invalid_second)
+
+    with pytest.raises(ResearchEventIntegrityError, match="expected sequence 1"):
+        store.append_events("atomic", [first, invalid_second])
+
+    assert store.read_events("atomic") == []
+    assert store.reconcile_session("atomic")["status"] == "EMPTY"
+
+    second = {
+        "sequence": 1,
+        "event_type": "SECOND",
+        "payload": {"value": 2},
+        "previous_digest": first["event_digest"],
+    }
+    second["event_digest"] = event_digest(second)
+    store.append_events("atomic", [first, second])
+    events = store.read_events("atomic")
+    assert [item["event_type"] for item in events] == ["FIRST", "SECOND"]
+    assert store.verify("atomic")["event_count"] == 2
+
 def test_append_and_reopen_preserves_verified_event_history(tmp_path):
     database = tmp_path / "events.sqlite3"
     store = ResearchEventStore(database)
