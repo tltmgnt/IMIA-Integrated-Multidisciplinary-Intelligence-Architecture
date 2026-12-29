@@ -204,9 +204,7 @@ pub fn run_solver_process_isolated(
         None => {
             let _ = kill_process_group(pid);
             let _ = child.wait();
-            return Err(SolverIsolationError::Wait(
-                "stdout pipe unavailable".into(),
-            ));
+            return Err(SolverIsolationError::Wait("stdout pipe unavailable".into()));
         }
     };
     let stderr = match child.stderr.take() {
@@ -214,9 +212,7 @@ pub fn run_solver_process_isolated(
         None => {
             let _ = kill_process_group(pid);
             let _ = child.wait();
-            return Err(SolverIsolationError::Wait(
-                "stderr pipe unavailable".into(),
-            ));
+            return Err(SolverIsolationError::Wait("stderr pipe unavailable".into()));
         }
     };
     let out = Arc::new(Mutex::new(Capture::default()));
