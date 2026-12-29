@@ -9,8 +9,7 @@ use std::{
 };
 
 use imia_assurance::eventuality::{
-    EventJournal, EventRecord, GovernanceDecision, LifecycleState, Severity,
-    VerificationStatus,
+    EventJournal, EventRecord, GovernanceDecision, LifecycleState, Severity, VerificationStatus,
 };
 use sha2::{Digest, Sha256};
 
