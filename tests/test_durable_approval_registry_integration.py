@@ -1,5 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor  # noqa: I001
 
+import pytest
+
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.durable_approval_guard import DurableApprovalConsumptionGuard
 
@@ -163,3 +165,80 @@ def test_fault_before_durable_commit_leaves_approval_retryable(tmp_path, monkeyp
         approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
     )
     assert result["allowed"] is True
+
+
+
+def test_post_commit_crash_reconciles_live_projection_without_fabricating_audit(
+    tmp_path, monkeypatch,
+):
+    approval_id, snapshot = _issued_snapshot()
+    path = tmp_path / "durable-approval.sqlite3"
+    guard = DurableApprovalConsumptionGuard(path)
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+    original_consume = guard.consume
+
+    def commit_then_crash(*args, **kwargs):
+        original_consume(*args, **kwargs)
+        raise RuntimeError("injected interruption after durable commit")
+
+    monkeypatch.setattr(guard, "consume", commit_then_crash)
+    try:
+        registry.consume(approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect")
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("fault injection did not interrupt consumption")
+
+    audit_before = [dict(event) for event in registry.events]
+    first = registry.reconcile_durable_projection(approval_id)
+    second = registry.reconcile_durable_projection(approval_id)
+
+    assert first == second
+    assert first["status"] == "QUARANTINED_DURABLE_CONSUMPTION_AUDIT_GAP"
+    projection = registry.record_snapshot(approval_id)
+    assert projection["status"] == "ISSUED"  # signed lifecycle projection is not rewritten
+    assert projection["reconciliation"]["status"] == first["status"]
+    assert registry.events == audit_before
+    denied = registry.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
+    )
+    assert denied["allowed"] is False
+    assert denied["decision"] == "APPROVAL_ALREADY_CONSUMED"
+    assert registry.events == audit_before
+
+    # The process-local overlay is intentionally not serialized as signed history.
+    recovered = registry.recovery_snapshot()
+    assert "reconciliation" not in recovered["records"][0]
+    restored = ApprovalRegistry.from_recovery_snapshot(
+        recovered, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 121.0, durable_consumption_guard=DurableApprovalConsumptionGuard(path),
+    )
+    assert restored.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
+    )["decision"] == "APPROVAL_ALREADY_CONSUMED"
+
+
+def test_durable_reconciliation_fails_closed_when_verified_lookup_fails(
+    tmp_path, monkeypatch,
+):
+    approval_id, snapshot = _issued_snapshot()
+    guard = DurableApprovalConsumptionGuard(tmp_path / "durable-approval.sqlite3")
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+
+    def fail_lookup(_approval_id):
+        raise OSError("injected durable read failure")
+
+    monkeypatch.setattr(guard, "verified_lookup", fail_lookup)
+    with pytest.raises(OSError, match="durable read failure"):
+        registry.reconcile_durable_projection(approval_id)
+    with pytest.raises(OSError, match="durable read failure"):
+        registry.consume(
+            approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
+        )
+    assert registry.record_snapshot(approval_id)["status"] == "ISSUED"

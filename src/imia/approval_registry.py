@@ -92,6 +92,8 @@ class ApprovalRegistry:
         self._records: dict[str, ApprovalRecord] = {}
         self._status: dict[str, str] = {}
         self._consumed_at: dict[str, float] = {}
+        # Process-local observation only; never serialized as signed lifecycle history.
+        self._reconciliation: dict[str, dict[str, Any]] = {}
         self.events: list[dict[str, Any]] = []
 
     @_synchronized
@@ -171,6 +173,20 @@ class ApprovalRegistry:
             record.request_digest, request_digest,
         ):
             return {"allowed": False, "decision": "APPROVAL_REQUEST_MISMATCH"}
+        if self._durable_consumption_guard is not None:
+            reconciliation = self._reconcile_durable_projection_unlocked(approval_id)
+            if reconciliation.get("receipt_present") is True:
+                decision = (
+                    "APPROVAL_ALREADY_CONSUMED"
+                    if reconciliation.get("receipt_matches") is True
+                    else "APPROVAL_DURABLE_RECEIPT_CONFLICT"
+                )
+                return {
+                    "allowed": False,
+                    "decision": decision,
+                    "approval_id": approval_id,
+                    "reconciliation_status": reconciliation["status"],
+                }
         state = self._status.get(approval_id)
         if state != "ISSUED":
             return {
@@ -200,7 +216,13 @@ class ApprovalRegistry:
                 consumed_at=float(current),
             )
             if durable_result.get("allowed") is not True:
-                return durable_result
+                # The guard may have lost a race to another process. Re-read through
+                # the integrity-checked path so the local projection records the fact.
+                reconciliation = self._reconcile_durable_projection_unlocked(approval_id)
+                return {
+                    **durable_result,
+                    "reconciliation_status": reconciliation["status"],
+                }
         self._status[approval_id] = "CONSUMED"
         self._consumed_at[approval_id] = float(current)
         self._record("APPROVAL_CONSUMED", {
@@ -212,6 +234,105 @@ class ApprovalRegistry:
             "approval_id": approval_id, "approver_id": record.approver_id,
             "consumed_at": float(current),
         }
+
+    def _reconcile_durable_projection_unlocked(
+        self, approval_id: str,
+    ) -> dict[str, Any]:
+        """Reconcile the local projection against a verified durable receipt.
+
+        This updates only a process-local overlay. It never rewrites signed status,
+        appends an audit event, or interprets a failed lookup as receipt absence.
+        """
+        if self._durable_consumption_guard is None:
+            return {"approval_id": approval_id, "status": "DURABLE_GUARD_NOT_CONFIGURED"}
+        record = self._records.get(approval_id)
+        if record is None:
+            return {"approval_id": approval_id, "status": "APPROVAL_NOT_FOUND"}
+        receipt = self._durable_consumption_guard.verified_lookup(approval_id)
+        previous = self._reconciliation.get(approval_id)
+        if receipt is None:
+            # Once a receipt has been observed, its later disappearance is a
+            # contradiction, not permission to make the approval reusable.
+            if previous and previous.get("receipt_present") is True:
+                result = {
+                    "approval_id": approval_id,
+                    "status": "QUARANTINED_DURABLE_RECEIPT_DISAPPEARED",
+                    "receipt_present": False,
+                    "receipt_matches": False,
+                }
+            else:
+                result = {
+                    "approval_id": approval_id,
+                    "status": "NO_DURABLE_CONSUMPTION_OBSERVED",
+                    "receipt_present": False,
+                    "receipt_matches": None,
+                }
+            self._reconciliation[approval_id] = result
+            return dict(result)
+
+        required = {"approval_id", "request_digest", "consumer_id", "consumed_at"}
+        valid_shape = isinstance(receipt, Mapping) and set(receipt) == required
+        valid_timestamp = (
+            valid_shape
+            and not isinstance(receipt.get("consumed_at"), bool)
+            and isinstance(receipt.get("consumed_at"), (int, float))
+            and math.isfinite(receipt.get("consumed_at"))
+        )
+        valid_identity = (
+            valid_shape
+            and receipt.get("approval_id") == approval_id
+            and isinstance(receipt.get("consumer_id"), str)
+            and bool(receipt.get("consumer_id").strip())
+        )
+        valid_digest = (
+            valid_shape
+            and isinstance(receipt.get("request_digest"), str)
+            and len(receipt.get("request_digest")) == 64
+            and all(ch in "0123456789abcdef" for ch in receipt.get("request_digest"))
+        )
+        if not (valid_timestamp and valid_identity and valid_digest):
+            result = {
+                "approval_id": approval_id,
+                "status": "QUARANTINED_MALFORMED_DURABLE_RECEIPT",
+                "receipt_present": True,
+                "receipt_matches": False,
+            }
+        elif not hmac.compare_digest(receipt["request_digest"], record.request_digest):
+            result = {
+                "approval_id": approval_id,
+                "status": "QUARANTINED_DURABLE_RECEIPT_CONFLICT",
+                "receipt_present": True,
+                "receipt_matches": False,
+            }
+        else:
+            signed_consumption = any(
+                event.get("event_type") == "APPROVAL_CONSUMED"
+                and isinstance(event.get("payload"), dict)
+                and event["payload"].get("approval_id") == approval_id
+                and event["payload"].get("request_digest") == record.request_digest
+                for event in self.events
+            )
+            if self._status.get(approval_id) == "CONSUMED" and signed_consumption:
+                status = "CONSISTENT_DURABLE_CONSUMPTION"
+            else:
+                status = "QUARANTINED_DURABLE_CONSUMPTION_AUDIT_GAP"
+            result = {
+                "approval_id": approval_id,
+                "status": status,
+                "receipt_present": True,
+                "receipt_matches": True,
+            }
+        self._reconciliation[approval_id] = result
+        return dict(result)
+
+    @_synchronized
+    def reconcile_durable_projection(self, approval_id: str) -> dict[str, Any]:
+        """Expose verified reconciliation without rewriting signed audit history."""
+        if not isinstance(approval_id, str) or not approval_id:
+            raise KeyError("unknown approval record")
+        if approval_id not in self._records:
+            raise KeyError("unknown approval record")
+        return self._reconcile_durable_projection_unlocked(approval_id)
 
     @_synchronized
     def revoke(
@@ -259,6 +380,9 @@ class ApprovalRegistry:
             **asdict(record),
             "status": self._status.get(approval_id, "UNKNOWN"),
             "consumed_at": self._consumed_at.get(approval_id),
+            "reconciliation": dict(self._reconciliation.get(
+                approval_id, {"status": "NOT_CHECKED"},
+            )),
         }
 
     @_synchronized
@@ -275,7 +399,14 @@ class ApprovalRegistry:
         """Export signed records and the complete audit chain; never export the key."""
         payload = {
             "schema": "imia.approval-registry-recovery.v1",
-            "records": [self.record_snapshot(key) for key in sorted(self._records)],
+            "records": [
+                {
+                    **asdict(self._records[key]),
+                    "status": self._status.get(key, "UNKNOWN"),
+                    "consumed_at": self._consumed_at.get(key),
+                }
+                for key in sorted(self._records)
+            ],
             "events": [dict(event) for event in self.events],
         }
         snapshot_hmac = hmac.new(
