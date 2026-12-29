@@ -511,4 +511,40 @@ mod tests {
             "CPU rlimit should terminate the busy child"
         );
     }
+
+    #[test]
+    fn address_space_and_open_file_limits_are_inherited_by_solver() {
+        let mut configured = limits();
+        configured.address_space_bytes = 128 * 1024 * 1024;
+        configured.open_files = 32;
+        let result = run_solver_process_isolated(
+            &invocation(&["-c", "printf '%s:%s' \"$(ulimit -v)\" \"$(ulimit -n)\""]),
+            Duration::from_secs(2),
+            128,
+            &configured,
+        )
+        .unwrap();
+        assert!(!result.timed_out);
+        assert!(result.process.success);
+        assert_eq!(result.process.stdout, b"131072:32");
+    }
+
+    #[test]
+    fn file_size_limit_is_enforced_by_kernel_for_solver_descendants() {
+        let mut configured = limits();
+        configured.file_size_bytes = 4096;
+        let result = run_solver_process_isolated(
+            &invocation(&[
+                "-c",
+                "f=$(mktemp); dd if=/dev/zero of=\"$f\" bs=8192 count=1 2>/dev/null; wc -c < \"$f\"; rm -f \"$f\"",
+            ]),
+            Duration::from_secs(2),
+            128,
+            &configured,
+        )
+        .unwrap();
+        assert!(!result.timed_out);
+        assert!(result.process.success);
+        assert_eq!(String::from_utf8_lossy(&result.process.stdout).trim(), "4096");
+    }
 }
