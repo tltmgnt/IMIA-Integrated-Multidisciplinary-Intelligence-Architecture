@@ -1,0 +1,42 @@
+# IMIA Ω∞ Unified Assurance Integration
+
+**Status:** Initial executable integration contract; subsystem adapters and exact-head hosted verification remain pending.
+
+## Purpose
+
+This increment adds a single fail-closed composition layer over five assurance directions:
+
+1. temporal consistency;
+2. evidence-to-authorization separation;
+3. governed recovery;
+4. typed mathematical adjudication;
+5. universal eventuality readiness.
+
+It does not replace ResearchEventStore, CampaignEvidenceRegistry, TECT-X, the durable approval guard, the Rust CNF verifier, or Lean specifications. Those remain the authorities for their respective records and decisions.
+
+## Implemented contracts
+
+| Area | Executable contract | Safety property |
+|---|---|---|
+| Temporal consistency | `reconcile_temporal` | Detects duplicate/conflicting occurrences, per-source sequence regression, future timestamps, malformed digests and missing identity. Never rewrites history. |
+| Evidence / authorization | `authorize_action` | Verified evidence is insufficient without a separate, live, unrevoked policy decision and independent authorizer. |
+| Governed recovery | `validate_recovery` | Requires authorization, durable receipt digest and a distinct recovery observation no earlier than the original event. |
+| Mathematical adjudication | `adjudicate_mathematical_claim` | Requires syntax, semantics, certificate, provenance, independent reproduction and governance to be verified. |
+| Eventuality | `eventuality_dispatch` | Unknown, unmapped or incomplete events are quarantined/blocked; readiness requires handler, guard, evidence, recovery and governance route. |
+| Composition | `compose_assurance` | Overall acceptance is conjunctive; no subsystem score compensates for a failed or missing gate. |
+
+## Important limitations
+
+- Temporal sequence checks assume observations are supplied in source-observation order. This function is not a distributed clock or consensus protocol.
+- Digest syntax is checked, but digest-to-artifact verification belongs to the authoritative evidence adapter.
+- The authorization context is a typed policy result supplied by the host. This library does not authenticate identities, evaluate organizational policy, or mint credentials.
+- Recovery validation does not perform database reconciliation or append the recovery event. The existing approval registry and ResearchEventStore remain responsible.
+- Mathematical adjudication composes typed statuses; it does not parse or prove DRAT semantics and does not establish a P-vs-NP theorem.
+- Eventuality readiness is an integration preflight, not implementation coverage. The existing 160-event registry remains authoritative and its coverage counts must not be promoted by this module.
+- No Lean/Rust refinement theorem is claimed.
+
+## Verification
+
+Inline unit tests cover positive, negative and boundary cases for all five directions. The existing `assurance-orchestrator.yml` and `universal-eventuality-registry.yml` workflows include `assurance/**` paths and will exercise the Rust crate on the PR.
+
+Acceptance requires exact-head CI, inspection of all job logs, independent reproduction and review of residual limitations. Until then, this increment is implemented but not independently verified.
