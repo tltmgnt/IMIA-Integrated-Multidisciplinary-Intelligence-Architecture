@@ -162,7 +162,6 @@ def _replay_history(
     history: list[dict[str, Any]],
     registry: CampaignEvidenceRegistry | None = None,
     approval_registry: ApprovalRegistry | None = None,
-    *,
 ) -> Controller:
     """Rebuild TECT state and revalidate governed evidence against its authority."""
     controller = Controller()
