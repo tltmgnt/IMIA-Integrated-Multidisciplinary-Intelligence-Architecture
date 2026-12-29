@@ -850,3 +850,8 @@ Baseline register disposition: 160 identified events, 20 PARTIALLY_MAPPED, 140 U
 ### PR #1058 — first exact-head Module 14.13 CI evidence
 
 At SHA `a0dd37026419e223a4c8ac8ddbdabb8e0b321c0a`, hosted workflow `Module 14.13 durable approval reconciliation` run `52514407501` completed. The pytest step passed with **20 passed** across `test_durable_approval_registry_integration.py` and `test_approval_registry_recovery.py`. The Ruff step failed only on I001 in the pre-existing, unchanged `tests/test_approval_registry_recovery.py`. The implementation/test step itself passed. A workflow-only correction narrows Ruff to changed files; rerun on the new exact head is required. Do not report the workflow as fully green.
+
+
+### PR #1058 — restore-path guard preservation correction
+
+A second review of the registry restore APIs found that `restore_verified_snapshot` did not pass the existing instance's `durable_consumption_guard` into `from_recovery_snapshot`. This could discard the durable single-use authority during instance-based restore. The method now forwards the configured guard, and `test_instance_restore_preserves_guard_and_reconciles_committed_receipt` covers the committed-receipt case. Implementation commit: `27e2b589e8749c4bc858506dd976cd041df61341`. Test and exact-head CI status: PENDING; no pass is claimed for this new test yet.

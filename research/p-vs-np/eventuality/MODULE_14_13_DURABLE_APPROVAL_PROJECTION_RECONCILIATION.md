@@ -144,7 +144,7 @@ Implemented in `src/imia/approval_registry.py`:
 - Reconciliation distinguishes verified absence, matching receipt with an audit gap, matching receipt with valid signed consumption history, malformed receipt, digest conflict, and disappearance of a previously observed receipt.
 - The consume path performs integrity-checked reconciliation before a durable consume attempt. A discovered receipt denies reuse; lookup/integrity errors propagate and therefore fail closed.
 - A durable-guard denial is followed by verified reconciliation to expose a cross-process race outcome.
-- Recovery restore reconciles every approval against the supplied durable guard before returning.
+- Both class-based recovery and instance `restore_verified_snapshot` preserve the configured durable guard and reconcile every approval before returning.
 - Recovery snapshots deliberately exclude the process-local overlay. They preserve signed historical records only; the restored registry re-derives the overlay from the durable guard.
 - Reconciliation does not append, sign, backfill, or mutate lifecycle audit events.
 
@@ -160,3 +160,8 @@ Regression tests authored in `tests/test_durable_approval_registry_integration.p
 - Ruff failed on I001 in the pre-existing, unmodified `tests/test_approval_registry_recovery.py`; no source/test assertion failure was reported.
 - Repair: narrow the dedicated workflow's Ruff scope to the changed implementation and integration-test files, while retaining the recovery test file in the pytest command.
 - This is a workflow-scope correction, not a suppression of a changed-file lint error. Exact-head rerun required.
+
+
+### Restore-path correction
+
+A follow-up review found that `restore_verified_snapshot` delegated to `from_recovery_snapshot` without forwarding the instance's configured durable guard. That could silently drop the durable authority on this restore path. The method now forwards the guard, and a regression test verifies that a committed receipt remains terminal after instance-based restore. This correction is implemented at `27e2b589e8749c4bc858506dd976cd041df61341`; exact-head tests and CI are pending.
