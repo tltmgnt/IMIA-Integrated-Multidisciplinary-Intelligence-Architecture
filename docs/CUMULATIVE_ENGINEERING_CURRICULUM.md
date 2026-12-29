@@ -783,3 +783,16 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 
 - **Corrected-head Rust verification:** workflow `52624844372` at `ab707253624616f41c425a94588cfc0a37af64ff` passed formatting, all-target tests, and Clippy with warnings denied. This supersedes the earlier formatting-only failure for the Rust gate.
 - **Remaining gates:** aggregate Lean build/axiom audits still running; independent reproduction of this new record-level bound contract remains NOT PERFORMED.
+
+
+
+### R25-22 — bounded-only Lean DRAT record API — IN PROGRESS
+
+- **Work item:** continuation on branch `research/r25-record-level-variable-bound-contract`, draft PR #1110.
+- **Consumer audit:** GitHub code search and source inspection found no in-repository production consumer of the unbounded Lean record/collection adapters; the only call sites were the bridge's own fixtures. The Rust parser already takes an explicit DIMACS variable count.
+- **Implementation:** removed the unbounded Lean `decodeWireRecord` / `decodeWireRecords` entry points and migrated fixtures to `decodeWireRecordsWithin` with an explicit bound. The bounded APIs are now the only record-level decoding route.
+- **Formal obligations added:** bounded record source-line and kind preservation; bounded collection cardinality, source-line ordering, and kind ordering. The bounded clause projection theorem remains in place.
+- **Compatibility:** callers outside the repository using the removed names must migrate to the bounded APIs. External downstream dependencies were not available to audit.
+- **Failure history:** no new failure observed at authoring time; absence of a build result is not a pass. Exact-head Lean build and axiom audits are pending.
+- **Still open:** JSON-byte/Serde-to-Lean parser refinement, independent reproduction of the bounded contract, and semantic DRAT soundness beyond the existing abstract transition obligations.
+- **Disposition:** IN PROGRESS; retain draft status pending exact-head hosted verification.
