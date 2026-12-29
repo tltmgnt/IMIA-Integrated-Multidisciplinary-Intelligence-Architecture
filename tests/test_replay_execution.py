@@ -63,6 +63,15 @@ def test_output_limit_is_reported(tmp_path):
     assert result.output_limit_exceeded is True
 
 
+def test_output_exactly_at_cap_is_conservatively_classified():
+    result = run(
+        [sys.executable, "-c", "import sys; sys.stdout.write('x' * 128)"],
+        max_output_bytes=128,
+    )
+    assert result.output_bytes == 128
+    assert result.status == "OUTPUT_LIMIT_EXCEEDED"
+
+
 def test_unsafe_filename_and_invalid_provenance_rejected():
     with pytest.raises(ValueError, match="simple relative filename"):
         run([sys.executable, "-c", "pass"], input_filename="../escape")
