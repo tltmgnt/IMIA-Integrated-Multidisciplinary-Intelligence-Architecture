@@ -121,12 +121,19 @@ pub fn persist_assessment(
                 event.event_id
             ));
         }
-        let evidence_size = event.evidence.iter().try_fold(0usize, |total, item| {
+        let evidence_size = match event.evidence.iter().try_fold(0usize, |total, item| {
             total.checked_add(item.len())
-        });
+        }) {
+            Some(size) if size <= 65_536 => size,
+            _ => {
+                return Err(format!(
+                    "candidate {} has oversized evidence",
+                    event.event_id
+                ));
+            }
+        };
         if event.evidence.is_empty()
             || event.evidence.len() > 64
-            || evidence_size.map_or(true, |size| size > 65_536)
             || event
                 .evidence
                 .iter()
@@ -137,7 +144,6 @@ pub fn persist_assessment(
                 event.event_id
             ));
         }
-        let evidence_size = evidence_size.expect("validated evidence size is present");
         total_evidence_bytes = total_evidence_bytes
             .checked_add(evidence_size)
             .ok_or_else(|| "assessment evidence size overflow".to_owned())?;
@@ -157,7 +163,10 @@ pub fn persist_assessment(
 
     for event in &assessment.events {
         let candidate_evidence_digest = evidence_digest(event);
-        let stem = format!("{}-{}-{}", event.event_id, assessment.input_sha256, candidate_evidence_digest);
+        let stem = format!(
+            "{}-{}-{}",
+            event.event_id, assessment.input_sha256, candidate_evidence_digest
+        );
         let path = root.join(format!("{stem}.journal"));
         let journal = EventJournal::new(&path);
 
