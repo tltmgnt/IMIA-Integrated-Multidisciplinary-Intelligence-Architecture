@@ -539,3 +539,38 @@ The consolidated Module 12 specification and evidence-scoped status record is [M
 - **Evidence:** failure logs inspected from runs 52542722220, 52542822689, 52542722022, and 52542822627. The C++ workflow's sanitizer, C++ unit/adversarial, Rust/C++ differential, pinned DRAT-trim differential, and deterministic profile corpus steps passed before its final Rust regression suite failed. No claim is made that the repairs pass until a new exact-head run is observed.
 - **Independent reproduction:** NOT PERFORMED. Formal Lean correspondence: NOT ESTABLISHED. Full DRAT conformance: NOT ESTABLISHED.
 - **Governance:** UNDER REVIEW; source correction is not evidence promotion.
+
+
+## DRAT-01 — Test Fixture Integrity and Literal-Range Validation
+
+**Work items:** PR #978 (DRAT checker implementation) and PR #1081 (R25-16 typed-record wire contract).  
+**Source lineage:** PR #978 head `94c51577096e3a07c1ea9e6a74b6762c6874b9a0`, merge `c2b97f73db20e300e04af3cb2b33ba82c271edea`; PR #1081 head `4e7fa84dc1c22b8b3b5dcc3ebb792b6f90764424`, merge `cfd84255f57a7b9a02ea0bf43883e286f90a8892`.  
+**Current follow-up:** branch `research/r25-16-shared-wire-fixture`; exact-head verification pending.
+
+### Failure and root-cause record
+
+- **Defect A — absent-clause deletion fixture:** the formula declares two variables and contains contradictory unit clauses on variable 1. The deletion references clause `2`, which is within the declared literal range but absent from the active database. The correct behavior is to treat the absent deletion as a no-op under the selected profile. The fixture does not justify relaxing literal-range validation.
+- **Defect B — multiline/multi-record fixture bytes:** valid cases must contain actual newline and CRLF bytes, not the two-character sequences backslash-plus-`n` or backslash-plus-`r`. The corrected byte fixtures exercise a record split across physical lines, multiple records on one physical line, comments, CRLF, and a truncated record.
+- **Validator conclusion:** the literal-range guard is correct. For a declared variable count `n`, nonzero literals must be in `[-n,-1] ∪ [1,n]`; zero is a record terminator, not a literal. Weakening this guard would create an input-validation regression and would not repair the defective fixture.
+- **Preserved negative tests:** the typed decoder rejects both positive and negative out-of-range literals (for example, `3` and `-3` when `n=2`); malformed/truncated records remain rejected.
+
+### Corrective method and verification evidence
+
+- Correct the test bytes and the absent-clause fixture; do not change the strict literal-range rule to make a test pass.
+- PR #1081 exact-head DRAT assurance run `52573123787` passed formatting, 154 Rust library tests, Clippy, schema validation, and pinned-reference build. This is exact-head hosted CI evidence for the PR #1081 head, not a separate clean-room reproduction.
+- The retained reference artifact pins DRAT-trim source `2e3b2dc0ecf938addbd779d42877b6ed69d9a985` and binary SHA-256 `0d87ba41f2bbb8ab6901a7d8067e18d3e4cbd6dcaf49f4d3e52aa35464ca33f2`. The 8-case differential corpus contains one explicit strict-profile/reference disagreement for semantic records after the terminal empty clause; it is retained, not majority-voted away. The separate 15-case profile corpus passed its per-checker expectations. Four deletion probes remain observational and pending adjudication because checker modes differ.
+- The Lean typed-record transition module establishes a conditional theorem from an already-typed record transition to abstract `DRATStep` and inherits satisfiability preservation. The exact Rust-byte-to-Lean-record decoder/refinement theorem is NOT PROVED.
+- Post-merge push runs `52573898989` (CI) and `52573901029` (Curriculum Evidence Intake) failed before job creation; the API returned zero jobs and no job logs. Root cause is UNKNOWN and is retained as an unclassified workflow-start failure. Thirteen other merge-commit check runs completed successfully; those passes do not erase the no-job failures.
+
+### Follow-up shared-fixture improvement
+
+The current follow-up branch adds `rust/imia-cnf/tests/fixtures/drat_records.v1.json`. A Rust regression serializes mixed-CRLF typed records and compares the exact pretty-serialized bytes to this fixture. The Python JSON Schema validator consumes the same fixture while retaining six malformed negative examples. This closes the disconnected Rust-positive/Python-positive fixture gap only when the new branch's exact-head CI passes.
+
+### Status and reusable lesson
+
+- **Implemented:** corrected fixture semantics, strict range regression tests, pinned reference evidence, typed-record contract, and shared fixture integration on the current follow-up branch.
+- **Tested/verified:** PR #1081 exact-head checks and retained artifacts as described above.
+- **Pending:** exact-head CI for the shared-fixture follow-up; adjudication of deletion probes; complete DRAT profile conformance; Lean byte/parser refinement; RUP/RAT and terminal-refutation formal obligations; independent reproduction through the authoritative CampaignEvidenceRegistry.
+- **Not established:** unrestricted DRAT soundness, general SAT-solving capability, or any P-vs-NP conclusion.
+- **Governance:** UNDER REVIEW. DRAT-01 is not complete until the follow-up branch passes its exact-head checks and the remaining scope limits are reviewed.
+- **Reusable rule:** when a validation failure appears to conflict with a test, first prove the fixture's bytes and semantic preconditions. Preserve a correct validator and repair the test oracle instead of weakening the implementation.
