@@ -802,3 +802,138 @@ def test_os_process_termination_after_durable_commit_is_fail_closed(tmp_path):
     )
     assert denied["allowed"] is False
     assert denied["decision"] == "APPROVAL_ALREADY_CONSUMED"
+
+
+
+def test_authenticated_durable_receipt_survives_restart_with_same_key(tmp_path):
+    key = b"durable-receipt-authentication-key-32-bytes"
+    path = tmp_path / "authenticated.sqlite3"
+    guard = DurableApprovalConsumptionGuard(
+        path, receipt_signing_key=key, receipt_key_id="receipt-key-2026-01",
+    )
+    approval_id = "approval-authenticated-1"
+    assert guard.consume(
+        approval_id, request_digest=REQUEST_DIGEST,
+        consumer_id="tect", consumed_at=120.0,
+    )["allowed"] is True
+
+    restored = DurableApprovalConsumptionGuard(
+        path, receipt_signing_key=key, receipt_key_id="receipt-key-2026-01",
+    )
+    assert restored.verified_lookup(approval_id) == {
+        "approval_id": approval_id,
+        "request_digest": REQUEST_DIGEST,
+        "consumer_id": "tect",
+        "consumed_at": 120.0,
+    }
+
+
+def test_authenticated_receipt_detects_field_tampering(tmp_path):
+    key = b"durable-receipt-authentication-key-32-bytes"
+    path = tmp_path / "tampered.sqlite3"
+    guard = DurableApprovalConsumptionGuard(path, receipt_signing_key=key)
+    approval_id = "approval-authenticated-tamper"
+    guard.consume(
+        approval_id, request_digest=REQUEST_DIGEST,
+        consumer_id="tect", consumed_at=120.0,
+    )
+    with sqlite3.connect(path) as connection:
+        connection.execute(
+            "UPDATE consumed_approvals SET consumer_id = ? WHERE approval_id = ?",
+            ("attacker", approval_id),
+        )
+
+    with pytest.raises(sqlite3.DatabaseError, match="authentication failed"):
+        guard.verified_lookup(approval_id)
+
+
+def test_authenticated_receipt_rejects_wrong_key_and_key_id(tmp_path):
+    key = b"durable-receipt-authentication-key-32-bytes"
+    path = tmp_path / "wrong-key.sqlite3"
+    guard = DurableApprovalConsumptionGuard(
+        path, receipt_signing_key=key, receipt_key_id="key-a",
+    )
+    guard.consume(
+        "approval-keyed", request_digest=REQUEST_DIGEST,
+        consumer_id="tect", consumed_at=120.0,
+    )
+
+    wrong_key = DurableApprovalConsumptionGuard(
+        path, receipt_signing_key=b"another-durable-receipt-key-32-bytes",
+        receipt_key_id="key-a",
+    )
+    with pytest.raises(sqlite3.DatabaseError, match="authentication failed"):
+        wrong_key.verified_lookup("approval-keyed")
+
+    wrong_id = DurableApprovalConsumptionGuard(
+        path, receipt_signing_key=key, receipt_key_id="key-b",
+    )
+    with pytest.raises(sqlite3.DatabaseError, match="key identity"):
+        wrong_id.verified_lookup("approval-keyed")
+
+
+def test_authenticated_receipt_cannot_be_downgraded_to_unsigned_reader(tmp_path):
+    key = b"durable-receipt-authentication-key-32-bytes"
+    path = tmp_path / "downgrade.sqlite3"
+    signed = DurableApprovalConsumptionGuard(path, receipt_signing_key=key)
+    signed.consume(
+        "approval-no-downgrade", request_digest=REQUEST_DIGEST,
+        consumer_id="tect", consumed_at=120.0,
+    )
+    unsigned = DurableApprovalConsumptionGuard(path)
+    with pytest.raises(sqlite3.DatabaseError, match="requires its verification key"):
+        unsigned.verified_lookup("approval-no-downgrade")
+
+
+def test_authenticated_mode_rejects_legacy_unsigned_receipts(tmp_path):
+    path = tmp_path / "legacy.sqlite3"
+    legacy = DurableApprovalConsumptionGuard(path)
+    legacy.consume(
+        "approval-legacy", request_digest=REQUEST_DIGEST,
+        consumer_id="tect", consumed_at=120.0,
+    )
+    authenticated = DurableApprovalConsumptionGuard(
+        path, receipt_signing_key=b"durable-receipt-authentication-key-32-bytes",
+    )
+    with pytest.raises(sqlite3.DatabaseError, match="unauthenticated legacy"):
+        authenticated.verified_lookup("approval-legacy")
+
+
+def test_receipt_authentication_key_requires_secure_minimum_length(tmp_path):
+    with pytest.raises(ValueError, match="at least 32 bytes"):
+        DurableApprovalConsumptionGuard(
+            tmp_path / "short-key.sqlite3", receipt_signing_key=b"too-short",
+        )
+
+
+def test_existing_legacy_schema_is_migrated_without_rewriting_receipts(tmp_path):
+    path = tmp_path / "pre-auth-schema.sqlite3"
+    with sqlite3.connect(path) as connection:
+        connection.execute(
+            """CREATE TABLE consumed_approvals (
+                approval_id TEXT PRIMARY KEY,
+                request_digest TEXT NOT NULL,
+                consumer_id TEXT NOT NULL,
+                consumed_at REAL NOT NULL
+            )"""
+        )
+        connection.execute(
+            """INSERT INTO consumed_approvals
+               (approval_id, request_digest, consumer_id, consumed_at)
+               VALUES (?, ?, ?, ?)""",
+            ("approval-pre-auth", REQUEST_DIGEST, "tect", 120.0),
+        )
+
+    migrated = DurableApprovalConsumptionGuard(path)
+    assert migrated.verified_lookup("approval-pre-auth") == {
+        "approval_id": "approval-pre-auth",
+        "request_digest": REQUEST_DIGEST,
+        "consumer_id": "tect",
+        "consumed_at": 120.0,
+    }
+    with sqlite3.connect(path) as connection:
+        version = connection.execute(
+            "SELECT receipt_version FROM consumed_approvals WHERE approval_id = ?",
+            ("approval-pre-auth",),
+        ).fetchone()[0]
+    assert version == 0
