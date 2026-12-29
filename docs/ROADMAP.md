@@ -171,3 +171,17 @@ A completed calculation means only that the declared mathematical model and assu
 
 The initial W25–W27 engine slice merged in PR #687 (merge commit `cf3629f1e6e18de22da4ff4d135168a89df6f3da`; 13/13 exact-head checks passed). W25.6 indexed retrieval and W26.6 prior/likelihood sensitivity merged in PR #688 (merge commit `7010795cff5725298964f562c1813db1e81c0e95`; 13/13 exact-head checks passed). W25.7 controlled deterministic export/import, schema-version validation, lineage validation, and post-import integrity verification are proposed in PR review; an operational isolated backup/restore drill and future-version migration adapters remain outstanding. W25–W27 remain incomplete until all listed acceptance gates and independent scientific evaluations pass.
 
+
+
+## General-purpose theorem proving (GTP)
+
+- [x] GTP-01 — Add versioned universal theorem contract, explicit scope/quantifiers/assumptions/dependencies/proof obligations, deterministic digest, and copy-on-write adapter into the existing ProofRegistry.
+- [ ] GTP-01 acceptance — exact-head unit/JSON-schema CI, adversarial review, and independent reproduction.
+- [ ] GTP-02 — Human-reviewed theorem-to-Lean formalization adapter with exact statement/assumption/import binding.
+- [ ] GTP-03 — Proof-search interface and bounded search-tree orchestration with kernel-checked outputs.
+- [ ] GTP-04 — Counterexample and falsification adapters; distinguish finite counterexamples from non-proof bounded searches.
+- [ ] GTP-05 — Domain-specific theorem libraries and reusable lemma retrieval.
+- [ ] GTP-06 — Independent proof artifact verification, axiom/dependency audit, replay, and governance integration.
+- [ ] GTP-07 — Research interface and multi-domain evaluation benchmarks.
+
+GTP-01 is implemented in branch `feat/general-purpose-theorem-contract-v1`; verification is pending. It is a theorem representation/registration contract, not a general-purpose theorem prover.
