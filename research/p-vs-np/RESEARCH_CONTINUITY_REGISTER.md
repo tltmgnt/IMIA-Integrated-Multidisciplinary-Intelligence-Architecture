@@ -831,3 +831,17 @@ Baseline register disposition: 160 identified events, 20 PARTIALLY_MAPPED, 140 U
 - **Other workflow status:** push-triggered `ci.yml` and `curriculum-evidence.yml` at the prior branch SHA reported failure with empty job listings; cause remains UNKNOWN. Do not classify these as passing or assign an unobserved cause.
 - **Current branch head at this entry:** `39047f7869157f627cd7dba6167c97667c69ab3d` before this continuity-only commit. The later documentation commit changes the head again; no workflow is claimed for that documentation head.
 - **Independent reproduction:** NOT PERFORMED. **Formal proof:** NOT PERFORMED. Module 12 remains IN PROGRESS.
+
+
+## 2026-12-29 — PR #1058 / Module 14.13 executable implementation increment
+
+- **Work item:** Durable Approval Projection Reconciliation, Quarantine & Recovery.
+- **Baseline:** `main` SHA `016637ea63fbebd8063c80a0e1db9968b7103a15`.
+- **Implementation branch:** `feat/module-14-13-durable-approval-reconciliation`; PR #1058 remains draft and unmerged.
+- **Observed root cause:** SQLite can commit the one-time consumption receipt, then a fault can occur before `ApprovalRegistry.consume` updates the in-memory `_status`. The live registry may continue to report `ISSUED`; the durable guard still prevents reuse, but the projection is stale and lacks an explicit reconciliation disposition.
+- **Repair:** Added a process-local reconciliation overlay and `reconcile_durable_projection`, using the guard's integrity-checked `verified_lookup`. Consume preflights the durable receipt; guard denials trigger a verified reread; restore reconciles records when a durable guard is supplied. The overlay is kept out of signed audit history and recovery snapshots. Reconciliation never fabricates a consume event or treats read failure as absence.
+- **Adversarial regression cases authored:** same-process post-commit interruption; repeated reconciliation/idempotency; no audit mutation; recovery snapshot separation; failed verified read; receipt digest conflict; malformed receipt; verified absence.
+- **Exact head when authored:** `9e6a919e61c9dceadb00007bdaeb30fd0a302c49`. A subsequent documentation/workflow commit may change the current head; always re-check.
+- **Verification:** NOT RUN / NOT OBSERVED. GitHub Actions API returned zero workflow runs and zero check runs for this exact SHA. Local clone/test execution was blocked by DNS resolution failure for github.com. No pytest, Ruff, full-suite, or independent reproduction PASS is claimed.
+- **Residual gaps:** execute focused tests and Ruff; inspect every exact-head CI job; expand concurrency/process race and crash-boundary matrix; independent clean-checkout reproduction; formal refinement proof; six-dimensional eventuality coverage measurement.
+- **Governance:** PR remains draft/unmerged. Module 14.13 is IMPLEMENTED, VERIFICATION PENDING, and NOT ACCEPTED. No scientific or P-vs-NP conclusion is claimed.

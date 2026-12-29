@@ -202,3 +202,16 @@ Run repository-prescribed format, lint, type checks, focused tests, relevant ful
 Repository, branch, PR, base SHA, exact head SHA; baseline reproduction; initial TGA gaps; selected design and rejected hypotheses; changed files/APIs; each eventuality status (NOT_IMPLEMENTED, NOT_TESTED, PASS, FAIL, BLOCKED, justified NOT_APPLICABLE); exact test commands/results; exact-head CI logs; independent reproduction; formal proof scope; six coverage dimensions with numerator/denominator/exclusions; residual risks; curriculum updates; next action.
 
 Never claim success before observing evidence. Never merge. Never convert failed, pending, unknown, or blocked into PASS.
+
+
+## Current implementation checkpoint — 2026-12-29
+
+A first executable implementation now exists on PR #1058. Inspect the exact current branch head before editing; do not assume the checkpoint SHA remains current.
+
+- `ApprovalRegistry.reconcile_durable_projection` reads through `DurableApprovalConsumptionGuard.verified_lookup`.
+- The local reconciliation overlay is separate from signed lifecycle status and excluded from recovery snapshots.
+- The consume path checks verified durable state before attempting consumption and rechecks after a durable guard denial.
+- Restore reconciles records when a durable guard is supplied.
+- Regression cases have been authored for post-commit interruption, idempotency, immutable audit history, snapshot separation, failed reads, digest conflict, malformed receipt, and verified absence.
+- These are implementation/test-authoring facts only. They are NOT test-pass evidence. Obtain exact-head CI and clean-checkout execution before claiming any PASS.
+- Review API compatibility, all call sites, race behavior, snapshot expectations, Ruff ordering, and failure propagation. Add further cases only after the current tests execute.

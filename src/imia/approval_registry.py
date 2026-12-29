@@ -568,6 +568,11 @@ class ApprovalRegistry:
         registry.events = [dict(event) for event in snapshot["events"]]
         if not registry.audit_is_valid():
             raise ValueError("restored approval audit failed verification")
+        if registry._durable_consumption_guard is not None:
+            # A restored ISSUED snapshot may predate a committed durable receipt.
+            # Reconcile before returning the registry to its caller.
+            for approval_id in sorted(registry._records):
+                registry._reconcile_durable_projection_unlocked(approval_id)
         return registry
 
     @_synchronized

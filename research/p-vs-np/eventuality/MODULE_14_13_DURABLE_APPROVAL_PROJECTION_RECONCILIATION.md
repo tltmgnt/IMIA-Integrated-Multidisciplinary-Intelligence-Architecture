@@ -1,6 +1,6 @@
 # Module 14.13 — Durable Approval Projection Reconciliation, Quarantine & Recovery
 
-**Status:** PROPOSED — implementation and verification NOT STARTED  
+**Status:** IMPLEMENTED — exact-head verification PENDING; acceptance NOT YET ESTABLISHED  
 **Predecessor:** Module 14.12 — Approval Consumption Crash-Boundary Verification  
 **Repository:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`  
 **Baseline:** `main` at `016637ea63fbebd8063c80a0e1db9968b7103a15`  
@@ -130,3 +130,26 @@ Then run workflow-defined registry suite, catalog validation, relevant Rust chec
 11. Obtain human review; do not merge autonomously.
 
 **Current status:** PROPOSED. This specification does not claim Module 14.13 implementation, test pass, independent reproduction, or formal proof.
+
+
+## 9. Implementation record — PR #1058
+
+**Implementation head at this record:** `9e6a919e61c9dceadb00007bdaeb30fd0a302c49`  
+**Base:** `016637ea63fbebd8063c80a0e1db9968b7103a15`
+
+Implemented in `src/imia/approval_registry.py`:
+
+- Added a process-local reconciliation overlay, separate from signed lifecycle status and audit events.
+- Added `reconcile_durable_projection(approval_id)`, backed by `verified_lookup`.
+- Reconciliation distinguishes verified absence, matching receipt with an audit gap, matching receipt with valid signed consumption history, malformed receipt, digest conflict, and disappearance of a previously observed receipt.
+- The consume path performs integrity-checked reconciliation before a durable consume attempt. A discovered receipt denies reuse; lookup/integrity errors propagate and therefore fail closed.
+- A durable-guard denial is followed by verified reconciliation to expose a cross-process race outcome.
+- Recovery restore reconciles every approval against the supplied durable guard before returning.
+- Recovery snapshots deliberately exclude the process-local overlay. They preserve signed historical records only; the restored registry re-derives the overlay from the durable guard.
+- Reconciliation does not append, sign, backfill, or mutate lifecycle audit events.
+
+Regression tests authored in `tests/test_durable_approval_registry_integration.py` cover post-commit interruption in the same live process, repeated/idempotent reconciliation, audit immutability, recovery snapshot separation, failed verified reads, digest conflict, malformed receipts, and verified absence.
+
+**Verification status at this exact head:** NOT RUN / NOT OBSERVED. GitHub Actions returned zero workflow runs and zero check runs for this SHA at inspection. Local clean-checkout execution was blocked because the execution environment could not resolve `github.com`. Do not mark tests PASS based on their presence.
+
+**Still open:** exact-head hosted CI; direct execution of focused tests and Ruff; concurrency/fault-injection expansion; independent clean-checkout reproduction; formal refinement proof; six-dimensional eventuality coverage measurement. Module 14.13 remains IN PROGRESS.
