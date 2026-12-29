@@ -151,4 +151,28 @@ mod tests {
         altered[0] ^= 1;
         assert!(verify_alr_evidence_signature(&bundle, &correct_key_hex, &hex(&altered)).is_err());
     }
+
+    #[test]
+    fn rejects_signed_bundle_that_fails_semantic_validation() {
+        let (mut bundle, signing) = signed_fixture();
+        bundle["execution_result"]["execution_mode"] = serde_json::json!("physical");
+        let digest = evidence_content_digest(&bundle).unwrap();
+        bundle["content_digest"] = Value::String(digest.clone());
+        let signature = signing.sign(digest.as_bytes());
+
+        let result = verify_alr_evidence_signature(
+            &bundle,
+            &hex(signing.verifying_key().as_bytes()),
+            &hex(&signature.to_bytes()),
+        );
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn rejects_weak_ed25519_public_key() {
+        let (bundle, _) = signed_fixture();
+        let mut weak_key = [0u8; 32];
+        weak_key[0] = 1; // compressed Edwards identity (small-order point)
+        assert!(verify_alr_evidence_signature(&bundle, &hex(&weak_key), &"00".repeat(64)).is_err());
+    }
 }
