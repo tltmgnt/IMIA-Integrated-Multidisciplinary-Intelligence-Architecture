@@ -5,9 +5,9 @@ DurableApprovalConsumptionGuard. It never receives or exposes key bytes.
 """
 from __future__ import annotations
 
-import sqlite3
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from sqlite3 import DatabaseError
 from types import MappingProxyType
 
 from imia.durable_approval_guard import DurableApprovalConsumptionGuard
@@ -53,7 +53,7 @@ def verify_durable_approval_receipt(
         raise ValueError("approval_id is required")
     try:
         outcome = guard.verify_lookup(approval_id)
-    except (sqlite3.DatabaseError, OSError, TypeError, ValueError, OverflowError) as exc:
+    except (DatabaseError, OSError, TypeError, ValueError, OverflowError) as exc:
         return ApprovalReceiptVerification(
             approval_id=approval_id,
             status="VERIFICATION_FAILED",
