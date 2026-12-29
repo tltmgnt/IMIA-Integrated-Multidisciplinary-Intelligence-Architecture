@@ -425,3 +425,21 @@ The independent `ReproductionArtifact.input_digest` must also equal the candidat
 - **Implementation:** `pyproject.toml`, `src/imia/tect_event_lifecycle.py`, and `tests/test_repository_import_path.py` updated. This is IMPLEMENTED only; exact-head CI is PENDING.
 - **Independent reproduction:** NOT PERFORMED. **Formal refinement:** NOT PROVED. **Scientific claim:** none.
 - **Governance:** Keep PR draft and unmerged until exact-head focused and full-suite workflows complete and their logs are inspected. Preserve the failed run above as negative evidence.
+
+
+## Module 14.5 repair follow-up — 2026-12-29
+
+**PR:** #1045 — bounded independent replay execution and evidence receipts  
+**Repair head at this update:** `16c4fed21d16f184f5fa3b857dd4a77edb3e4e4e`  
+**Disposition:** IMPLEMENTED REPAIR; exact-head verification PENDING. This entry does not mark Module 14.5 complete.
+
+- **Observed failure:** the invalid-source-revision regression test raised a Python `TypeError` before reaching the intended validation because the test helper supplied `source_commit` twice.
+- **Root cause:** the helper hard-coded the default argument and then forwarded an override from `kwargs` without merging them.
+- **Correction:** build one options mapping, apply caller overrides, and invoke the runner once. The invalid revision test now reaches the runner's SHA validation.
+- **Additional assurance correction:** POSIX `RLIMIT_FSIZE` terminates an oversized writer at the file-size boundary, so the resulting signal exit is now classified as `OUTPUT_LIMIT_EXCEEDED`; the regression test no longer accepts generic `EXIT_NONZERO` as equivalent coverage.
+- **Idempotency correction:** receipt identity excludes variable runtime duration while retaining output, status, command, input, provenance, and environment identity. A repeat execution with the same run ID and same semantic result reuses the original receipt; conflicting content remains rejected.
+- **Workflow correction:** replay implementation and test paths are included in both pull-request and main-branch push filters.
+- **Prior exact-head evidence:** the original head's registry Python job failed (98 passed, 1 failed) on the helper TypeError; the full M51 suite also failed on the same test (2,432 passed, 1 failed, 40 skipped). Rust assurance passed on that earlier head. These are historical results, not evidence for the repaired head.
+- **Repair verification:** hosted workflows were observed queued/in progress for the updated head. No repaired-head pass is claimed yet. Independent clean-checkout reproduction and formal proof are not established.
+- **Reusable lesson:** test helpers must allow explicit override of every validated argument; bounded resource signals must map to their intended domain event, not merely a generic process failure; idempotency fingerprints must exclude non-semantic timing fields.
+- **Residual risks:** this process runner is not a hostile-code sandbox; caller-declared provenance is unauthenticated; full stdout/stderr artifacts are not retained by the event store; no CampaignEvidenceRegistry or TECT-X promotion is authorized.
