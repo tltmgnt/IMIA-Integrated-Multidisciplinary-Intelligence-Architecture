@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import hashlib
 
 import pytest
 
@@ -12,6 +13,9 @@ from imia.irrl_eventuality_receipts import (
 )
 from imia.proof_registry import Claim, ProofRegistry
 from imia.research_event_store import ResearchEventStore
+
+
+SOURCE_BYTES = b"p cnf 2 1\\n1 -2 0\\n"
 
 
 def make_complete_review(tmp_path, *, audit_outcome="COMPLETE", governance=True):
@@ -31,13 +35,13 @@ def make_complete_review(tmp_path, *, audit_outcome="COMPLETE", governance=True)
     store = ResearchEventStore(tmp_path / "research-events.sqlite")
     report = {
         "schema": "imia-cnf-eventuality-assessment-v1",
-        "status": "ASSESSED", "input_sha256": "a" * 64,
+        "status": "ASSESSED", "input_sha256": hashlib.sha256(SOURCE_BYTES).hexdigest(),
         "canonical_sha256": "b" * 64,
         "events": [{"event_id": "E001", "evidence": ["variables=2"]}],
         "parse_error": None, "candidate_only": True,
         "evidence_promotion": "NOT_AUTHORIZED",
     }
-    assessment = persist_assessment(store, "session-1", report)
+    assessment = persist_assessment(store, "session-1", report, source_bytes=SOURCE_BYTES)
     request = request_evidence_review(
         store, "session-1", assessment["payload"]["assessment_id"],
         registry, "claim-1", ["ev-1"], requested_by="researcher-1",
