@@ -273,12 +273,12 @@ def _replay_history(
                 raise ValueError(
                     "verified ApprovalRegistry is required to replay TECT transitions"
                 )
-            if canonical_digest(approval) != canonical_digest(stored_approval_snapshot):
-                raise ValueError("ApprovalRegistry record snapshot does not match durable TECT event")
             try:
                 approval = approval_registry.record_snapshot(approval_id)
             except KeyError as exc:
                 raise ValueError("durable TECT approval does not resolve") from exc
+            if canonical_digest(approval) != canonical_digest(stored_approval_snapshot):
+                raise ValueError("ApprovalRegistry record snapshot does not match durable TECT event")
             if (
                 approval.get("status") != "CONSUMED"
                 or approval.get("request_digest") != payload.get("approval_request_digest")
