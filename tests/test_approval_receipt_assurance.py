@@ -186,3 +186,43 @@ def test_uare_records_adapter_verified_failure_as_error(tmp_path):
     assert report.approval_receipt_status == "VERIFICATION_FAILED"
     issue = next(item for item in report.issues if item.code == "APPROVAL_RECEIPT_NOT_AUTHENTICATED")
     assert issue.severity == "ERROR"
+
+
+
+def test_authenticated_result_exposes_immutable_guard_outcome(tmp_path):
+    guard = DurableApprovalConsumptionGuard(
+        tmp_path / "receipts.db", receipt_signing_key=b"k" * 32,
+        receipt_key_id="host-key-immutable",
+    )
+    guard.consume(
+        "approval-immutable", request_digest=_digest(),
+        consumer_id="worker", consumed_at=8.0,
+    )
+
+    result = verify_durable_approval_receipt(guard, "approval-immutable")
+
+    assert result.status == "AUTHENTICATED"
+    assert "HMAC-SHA256" in result.detail
+    assert "host-key-immutable" in result.detail
+    with pytest.raises(TypeError):
+        result.receipt["consumer_id"] = "tampered"
+
+
+def test_guard_verification_outcome_is_explicit_and_immutable(tmp_path):
+    guard = DurableApprovalConsumptionGuard(
+        tmp_path / "receipts.db", receipt_signing_key=b"k" * 32,
+        receipt_key_id="host-key-outcome",
+    )
+    guard.consume(
+        "approval-outcome", request_digest=_digest(),
+        consumer_id="worker", consumed_at=9.0,
+    )
+
+    outcome = guard.verify_lookup("approval-outcome")
+
+    assert outcome.status == "AUTHENTICATED"
+    assert outcome.verification_method == "HMAC-SHA256"
+    assert outcome.receipt_version == 1
+    assert outcome.key_id == "host-key-outcome"
+    with pytest.raises(TypeError):
+        outcome.receipt["consumer_id"] = "tampered"
