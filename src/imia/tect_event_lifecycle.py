@@ -303,6 +303,34 @@ def _replay_history(
             controller.transition(
                 claim_id, action, actor, rationale, evidence_ids, reproduction
             )
+
+    completed_approvals = {
+        item.get("payload", {}).get("approval_id")
+        for item in history
+        if item.get("event_type") in {
+            TRANSITION_EVENT, AUTHORIZATION_FAILED_EVENT
+        }
+    }
+    pending_intents = [
+        item.get("payload", {})
+        for item in history
+        if item.get("event_type") == AUTHORIZATION_INTENT_EVENT
+        and item.get("payload", {}).get("approval_id") not in completed_approvals
+    ]
+    for intent in pending_intents:
+        if approval_registry is None:
+            raise ValueError(
+                "ApprovalRegistry is required to resolve a pending TECT authorization intent"
+            )
+        try:
+            pending = approval_registry.record_snapshot(intent.get("approval_id"))
+        except KeyError as exc:
+            raise ValueError("pending TECT authorization approval is missing") from exc
+        if pending.get("status") != "ISSUED":
+            raise ValueError(
+                "pending TECT authorization has a terminal approval without a committed "
+                "transition; manual recovery is required"
+            )
     return controller
 
 
