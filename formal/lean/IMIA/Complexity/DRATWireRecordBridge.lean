@@ -342,11 +342,11 @@ theorem decodeWireLiteralWithin_success_in_range
   | none =>
       simp [hraw] at hdecode
   | some raw =>
-      simp [hraw] at hdecode
-      split at hdecode
-      · cases hdecode
-        assumption
-      · contradiction
+      by_cases hbound : raw.varId < variableCount
+      · simp [hraw, hbound] at hdecode
+        cases hdecode
+        exact hbound
+      · simp [hraw, hbound] at hdecode
 
 /-- Decode a clause under the same declared-variable bound used by the Rust
 DRAT text parser. One out-of-range literal rejects the complete clause. -/
