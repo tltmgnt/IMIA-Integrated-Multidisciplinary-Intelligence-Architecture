@@ -69,3 +69,11 @@ The PR-head-associated checks for branch head `22dae260d35ce0c1c60d23162d302c199
 These checks establish that the previously authored E25-06 regression suite ran successfully in the Rust CNF workflow. They do not close unimplemented coverage: rlim_t boundary test, setrlimit/pre-exec fault injection, actual AS/FSIZE/NOFILE exhaustion (unless separately exercised by dedicated tests), worker panic, non-Linux compilation, process-group escape, concurrency stress, durable per-invocation event persistence, or TECT-X authorization. Keep those dispositions unchanged until dedicated evidence exists.
 
 Two push-triggered workflows for the same head (`ci.yml` run `52418377210`, `curriculum-evidence.yml` run `52418378773`) concluded failure but exposed no job records through the available GitHub API. Treat these as unresolved workflow-level failures, not as passed checks or diagnosed source defects. PR-associated checks above passed. A Copilot check was still in progress at last check. Acceptance remains conditional on resolving the no-job push workflow failures and reviewing final check completion.
+
+
+### E25-06 lifecycle race repair — commit `f73249fe8ad5e19784f6e74e64d05377b23a4ba8`
+
+- Replaced the normal-completion `Child::try_wait()` polling path with Linux `waitid(WNOWAIT)` observation. The direct child remains unreaped while the process-group kill is delivered, then `Child::wait()` reaps it.
+- Added a regression that observes an exited child repeatedly before reaping and confirms its final exit status.
+- This closes the identified group-leader PID/process-group reuse window in the E25-06-08 normal-completion cleanup sequence; it does not prevent descendants from deliberately escaping their process group.
+- **Evidence status:** IMPLEMENTED; exact-head rustfmt, tests, Clippy, and independent reproduction are NOT YET VERIFIED. Do not mark this row PASS until the new head has hosted evidence.
