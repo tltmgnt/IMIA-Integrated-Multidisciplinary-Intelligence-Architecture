@@ -110,3 +110,10 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 - The implementation is a partial formal-soundness component only. R25-14 remains PENDING until the pinned Lean build, theorem/assumption audit, and broader RUP/RAT/sequence obligations are verified.
 - R25-16 remains PENDING: no byte-parser-to-Lean or Rust-to-Lean refinement theorem is supplied by this change.
 - See `R25_14_DELETION_SOUNDNESS.md` for the bounded theorem contract and verification ledger.
+
+### R25-15 — RAT satisfiability-preservation obligation
+
+- Existing Lean definitions cover pivot assignment, RAT resolvents, RAT admissibility, and the fact that every RUP resolvent is satisfied by every model of the active database.
+- Added `R25_15_RAT_PRESERVATION.md` with the target one-step theorem, five-part proof decomposition, exact multiset/filter edge cases, and verification gates.
+- The central theorem `RAT D C p → Satisfiable D → Satisfiable (D ++ [C])` is **not yet proved**. R25-15 remains OPEN.
+- No new axiom or `sorry` was added. No complete DRAT soundness or implementation-refinement claim is made.
