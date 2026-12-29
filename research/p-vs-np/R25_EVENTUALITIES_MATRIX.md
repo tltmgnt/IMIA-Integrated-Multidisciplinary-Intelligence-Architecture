@@ -226,3 +226,14 @@ The manifest also copies the Cargo-generated dependency lockfile into the retain
 - **Terminal disposition:** implementation added in commit `4fcab0e069931cdc4b2d7b869a948c9467105963`; exact-head verification pending.
 - **Applicable test:** inspect final DRAT workflow logs and require the shared-fixture test result plus manifest outcome.
 - **Governance:** this gate is required for PR #1086; prior Rust CNF companion success is related evidence but does not substitute for the dedicated DRAT assurance run.
+
+
+### R25-21 / R25-22 / R25-23 executable coverage disposition
+
+| Event | Detection | Classification | Handling | Evidence | Recovery | Governance |
+|---|---|---|---|---|---|---|
+| R25-21 zero-job workflow failure | OBSERVED manually in two hosted runs; automated detection NOT_IMPLEMENTED | UNCLASSIFIED disposition documented; root cause UNKNOWN | Manual inspection only; automated handling NOT_IMPLEMENTED | Run IDs and zero-job API results recorded | Retry procedure documented; automated recovery NOT_IMPLEMENTED | UNDER REVIEW; dependent acceptance remains blocked |
+| R25-22 incomplete source inventory | OBSERVED by artifact inspection | Classified as provenance completeness defect | Source inventory generator expanded; exact-head validation pending | Earlier manifests retained; final complete manifest pending | Regenerate and inspect new artifact; automated recovery NOT_IMPLEMENTED | UNDER REVIEW |
+| R25-23 omitted integration-test gate | OBSERVED by workflow-step audit | Classified as acceptance-gate omission | Dedicated named test step and required outcome added | Exact-head manifest outcome pending | Rerun workflow at current head | UNDER REVIEW |
+
+No row above is PASS across all six dimensions. The workflow/API zero-job integration test, manifest source-inventory assertion, and exact-head execution of the new wire-test step remain NOT_TESTED until their current-head runs complete.
