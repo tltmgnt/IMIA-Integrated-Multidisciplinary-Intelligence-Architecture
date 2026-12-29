@@ -65,7 +65,7 @@ impl std::fmt::Display for SolverIsolationError {
             Self::InvalidLimits(s) => write!(f, "invalid solver resource limits: {s}"),
             Self::UnsupportedPlatform => {
                 write!(f, "E25-06 isolated runner is supported only on Linux")
-            },
+            }
             Self::Spawn(s) => write!(f, "isolated solver spawn failed: {s}"),
             Self::Wait(s) => write!(f, "isolated solver wait failed: {s}"),
             Self::StdinWrite(s) => write!(f, "isolated solver stdin write failed: {s}"),
