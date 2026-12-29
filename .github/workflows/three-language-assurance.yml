@@ -89,6 +89,19 @@ jobs:
           path: ${{ runner.temp }}/three-language-lean-build.log
           if-no-files-found: warn
           retention-days: 30
+      - name: Audit DRAT sequence theorem axioms
+        working-directory: formal/lean
+        run: |
+          set -o pipefail
+          lake env lean IMIA/Complexity/DRATAxiomAudit.lean | tee "$RUNNER_TEMP/drat-sequence-axioms.txt"
+      - name: Retain DRAT sequence axiom audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drat-sequence-axiom-audit-${{ github.sha }}
+          path: ${{ runner.temp }}/drat-sequence-axioms.txt
+          if-no-files-found: warn
+          retention-days: 90
   assurance-integration:
     needs: [python-adapter, rust-contract, lean-formal]
     runs-on: ubuntu-latest
