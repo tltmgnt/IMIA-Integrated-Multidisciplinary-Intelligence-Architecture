@@ -507,3 +507,15 @@ PR #1029 — nontrivial DRAT fixtures and deletion-witness correction
 #### Ω∞ registry coverage audit correction
 
 A machine read of the canonical `UNIVERSAL_EVENTUALITY_REGISTRY.json` at the current branch head confirms 160 catalog entries and 160 registry rows, but all 160 are `UNMAPPED`; each of the six coverage dimensions is `NOT_IMPLEMENTED` for all 160 rows (0/160 PASS). Thus the catalog, schema, matrix, and validator are implemented as inventory/contract artifacts, but universal runtime handling, evidence persistence, recovery, and governance are not implemented or tested by this registry. Do not describe the 160-event system as runtime complete. The validator correctly prevents fabricated PASS records and distinguishes catalog integrity from executable coverage. The next architecture phase must map a bounded, evidence-backed subset to existing Rust handlers and tests, then expand incrementally; R25's local regression does not change these coverage counts.
+
+
+### PR #1030 / E25-06 Linux resource enforcement — IN PROGRESS
+
+- Repository: `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`; PR #1030; branch `feat/e25-06-linux-resource-limits`.
+- Baseline: `cbdf95b73081256dc326033342699fce8fbb90d0`; initial head `1b0654618d327da1a66b807ca358195fc24ceea4`; latest recorded head `f8cf0c3d34d326c0704e6b1c85d2c81b8e5c0f76`.
+- The initial Rust CNF hosted job failed at formatting and skipped tests/Clippy. The full log showed only rustfmt diffs in the new runner and module order; this is a source-format failure, not evidence of runtime behavior.
+- Applied formatter-indicated layout, restored module ordering, and then hardened the runner so stdin writer errors, stdout/stderr drain errors and disconnected worker channels are surfaced rather than silently ignored. Added child-visible rlimit observation and stdin broken-pipe tests.
+- The E25-06 component matrix now records 15 scoped eventualities, including unsupported platform behavior, resource setup failures, CPU/AS/FSIZE/NOFILE boundaries, pipe drain, I/O errors, process-group escape and concurrent invocation. The matrix explicitly marks tests that are merely authored as pending until exact-head CI executes them.
+- No local Rust compiler/cargo toolchain was available; local formatting, tests and Clippy were NOT RUN. The initial hosted format failure is the only observed test result; all Rust tests and Clippy remain PENDING at the latest recorded head.
+- Independent reproduction NOT PERFORMED. Formal proof NOT PROVIDED. Full hostile-code isolation NOT CLAIMED. Cgroup-wide resource accounting, process-group escape prevention, durable per-invocation event persistence and explicit TECT-X integration remain residual gaps.
+- Do not merge until the latest head passes format, all-target tests and Clippy, and reviewers inspect the failure-handling changes. No SAT/UNSAT result is verified by this runner and no P-vs-NP conclusion follows.
