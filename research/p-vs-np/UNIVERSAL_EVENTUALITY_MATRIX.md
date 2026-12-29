@@ -280,5 +280,9 @@ The following integration obligations describe the new TECT/event-store adapter.
 | M13-08 | Caller claims identity/authorization without proof | Explicitly label actor as unauthenticated audit metadata | Identity/role policy integration | NOT IMPLEMENTED |
 | M13-09 | Registry and event store diverge across process restart | Pin registry/evidence digests; require caller-managed registry | Durable registry snapshot/transactional consistency | NOT IMPLEMENTED |
 | M13-10 | Hash integrity mistaken for authenticity or scientific truth | Explicit non-promotion and non-truth markers | Governance review | IMPLEMENTED / NOT TESTED |
+| M13-11 | Approval consumed or process interrupted between authorization and transition append | Persist signed authorization intent before consume; persist recovery snapshots; resume only ISSUED approvals; block terminal approvals | Pre-consumption and post-consumption fault injection, snapshot restore, no-reuse test | IMPLEMENTED / NOT TESTED |
 
 **Acceptance rule:** implementation and authored tests are not PASS evidence. Keep Module 13 IN PROGRESS until exact-head tests, static checks, failure-injection, and independent reproduction are recorded. Do not change canonical E001–E020 registry coverage rows from UNMAPPED/NOT_IMPLEMENTED based on these slice-level controls.
+
+
+**M13 recovery boundary:** Authorization-intent and approval-recovery records are scoped Module 13 audit events, not canonical E001–E160 mappings. The last durable ISSUED snapshot may be resumed only after exact request and registry revalidation. A durable CONSUMED/REVOKED/EXPIRED snapshot without a committed transition is BLOCKED for manual review; the same approval is never reused.
