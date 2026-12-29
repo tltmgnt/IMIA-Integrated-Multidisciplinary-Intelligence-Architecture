@@ -131,3 +131,12 @@ This increment does not implement a parser, prove refinement, establish full DRA
 - The checker uses the same `decode_next_record` incrementally, preserving its strict rejection of semantic records after a terminal empty clause and the adjudicated API's unexamined-suffix behavior.
 - Regression coverage exercises record order, literal order, physical line provenance, multiple records per line, multiline records, invalid UTF-8, variable range, duplicate literals, tautologies, deletion marker truncation, and missing zero terminators.
 - This is not a Lean parser-refinement proof. The concrete CNF decoder, cross-language fixture protocol, database correspondence, transition simulation, and completion theorem remain open.
+
+
+## R25-16 typed-record semantic bridge increment
+
+- Added `formal/lean/IMIA/Complexity/DRATConcreteRecordBridge.lean`.
+- The Lean model now has a typed record shape (operation kind, ordered formal clause, source-line provenance) and an explicit transition relation requiring RUP, RAT, or active-clause deletion justification.
+- Proved that every admitted typed-record transition maps to the existing abstract `DRATStep` relation, and inherited the abstract satisfiability-preservation theorem for those transitions.
+- This proves a conditional semantic simulation for already-typed records. It does **not** prove that Rust bytes/tokenization/record decoding produce the Lean record, nor does it prove CNF byte decoding or terminal-refutation correspondence.
+- Exact-head Lean compilation, aggregate axiom audit, and independent reproduction remain required. R25-16 remains IN PROGRESS.
