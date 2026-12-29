@@ -4,8 +4,9 @@ on:
   push:
     branches:
       - "feat/imia-alr-*"
+  workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches: [main, "fix/imia-alr-rust-format-ci"]
     paths:
       - "src/imia/alr.py"
       - "src/imia/alr_assurance.py"
