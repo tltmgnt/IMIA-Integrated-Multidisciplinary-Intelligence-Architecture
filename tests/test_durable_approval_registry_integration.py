@@ -370,3 +370,35 @@ def test_signed_consumption_without_durable_receipt_is_quarantined(tmp_path):
         approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
     )
     assert denied["allowed"] is False
+
+
+
+@pytest.mark.parametrize(
+    ("receipt_consumer", "receipt_time"),
+    [("different-consumer", 120.0), ("tect", 121.0)],
+)
+def test_reconciliation_quarantines_receipt_audit_identity_mismatch(
+    tmp_path, receipt_consumer, receipt_time,
+):
+    approval_id, snapshot = _issued_snapshot()
+    guard = DurableApprovalConsumptionGuard(tmp_path / "durable-approval.sqlite3")
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+    assert registry.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect", now=120.0,
+    )["allowed"] is True
+    with sqlite3.connect(guard.database) as connection:
+        connection.execute(
+            """UPDATE consumed_approvals
+               SET consumer_id = ?, consumed_at = ?
+               WHERE approval_id = ?""",
+            (receipt_consumer, receipt_time, approval_id),
+        )
+    result = registry.reconcile_durable_projection(approval_id)
+    assert result["status"] == "QUARANTINED_DURABLE_RECEIPT_AUDIT_CONFLICT"
+    denied = registry.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
+    )
+    assert denied["allowed"] is False

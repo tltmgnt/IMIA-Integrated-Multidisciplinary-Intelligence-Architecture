@@ -265,25 +265,45 @@ class ApprovalRegistry:
         if previous and previous.get("status", "").startswith("QUARANTINED_"):
             return dict(previous)
         if receipt is None:
-            signed_consumption = any(
-                event.get("event_type") == "APPROVAL_CONSUMED"
-                and isinstance(event.get("payload"), dict)
-                and event["payload"].get("approval_id") == approval_id
-                for event in self.events
+            consumption_event = next(
+                (
+                    event for event in self.events
+                    if event.get("event_type") == "APPROVAL_CONSUMED"
+                    and isinstance(event.get("payload"), dict)
+                    and event["payload"].get("approval_id") == approval_id
+                    and event["payload"].get("request_digest") == record.request_digest
+                ),
+                None,
             )
             if not self.audit_is_valid():
                 status = "QUARANTINED_INVALID_SIGNED_AUDIT"
-            elif signed_consumption:
-                status = "QUARANTINED_DURABLE_RECEIPT_MISSING_FOR_SIGNED_CONSUMPTION"
-            elif self._status.get(approval_id) == "CONSUMED":
-                status = "QUARANTINED_DURABLE_RECEIPT_MISSING_FOR_CONSUMED_PROJECTION"
+            elif self._status.get(approval_id) == "CONSUMED" and consumption_event is not None:
+                signed_payload = consumption_event["payload"]
+                signed_consumer = signed_payload.get("consumer_id")
+                signed_consumed_at = signed_payload.get("consumed_at")
+                receipt_matches_audit = (
+                    isinstance(signed_consumer, str)
+                    and signed_consumer == receipt["consumer_id"]
+                    and not isinstance(signed_consumed_at, bool)
+                    and isinstance(signed_consumed_at, (int, float))
+                    and math.isfinite(signed_consumed_at)
+                    and float(signed_consumed_at) == float(receipt["consumed_at"])
+                )
+                status = (
+                    "CONSISTENT_DURABLE_CONSUMPTION"
+                    if receipt_matches_audit
+                    else "QUARANTINED_DURABLE_RECEIPT_AUDIT_CONFLICT"
+                )
             else:
-                status = "NO_DURABLE_CONSUMPTION_OBSERVED"
+                status = "QUARANTINED_DURABLE_CONSUMPTION_AUDIT_GAP"
             result = {
                 "approval_id": approval_id,
                 "status": status,
-                "receipt_present": False,
-                "receipt_matches": None if status == "NO_DURABLE_CONSUMPTION_OBSERVED" else False,
+                "receipt_present": True,
+                "receipt_matches": True,
+                "receipt_consumer_id": receipt["consumer_id"],
+                "receipt_consumed_at": float(receipt["consumed_at"]),
+                "receipt_request_digest": receipt["request_digest"],
             }
             self._reconciliation[approval_id] = result
             return dict(result)
