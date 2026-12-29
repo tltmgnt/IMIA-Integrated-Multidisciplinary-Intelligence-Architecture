@@ -734,3 +734,36 @@ def test_expired_approval_is_durably_failed_and_not_replayed(tmp_path):
         authorize_approver=lambda approver, digest: True,
         clock=lambda: 100.0,
     ) == []
+
+
+def test_tampered_approval_audit_chain_blocks_before_intent(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    registry, approvals = make_registry(), make_approvals()
+    review = make_review(store, registry)
+    start_reviewed_claim(store, registry, approvals)
+    rationale = "Reject corrupted approval audit chain."
+    approval_id = issue_transition_approval(
+        approvals, registry, "claim-1", "supported",
+        actor="requester", rationale=rationale, evidence_ids=["ev-1"],
+        review_request_id=review["payload"]["review_request_id"],
+    )
+    approvals._events[0]["event_digest"] = "0" * 64
+    assert approvals.audit_is_valid() is False
+    try:
+        record_durable_transition(
+            store, SESSION, registry, "claim-1", "supported",
+            actor="requester", rationale=rationale, evidence_ids=["ev-1"],
+            review_request_id=review["payload"]["review_request_id"],
+            commit_sha=COMMIT, approval_registry=approvals, approval_id=approval_id,
+        )
+    except PermissionError as exc:
+        assert "audit chain failed" in str(exc)
+    else:
+        raise AssertionError("tampered ApprovalRegistry authorized a transition")
+    history = store.read_events(SESSION)
+    assert not any(
+        event["event_type"] == "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED"
+        and event["payload"]["approval_id"] == approval_id
+        for event in history
+    )
+    assert history[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
