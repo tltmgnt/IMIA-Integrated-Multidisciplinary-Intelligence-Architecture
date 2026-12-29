@@ -206,11 +206,9 @@ def validate_evidence_bundle(bundle: Mapping[str, Any]) -> dict[str, Any]:
     ledger = _verify_ledger(ledger_events)
     if not ledger["valid"]:
         errors.extend(f"ledger: {item}" for item in ledger["errors"])
-    if isinstance(ledger_events, list) and isinstance(spec, Mapping):
-        for event in ledger_events:
-            if isinstance(event, Mapping) and event.get("experiment_id") != spec.get("experiment_id"):
-                errors.append("ledger event experiment_id does not match experiment specification")
-                break
+    # The execution ledger is run-scoped, not experiment-scoped; its events
+    # intentionally do not carry an experiment_id. Bind measurements and
+    # iteration results to the experiment specification above instead.
     declared_ledger = result.get("ledger_verification")
     if not isinstance(declared_ledger, Mapping) or declared_ledger.get("valid") is not True:
         errors.append("execution result does not declare a valid ledger")
