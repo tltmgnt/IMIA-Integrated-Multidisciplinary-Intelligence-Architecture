@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.example/schemas/eventuality-registry.schema.json",
+  "title": "IMIA Ω∞ Eventuality Registry",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "scope",
+    "events"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "repository",
+        "pull_request"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "pull_request": {
+          "type": "integer"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    }
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "required": [
+        "id",
+        "category",
+        "trigger",
+        "expected_behavior",
+        "detection",
+        "response",
+        "test",
+        "status",
+        "severity",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^UARE-[0-9]{3}$"
+        },
+        "category": {
+          "type": "string"
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "expected_behavior": {
+          "type": "string"
+        },
+        "detection": {
+          "type": "string"
+        },
+        "response": {
+          "type": "string"
+        },
+        "recovery": {
+          "type": "string"
+        },
+        "test": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "NOT_IMPLEMENTED",
+            "NOT_TESTED",
+            "PASS",
+            "FAIL",
+            "BLOCKED",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "last_verified_sha": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

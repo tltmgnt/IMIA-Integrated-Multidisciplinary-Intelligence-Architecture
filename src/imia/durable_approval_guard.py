@@ -11,9 +11,11 @@ import hmac
 import json
 import math
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 
@@ -22,6 +24,17 @@ def _canonical(value: Any) -> bytes:
         value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
         allow_nan=False,
     ).encode("utf-8")
+
+
+@dataclass(frozen=True)
+class ReceiptLookupVerification:
+    """Explicit result of the guard's authoritative receipt verification."""
+
+    status: str
+    receipt: Mapping[str, object] | None
+    verification_method: str
+    receipt_version: int | None = None
+    key_id: str | None = None
 
 
 class DurableApprovalConsumptionGuard:
@@ -211,6 +224,15 @@ class DurableApprovalConsumptionGuard:
                 "consumed_at": float(consumed_at),
             }
 
+    @property
+    def receipt_authentication_configured(self) -> bool:
+        """Expose whether host-provisioned receipt authentication is enabled.
+
+        This reveals no key material and does not assert that any receipt passed
+        verification; callers must use verified_lookup for that observation.
+        """
+        return self._receipt_signing_key is not None
+
     def lookup(self, approval_id: str) -> dict[str, object] | None:
         """Return the stored receipt fields without authenticating them."""
         if not isinstance(approval_id, str) or not approval_id.strip():
@@ -228,12 +250,13 @@ class DurableApprovalConsumptionGuard:
             "consumer_id": row[2], "consumed_at": row[3],
         }
 
-    def verified_lookup(self, approval_id: str) -> dict[str, object] | None:
-        """Read an integrity-checked receipt and verify its HMAC when configured.
+    def verify_lookup(self, approval_id: str) -> ReceiptLookupVerification:
+        """Return an explicit, immutable outcome from the authoritative read path.
 
-        A missing row is authoritative only if integrity_check succeeds and the
-        query completes. HMAC mode requires the same externally provisioned key
-        and key ID on every reader; legacy unsigned rows are rejected in that mode.
+        A missing row is reported only after SQLite integrity_check and the
+        lookup both complete. Version-1 receipts are AUTHENTICATED only after
+        _decode_row validates their HMAC and exact key ID. Version-0 receipts
+        are explicitly UNAUTHENTICATED and are rejected when HMAC mode is on.
         """
         if not isinstance(approval_id, str) or not approval_id.strip():
             raise ValueError("approval_id is required")
@@ -249,5 +272,21 @@ class DurableApprovalConsumptionGuard:
                 (approval_id,),
             ).fetchone()
         if row is None:
-            return None
-        return self._decode_row(row)
+            return ReceiptLookupVerification(
+                status="NOT_PRESENT", receipt=None,
+                verification_method="sqlite_integrity_check_and_authoritative_lookup",
+            )
+        receipt = self._decode_row(row)
+        version = int(row[4])
+        return ReceiptLookupVerification(
+            status="AUTHENTICATED" if version == 1 else "UNAUTHENTICATED",
+            receipt=MappingProxyType(dict(receipt)),
+            verification_method="HMAC-SHA256" if version == 1 else "legacy_integrity_only",
+            receipt_version=version,
+            key_id=row[5] if version == 1 else None,
+        )
+
+    def verified_lookup(self, approval_id: str) -> dict[str, object] | None:
+        """Backward-compatible receipt-only view of the explicit verification outcome."""
+        outcome = self.verify_lookup(approval_id)
+        return dict(outcome.receipt) if outcome.receipt is not None else None

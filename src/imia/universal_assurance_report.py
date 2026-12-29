@@ -6,17 +6,22 @@ promotes claims, or authorizes actions.
 """
 from __future__ import annotations
 
+import json
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from hashlib import sha256
-import json
-from typing import Any, Mapping, Sequence
+from typing import Any
 
+from imia.approval_receipt_assurance import (
+    ApprovalReceiptVerification,
+    is_adapter_verified_receipt,
+)
 from imia.assurance_contract import AssuranceEnvelope
 from imia.evidence_resolver import EvidenceResolutionReport
 
 _FORMAL_STATUSES = {"NOT_SUBMITTED", "PENDING", "VERIFIED", "FAILED", "UNKNOWN"}
 _REPRODUCTION_STATUSES = {"NOT_RUN", "PENDING", "REPRODUCED", "FAILED", "UNKNOWN"}
-_RECEIPT_STATUSES = {"NOT_PRESENT", "AUTHENTICATED", "UNAUTHENTICATED", "NOT_CHECKED", "INVALID"}
+_RECEIPT_STATUSES = {"NOT_PRESENT", "AUTHENTICATED", "UNAUTHENTICATED", "NOT_CHECKED", "INVALID", "VERIFICATION_FAILED"}
 _VERIFICATION_STATUSES = {
     "NOT_RUN", "UNIT_TESTED", "INDEPENDENTLY_CROSS_CHECKED",
     "INDEPENDENTLY_REPRODUCED", "FORMALLY_VERIFIED", "FAILED", "UNKNOWN",
@@ -62,6 +67,8 @@ class UniversalAssuranceReport:
     formal_proof_status: str
     independent_reproduction_status: str
     approval_receipt_status: str
+    approval_receipt_id: str | None
+    approval_receipt_detail: str
     issues: tuple[AssuranceIssue, ...]
     evidence_integrity_complete: bool
     human_review_required: bool = True
@@ -82,6 +89,8 @@ class UniversalAssuranceReport:
             "formal_proof_status": self.formal_proof_status,
             "independent_reproduction_status": self.independent_reproduction_status,
             "approval_receipt_status": self.approval_receipt_status,
+            "approval_receipt_id": self.approval_receipt_id,
+            "approval_receipt_detail": self.approval_receipt_detail,
             "issues": [
                 {"code": item.code, "severity": item.severity,
                  "subject": item.subject, "detail": item.detail}
@@ -107,6 +116,7 @@ def build_assurance_report(
     formal_proof_status: str = "NOT_SUBMITTED",
     independent_reproduction_status: str = "NOT_RUN",
     approval_receipt_status: str = "NOT_PRESENT",
+    approval_receipt_verification: ApprovalReceiptVerification | None = None,
 ) -> UniversalAssuranceReport:
     """Join assurance inputs into an observational report without promotion.
 
@@ -125,6 +135,14 @@ def build_assurance_report(
         raise ValueError("unsupported independent_reproduction_status")
     if not isinstance(approval_receipt_status, str) or approval_receipt_status not in _RECEIPT_STATUSES:
         raise ValueError("unsupported approval_receipt_status")
+    if approval_receipt_verification is not None:
+        if not isinstance(approval_receipt_verification, ApprovalReceiptVerification):
+            raise TypeError("approval_receipt_verification must be an ApprovalReceiptVerification")
+        if not is_adapter_verified_receipt(approval_receipt_verification):
+            raise ValueError("approval_receipt_verification must be produced by verify_durable_approval_receipt")
+        approval_receipt_status = approval_receipt_verification.status
+        if approval_receipt_status not in _RECEIPT_STATUSES:
+            raise ValueError("unsupported adapter approval receipt status")
 
     issues: list[AssuranceIssue] = []
     envelope_errors = envelope.validate()
@@ -234,9 +252,15 @@ def build_assurance_report(
             f"independent reproduction status is {independent_reproduction_status}",
         ))
     if approval_receipt_status != "AUTHENTICATED":
+        severity = "ERROR" if approval_receipt_status == "VERIFICATION_FAILED" else "WARNING"
         issues.append(AssuranceIssue(
-            "APPROVAL_RECEIPT_NOT_AUTHENTICATED", "WARNING", envelope.envelope_id,
+            "APPROVAL_RECEIPT_NOT_AUTHENTICATED", severity, envelope.envelope_id,
             f"approval receipt status is {approval_receipt_status}",
+        ))
+    elif approval_receipt_verification is not None:
+        issues.append(AssuranceIssue(
+            "APPROVAL_RECEIPT_AUTHENTICATED", "INFO", envelope.envelope_id,
+            "the Module 14.16 adapter reports successful verified_lookup using the configured host key",
         ))
     else:
         issues.append(AssuranceIssue(
@@ -275,6 +299,15 @@ def build_assurance_report(
         formal_proof_status=formal_proof_status,
         independent_reproduction_status=independent_reproduction_status,
         approval_receipt_status=approval_receipt_status,
+        approval_receipt_id=(
+            approval_receipt_verification.approval_id
+            if approval_receipt_verification is not None else None
+        ),
+        approval_receipt_detail=(
+            approval_receipt_verification.detail
+            if approval_receipt_verification is not None else
+            "status supplied by caller; no cryptographic verification performed"
+        ),
         issues=tuple(issues),
         evidence_integrity_complete=all_linked_verified,
     )
