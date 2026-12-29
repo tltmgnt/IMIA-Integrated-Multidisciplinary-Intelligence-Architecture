@@ -123,21 +123,21 @@ jobs:
         if: always()
         env:
           DRAT_TRIM_COMMIT: 2e3b2dc0ecf938addbd779d42877b6ed69d9a985
-          TARGET_COMMIT_SHA: \${{ github.event.pull_request.head.sha || github.sha }}
-          BASE_COMMIT_SHA: \${{ github.event.pull_request.base.sha || '' }}
-          PR_NUMBER: \${{ github.event.pull_request.number || '' }}
-          HEAD_BRANCH: \${{ github.head_ref || github.ref_name }}
-          WORKFLOW_RUN_ID: \${{ github.run_id }}
-          WORKFLOW_RUN_ATTEMPT: \${{ github.run_attempt }}
-          WORKFLOW_EVENT: \${{ github.event_name }}
-          WORKFLOW_SHA: \${{ github.sha }}
-          JOB_STATUS: \${{ job.status }}
-          SCHEMA_OUTCOME: \${{ steps.schema.outcome }}
-          RUSTFMT_OUTCOME: \${{ steps.rustfmt.outcome }}
-          RUST_TESTS_OUTCOME: \${{ steps.rust_tests.outcome }}
-          CLIPPY_OUTCOME: \${{ steps.clippy.outcome }}
-          REFERENCE_OUTCOME: \${{ steps.reference.outcome }}
-          DIFFERENTIAL_OUTCOME: \${{ steps.differential.outcome }}
+          TARGET_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE_COMMIT_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
+          WORKFLOW_RUN_ID: ${{ github.run_id }}
+          WORKFLOW_RUN_ATTEMPT: ${{ github.run_attempt }}
+          WORKFLOW_EVENT: ${{ github.event_name }}
+          WORKFLOW_SHA: ${{ github.sha }}
+          JOB_STATUS: ${{ job.status }}
+          SCHEMA_OUTCOME: ${{ steps.schema.outcome }}
+          RUSTFMT_OUTCOME: ${{ steps.rustfmt.outcome }}
+          RUST_TESTS_OUTCOME: ${{ steps.rust_tests.outcome }}
+          CLIPPY_OUTCOME: ${{ steps.clippy.outcome }}
+          REFERENCE_OUTCOME: ${{ steps.reference.outcome }}
+          DIFFERENTIAL_OUTCOME: ${{ steps.differential.outcome }}
         run: |
           python - <<'PY'
           import hashlib, json, os, pathlib, subprocess
