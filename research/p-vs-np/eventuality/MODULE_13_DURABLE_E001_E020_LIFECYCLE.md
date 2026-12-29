@@ -106,3 +106,7 @@ The failure-injection suite now covers both sides of the authorization boundary:
 - A hard process loss after the in-memory consume but before any durable terminal snapshot is inherently ambiguous. The event journal's last durable snapshot remains ISSUED; the host must use that journal as the authority and preserve the original process/host incident for audit. If an external approval ledger independently persisted consumption, its state must be reconciled before resumption; this adapter does not atomically transact with an external approval service.
 - CampaignEvidenceRegistry remains caller-managed. Its exact digest is pinned and revalidated, but cross-store atomic commit and long-term registry snapshot archival remain open.
 - No Rust-native TECT event lifecycle or Lean refinement proof is claimed by this Python integration slice.
+
+### Explicit recovery API
+
+`restore_approval_registry_from_session` rebuilds the latest host-verified ApprovalRegistry snapshot from the signed snapshots retained in the ResearchEventStore session, checking that successive snapshots form an append-only event sequence. `recover_pending_tect_transitions` resumes only intents whose approval remains ISSUED and whose request/snapshot bindings still validate. It refuses terminal approvals and never reuses a consumed approval. This gives a defined recovery path for interruption before consumption while preserving manual reconciliation for the consumed-but-uncommitted crash window.
