@@ -163,7 +163,6 @@ def _replay_history(
     registry: CampaignEvidenceRegistry | None = None,
     approval_registry: ApprovalRegistry | None = None,
     *,
-    allow_pending_authorization_intents: bool = False,
 ) -> Controller:
     """Rebuild TECT state and revalidate governed evidence against its authority."""
     controller = Controller()
@@ -946,7 +945,7 @@ def _record_durable_transition(
         }, timestamp, history)
         intent_record_id = intent_event["payload"]["record_id"]
         history = store.read_events(session_id)
-    if intents and not allow_pending_authorization_intents:
+    if intents:
         raise PermissionError(
             "pending TECT authorization has an ambiguous approval-consumption outcome; "
             "automatic retry is unsafe and requires manual reconciliation plus a new "
@@ -1083,7 +1082,6 @@ def record_durable_transition(
             review_request_id=review_request_id, occurred_at=occurred_at,
             commit_sha=commit_sha, approval_registry=approval_registry,
             approval_id=approval_id,
-            allow_pending_authorization_intents=allow_pending_authorization_intents,
         )
     except Exception as exc:
         # Use a fresh head so a concurrent writer is never overwritten. The
