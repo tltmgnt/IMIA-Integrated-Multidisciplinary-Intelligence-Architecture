@@ -794,3 +794,8 @@ The `ReproductionArtifact` now carries its own optional `input_digest`; Module 1
 - **Verification status:** predecessor Rust assurance passed; predecessor Python registry and full-suite jobs failed. Repaired-head hosted workflows were queued/in progress at the time of this entry. Focused tests, lint, full suite, independent reproduction, and exact-head CI remain PENDING until actual results are observed.
 - **Governance:** no evidence promotion, claim transition, theorem conclusion, or Module 14.5 completion is authorized by this repair alone.
 - **New engineering rules:** test helper overrides must reach the system under test; resource-limit terminations require explicit event mapping; retry identity must ignore non-semantic runtime duration but preserve semantic result fields.
+
+
+### Additional repair finding — output cap boundary
+
+A hosted regression showed that a POSIX file-size limit can leave the captured stream exactly at the cap and make Python exit with a buffered-write failure rather than a negative SIGXFSZ return code. The signal-only detection was insufficient. The corrected policy treats reaching the configured cap as an output-limit event, deliberately preferring conservative classification over a false successful or generic failure disposition. Intermediate hosted result: 99 passed, 1 failed. Exact-head rerun remains pending.
