@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://imia.invalid/schemas/module-13-event-catalog.schema.json",
+  "title": "IMIA Module 13 TECT-X Event Catalog",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "scope",
+    "canonical_catalog",
+    "classification_note",
+    "events"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "canonical_catalog": {
+      "type": "string",
+      "minLength": 1
+    },
+    "classification_note": {
+      "type": "string",
+      "minLength": 1
+    },
+    "events": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "required": [
+          "local_event_id",
+          "event_type",
+          "trigger",
+          "preconditions",
+          "expected_behavior",
+          "required_response",
+          "expected_state_transition",
+          "evidence_requirements",
+          "failure_response",
+          "recovery_path",
+          "terminal_disposition",
+          "applicable_test",
+          "governance_requirement"
+        ],
+        "properties": {
+          "local_event_id": {
+            "type": "string",
+            "pattern": "^M13-TECT-[0-9]{3}$"
+          },
+          "event_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "trigger": {
+            "type": "string",
+            "minLength": 1
+          },
+          "preconditions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "expected_behavior": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required_response": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expected_state_transition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_requirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "failure_response": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recovery_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "terminal_disposition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "applicable_test": {
+            "type": "string",
+            "minLength": 1
+          },
+          "governance_requirement": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
