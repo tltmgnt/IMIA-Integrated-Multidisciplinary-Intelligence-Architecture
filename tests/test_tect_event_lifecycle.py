@@ -644,3 +644,20 @@ def test_scoped_event_catalog_matches_executable_event_ids():
     assert actual == EVENT_SCOPE_IDS
     assert len(actual) == len(catalog["events"])
     assert catalog["canonical_catalog"].endswith("EVENTUALITY_CATALOG.json")
+
+
+def test_proposal_requires_exact_commit_sha_and_records_rejection(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    registry = make_registry()
+    try:
+        propose_durable_claim(
+            store, SESSION, registry, "claim-1",
+            actor="researcher", rationale="Proposal without source commit.",
+        )
+    except ValueError as exc:
+        assert "exact commit_sha" in str(exc)
+    else:
+        raise AssertionError("proposal without exact commit SHA was accepted")
+    history = store.read_events(SESSION)
+    assert history[-1]["event_type"] == "TECT_X_PROPOSAL_REJECTED"
+    assert not any(event["event_type"] == PROPOSED_EVENT for event in history)
