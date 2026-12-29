@@ -43,6 +43,42 @@ def decodeWireLiteral (literal : Int) : Option Literal :=
       positive := decide (0 < literal)
     }
 
+/-- Successful decoding preserves the sign bit determined by the wire
+literal's mathematical sign. -/
+theorem decodeWireLiteral_positive
+    {wireLiteral : Int}
+    {decoded : Literal}
+    (hdecode : decodeWireLiteral wireLiteral = some decoded) :
+    decoded.positive = decide (0 < wireLiteral) := by
+  unfold decodeWireLiteral at hdecode
+  split at hdecode
+  · contradiction
+  · cases hdecode
+    rfl
+
+/-- Successful decoding preserves the zero-based variable identifier
+obtained from the absolute one-based wire literal. -/
+theorem decodeWireLiteral_varId
+    {wireLiteral : Int}
+    {decoded : Literal}
+    (hdecode : decodeWireLiteral wireLiteral = some decoded) :
+    decoded.varId = wireLiteral.natAbs - 1 := by
+  unfold decodeWireLiteral at hdecode
+  split at hdecode
+  · contradiction
+  · cases hdecode
+    rfl
+
+/-- The wire terminator zero is never accepted as a decoded literal. -/
+theorem decodeWireLiteral_success_nonzero
+    {wireLiteral : Int}
+    {decoded : Literal}
+    (hdecode : decodeWireLiteral wireLiteral = some decoded) :
+    wireLiteral ≠ 0 := by
+  by_contra hzero
+  subst wireLiteral
+  simp [decodeWireLiteral] at hdecode
+
 /-- Decode a clause only when every wire integer is a nonzero literal. -/
 def decodeWireClause (clause : List Int) : Option (List Literal) :=
   clause.mapM decodeWireLiteral
