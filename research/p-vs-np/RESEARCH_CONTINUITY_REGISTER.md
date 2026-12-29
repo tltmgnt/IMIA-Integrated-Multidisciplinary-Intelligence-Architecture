@@ -620,5 +620,5 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Repair:** Added exact v1 envelope/candidate field validation; E001-E020 scope and uniqueness; E001 presence for successfully parsed input; lowercase SHA-256 checks; status/parse-error/canonical-digest consistency; and 1-20 candidate, 64-evidence-item, 4 KiB/item, 64 KiB total evidence bounds.
 - **Tests authored:** Unknown fields, malformed canonical digest, inconsistent parse status, duplicate candidate ID, extra candidate fields, missing E001, oversized evidence, rejected-input envelope, and fail-closed no-write assertions.
 - **Authority boundary:** No evidence is promoted, no CampaignEvidenceRegistry state is mutated, and no TECT-X transition is invoked. This validates report shape and bounds; it does not authenticate the Rust executable or prove that the supplied report corresponds to source bytes.
-- **Exact branch head:** `8cbf4e54837cc75dff5cb837f193eb415ad9d5b4`.
+- **Exact branch head:** `f391089d19cc451c70c54cdfd17ad218ca4c7cbe`.
 - **Verification:** Hosted PR checks not yet observed. No local pytest result is claimed. Module 13 remains IN PROGRESS; six-dimensional registry coverage is unchanged.
