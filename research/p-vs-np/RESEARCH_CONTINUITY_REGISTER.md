@@ -912,3 +912,16 @@ A second review of the registry restore APIs found that `restore_verified_snapsh
 - **Verification:** hosted Lean build and axiom output are pending. No compilation, axiom-freedom, adversarial fixture, or independent reproduction PASS is claimed at implementation time.
 - **Residual eventualities:** verify Lean elaboration and induction; inspect exact `#print axioms` output; test empty sequence, RUP-only, RAT-only, deletion-only, mixed sequence, duplicate clause deletion, and invalid deletion rejection; independent clean-checkout reproduction; parser/checker refinement.
 - **Governance:** IMPLEMENTED; VERIFICATION PENDING; NOT ACCEPTED. Preserve exact-head CI evidence before promotion.
+
+
+### PR #1074 — R25-16 exact-head Lean parser repair and theorem axiom audit
+
+- **Observed baseline head:** 5ad4fb3bfeccf45f67fe80389fc305f418270166.
+- **Initial implementation:** added the abstract finite DRAT transition relation and inductive sequence preservation theorem, plus the aggregate import. This models only RUP additions, RAT additions, and deletion of one clause occurrence.
+- **Exact-head failure evidence:** three-language assurance run 52555854515, Lean job 162609962970, failed at DRATSequenceSoundness.lean:68:56: unexpected token '#print'; expected 'lemma'. The full formal-library build independently failed with the same diagnostic in canonical-coefficients run 52555854820, job 162609964240. The Rust contract and Python adapter jobs in run 52555854515 passed; assurance integration was skipped. These passes do not validate the Lean theorem.
+- **Root cause:** a module-level diagnostic command was placed inside the theorem source at a position where the Lean parser expected a declaration. The axiom audit was coupled to the library source rather than a dedicated audit entry point.
+- **Correction:** removed the #print axioms command from DRATSequenceSoundness.lean; added formal/lean/IMIA/Complexity/DRATAxiomAudit.lean to import the theorem and print the fully qualified step and sequence theorem axiom inventories; updated .github/workflows/three-language-assurance.yml to run and retain the audit output as a separate artifact.
+- **Repair commits:** 16bd657b4fc9f18fc642f4d5c7ca8b42bc540155 (source parser repair); b84f88d52d378026e383ccb7b0b28b0c47d9b704 (dedicated audit); a1b27d5d99fdc2f04f260bdf9bba72f85d0d62ec (CI audit step and retained artifact).
+- **Current verification state at entry:** implementation commits are present; exact-head Lean build and the new audit are pending. The two failed runs remain negative evidence. No proof compilation, axiom-freedom, adversarial fixture, independent reproduction, or acceptance PASS is claimed.
+- **Residual eventualities:** inspect next exact-head Lean diagnostics; validate the #print axioms output for both declarations; test empty, RUP-only, RAT-only, deletion-only, mixed sequences, duplicate clause occurrences, and invalid deletion rejection; clean-checkout reproduction; establish parser/format/checker refinement separately.
+- **Governance:** IMPLEMENTED; EXACT-HEAD VERIFICATION PENDING; NOT ACCEPTED. No byte-level DRAT conformance, Rust/C++ refinement, or P-vs-NP conclusion is claimed.
