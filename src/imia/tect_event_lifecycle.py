@@ -51,7 +51,8 @@ def replay_tect_controller(store: ResearchEventStore, session_id: str) -> Contro
     if not isinstance(session_id, str) or not session_id.strip():
         raise ValueError("session_id is required")
     controller = Controller()
-    for envelope in store.read_events(session_id):
+    history = store.read_events(session_id)
+    for index, envelope in enumerate(history):
         kind = envelope.get("event_type")
         payload = envelope.get("payload")
         if kind not in {PROPOSED_EVENT, TRANSITION_EVENT}:
@@ -66,6 +67,10 @@ def replay_tect_controller(store: ResearchEventStore, session_id: str) -> Contro
                         for item in (claim_id, statement, actor))
                     or payload.get("statement_digest") != canonical_digest(statement)):
                 raise ValueError("invalid durable TECT proposal event")
+            if (payload.get("governance") != "PROPOSAL_ONLY"
+                    or payload.get("evidence_promotion") != "NOT_AUTHORIZED"
+                    or payload.get("scientific_truth_established") is not False):
+                raise ValueError("durable TECT proposal crossed its authority boundary")
             controller.propose(claim_id, statement, actor)
         else:
             claim_id = payload.get("claim_id")
@@ -74,11 +79,46 @@ def replay_tect_controller(store: ResearchEventStore, session_id: str) -> Contro
             rationale = payload.get("rationale")
             evidence_ids = payload.get("evidence_ids")
             reproduction = payload.get("reproduction_record", "")
+            evidence_digests = payload.get("evidence_digests")
             if (not all(isinstance(item, str) and item.strip()
                         for item in (claim_id, action, actor, rationale))
                     or not isinstance(evidence_ids, list)
-                    or not isinstance(reproduction, str)):
+                    or any(not isinstance(item, str) or not item.strip()
+                           for item in evidence_ids)
+                    or len(evidence_ids) != len(set(evidence_ids))
+                    or not isinstance(evidence_digests, list)
+                    or not isinstance(reproduction, str)
+                    or payload.get("governance") != "EXPLICIT_RECORDED_DECISION"
+                    or payload.get("evidence_promotion") != "NOT_AUTHORIZED"
+                    or payload.get("scientific_truth_established") is not False):
                 raise ValueError("invalid durable TECT transition event")
+            if len(evidence_digests) != len(evidence_ids):
+                raise ValueError("durable TECT evidence mapping is invalid")
+            for evidence_id, mapping in zip(evidence_ids, evidence_digests):
+                if (not isinstance(mapping, dict)
+                        or mapping.get("evidence_id") != evidence_id
+                        or not isinstance(mapping.get("record_digest"), str)
+                        or len(mapping["record_digest"]) != 64
+                        or any(ch not in "0123456789abcdef" for ch in mapping["record_digest"])):
+                    raise ValueError("durable TECT evidence mapping is invalid")
+            if action in GOVERNED_ACTIONS:
+                request_id = payload.get("review_request_id")
+                requests = [
+                    prior.get("payload", {})
+                    for prior in history[:index]
+                    if prior.get("event_type") == "CNF_EVIDENCE_REVIEW_REQUESTED"
+                    and prior.get("payload", {}).get("review_request_id") == request_id
+                ]
+                if len(requests) != 1 or requests[0].get("claim_id") != claim_id:
+                    raise ValueError("durable TECT transition lacks a matching review request")
+                reviewed = {
+                    item.get("evidence_id"): item.get("record_digest")
+                    for item in requests[0].get("registered_evidence", [])
+                    if isinstance(item, dict)
+                }
+                if any(reviewed.get(item["evidence_id"]) != item["record_digest"]
+                       for item in evidence_digests):
+                    raise ValueError("durable TECT evidence is outside the review request")
             controller.transition(
                 claim_id, action, actor, rationale, evidence_ids, reproduction
             )
