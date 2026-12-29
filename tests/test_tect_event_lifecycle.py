@@ -707,7 +707,7 @@ def test_issued_authorization_intent_fails_closed_after_preconsumption_interrupt
             review_request_id=review["payload"]["review_request_id"],
             commit_sha=COMMIT, approval_registry=restored, approval_id=approval_id,
         )
-    except PermissionError as exc:
+    except ValueError as exc:
         assert "automatic retry is unsafe" in str(exc)
     else:
         raise AssertionError("direct retry reused an ambiguous authorization intent")
