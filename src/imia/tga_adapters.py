@@ -292,4 +292,14 @@ def envelope_to_scientific_system(envelope: Any) -> Any:
         raise ValueError("source ScientificSystem snapshot fails validation: " + "; ".join(source_errors))
     if system.system_id != envelope["state_id"]:
         raise ValueError("snapshot system_id does not match envelope state_id")
+
+    # A retained snapshot is reversible data, not an authority that may
+    # silently disagree with the envelope's visible structured projection.
+    expected_envelope = scientific_system_to_envelope(
+        system, revision=envelope["revision"]
+    )["envelope"]
+    if expected_envelope != dict(envelope):
+        raise ValueError(
+            "source snapshot and structured envelope projection disagree"
+        )
     return system
