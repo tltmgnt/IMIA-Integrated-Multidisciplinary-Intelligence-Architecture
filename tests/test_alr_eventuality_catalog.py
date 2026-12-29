@@ -26,6 +26,8 @@ def test_alr_eventuality_catalog_matches_schema_and_uee_assurance_contract():
     ids = [event["id"] for event in catalog["events"]]
     assert len(ids) == len(set(ids))
     assert len(ids) == 15
+    assert catalog["assurance_contract"]["source_commit"] == "28d424b27227635913f6e250a7253e964f73462d"
+    assert set(catalog["assurance_contract"]["dimensions"]) == DIMENSIONS
     for event in catalog["events"]:
         assessments = event["assessments"]
         assert len(assessments) == 6
