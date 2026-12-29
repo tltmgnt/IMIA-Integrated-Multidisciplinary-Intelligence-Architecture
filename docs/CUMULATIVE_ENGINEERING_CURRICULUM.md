@@ -469,3 +469,19 @@ The first repair run exposed a second issue: POSIX `RLIMIT_FSIZE` can truncate a
 ## Module 12 — Registry, Runtime Assurance & Verified Recovery
 
 The consolidated Module 12 specification and evidence-scoped status record is [MODULE_12_REGISTRY_RUNTIME_ASSURANCE_VERIFIED_RECOVERY.md](../research/p-vs-np/eventuality/MODULE_12_REGISTRY_RUNTIME_ASSURANCE_VERIFIED_RECOVERY.md). Module 12 remains **IN PROGRESS**: the canonical registry foundation and validation hardening are implemented, but 0/160 events are VERIFIED and 0/960 six-dimensional coverage cells are PASS in the last inspected register snapshot. Exact-head CI at repair SHA `9643ee541200df1afe6a4ccb660497ab9cce4427` was still running at last inspection; independent clean-room reproduction is NOT PERFORMED and formal lifecycle refinement is NOT PROVED. The next priority is the E001–E020 durable evidence → CampaignEvidenceRegistry resolution → TECT-X authorization vertical slice. See the linked module for detailed scope, failure history, acceptance assignments, and TGA-Ω gaps.
+
+
+## PR #1056 — Module 14.12 approval consumption crash-boundary test repair
+
+- **Repository / work item:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`, PR #1056.
+- **Observed failing commit:** `03e58d1629043be8b2291c24c8328121d218387f`; branch `feat/module-14-12-approval-crash-boundaries`.
+- **Original failure:** the pre-durable-commit fault-injection test continued to raise during the simulated retry. Hosted exact-head logs showed the same failure in the Universal Eventuality Registry contract job (151 passed, 1 failed) and M51 full suite (2,471 passed, 1 failed, 40 skipped).
+- **Root cause:** the test reused the same monkeypatched `DurableApprovalConsumptionGuard` instance after claiming to simulate process restart. The monkeypatch survived because the Python object survived.
+- **Competing hypothesis rejected:** a defect in SQLite retry semantics. The failure occurred before the new call reached SQLite because the test retained its injected exception.
+- **Correction:** create a fresh guard instance using the same database path, verify the authoritative receipt is absent through that fresh instance, then construct the restarted registry with it. The database remains the shared durable authority; process-local injected state does not.
+- **Implementation status:** repair committed to the PR branch; exact-head tests not yet observed after repair.
+- **Adversarial coverage:** pre-commit interruption followed by clean-instance retry; post-commit interruption followed by restart and denial; existing independent-instance race and restart cases remain in the test file.
+- **Verification status:** initial failing exact-head logs inspected. Repaired-head CI, independent clean-checkout reproduction, and formal proof are PENDING. No completion or mathematical claim is promoted.
+- **Residual risk / TGA-Ω gap:** the post-commit fault still leaves the original live registry projection at `ISSUED` until the process exits or an explicit reconciliation mechanism is implemented. Durable storage denies reuse, but automatic in-process projection convergence is NOT_IMPLEMENTED in this work item.
+- **Reusable lesson:** a simulated process restart must recreate all process-local collaborators while preserving only the intended durable boundary. Monkeypatches, caches, locks, and open handles are process-local state and must not leak across a modeled restart.
+- **Curriculum disposition:** Module 14.12 remains UNDER REVIEW until repaired-head CI is inspected; this entry records the failure and correction without marking the module complete.
