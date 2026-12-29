@@ -5,8 +5,8 @@ DurableApprovalConsumptionGuard. It never receives or exposes key bytes.
 """
 from __future__ import annotations
 
+import dataclasses
 import sqlite3
-from dataclasses import dataclass, field
 
 from imia.durable_approval_guard import DurableApprovalConsumptionGuard
 
@@ -17,13 +17,13 @@ from imia.durable_approval_guard import DurableApprovalConsumptionGuard
 _VERIFIED_RECEIPT_TOKEN = object()
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class ApprovalReceiptVerification:
     approval_id: str
     status: str
     receipt: dict[str, object] | None = None
     detail: str = ""
-    _verification_token: object | None = field(default=None, repr=False, compare=False)
+    _verification_token: object | None = dataclasses.field(default=None, repr=False, compare=False)
 
 
 def is_adapter_verified_receipt(result: ApprovalReceiptVerification) -> bool:
