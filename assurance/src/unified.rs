@@ -495,16 +495,41 @@ mod tests {
     }
 
     #[test]
-    fn eventuality_dispatch_fails_closed_until_all_controls_exist() {
-        let incomplete = EventualityReadiness {
-            event_id: "E001".into(), handler_registered: true,
-            transition_guard_present: true, evidence_capture_available: true,
-            recovery_defined: false, governance_route_available: true,
+    fn eventuality_dispatch_delegates_to_canonical_registry_and_fails_closed() {
+        use crate::registry::{CoverageStatus as C, EventualityBinding, MappingStatus, TgaDimension};
+        use std::collections::BTreeSet;
+        assert_eq!(eventuality_dispatch(None), crate::registry::DispatchDecision::QuarantineUnknown);
+
+        let unmapped = EventualityBinding {
+            event_id: "E001".into(), mapping_status: MappingStatus::Unmapped,
+            source_component: None, tga_dimensions: BTreeSet::new(),
+            transition_guard_ref: None, rust_handler_ref: None, lean_invariant_ref: None,
+            test_refs: vec![], recovery_procedure_ref: None, evidence_artifact_refs: vec![],
+            tect_x_decision_ref: None, tested_commit: None,
+            detection: C::NotImplemented, classification: C::NotImplemented,
+            handling: C::NotImplemented, evidence_persistence: C::NotImplemented,
+            recovery: C::NotImplemented, governance: C::NotImplemented,
         };
-        assert_eq!(eventuality_dispatch(&incomplete), EventualityDispatch::BlockIncomplete);
-        let mut complete = incomplete.clone(); complete.recovery_defined = true;
-        assert_eq!(eventuality_dispatch(&complete), EventualityDispatch::Ready);
-        let mut unknown = complete; unknown.event_id = "E999".into();
-        assert_eq!(eventuality_dispatch(&unknown), EventualityDispatch::QuarantineUnknown);
+        assert_eq!(eventuality_dispatch(Some(&unmapped)), crate::registry::DispatchDecision::BlockUnmapped);
+
+        let mut verified = unmapped;
+        verified.mapping_status = MappingStatus::Verified;
+        verified.source_component = Some("assurance::unified".into());
+        verified.transition_guard_ref = Some("guard:test".into());
+        verified.rust_handler_ref = Some("handler:test".into());
+        verified.test_refs = vec!["unified::tests::eventuality_dispatch_delegates_to_canonical_registry_and_fails_closed".into()];
+        verified.recovery_procedure_ref = Some("recovery:test".into());
+        verified.evidence_artifact_refs = vec!["sha256:test".into()];
+        verified.tect_x_decision_ref = Some("tect:test".into());
+        verified.tested_commit = Some("a".repeat(40));
+        verified.detection = C::Pass; verified.classification = C::Pass;
+        verified.handling = C::Pass; verified.evidence_persistence = C::Pass;
+        verified.recovery = C::Pass; verified.governance = C::Pass;
+        verified.tga_dimensions = [TgaDimension::Evidence, TgaDimension::Governance].into_iter().collect();
+        assert_eq!(eventuality_dispatch(Some(&verified)), crate::registry::DispatchDecision::Execute);
+
+        verified.governance = C::NotTested;
+        assert_eq!(eventuality_dispatch(Some(&verified)), crate::registry::DispatchDecision::BlockUnverified);
     }
+
 }
