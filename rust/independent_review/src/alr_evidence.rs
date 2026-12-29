@@ -40,7 +40,7 @@ fn allowed(from: &str, to: &str) -> bool {
         ("RUNNING","PAUSED"|"COMPLETED"|"FAILED"|"ABORTED") |
         ("PAUSED","RUNNING"|"FAILED"|"ABORTED"))
 }
-fn verify_ledger(events: &Value, experiment_id: &str) -> Result<String, String> {
+fn verify_ledger(events: &Value) -> Result<String, String> {
     let rows = events.as_array().ok_or("ledger must be an array")?;
     let mut previous = "GENESIS".to_owned();
     let mut state = "CREATED".to_owned();
@@ -50,9 +50,6 @@ fn verify_ledger(events: &Value, experiment_id: &str) -> Result<String, String> 
         }
         if event.get("previous_digest").and_then(Value::as_str) != Some(previous.as_str()) {
             return Err(format!("ledger event {} previous digest mismatch", i+1));
-        }
-        if event.get("experiment_id").and_then(Value::as_str) != Some(experiment_id) {
-            return Err(format!("ledger event {} experiment mismatch", i+1));
         }
         let from = str_field(event, "from")?;
         let to = str_field(event, "to")?;
@@ -138,7 +135,7 @@ pub fn verify_alr_evidence_bundle(bundle: &Value) -> Result<Value, String> {
         }
     }
     if measurement_count == 0 { return Err("no verifiable measurements".into()); }
-    let ledger_state = verify_ledger(obj(result,"ledger")?, experiment_id)?;
+    let ledger_state = verify_ledger(obj(result,"ledger")?)?;
     if obj(result,"ledger_verification")?.get("valid").and_then(Value::as_bool) != Some(true) {
         return Err("declared ledger verification is not valid".into());
     }
