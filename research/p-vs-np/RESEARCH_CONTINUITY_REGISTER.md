@@ -1058,3 +1058,16 @@ A new branch `fix/drat-terminal-suffix-syntax-v1` is based on merge commit `cfd8
 On merge commit `cfd84255f57a7b9a02ea0bf43883e286f90a8892`, push-triggered DRAT-related and companion workflows were started. The C++17 DRAT push workflow `52573905830` passed. The repository-wide CI workflow `52573898989` and curriculum evidence intake workflow `52573901029` reported `failure` with zero jobs returned by the GitHub jobs endpoint; no job logs were available, so their cause is unclassified and they must not be represented as source-level test failures or passes. Other merge-commit companion workflows were still running at the time of inspection.
 
 **Governance:** PR #1081's scoped exact-head gates are SUPPORTED/REPRODUCED for their finite test corpora. Overall DRAT assurance remains FURTHER TESTING because formal byte-parser refinement, dedicated DRAT axiom audit, broad parser/semantic conformance, and the new terminal-suffix correction remain open. No general DRAT soundness, full implementation equivalence, or P-vs-NP result is claimed.
+
+
+### Follow-up PR #1084 — E22 stale-oracle correction
+
+- PR: \`https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1084\`
+- Follow-up base: PR #1081 merge commit \`cfd84255f57a7b9a02ea0bf43883e286f90a8892\`.
+- The post-terminal syntax policy is a distinct correction from the original defective newline fixture.
+- E19 run \`52576688704\` at \`4ae3d11068a93c3f70abd4c81e4ec1d077464881\`: E18 profile corpus PASS (16/16); E22 fuzz reported 23/192 failures.
+- Counterexample audit: all 23 were valid trailing-record family cases. The actual verdicts were Rust=accepted, C++17=accepted, DRAT-trim=accepted, while the stale expected map still required Rust=rejected. The implementation behavior matched the revised profile; the oracle did not.
+- Preserved artifact: \`18166514356\`, SHA-256 \`7704b03cf176f7fa001f9fb9bb4c20f4d7b85df74796b326d323085a20e8e9f6\`.
+- Correction: fuzz generator and test expectations now require all three checkers to accept syntactically valid post-terminal records. The raw DRAT-trim parser's permissive acceptance of a truncated numeric suffix remains a documented profile divergence; do not silently convert it to strict syntax conformance.
+- A new exact-head E19 rerun was queued at \`4ba2e9f24a2889eafcdaf967bdd477a26089ff52\`, run \`52576872789\`. A subsequent continuity-document update creates a newer head, so only runs bound to that newer SHA can close exact-head gates.
+- Governance: \`FURTHER TESTING\`. No general DRAT soundness, complete reference equivalence, Rust-to-Lean parser refinement, or P-vs-NP conclusion is claimed.
