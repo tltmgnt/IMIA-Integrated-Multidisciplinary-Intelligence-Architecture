@@ -16,7 +16,7 @@ from imia.proof_registry import Claim, ProofRegistry
 from imia.research_event_store import ResearchEventStore, event_digest
 from imia.tect_event_lifecycle import (
     EVENT_SCOPE_IDS, PROPOSED_EVENT, TRANSITION_EVENT, propose_durable_claim,
-    record_durable_transition, replay_tect_controller,
+    _replay_history, record_durable_transition, replay_tect_controller,
     recover_pending_tect_transitions, restore_approval_registry_from_session,
     tect_transition_approval_envelope,
 )
@@ -760,3 +760,32 @@ def test_tampered_approval_audit_chain_blocks_before_intent(tmp_path):
         for event in history
     )
     assert history[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
+
+
+def test_replay_rejects_assessment_or_candidate_occurrence_substitution(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    registry, approvals = make_registry(), make_approvals()
+    review = make_review(store, registry)
+    start_reviewed_claim(store, registry, approvals)
+    approved_transition(
+        store, registry, approvals, "claim-1", "supported",
+        actor="review-requester", rationale="Bind decision to exact candidate input.",
+        evidence_ids=["ev-1"], review_request_id=review["payload"]["review_request_id"],
+    )
+
+    for field, replacement in (
+        ("assessment_event_digest", "c" * 64),
+        ("candidate_occurrence_ids", ["substituted-occurrence"]),
+        ("input_digest", "d" * 64),
+    ):
+        history = store.read_events(SESSION)
+        transition = next(
+            item for item in history if item["event_type"] == TRANSITION_EVENT
+        )
+        transition["payload"][field] = replacement
+        try:
+            _replay_history(history, registry, approvals)
+        except ValueError as exc:
+            assert "authorization intent" in str(exc) or "input provenance" in str(exc)
+        else:
+            raise AssertionError(f"replay accepted substituted {field}")
