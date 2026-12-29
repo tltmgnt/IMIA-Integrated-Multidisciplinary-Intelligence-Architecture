@@ -567,6 +567,7 @@ def self_test() -> None:
         })
     assert validate(e17, e18) == [], "valid baseline fixture rejected"
 
+    import copy
     e22_cases = []
     e22_families = [
         "valid-empty", "valid-trailing-record", "reject-incomplete",
