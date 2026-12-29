@@ -696,3 +696,7 @@ The earlier Module 13 residual stating that no actor identity/role authorization
 - New negative tests cover missing proposal commit, tampered approval audit, local catalog mismatch, and emitted event-schema conformance. Latest exact-head focused CI remains queued.
 
 - **M13-14 lesson:** binding only a review-request UUID is insufficient. The approval digest must bind the assessment event digest, exact input SHA-256, and selected candidate occurrence IDs. TECT replay rechecks the review-to-assessment event link and occurrence membership; substitution regression tests were added.
+
+#### Exact reproduction and lifecycle scope
+
+Independent campaign reproduction is now bound to the exact CNF assessment input digest via `CampaignExecutionRecord.configuration.input_digest`; a different-input reproduction is rejected and tested. The current Module 13 slice governs TECT claim lifecycle only, not the full CREATED→CLOSED experiment lifecycle or all exception states.
