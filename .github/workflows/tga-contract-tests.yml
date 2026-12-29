@@ -34,7 +34,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,annotation-test]"
       - name: Lint TGA contract implementation
-        run: ruff check src/imia/tga_contracts.py src/imia/tga_adapters.py tests/test_tga_contracts.py tests/test_tga_adapters.py
+        run: ruff check src/imia/tga_contracts.py src/imia/tga_adapters.py tests/test_tga_contracts.py tests/test_tga_adapters.py tests/test_tga_typed_tic_adapter.py
       - name: Validate JSON Schema syntax
         run: python -m json.tool schemas/tga_state_envelope_v1.schema.json > /dev/null
       - name: Run TGA contract and compatibility regressions
