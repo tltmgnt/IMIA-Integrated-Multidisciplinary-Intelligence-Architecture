@@ -7,6 +7,9 @@ on:
       - "tests/fixtures/three_language_assurance.valid.json"
       - "rust/independent_review/**"
       - "formal/lean/**"
+      - "rust/imia-cnf/src/drat.rs"
+      - "rust/imia-cnf/tests/drat_record_wire_contract.rs"
+      - "rust/imia-cnf/tests/fixtures/drat_records.v1.json"
       - "schemas/three-language-assurance.schema.json"
       - "docs/THREE_LANGUAGE_ASSURANCE_ARCHITECTURE.md"
       - ".github/workflows/three-language-assurance.yml"
@@ -18,6 +21,9 @@ on:
       - "tests/fixtures/three_language_assurance.valid.json"
       - "rust/independent_review/**"
       - "formal/lean/**"
+      - "rust/imia-cnf/src/drat.rs"
+      - "rust/imia-cnf/tests/drat_record_wire_contract.rs"
+      - "rust/imia-cnf/tests/fixtures/drat_records.v1.json"
       - "schemas/three-language-assurance.schema.json"
       - "docs/THREE_LANGUAGE_ASSURANCE_ARCHITECTURE.md"
       - ".github/workflows/three-language-assurance.yml"
@@ -81,6 +87,10 @@ jobs:
           }
           run_build IMIA.PvsNP.SingleTapeFiniteWindowGlobalCircuitLayerSize || exit $?
           run_build IMIA || exit $?
+      - name: Execute Rust shared DRAT JSON fixture in Lean
+        working-directory: formal/lean
+        run: |
+          lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < ../../rust/imia-cnf/tests/fixtures/drat_records.v1.json
       - name: Audit RAT preservation theorem for forbidden axioms
         working-directory: formal/lean
         shell: bash
