@@ -41,7 +41,7 @@ A successful finite test suite does not prove unrestricted DRAT soundness, a par
 
 ## Follow-up integration status
 
-The follow-up branch `feat/r25-12-integrated-drat-adjudication` adds an executable parser-boundary trace and routes it through the typed adjudicator. Implementation snapshot: `74aaffc0a153d04b43fedebbd3c03a1a796e94f2`.
+The follow-up branch `feat/r25-12-integrated-drat-adjudication` adds an executable parser-boundary trace and routes it through the typed adjudicator. Implementation snapshot: `5e103a254809f76f53abe028ddbaa619d2fd64c2`.
 
 | Dimension | Follow-up status | Evidence boundary |
 |---|---|---|
