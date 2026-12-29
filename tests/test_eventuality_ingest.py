@@ -11,7 +11,7 @@ from imia.proof_registry import Claim, ProofRegistry
 from imia.research_event_store import ResearchEventIntegrityError, ResearchEventStore, event_digest
 
 
-SOURCE_BYTES = b"p cnf 2 1\\n1 -2 0\\n"
+SOURCE_BYTES = b"p cnf 2 1\n1 -2 0\n"
 
 
 def report():
@@ -145,7 +145,7 @@ def test_review_request_resolves_registered_claim_linked_evidence_without_transi
 
 def test_review_request_rejects_unregistered_or_unlinked_evidence_without_write(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    assessment = persist_assessment(store, "s", report())
+    assessment = persist_assessment(store, "s", report(), source_bytes=SOURCE_BYTES)
     registry = review_registry()
     with pytest.raises(KeyError, match="unregistered evidence"):
         request_evidence_review(store, "s", assessment["payload"]["assessment_id"],
@@ -158,7 +158,7 @@ def test_review_request_rejects_unregistered_or_unlinked_evidence_without_write(
 
 def test_review_request_rejects_unknown_assessment_and_occurrence(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    assessment = persist_assessment(store, "s", report())
+    assessment = persist_assessment(store, "s", report(), source_bytes=SOURCE_BYTES)
     registry = review_registry()
     with pytest.raises(KeyError, match="assessment must resolve"):
         request_evidence_review(store, "s", "missing", registry, "claim-1", ["ev-1"],
@@ -172,7 +172,7 @@ def test_review_request_rejects_unknown_assessment_and_occurrence(tmp_path):
 
 def test_review_request_rejects_invalid_or_duplicate_evidence_refs(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    assessment = persist_assessment(store, "s", report())
+    assessment = persist_assessment(store, "s", report(), source_bytes=SOURCE_BYTES)
     registry = review_registry()
     with pytest.raises(ValueError, match="duplicate evidence"):
         request_evidence_review(store, "s", assessment["payload"]["assessment_id"],
@@ -195,7 +195,7 @@ def test_rejected_assessment_cannot_enter_evidence_review_queue(tmp_path):
 
 def test_explicit_empty_occurrence_selection_is_rejected(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    assessment = persist_assessment(store, "s", report())
+    assessment = persist_assessment(store, "s", report(), source_bytes=SOURCE_BYTES)
     with pytest.raises(ValueError, match="candidate occurrence IDs"):
         request_evidence_review(
             store, "s", assessment["payload"]["assessment_id"], review_registry(),
@@ -232,7 +232,7 @@ def test_rejected_assessment_requires_parse_error_and_no_canonical_digest(tmp_pa
         persist_assessment(store, "s", invalid, source_bytes=SOURCE_BYTES)
     invalid["parse_error"] = "invalid DIMACS input"
     invalid["canonical_sha256"] = None
-    event = persist_assessment(store, "s", invalid)
+    event = persist_assessment(store, "s", invalid, source_bytes=SOURCE_BYTES)
     assert event["payload"]["assessment_status"] == "INPUT_REJECTED"
     assert store.verify("s")["valid"] is True
 
@@ -245,7 +245,7 @@ def test_evidence_envelope_total_size_is_bounded(tmp_path):
         for number in range(1, 17)
     ]
     with pytest.raises(ValueError, match="64 KiB"):
-        persist_assessment(store, "s", invalid)
+        persist_assessment(store, "s", invalid, source_bytes=SOURCE_BYTES)
     assert store.read_events("s") == []
 
 
