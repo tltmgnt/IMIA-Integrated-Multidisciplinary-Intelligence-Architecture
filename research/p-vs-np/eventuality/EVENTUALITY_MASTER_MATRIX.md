@@ -348,3 +348,8 @@ This assessment reuses canonical catalog events and does not create new E-codes 
 | R25-19-05 | A later source change alters zero handling. | Mark earlier theorem evidence stale and rerun all dependent checks. | Bind verification to exact commit and preserve previous results. | Rebuild, re-audit, and independently reproduce. | Exact-head workflow and clean-checkout reproduction. |
 
 Documentation records intended handling only; executable coverage is not promoted until the exact-head checks pass.
+
+
+### PR #1103 post-repair evidence correction
+
+The earlier pending-verification sentence above is historical and superseded for repaired head `634ddb6404bff0219174695848947b9812076338`: IMIA three-language assurance run `52614426901` passed all four jobs, including Lean build, axiom audits, adversarial fixtures, Rust formatting/tests/Clippy, and Python Ruff/pytest. Eventuality catalog validation `52614426908`, universal registry `52614426913`, and canonical polynomial coefficients `52614426839` passed. General push CI and curriculum-evidence runs failed without retrievable job records and remain BLOCKED / unclassified. Independent clean-checkout reproduction and Rust-to-Lean refinement are not claimed.
