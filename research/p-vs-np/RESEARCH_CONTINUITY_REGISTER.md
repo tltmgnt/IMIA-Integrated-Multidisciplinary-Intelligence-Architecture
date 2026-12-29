@@ -1562,3 +1562,13 @@ Other exact-head successful workflows:
 - Corrected JSON Schema proof-obligation contract to accept either non-empty statement or text; Python validator now checks optional artifact fields and assumption dependency references.
 - Added schema/runtime parity tests and removed an unused import.
 - Exact-head CI remains pending; no test PASS claimed.
+
+
+### GTP-01 focused validation workflow
+
+- **Workflow code commit:** `01d2764ee979f6da28acaa8d035159c32ea996e6`.
+- **Curriculum update commit:** `6330cd009ca96829b909edf25c6a22809eab6d8a`.
+- Existing Eventuality catalog validation workflow now triggers for GTP contract/schema/catalog/test paths and runs schema parsing, catalog validator, Ruff, and GTP theorem/event regression tests.
+- Exact-head focused run observed queued; no test result yet.
+- CI and curriculum-evidence push workflows still fail at workflow level with zero jobs available through the Jobs API; root cause UNKNOWN and logs unavailable.
+- No independent reproduction or formal refinement proof. Keep PR open and draft.
