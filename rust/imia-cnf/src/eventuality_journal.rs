@@ -14,7 +14,7 @@ use imia_assurance::eventuality::{
 use sha2::{Digest, Sha256};
 
 #[cfg(test)]
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::AtomicU64;
 
 use crate::eventuality::{
     assess_dimacs_input, EventOccurrence, InputAssessment, InputIntegrityExpectations,
