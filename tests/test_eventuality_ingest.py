@@ -270,3 +270,54 @@ def test_source_bytes_type_is_required_and_checked(tmp_path):
     with pytest.raises(TypeError, match="source_bytes"):
         persist_assessment(store, "s", report(), source_bytes="not bytes")
     assert store.read_events("s") == []
+
+
+def test_idempotency_key_returns_original_event_after_ambiguous_retry(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    first = persist_assessment(
+        store, "s", report(), source_bytes=SOURCE_BYTES,
+        occurred_at="2026-12-28T00:00:00Z", idempotency_key="job-42",
+    )
+    retry = persist_assessment(
+        store, "s", report(), source_bytes=SOURCE_BYTES,
+        occurred_at="2026-12-28T00:05:00Z", idempotency_key="job-42",
+    )
+    assert retry == first
+    assert len(store.read_events("s")) == 1
+    assert store.verify("s")["valid"] is True
+
+
+def test_idempotency_key_reuse_with_changed_content_fails_without_append(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    first = persist_assessment(
+        store, "s", report(), source_bytes=SOURCE_BYTES, idempotency_key="job-42",
+    )
+    changed = report()
+    changed["events"][1]["evidence"] = ["different classifier evidence"]
+    with pytest.raises(ValueError, match="different assessment content"):
+        persist_assessment(
+            store, "s", changed, source_bytes=SOURCE_BYTES, idempotency_key="job-42",
+        )
+    assert store.read_events("s") == [first]
+
+
+def test_distinct_idempotency_keys_remain_distinct_attempts(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    first = persist_assessment(
+        store, "s", report(), source_bytes=SOURCE_BYTES, idempotency_key="job-42",
+    )
+    second = persist_assessment(
+        store, "s", report(), source_bytes=SOURCE_BYTES, idempotency_key="job-43",
+    )
+    assert len(store.read_events("s")) == 2
+    assert first["payload"]["assessment_id"] != second["payload"]["assessment_id"]
+
+
+@pytest.mark.parametrize("key", ["", " ", "x" * 257, 7])
+def test_invalid_idempotency_key_fails_before_append(tmp_path, key):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    with pytest.raises(ValueError, match="idempotency_key"):
+        persist_assessment(
+            store, "s", report(), source_bytes=SOURCE_BYTES, idempotency_key=key,
+        )
+    assert store.read_events("s") == []
