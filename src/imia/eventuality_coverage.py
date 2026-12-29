@@ -81,6 +81,31 @@ def build_coverage_report(registry: dict[str, Any]) -> dict[str, Any]:
     if invalid_mappings:
         raise ValueError(f"invalid mapping statuses: {invalid_mappings}")
 
+    # Coverage is evidence-bearing state, not a free-form dashboard label.
+    # Reject impossible promotion combinations before calculating aggregates.
+    for row in events:
+        event_id = row["event_id"]
+        mapping = row.get("mapping_status")
+        coverage = row["coverage"]
+        has_pass = any(coverage[dimension] == "PASS" for dimension in COVERAGE_DIMENSIONS)
+        if mapping in {"UNMAPPED", "PARTIALLY_MAPPED"} and has_pass:
+            raise ValueError(f"{event_id}: {mapping} cannot claim coverage PASS")
+        if mapping in {"MAPPED", "VERIFIED"}:
+            required_refs = ("source_component", "transition_guard_ref", "rust_handler_ref", "test_refs")
+            if not all(row.get(key) for key in required_refs):
+                raise ValueError(f"{event_id}: {mapping} requires source, guard, handler and test references")
+        if has_pass and (
+            not row.get("test_refs")
+            or not isinstance(row.get("tested_commit"), str)
+            or len(row["tested_commit"]) != 40
+            or any(char not in "0123456789abcdefABCDEF" for char in row["tested_commit"])
+        ):
+            raise ValueError(f"{event_id}: PASS coverage requires test references and exact commit SHA")
+        if mapping == "VERIFIED" and not all(
+            coverage[dimension] == "PASS" for dimension in COVERAGE_DIMENSIONS
+        ):
+            raise ValueError(f"{event_id}: VERIFIED mapping requires all six dimensions PASS")
+
     total_cells = len(EVENT_IDS) * len(COVERAGE_DIMENSIONS)
     pass_cells = sum(item["pass_count"] for item in dimensions.values())
     return {

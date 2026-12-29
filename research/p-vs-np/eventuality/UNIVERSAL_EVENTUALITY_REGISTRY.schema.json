@@ -17,6 +17,9 @@
     "events"
   ],
   "properties": {
+    "$schema": {
+      "const": "./UNIVERSAL_EVENTUALITY_REGISTRY.schema.json"
+    },
     "registry_id": {
       "const": "imia.omega.universal_eventuality_registry"
     },

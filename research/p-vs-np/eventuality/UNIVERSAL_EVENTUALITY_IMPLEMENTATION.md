@@ -92,7 +92,7 @@ Evidence persistence and governance are reported separately. An event is not PAS
 
 ## CI gates introduced
 
-- Python standard-library validator checks all 160 IDs, order, uniqueness, catalog-field equality, ten TGA dimensions, six coverage dimensions, authoritative store integration, and no unbound PASS or fabricated handler mapping.
+- Python validator uses the repository's pinned `jsonschema` development dependency to validate both Draft 2020-12 schemas and both catalog/registry instances. It additionally checks canonical ID ordering, catalog-field equality, catalog schema identity, ten TGA dimensions, six coverage dimensions, dependency references, mapping-state invariants, and exact-commit evidence for PASS.
 - Rust workflow runs formatting, compilation, unit tests, and Clippy on relevant changes.
 
 ## Current implementation boundary
@@ -111,7 +111,7 @@ Not yet established:
 - integration adapters to the authoritative stores and TECT-X decisions for every domain;
 - passing runtime, adversarial, independent reproduction and recovery tests for each applicable event.
 
-The correct initial coverage is therefore **0/160 verified mappings** until CI and event-specific implementation evidence prove otherwise. Catalog/registry consistency is not runtime coverage.
+The current register reports **0/160 verified mappings**, **0/160 events with any PASS coverage dimension**, and **0/160 TGA-assessed events**. Across six dimensions, **0/960 coverage cells are PASS**; all 960 remain `NOT_IMPLEMENTED`. These are recorded register dispositions, not proof that no relevant code exists elsewhere. Catalog/registry consistency is not runtime coverage.
 
 ## Required execution sequence
 
@@ -128,3 +128,34 @@ The correct initial coverage is therefore **0/160 verified mappings** until CI a
 ## Research governance
 
 Finite SAT/UNSAT outcomes, benchmarks, CI passes, software tests and successful event handling do not prove P=NP or P≠NP. This architecture preserves the scope of each claim and never upgrades empirical evidence into an asymptotic theorem.
+
+
+## Register authority and reconciliation rules
+
+The repository contains several event-related registers with deliberately different scopes:
+
+| Artifact | Authority and scope |
+|---|---|
+| `EVENTUALITY_CATALOG.json` | Canonical identified inventory E001–E160 and domain-level response contract |
+| `UNIVERSAL_EVENTUALITY_REGISTRY.json` | Canonical catalog-linked implementation, TGA, dependency, test and coverage mapping |
+| `MODULE_13_EVENT_CATALOG.json` | Module 13 adapter-local event types (M13-TECT-xxx); these are not canonical E-codes |
+| `EVENT_SCHEMA.json` | Shape of an individual durable occurrence record; not the inventory schema |
+| `EVENTUALITY_TRACEABILITY.csv` | Research work-item obligations and evidence status; not an alternate event catalog |
+| `EVENTUALITY_MASTER_MATRIX.md` | Human-readable domain inventory and response rationale; must remain aligned with canonical IDs |
+
+No local module ID is promoted to a canonical event ID by name similarity. A mapping requires an explicit reviewed relation and evidence. ResearchEventStore remains the occurrence authority, CampaignEvidenceRegistry remains the independent-reproduction authority, and TECT-X remains the governance authority.
+
+## Validator hardening
+
+The registry gate now:
+1. Checks both JSON Schema documents against Draft 2020-12 meta-schema.
+2. Validates the canonical catalog and universal registry instances against their respective schemas.
+3. Checks registry catalog schema identity and relative catalog reference.
+4. Checks canonical catalog and registry IDs are unique, ordered and complete.
+5. Rejects unknown, duplicate and self-referential dependency IDs.
+6. Prevents UNMAPPED and PARTIALLY_MAPPED rows from claiming PASS.
+7. Requires mapped handlers to identify source, transition guard, handler and test references.
+8. Requires every PASS cell to have test references and an exact 40-character commit SHA.
+9. Requires VERIFIED mappings to satisfy all six coverage dimensions.
+
+Schema/metadata validation still does not execute handlers, prove evidence authenticity, or establish mathematical correctness.

@@ -425,3 +425,47 @@ The independent `ReproductionArtifact.input_digest` must also equal the candidat
 - **Implementation:** `pyproject.toml`, `src/imia/tect_event_lifecycle.py`, and `tests/test_repository_import_path.py` updated. This is IMPLEMENTED only; exact-head CI is PENDING.
 - **Independent reproduction:** NOT PERFORMED. **Formal refinement:** NOT PROVED. **Scientific claim:** none.
 - **Governance:** Keep PR draft and unmerged until exact-head focused and full-suite workflows complete and their logs are inspected. Preserve the failed run above as negative evidence.
+
+
+## Module 14.5 repair follow-up — 2026-12-29
+
+**PR:** #1045 — bounded independent replay execution and evidence receipts  
+**Repair head at this update:** `16c4fed21d16f184f5fa3b857dd4a77edb3e4e4e`  
+**Disposition:** IMPLEMENTED REPAIR; exact-head verification PENDING. This entry does not mark Module 14.5 complete.
+
+- **Observed failure:** the invalid-source-revision regression test raised a Python `TypeError` before reaching the intended validation because the test helper supplied `source_commit` twice.
+- **Root cause:** the helper hard-coded the default argument and then forwarded an override from `kwargs` without merging them.
+- **Correction:** build one options mapping, apply caller overrides, and invoke the runner once. The invalid revision test now reaches the runner's SHA validation.
+- **Additional assurance correction:** POSIX `RLIMIT_FSIZE` terminates an oversized writer at the file-size boundary, so the resulting signal exit is now classified as `OUTPUT_LIMIT_EXCEEDED`; the regression test no longer accepts generic `EXIT_NONZERO` as equivalent coverage.
+- **Idempotency correction:** receipt identity excludes variable runtime duration while retaining output, status, command, input, provenance, and environment identity. A repeat execution with the same run ID and same semantic result reuses the original receipt; conflicting content remains rejected.
+- **Workflow correction:** replay implementation and test paths are included in both pull-request and main-branch push filters.
+- **Prior exact-head evidence:** the original head's registry Python job failed (98 passed, 1 failed) on the helper TypeError; the full M51 suite also failed on the same test (2,432 passed, 1 failed, 40 skipped). Rust assurance passed on that earlier head. These are historical results, not evidence for the repaired head.
+- **Repair verification:** hosted workflows were observed queued/in progress for the updated head. No repaired-head pass is claimed yet. Independent clean-checkout reproduction and formal proof are not established.
+- **Reusable lesson:** test helpers must allow explicit override of every validated argument; bounded resource signals must map to their intended domain event, not merely a generic process failure; idempotency fingerprints must exclude non-semantic timing fields.
+- **Residual risks:** this process runner is not a hostile-code sandbox; caller-declared provenance is unauthenticated; full stdout/stderr artifacts are not retained by the event store; no CampaignEvidenceRegistry or TECT-X promotion is authorized.
+
+
+### Follow-up: output-cap boundary classification
+
+The first repair run exposed a second issue: POSIX `RLIMIT_FSIZE` can truncate a stream at exactly the configured cap and cause the Python child to exit with a runtime flush error (rather than `-SIGXFSZ`). The previous signal-only correction therefore missed a real output-limit event. The runner now classifies a stream that reaches the configured cap as `OUTPUT_LIMIT_EXCEEDED` (a deliberate fail-closed boundary policy), in addition to recognizing an explicit SIGXFSZ termination. The module's status table now documents this conservative boundary. The failed intermediate hosted run recorded 99 passed and 1 failed; this remains a historical failure, not a repaired-head result. The next exact-head CI run must validate this correction.
+
+
+## Universal Eventuality Register hardening — 2026-12-29
+
+**Work item:** PR #1045, universal eventuality register reconciliation.  
+**Commit at documentation update:** `7c69631ed36adf7ead1a120cb94a2fd15d3342ed`.  
+**Status:** IMPLEMENTED; exact-head hosted verification IN PROGRESS. This is a register-integrity repair, not closure of the 160 event lifecycle obligations.
+
+- **Observed structural gaps:** validator previously checked selected fields without executing JSON Schema validation; canonical and universal register dependency links were not checked; coverage reporting did not independently enforce impossible mapping-to-PASS combinations; human-readable implementation status was stale.
+- **Repair:** validate both catalog and registry documents against Draft 2020-12 schemas; validate the schema documents themselves; check catalog schema identity and reference; enforce canonical event ID order and catalog/registry equality; reject unknown, duplicate and self-dependency references; reject PASS on UNMAPPED/PARTIALLY_MAPPED rows; require handler/guard/source/test references for MAPPED/VERIFIED; require exact commit and tests for PASS; require all six PASS dimensions for VERIFIED.
+- **Coverage tests added:** reject partial/unmapped PASS promotion and reject VERIFIED rows without six-dimensional PASS.
+- **Register reconciliation:** documented authority boundaries among canonical catalog, universal registry, Module 13 local catalog, occurrence schema, research traceability CSV and human-readable master matrix. Local IDs are not silently promoted to canonical IDs.
+- **Actual inventory state:** 160 events; 20 partial classifier mappings; 140 unmapped; 0 verified; 0/960 PASS coverage cells; all 160 TGA assessments NOT_ASSESSED. These are registry states, not a claim that no code exists elsewhere.
+- **Evidence status:** exact-head workflow was queued at last observation. No test pass, independent reproduction, or formal proof is claimed for this repair until the latest head's workflow logs are inspected.
+- **Residual obligations:** per-event handler implementation, TGA assessments, runtime detection/classification/handling, durable event evidence, recovery, TECT-X governance, adversarial testing and independent reproduction remain open.
+- **Reusable lesson:** registry validation must execute the declared schemas and validate cross-register referential integrity; coverage is evidence-bearing state and must reject unsupported promotion combinations.
+
+
+## Module 12 — Registry, Runtime Assurance & Verified Recovery
+
+The consolidated Module 12 specification and evidence-scoped status record is [MODULE_12_REGISTRY_RUNTIME_ASSURANCE_VERIFIED_RECOVERY.md](../research/p-vs-np/eventuality/MODULE_12_REGISTRY_RUNTIME_ASSURANCE_VERIFIED_RECOVERY.md). Module 12 remains **IN PROGRESS**: the canonical registry foundation and validation hardening are implemented, but 0/160 events are VERIFIED and 0/960 six-dimensional coverage cells are PASS in the last inspected register snapshot. Exact-head CI at repair SHA `9643ee541200df1afe6a4ccb660497ab9cce4427` was still running at last inspection; independent clean-room reproduction is NOT PERFORMED and formal lifecycle refinement is NOT PROVED. The next priority is the E001–E020 durable evidence → CampaignEvidenceRegistry resolution → TECT-X authorization vertical slice. See the linked module for detailed scope, failure history, acceptance assignments, and TGA-Ω gaps.

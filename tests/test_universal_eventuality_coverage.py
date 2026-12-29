@@ -36,8 +36,15 @@ class EventualityCoverageTests(unittest.TestCase):
 
     def test_only_six_explicit_passes_make_one_event_fully_passing(self) -> None:
         registry = copy.deepcopy(self.registry)
+        row = registry["events"][0]
+        row["mapping_status"] = "VERIFIED"
+        row["source_component"] = "src/imia/example_handler.py"
+        row["transition_guard_ref"] = "guard:example"
+        row["rust_handler_ref"] = "handler:example"
+        row["test_refs"] = ["rust-test:example"]
+        row["tested_commit"] = "a" * 40
         for dimension in COVERAGE_DIMENSIONS:
-            registry["events"][0]["coverage"][dimension] = "PASS"
+            row["coverage"][dimension] = "PASS"
         report = build_coverage_report(registry)
         self.assertEqual(report["fully_passing_event_ids"], ["E001"])
         self.assertEqual(report["pass_cells"], 6)
@@ -71,6 +78,30 @@ class EventualityCoverageTests(unittest.TestCase):
     def test_rejects_unknown_status_instead_of_treating_it_as_pass(self) -> None:
         registry = copy.deepcopy(self.registry)
         registry["events"][0]["coverage"]["governance"] = "VERIFIED"
+        with self.assertRaises(ValueError):
+            build_coverage_report(registry)
+
+
+    def test_rejects_pass_for_unmapped_or_partially_mapped_event(self) -> None:
+        for mapping in ("UNMAPPED", "PARTIALLY_MAPPED"):
+            registry = copy.deepcopy(self.registry)
+            row = registry["events"][0]
+            row["mapping_status"] = mapping
+            row["coverage"]["detection"] = "PASS"
+            row["test_refs"] = ["rust-test:example"]
+            row["tested_commit"] = "a" * 40
+            with self.subTest(mapping=mapping), self.assertRaises(ValueError):
+                build_coverage_report(registry)
+
+    def test_rejects_verified_mapping_without_all_six_passes(self) -> None:
+        registry = copy.deepcopy(self.registry)
+        row = registry["events"][0]
+        row["mapping_status"] = "VERIFIED"
+        row["source_component"] = "src/handler.rs"
+        row["transition_guard_ref"] = "guard:example"
+        row["rust_handler_ref"] = "handler:example"
+        row["test_refs"] = ["rust-test:example"]
+        row["tested_commit"] = "a" * 40
         with self.assertRaises(ValueError):
             build_coverage_report(registry)
 

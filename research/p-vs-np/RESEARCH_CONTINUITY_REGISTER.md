@@ -782,3 +782,52 @@ The `ReproductionArtifact` now carries its own optional `input_digest`; Module 1
 - **Implementation:** `pyproject.toml`, `src/imia/tect_event_lifecycle.py`, and `tests/test_repository_import_path.py` updated. This is IMPLEMENTED only; exact-head CI is PENDING.
 - **Independent reproduction:** NOT PERFORMED. **Formal refinement:** NOT PROVED. **Scientific claim:** none.
 - **Governance:** Keep PR draft and unmerged until exact-head focused and full-suite workflows complete and their logs are inspected. Preserve the failed run above as negative evidence.
+
+
+## PR #1045 — Module 14.5 replay runner repair follow-up (2026-12-29)
+
+- **Repository/branch:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture` / `feat/module-14-5-independent-replay-execution`.
+- **Repair head:** `16c4fed21d16f184f5fa3b857dd4a77edb3e4e4e` at this update.
+- **Initial failure:** test helper argument collision prevented invalid source revision validation from running; exact-head predecessor CI recorded the same failure in the registry test job and full M51 pytest suite.
+- **Root cause and repair:** merged helper defaults and overrides into one mapping; classify POSIX file-size-limit signal as `OUTPUT_LIMIT_EXCEEDED`; make receipt fingerprints stable across timing variance; include replay files in PR and push workflow path filters.
+- **Failed approach:** accepting `EXIT_NONZERO` as equivalent to `OUTPUT_LIMIT_EXCEEDED` was rejected because it obscured event classification.
+- **Verification status:** predecessor Rust assurance passed; predecessor Python registry and full-suite jobs failed. Repaired-head hosted workflows were queued/in progress at the time of this entry. Focused tests, lint, full suite, independent reproduction, and exact-head CI remain PENDING until actual results are observed.
+- **Governance:** no evidence promotion, claim transition, theorem conclusion, or Module 14.5 completion is authorized by this repair alone.
+- **New engineering rules:** test helper overrides must reach the system under test; resource-limit terminations require explicit event mapping; retry identity must ignore non-semantic runtime duration but preserve semantic result fields.
+
+
+### Additional repair finding — output cap boundary
+
+A hosted regression showed that a POSIX file-size limit can leave the captured stream exactly at the cap and make Python exit with a buffered-write failure rather than a negative SIGXFSZ return code. The signal-only detection was insufficient. The corrected policy treats reaching the configured cap as an output-limit event, deliberately preferring conservative classification over a false successful or generic failure disposition. Intermediate hosted result: 99 passed, 1 failed. Exact-head rerun remains pending.
+
+
+## 2026-12-29 — Universal Eventuality Register integrity repair
+
+PR #1045, branch `feat/module-14-5-independent-replay-execution`. At the documentation update, source head was `7c69631ed36adf7ead1a120cb94a2fd15d3342ed`.
+
+Implemented hardened validation of canonical and universal event registers using Draft 2020-12 JSON Schema; schema meta-validation; catalog schema/reference linkage; ordered unique E001–E160 identities; canonical field equality; dependency reference integrity; and fail-closed mapping/coverage promotion rules. Added coverage regressions for unsupported PASS promotion and incomplete VERIFIED state. Reconciled documented authority boundaries for Module 13 local events, event occurrence records, research traceability, and the universal registry.
+
+Baseline register disposition: 160 identified events, 20 PARTIALLY_MAPPED, 140 UNMAPPED, 0 VERIFIED, 0/960 PASS coverage cells, 160 TGA assessments NOT_ASSESSED. This is inventory metadata, not a claim of exhaustive event discovery or proof that no implementations exist elsewhere. Exact-head CI is pending/in progress; no independent reproduction or formal proof is claimed. Remaining event-specific implementation and assurance obligations remain open.
+
+
+## 2026-12-29 — Module 12 curriculum reconciliation
+
+- Added `research/p-vs-np/eventuality/MODULE_12_REGISTRY_RUNTIME_ASSURANCE_VERIFIED_RECOVERY.md` as the consolidated Module 12 specification and evidence-scoped status record.
+- Reconciled PR #1021 as merged registry foundation while preserving its explicit verification caveat; merge status is not treated as exact-head CI evidence.
+- Incorporated PR #1045 schema/validator hardening and the follow-up root `$schema` contract repair at `9643ee541200df1afe6a4ccb660497ab9cce4427`.
+- At last inspection, the corrected Universal Eventuality Registry and Rust assurance jobs were in progress. Push-triggered `ci.yml` and `curriculum-evidence.yml` runs reported failure with empty job listings; root cause UNKNOWN. No pass is claimed for those workflows.
+- Retained the inventory disposition: 160 canonical events, 20 partially mapped, 140 unmapped, 0 verified, 0/960 PASS cells, and 160 TGA assessments NOT_ASSESSED.
+- Independent clean-room reproduction: NOT PERFORMED. Formal lifecycle refinement: NOT PROVED. Module 12 remains IN PROGRESS.
+- Next action: complete exact-head CI inspection, then finish E001–E020 durable event evidence, CampaignEvidenceRegistry resolution, TECT-X authorization, and recovery fault injection before expanding coverage.
+
+
+### Module 12 / PR #1045 — observed registry workflow failure and replay lint repair
+
+- **Observed workflow:** Universal Eventuality Registry run `52496448230`, PR merge ref `68f9c09ecca1e33416e0054d3ba9cb28f591e30a` (built from branch repair commit `9643ee541200df1afe6a4ccb660497ab9cce4427`).
+- **Registry contract:** schema installation and canonical registry validation PASSED; the validator reported 160 IDs and no fabricated handler mappings. The subsequent Python package/test step ran 103 tests and 5 subtests successfully, then Ruff failed on import ordering and imports of `Mapping`/`Sequence` from `typing` instead of `collections.abc`.
+- **Rust assurance:** PASS on that workflow run: formatting, whitespace, compile, unit tests, Clippy, CNF runtime compile/tests, ResearchEventStore CLI smoke and CNF lint.
+- **Root cause:** pre-existing replay runner import style did not satisfy the repository Ruff rules. This was not a registry schema failure; the schema repair itself passed.
+- **Repair:** commit `39047f7869157f627cd7dba6167c97667c69ab3d` updates import ordering and uses `collections.abc.Mapping/Sequence`. The repair is IMPLEMENTED; a new exact-head workflow result has not yet been observed.
+- **Other workflow status:** push-triggered `ci.yml` and `curriculum-evidence.yml` at the prior branch SHA reported failure with empty job listings; cause remains UNKNOWN. Do not classify these as passing or assign an unobserved cause.
+- **Current branch head at this entry:** `39047f7869157f627cd7dba6167c97667c69ab3d` before this continuity-only commit. The later documentation commit changes the head again; no workflow is claimed for that documentation head.
+- **Independent reproduction:** NOT PERFORMED. **Formal proof:** NOT PERFORMED. Module 12 remains IN PROGRESS.
