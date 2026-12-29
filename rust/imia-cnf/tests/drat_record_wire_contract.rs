@@ -57,3 +57,22 @@ fn typed_record_decoder_keeps_literal_range_validation_strict() {
         .0
         .contains("variable range"));
 }
+
+/// The same fixture is validated by Python against the published JSON Schema.
+/// This test makes the Rust serializer, shared bytes, and schema validator one
+/// executable cross-language contract rather than three independent examples.
+#[test]
+fn rust_serialization_matches_shared_schema_fixture_byte_for_byte() {
+    const FIXTURE: &str = include_str!("fixtures/drat_records.v1.json");
+    let proof = b"c header\r\n1 -2 0\r\nd 2 0\r\n0\r\nd 0\r\n-3 1 0\r\n2 0\r\n";
+    let records = decode_drat_records(proof, 3).expect("valid mixed-CRLF typed records");
+    let serialized = serde_json::to_string_pretty(&records).expect("records serialize");
+
+    assert_eq!(serialized, FIXTURE.trim_end());
+    let fixture_value: serde_json::Value =
+        serde_json::from_str(FIXTURE).expect("shared fixture is valid JSON");
+    assert_eq!(
+        serde_json::to_value(&records).expect("records serialize to JSON value"),
+        fixture_value
+    );
+}
