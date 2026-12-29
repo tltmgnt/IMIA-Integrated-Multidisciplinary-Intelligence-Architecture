@@ -724,7 +724,9 @@ mod tests {
         let proof = b"d 1 0\n1 0\n2 0\n-2 0\n0\n";
 
         let result = verify_drat(cnf, proof, None).unwrap();
-        assert_eq!(result.ignored_deletions, 1);
+        assert_eq!(result.ignored_unit_deletions, 1);
+        assert_eq!(result.ignored_deletions, 0);
+        assert_eq!(result.deletions, 0);
     }
 }
 
