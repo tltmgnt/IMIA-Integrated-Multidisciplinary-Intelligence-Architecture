@@ -844,3 +844,5 @@ pub mod structural;
 pub use structural::{build_cnf_graphs, CnfGraphs, SimpleGraph};
 pub mod tree_decomposition;
 pub use tree_decomposition::{verify_tree_decomposition, TreeDecomposition};
+
+pub mod e25_isolated;
