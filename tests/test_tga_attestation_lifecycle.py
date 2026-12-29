@@ -110,3 +110,18 @@ def test_record_requires_audit_context(tmp_path, actor, rationale):
         record_tga_attestation(
             store, "tga-session", _envelope(), actor=actor, rationale=rationale,
         )
+
+def test_revalidation_invalidates_inconsistent_native_projection(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite")
+    record_tga_attestation(
+        store, "tga-session", _envelope(), actor="reviewer",
+        rationale="Initial integrity check",
+    )
+    changed = _envelope()
+    changed["nodes"][0]["attributes"]["label"] = "tampered"
+    invalidated = revalidate_tga_attestation(
+        store, "tga-session", 0, changed, actor="reviewer",
+        rationale="Projection consistency check",
+    )
+    assert invalidated["event_type"] == ATTESTATION_INVALIDATED
+    assert invalidated["payload"]["status"] == "INVALID"
