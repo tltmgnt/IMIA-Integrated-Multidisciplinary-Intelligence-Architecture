@@ -348,3 +348,5 @@ Current head after this recovery documentation: `3646e1592219d191630bcaad162540d
 - SUPPORTED/REPRODUCED now bind to exactly one prior candidate-only CNF input assessment through the evidence-review request. The TECT record stores the assessment ID as `experiment_id` and the exact SHA-256 as `input_digest`; replay rechecks both.
 - Rejected proposal attempts are now appended as `TECT_X_CLAIM_PROPOSAL_REJECTED`; duplicate/unknown claim failures are no longer discarded.
 - The focused workflow installs jsonschema, runs the catalog validator, tests the adapter/approval/event-store/registry regressions, and lints the new adapter, tests, and validator. Current exact-head CI remains pending; no pass is claimed.
+
+- **Newly discovered M13-13 eventuality:** replay now requires exactly one prior authorization intent for each committed transition and validates the intent/request/snapshot binding; authorization-failure events must also resolve to a prior intent and verified snapshot. Orphaned or mismatched governance records fail closed. Authored coverage remains unverified until exact-head CI.
