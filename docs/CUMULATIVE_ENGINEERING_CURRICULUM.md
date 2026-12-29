@@ -815,8 +815,6 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Proof robustness follow-up:** commit 3961b54bcb3e1a81fb60879a67dc45e476ba5b15 makes the nonzero projection proof use an explicit equality hypothesis and substitution. The theorem statement and decoder semantics are unchanged.
 - **Independent reproduction boundary:** E19 run 52628143787 PASS independently exercised E17/E18 DRAT reference/profile corpora plus E22/E23/E24 fuzz, metamorphic, and adversarial suites. It does not cover the R25-22 Lean bounded record API or restored projection theorems; do not mark this work item independently reproduced.
 
-
-
 ### M14.21 — IMIA-ALR Rust evidence verifier cross-language repair (IN PROGRESS)
 
 - **Work item:** PR #1117, branch `fix/imia-alr-rust-format-ci`; latest inspected branch head `25df6cef305b9bf3c3e5d1093f39df5cfa519315` (code/CI implementation commits precede the final documentation-only commit).
@@ -830,3 +828,21 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Independent reproduction:** NOT PERFORMED. **Formal proof:** NOT CLAIMED; a serializer test suite is not a proof of cross-language implementation refinement.
 - **Residual risks:** PR branch is 21 commits ahead and 34 behind current main at last comparison; reconcile ancestry before merge. Stateless verifier does not own durable event persistence, crash/resource recovery, origin authentication, TECT-X authorization, or independent reproduction. Generic push CI and curriculum-evidence runs previously failed with no jobs exposed; classify UNKNOWN/UNCLASSIFIED, not as code failures or passes.
 - **Disposition:** IN PROGRESS / BLOCKED on exact-head focused ALR, Rust format/tests/Clippy, applicable aggregate checks, and branch-base reconciliation. Do not merge or mark this module complete until those gates are evidenced.
+
+### R25-23 — executable JSON-byte to Lean bounded decoder (IMPLEMENTED; verification pending)
+
+- **Prior boundary:** Rust already serialized typed `DratRecord` values to the shared `drat_records.v1.json` fixture, and Lean already decoded typed fields. The missing layer was actual JSON-byte parsing in Lean.
+- **Implementation:** added `formal/lean/IMIA/Complexity/DRATWireJsonDecoder.lean` using Lean 4.37.1 `Json.parse`; exact three-key record schema; exact Add/Delete tags; integer-only literal and source-line decoding; and handoff to `decodeWireRecordsWithin` with explicit variable bound.
+- **Positive behavior:** reads the same checked-in bytes as the Rust Serde integration test and checks six records, exact operation order, exact clause/literal order, and physical source lines.
+- **Adversarial behavior:** 23 runtime negative inputs cover malformed JSON, top-level shape, missing/extra/duplicate fields, wrong types, unsupported tags, fractional/exponent numbers, zero and out-of-range literals, signed-i64 edges, and invalid source lines.
+- **CI:** added a focused bridge workflow; integrated the executable into the existing three-language Lean job after `lake build IMIA`; and made the Rust CNF workflow run when the Lean decoder changes. Exact-head checks on the mainline-based follow-up PR are pending.
+- **Verification status:** implementation committed; no exact-head pass until the Lean executable step and Rust shared-fixture test are observed successful. No independent reproduction.
+- **Reusable lesson:** a typed-field theorem does not parse JSON. A parser boundary must consume the actual shared bytes, reject coercions/unknown structure, and call the same bounded decoder rather than reimplementing its semantics.
+- **Scope limitation:** no proof of arbitrary Rust parser/Serde-to-Lean refinement, CNF bytes, database transition simulation, completion correspondence, general DRAT soundness, or P-vs-NP.
+
+### R25-23 observed executable-entry failure and correction
+
+- **Observed run:** three-language assurance run `52631760876`, Lean job `162871628870`, step `Execute Rust shared DRAT JSON fixture in Lean`, failed with `(interpreter) unknown declaration 'main'`. The aggregate `lake build IMIA` step had already passed; subsequent axiom and adversarial steps were skipped because the script invocation failed.
+- **Root cause:** the executable declaration was nested inside namespace `IMIA.Complexity.DRAT`, while `lean --run` resolves a root-level `main` entry point.
+- **Correction:** commit `817eb6a7f9bb0726270fb4d63009b9f01e6c7364` closes the namespace before declaring global `main` and uses fully qualified decoder/test references. No parser acceptance rule or formal decoder semantics changed.
+- **Disposition:** harness integration defect corrected in source; exact-head rerun is still required. The old run remains FAILED and is not overwritten or promoted. Independent reproduction remains NOT PERFORMED.
