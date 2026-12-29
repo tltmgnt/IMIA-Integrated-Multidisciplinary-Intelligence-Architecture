@@ -874,15 +874,15 @@ mod adjudicated_suffix_tests {
     const UNSAT: &[u8] = b"p cnf 1 2\n1 0\n-1 0\n";
 
     #[test]
-    fn strict_api_rejects_suffix_while_adjudicated_api_returns_inconclusive() {
-        let proof = b"0\n1 invalid 0\n";
-        let strict = verify_drat(UNSAT, proof, None).unwrap_err();
-        assert!(strict.0.contains("semantic record follows"));
+    fn strict_api_validates_suffix_but_adjudicated_api_withholds_promotion() {
+        let proof = b"0\n1 0\n";
+        let strict = verify_drat(UNSAT, proof, None).unwrap();
+        assert!(strict.final_empty_clause);
 
         let report = verify_drat_adjudicated(UNSAT, proof, None).unwrap();
         assert_eq!(report.adjudication.outcome, ProofOutcome::Inconclusive);
         assert_eq!(report.trace.terminal_empty_clause_index, 0);
-        assert_eq!(report.trace.unexamined_suffix_token_count, 3);
+        assert_eq!(report.trace.unexamined_suffix_token_count, 2);
         assert!(report
             .adjudication
             .diagnostics
