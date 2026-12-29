@@ -148,3 +148,16 @@ The abstract adjudicator's fail-closed rule is not automatically applied to the 
 ## Module 12 assurance interpretation
 
 The parser's successful return is a low-level checker result, not by itself a TECT-X authorization or a durable event record. For this R25-12 case, the six dimensions are: detection — the strict byte checker rejects semantic suffixes; classification — typed adjudication can classify a supplied suffix-bearing trace as `Inconclusive`; handling — no downstream promotion or dispatch is permitted while inconclusive; evidence persistence — must be bound to the exact input/proof digests and run artifacts; recovery — preserve original bytes and create a linked retry rather than overwrite; governance — keep the state `IN_PROGRESS` until exact-head checks and independent artifact review are complete. These dimensions do not imply an integrated end-to-end control. No E001–E020 input-integrity ID is assigned to a DRAT proof-suffix condition without a canonical catalog mapping; it remains `UNCLASSIFIED` for registry dispatch purposes and must fail closed.
+
+
+## 10. Additional E22 test-oracle correction — CRLF handling
+
+The hosted E19 reproduction at commit `e5622cfb2ad862fe35d7c6c96ecde140b35961c4` reached the E22 unit tests and exposed a false-negative test assertion. The generator can emit CRLF line endings; the semantic-suffix test used an LF-only `endswith(b"c ignored tail\\n")` predicate. A CRLF-terminated comment was therefore misclassified as a semantic record, causing the test to demand Rust rejection even though the generated per-checker expectation correctly required acceptance.
+
+The repository-wide M51 pytest run failed on the same test, so the two workflow failures are one shared test-oracle defect, not two independent implementation failures. The original failed run remains negative evidence.
+
+Corrections:
+- Commit `4766fe41265908c6109e2535e236d54b3e849251`: classify semantic suffixes by the generated comment token rather than a line-ending-specific suffix check.
+- Commit `a5daccd70daf4bf7d86fa3b828a630abe5d9d804`: make the trailing-comment positive assertion CRLF-independent and correct its description.
+
+The E19, M51, and related exact-head reruns at `a5daccd70daf4bf7d86fa3b828a630abe5d9d804` are pending. No passing status is inferred from queued workflows.
