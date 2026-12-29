@@ -3,8 +3,8 @@ from __future__ import annotations
 import copy
 import json
 from dataclasses import replace
-from uuid import uuid4
 from pathlib import Path
+from uuid import uuid4
 
 import jsonschema
 
