@@ -670,3 +670,12 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - Ordinary TECT replay rejects unresolved authorization intents. The recovery-only path permits processing a pending intent only when its approval remains ISSUED and the exact request and historical signed approval record match.
 - Added regression coverage for missing proposal provenance, interruption before approval consumption (recoverable), and interruption after consumption (terminal approval is not reused and manual reconciliation is required).
 - Exact-head workflow remains pending; the latest observed focused run before this register update was `52440606343` at implementation head `4bbbdb9f71ea3064001b177d82093d1b07460d8c`.
+
+
+#### Module 13 scoped taxonomy and exact-input provenance
+
+- Added the six-entry local `MODULE_13_EVENT_CATALOG.json` and schema; `scripts/validate_module13_event_catalog.py` enforces uniqueness and agreement with runtime `EVENT_SCOPE_IDS`. Canonical E001–E160 remains unchanged; emitted TECT records use canonical `UNCLASSIFIED` with investigation required until taxonomy review.
+- Extended `EVENT_SCHEMA.json` with optional `event_scope_id`, `classification_status`, and `investigation_required`; each stored TECT payload contains a schema-conforming `event_record` projection.
+- Governed decisions bind to exactly one prior candidate-only `CNF_INPUT_ASSESSMENT_RECORDED` event; persist assessment ID and exact input digest, and revalidate during replay.
+- Proposal validation failures now append `TECT_X_CLAIM_PROPOSAL_REJECTED` instead of disappearing.
+- Exact-head tests/catalog validation/Ruff are pending. No current-head verification or coverage PASS is claimed.
