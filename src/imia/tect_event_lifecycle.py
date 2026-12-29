@@ -755,6 +755,8 @@ def _record_durable_transition(
         raise ValueError("exact commit_sha is required for an authorized TECT transition")
     if not isinstance(approval_registry, ApprovalRegistry):
         raise PermissionError("TECT transition requires the existing ApprovalRegistry")
+    if not approval_registry.audit_is_valid():
+        raise PermissionError("ApprovalRegistry audit chain failed preflight verification")
     if not isinstance(approval_id, str) or not approval_id.strip():
         raise PermissionError("TECT transition requires a one-time approval_id")
     approval_request = tect_transition_approval_envelope(
