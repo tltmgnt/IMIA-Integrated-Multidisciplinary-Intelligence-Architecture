@@ -379,10 +379,9 @@ The independent `ReproductionArtifact.input_digest` must also equal the candidat
 
 ### Module 13 hosted verification checkpoint
 
-- At exact source head `f3c34b332560890e23d99c0967c9c3d9420ef512`, focused pytest completed successfully: **70 tests passed**. The scoped event catalog validator also passed: **6 event types validated**.
-- Ruff then failed with four findings: import sorting in the adapter/tests, one intentionally overridden `occurred_at` key flagged as F601, and one unused test import. Corrected by explicitly preserving timestamp override precedence (remove the earlier default key, retain the post-payload override), sorting imports, and removing the unused import.
-- Fix commits: adapter `6efaf20429d1dc02ccb36641b66cef370094954c`; test `cc6d79edcbab68e5d20ec4cee1863cc161f854a0`.
-- Latest focused run at the corrected head `cc6d79edcbab68e5d20ec4cee1863cc161f854a0` is QUEUED; no Ruff pass is claimed until that run completes.
+- Earlier source head `f3c34b332560890e23d99c0967c9c3d9420ef512`: focused pytest completed with **70 tests passed** and the scoped catalog validator reported **6 event types validated**. Ruff findings were subsequently repaired.
+- Exact-head workflow `52443880180` at `7f04931f1f2dd2efcfba7514b942a8bc4e5fa729` completed **SUCCESS**. Lifecycle/persistence regressions, six-type catalog validation, and Ruff all passed.
+- On the same SHA, push-triggered `ci.yml` and `curriculum-evidence.yml` runs concluded FAILURE with empty job listings and no logs. Root cause UNKNOWN; these workflows are not counted as passes or attributed to the Module 13 source.
 
 
 ### Module 13 exact verification disposition
