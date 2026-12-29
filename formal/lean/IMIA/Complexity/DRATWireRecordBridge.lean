@@ -53,271 +53,6 @@ def decodeWireKind : WireRecordKind → ConcreteRecordKind
   | .Add => ConcreteRecordKind.add
   | .Delete => ConcreteRecordKind.removeActive
 
-/-- Convert a validated wire record into the semantic record shape used by
-the R25-16 conditional transition theorem. -/
-def decodeWireRecord (record : WireDRATRecord) :
-    Option ConcreteDRATRecord :=
-  if record.line = 0 then
-    none
-  else
-    match decodeWireClause record.clause with
-    | none => none
-    | some clause =>
-        some {
-          kind := decodeWireKind record.kind
-          clause := clause
-          sourceLine := record.line
-        }
-
-/-- A successfully decoded individual record retains its source-line
-provenance exactly. -/
-theorem decodeWireRecord_sourceLine
-    {record : WireDRATRecord}
-    {decoded : ConcreteDRATRecord}
-    (hdecode : decodeWireRecord record = some decoded) :
-    decoded.sourceLine = record.line := by
-  simp only [decodeWireRecord] at hdecode
-  split at hdecode
-  · contradiction
-  · split at hdecode
-    · contradiction
-    · cases hdecode
-      rfl
-
-/-- A successfully decoded individual record retains its Add/Delete
-operation identity exactly. -/
-theorem decodeWireRecord_kind
-    {record : WireDRATRecord}
-    {decoded : ConcreteDRATRecord}
-    (hdecode : decodeWireRecord record = some decoded) :
-    decoded.kind = decodeWireKind record.kind := by
-  simp only [decodeWireRecord] at hdecode
-  split at hdecode
-  · contradiction
-  · split at hdecode
-    · contradiction
-    · cases hdecode
-      rfl
-
-/-- A successfully decoded record contains exactly the literal sequence
-produced by decoding its wire clause. No literal is inserted, removed, or
-reordered at the individual-record boundary. -/
-theorem decodeWireRecord_clause
-    {record : WireDRATRecord}
-    {decoded : ConcreteDRATRecord}
-    (hdecode : decodeWireRecord record = some decoded) :
-    decodeWireClause record.clause = some decoded.clause := by
-  simp only [decodeWireRecord] at hdecode
-  split at hdecode
-  · contradiction
-  · split at hdecode
-    · contradiction
-    · cases hdecode
-      assumption
-
-/-- Decode an ordered collection of wire records without reordering records
-or clauses. Failure of any record rejects the entire collection. The explicit
-recursive definition exposes the one-record/one-output invariant to proofs. -/
-def decodeWireRecords (records : List WireDRATRecord) :
-    Option (List ConcreteDRATRecord) :=
-  match records with
-  | [] => some []
-  | record :: rest => do
-      let decodedRecord ← decodeWireRecord record
-      let decodedRest ← decodeWireRecords rest
-      pure (decodedRecord :: decodedRest)
-
-/-- Successful collection decoding preserves cardinality exactly. In
-particular, the decoder cannot silently drop, merge, or add records. -/
-theorem decodeWireRecords_length
-    {records : List WireDRATRecord}
-    {decoded : List ConcreteDRATRecord}
-    (hdecode : decodeWireRecords records = some decoded) :
-    decoded.length = records.length := by
-  induction records generalizing decoded with
-  | nil =>
-      simp [decodeWireRecords] at hdecode
-      subst decoded
-      rfl
-  | cons record rest ih =>
-      simp only [decodeWireRecords] at hdecode
-      cases hrecord : decodeWireRecord record with
-      | none =>
-          simp [hrecord] at hdecode
-      | some decodedRecord =>
-          cases hrest : decodeWireRecords rest with
-          | none =>
-              simp [hrecord, hrest] at hdecode
-          | some decodedRest =>
-              simp [hrecord, hrest] at hdecode
-              cases hdecode
-              simp [ih hrest]
-
-/-- Successful collection decoding preserves the source-line sequence
-position by position, not merely as an unordered set. -/
-theorem decodeWireRecords_sourceLines
-    {records : List WireDRATRecord}
-    {decoded : List ConcreteDRATRecord}
-    (hdecode : decodeWireRecords records = some decoded) :
-    decoded.map ConcreteDRATRecord.sourceLine =
-      records.map WireDRATRecord.line := by
-  induction records generalizing decoded with
-  | nil =>
-      simp [decodeWireRecords] at hdecode
-      subst decoded
-      rfl
-  | cons record rest ih =>
-      simp only [decodeWireRecords] at hdecode
-      cases hrecord : decodeWireRecord record with
-      | none =>
-          simp [hrecord] at hdecode
-      | some decodedRecord =>
-          cases hrest : decodeWireRecords rest with
-          | none =>
-              simp [hrecord, hrest] at hdecode
-          | some decodedRest =>
-              simp [hrecord, hrest] at hdecode
-              cases hdecode
-              simp [decodeWireRecord_sourceLine hrecord, ih hrest]
-
-/-- Successful collection decoding preserves the Add/Delete operation
-sequence position by position. -/
-theorem decodeWireRecords_kinds
-    {records : List WireDRATRecord}
-    {decoded : List ConcreteDRATRecord}
-    (hdecode : decodeWireRecords records = some decoded) :
-    decoded.map ConcreteDRATRecord.kind =
-      records.map (fun record => decodeWireKind record.kind) := by
-  induction records generalizing decoded with
-  | nil =>
-      simp [decodeWireRecords] at hdecode
-      subst decoded
-      rfl
-  | cons record rest ih =>
-      simp only [decodeWireRecords] at hdecode
-      cases hrecord : decodeWireRecord record with
-      | none =>
-          simp [hrecord] at hdecode
-      | some decodedRecord =>
-          cases hrest : decodeWireRecords rest with
-          | none =>
-              simp [hrecord, hrest] at hdecode
-          | some decodedRest =>
-              simp [hrecord, hrest] at hdecode
-              cases hdecode
-              simp [decodeWireRecord_kind hrecord, ih hrest]
-
-/-- For every successfully decoded collection, the output clause list
-is exactly the ordered mapM decoding of the input wire clauses. This lifts
-literal sequence preservation from individual records to the complete proof
-record sequence. -/
-theorem decodeWireRecords_clauses
-    {records : List WireDRATRecord}
-    {decoded : List ConcreteDRATRecord}
-    (hdecode : decodeWireRecords records = some decoded) :
-    records.mapM (fun record => decodeWireClause record.clause) =
-      some (decoded.map ConcreteDRATRecord.clause) := by
-  induction records generalizing decoded with
-  | nil =>
-      simp [decodeWireRecords] at hdecode
-      subst decoded
-      rfl
-  | cons record rest ih =>
-      simp only [decodeWireRecords] at hdecode
-      cases hrecord : decodeWireRecord record with
-      | none =>
-          simp [hrecord] at hdecode
-      | some decodedRecord =>
-          cases hrest : decodeWireRecords rest with
-          | none =>
-              simp [hrecord, hrest] at hdecode
-          | some decodedRest =>
-              simp [hrecord, hrest] at hdecode
-              cases hdecode
-              simp [decodeWireRecord_clause hrecord, ih hrest]
-
-/-- The wire terminator value is never accepted as a literal. -/
-theorem decodeWireLiteral_rejects_zero :
-    decodeWireLiteral 0 = none := by
-  simp [decodeWireLiteral]
-
-/-- The Rust i64 minimum is explicitly rejected by its bounded decoder. -/
-theorem decodeWireLiteral_rejects_i64_min :
-    decodeWireLiteral (-9223372036854775808) = none := by
-  simp [decodeWireLiteral, minWireLiteral]
-
-/-- Values above the accepted signed-i64 maximum are rejected. -/
-theorem decodeWireLiteral_rejects_i64_overflow :
-    decodeWireLiteral 9223372036854775808 = none := by
-  simp [decodeWireLiteral, maxWireLiteral]
-
-/-- Rust's positive one-based literal maps to Lean variable zero, positive. -/
-example : decodeWireLiteral 1 = some { varId := 0, positive := true } := by
-  decide
-
-/-- Rust's negative two maps to Lean variable one, negative. -/
-example : decodeWireLiteral (-2) =
-    some { varId := 1, positive := false } := by
-  decide
-
-/-- The lowest accepted Rust literal remains in-domain. -/
-example : decodeWireLiteral (-9223372036854775807) ≠ none := by
-  simp [decodeWireLiteral, minWireLiteral, maxWireLiteral]
-
-/-- The highest accepted Rust literal remains in-domain. -/
-example : decodeWireLiteral 9223372036854775807 ≠ none := by
-  simp [decodeWireLiteral, minWireLiteral, maxWireLiteral]
-
-/-- A zero source line is rejected to match the wire schema's minimum of one. -/
-theorem decodeWireRecord_rejects_zero_line (record : WireDRATRecord)
-    (hline : record.line = 0) :
-    decodeWireRecord record = none := by
-  simp [decodeWireRecord, hline]
-
-
-
-/-- A successful literal decode preserves the exact zero-based variable
-index obtained from the absolute value of the signed one-based wire literal. -/
-theorem decodeWireLiteral_varId
-    {wireLiteral : Int}
-    {decoded : Literal}
-    (hdecode : decodeWireLiteral wireLiteral = some decoded) :
-    decoded.varId = wireLiteral.natAbs - 1 := by
-  simp only [decodeWireLiteral] at hdecode
-  split at hdecode
-  · contradiction
-  · cases hdecode
-    rfl
-
-/-- A successful literal decode preserves the sign bit: positive wire
-integers decode to positive literals, and negative wire integers decode to
-negative literals. -/
-theorem decodeWireLiteral_positive
-    {wireLiteral : Int}
-    {decoded : Literal}
-    (hdecode : decodeWireLiteral wireLiteral = some decoded) :
-    decoded.positive = decide (0 < wireLiteral) := by
-  simp only [decodeWireLiteral] at hdecode
-  split at hdecode
-  · contradiction
-  · cases hdecode
-    rfl
-
-
-/-- Successful literal decoding excludes the zero clause terminator. This
-lifts the decoder's zero-rejection boundary into a reusable precondition for
-any downstream theorem consuming a decoded literal. -/
-theorem decodeWireLiteral_success_nonzero
-    {wireLiteral : Int}
-    {decoded : Literal}
-    (hdecode : decodeWireLiteral wireLiteral = some decoded) :
-    wireLiteral ≠ 0 := by
-  intro hzero
-  subst wireLiteral
-  rw [decodeWireLiteral_rejects_zero] at hdecode
-  contradiction
-
-
 /-- Refine the signed-i64 wire decoder with the DIMACS header's variable
 count. Rust's text parser rejects every nonzero literal whose absolute,
 one-based variable identifier exceeds this bound. -/
@@ -432,5 +167,144 @@ theorem decodeWireRecordsWithin_clauses
               simp [hrecord, hrest] at hdecode
               cases hdecode
               simp [decodeWireRecordWithin_clause hrecord, ih hrest]
+
+
+/-- A successful bounded record decode preserves the physical source line. -/
+theorem decodeWireRecordWithin_sourceLine
+    {variableCount : Nat}
+    {record : WireDRATRecord}
+    {decoded : ConcreteDRATRecord}
+    (hdecode :
+      decodeWireRecordWithin variableCount record = some decoded) :
+    decoded.sourceLine = record.line := by
+  unfold decodeWireRecordWithin at hdecode
+  split at hdecode
+  · contradiction
+  · split at hdecode
+    · contradiction
+    · cases hdecode
+      rfl
+
+/-- A successful bounded record decode preserves the Add/Delete tag. -/
+theorem decodeWireRecordWithin_kind
+    {variableCount : Nat}
+    {record : WireDRATRecord}
+    {decoded : ConcreteDRATRecord}
+    (hdecode :
+      decodeWireRecordWithin variableCount record = some decoded) :
+    decoded.kind = decodeWireKind record.kind := by
+  unfold decodeWireRecordWithin at hdecode
+  split at hdecode
+  · contradiction
+  · split at hdecode
+    · contradiction
+    · cases hdecode
+      rfl
+
+/-- A successful bounded record decode preserves its exact bounded clause. -/
+theorem decodeWireRecordWithin_clause_exact
+    {variableCount : Nat}
+    {record : WireDRATRecord}
+    {decoded : ConcreteDRATRecord}
+    (hdecode :
+      decodeWireRecordWithin variableCount record = some decoded) :
+    decodeWireClauseWithin variableCount record.clause =
+      some decoded.clause := by
+  unfold decodeWireRecordWithin at hdecode
+  split at hdecode
+  · contradiction
+  · split at hdecode
+    · contradiction
+    · cases hdecode
+      assumption
+
+/-- Every successful bounded collection decode preserves record cardinality. -/
+theorem decodeWireRecordsWithin_length
+    {variableCount : Nat}
+    {records : List WireDRATRecord}
+    {decoded : List ConcreteDRATRecord}
+    (hdecode :
+      decodeWireRecordsWithin variableCount records = some decoded) :
+    decoded.length = records.length := by
+  induction records generalizing decoded with
+  | nil =>
+      simp [decodeWireRecordsWithin] at hdecode
+      subst decoded
+      rfl
+  | cons record rest ih =>
+      simp only [decodeWireRecordsWithin] at hdecode
+      cases hrecord :
+          decodeWireRecordWithin variableCount record with
+      | none =>
+          simp [hrecord] at hdecode
+      | some decodedRecord =>
+          cases hrest :
+              decodeWireRecordsWithin variableCount rest with
+          | none =>
+              simp [hrecord, hrest] at hdecode
+          | some decodedRest =>
+              simp [hrecord, hrest] at hdecode
+              cases hdecode
+              simp [ih hrest]
+
+/-- Bounded collection decoding preserves source-line provenance in order. -/
+theorem decodeWireRecordsWithin_sourceLines
+    {variableCount : Nat}
+    {records : List WireDRATRecord}
+    {decoded : List ConcreteDRATRecord}
+    (hdecode :
+      decodeWireRecordsWithin variableCount records = some decoded) :
+    decoded.map ConcreteDRATRecord.sourceLine =
+      records.map WireDRATRecord.line := by
+  induction records generalizing decoded with
+  | nil =>
+      simp [decodeWireRecordsWithin] at hdecode
+      subst decoded
+      rfl
+  | cons record rest ih =>
+      simp only [decodeWireRecordsWithin] at hdecode
+      cases hrecord :
+          decodeWireRecordWithin variableCount record with
+      | none =>
+          simp [hrecord] at hdecode
+      | some decodedRecord =>
+          cases hrest :
+              decodeWireRecordsWithin variableCount rest with
+          | none =>
+              simp [hrecord, hrest] at hdecode
+          | some decodedRest =>
+              simp [hrecord, hrest] at hdecode
+              cases hdecode
+              simp [decodeWireRecordWithin_sourceLine hrecord, ih hrest]
+
+/-- Bounded collection decoding preserves Add/Delete identity in order. -/
+theorem decodeWireRecordsWithin_kinds
+    {variableCount : Nat}
+    {records : List WireDRATRecord}
+    {decoded : List ConcreteDRATRecord}
+    (hdecode :
+      decodeWireRecordsWithin variableCount records = some decoded) :
+    decoded.map ConcreteDRATRecord.kind =
+      records.map (fun record => decodeWireKind record.kind) := by
+  induction records generalizing decoded with
+  | nil =>
+      simp [decodeWireRecordsWithin] at hdecode
+      subst decoded
+      rfl
+  | cons record rest ih =>
+      simp only [decodeWireRecordsWithin] at hdecode
+      cases hrecord :
+          decodeWireRecordWithin variableCount record with
+      | none =>
+          simp [hrecord] at hdecode
+      | some decodedRecord =>
+          cases hrest :
+              decodeWireRecordsWithin variableCount rest with
+          | none =>
+              simp [hrecord, hrest] at hdecode
+          | some decodedRest =>
+              simp [hrecord, hrest] at hdecode
+              cases hdecode
+              simp [decodeWireRecordWithin_kind hrecord, ih hrest]
 
 end IMIA.Complexity.DRAT
