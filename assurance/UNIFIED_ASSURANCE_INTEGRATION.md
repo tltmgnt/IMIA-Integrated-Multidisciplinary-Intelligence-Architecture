@@ -40,3 +40,8 @@ It does not replace ResearchEventStore, CampaignEvidenceRegistry, TECT-X, the du
 Inline unit tests cover positive, negative and boundary cases for all five directions, including delegation to the canonical registry. The exact-head CI run must still be inspected after every source change. The existing `assurance-orchestrator.yml` and `universal-eventuality-registry.yml` workflows include `assurance/**` paths and will exercise the Rust crate on the PR.
 
 Acceptance requires exact-head CI, inspection of all job logs, independent reproduction and review of residual limitations. Until then, this increment is implemented but not independently verified.
+
+
+## Engineering continuity
+
+The PR #1094 repair cycle is recorded as M14.15 in `docs/CUMULATIVE_ENGINEERING_CURRICULUM.md` and in `research/p-vs-np/RESEARCH_CONTINUITY_REGISTER.md`. Its disposition remains UNDER REVIEW until checks run against the final PR head and independent reproduction is recorded.
