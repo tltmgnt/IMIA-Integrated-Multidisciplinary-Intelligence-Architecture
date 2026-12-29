@@ -223,6 +223,7 @@ def test_rejected_assessment_requires_parse_error_and_no_canonical_digest(tmp_pa
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     invalid = report()
     invalid["status"] = "INPUT_REJECTED"
+    invalid["events"] = [{"event_id": "E011", "evidence": ["invalid header"]}]
     with pytest.raises(ValueError, match="require a parse error"):
         persist_assessment(store, "s", invalid)
     invalid["parse_error"] = "invalid DIMACS input"
