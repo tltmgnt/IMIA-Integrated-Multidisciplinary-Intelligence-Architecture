@@ -1490,3 +1490,13 @@ Other exact-head successful workflows:
 - **API consequence:** this is a deliberate compile-time breaking change for any out-of-repository Lean consumer that used the unbounded names. Such callers must provide the formula's declared variable count. No external consumer migration is claimed because none is represented in this repository's code search.
 - **Verification:** new exact-head Lean aggregate build and axiom audits are pending; no proof is marked passed from source inspection alone. Rust parser remains unchanged in this increment. Independent cross-language reproduction and JSON-byte-to-Lean parsing remain open.
 - **Disposition:** IMPLEMENTED / VERIFICATION PENDING. Draft PR remains unready to merge until exact-head Lean and relevant assurance workflows pass.
+
+
+
+### R25-22 exact-head workflow intake
+
+- **Code head:** `2bde72b26f45c633ef5375e1253f0ec33854fa77` contains the bounded-only Lean API migration and fixture changes. Documentation-only commits subsequently advanced the branch to `fc9e25d51542180e4f405cf7d98399b4e23707d6`; no Lean/Rust source changed after the code head.
+- **Queued PR checks:** IMIA three-language assurance `52625810020`; Rust CNF `52625810286`; real Lean replay `52625810440`; C++17 DRAT `52625810142`; Universal Eventuality Registry `52625810122`; E14 axiom fixture `52625810035`; eventuality catalog `52625810005`; Lean-to-Rust CNF bridge `52625810162`. These runs were still queued at last inspection; no pass is claimed.
+- **Independent reproduction:** E19 workflow `52625809952` completed successfully, but its recorded scope is the E17/E18 corpora. It is not independent reproduction of the R25-21/22 bounded Lean record API.
+- **Generic push failures:** `ci.yml` run `52625802284` and `curriculum-evidence.yml` run `52625803723` failed with no jobs exposed by the GitHub job API. Cause remains UNKNOWN / UNCLASSIFIED.
+- **Disposition:** R25-22 source changes are committed; formal and dependent verification is PENDING. Keep PR #1110 draft.
