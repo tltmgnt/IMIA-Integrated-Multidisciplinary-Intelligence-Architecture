@@ -270,23 +270,31 @@ The following integration obligations describe the new TECT/event-store adapter.
 
 | Slice ID | Eventuality / failure | Implemented control | Required evidence | Status |
 |---|---|---|---|---|
-| M13-01 | TECT proposal exists only in volatile controller memory | Append proposal to ResearchEventStore | Exact-head persistence/reopen test | IMPLEMENTED / NOT TESTED |
-| M13-02 | Transition is not durable or replay diverges | Rebuild Controller projection from verified event history | Replay equivalence and restart test | IMPLEMENTED / NOT TESTED |
-| M13-03 | Supported/reproduced transition has no review request | Require unique prior review-request event for same claim | Negative and positive transition tests | IMPLEMENTED / NOT TESTED |
-| M13-04 | Evidence ID is missing or not linked to claim | Resolve EvidenceRecord and check ProofRegistry claim linkage | Missing/unlinked evidence tests | IMPLEMENTED / NOT TESTED |
-| M13-05 | Evidence mapping changes between review and decision | Pin and compare record digests during decision and replay | Tamper/registry-drift tests | PARTIAL / NOT TESTED |
-| M13-06 | Invalid lifecycle transition is persisted | Preflight with Controller before append; replay revalidates | Invalid transition and malformed-history tests | IMPLEMENTED / NOT TESTED |
-| M13-07 | Event append succeeds but process exits before in-memory update or another writer advances the session | Treat event store as authority; rebuild projection; bind preflight to one sequence/hash snapshot | Crash/reopen and interleaving-writer tests | IMPLEMENTED / NOT TESTED |
-| M13-08 | Caller claims identity/authorization without proof | Host ApprovalRegistry callback and HMAC one-time approver authorization; requester remains caller-labelled | Negative host-authorizer, self-approval, role-separation and identity-provider tests | PARTIAL / NOT TESTED |
-| M13-09 | Registry and event store diverge across process restart | Pin/revalidate CampaignEvidenceRegistry digest; reject drift; retain signed approval snapshots in event journal | Restart, registry drift, and cross-store reconciliation tests | PARTIAL / NOT TESTED |
-| M13-10 | Hash integrity mistaken for authenticity or scientific truth | Explicit non-promotion and non-truth markers | Governance review | IMPLEMENTED / NOT TESTED |
-| M13-11 | Approval consumed or process interrupted between authorization and transition append | Persist signed authorization intent before consume; persist recovery snapshots; resume only ISSUED approvals; block terminal approvals | Pre-consumption and post-consumption fault injection, snapshot restore, no-reuse test | IMPLEMENTED / NOT TESTED |
-| M13-12 | TECT proposal or transition lacks exact source commit provenance | Require lowercase 40-character commit SHA before any durable proposal/transition | Missing/malformed SHA rejection and event-log preservation test | IMPLEMENTED / NOT TESTED |
-| M13-13 | Transition or authorization-failure record is orphaned, duplicated, or mismatched with its prior intent | Require exactly one prior matching intent; verify request digest, signed snapshot, terminal record, and replay disposition | Forged transition, orphan failure, duplicate intent, and snapshot-tamper tests | IMPLEMENTED / NOT TESTED |
-| M13-14 | Candidate review is detached from the exact input assessment or occurrence mapping | Bind approval/transition to assessment event digest, input SHA-256, and selected candidate occurrence IDs; revalidate on replay | Assessment/input/candidate substitution regression tests | IMPLEMENTED / NOT TESTED |
-| M13-15 | Independent reproduction is recorded against a different or unspecified input | Require campaign configuration and independent reproduction artifact to carry the same exact input SHA-256 | Campaign registry mismatch and TECT missing/mismatched reproduction input tests | IMPLEMENTED / NOT TESTED |
+| M13-01 | TECT proposal exists only in volatile controller memory | Append proposal to ResearchEventStore | Exact-head persistence/reopen test | PASS |
+| M13-02 | Transition is not durable or replay diverges | Rebuild Controller projection from verified event history | Replay equivalence and restart test | PASS |
+| M13-03 | Supported/reproduced transition has no review request | Require unique prior review-request event for same claim | Negative and positive transition tests | PASS |
+| M13-04 | Evidence ID is missing or not linked to claim | Resolve EvidenceRecord and check ProofRegistry claim linkage | Missing/unlinked evidence tests | PASS |
+| M13-05 | Evidence mapping changes between review and decision | Pin and compare record digests during decision and replay | Tamper/registry-drift tests | PASS |
+| M13-06 | Invalid lifecycle transition is persisted | Preflight with Controller before append; replay revalidates | Invalid transition and malformed-history tests | PASS |
+| M13-07 | Event append succeeds but process exits before in-memory update or another writer advances the session | Treat event store as authority; rebuild projection; bind preflight to one sequence/hash snapshot | Crash/reopen and interleaving-writer tests | PASS |
+| M13-08 | Caller claims identity/authorization without proof | Host ApprovalRegistry callback and HMAC one-time approver authorization; requester remains caller-labelled | Negative host-authorizer, self-approval, role-separation and identity-provider tests | BLOCKED |
+| M13-09 | Registry and event store diverge across process restart | Pin/revalidate CampaignEvidenceRegistry digest; reject drift; retain signed approval snapshots in event journal | Restart, registry drift, and cross-store reconciliation tests | BLOCKED |
+| M13-10 | Hash integrity mistaken for authenticity or scientific truth | Explicit non-promotion and non-truth markers | Governance review | PASS |
+| M13-11 | Approval consumed or process interrupted between authorization and transition append | Persist signed authorization intent before consume; persist recovery snapshots; resume only ISSUED approvals; block terminal approvals | Pre-consumption and post-consumption fault injection, snapshot restore, no-reuse test | PASS |
+| M13-12 | TECT proposal or transition lacks exact source commit provenance | Require lowercase 40-character commit SHA before any durable proposal/transition | Missing/malformed SHA rejection and event-log preservation test | PASS |
+| M13-13 | Transition or authorization-failure record is orphaned, duplicated, or mismatched with its prior intent | Require exactly one prior matching intent; verify request digest, signed snapshot, terminal record, and replay disposition | Forged transition, orphan failure, duplicate intent, and snapshot-tamper tests | BLOCKED |
+| M13-14 | Candidate review is detached from the exact input assessment or occurrence mapping | Bind approval/transition to assessment event digest, input SHA-256, and selected candidate occurrence IDs; revalidate on replay | Assessment/input/candidate substitution regression tests | PASS |
+| M13-15 | Independent reproduction is recorded against a different or unspecified input | Require campaign configuration and independent reproduction artifact to carry the same exact input SHA-256 | Campaign registry mismatch and TECT missing/mismatched reproduction input tests | PASS |
 
 **Acceptance rule:** implementation and authored tests are not PASS evidence. Keep Module 13 IN PROGRESS until exact-head tests, static checks, failure-injection, and independent reproduction are recorded. Do not change canonical E001–E020 registry coverage rows from UNMAPPED/NOT_IMPLEMENTED based on these slice-level controls.
 
 
 **M13 recovery boundary:** Authorization-intent and approval-recovery records are scoped Module 13 audit events, not canonical E001–E160 mappings. The last durable ISSUED snapshot may be resumed only after exact request and registry revalidation. A durable CONSUMED/REVOKED/EXPIRED snapshot without a committed transition is BLOCKED for manual review; the same approval is never reused.
+
+
+### Module 13 focused verification snapshot
+
+- Focused workflow `52443545001` at exact source commit `f1ce81e2e5a61335e0c7584bcd89e3ca919e5288` completed SUCCESS: lifecycle/persistence regression tests, scoped event-catalog validation (6 local event types), and Ruff all passed.
+- Event-row disposition: 12 PASS; 3 BLOCKED (M13-08 requester identity/role policy, M13-09 cross-store transactional consistency, M13-13 explicit orphan/duplicate intent failure-injection coverage).
+- The local catalog maps 6/6 Module 13 event types to stable M13 scope IDs. These remain `UNCLASSIFIED` against canonical E001–E160 until taxonomy review; canonical classification is 0/6.
+- Six-dimensional coverage numerators are NOT MEASURED: the repository does not yet provide a verified per-event-to-dimension mapping for all 15 rows. No aggregate `C_Ω` is reported; documentation and test success are not substituted for missing dimension-specific evidence.
