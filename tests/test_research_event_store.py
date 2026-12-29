@@ -251,3 +251,44 @@ def test_reconcile_distinguishes_empty_session_from_missing_head_with_rows(tmp_p
     assert report["status"] == "INCONSISTENT"
     assert "MISSING_SESSION_HEAD" in report["issues"]
     assert report["recovery_action"] == "QUARANTINE_READ_ONLY"
+
+@pytest.mark.parametrize("reader_name", ["read_events", "reconcile_session"])
+def test_session_read_uses_one_snapshot_during_concurrent_append(
+    tmp_path, monkeypatch, reader_name,
+):
+    from contextlib import contextmanager
+
+    store = ResearchEventStore(tmp_path / f"{reader_name}.sqlite3")
+    event = make_event(0, "CONCURRENT_APPEND", {"value": 1}, "0" * 64)
+    original_connection = store._connection
+    interleaved = False
+
+    @contextmanager
+    def interleaving_connection():
+        nonlocal interleaved
+        with original_connection() as connection:
+            class ConnectionProxy:
+                def execute(self, statement, parameters=()):
+                    nonlocal interleaved
+                    cursor = connection.execute(statement, parameters)
+                    if (
+                        not interleaved
+                        and statement.startswith(
+                            "SELECT event_count, head_digest FROM session_heads"
+                        )
+                    ):
+                        interleaved = True
+                        store.append_event("s", event)
+                    return cursor
+
+            yield ConnectionProxy()
+
+    monkeypatch.setattr(store, "_connection", interleaving_connection)
+    result = getattr(store, reader_name)("s")
+
+    assert interleaved is True
+    if reader_name == "read_events":
+        assert result == []
+    else:
+        assert result["status"] == "EMPTY"
+    assert store.read_events("s") == [event]
