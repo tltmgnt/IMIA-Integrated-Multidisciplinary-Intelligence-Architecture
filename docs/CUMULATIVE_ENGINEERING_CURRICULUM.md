@@ -354,3 +354,14 @@ Current head after this recovery documentation: `3646e1592219d191630bcaad162540d
 ### Governance-boundary correction
 
 The earlier Module 13 entry's statement that actor labels were the only governance metadata is superseded by the subsequent ApprovalRegistry integration. The requester remains caller-supplied audit metadata; the approving identity is now checked by the existing host `authorize_approver` callback, must differ from the requester, and is bound to a one-time HMAC-signed approval. This still depends on host identity-provider correctness and signing-key custody. Reproduction now resolves through CampaignEvidenceRegistry rather than a free-form reference.
+
+
+### Module 13 final scope hardening — authored / exact-head CI pending
+
+- Added six stable local event IDs M13-TECT-001..006 and mapped every emitted TECT event type through `EVENT_SCOPE_IDS`; executable catalog/schema validator checks exact equality.
+- Kept canonical `event_id=UNCLASSIFIED` until the E001–E160 taxonomy authority approves mapping. Added `event_scope_id`, `classification_status`, and `investigation_required` to EVENT_SCHEMA as optional fields and embed a schema-conforming `event_record` projection in each TECT payload.
+- Proposal creation now requires exact 40-character commit SHA; failed/missing-claim proposals append `TECT_X_CLAIM_PROPOSAL_REJECTED`.
+- Governed transitions now resolve exactly one prior candidate-only CNF assessment and persist its experiment ID/input SHA-256. Replay verifies the assessment remains candidate-only and not promoted.
+- ApprovalRegistry audit integrity is checked before authorization intent is written. Historical approval snapshots must be valid signed snapshots and their event histories must be prefixes of current approval history.
+- Final transition/failure/rejection events link to authorization intent via `supersedes`; failed and recovery attempts remain append-only.
+- Added tests for proposal commit binding, tampered approval audit, event catalog/runtime mapping, and schema validation. Current latest focused workflow is queued; no exact-head pass is claimed.
