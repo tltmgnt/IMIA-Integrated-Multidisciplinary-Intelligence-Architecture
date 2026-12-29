@@ -156,12 +156,22 @@ def validate_evidence_bundle(bundle: Mapping[str, Any]) -> dict[str, Any]:
         if iteration.get("anomalies") != []:
             errors.append(f"iteration {index} contains anomalies")
         replay = iteration.get("replay")
-        if not isinstance(replay, Mapping) or replay.get("reproduced") is not True:
+        replay_ok = isinstance(replay, Mapping) and replay.get("reproduced") is True
+        if not replay_ok:
             errors.append(f"iteration {index} lacks successful deterministic replay")
         raw = iteration.get("result")
-        if not isinstance(raw, Mapping) or raw.get("synthetic") is not True:
-            errors.append(f"iteration {index} result is not synthetic")
+        if (not isinstance(raw, Mapping) or raw.get("synthetic") is not True
+                or raw.get("execution_mode") != "simulation"):
+            errors.append(f"iteration {index} result is not synthetic simulation")
             continue
+        if replay_ok:
+            try:
+                raw_digest = _digest(raw)
+                if (replay.get("replay_digest") != raw_digest
+                        or replay.get("expected_digest") != raw_digest):
+                    errors.append(f"iteration {index} replay digest does not match retained result")
+            except (TypeError, ValueError):
+                errors.append(f"iteration {index} replay result is not canonical JSON data")
         measurements = raw.get("measurements")
         if not isinstance(measurements, list) or not measurements:
             errors.append(f"iteration {index} has no measurements")
@@ -193,8 +203,10 @@ def validate_evidence_bundle(bundle: Mapping[str, Any]) -> dict[str, Any]:
     if result.get("status") == "ELIGIBLE_FOR_HUMAN_REVIEW":
         if ledger["state"] != "COMPLETED":
             errors.append("human-review eligibility requires COMPLETED ledger state")
-        if claim_gate.get("status") != "ELIGIBLE_FOR_HUMAN_REVIEW" if isinstance(claim_gate, Mapping) else True:
+        if not isinstance(claim_gate, Mapping) or claim_gate.get("status") != "ELIGIBLE_FOR_HUMAN_REVIEW":
             errors.append("claim gate status is inconsistent")
+        if result.get("reproduction_passed") is not True or result.get("anomaly_free") is not True:
+            errors.append("human-review eligibility requires replay and anomaly gates")
     return {
         "valid": not errors,
         "errors": errors,
