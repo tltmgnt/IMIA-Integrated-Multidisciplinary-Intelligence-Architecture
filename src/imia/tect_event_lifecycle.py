@@ -317,9 +317,12 @@ def _replay_history(
                         raise ValueError(
                             "campaign reproduction does not cover transition evidence"
                         )
-                    if campaign.configuration.get("input_digest") != input_digest:
+                    if (
+                        campaign.configuration.get("input_digest") != input_digest
+                        or campaign.reproduction.input_digest != input_digest
+                    ):
                         raise ValueError(
-                            "campaign reproduction is not bound to the exact input digest"
+                            "campaign and independent reproduction must both bind the exact input digest"
                         )
             if registry is None:
                 raise ValueError(
