@@ -55,3 +55,17 @@ The following component-level events refine E25-06 without creating a competing 
 - Non-Linux behavior and process-group escape limitations must remain explicit.
 - No solver result is verified SAT/UNSAT by this process runner; witness/certificate verification remains downstream.
 - Independent reproduction and TECT-X governance remain pending.
+
+
+### E25-06 exact-head CI update — PR #1030
+
+The PR-head-associated checks for branch head `22dae260d35ce0c1c60d23162d302c1993e5eaa6` completed successfully:
+- Rust CNF tests and lint, run `52418380991` / job `162147726306`: formatting, tests, and Clippy all passed.
+- Lean-generated CNF fixture bridge, run `52418381022` / job `162147726843`: Lean fixture exporter build and Rust fixture validation passed.
+- Universal Eventuality Registry, run `52418380994`: registry contract and Rust assurance passed, including ResearchEventStore ingest bridge, Rust unit tests/Clippy, CNF input-integrity runtime tests/lint, and assessment CLI bridge.
+- E19 fresh-hosted DRAT reproduction, run `52418381014` / job `162147726317`: passed its Rust/C++/pinned-reference reproduction, adversarial validator, manifest validation, and artifact upload. This is E19 DRAT reproduction, not E25-06 runner reproduction.
+- C++17 strict/differential and sanitizer checks passed (run `52418381029`); Lean equivalence and related fixture checks passed.
+
+These checks establish that the previously authored E25-06 regression suite ran successfully in the Rust CNF workflow. They do not close unimplemented coverage: rlim_t boundary test, setrlimit/pre-exec fault injection, actual AS/FSIZE/NOFILE exhaustion (unless separately exercised by dedicated tests), worker panic, non-Linux compilation, process-group escape, concurrency stress, durable per-invocation event persistence, or TECT-X authorization. Keep those dispositions unchanged until dedicated evidence exists.
+
+Two push-triggered workflows for the same head (`ci.yml` run `52418377210`, `curriculum-evidence.yml` run `52418378773`) concluded failure but exposed no job records through the available GitHub API. Treat these as unresolved workflow-level failures, not as passed checks or diagnosed source defects. PR-associated checks above passed. A Copilot check was still in progress at last check. Acceptance remains conditional on resolving the no-job push workflow failures and reviewing final check completion.
