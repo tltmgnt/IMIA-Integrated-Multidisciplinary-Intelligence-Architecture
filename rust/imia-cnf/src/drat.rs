@@ -191,7 +191,10 @@ fn decode_next_record(
     } else {
         DratRecordKind::Add
     };
-    let mut cursor = start + usize::from(kind == DratRecordKind::Delete);
+    let mut cursor = start;
+    if kind == DratRecordKind::Delete {
+        cursor += 1;
+    }
     if cursor == tokens.len() && kind == DratRecordKind::Delete {
         return Err(DratError(format!(
             "line {line}: deletion record has no terminating zero"
