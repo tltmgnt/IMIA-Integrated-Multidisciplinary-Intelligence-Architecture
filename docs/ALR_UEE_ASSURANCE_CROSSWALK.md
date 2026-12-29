@@ -1,24 +1,30 @@
 # ALR Evidence Verifier — UEE Six-Dimension Assurance Crosswalk
 
-This crosswalk applies the six-dimension assurance model used by Universal Eventuality Engineering to the bounded IMIA-ALR evidence-verification component. It is an implementation crosswalk, not adoption of a canonical E001–E160 taxonomy. No eventuality IDs or definitions are invented here.
+This crosswalk adopts the six independent assurance dimensions defined by Universal Eventuality Engineering (UEE). The local ALR event identifiers are scoped component identifiers, not canonical UEE taxonomy identifiers. IMIA does not define E001–E160 or imply that the taxonomy has been approved.
 
-| Dimension | ALR obligation | Implemented control | Required evidence |
-|---|---|---|---|
-| Detection | Detect malformed, altered, missing, or inconsistent evidence | Schema/field checks, digest recomputation, replay and ledger checks | Rust negative tests; tamper rejection |
-| Classification | Distinguish supported synthetic records from unsupported modes and states | Schema version, simulation/synthetic markers, status and gate validation | Valid synthetic fixture; physical-mode and claim-promotion rejection |
-| Handling | Fail closed when an obligation is unmet | CLI emits a rejection verdict and exits nonzero | CLI integration tests for invalid evidence |
-| Persistence | Preserve a reproducible reference to the assessed artifact and source state | Bundle digest, replay digests, event hash chain; durable storage remains host responsibility | Exact source commit, artifact digest, CI run |
-| Governance | Prevent software verification from promoting scientific claims | No-claim-promotion invariant and human-review-only eligibility | Unit test and documented authority boundary |
-| Verification | Independently check producer output | Separately implemented Rust verifier and Python-to-Rust interoperability | Shared golden serialization vector and end-to-end fixture |
+| UEE dimension | ALR interpretation | Current boundary |
+|---|---|---|
+| Detection | Detect malformed, altered, missing, or inconsistent evidence | Rust schema/field checks and digest/replay/ledger checks; exact-head tests pending |
+| Classification | Distinguish supported synthetic records from unsupported modes and states | Schema version, simulation/synthetic markers, status and gate checks |
+| Handling | Fail closed when an obligation is unmet | CLI rejection and nonzero exit; formatting and integration verification pending |
+| Persistence | Preserve assessed artifact and source references | Bundle and ledger digests exist; durable event storage and append-only recovery remain host responsibilities |
+| Governance | Prevent software verification from promoting scientific claims | No-claim-promotion invariant; TECT-X remains the claim authority |
+| Verification | Establish reproducible evidence that controls work | Rust unit and Python-to-Rust integration tests are present; exact-head passing evidence is pending |
 
-## Status semantics
+## UEE status semantics
 
-- A passing test establishes only the tested software invariant.
-- A mapped control is not a verified control.
-- Missing, malformed, or inconclusive evidence is not PASS.
-- The Rust implementation is a separate implementation of the Python bundle contract, but both share the same schema and assumptions; common-mode defects remain possible.
-- A passing software verifier does not authenticate source identity, prove scientific truth, establish novelty, or reproduce a physical experiment.
+The catalog includes six dimension assessments per local event. It uses UEE-compatible statuses: `not_assessed`, `unmapped`, `partially_mapped`, `mapped`, `verified`, `regression_detected`, `blocked`, and `inconclusive`.
 
-## Current coverage accounting
+- `mapped` is a requirement/control mapping, not a test result.
+- `verified` requires passing evidence bound to an exact 40-character commit SHA and a 64-character SHA-256 artifact digest.
+- Failed, inconclusive, stale, absent, or unbound evidence cannot satisfy verification.
+- The current catalog intentionally contains no `verified` dimension assessments.
+- Event-level `NOT_TESTED` / `NOT_IMPLEMENTED` statuses are operational dispositions and are distinct from UEE dimension coverage statuses.
 
-This PR implements the verifier controls in the table above. It does not claim that every possible ALR eventuality has been identified or assessed. A future taxonomy registry must be versioned and reviewed before assigning canonical eventuality identifiers. Dimension-level coverage must remain explicit; do not collapse the six dimensions into a single score that can hide a critical gap.
+## Registry and authority boundary
+
+UEE owns reusable schemas, contracts, and reference assurance semantics. IMIA consumes those semantics through a component-specific adapter/catalog. IMIA does not duplicate or claim ownership of the canonical eventuality taxonomy, nor does it replace the CampaignEvidenceRegistry, TECT-X, or any application-specific event store.
+
+## Acceptance boundary
+
+A passing local test establishes only the tested software invariant. A mapped control is not a verified control. Agreement between Python and Rust does not prove mathematical correctness or scientific truth. Synthetic evidence is not physical measurement or independent scientific reproduction.
