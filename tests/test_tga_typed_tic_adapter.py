@@ -3,8 +3,10 @@ import pytest
 from imia.contracts import Constraint, Edge, Node, ScientificSystem
 from imia.tga_adapters import (
     analyze_tic_with_canonical_gaps,
+    create_integrity_attestation,
     envelope_to_scientific_system,
     scientific_system_to_envelope,
+    verify_integrity_attestation,
 )
 from imia.tga_contracts import state_digest, validate_state_envelope
 
@@ -151,3 +153,63 @@ def test_round_trip_rejects_tampered_constraint_projection():
     envelope["constraints"]["c1"]["status"] = "satisfied"
     with pytest.raises(ValueError, match="projection does not match"):
         envelope_to_scientific_system(envelope)
+
+
+
+def test_integrity_attestation_binds_envelope_and_version_context():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed, revision=4)["envelope"]
+    attestation = create_integrity_attestation(envelope)
+    result = verify_integrity_attestation(envelope, attestation)
+    assert result["valid"] is True
+    assert result["status"] == "CONTENT_BOUND_UNAUTHENTICATED"
+    assert "unsigned" in result["assurance_boundary"].lower()
+
+
+def test_integrity_attestation_detects_envelope_mutation():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    attestation = create_integrity_attestation(envelope)
+    envelope["revision"] = 2
+    result = verify_integrity_attestation(envelope, attestation)
+    assert result["status"] == "INVALID"
+    assert any("revision" in reason or "state_digest" in reason for reason in result["reasons"])
+
+
+def test_integrity_attestation_marks_adapter_version_change_stale():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    attestation = create_integrity_attestation(envelope)
+    result = verify_integrity_attestation(
+        envelope, attestation, expected_adapter_version="2.0.0"
+    )
+    assert result["status"] == "STALE"
+    assert result["valid"] is False
+
+
+def test_integrity_attestation_rejects_malformed_or_extra_fields():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    attestation = create_integrity_attestation(envelope)
+    attestation["trusted"] = True
+    result = verify_integrity_attestation(envelope, attestation)
+    assert result["status"] == "INVALID"
+
+
+
+def test_integrity_attestation_refuses_inconsistent_projection():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    envelope["nodes"][0]["attributes"]["label"] = "tampered"
+    with pytest.raises(ValueError, match="projection does not match"):
+        create_integrity_attestation(envelope)
+
+
+def test_integrity_attestation_rejects_invalid_expected_version():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    attestation = create_integrity_attestation(envelope)
+    result = verify_integrity_attestation(
+        envelope, attestation, expected_adapter_version=""
+    )
+    assert result["status"] == "INVALID"

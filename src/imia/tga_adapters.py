@@ -320,3 +320,127 @@ def envelope_to_scientific_system(envelope: Any) -> Any:
     if expected_envelope != envelope:
         raise ValueError("envelope projection does not match source ScientificSystem snapshot")
     return system
+
+
+
+INTEGRITY_ATTESTATION_SCHEMA = "imia.tga-integrity-attestation/1.0"
+SCIENTIFIC_SYSTEM_ADAPTER_ID = "imia.scientific-system-to-envelope"
+SCIENTIFIC_SYSTEM_ADAPTER_VERSION = "1.0.0"
+
+
+def create_integrity_attestation(envelope: Any) -> dict[str, Any]:
+    """Create an unsigned, version-bound integrity record for a TGA envelope.
+
+    This record binds exact envelope bytes-as-canonical-state to the source
+    snapshot digest and adapter/schema versions. It is not a signature,
+    identity assertion, trusted timestamp, or provenance proof.
+    """
+    from .tga_contracts import state_digest
+
+    # Require both snapshot integrity and native-projection consistency before
+    # producing a sidecar that could be mistaken for a current validation.
+    envelope_to_scientific_system(envelope)
+    errors = validate_state_envelope(envelope)
+    if errors:
+        raise ValueError("invalid state envelope: " + "; ".join(errors))
+    snapshot_records = [
+        item for item in envelope["unknowns"]
+        if item["subject"] == "source-scientific-system:v1"
+    ]
+    digest_records = [
+        item for item in envelope["unknowns"]
+        if item["subject"] == "source-scientific-system-sha256:v1"
+    ]
+    if len(snapshot_records) != 1 or len(digest_records) != 1:
+        raise ValueError("envelope must contain exactly one source snapshot and digest")
+    snapshot_prefix = "Canonical JSON source snapshot: "
+    reason = snapshot_records[0]["reason"]
+    if not reason.startswith(snapshot_prefix):
+        raise ValueError("source snapshot record has an invalid format")
+    snapshot = reason[len(snapshot_prefix):]
+    snapshot_digest = hashlib.sha256(snapshot.encode("utf-8")).hexdigest()
+    if digest_records[0]["reason"] != snapshot_digest:
+        raise ValueError("source snapshot SHA-256 mismatch")
+    return {
+        "schema": INTEGRITY_ATTESTATION_SCHEMA,
+        "adapter_id": SCIENTIFIC_SYSTEM_ADAPTER_ID,
+        "adapter_version": SCIENTIFIC_SYSTEM_ADAPTER_VERSION,
+        "target_schema": envelope["schema"],
+        "state_id": envelope["state_id"],
+        "revision": envelope["revision"],
+        "state_digest": state_digest(envelope),
+        "source_snapshot_sha256": snapshot_digest,
+        "assurance": "UNSIGNED_INTEGRITY_BINDING",
+    }
+
+
+def verify_integrity_attestation(
+    envelope: Any,
+    attestation: Any,
+    *,
+    expected_adapter_version: str = SCIENTIFIC_SYSTEM_ADAPTER_VERSION,
+) -> dict[str, Any]:
+    """Check content binding and report stale adapter-version attestations.
+
+    A valid result means only that the supplied unsigned record matches this
+    envelope and declared version context. It does not authenticate its author.
+    """
+    from .tga_contracts import state_digest
+
+    if not isinstance(expected_adapter_version, str) or not expected_adapter_version:
+        return {"status": "INVALID", "valid": False, "reasons": ["expected_adapter_version must be non-empty"]}
+    if not isinstance(attestation, dict):
+        return {"status": "INVALID", "valid": False, "reasons": ["attestation must be an object"]}
+    required = {
+        "schema", "adapter_id", "adapter_version", "target_schema", "state_id",
+        "revision", "state_digest", "source_snapshot_sha256", "assurance",
+    }
+    if set(attestation) != required:
+        return {"status": "INVALID", "valid": False, "reasons": ["attestation fields do not match the v1 contract"]}
+    errors = validate_state_envelope(envelope)
+    if errors:
+        return {"status": "INVALID", "valid": False, "reasons": ["invalid state envelope: " + "; ".join(errors)]}
+    try:
+        current_digest = state_digest(envelope)
+    except (KeyError, TypeError, ValueError) as exc:
+        return {"status": "INVALID", "valid": False, "reasons": [str(exc)]}
+    reasons = []
+    expected_values = {
+        "schema": INTEGRITY_ATTESTATION_SCHEMA,
+        "adapter_id": SCIENTIFIC_SYSTEM_ADAPTER_ID,
+        "target_schema": envelope["schema"],
+        "state_id": envelope["state_id"],
+        "revision": envelope["revision"],
+        "state_digest": current_digest,
+        "assurance": "UNSIGNED_INTEGRITY_BINDING",
+    }
+    for key, expected in expected_values.items():
+        if attestation.get(key) != expected:
+            reasons.append(f"{key} does not match the current envelope or contract")
+    digest_records = [
+        item for item in envelope["unknowns"]
+        if item["subject"] == "source-scientific-system-sha256:v1"
+    ]
+    if len(digest_records) != 1 or attestation.get("source_snapshot_sha256") != (
+        digest_records[0]["reason"] if len(digest_records) == 1 else None
+    ):
+        reasons.append("source_snapshot_sha256 does not match the envelope")
+    if reasons:
+        return {"status": "INVALID", "valid": False, "reasons": reasons}
+    if not isinstance(attestation["adapter_version"], str) or not attestation["adapter_version"]:
+        return {"status": "INVALID", "valid": False, "reasons": ["adapter_version must be non-empty"]}
+    if attestation["adapter_version"] != expected_adapter_version:
+        return {
+            "status": "STALE",
+            "valid": False,
+            "reasons": ["adapter version changed; re-attestation and revalidation are required"],
+        }
+    return {
+        "status": "CONTENT_BOUND_UNAUTHENTICATED",
+        "valid": True,
+        "reasons": [],
+        "assurance_boundary": (
+            "Content and declared version bindings match. The record is unsigned; "
+            "author identity, trusted time, and external provenance are not established."
+        ),
+    }
