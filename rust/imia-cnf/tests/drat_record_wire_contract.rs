@@ -76,3 +76,27 @@ fn rust_serialization_matches_shared_schema_fixture_byte_for_byte() {
         fixture_value
     );
 }
+
+
+#[test]
+fn variable_range_accepts_exact_header_boundary_and_rejects_zero_domain() {
+    let positive = decode_drat_records(b"2 0\n", 2).expect("upper boundary is inclusive");
+    assert_eq!(positive[0].clause, vec![2]);
+
+    let negative = decode_drat_records(b"-2 0\n", 2).expect("negative upper boundary is inclusive");
+    assert_eq!(negative[0].clause, vec![-2]);
+
+    for proof in [b"1 0\n".as_slice(), b"-1 0\n".as_slice()] {
+        assert!(
+            decode_drat_records(proof, 0).is_err(),
+            "a zero-variable DIMACS header admits no nonzero literal"
+        );
+    }
+}
+
+#[test]
+fn out_of_range_literal_rejects_the_entire_record_sequence() {
+    let error = decode_drat_records(b"1 0\n3 0\n", 2)
+        .expect_err("later out-of-range record rejects the complete sequence");
+    assert!(error.0.contains("variable range"));
+}
