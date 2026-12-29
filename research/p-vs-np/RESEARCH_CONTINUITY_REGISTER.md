@@ -1177,3 +1177,18 @@ The first PR #1086 DRAT assurance workflow ran `cargo test --lib`, so it did not
 ### Continuity note
 
 This register update is documentation-only relative to exact-head source `74fe25826b129163c9dfb5150b360018da89d4e6`; it records the above run outcomes and does not alter the executable Lean bridge or schema.
+
+
+## PR #1094 — Unified assurance integration repair cycle (UNDER REVIEW)
+
+- **Branch:** `feat/unified-assurance-integration`.
+- **Initial implementation head:** `c2f93b80674df1fa9f042e459bbc11517554db9f`.
+- **Observed exact-head failure:** Universal Eventuality Registry run `52601035322`; registry-contract passed, but `rust-assurance` Clippy failed because `assurance/src/unified.rs` imported unused `BTreeSet`. The same run's compile and unit tests passed (40 library tests; 3 binary tests). This was a lint failure, not a test failure.
+- **Repairs:** removed unused import; authorization expiry now fails at the expiry boundary; recovery actor is bound to the separately authorized actor; eventuality dispatch delegates to canonical `assurance::registry::dispatch_decision` rather than maintaining a parallel ID/coverage model; added canonical-registry dispatch regression tests.
+- **Repair commit sequence:** `ac35fab7938d3da2880309022d526e1b9038161a`, `4c973651e5c6149e8b3aa6b5f97c7dde1f26f7b1`, `b35d2495f99f756ad56c23e4549506d3012f0954`, `a2ceac9db5c1c79aa51c2b3625ce4f2743b118e2`.
+- **Latest-head verification:** PENDING; no check from the latest source head is to be inferred from the earlier run.
+- **Independent reproduction:** NOT PERFORMED.
+- **Coverage:** no event registry coverage numerator has been promoted. The integration preflight delegates to the existing registry and does not itself implement E001–E160.
+- **TGA-Ω remaining gaps:** authoritative adapters to ResearchEventStore, CampaignEvidenceRegistry and TECT-X; persistent event-record emission from each integration path; cross-component fault injection; exact-head checks and independent reproduction.
+- **Curriculum:** M14.15 added to `docs/CUMULATIVE_ENGINEERING_CURRICULUM.md`, status UNDER REVIEW.
+- **Disposition:** keep PR open. No merge or completion claim until exact-head checks and independent reproduction are available.
