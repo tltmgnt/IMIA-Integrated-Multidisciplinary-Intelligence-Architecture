@@ -673,27 +673,44 @@ def test_issued_authorization_intent_resumes_after_preconsumption_interruption(
 
     assert approvals.record_snapshot(approval_id)["status"] == "ISSUED"
     monkeypatch.setattr(approvals, "consume", original_consume)
-    recovered = recover_pending_tect_transitions(
-        store, SESSION, registry, signing_key=KEY,
-        authorize_approver=lambda approver, digest: True,
-        clock=lambda: 100.0,
-    )
-    assert len(recovered) == 1
-    event = recovered[0]
-    final_approvals = restore_approval_registry_from_session(
+    try:
+        recover_pending_tect_transitions(
+            store, SESSION, registry, signing_key=KEY,
+            authorize_approver=lambda approver, digest: True,
+            clock=lambda: 100.0,
+        )
+    except PermissionError as exc:
+        assert "ambiguous approval-consumption outcome" in str(exc)
+        assert "newly issued independent approval" in str(exc)
+    else:
+        raise AssertionError("ambiguous pending authorization was automatically retried")
+    restored = restore_approval_registry_from_session(
         store, SESSION, signing_key=KEY,
         authorize_approver=lambda approver, digest: True,
         clock=lambda: 100.0,
     )
-    controller = replay_tect_controller(store, SESSION, registry, final_approvals)
+    assert restored.record_snapshot(approval_id)["status"] == "ISSUED"
     history = store.read_events(SESSION)
-    assert any(item["event_type"] == "TECT_X_TRANSITION_REJECTED" for item in history)
     assert any(
         item["event_type"] == "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED"
         for item in history
     )
-    assert event["event_type"] == TRANSITION_EVENT
-    assert controller.claim("claim-1")["status"] == "supported"
+    assert not any(
+        item["event_type"] == TRANSITION_EVENT
+        and item["payload"].get("approval_id") == approval_id
+        for item in history
+    )
+    try:
+        record_durable_transition(
+            store, SESSION, registry, "claim-1", "supported",
+            actor="requester", rationale=rationale, evidence_ids=["ev-1"],
+            review_request_id=review["payload"]["review_request_id"],
+            commit_sha=COMMIT, approval_registry=restored, approval_id=approval_id,
+        )
+    except PermissionError as exc:
+        assert "automatic retry is unsafe" in str(exc)
+    else:
+        raise AssertionError("direct retry reused an ambiguous authorization intent")
 
 
 def test_scoped_event_catalog_matches_executable_event_ids():
