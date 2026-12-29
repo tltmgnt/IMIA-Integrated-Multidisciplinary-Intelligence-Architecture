@@ -6,7 +6,6 @@
 use std::{
     fs,
     path::{Path, PathBuf},
-    sync::atomic::{AtomicU64, Ordering},
 };
 
 use imia_assurance::eventuality::{
@@ -15,10 +14,14 @@ use imia_assurance::eventuality::{
 };
 use sha2::{Digest, Sha256};
 
+#[cfg(test)]
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use crate::eventuality::{
     assess_dimacs_input, EventOccurrence, InputAssessment, InputIntegrityExpectations,
 };
 
+#[cfg(test)]
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 fn digest(bytes: &[u8]) -> String {
@@ -45,12 +48,16 @@ fn evidence_digest(event: &EventOccurrence) -> String {
     digest(&bytes)
 }
 
+struct RecordContext<'a> {
+    input_digest: &'a str,
+    evidence_digest: &'a str,
+    occurred_at: &'a str,
+    commit_sha: Option<&'a str>,
+}
+
 fn make_record(
     event: &EventOccurrence,
-    input: &str,
-    evidence: &str,
-    occurred_at: &str,
-    commit_sha: Option<&str>,
+    context: &RecordContext<'_>,
     record_id: String,
     previous_state: Option<LifecycleState>,
     proposed_state: LifecycleState,
@@ -62,19 +69,23 @@ fn make_record(
         event_type: event_type.to_owned(),
         experiment_id: None,
         claim_id: None,
-        occurred_at: occurred_at.to_owned(),
+        occurred_at: context.occurred_at.to_owned(),
         source_component: "imia-cnf".to_owned(),
-        input_digest: Some(input.to_owned()),
-        artifact_digests: vec![evidence.to_owned()],
+        input_digest: Some(context.input_digest.to_owned()),
+        artifact_digests: vec![context.evidence_digest.to_owned()],
         previous_state,
         proposed_state,
-        evidence_refs: vec![format!("cnf-candidate-evidence-sha256:{evidence}")],
+        evidence_refs: vec![format!(
+            "cnf-candidate-evidence-sha256:{}",
+            context.evidence_digest
+        )],
         verification_status: VerificationStatus::Pending,
         severity: Severity::Medium,
-        recovery_action: "NO_AUTOMATIC_RECOVERY; candidate-only; evidence resolution and TECT-X review pending"
-            .to_owned(),
+        recovery_action:
+            "NO_AUTOMATIC_RECOVERY; candidate-only; evidence resolution and TECT-X review pending"
+                .to_owned(),
         governance_decision: GovernanceDecision::Pending,
-        commit_sha: commit_sha.map(str::to_owned),
+        commit_sha: context.commit_sha.map(str::to_owned),
         curriculum_reference: Some("Module-13/E001-E020".to_owned()),
         supersedes: None,
     }
@@ -95,17 +106,16 @@ pub fn persist_assessment(
     if occurred_at.trim().is_empty() {
         return Err("occurred_at is required".into());
     }
-    if commit_sha.is_some_and(|sha| {
-        sha.len() != 40 || !sha.bytes().all(|byte| byte.is_ascii_hexdigit())
-    }) {
+    if commit_sha
+        .is_some_and(|sha| sha.len() != 40 || !sha.bytes().all(|byte| byte.is_ascii_hexdigit()))
+    {
         return Err("commit_sha must be a full 40-character hexadecimal SHA".into());
     }
 
     let recomputed = assess_dimacs_input(raw, expectations);
     if &recomputed != assessment || assessment.input_sha256 != digest(raw) {
         return Err(
-            "assessment does not match fresh Rust classification of supplied source bytes"
-                .into(),
+            "assessment does not match fresh Rust classification of supplied source bytes".into(),
         );
     }
     if assessment.events.is_empty() || assessment.events.len() > 20 {
@@ -121,9 +131,11 @@ pub fn persist_assessment(
                 event.event_id
             ));
         }
-        let evidence_size = match event.evidence.iter().try_fold(0usize, |total, item| {
-            total.checked_add(item.len())
-        }) {
+        let evidence_size = match event
+            .evidence
+            .iter()
+            .try_fold(0usize, |total, item| total.checked_add(item.len()))
+        {
             Some(size) if size <= 65_536 => size,
             _ => {
                 return Err(format!(
@@ -170,12 +182,15 @@ pub fn persist_assessment(
         let path = root.join(format!("{stem}.journal"));
         let journal = EventJournal::new(&path);
 
-        let created = make_record(
-            event,
-            &assessment.input_sha256,
-            &candidate_evidence_digest,
+        let context = RecordContext {
+            input_digest: &assessment.input_sha256,
+            evidence_digest: &candidate_evidence_digest,
             occurred_at,
             commit_sha,
+        };
+        let created = make_record(
+            event,
+            &context,
             format!("cnf-{stem}-created"),
             None,
             LifecycleState::Created,
@@ -183,10 +198,7 @@ pub fn persist_assessment(
         );
         let classified = make_record(
             event,
-            &assessment.input_sha256,
-            &candidate_evidence_digest,
-            occurred_at,
-            commit_sha,
+            &context,
             format!("cnf-{stem}-classified"),
             Some(LifecycleState::Created),
             terminal_state,
@@ -265,14 +277,8 @@ mod tests {
             assert_eq!(records.len(), 2);
             assert_eq!(records[0].proposed_state, LifecycleState::Created);
             assert_eq!(records[1].proposed_state, LifecycleState::InputValidated);
-            assert_eq!(
-                records[1].verification_status,
-                VerificationStatus::Pending
-            );
-            assert_eq!(
-                records[1].governance_decision,
-                GovernanceDecision::Pending
-            );
+            assert_eq!(records[1].verification_status, VerificationStatus::Pending);
+            assert_eq!(records[1].governance_decision, GovernanceDecision::Pending);
         }
         let _ = fs::remove_dir_all(root);
     }
