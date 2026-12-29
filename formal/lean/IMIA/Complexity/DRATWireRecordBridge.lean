@@ -137,6 +137,60 @@ theorem decodeWireRecords_length
               cases hdecode
               simp [ih hrest]
 
+/-- Successful collection decoding preserves the source-line sequence
+position by position, not merely as an unordered set. -/
+theorem decodeWireRecords_sourceLines
+    {records : List WireDRATRecord}
+    {decoded : List ConcreteDRATRecord}
+    (hdecode : decodeWireRecords records = some decoded) :
+    decoded.map ConcreteDRATRecord.sourceLine =
+      records.map WireDRATRecord.line := by
+  induction records generalizing decoded with
+  | nil =>
+      simp [decodeWireRecords] at hdecode
+      subst decoded
+      rfl
+  | cons record rest ih =>
+      simp only [decodeWireRecords] at hdecode
+      cases hrecord : decodeWireRecord record with
+      | none =>
+          simp [hrecord] at hdecode
+      | some decodedRecord =>
+          cases hrest : decodeWireRecords rest with
+          | none =>
+              simp [hrecord, hrest] at hdecode
+          | some decodedRest =>
+              simp [hrecord, hrest] at hdecode
+              cases hdecode
+              simp [decodeWireRecord_sourceLine hrecord, ih hrest]
+
+/-- Successful collection decoding preserves the Add/Delete operation
+sequence position by position. -/
+theorem decodeWireRecords_kinds
+    {records : List WireDRATRecord}
+    {decoded : List ConcreteDRATRecord}
+    (hdecode : decodeWireRecords records = some decoded) :
+    decoded.map ConcreteDRATRecord.kind =
+      records.map (fun record => decodeWireKind record.kind) := by
+  induction records generalizing decoded with
+  | nil =>
+      simp [decodeWireRecords] at hdecode
+      subst decoded
+      rfl
+  | cons record rest ih =>
+      simp only [decodeWireRecords] at hdecode
+      cases hrecord : decodeWireRecord record with
+      | none =>
+          simp [hrecord] at hdecode
+      | some decodedRecord =>
+          cases hrest : decodeWireRecords rest with
+          | none =>
+              simp [hrecord, hrest] at hdecode
+          | some decodedRest =>
+              simp [hrecord, hrest] at hdecode
+              cases hdecode
+              simp [decodeWireRecord_kind hrecord, ih hrest]
+
 /-- The wire terminator value is never accepted as a literal. -/
 theorem decodeWireLiteral_rejects_zero :
     decodeWireLiteral 0 = none := by
