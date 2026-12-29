@@ -489,9 +489,35 @@ class ApprovalRegistry:
                 "audit_status": audit_status,
             }
 
-        if receipt.get("approval_id") != approval_id:
+        required_receipt_fields = {
+            "approval_id", "request_digest", "consumer_id", "consumed_at",
+        }
+        if not isinstance(receipt, Mapping) or set(receipt) != required_receipt_fields:
             return {"status": "DURABLE_RECEIPT_INVALID", "approval_id": approval_id}
-        if receipt.get("request_digest") != record.request_digest:
+        receipt_digest = receipt.get("request_digest")
+        receipt_consumer = receipt.get("consumer_id")
+        receipt_time = receipt.get("consumed_at")
+        valid_digest = (
+            isinstance(receipt_digest, str)
+            and len(receipt_digest) == 64
+            and all(ch in "0123456789abcdef" for ch in receipt_digest)
+        )
+        valid_consumer = (
+            isinstance(receipt_consumer, str) and bool(receipt_consumer.strip())
+        )
+        valid_time = (
+            not isinstance(receipt_time, bool)
+            and isinstance(receipt_time, (int, float))
+            and math.isfinite(receipt_time)
+        )
+        if (
+            receipt.get("approval_id") != approval_id
+            or not valid_digest
+            or not valid_consumer
+            or not valid_time
+        ):
+            return {"status": "DURABLE_RECEIPT_INVALID", "approval_id": approval_id}
+        if not hmac.compare_digest(receipt_digest, record.request_digest):
             return {"status": "REQUEST_DIGEST_CONFLICT", "approval_id": approval_id}
 
         if consumed_event is not None:
