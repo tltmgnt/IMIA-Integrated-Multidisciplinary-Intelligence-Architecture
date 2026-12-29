@@ -41,3 +41,7 @@ The PR #983 Rust journal uses a create-new sidecar lock to serialize concurrent 
 - If an approval is consumed but the ResearchEventStore append fails, do not reuse the approval. Reconcile the ApprovalRegistry recovery snapshot with the session event history. A new approval requires explicit review.
 - If the ResearchEventStore is corrupt or unavailable, fail closed; no safe rejection append is claimed. Preserve the original store and diagnostics for operator recovery.
 - If the CampaignEvidenceRegistry digest changes, quarantine replay and reopen affected claims for reassessment. Do not rewrite old events or substitute a new evidence record under the same ID.
+
+### Authorization intent recovery
+
+A TECT authorization intent is appended before one-time approval consumption. On restart, an intent with an approval still in ISSUED state may be resumed only when the request envelope, registry snapshot, and signed ApprovalRegistry snapshot match exactly. If the approval is already CONSUMED, REVOKED, or EXPIRED without a committed TECT transition or explicit authorization-failure event, replay blocks and reports manual recovery required. Never infer that consumption alone committed a claim-state transition, and never reuse the approval. The final transition event retains the consumed approval record and signed historical ApprovalRegistry snapshot; replay verifies that historical snapshot with the host-held trust root.
