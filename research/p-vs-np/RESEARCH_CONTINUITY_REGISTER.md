@@ -1469,3 +1469,11 @@ Other exact-head successful workflows:
 - **Root cause:** formatting-only differences in the newly appended integration tests (extra blank line and line wrapping). No compiler or semantic test failure was observed because those steps did not run.
 - **Correction:** adjusted whitespace and rustfmt line wrapping in `rust/imia-cnf/tests/drat_record_wire_contract.rs`; repair commit `d2b424adf0b08b284cc0c936dec3c16afe42ef84`.
 - **Status:** original failure retained. Corrected-head formatting, Rust tests, Clippy, and Lean build remain pending until rerun logs are inspected.
+
+
+### R25-21 Rust exact-head verification
+
+- Workflow `52624844372` tested PR head `ab707253624616f41c425a94588cfc0a37af64ff` and completed **PASS**. Rust CNF formatting, all-target tests, and Clippy with warnings denied all passed.
+- This run includes the R25-21 Rust record-boundary regressions and the corrected formatting from `d2b424adf0b08b284cc0c936dec3c16afe42ef84`.
+- The initial formatting failure remains recorded above. This passing rerun supersedes it for the Rust CNF gate only.
+- Lean aggregate build and formal axioms/adversarial checks are still in progress at the time of this entry; independent reproduction of the new record-level contract remains NOT PERFORMED.
