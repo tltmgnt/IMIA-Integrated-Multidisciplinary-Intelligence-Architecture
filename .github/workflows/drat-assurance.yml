@@ -55,6 +55,10 @@ jobs:
         id: rust_tests
         run: cargo test --manifest-path rust/imia-cnf/Cargo.toml --lib
 
+      - name: Typed-record shared fixture integration test
+        id: wire_tests
+        run: cargo test --manifest-path rust/imia-cnf/Cargo.toml --test drat_record_wire_contract
+
       - name: Clippy with warnings denied
         id: clippy
         run: cargo clippy --manifest-path rust/imia-cnf/Cargo.toml --all-targets -- -D warnings
@@ -135,6 +139,7 @@ jobs:
           SCHEMA_OUTCOME: ${{ steps.schema.outcome }}
           RUSTFMT_OUTCOME: ${{ steps.rustfmt.outcome }}
           RUST_TESTS_OUTCOME: ${{ steps.rust_tests.outcome }}
+          WIRE_TESTS_OUTCOME: ${{ steps.wire_tests.outcome }}
           CLIPPY_OUTCOME: ${{ steps.clippy.outcome }}
           REFERENCE_OUTCOME: ${{ steps.reference.outcome }}
           DIFFERENTIAL_OUTCOME: ${{ steps.differential.outcome }}
@@ -155,6 +160,7 @@ jobs:
               "schema_validation": os.environ.get("SCHEMA_OUTCOME"),
               "rust_formatting": os.environ.get("RUSTFMT_OUTCOME"),
               "rust_library_tests": os.environ.get("RUST_TESTS_OUTCOME"),
+              "typed_record_wire_tests": os.environ.get("WIRE_TESTS_OUTCOME"),
               "clippy": os.environ.get("CLIPPY_OUTCOME"),
               "pinned_reference_build": os.environ.get("REFERENCE_OUTCOME"),
               "differential_fixtures": os.environ.get("DIFFERENTIAL_OUTCOME"),
@@ -236,6 +242,7 @@ jobs:
                   "python tests/drat17/validate_typed_record_schema.py",
                   "cargo fmt --manifest-path rust/imia-cnf/Cargo.toml --package imia-cnf -- --check",
                   "cargo test --manifest-path rust/imia-cnf/Cargo.toml --lib",
+                  "cargo test --manifest-path rust/imia-cnf/Cargo.toml --test drat_record_wire_contract",
                   "cargo clippy --manifest-path rust/imia-cnf/Cargo.toml --all-targets -- -D warnings",
                   "drat-trim unit.cnf unit.drat",
                   "drat-trim absent.cnf absent.drat",
