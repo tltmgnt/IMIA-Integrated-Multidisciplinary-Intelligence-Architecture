@@ -279,6 +279,16 @@ pub fn verify_drat(
         }
     }
 
+    // A terminal empty clause completes the proof. Blank lines and whole-line
+    // comments have already been removed by the tokenizer; any remaining token
+    // is an additional semantic record and must not be silently ignored.
+    if final_empty && cursor < tokens.len() {
+        let (_, line_no) = tokens[cursor];
+        return Err(DratError(format!(
+            "line {line_no}: semantic record follows terminal empty clause"
+        )));
+    }
+
     if !final_empty {
         return Err(DratError(
             "incomplete DRAT proof: final empty clause not derived".into(),
@@ -443,8 +453,26 @@ mod tests {
     }
 
     #[test]
-    fn ignores_records_after_the_final_empty_clause() {
-        assert!(verify_drat(UNSAT, b"0\n1 invalid 0\n", None).is_ok());
+    fn rejects_semantic_records_after_the_final_empty_clause() {
+        for proof in [
+            &b"0\n1 0\n"[..],
+            &b"0\nd 1 0\n"[..],
+            &b"0\nnot-a-record\n"[..],
+        ] {
+            let error = verify_drat(UNSAT, proof, None).unwrap_err();
+            assert!(error.0.contains("semantic record follows terminal empty clause"));
+        }
+    }
+
+    #[test]
+    fn allows_whitespace_and_whole_line_comments_after_terminal_empty_clause() {
+        for proof in [
+            &b"0\n\n"[..],
+            &b"0\n  \n\t\n"[..],
+            &b"0\nc trailing comment\n\n c another comment\n"[..],
+        ] {
+            assert!(verify_drat(UNSAT, proof, None).is_ok());
+        }
     }
 
     #[test]
