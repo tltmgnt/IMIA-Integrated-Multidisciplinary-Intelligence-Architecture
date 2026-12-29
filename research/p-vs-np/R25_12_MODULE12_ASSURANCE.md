@@ -74,3 +74,13 @@ Exact-head rustfmt, all-target tests, Clippy, CLI integration, full CI, and inde
 **Current source head at this record:** `706917e9c202a862d4f2740fe74d95726b5df179`. New exact-head workflows were not yet visible at the time of this record. The two corrections are IMPLEMENTED; their post-repair exact-head formatting, tests, Clippy, Lean bridge, registry workflow, and independent reproduction remain PENDING.
 
 No source-level cause is assigned to the workflow-level failures of `ci.yml` and `curriculum-evidence.yml`; their jobs endpoints exposed no jobs. Module 12 remains IN PROGRESS and the PR remains draft.
+
+
+## Subsequent exact-head regression — loop-index repair
+
+- **Failed exact source head:** `1fa0ff93a5ecabc7130d9aa7074495fec1c2ea1d`.
+- **Root cause:** The prior Clippy cleanup removed `.enumerate()` from the authoritative `verify_drat` tokenization loop at `drat.rs:199`, while leaving `tokens.push((token, index + 1))` at line 209. It also left the unused `index` binding in the suffix boundary scanner at line 340. This produced compiler error E0425 and an unused-variable warning.
+- **Affected exact-head workflows:** Rust CNF run `52437924335` failed in all-target test compilation; Universal Eventuality Registry run `52437924328` passed the registry-contract job but failed its Rust assurance CNF compile; C++17 differential run `52437924277`, Lean-to-Rust fixture bridge `52437924271`, Rust/C++ SAT witness differential `52437924287`, and E19 reproduction `52437924201` all failed or stopped because the Rust CNF target could not compile. Their logs do not establish independent C++ semantic, Lean fixture, or reproduction mismatches.
+- **Repair:** Commit `c2c7157e66f5426f23215f14a9b6bb02aac6db19` restores `.enumerate()` in the line-numbered authoritative parser and removes it only from the suffix scanner, which does not use line numbers.
+- **Verification:** Formatting passed on the failed head, but compile failed before Rust tests/Clippy. New workflows for `c2c7157e66f5426f23215f14a9b6bb02aac6db19` were not yet visible at this entry. Exact-head tests, Clippy, differential, Lean bridge, and independent reproduction remain PENDING.
+- **Governance:** This is a source-level regression introduced by the previous cleanup. Preserve the failed run as negative evidence. Module 12 remains IN PROGRESS; PR #1036 remains draft.
