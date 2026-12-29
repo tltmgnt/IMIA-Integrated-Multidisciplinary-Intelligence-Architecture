@@ -23,21 +23,21 @@
       "test_ref": "tests/test_alr_rust_interop.py::test_invalid_json_is_rejected",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "critical",
-      "status": "PASS",
+      "status": "NOT_TESTED",
       "assessments": [
         {
           "dimension": "detection",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "classification",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "handling",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
@@ -77,21 +77,21 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "critical",
-      "status": "PASS",
+      "status": "NOT_TESTED",
       "assessments": [
         {
           "dimension": "detection",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "classification",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "handling",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
@@ -131,21 +131,21 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "critical",
-      "status": "PASS",
+      "status": "NOT_TESTED",
       "assessments": [
         {
           "dimension": "detection",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "classification",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "handling",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
@@ -185,21 +185,21 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "critical",
-      "status": "PASS",
+      "status": "NOT_TESTED",
       "assessments": [
         {
           "dimension": "detection",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "classification",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "handling",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
@@ -239,21 +239,21 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "critical",
-      "status": "PASS",
+      "status": "NOT_TESTED",
       "assessments": [
         {
           "dimension": "detection",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "classification",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "handling",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
@@ -293,21 +293,21 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "high",
-      "status": "PASS",
+      "status": "NOT_TESTED",
       "assessments": [
         {
           "dimension": "detection",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "classification",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "handling",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
@@ -347,21 +347,21 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "critical",
-      "status": "PASS",
+      "status": "NOT_TESTED",
       "assessments": [
         {
           "dimension": "detection",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "classification",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "handling",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
@@ -401,21 +401,21 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "critical",
-      "status": "PASS",
+      "status": "NOT_TESTED",
       "assessments": [
         {
           "dimension": "detection",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "classification",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "handling",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
@@ -455,21 +455,21 @@
       "test_ref": "rust/independent_review/src/alr_evidence.rs::tests",
       "governance": "No scientific-claim promotion; human review remains authoritative.",
       "severity": "high",
-      "status": "PASS",
+      "status": "NOT_TESTED",
       "assessments": [
         {
           "dimension": "detection",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "classification",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "handling",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
@@ -513,17 +513,17 @@
       "assessments": [
         {
           "dimension": "detection",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "classification",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "handling",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
@@ -567,17 +567,17 @@
       "assessments": [
         {
           "dimension": "detection",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "classification",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "handling",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
@@ -621,17 +621,17 @@
       "assessments": [
         {
           "dimension": "detection",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "classification",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "handling",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
@@ -675,17 +675,17 @@
       "assessments": [
         {
           "dimension": "detection",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "classification",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
           "dimension": "handling",
-          "status": "mapped",
+          "status": "partially_mapped",
           "evidence": []
         },
         {
@@ -729,17 +729,17 @@
       "assessments": [
         {
           "dimension": "detection",
-          "status": "mapped",
+          "status": "not_assessed",
           "evidence": []
         },
         {
           "dimension": "classification",
-          "status": "mapped",
+          "status": "not_assessed",
           "evidence": []
         },
         {
           "dimension": "handling",
-          "status": "mapped",
+          "status": "not_assessed",
           "evidence": []
         },
         {
@@ -783,17 +783,17 @@
       "assessments": [
         {
           "dimension": "detection",
-          "status": "mapped",
+          "status": "not_assessed",
           "evidence": []
         },
         {
           "dimension": "classification",
-          "status": "mapped",
+          "status": "not_assessed",
           "evidence": []
         },
         {
           "dimension": "handling",
-          "status": "mapped",
+          "status": "not_assessed",
           "evidence": []
         },
         {
@@ -817,22 +817,22 @@
   "coverage": {
     "detection": {
       "implemented": 9,
-      "tested": 9,
+      "tested": 0,
       "total": 15
     },
     "classification": {
       "implemented": 9,
-      "tested": 9,
+      "tested": 0,
       "total": 15
     },
     "handling": {
       "implemented": 9,
-      "tested": 9,
+      "tested": 0,
       "total": 15
     },
     "evidence": {
       "implemented": 9,
-      "tested": 9,
+      "tested": 0,
       "total": 15
     },
     "recovery": {
@@ -842,7 +842,7 @@
     },
     "governance": {
       "implemented": 1,
-      "tested": 1,
+      "tested": 0,
       "total": 15
     }
   }
