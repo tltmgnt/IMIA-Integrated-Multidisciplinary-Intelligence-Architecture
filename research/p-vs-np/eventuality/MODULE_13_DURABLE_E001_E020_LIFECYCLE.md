@@ -65,3 +65,27 @@ These tests are **authored, not yet reported as passed**. Exact-head pytest, Ruf
 ## Coverage disposition
 
 This increment closes an integration gap for durable TECT lifecycle event recording and replay. It does **not** establish that all E001–E020 classifier outputs have authoritative canonical handler mappings, all six eventuality coverage dimensions, or complete recovery and governance coverage. Do not mark E001–E020 or Module 13 complete until exact-head tests, adversarial checks, and independent reproduction pass. Do not change canonical registry rows to PASS based only on the existence of these adapter functions.
+
+
+## Assurance hardening added after initial PR checks
+
+The first exact-head CI run found that the focused pytest suite passed (49 tests at that earlier head), but Ruff failed because the new workflow linted unrelated pre-existing files with baseline lint findings. The workflow was narrowed to lint only the Module 13 adapter and its new tests; no existing source was auto-formatted or behavior-changed to conceal those findings.
+
+The lifecycle was then hardened against three material gaps:
+
+1. **Authenticated one-time transition approval:** the adapter now requires the existing `ApprovalRegistry`. It binds a canonical approval request to session, claim, action, requester, rationale digest, evidence IDs, reproduction record, review request, registry snapshot digest, and exact commit SHA. It checks the host authorization callback through `ApprovalRegistry.issue`, rejects self-approval, consumes the one-time approval, and stores the approval ID, request envelope/digest, signature, consumed time, and audit-valid marker in the event record. Replay requires the restored ApprovalRegistry and verifies the consumed record against the durable event.
+2. **Independent reproduction authority:** `REPRODUCED` now requires a matching `CampaignExecutionRecord` in the existing `CampaignEvidenceRegistry`. The registry's `validate_campaign` must pass, including output/reproduction digest and payload agreement plus distinct implementation, operator, and environment identities. A caller-supplied string alone is no longer sufficient.
+3. **Registry-drift and negative-result handling:** replay requires the current CampaignEvidenceRegistry snapshot and compares its digest, claim statement, evidence records, and campaign reproduction against the decision event. Rejected transition attempts append `TECT_X_TRANSITION_REJECTED` records with DEFER/FAILED/BLOCKED disposition rather than silently disappearing. These rejection records are not applied to the TECT claim projection.
+
+TECT event records carry the existing EVENT_SCHEMA audit fields inside the ResearchEventStore payload. Because the new TECT event types do not yet have canonical E001–E160 mappings, they are explicitly marked `event_id=UNCLASSIFIED`, `classification_status=UNCLASSIFIED`, and `investigation_required=true`; they are not counted as canonical event coverage. Authorized transitions require a lowercase 40-character exact `commit_sha`. Proposal events may carry a null commit SHA and remain PENDING/UNVERIFIED.
+
+### Remaining integration risks
+
+- ApprovalRegistry is an existing in-memory authority with signed recovery snapshots. The host must securely retain its signing key, identity authorizer, and recovery snapshot; the TECT adapter does not itself provide key custody or durable approval-registry storage.
+- Approval consumption precedes the ResearchEventStore append. If the append fails after approval consumption, the approval audit records a consumed-but-uncommitted authorization. Reconciliation is required; the approval must not be reused.
+- The adapter does not atomically commit the CampaignEvidenceRegistry snapshot and ResearchEventStore event in one database transaction. It pins and revalidates the registry digest; a changed snapshot blocks replay.
+- The host-provided `authorize_approver` callback and signing-key custody remain trust boundaries. The adapter cannot prove the host's identity source is correct.
+- Failure-injection for crash between approval consumption and event append, signing-key rotation, approval revocation/expiry races, and concurrent approval consumption remains pending.
+- The new event types remain UNCLASSIFIED in the canonical E001–E160 inventory pending formal taxonomy review.
+
+Tests are authored for approval enforcement, recovered ApprovalRegistry replay, evidence/claim/review binding, CampaignEvidenceRegistry reproduction, registry drift, rejection-event persistence, and interleaving writes. They remain NOT TESTED until the latest exact-head workflow concludes.
