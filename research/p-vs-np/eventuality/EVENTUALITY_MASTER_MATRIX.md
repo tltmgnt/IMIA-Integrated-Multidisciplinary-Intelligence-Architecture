@@ -474,3 +474,6 @@ Queued is not PASS. E19's prior corpus reproduction is not evidence for the new 
 
 These are software/proof-script repair records, not new canonical E-codes. They do not count as additional event coverage or as proof of JSON-byte/Serde refinement.
 
+- **R25-22 proof hardening:** commit 3961b54bcb3e1a81fb60879a67dc45e476ba5b15 makes the nonzero theorem's contradiction proof explicit. This is a proof-script change; corrected-head Lean verification remains pending.
+- **E19 reproduction boundary:** run 52628143787 PASS covers the established E17/E18 DRAT reference/profile corpus and E22/E23/E24 fuzz, metamorphic, and adversarial tests against reference commit 2e3b2dc0ecf938addbd779d42877b6ed69d9a985. It does not reproduce the R25-22 Lean API migration or new projection lemmas.
+
