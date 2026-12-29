@@ -132,3 +132,8 @@ child; address-space and descriptor limits are observed through the child's
 shell limits; file-size enforcement is exercised by a descendant attempting
 to write beyond its inherited limit. These are Linux-hosted tests and do not
 establish aggregate process-tree quotas or complete hostile-code containment.
+
+
+## E25-07 solver termination and status classification
+
+The `e25_status` module separates process termination from solver-reported output. It distinguishes normal exit codes, Unix signal termination, unknown termination, timeout, truncated output, and malformed/missing/duplicate status records. A zero exit with `SATISFIABLE` is only `ReportedSat`; the exact assignment must still pass CNF verification. A zero exit with `UNSATISFIABLE` is `ReportedUnsatUnverified`; status text is not an UNSAT certificate and must not replace DRAT verification. The legacy E25-04/E25-05 result structs and APIs are unchanged.
