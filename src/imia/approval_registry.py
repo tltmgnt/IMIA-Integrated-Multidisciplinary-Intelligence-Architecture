@@ -72,6 +72,7 @@ class ApprovalRegistry:
         *,
         signing_key: bytes,
         authorize_approver: Callable[[str, str], bool],
+        authorize_recovery: Callable[[str, str], bool] | None = None,
         clock: Callable[[], float] = time.time,
         durable_consumption_guard: DurableApprovalConsumptionGuard | None = None,
     ) -> None:
@@ -79,11 +80,14 @@ class ApprovalRegistry:
             raise ValueError("signing_key must contain at least 32 bytes")
         if not callable(authorize_approver):
             raise TypeError("authorize_approver must be callable")
+        if authorize_recovery is not None and not callable(authorize_recovery):
+            raise TypeError("authorize_recovery must be callable when provided")
         if not callable(clock):
             raise TypeError("clock must be callable")
         self._lock = RLock()
         self._signing_key = signing_key
         self._authorize_approver = authorize_approver
+        self._authorize_recovery = authorize_recovery
         self._clock = clock
         if (durable_consumption_guard is not None
                 and not isinstance(durable_consumption_guard, DurableApprovalConsumptionGuard)):
@@ -290,6 +294,7 @@ class ApprovalRegistry:
             snapshot,
             signing_key=self._signing_key,
             authorize_approver=self._authorize_approver,
+            authorize_recovery=self._authorize_recovery,
             clock=self._clock,
         )
 
@@ -300,6 +305,7 @@ class ApprovalRegistry:
         *,
         signing_key: bytes,
         authorize_approver: Callable[[str, str], bool],
+        authorize_recovery: Callable[[str, str], bool] | None = None,
         clock: Callable[[], float] = time.time,
         durable_consumption_guard: DurableApprovalConsumptionGuard | None = None,
     ) -> ApprovalRegistry:
@@ -328,6 +334,7 @@ class ApprovalRegistry:
         registry = cls(
             signing_key=signing_key,
             authorize_approver=authorize_approver,
+            authorize_recovery=authorize_recovery,
             clock=clock,
             durable_consumption_guard=durable_consumption_guard,
         )
@@ -601,8 +608,10 @@ class ApprovalRegistry:
             }
 
         record = self._records[approval_id]
+        if self._authorize_recovery is None:
+            raise PermissionError("a dedicated recovery authorizer is required")
         try:
-            authorized = self._authorize_approver(recovered_by, record.request_digest)
+            authorized = self._authorize_recovery(recovered_by, record.request_digest)
         except Exception as exc:
             raise PermissionError("recovery authorization check failed") from exc
         if authorized is not True:
