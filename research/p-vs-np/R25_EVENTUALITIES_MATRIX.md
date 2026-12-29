@@ -136,3 +136,12 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 - Added regression tests for multiline and same-line records, record order, literal order, line provenance, invalid UTF-8, out-of-range literals, duplicate/tautological clauses, truncation, and the terminal-empty suffix boundary.
 - No Lean refinement theorem or CNF-byte decoder has been added. B16-02/B16-03 are only partially addressed at the executable parser boundary; formal correspondence remains unproved.
 - Exact-head CI and independent reproduction are required before this increment is considered verified.
+
+
+### R25-16 typed-record semantic bridge increment
+
+- Added a Lean typed-record model with operation tag, ordered clause, and source-line provenance.
+- Added a conditional transition relation: additions require a RUP or RAT witness; deletion requires the target clause to be active.
+- Proved each admitted typed-record transition simulates the existing abstract `DRATStep`, and derived satisfiability preservation from the existing abstract theorem.
+- This is not a parser-refinement theorem: no theorem yet relates exact Rust proof bytes or `decode_drat_records` output to the Lean typed record. The CNF decoder and completion/refutation bridge also remain open.
+- Verification status: implementation committed on a draft branch; exact-head Lean build, axiom audit, and independent reproduction pending.
