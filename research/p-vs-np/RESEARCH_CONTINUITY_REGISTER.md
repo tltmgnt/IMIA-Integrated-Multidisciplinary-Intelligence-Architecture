@@ -564,3 +564,32 @@ A machine read of the canonical `UNIVERSAL_EVENTUALITY_REGISTRY.json` at the cur
 - **Newly closed coverage gaps (implementation only):** explicit test cases now exist for the configured address-space, open-file, and file-size limits. Execution status remains NOT_TESTED on this SHA.
 - **Remaining obligations:** execute rustfmt, all-target tests, Clippy, and adversarial descendant tests on the exact head; resolve GitHub Actions approval/blocking; independently reproduce; preserve scope limitations.
 - **Status:** IMPLEMENTED; NOT_TESTED on exact head; UNDER REVIEW.
+
+
+### E25-07 — typed solver termination and output classification — IN PROGRESS
+
+- **Repository / branch:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`, `feat/e25-07-solver-exit-classification`.
+- **Baseline:** `6e53d6f11ade289a4b21e4151cbc990c137276f6`.
+- **Implementation:** Added a Rust typed classifier for normal exit codes, Unix signal termination, unknown termination, timeout, truncated output, malformed solver status, and SAT/UNSAT/UNKNOWN status text. It explicitly treats SAT and UNSAT as reported-only outcomes; downstream witness/proof verification remains mandatory.
+- **Compatibility:** Existing E25-04/E25-05 public result structs and runner APIs are unchanged.
+- **Tests:** Unit regressions are authored for nonzero exits, signal/unknown, malformed and duplicate status records, timeout/truncation precedence, and reported-only SAT/UNSAT states. Exact-head CI has not yet run.
+- **Evidence boundary:** Source implementation only; rustfmt, Rust tests, Clippy, independent reproduction, and adversarial OS-signal verification are PENDING. No status is promoted to verified SAT/UNSAT.
+- **Governance:** UNDER REVIEW.
+
+
+### E25-07 failure-driven repair — exact head pending
+
+- **Failed baseline:** `80748304fe362a1d96bb3b7cbcf3fe8eb60b9081`.
+- **Failure:** Rust compiler E0004: guarded nonzero exit-code match was not exhaustive; `cargo fmt --check` also rejected unformatted assertions. This prevented dependent Rust-based differential and Lean-bridge steps from executing their intended verification.
+- **Repair hypothesis:** Replace the guard with explicit exhaustive enum matching and format the complete module. This preserves semantics and does not relax CI.
+- **Rejected approaches:** Do not treat downstream failures as independent DRAT or Lean semantic defects when their logs show the Rust compile prerequisite failed. Do not skip formatting or weaken CI.
+- **Corrected commit:** `ed6e3a06da874885e37b857cc384d8ee7bbff142`.
+- **Added tests:** Boundary nonzero codes and Unix signal extraction in addition to existing status/timeout/truncation cases.
+- **Evidence:** New exact-head workflows are queued; no corrected-head pass is claimed. Independent reproduction remains outstanding.
+- **Module 12 scope:** E25-07 remains a classifier-only slice, not a complete E001–E160 mapping, dispatch, durable event lifecycle, or TECT-X governance implementation.
+- **Status:** IMPLEMENTED; VERIFICATION PENDING; UNDER REVIEW.
+
+
+### E25-07 follow-on regression coverage — commit `50fb0784e31a4425c98eac84316baac589f8178d`
+
+The classifier now exposes `classify_exit_status` to preserve native `ExitStatus` signal information, and tests normal exit, nonzero exit, signal termination, missing status values, unexpected output records, abnormal-termination precedence, and integer boundary exit codes. The existing E25-04/E25-05 runner result types remain unchanged. These tests are authored; the current-head hosted workflow result is still required before marking them passed.
