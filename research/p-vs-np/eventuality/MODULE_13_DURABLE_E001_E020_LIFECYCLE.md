@@ -157,3 +157,15 @@ The focused workflow `52443880180` completed **SUCCESS** at exact source commit 
 **Module 13 remains IN PROGRESS.** The focused source-level acceptance gates pass, but the blocked rows and unmeasured six-dimensional coverage prevent module completion.
 
 - **M13-13 closure evidence:** exact-head workflow `52444424740` at `7b50bc0ac151c69071fb43dd3e6f1a08679c0f27` passed orphan authorization-failure rejection and duplicate authorization-intent replay rejection tests, plus catalog validation and Ruff.
+
+
+### PR #1038 exact-head full-suite import-path repair — 2026-12-29
+
+- **Observed baseline:** PR #1038 head `2dce94f1a9644c822ffcad13176e5a0ad51b1388`; branch `feat/module-13-durable-e001-e020-lifecycle`; current `main` is an ancestor and the branch is 234 commits ahead / 0 behind. No additional main synchronization is required.
+- **Dedicated lifecycle evidence:** Module 13 workflow run `52485333574` passed all steps (focused persistence/lifecycle pytest, scoped catalog-to-runtime mapping, and Ruff).
+- **Observed full-suite failure:** W8.6 run `52485333534`, job `162372110991`, failed during pytest collection when the console-script invocation `pytest -q` could not import root-level namespace packages `tools` and `scripts`. Both target modules exist in the repository. This is an import-path configuration defect, not a Module 13 assertion failure.
+- **Repair hypothesis:** Set pytest's explicit repository root `pythonpath = ["."]` in `[tool.pytest.ini_options]`, and add a regression test importing the exact modules named by the failing collection trace.
+- **Additional cleanup:** Remove the duplicated identical `EVENT_SCOPE_IDS` assignment; retain one authoritative mapping and the existing catalog equality validator.
+- **Implementation:** `pyproject.toml`, `src/imia/tect_event_lifecycle.py`, and `tests/test_repository_import_path.py` updated. This is IMPLEMENTED only; exact-head CI is PENDING.
+- **Independent reproduction:** NOT PERFORMED. **Formal refinement:** NOT PROVED. **Scientific claim:** none.
+- **Governance:** Keep PR draft and unmerged until exact-head focused and full-suite workflows complete and their logs are inspected. Preserve the failed run above as negative evidence.

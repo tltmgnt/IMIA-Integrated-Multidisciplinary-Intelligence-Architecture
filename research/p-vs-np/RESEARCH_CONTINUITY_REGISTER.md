@@ -770,3 +770,15 @@ The `ReproductionArtifact` now carries its own optional `input_digest`; Module 1
 - **Authority boundary:** Candidate event journaling only. Verification and governance remain PENDING; no evidence promotion, claim-state mutation, TECT-X transition, or E001-E160 coverage PASS is asserted.
 - **Next action:** Complete final-head rustfmt, all-target tests, Clippy, Rust assurance integration, and Lean-to-Rust fixture checks; then add failure-injection and independent reproduction evidence before accepting Module 13.
 - **Curriculum:** Module 13 remains IN PROGRESS; Module 12 remains IN PROGRESS. No P-vs-NP conclusion is claimed.
+
+
+### PR #1038 exact-head full-suite import-path repair — 2026-12-29
+
+- **Observed baseline:** PR #1038 head `2dce94f1a9644c822ffcad13176e5a0ad51b1388`; branch `feat/module-13-durable-e001-e020-lifecycle`; current `main` is an ancestor and the branch is 234 commits ahead / 0 behind. No additional main synchronization is required.
+- **Dedicated lifecycle evidence:** Module 13 workflow run `52485333574` passed all steps (focused persistence/lifecycle pytest, scoped catalog-to-runtime mapping, and Ruff).
+- **Observed full-suite failure:** W8.6 run `52485333534`, job `162372110991`, failed during pytest collection when the console-script invocation `pytest -q` could not import root-level namespace packages `tools` and `scripts`. Both target modules exist in the repository. This is an import-path configuration defect, not a Module 13 assertion failure.
+- **Repair hypothesis:** Set pytest's explicit repository root `pythonpath = ["."]` in `[tool.pytest.ini_options]`, and add a regression test importing the exact modules named by the failing collection trace.
+- **Additional cleanup:** Remove the duplicated identical `EVENT_SCOPE_IDS` assignment; retain one authoritative mapping and the existing catalog equality validator.
+- **Implementation:** `pyproject.toml`, `src/imia/tect_event_lifecycle.py`, and `tests/test_repository_import_path.py` updated. This is IMPLEMENTED only; exact-head CI is PENDING.
+- **Independent reproduction:** NOT PERFORMED. **Formal refinement:** NOT PROVED. **Scientific claim:** none.
+- **Governance:** Keep PR draft and unmerged until exact-head focused and full-suite workflows complete and their logs are inspected. Preserve the failed run above as negative evidence.
