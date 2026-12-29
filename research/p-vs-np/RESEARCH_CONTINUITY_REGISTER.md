@@ -588,3 +588,8 @@ A machine read of the canonical `UNIVERSAL_EVENTUALITY_REGISTRY.json` at the cur
 - **Evidence:** New exact-head workflows are queued; no corrected-head pass is claimed. Independent reproduction remains outstanding.
 - **Module 12 scope:** E25-07 remains a classifier-only slice, not a complete E001–E160 mapping, dispatch, durable event lifecycle, or TECT-X governance implementation.
 - **Status:** IMPLEMENTED; VERIFICATION PENDING; UNDER REVIEW.
+
+
+### E25-07 follow-on regression coverage — commit `50fb0784e31a4425c98eac84316baac589f8178d`
+
+The classifier now exposes `classify_exit_status` to preserve native `ExitStatus` signal information, and tests normal exit, nonzero exit, signal termination, missing status values, unexpected output records, abnormal-termination precedence, and integer boundary exit codes. The existing E25-04/E25-05 runner result types remain unchanged. These tests are authored; the current-head hosted workflow result is still required before marking them passed.
