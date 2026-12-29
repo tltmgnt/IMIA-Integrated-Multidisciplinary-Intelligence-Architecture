@@ -782,3 +782,15 @@ The `ReproductionArtifact` now carries its own optional `input_digest`; Module 1
 - **Implementation:** `pyproject.toml`, `src/imia/tect_event_lifecycle.py`, and `tests/test_repository_import_path.py` updated. This is IMPLEMENTED only; exact-head CI is PENDING.
 - **Independent reproduction:** NOT PERFORMED. **Formal refinement:** NOT PROVED. **Scientific claim:** none.
 - **Governance:** Keep PR draft and unmerged until exact-head focused and full-suite workflows complete and their logs are inspected. Preserve the failed run above as negative evidence.
+
+
+## PR #1045 — Module 14.5 replay runner repair follow-up (2026-12-29)
+
+- **Repository/branch:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture` / `feat/module-14-5-independent-replay-execution`.
+- **Repair head:** `16c4fed21d16f184f5fa3b857dd4a77edb3e4e4e` at this update.
+- **Initial failure:** test helper argument collision prevented invalid source revision validation from running; exact-head predecessor CI recorded the same failure in the registry test job and full M51 pytest suite.
+- **Root cause and repair:** merged helper defaults and overrides into one mapping; classify POSIX file-size-limit signal as `OUTPUT_LIMIT_EXCEEDED`; make receipt fingerprints stable across timing variance; include replay files in PR and push workflow path filters.
+- **Failed approach:** accepting `EXIT_NONZERO` as equivalent to `OUTPUT_LIMIT_EXCEEDED` was rejected because it obscured event classification.
+- **Verification status:** predecessor Rust assurance passed; predecessor Python registry and full-suite jobs failed. Repaired-head hosted workflows were queued/in progress at the time of this entry. Focused tests, lint, full suite, independent reproduction, and exact-head CI remain PENDING until actual results are observed.
+- **Governance:** no evidence promotion, claim transition, theorem conclusion, or Module 14.5 completion is authorized by this repair alone.
+- **New engineering rules:** test helper overrides must reach the system under test; resource-limit terminations require explicit event mapping; retry identity must ignore non-semantic runtime duration but preserve semantic result fields.
