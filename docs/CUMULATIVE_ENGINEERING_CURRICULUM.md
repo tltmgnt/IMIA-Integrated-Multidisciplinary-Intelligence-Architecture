@@ -712,3 +712,17 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Naming:** these curriculum module IDs are distinct from the `TGA_OMEGA_M2_6_PROVENANCE_ATTESTATION.md` milestone.
 - **Reusable lesson:** before extending a follow-up branch, compare it with the current base; two encodings of one record format are a compatibility conflict, not just a textual one.
 - **Disposition:** UNDER REVIEW; exact-head CI and independent reproduction pending.
+
+
+
+### M14.19 — UEE–IMIA runtime authority bridge (IN PROGRESS)
+
+- **Work item:** IMIA PR #1108, branch `feat/uee-imia-runtime-bridge-v1`.
+- **Observed architecture:** the canonical UEE catalog and registry define 160 event IDs; IMIA already provides ResearchEventStore, CampaignEvidenceRegistry, and TECT-X Controller as distinct authorities.
+- **Failure modes addressed:** snapshot byte tampering; malformed or incomplete event inventories; catalog/registry definition drift; absent or invalid campaign evidence; incomplete reproduction checks; missing/non-accepting TECT-X decisions; governance decisions that omit campaign evidence.
+- **Implementation:** a fail-closed adapter validates caller-pinned catalog/registry bytes and digests, checks E001–E160 continuity and duplicated definitions, validates a registered campaign, observes an explicit TECT-X decision, and appends a bound observation to ResearchEventStore.
+- **Important architecture limit:** CampaignEvidenceRegistry and TECT-X Controller are in-memory. The adapter explicitly records this and does not claim cross-store atomicity or durable governance.
+- **Regression tests:** valid append, digest tampering, definition drift, non-accepting TECT-X decision, campaign validation failure, and missing TECT-X evidence references.
+- **Authority boundary:** no claim transition, coverage promotion, event-handler implementation inference, source authenticity, or scientific truth is asserted.
+- **Verification:** exact-head CI has not yet produced a workflow run at the time of this entry. Independent clean-checkout reproduction not performed.
+- **Disposition:** IN PROGRESS; do not mark complete until exact-head CI passes and independent reproduction is recorded.
