@@ -15,7 +15,7 @@ class DifferentialFuzzGenerationTests(unittest.TestCase):
 
 
     def test_post_terminal_semantic_records_encode_profile_divergence(self):
-        # Seed 0 selects a semantic suffix; the bounded Rust profile rejects it,
+        # The deterministic seed sweep must encounter a semantic suffix; the bounded Rust profile rejects it,
         # while C++17 and pinned DRAT-trim treat post-empty records as redundant.
         for seed in range(128):
             _, proof, expected = make_case(random.Random(seed), "valid-trailing-record", seed)
