@@ -1,14 +1,13 @@
 //! DRAT certificate verification for exact DIMACS CNF byte sources.
 //! Implements RUP, RAT (first literal as pivot), and clause deletion.
 //! This is an executable checker; Lean correspondence is a separate obligation.
+use crate::drat_adjudication::{
+    adjudicate, Adjudication, Completion, Derivation, Execution, Interpretation, ProofOutcome,
+};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::time::Instant;
-
-use crate::drat_adjudication::{
-    adjudicate, Adjudication, Completion, Derivation, Execution, Interpretation, ProofOutcome,
-};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct DratReport {
