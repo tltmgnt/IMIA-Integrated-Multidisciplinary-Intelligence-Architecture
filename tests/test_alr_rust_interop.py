@@ -21,7 +21,7 @@ def test_python_bundle_is_accepted_by_rust_verifier():
         protocol=[{"step": 1, "action": "simulate"}],
         measurements=[{"name": "response Ω", "unit": "arb"}],
         constraints={"simulation": {"parameter_name": "dose", "parameters": {"dose": 2.0},
-            "models": {"response Ω": {"base": 1.0, "slope": 2.0, "noise": 0.0}}}},
+            "models": {"response Ω": {"base": 1.0, "slope": 2.0, "noise": 1e-7}}}},
     )
     result = ClosedLoopResearchEngine().run([
         CandidateExperiment(spec, expected_information_gain=1.0)
