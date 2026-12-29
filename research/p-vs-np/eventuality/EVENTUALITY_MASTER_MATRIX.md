@@ -433,3 +433,19 @@ No aggregate coverage percentage is inferred. These rows describe scoped obligat
 
 - Corrected PR head `ab707253624616f41c425a94588cfc0a37af64ff`: Rust CNF workflow `52624844372` PASS (format, all-target tests, Clippy).
 - This supersedes the initial formatting-only failure for the Rust CNF gate. Lean aggregate build, axiom audits, and independent reproduction remain pending.
+
+
+
+## R25-22 — unbounded-adapter removal and consumer-audit eventualities
+
+| Eventuality | Required behavior | Implementation / evidence | Status |
+|---|---|---|---|
+| Internal caller selects legacy unbounded record decoder | No unbounded default API remains in the Lean bridge | Removed unbounded `decodeWireRecord` / `decodeWireRecords`; migrated bridge fixtures to `decodeWireRecordsWithin 3` | IMPLEMENTED; Lean verification pending |
+| Future record consumer omits DIMACS variable count | Call must fail to compile until caller supplies the formula bound | Bounded-only record/collection signatures | IMPLEMENTED; compile verification pending |
+| Record source-line provenance changes during bounded conversion | Preserve exact physical source line | Added `decodeWireRecordWithin_sourceLine` and collection ordered source-line theorem | IMPLEMENTED; Lean verification pending |
+| Add/Delete identity changes during bounded conversion | Preserve operation tag and order | Added bounded record kind theorem and collection ordered-kind theorem | IMPLEMENTED; Lean verification pending |
+| Record cardinality changes | One accepted input record maps to exactly one output record | Added bounded collection length theorem | IMPLEMENTED; Lean verification pending |
+| Out-of-repository caller still uses old unbounded names | Breaking API migration must be surfaced, not silently inferred | Old names removed; no external consumers are observable from repository search | EXTERNAL DEPENDENCIES UNKNOWN |
+| JSON bytes / Serde values differ from Lean wire structures | Parse and validate the exact serialized bytes, then establish field correspondence | Not implemented in R25-22 | NOT IMPLEMENTED |
+
+R25-22 intentionally narrows the claim: it removes the unsafe in-repository API path and proves bounded field projections. It does not yet parse JSON in Lean or establish Rust Serde-to-Lean byte refinement.
