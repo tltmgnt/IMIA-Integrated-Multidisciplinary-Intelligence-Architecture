@@ -41,14 +41,16 @@
         "ApprovalRegistry audit chain validates before authorization intent"
       ],
       "expected_behavior": "Consume the one-time approval and append the final transition with approval and registry evidence.",
-      "required_response": "Persist previous/proposed state, evidence digests, request digest, approval record, signed historical approval snapshot, exact commit SHA, and governance decision.",
+      "required_response": "Persist previous/proposed state, evidence digests, approval request digest, signed approval record/snapshot, exact assessment event digest, candidate occurrence IDs, input digest, exact commit SHA, and governance decision.",
       "expected_state_transition": "Previous TECT state -> approved target state",
       "evidence_requirements": [
         "approval request envelope",
         "consumed approval record",
         "CampaignEvidenceRegistry snapshot",
         "evidence records",
-        "review request where required"
+        "review request where required",
+        "assessment event digest and exact input SHA-256",
+        "candidate occurrence IDs bound to that assessment"
       ],
       "failure_response": "Append a failure/rejection record; never apply an unauthorized transition.",
       "recovery_path": "Replay only with verified ResearchEventStore, CampaignEvidenceRegistry, and restored ApprovalRegistry.",
@@ -70,7 +72,9 @@
       "evidence_requirements": [
         "issued approval record",
         "signed ApprovalRegistry recovery snapshot",
-        "request digest"
+        "request digest",
+        "assessment event digest",
+        "candidate occurrence IDs and input digest"
       ],
       "failure_response": "If intent append fails, do not consume the approval; preserve a rejection if the event store remains writable.",
       "recovery_path": "Resume only if the approval remains ISSUED and the exact request/snapshot still match.",
