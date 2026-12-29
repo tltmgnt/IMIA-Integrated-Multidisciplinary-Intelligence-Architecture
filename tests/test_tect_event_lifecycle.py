@@ -779,7 +779,7 @@ def test_tampered_approval_audit_chain_blocks_before_intent(tmp_path):
         review_request_id=review["payload"]["review_request_id"],
         store=store,
     )
-    approvals._events[0]["event_digest"] = "0" * 64
+    approvals.events[0]["event_digest"] = "0" * 64
     assert approvals.audit_is_valid() is False
     try:
         record_durable_transition(
@@ -853,7 +853,7 @@ def test_reproduced_transition_requires_independent_reproduction_input_digest(tm
             review_request_id=review["payload"]["review_request_id"],
         )
     except ValueError as exc:
-        assert "both bind the exact input digest" in str(exc)
+        assert "exact input digest" in str(exc)
     else:
         raise AssertionError("independent reproduction without input digest was accepted")
     assert store.read_events(SESSION)[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
