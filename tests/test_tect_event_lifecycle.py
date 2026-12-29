@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -36,6 +37,8 @@ from imia.tect_event_lifecycle import (
 SESSION = "session-1"
 COMMIT = "a" * 40
 KEY = b"module-13-test-signing-key-at-least-32-bytes"
+SOURCE_BYTES = b"p cnf 2 1\n1 2 0\n"
+INPUT_DIGEST = hashlib.sha256(SOURCE_BYTES).hexdigest()
 
 
 def make_registry():
@@ -58,7 +61,7 @@ def make_registry():
         started_at="2026-12-28T11:00:00Z", completed_at="2026-12-28T12:00:00Z",
         method="primary-fixture-execution", implementation_id="primary-implementation",
         operator_id="primary-operator", environment_id="primary-environment",
-        configuration={"fixture": True, "input_digest": "a" * 64},
+        configuration={"fixture": True, "input_digest": INPUT_DIGEST},
         output=output, output_digest=digest,
         evidence_ids=("ev-1",),
         reproduction=ReproductionArtifact(
@@ -66,7 +69,7 @@ def make_registry():
             operator_id="independent-operator", environment_id="independent-environment",
             executed_at="2026-12-28T12:00:00Z", payload=output,
             payload_digest=digest, method="independent-fixture-replay",
-            input_digest="a" * 64,
+            input_digest=INPUT_DIGEST,
         ),
     ))
     return registry
@@ -148,12 +151,12 @@ def approved_transition(store, registry, approvals, claim_id, action, *,
 def make_review(store, registry):
     report = {
         "schema": "imia-cnf-eventuality-assessment-v1", "status": "ASSESSED",
-        "input_sha256": "a" * 64, "canonical_sha256": "b" * 64,
+        "input_sha256": INPUT_DIGEST, "canonical_sha256": "b" * 64,
         "events": [{"event_id": "E001", "evidence": ["variables=2", "clauses=1"]}],
         "parse_error": None, "candidate_only": True,
         "evidence_promotion": "NOT_AUTHORIZED",
     }
-    assessment = persist_assessment(store, SESSION, report)
+    assessment = persist_assessment(store, SESSION, report, source_bytes=SOURCE_BYTES)
     return request_evidence_review(
         store, SESSION, assessment["payload"]["assessment_id"], registry,
         "claim-1", ["ev-1"], requested_by="researcher",
@@ -195,13 +198,13 @@ def test_durable_approved_transition_replays_from_recovered_approval_registry(tm
     assert event["payload"]["governance_decision"] == "ACCEPT"
     assert event["payload"]["approval_audit_valid"] is True
     assert event["payload"]["experiment_id"] == review["payload"]["assessment_id"]
-    assert event["payload"]["input_digest"] == "a" * 64
+    assert event["payload"]["input_digest"] == INPUT_DIGEST
     assert event["payload"]["assessment_event_digest"] == review["payload"]["assessment_event_digest"]
     assert event["payload"]["candidate_occurrence_ids"] == review["payload"]["candidate_occurrence_ids"]
     assert event["payload"]["approval_request"]["assessment_event_digest"] == (
         review["payload"]["assessment_event_digest"]
     )
-    assert event["payload"]["approval_request"]["input_digest"] == "a" * 64
+    assert event["payload"]["approval_request"]["input_digest"] == INPUT_DIGEST
     intent = next(
         item for item in store.read_events(SESSION)
         if item["event_type"] == "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED"
@@ -297,11 +300,11 @@ def test_review_request_for_another_claim_is_rejected(tmp_path):
     other.register_evidence(registry.resolve_evidence("ev-1"))
     assessment = persist_assessment(store, SESSION, {
         "schema": "imia-cnf-eventuality-assessment-v1", "status": "ASSESSED",
-        "input_sha256": "a" * 64, "canonical_sha256": "b" * 64,
+        "input_sha256": INPUT_DIGEST, "canonical_sha256": "b" * 64,
         "events": [{"event_id": "E001", "evidence": ["fixture"]}],
         "parse_error": None, "candidate_only": True,
         "evidence_promotion": "NOT_AUTHORIZED",
-    })
+    }, source_bytes=SOURCE_BYTES)
     other_review = request_evidence_review(
         store, SESSION, assessment["payload"]["assessment_id"], other,
         "other", ["ev-1"], requested_by="researcher", rationale="Other claim review.",
