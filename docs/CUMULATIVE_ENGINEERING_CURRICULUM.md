@@ -247,3 +247,17 @@ Human review remains required before a lesson is accepted as verified knowledge 
 - **Verification:** NOT RUN at this record. Exact-head rustfmt, all-target Rust tests, Clippy with `-D warnings`, and hosted integration workflows are pending. Independent reproduction NOT PERFORMED.
 - **Adversarial gaps:** Actual OS signal extraction, output encodings beyond UTF-8, solver-specific status variants, and cross-platform signal behavior require hosted platform validation. This module does not validate SAT assignments or UNSAT proofs.
 - **Governance:** UNDER REVIEW; do not merge or promote until exact-head CI and review evidence are inspected.
+
+
+### E25-07 repair cycle — Module 12 registry/runtime assurance alignment
+
+- **PR / work item:** [#1032](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1032), E25-07 typed solver termination and output classification.
+- **Baseline head:** `80748304fe362a1d96bb3b7cbcf3fe8eb60b9081`.
+- **Observed failures:** Exact-head hosted Rust CNF workflow failed at `cargo fmt --check` because several test assertions were not rustfmt-formatted. The Lean-to-Rust bridge failed at the Rust compile step because a guarded match arm did not satisfy Rust exhaustiveness. The C++/Rust DRAT differential workflow also failed because the Rust binary could not compile; its C++ checker self-test passed, but no Rust differential comparison occurred. The registry assurance and fresh-host reproduction jobs also reported failure while building the same Rust target; their logs must be rechecked on the corrected head before assigning any independent root cause.
+- **Root cause:** The `Exited { code } if code != 0` guard left the `ProcessTermination::Exited` enum variant non-exhaustive to the compiler. Separately, test formatting violated the repository's enforced rustfmt gate.
+- **Competing hypotheses rejected:** No solver semantic defect was demonstrated by these failures. No evidence supports changing the DRAT checker, fixture semantics, or CI thresholds. The correct minimal repair is exhaustive matching plus canonical formatting; do not weaken the workflow or skip checks.
+- **Repair:** Replaced the guarded arm with an unconditional nonzero-code arm after the explicit zero-code case; formatted the complete new module; added boundary tests for `i32::MIN`, `-1`, `1`, and `i32::MAX`; added a Unix `ExitStatus` signal-extraction regression.
+- **Repair commit:** `ed6e3a06da874885e37b857cc384d8ee7bbff142`.
+- **Module 12 coverage:** This PR implements only solver termination/status detection and classification. It does not claim verified mapping to the canonical E001–E160 registry, handler authorization, durable ResearchEventStore/CampaignEvidenceRegistry persistence, TECT-X authorization, recovery, or six-dimensional end-to-end coverage. Unknown/invalid solver output is classified as a failure disposition and never upgraded to SAT/UNSAT evidence. The full Module 12 lifecycle remains IN PROGRESS.
+- **Verification at this record:** Corrected source committed; fresh exact-head workflows have been queued. Rust formatting, tests, Clippy, Lean bridge, adversarial execution, and clean-room reproduction are NOT YET VERIFIED at this commit. Prior-head failures are not evidence about the corrected head.
+- **Governance:** UNDER REVIEW. Keep PR draft; do not merge or mark Module 12 complete until exact-head checks and independent reproduction pass.
