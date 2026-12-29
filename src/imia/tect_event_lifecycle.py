@@ -448,6 +448,15 @@ def _replay_history(
             len(prior_intents) != 1
             or failure.get("approval_request_digest")
             != prior_intents[0].get("approval_request_digest")
+            or failure.get("claim_id") != prior_intents[0].get("claim_id")
+            or failure.get("experiment_id") != prior_intents[0].get("experiment_id")
+            or failure.get("input_digest") != prior_intents[0].get("input_digest")
+            or failure.get("assessment_event_digest")
+            != prior_intents[0].get("assessment_event_digest")
+            or failure.get("candidate_occurrence_ids")
+            != prior_intents[0].get("candidate_occurrence_ids")
+            or failure.get("commit_sha") != prior_intents[0].get("commit_sha")
+            or failure.get("supersedes") != prior_intents[0].get("record_id")
             or not isinstance(snapshot, dict)
             or failure.get("approval_registry_snapshot_digest") != canonical_digest(snapshot)
         ):
