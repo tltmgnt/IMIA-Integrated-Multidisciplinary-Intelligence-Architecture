@@ -736,3 +736,69 @@ def test_separate_processes_cannot_consume_the_same_approval(tmp_path):
     assert receipt is not None
     assert receipt["request_digest"] == REQUEST_DIGEST
     assert receipt["consumer_id"] == "tect"
+
+
+def _consume_then_terminate_after_durable_commit(database, snapshot, approval_id):
+    """Exit the OS process after SQLite commits but before registry projection updates."""
+    import os
+
+    guard = DurableApprovalConsumptionGuard(database, timeout=10.0)
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot,
+        signing_key=KEY,
+        authorize_approver=lambda *_: True,
+        clock=lambda: 120.0,
+        durable_consumption_guard=guard,
+    )
+    original_consume = guard.consume
+
+    def commit_then_terminate(*args, **kwargs):
+        original_consume(*args, **kwargs)
+        os._exit(73)
+
+    guard.consume = commit_then_terminate
+    registry.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
+    )
+    os._exit(74)  # pragma: no cover -- reaching this line means injection failed.
+
+
+def test_os_process_termination_after_durable_commit_is_fail_closed(tmp_path):
+    import multiprocessing
+
+    approval_id, snapshot = _issued_snapshot()
+    database = str(tmp_path / "process-crash-approval.sqlite3")
+    context = multiprocessing.get_context("spawn")
+    process = context.Process(
+        target=_consume_then_terminate_after_durable_commit,
+        args=(database, snapshot, approval_id),
+    )
+    process.start()
+    process.join(timeout=20.0)
+    if process.is_alive():
+        process.terminate()
+        process.join(timeout=5.0)
+        pytest.fail("crash-injection worker did not terminate")
+    assert process.exitcode == 73
+
+    # The parent observes the committed receipt despite the child never updating
+    # its in-memory lifecycle projection or returning a result to its caller.
+    recovered_guard = DurableApprovalConsumptionGuard(database, timeout=10.0)
+    receipt = recovered_guard.verified_lookup(approval_id)
+    assert receipt is not None
+    assert receipt["request_digest"] == REQUEST_DIGEST
+    assert receipt["consumer_id"] == "tect"
+    assert receipt["consumed_at"] == 120.0
+
+    restarted = ApprovalRegistry.from_recovery_snapshot(
+        snapshot,
+        signing_key=KEY,
+        authorize_approver=lambda *_: True,
+        clock=lambda: 121.0,
+        durable_consumption_guard=recovered_guard,
+    )
+    denied = restarted.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
+    )
+    assert denied["allowed"] is False
+    assert denied["decision"] == "APPROVAL_ALREADY_CONSUMED"
