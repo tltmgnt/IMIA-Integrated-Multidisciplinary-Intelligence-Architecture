@@ -145,7 +145,7 @@ The independent `ReproductionArtifact` itself must also carry the same `input_di
 
 ### Exact-head verification and coverage disposition
 
-The focused workflow `52443545001` completed **SUCCESS** at source commit `f1ce81e2e5a61335e0c7584bcd89e3ca919e5288`. It ran the lifecycle and existing persistence regression suites, validated all six scoped Module 13 event types against their executable ID map, and passed Ruff.
+The focused workflow `52443880180` completed **SUCCESS** at exact source commit `7f04931f1f2dd2efcfba7514b942a8bc4e5fa729`. It ran the lifecycle and existing persistence regression suites, validated all six scoped Module 13 event types against their executable ID map, and passed Ruff.
 
 - Event-row disposition in the Module 13 eventuality matrix: **12 PASS / 3 BLOCKED**.
 - BLOCKED rows: M13-08 (requester identity and complete role-policy authority), M13-09 (atomic cross-store consistency with CampaignEvidenceRegistry/external approval authority), M13-13 (additional explicit orphan/duplicate authorization-intent fault-injection cases).
