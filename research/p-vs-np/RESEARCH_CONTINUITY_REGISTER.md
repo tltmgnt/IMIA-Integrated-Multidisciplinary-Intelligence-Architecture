@@ -641,3 +641,17 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Repair commits:** `2847c5105d2d465a44393d8cc5f8d75ded51cf92` applies the exact rustfmt layout; `706917e9c202a862d4f2740fe74d95726b5df179` removes the unused enumeration.
 - **Current source head:** `706917e9c202a862d4f2740fe74d95726b5df179`. At the time of this entry, post-repair exact-head workflow runs were not yet visible. Formatting, Clippy, all-target tests, Lean fixture bridge, and registry integration therefore remain PENDING on the repaired head.
 - **Governance:** Preserve both failures as negative evidence; do not overwrite their history or infer a pass from the corrections. Module 12 remains IN PROGRESS; PR #1036 remains draft.
+
+
+### PR #1036 — E25/R25-12 exact-head loop-index regression and repair
+
+- **Repository/branch:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`, `feat/r25-12-integrated-drat-adjudication`.
+- **Failed exact head:** `1fa0ff93a5ecabc7130d9aa7074495fec1c2ea1d`.
+- **Observed failure:** Rust compiler E0425 at `rust/imia-cnf/src/drat.rs:209`: `index` was referenced after `.enumerate()` had been removed from the wrong proof-line loop. An unused `index` remained in the separate terminal-boundary scanner at line 340.
+- **Root cause:** The Clippy repair targeted the wrong occurrence of a repeated `for (index, raw) in proof_text.lines().enumerate()` pattern. The line-numbered parser requires enumeration; the suffix scanner does not.
+- **Failed hypothesis/approach:** Removing the first matching enumeration globally was incorrect. The exact line context and use-site must be inspected before changing repeated syntactic patterns.
+- **Affected workflows:** Rust CNF `52437924335`; registry Rust assurance job `162213496659` (registry-contract job `162213496104` passed); C++17 DRAT differential `52437924277` (strict C++ build, C++ fixtures, and sanitizer job passed; Rust differential failed because Rust did not compile); Lean-to-Rust bridge `52437924271`; Rust/C++ SAT witness differential `52437924287`; E19 reproduction `52437924201`. The latter workflows stopped at Rust compilation; no independent semantic mismatch was demonstrated.
+- **Correction:** Commit `c2c7157e66f5426f23215f14a9b6bb02aac6db19` restores enumeration in `verify_drat` so line diagnostics compile and removes enumeration only from `terminal_empty_boundary`.
+- **Verification status:** Source correction IMPLEMENTED. Formatting passed at the previous failed head. New exact-head workflows for the correction commit were not yet visible at the time of this entry; all compile-dependent gates remain PENDING.
+- **Residual risks:** Exact-head Rust tests/Clippy, C++/Rust differential, Lean fixture bridge, E19 independent reproduction, and event lifecycle integration remain open. This does not prove unrestricted DRAT conformance or any P-vs-NP result.
+- **Governance:** Preserve all failed workflow evidence; PR #1036 remains draft; Module 12 remains IN PROGRESS.
