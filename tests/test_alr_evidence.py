@@ -66,6 +66,16 @@ class ALREvidenceTests(unittest.TestCase):
         self.assertTrue(report["all_attacks_rejected"], report["outcomes"])
         self.assertEqual(report["attack_count"], 6)
 
+    def test_replay_digest_must_match_retained_result(self):
+        from copy import deepcopy
+        from imia.alr_evidence import _digest, _payload
+        changed = deepcopy(self.bundle)
+        changed["execution_result"]["iterations"][0]["replay"]["replay_digest"] = "0" * 64
+        changed["content_digest"] = _digest(_payload(changed))
+        verdict = validate_evidence_bundle(changed)
+        self.assertFalse(verdict["valid"])
+        self.assertTrue(any("replay digest does not match" in e for e in verdict["errors"]))
+
     def test_claim_promotion_is_rejected(self):
         from imia.alr_evidence import _digest, _payload
         changed = dict(self.bundle)
