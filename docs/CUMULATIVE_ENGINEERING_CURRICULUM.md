@@ -815,3 +815,14 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Proof robustness follow-up:** commit 3961b54bcb3e1a81fb60879a67dc45e476ba5b15 makes the nonzero projection proof use an explicit equality hypothesis and substitution. The theorem statement and decoder semantics are unchanged.
 - **Independent reproduction boundary:** E19 run 52628143787 PASS independently exercised E17/E18 DRAT reference/profile corpora plus E22/E23/E24 fuzz, metamorphic, and adversarial suites. It does not cover the R25-22 Lean bounded record API or restored projection theorems; do not mark this work item independently reproduced.
 
+
+
+## GTP-01 — Universal theorem representation (IMPLEMENTED; VERIFICATION PENDING)
+
+See [GTP-01 curriculum module](curriculum/GTP_01_UNIVERSAL_THEOREM_REPRESENTATION.md).
+The repository already had a Lean formal-check adapter, ProofRegistry,
+theorem-to-claim traceability, and prerequisite audit. GTP-01 adds the common
+theorem input contract and reuses ProofRegistry rather than introducing a
+parallel claim authority. Unit tests, schema validation, exact-head CI,
+adversarial review, and independent reproduction remain pending. Structural
+contract validity is not mathematical proof or claim acceptance.
