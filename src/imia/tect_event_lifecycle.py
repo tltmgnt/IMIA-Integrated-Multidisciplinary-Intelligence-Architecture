@@ -162,7 +162,7 @@ def _replay_history(
                     or len(evidence_ids) != len(set(evidence_ids))
                     or not isinstance(evidence_digests, list)
                     or not isinstance(reproduction, str)
-                    or payload.get("governance") != "EXPLICIT_RECORDED_DECISION"
+                    or payload.get("governance") != "AUTHORIZED_APPROVAL_CONSUMED"
                     or payload.get("evidence_promotion") != "NOT_AUTHORIZED"
                     or payload.get("scientific_truth_established") is not False):
                 raise ValueError("invalid durable TECT transition event")
@@ -234,6 +234,21 @@ def _replay_history(
                             "campaign reproduction does not cover transition evidence"
                         )
             approval_id = payload.get("approval_id")
+            approval_request = payload.get("approval_request")
+            if (
+                not isinstance(approval_request, dict)
+                or approval_request_digest(approval_request)
+                != payload.get("approval_request_digest")
+                or approval_request.get("claim_id") != claim_id
+                or approval_request.get("action") != action
+                or approval_request.get("evidence_ids") != evidence_ids
+                or approval_request.get("reproduction_record") != reproduction
+                or approval_request.get("review_request_id") != payload.get("review_request_id")
+                or approval_request.get("registry_state_digest")
+                != payload.get("registry_state_digest")
+                or approval_request.get("rationale_digest") != canonical_digest(rationale)
+            ):
+                raise ValueError("durable TECT approval request does not bind the recorded decision")
             if approval_registry is None or not approval_registry.audit_is_valid():
                 raise ValueError(
                     "verified ApprovalRegistry is required to replay TECT transitions"
@@ -481,6 +496,7 @@ def record_durable_transition(
         "requested_by": actor,
         "approval_id": approval_id,
         "approval_request_digest": expected_approval_digest,
+        "approval_request": approval_request,
         "approval_signature": approval_snapshot["signature"],
         "approval_consumed_at": approval_snapshot["consumed_at"],
         "approval_audit_valid": True,
