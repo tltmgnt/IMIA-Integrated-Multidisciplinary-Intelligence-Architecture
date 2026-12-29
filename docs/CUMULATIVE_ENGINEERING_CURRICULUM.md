@@ -574,3 +574,12 @@ The follow-up PR adds `rust/imia-cnf/tests/fixtures/drat_records.v1.json`. A Rus
 - **Not established:** unrestricted DRAT soundness, general SAT-solving capability, or any P-vs-NP conclusion.
 - **Governance:** UNDER REVIEW. DRAT-01 is not complete until the follow-up branch passes exact-head checks and remaining scope limits are reviewed.
 - **Reusable rule:** when validation appears to conflict with a test, prove the fixture's bytes and semantic preconditions first. Preserve a correct validator and repair the test oracle instead of weakening the implementation.
+
+
+### DRAT-01 follow-up — source-manifest completeness correction
+
+- The first PR #1086 exact-head DRAT run passed its declared checks, but post-run artifact inspection found that the manifest's `source_files` list omitted the newly introduced shared JSON fixture even though Rust and Python tests consumed it.
+- This was a provenance/coverage defect, not a checker or test failure. The prior run remains valid for its tested source SHA, but its manifest cannot be treated as a complete inventory of contract inputs.
+- The workflow's source inventory now includes `rust/imia-cnf/tests/fixtures/drat_records.v1.json`. The repair is committed; the new exact-head workflow must regenerate the manifest and prove the fixture hash is present and correct.
+- **Learning:** an evidence manifest must enumerate every source, test, schema, and fixture that can affect the claim under test. Passing tests do not compensate for omitted provenance inputs.
+- **Status:** source correction IMPLEMENTED; exact-head verification PENDING. DRAT-01 remains UNDER REVIEW.
