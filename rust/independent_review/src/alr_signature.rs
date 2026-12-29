@@ -2,7 +2,6 @@
 //! The trusted public key must be supplied out-of-band by the verifier operator.
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
 use serde_json::Value;
-
 use crate::alr_evidence::{evidence_content_digest, verify_alr_evidence_bundle};
 
 fn decode_hex<const N: usize>(value: &str, label: &str) -> Result<[u8; N], String> {
@@ -17,26 +16,26 @@ fn decode_hex<const N: usize>(value: &str, label: &str) -> Result<[u8; N], Strin
     Ok(out)
 }
 
-/// Authenticate the exact canonical evidence digest with an externally trusted key.
+/// Authenticate the canonical evidence digest with an externally trusted key.
 pub fn verify_alr_evidence_signature(
     bundle: &Value,
     public_key_hex: &str,
     signature_hex: &str,
 ) -> Result<Value, String> {
-    let bundle_verdict = verify_alr_evidence_bundle(bundle)?;
-    let digest = evidence_content_digest(bundle)?;
     let key_bytes = decode_hex::<32>(public_key_hex, "public key")?;
     let signature_bytes = decode_hex::<64>(signature_hex, "signature")?;
     let key = VerifyingKey::from_bytes(&key_bytes)
         .map_err(|e| format!("invalid Ed25519 public key: {e}"))?;
     let signature = Signature::from_bytes(&signature_bytes);
+    let digest = evidence_content_digest(bundle)?;
     key.verify(digest.as_bytes(), &signature)
         .map_err(|_| "evidence signature verification failed".to_owned())?;
+    let evidence_verdict = verify_alr_evidence_bundle(bundle)?;
     Ok(serde_json::json!({
         "valid": true,
         "authentication": "ED25519_SIGNATURE_VERIFIED",
         "content_digest": digest,
-        "evidence_verdict": bundle_verdict,
+        "evidence_verdict": evidence_verdict,
         "trust_basis": "public key supplied out-of-band by verifier operator",
         "limitations": [
             "Signature verification authenticates possession of the corresponding private key, not the truth of the evidence.",
@@ -50,39 +49,60 @@ pub fn verify_alr_evidence_signature(
 mod tests {
     use super::*;
     use ed25519_dalek::{Signer, SigningKey};
+    use serde_json::json;
+    use sha2::{Digest, Sha256};
 
+    fn digest(value: &Value) -> String {
+        format!("{:x}", Sha256::digest(serde_json::to_vec(value).unwrap()))
+    }
     fn hex(bytes: &[u8]) -> String {
         bytes.iter().map(|b| format!("{b:02x}")).collect()
     }
-
-    // The fixture is supplied by the evidence verifier test module through a
-    // minimal valid bundle constructed here to keep the signing test isolated.
+    fn event(sequence: u64, from: &str, to: &str, previous: &str) -> Value {
+        let mut value = json!({"sequence":sequence,"from":from,"to":to,
+            "previous_digest":previous,"reason":"signature fixture"});
+        value["event_digest"] = Value::String(digest(&value));
+        value
+    }
     fn signed_fixture() -> (Value, SigningKey) {
-        let signing = SigningKey::from_bytes(&[7u8; 32]);
-        let bundle = serde_json::json!({
-            "schema": "imia.alr-evidence-bundle/1.0",
-            "created_at": "2026-12-29T00:00:00Z",
-            "experiment_spec": {"experiment_id":"signed-fixture","sample_ids":["s1"]},
-            "execution_result": {
-                "schema":"imia.alr-closed-loop/1.0","execution_mode":"simulation","synthetic":true,
+        let e1 = event(1, "CREATED", "PREFLIGHT", "GENESIS");
+        let e2 = event(2, "PREFLIGHT", "READY", e1["event_digest"].as_str().unwrap());
+        let e3 = event(3, "READY", "RUNNING", e2["event_digest"].as_str().unwrap());
+        let e4 = event(4, "RUNNING", "COMPLETED", e3["event_digest"].as_str().unwrap());
+        let raw = json!({"execution_mode":"simulation","synthetic":true,
+            "measurements":[{"sample_id":"s1","value":2.0,"unit":"arb","synthetic":true,
+                "status":"SYNTHETIC_SIMULATION_ONLY"}]});
+        let raw_digest = digest(&raw);
+        let iteration = json!({"execution_mode":"simulation","synthetic":true,
+            "disposition":"COMPLETED_SIMULATION","anomalies":[],
+            "monitoring":[{"status":"SAFE_TO_CONTINUE"}],"result":raw,
+            "replay":{"reproduced":true,"replay_digest":raw_digest,"expected_digest":raw_digest}});
+        let mut bundle = json!({"schema":"imia.alr-evidence-bundle/1.0",
+            "created_at":"2026-12-29T00:00:00Z",
+            "experiment_spec":{"experiment_id":"signed-fixture","sample_ids":["s1"]},
+            "execution_result":{"schema":"imia.alr-closed-loop/1.0",
+                "execution_mode":"simulation","synthetic":true,
                 "status":"ELIGIBLE_FOR_HUMAN_REVIEW",
                 "claim_gate":{"scientific_claim_promoted":false,"status":"ELIGIBLE_FOR_HUMAN_REVIEW"},
-                "iterations":[{
-                    "execution_mode":"simulation","synthetic":true,"disposition":"COMPLETED_SIMULATION",
-                    "anomalies":[],"monitoring":[{"status":"SAFE_TO_CONTINUE"}],
-                    "result":{"execution_mode":"simulation","synthetic":true,
-                        "measurements":[{"sample_id":"s1","value":2.0,"unit":"arb","synthetic":true,
-                            "status":"SYNTHETIC_SIMULATION_ONLY"}]},
-                    "replay":{"reproduced":true,
-                        "replay_digest":"PLACEHOLDER","expected_digest":"PLACEHOLDER"}
-                }],
-                "ledger":[],
-                "ledger_verification":{"valid":true},
-                "reproduction_passed":true,"anomaly_free":true
-            },
-            "provenance":{"source_kind":"synthetic"}
-        });
-        (bundle, signing)
+                "iterations":[iteration],"ledger":[e1,e2,e3,e4],
+                "ledger_verification":{"valid":true},"reproduction_passed":true,"anomaly_free":true},
+            "provenance":{"source_kind":"synthetic"}});
+        bundle["content_digest"] = Value::String(evidence_content_digest(&bundle).unwrap());
+        (bundle, SigningKey::from_bytes(&[7u8; 32]))
+    }
+
+    #[test]
+    fn verifies_valid_signature_and_rejects_tampering() {
+        let (bundle, signing) = signed_fixture();
+        let digest = evidence_content_digest(&bundle).unwrap();
+        let signature = signing.sign(digest.as_bytes());
+        let key_hex = hex(signing.verifying_key().as_bytes());
+        let signature_hex = hex(&signature.to_bytes());
+        assert!(verify_alr_evidence_signature(&bundle, &key_hex, &signature_hex).is_ok());
+
+        let mut changed = bundle.clone();
+        changed["provenance"]["source_kind"] = Value::String("altered".into());
+        assert!(verify_alr_evidence_signature(&changed, &key_hex, &signature_hex).is_err());
     }
 
     #[test]
