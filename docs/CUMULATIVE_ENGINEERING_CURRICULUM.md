@@ -621,3 +621,15 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 
 
 - A final gate review found that the dedicated DRAT assurance workflow ran library tests but not the separate shared wire integration target. The workflow now runs the named integration target and records its result as a required manifest outcome. The Rust CNF companion's earlier five-test success is retained as supporting evidence, not substituted for the dedicated DRAT gate. Exact-head verification remains pending.
+
+
+### R25-17 — Typed DRAT source-line and operation preservation — UNDER REVIEW
+
+- **Work item:** PR #1096, branch `research/r25-wire-record-provenance-kind`.
+- **Scope:** Lean typed-field decoder from already-decoded `WireDRATRecord` values to `ConcreteDRATRecord`.
+- **Implementation:** explicit `decodeWireKind`; record-local source-line and operation-tag preservation theorems; collection-level position-by-position source-line and operation projections conditional on successful full decoding; mixed Add/Delete fixtures with nonconsecutive physical source lines.
+- **Failure handling:** malformed literal or zero source line rejects the full collection; ordered collection decoding remains all-or-nothing.
+- **Verification at recorded head `9731c704004b16644ead1e109d3daa080b07a97b`:** Lean formal, finite bridge, Rust contract, Python adapter, C++ witness verifier, E14 exporter, SageMath reference, ResearchOS integration, and other named checks passed; one assurance-integration check was still queued at last inspection. Exact-head aggregate Lean build and axiom audit passed in the canonical-coefficients workflow.
+- **Scope limitation:** no proof yet of physical byte/JSON/tokenizer/serde correspondence, CNF database correspondence, or end-to-end DRAT checker soundness. No P-vs-NP conclusion follows.
+- **Independent clean-checkout reproduction:** NOT PERFORMED.
+- **Disposition:** UNDER REVIEW; remain draft until the final queued assurance integration result and independent reproduction are recorded.
