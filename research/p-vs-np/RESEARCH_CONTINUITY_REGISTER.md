@@ -685,3 +685,12 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 #### Governance-boundary correction
 
 The earlier Module 13 residual stating that no actor identity/role authorization was authenticated is superseded for transition approvers by the ApprovalRegistry integration: approvers are checked through the host authorization callback and one-time signed approvals, with requester/approver separation. Requester labels remain caller-supplied audit metadata. Host identity-provider correctness and key custody remain explicit trust boundaries.
+
+
+#### Module 13 final scope hardening
+
+- Runtime event types now map to six stable local IDs (M13-TECT-001..006), checked against a JSON Schema-backed local catalog validator. Canonical event IDs remain UNCLASSIFIED until approved by the E001–E160 taxonomy authority.
+- EVENT_SCHEMA now supports optional scope ID, classification status, and investigation flag; TECT payloads contain a schema-conforming `event_record`.
+- Proposals require exact commit SHA; failed proposal attempts are persisted. Governed decisions bind to one candidate-only CNF assessment and its exact input digest.
+- ApprovalRegistry audit-chain integrity is checked before intent creation; historical signed snapshots are validated and required to extend current audit history. Transition/failure/rejection records link to authorization intent via `supersedes`.
+- New negative tests cover missing proposal commit, tampered approval audit, local catalog mismatch, and emitted event-schema conformance. Latest exact-head focused CI remains queued.
