@@ -9,6 +9,8 @@ rust/independent_review/target/debug/verify-alr-evidence evidence-bundle.json
 cat evidence-bundle.json | rust/independent_review/target/debug/verify-alr-evidence
 ```
 
+The digest contract is UTF-8 canonical JSON with lexicographically sorted object keys, compact separators, finite JSON numbers only, and no ASCII-only escaping. Python uses json.dumps with sort_keys enabled, compact separators, allow_nan disabled, and ensure_ascii disabled; Rust uses sorted serde_json Value maps. A shared golden vector pins float and Unicode serialization behavior.
+
 The verifier recomputes SHA-256 digests and checks synthetic-only execution, measurement/sample bindings, replay digests, guarded ledger transitions, and the no-claim-promotion gate. It emits a JSON verdict and exits nonzero for rejected evidence.
 
 ## Cross-language conformance
