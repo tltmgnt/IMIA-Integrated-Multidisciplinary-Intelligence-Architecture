@@ -89,14 +89,37 @@ def evaluate_validation_failure_points(snapshot: Mapping[str, Any]) -> dict[str,
             run for run in exact_runs
             if run.get("status") == "completed" and run.get("conclusion") != "success"
         ]
-        if non_green:
+        # An explicitly present empty jobs list is materially different from
+        # an omitted jobs field: the former means the workflow failed without
+        # any job records being reported by the caller's GitHub snapshot.
+        no_job_records = [
+            run for run in non_green
+            if run.get("conclusion") == "failure" and run.get("jobs") == []
+        ]
+        for run in no_job_records:
+            findings.append({
+                "priority": "P0",
+                "category": "EXACT_HEAD_WORKFLOW_FAILED_NO_JOB_RECORDS",
+                "target": f"PR #{number}",
+                "evidence": (
+                    f"{run.get('name', 'unnamed workflow')} failed on the exact PR head "
+                    "but the supplied snapshot explicitly contains zero job records."
+                ),
+                "recommended_action": (
+                    "Investigate workflow-level startup, dispatch, configuration, "
+                    "permissions and GitHub Actions execution metadata before changing source code. "
+                    "Do not classify this as a source-test failure without job-level evidence."
+                ),
+            })
+        actionable_non_green = [run for run in non_green if run not in no_job_records]
+        if actionable_non_green:
             names = sorted(
                 f"{run.get('name', 'unnamed workflow')} ({run.get('conclusion')})"
-                for run in non_green
+                for run in actionable_non_green
             )
             category = (
                 "EXACT_HEAD_CI_FAILURE"
-                if any(run.get("conclusion") == "failure" for run in non_green)
+                if any(run.get("conclusion") == "failure" for run in actionable_non_green)
                 else "EXACT_HEAD_CI_NOT_GREEN"
             )
             findings.append({

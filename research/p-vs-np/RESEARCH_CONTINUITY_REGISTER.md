@@ -951,3 +951,50 @@ A second review of the registry restore APIs found that `restore_verified_snapsh
 - **Fresh-hosted-runner E19 reproduction:** run 52561303490, job 162628959541 — PASS for the existing E17/E18 corpora, independent Rust/C++ builds, pinned DRAT-trim verification, adversarial evidence-validator self-test, and manifest validation. This is a hosted workflow reproduction, not a separate human/organization reproduction of the new public decoder API.
 - **Other relevant checks completed successfully:** Rust/C++ SAT witness differential run 52561303363; C++ CNF verifier run 52561303323; C++17 text-DRAT checker run 52561303384 (strict build, unit/adversarial fixtures, Rust differential, pinned-reference differential, deterministic profile corpus, sanitizers, Rust regression suite); universal eventuality registry run 52561303653. Several broader Lean build/replay workflows remained in progress at last observation.
 - **Status:** Rust decoder formatting, 154-test suite, Clippy, and bounded pinned-reference differential are VERIFIED on the tested source head. Fresh-hosted-runner reproduction of the existing checker corpora is PASS. The Lean-generated fixture bridge and broader Lean workflows are PENDING. Independent external reproduction of the new decoder API and parser-to-Lean refinement remain NOT IMPLEMENTED / NOT PROVED. PR remains draft and is not accepted.
+
+## 11. PR #1077 — IMIA Ω∞ standalone engineering-agent foundation
+
+**Work item:** [PR #1077](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1077)  
+**Branch:** `feat/omega-eventuality-engine-foundation`  
+**Initial inspected head:** `13adcfc81c9cc3f5d69ae635d3ef995565cfde85`  
+**Latest source head at this entry:** `f24731525a26f8962d924fed71d431e059269a2f`
+
+### Observed failure and repair lineage
+
+- Initial Standalone Agentic Engineering Agent run `52563469405`, job `162636499385`, failed at `cargo fmt --check`; Rust tests and Clippy were skipped.
+- Source review found a compile-time defect in `tools/imia-engineering-agent/src/assurance.rs`: `append` received the event discriminator as `kind` but tested an undefined `event_type` identifier. Corrected both event-dispatch checks to use `kind` in commit `6a16502f89994800d077e47fa7fa8f180eed22de`.
+- Full rustfmt corrections were applied to `assurance.rs` and `main.rs`; commits `c63fba59ffbee4bc0fb999f836bc0c02e8dd0b77` and `81e6e9c057e1ae8c4dc7fcdbdf18f183c3d68951`.
+- On `81e6e9c057e1ae8c4dc7fcdbdf18f183c3d68951`, run `52564334227`, job `162639489998`: formatting PASS; Rust unit tests PASS (7 passed, 0 failed); Clippy FAIL due to `cloned_ref_to_slice_refs` in a test.
+- Replaced the cloned one-element slice with `std::slice::from_ref(&e)` in `f24731525a26f8962d924fed71d431e059269a2f`.
+
+### Implemented bounded capability
+
+- Reuses the canonical 160-event universal eventuality registry and validates its identity, ordered unique IDs, mapping-status vocabulary, and six coverage dimensions.
+- Adds local task initialization bound to starting Git HEAD, append-only JSONL events with sequence/predecessor/hash checks and fsync, evidence metadata bound to Git commit objects, and a TECT-X transition graph with evidence-category gates.
+- Rechecks governance state, current HEAD, and evidence requirements while holding the append lock.
+- Local task records are ignored by Git.
+
+### Evidence and limits
+
+- The current-head PR workflow for `f24731525a26f8962d924fed71d431e059269a2f` is run `52564680603`; it was queued when this entry was written. No exact-current-head PASS is asserted.
+- Repository push workflows `52564673228` (`.github/workflows/ci.yml`) and `52564552069` (`.github/workflows/curriculum-evidence.yml`) reported failure with zero jobs returned by the job-list endpoint. Their cause is not established here; they are not evidence that Rust tests failed.
+- The journal is hash-chain tamper-evident, not authenticated against a privileged filesystem attacker. A process crash may leave the create-new lock file behind; automatic stale-lock recovery is not implemented.
+- Evidence references are pointers and are not independently fetched or validated by this controller. Human approval signatures are not authenticated. The task journal is not yet integrated with the authoritative ResearchEventStore or CampaignEvidenceRegistry.
+- The 160-event catalog audit is inventory-structure validation, not proof of executable coverage, exhaustive eventuality enumeration, or implementation of all lifecycle responses.
+- No independent verifier orchestration, autonomous patch worker, sandbox/resource isolation, formal Lean transition proof, or P-vs-NP mathematical result is established.
+
+**Disposition:** implementation foundation present; formatting and unit tests verified on the preceding source head; Clippy repair committed but current-head rerun pending. PR remains open and draft. Continue with exact-head Rust CI, stale-lock/restart recovery design, strict evidence-payload decoding, and eventuality coverage mapped to executable tests before promotion.
+
+### PR #1077 follow-up — Clippy repair formatting
+
+- Follow-up formatting commit `d2c9908034ba1f87b9a5057b645327c51c95e674` reformats the `std::slice::from_ref` assertion introduced by the Clippy repair.
+- This commit is present on the PR branch. No exact-head PR workflow result has yet been observed for this follow-up commit.
+- The prior run `52564680603` on parent `f24731525a26f8962d924fed71d431e059269a2f` failed at formatting before tests; that result predates the formatting-only follow-up and is not a result for `d2c9908034ba1f87b9a5057b645327c51c95e674`.
+- Status remains **FURTHER TESTING** pending exact-head formatting, unit tests, and Clippy.
+
+
+### PR #1077 follow-up — workflow-failure triage
+
+- Commit `f7e257ec84d790a010cc9091f9234500e99f7d45` adds `EXACT_HEAD_WORKFLOW_FAILED_NO_JOB_RECORDS` to the existing validation failure triage engine.
+- Regression tests distinguish workflow-level failure without job records from a source-level CI job failure.
+- The tests are committed but remain pending execution on the merged branch head.

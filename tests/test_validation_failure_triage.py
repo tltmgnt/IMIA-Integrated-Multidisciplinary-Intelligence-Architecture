@@ -63,6 +63,34 @@ def test_failed_exact_head_ci_is_top_priority():
     assert result["findings"][0]["category"] == "EXACT_HEAD_CI_FAILURE"
 
 
+def test_failed_exact_head_workflow_without_job_records_is_separate_from_test_failure():
+    item = pr(30, workflow_runs=[{
+        "name": "CI",
+        "head_sha": SHA_HEAD,
+        "status": "completed",
+        "conclusion": "failure",
+        "jobs": [],
+    }])
+    result = evaluate_validation_failure_points(snapshot([item]))
+    finding = result["findings"][0]
+    assert finding["priority"] == "P0"
+    assert finding["category"] == "EXACT_HEAD_WORKFLOW_FAILED_NO_JOB_RECORDS"
+    assert "zero job records" in finding["evidence"]
+    assert "before changing source code" in finding["recommended_action"]
+
+
+def test_failed_exact_head_workflow_with_job_records_remains_ci_failure():
+    item = pr(31, workflow_runs=[{
+        "name": "CI",
+        "head_sha": SHA_HEAD,
+        "status": "completed",
+        "conclusion": "failure",
+        "jobs": [{"name": "rust-agent", "conclusion": "failure"}],
+    }])
+    result = evaluate_validation_failure_points(snapshot([item]))
+    assert result["findings"][0]["category"] == "EXACT_HEAD_CI_FAILURE"
+
+
 def test_success_on_an_old_head_does_not_count():
     item = pr(3, workflow_runs=[{
         "name": "CI",

@@ -10,3 +10,6 @@ build/
 .coverage
 htmlcov/
 report.json
+
+# Local IMIA engineering-agent task journals and evidence pointers
+.imia/engineering-agent/tasks/

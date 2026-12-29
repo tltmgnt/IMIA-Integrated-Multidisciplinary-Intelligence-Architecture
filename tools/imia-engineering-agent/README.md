@@ -1,8 +1,8 @@
 # IMIA Ω Standalone Agentic Engineering & Verification Agent
 
-A standalone Rust controller for repeatable, evidence-gated repository engineering. It can audit a local Git checkout, run a deliberately narrow verification allowlist, and hand a task plus repository audit to an externally installed AI-agent CLI.
+A Rust-first, evidence-gated controller for repeatable repository engineering. The controller now connects to IMIA's existing canonical 160-event eventuality registry and provides durable task records, an append-only hash-chained task event log, commit-bound evidence records, and a TECT-X governance transition gate.
 
-The controller does **not** bundle a model, acquire credentials, silently modify files, or claim correctness from a green command. The model/agent CLI is an explicit external dependency.
+It does not create a competing event catalog, replace ResearchEventStore or CampaignEvidenceRegistry, bundle a model, acquire credentials, or claim correctness from a green command. The configured AI CLI is a reasoning adapter; it is not an independent verifier or approval authority.
 
 ## Requirements
 
@@ -10,49 +10,74 @@ The controller does **not** bundle a model, acquire credentials, silently modify
 - Git
 - Optional: a local AI coding-agent CLI configured through `IMIA_REASONER_COMMAND`
 
-## Build and run
+## Build and test
 
 From this directory:
 
 ```bash
-cargo build --release
+cargo fmt --check
 cargo test
-cargo run -- audit /path/to/IMIA
-cargo run -- verify /path/to/IMIA
+cargo clippy --all-targets -- -D warnings
+cargo build --release
 ```
 
-Connect an installed model/agent CLI (example command name is illustrative; install and configure your own provider):
+## Core workflow
+
+Run from the repository root, or pass the repository path after the command.
 
 ```bash
-IMIA_REASONER_COMMAND="your-agent-cli --print" cargo run -- reason /path/to/IMIA "Diagnose the failing PR checks and propose the smallest repair"
+# Inspect repository identity, branch, HEAD, working tree, and diff hygiene
+cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- audit .
+
+# Audit the authoritative 160-event registry and its six coverage dimensions
+cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- catalog-audit .
+
+# Initialize an evidence-gated engineering task
+cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- init-task . r25-decoder "PR 1076 decoder assurance"
+
+# Record evidence against the exact tested commit
+cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- record-evidence . r25-decoder baseline verification YOUR_40_CHARACTER_COMMIT_SHA ci://run/123 PASS
+
+# Advance governance only when the evidence gate is satisfied
+cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- transition . r25-decoder UNDER_REVIEW "Scope and baseline recorded"
+cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- status . r25-decoder
 ```
 
-The controller sends the agent a task and a current repository audit over standard input. It inherits stdout/stderr. Provider-specific flags and authentication remain the operator's responsibility.
+Evidence kinds used by later gates:
+- `verification`: required for VALIDATED.
+- `independent_reproduction`: required for REPRODUCED and VALIDATED.
+- `adversarial` and `recovery`: required for STABLE.
+- `human_approval`: required for ASSURED.
 
-## Safe verification commands
+A `SUPPORTED` transition requires at least one PASS evidence record bound to the current Git HEAD. Every later transition rechecks the relevant evidence against current HEAD. A commit change therefore makes old evidence insufficient for promotion.
+
+## Connect an external reasoner
 
 ```bash
-cargo run -- run-check /path/to/IMIA git diff --check
-cargo run -- run-check /path/to/IMIA cargo fmt --check
-cargo run -- run-check /path/to/IMIA cargo test
-cargo run -- run-check /path/to/IMIA cargo test --workspace
-cargo run -- run-check /path/to/IMIA cargo clippy -- -D warnings
-cargo run -- run-check /path/to/IMIA lake build
-cargo run -- run-check /path/to/IMIA pytest
-cargo run -- run-check /path/to/IMIA python -m pytest
+IMIA_REASONER_COMMAND="your-agent-cli --print" cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- reason . "Inspect PR checks and propose a minimal evidence-backed diagnosis"
 ```
 
-Only the exact command shapes in the allowlist are accepted. Arbitrary shell strings, pipes, redirects, and compound commands are not executed. Extend the allowlist only with reviewed, deterministic checks.
+The command is split into an executable and arguments; it is not evaluated by a shell. Provider-specific authentication and flags remain the operator's responsibility.
 
-## Operational boundaries
+## Durable task layout
+
+Task records are created under `.imia/engineering-agent/tasks/<task-id>/`:
+- `task.json`: initial task scope and starting commit.
+- `events.jsonl`: append-only task, evidence, and governance events.
+- Each event is linked to its predecessor with a SHA-256 digest; log reads verify sequence and hash-chain integrity.
+- A process-level create-new lock prevents concurrent appends to the same task log.
+
+These records are local working artifacts. They are not automatically committed, uploaded, or registered as scientific evidence.
+
+## Safety and assurance boundaries
 
 - Default behavior is inspect/propose/verify, not auto-commit.
-- The agent must work on a dedicated branch and record the starting HEAD.
-- No force-push, merge, PR approval, PR close, release publication, secret access, or branch-protection changes.
-- A model proposal is not an implementation, a test result, a proof, or an approval.
-- Before any code edit, preserve the baseline and identify the exact failure.
-- After each repair, run targeted regression checks, then the relevant broader suite.
-- Preserve failures and inconclusive outcomes in the evidence record.
-- Human approval is required before publishing a PR, requesting review, changing PR readiness, or performing other consequential GitHub actions.
+- The controller does not merge, approve, close, force-push, publish releases, read secrets, or alter branch protection.
+- The task log is tamper-evident, not authenticated or immutable against a privileged filesystem attacker.
+- Evidence references are operator-supplied pointers; the controller does not fetch or independently validate their contents.
+- Governance transitions enforce evidence categories and exact commit binding, but a recorded PASS is only as trustworthy as its underlying verifier and provenance.
+- `ASSURED` requires explicit `human_approval` evidence bound to current HEAD. The current local controller records the approval reference but does not authenticate the approver or verify a signature; this is not an authorization security boundary.
+- A catalog audit checks the canonical registry's identity, 160 ordered unique IDs, and coverage status vocabulary. It does not establish implementation coverage or catalog exhaustiveness.
+- A model proposal is not an implementation, test result, proof, or approval.
 
-See [../../docs/AGENTIC_ENGINEERING_PROCESS.md](../../docs/AGENTIC_ENGINEERING_PROCESS.md) for the full process and [../../docs/AGENTIC_ENGINEERING_AGENT_ARCHITECTURE.md](../../docs/AGENTIC_ENGINEERING_AGENT_ARCHITECTURE.md) for the component model.
+See [the agentic engineering process](../../docs/AGENTIC_ENGINEERING_PROCESS.md) and [the architecture](../../docs/AGENTIC_ENGINEERING_AGENT_ARCHITECTURE.md).
