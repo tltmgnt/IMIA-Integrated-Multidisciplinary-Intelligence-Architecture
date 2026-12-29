@@ -216,6 +216,18 @@ mod tests {
     }
 
     #[test]
+    fn exporter_matches_shared_uee_v1_fixture_byte_for_byte() {
+        let actual = export_uee_coverage_v1(
+            &[applicable_pass(), excluded()],
+            "imia-eventualities-v1",
+            "tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture",
+            "ffffffffffffffffffffffffffffffffffffffff",
+        ).unwrap();
+        let expected = include_str!("../tests/fixtures/imia-coverage-export.v1.json").trim();
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
     fn escapes_json_control_characters() {
         let mut event = excluded();
         event.exclusion_reason = Some("line one\nline two\t\"quoted\"".into());
