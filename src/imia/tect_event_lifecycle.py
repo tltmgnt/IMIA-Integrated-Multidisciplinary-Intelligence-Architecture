@@ -233,6 +233,12 @@ def _replay_history(
                         raise ValueError(
                             "campaign reproduction does not cover transition evidence"
                         )
+            if registry is None:
+                raise ValueError(
+                    "CampaignEvidenceRegistry is required to replay TECT transitions"
+                )
+            if payload.get("registry_state_digest") != canonical_digest(registry.to_dict()):
+                raise ValueError("CampaignEvidenceRegistry snapshot changed")
             approval_id = payload.get("approval_id")
             approval_request = payload.get("approval_request")
             if (
@@ -508,6 +514,7 @@ def record_durable_transition(
         "approval_signature": approval_snapshot["signature"],
         "approval_consumed_at": approval_snapshot["consumed_at"],
         "approval_audit_valid": True,
+        "session_id": session_id,
         "rationale": rationale,
         "evidence_ids": selected,
         "evidence_digests": resolved,
