@@ -12,10 +12,11 @@
         "ResearchEventStore is readable",
         "CampaignEvidenceRegistry validates",
         "claim ID resolves exactly once",
-        "requester and rationale are nonempty"
+        "requester and rationale are nonempty",
+        "exact lowercase 40-character commit SHA is present"
       ],
       "expected_behavior": "Append a proposal event and rebuild the TECT projection from the durable session history.",
-      "required_response": "Record claim statement digest, source component, timestamp, event-chain position, exact commit SHA, and curriculum reference.",
+      "required_response": "Append a proposal event with claim statement digest, source component, timestamp, event-chain position, exact commit SHA, and curriculum reference.",
       "expected_state_transition": "UNSEEN -> PROPOSED",
       "evidence_requirements": [
         "registered claim statement",
@@ -36,7 +37,8 @@
         "ApprovalRegistry has one matching ISSUED approval",
         "approver differs from requester",
         "exact commit SHA is present",
-        "required evidence/review/campaign constraints pass"
+        "required evidence/review/campaign constraints pass",
+        "ApprovalRegistry audit chain validates before authorization intent"
       ],
       "expected_behavior": "Consume the one-time approval and append the final transition with approval and registry evidence.",
       "required_response": "Persist previous/proposed state, evidence digests, request digest, approval record, signed historical approval snapshot, exact commit SHA, and governance decision.",
