@@ -149,17 +149,19 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 
 ## R25-16 / PR #1081 — typed-record contract eventualities
 
-| Event ID | Trigger | Expected response | Evidence / disposition |
+| Event ID | Trigger | Expected response | Final evidence / disposition |
 |---|---|---|---|
-| R25-16-01 | Rust byte fixture contains literal backslash-plus-n characters rather than newline bytes | Fixture must fail to represent physical records; correct bytes, preserve validator | Observed in prior test source; corrected in aa1ad663 |
-| R25-16-02 | Test file has a rustfmt-only layout defect | Formatting gate fails; tests remain unexecuted and status is not promoted | Observed at aa1ad663; exact line corrected in 23141896 |
-| R25-16-03 | Positive or negative literal exceeds declared variable count | Reject before semantic checking; never relax validator | Regression tests retained; exact-head Rust tests passed at 23141896 |
-| R25-16-04 | Typed-record schema accepts zero literal, unknown operation, missing provenance, invalid line, extra field, or wrong type | JSON Schema validator rejects malformed wire record | Executable Python schema validator added in d916781b; final-head run pending |
-| R25-16-05 | PR workflow SHA differs from PR source head SHA | Manifest records both and binds tested source to PR head | Manifest hardening added in ca6c52a5; escaped expressions corrected in dc8131a; tool version and full evidence-file hashes recorded in 4fb6446; final-head run pending |
-| R25-16-06 | Formatting fails before test/lint steps | Record skipped downstream gates as skipped, not pass | Earlier failed jobs preserved; final manifest records per-step outcomes |
-| R25-16-07 | Pinned reference build or comparison fails | Preserve exact inputs, checker identity, exit status, diagnostics; quarantine mismatch | Existing DRAT assurance workflow; final-head run pending |
-| R25-16-08 | Lean fixture exporter succeeds but Rust bridge fails | Preserve both outcomes; do not call bridge successful | Existing Lean-to-Rust bridge workflow; final-head run pending |
-| R25-16-09 | Fresh-runner reproduction passes only finite corpora | Record bounded reproduction scope; no formal theorem promotion | E19 finite-corpus run passed at 23141896; final-head rerun pending |
-| R25-16-10 | Schema or test changes after a successful run | Invalidate exact-head evidence and rerun affected gates | Applied: all 23141896 evidence is stale for ca6c52a5 |
+| R25-16-01 | Rust byte fixture contains literal backslash-plus-n characters rather than newline bytes | Correct fixture bytes; do not relax production validator | Observed and corrected in aa1ad663; typed-record integration tests passed on final head 4e7fa84 |
+| R25-16-02 | Test file has a rustfmt-only layout defect | Formatting gate fails; downstream skipped checks stay skipped | Observed at aa1ad663; corrected in 23141896; final-head formatting passed in run 52573123787 |
+| R25-16-03 | Positive or negative literal exceeds declared variable count | Reject before semantic checking | Both signs tested; typed-record tests and DRAT assurance passed on 4e7fa84 |
+| R25-16-04 | Typed-record schema accepts zero literal, unknown operation, missing field, invalid line, extra field, or wrong type | Schema validator rejects malformed record | PASS: valid fixtures accepted and all six negative fixtures rejected in run 52573123787 |
+| R25-16-05 | PR workflow SHA differs from PR source head SHA | Bind tested source to PR head and separately preserve workflow event SHA | PASS: manifest tested_commit_sha=4e7fa84; workflow_event_sha=6f447b29; run 52573123787; artifact 18166632004 |
+| R25-16-06 | Formatting fails before tests/lint | Preserve failed formatting and downstream skipped states | Initial failure preserved; final-head format, tests, Clippy all passed |
+| R25-16-07 | Pinned reference build or comparison fails | Preserve checker identity, exact inputs, diagnostics, and quarantine mismatches | PASS on bounded fixtures and E17/E18 corpora; pinned source commit 2e3b2dc0; C++17 run 52573124004 |
+| R25-16-08 | Lean fixture exporter succeeds but Rust bridge fails | Preserve both outcomes; no silent promotion | PASS: Lean-to-Rust bridge run 52573123742; parser refinement remains unproved |
+| R25-16-09 | Fresh-runner reproduction covers only finite corpora | Record bounded scope; do not promote theorem claims | PASS: E19 run 52573123757, E17 8, E18 15, E22 192, E23 128, E24 9, R25 probes 4; artifact 18166881395 |
+| R25-16-10 | Schema/test/workflow changes after earlier successful run | Invalidate stale evidence and rerun final head | PASS: all final evidence above is bound to 4e7fa84; earlier heads are not reused |
+| R25-16-11 | Rust serialization shape matches JSON Schema but not Lean parser semantics | Keep representation contract separate from parser refinement | Representation contract tested; byte-parser-to-Lean correspondence remains NOT PROVED |
+| R25-16-12 | RUP/RAT/deletion fixture agreement is mistaken for general DRAT soundness | Restrict claim to finite corpus and named profile | Bounded agreement reproduced; general soundness and full profile conformance remain OPEN |
 
-**Coverage rule:** this is a scoped, identified inventory for the R25-16 typed-record contract, not an exhaustive catalog of all future DRAT events. Events 04–10 require final-head reruns before their statuses can be promoted.
+**Coverage boundary:** these 12 identified events are a scoped R25-16 contract matrix, not an exhaustive DRAT inventory. The repository's wider eventuality registry remains authoritative. This matrix does not establish six-dimension executable coverage for all DRAT events; unimplemented formal and semantic obligations remain explicitly open.
