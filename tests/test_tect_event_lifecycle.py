@@ -618,7 +618,7 @@ def test_consumed_approval_is_not_reused_after_final_append_failure(tmp_path, mo
             clock=lambda: 100.0,
         )
     except PermissionError as exc:
-        assert "will not be reused" in str(exc)
+        assert "ambiguous approval-consumption outcome" in str(exc)
     else:
         raise AssertionError("recovery reused an already-consumed approval")
     assert not any(
