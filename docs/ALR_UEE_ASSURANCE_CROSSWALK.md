@@ -7,7 +7,7 @@ This crosswalk applies the six-dimension assurance model used by Universal Event
 | Detection | Detect malformed, altered, missing, or inconsistent evidence | Schema/field checks, digest recomputation, replay and ledger checks | Rust negative tests; tamper rejection |
 | Classification | Distinguish supported synthetic records from unsupported modes and states | Schema version, simulation/synthetic markers, status and gate validation | Valid synthetic fixture; physical-mode and claim-promotion rejection |
 | Handling | Fail closed when an obligation is unmet | CLI emits a rejection verdict and exits nonzero | CLI integration tests for invalid evidence |
-| Persistence | Preserve a reproducible reference to the assessed artifact and source state | Bundle digest, replay digests, event hash chain; commit-bound CI evidence | Exact source commit, artifact digest, CI run |
+| Persistence | Preserve a reproducible reference to the assessed artifact and source state | Bundle digest, replay digests, event hash chain; durable storage remains host responsibility | Exact source commit, artifact digest, CI run |
 | Governance | Prevent software verification from promoting scientific claims | No-claim-promotion invariant and human-review-only eligibility | Unit test and documented authority boundary |
 | Verification | Independently check producer output | Separately implemented Rust verifier and Python-to-Rust interoperability | Shared golden serialization vector and end-to-end fixture |
 
