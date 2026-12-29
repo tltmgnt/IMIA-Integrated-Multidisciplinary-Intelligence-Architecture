@@ -3,7 +3,7 @@
 The adapter delegates cryptographic verification to the host-configured
 DurableApprovalConsumptionGuard. It never receives or exposes key bytes.
 """
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001 -- keep future import first per PEP 236
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
