@@ -894,3 +894,12 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - Exact-head CI has not yet produced a passing result. The CI and curriculum-evidence push runs on the latest inspected commit completed FAILURE with zero jobs returned by the GitHub Jobs API; cause UNKNOWN. Separate PR workflows remained queued at last poll.
 - Independent reproduction NOT PERFORMED; Lean/Rust refinement NOT IMPLEMENTED; direct GTP-to-Rust journal adapter NOT IMPLEMENTED.
 - **Disposition:** UNDER REVIEW; keep PR draft and open.
+
+
+### GTP-01 Rust journal adapter increment
+
+- **Code commit:** `1a595eba820a7a7c8bc109a7807614571e049ba4`.
+- Added `EventJournal::append_gtp_scoped` to the existing Rust journal.
+- Enforces GTP-local IDs 001–023, preserves the local ID in event_type, and forces canonical event_id to UNCLASSIFIED.
+- Added Rust tests for accepted local scope append and invalid local ID rejection.
+- **Status:** IMPLEMENTED; Rust test execution pending exact-head CI. This does not complete Python-to-Rust integration or per-event recovery coverage.
