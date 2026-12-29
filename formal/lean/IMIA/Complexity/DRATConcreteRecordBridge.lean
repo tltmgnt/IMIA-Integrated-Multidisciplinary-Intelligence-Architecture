@@ -17,7 +17,7 @@ namespace IMIA.Complexity.DRAT
 /-- The operation tag emitted by the bounded typed-record decoder. -/
 inductive ConcreteRecordKind where
   | add
-  | delete
+  | removeActive
   deriving DecidableEq, Repr
 
 /-- Typed parser output, represented over the formal literal type. -/
@@ -62,7 +62,7 @@ theorem concreteRecordTransition_refines_dratStep
       exact DRATStep.rup hrup
   | ratAdd _ ⟨pivot, hrat⟩ =>
       exact DRATStep.rat hrat
-  | delete _ hactive =>
+  | removeActive _ hactive =>
       exact DRATStep.deletion hactive
 
 /-- Satisfiability preservation for every admitted typed-record transition,
