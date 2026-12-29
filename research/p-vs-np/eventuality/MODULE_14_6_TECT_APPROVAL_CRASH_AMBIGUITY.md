@@ -10,7 +10,7 @@ A process death between approval consumption and the final transition append lea
 
 ## Correctness decision
 
-Treat every intent-only pending authorization as **ambiguous**, not resumable. Recovery must not call consume again. It fails closed and requires manual reconciliation and a newly issued independent approval. Direct attempts to retry an existing intent are also rejected unless an explicit internal recovery override is used; the recovery entry point no longer uses that override.
+Treat every intent-only pending authorization as **ambiguous**, not resumable. Recovery must not call consume again. It fails closed and requires manual reconciliation and a newly issued independent approval. Direct attempts to retry an existing intent are also rejected. No public override permits retry of an ambiguous intent.
 
 This intentionally sacrifices automatic recovery for safety. It can abandon an approval that was never consumed, but it prevents the system from silently reusing an approval that may already have been consumed.
 
