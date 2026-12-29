@@ -135,18 +135,36 @@ def validate_theorem_spec(specification: Any) -> list[str]:
                     errors.append(f"variables[{index}] requires symbol and type")
                 if record.get("quantifier") not in {"FORALL", "EXISTS", "FREE"}:
                     errors.append(f"variables[{index}].quantifier is invalid")
+                if record.get("domain") is not None and not _nonempty(record.get("domain")):
+                    errors.append(f"variables[{index}].domain must be a non-empty string when supplied")
             else:
                 if not _nonempty(record.get("statement", record.get("text"))):
                     errors.append(f"{field}[{index}] requires statement or text")
+                if record.get("name") is not None and not _nonempty(record.get("name")):
+                    errors.append(f"{field}[{index}].name must be a non-empty string when supplied")
+                for text_field in ("statement", "text"):
+                    if text_field in record and not _nonempty(record.get(text_field)):
+                        errors.append(f"{field}[{index}].{text_field} must be a non-empty string")
+                for refs_field in ("source_refs", "depends_on"):
+                    if refs_field in record and (
+                        not isinstance(record[refs_field], list)
+                        or not all(_nonempty(ref) for ref in record[refs_field])
+                    ):
+                        errors.append(f"{field}[{index}].{refs_field} must be an array of non-empty strings")
             if field == "proof_obligations":
                 if record.get("status", "OPEN") not in OBLIGATION_STATES:
                     errors.append(f"proof_obligations[{index}].status is invalid")
+                refs = record.get("evidence_refs")
+                if refs is not None and (
+                    not isinstance(refs, list) or not all(_nonempty(ref) for ref in refs)
+                ):
+                    errors.append(f"proof_obligations[{index}].evidence_refs must be an array of non-empty strings")
                 if record.get("status") == "DISCHARGED":
-                    refs = record.get("evidence_refs")
-                    if not isinstance(refs, list) or not refs or not all(_nonempty(x) for x in refs):
+                    if not isinstance(refs, list) or not refs:
                         errors.append(f"proof_obligations[{index}] marked DISCHARGED requires evidence_refs")
 
-    for field, records in (("definitions", definitions), ("proof_obligations", obligations)):
+    for field, records in (("definitions", definitions), ("assumptions", assumptions),
+                           ("proof_obligations", obligations)):
         for index, record in enumerate(records):
             refs = record.get("depends_on", [])
             if not isinstance(refs, list):
