@@ -194,3 +194,22 @@ def test_integrity_attestation_rejects_malformed_or_extra_fields():
     attestation["trusted"] = True
     result = verify_integrity_attestation(envelope, attestation)
     assert result["status"] == "INVALID"
+
+
+
+def test_integrity_attestation_refuses_inconsistent_projection():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    envelope["nodes"][0]["attributes"]["label"] = "tampered"
+    with pytest.raises(ValueError, match="projection does not match"):
+        create_integrity_attestation(envelope)
+
+
+def test_integrity_attestation_rejects_invalid_expected_version():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    attestation = create_integrity_attestation(envelope)
+    result = verify_integrity_attestation(
+        envelope, attestation, expected_adapter_version=""
+    )
+    assert result["status"] == "INVALID"
