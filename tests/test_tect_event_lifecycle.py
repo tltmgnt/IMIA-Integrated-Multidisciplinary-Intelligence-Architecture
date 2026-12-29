@@ -166,7 +166,10 @@ def test_transition_without_approval_fails_closed(tmp_path):
         assert "ApprovalRegistry" in str(exc)
     else:
         raise AssertionError("unauthorized transition accepted")
-    assert store.read_events(SESSION) == before
+    after = store.read_events(SESSION)
+    assert after[:-1] == before
+    assert after[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
+    assert after[-1]["payload"]["governance_decision"] == "DEFER"
 
 
 def test_review_request_and_evidence_must_match_before_approval_consumption(tmp_path):
@@ -188,7 +191,12 @@ def test_review_request_and_evidence_must_match_before_approval_consumption(tmp_
             pass
         else:
             raise AssertionError("invalid evidence/review binding accepted")
-    assert store.read_events(SESSION) == before
+    after = store.read_events(SESSION)
+    assert after[:-3] == before
+    assert all(
+        event["event_type"] == "TECT_X_TRANSITION_REJECTED"
+        for event in after[-3:]
+    )
 
 
 def test_review_request_for_another_claim_is_rejected(tmp_path):
@@ -223,7 +231,9 @@ def test_review_request_for_another_claim_is_rejected(tmp_path):
         assert "claim does not match" in str(exc)
     else:
         raise AssertionError("mismatched review request accepted")
-    assert store.read_events(SESSION) == before
+    after = store.read_events(SESSION)
+    assert after[:-1] == before
+    assert after[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
     assert review["payload"]["claim_id"] == "claim-1"
 
 
@@ -276,7 +286,9 @@ def test_invalid_transition_and_replay_tampering_fail_closed(tmp_path):
         pass
     else:
         raise AssertionError("invalid state transition accepted")
-    assert store.read_events(SESSION) == before
+    after = store.read_events(SESSION)
+    assert after[:-1] == before
+    assert after[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
 
     event = {
         "sequence": len(before), "event_type": TRANSITION_EVENT,
