@@ -104,6 +104,10 @@ def persist_assessment(
         })
     if status == "ASSESSED" and "E001" not in seen_event_ids:
         raise ValueError("ASSESSED reports must include the classifier's E001 valid-input occurrence")
+    if status == "INPUT_REJECTED" and (
+        len(seen_event_ids) != 1 or not seen_event_ids.issubset({"E009", "E010", "E011", "E012", "E020"})
+    ):
+        raise ValueError("INPUT_REJECTED reports must contain exactly one parser/encoding failure candidate")
 
     timestamp = occurred_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     if not isinstance(timestamp, str) or not timestamp.strip():
