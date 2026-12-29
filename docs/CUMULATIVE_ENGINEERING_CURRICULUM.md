@@ -639,3 +639,14 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Residual risks:** exact-head checks after the latest changes are pending; adapters to authoritative ResearchEventStore, CampaignEvidenceRegistry and TECT-X remain incomplete; the event registry's existing coverage is unchanged.
 - **Governance state:** UNDER REVIEW. Do not mark complete until latest-head CI, adversarial tests, independent reproduction and review of residual scope are complete.
 - **Reusable lesson:** do not create a second source of truth for event identity or coverage when the canonical typed registry already exists. Integration should delegate to the authority and test the boundary.
+
+
+### M14.16 — Duplicate module regression discovered by exact-head integration — UNDER REVIEW
+
+- **Work item:** PR #1094, latest source head before this repair: `f7e591040f79ba6800089a482fba0328a6905dd6`.
+- **Observed failure:** exact-head `rust-assurance` and `rust-assurance-core` failed to compile; C++17 differential job also failed because its Rust reference executable could not compile.
+- **Root cause:** `assurance/src/unified.rs` contained a duplicated trailing copy of `UnifiedAssuranceReport`, `compose_assurance`, and the `tests` module. The second copy still referenced the removed `EventualityDispatch` type. This was a source-edit regression, not a DRAT semantic disagreement.
+- **Repair:** removed the duplicated trailing block while retaining the canonical registry-backed implementation and its single test module. The earlier Rust unit-test success belongs to an earlier head and is not current evidence.
+- **Adversarial lesson:** a source patch must be checked for duplicate top-level symbols and stale type references, and the exact final head must be built before any differential result is interpreted.
+- **Current verification:** repair commit created; exact-head CI after this commit is pending. No independent reproduction or formal proof claimed.
+- **Disposition:** UNDER REVIEW; do not merge until Rust assurance, C++ differential, registry, and all required exact-head checks are green and logs are inspected.
