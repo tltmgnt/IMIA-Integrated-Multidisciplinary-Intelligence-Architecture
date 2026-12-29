@@ -8,8 +8,8 @@ basic facts about changing an assignment at the pivot variable. It also
 connects the RAT resolvent obligations to the already formalized RUP
 entailment theorem.
 
-The full RAT satisfiability-preservation theorem and the DRAT sequence
-refinement are intentionally not claimed here.
+The one-step RAT satisfiability-preservation theorem is proved below.
+A full DRAT sequence refinement is not claimed here.
 -/
 
 namespace IMIA.Complexity.DRAT
