@@ -81,6 +81,18 @@ jobs:
           }
           run_build IMIA.PvsNP.SingleTapeFiniteWindowGlobalCircuitLayerSize || exit $?
           run_build IMIA || exit $?
+      - name: Audit RAT preservation theorem for forbidden axioms
+        working-directory: formal/lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/drat-rat-axioms.log"
+          lake env lean IMIA/DRATAxiomAudit.lean 2>&1 | tee "$report"
+          if grep -Fq "sorryAx" "$report"; then
+            echo "::error::RAT preservation theorem depends on sorryAx."
+            exit 1
+          fi
+          grep -F "'IMIA.Complexity.DRAT.rat_addition_preserves_satisfiability' depends on axioms:" "$report"
       - name: Retain Lean build diagnostics
         if: always()
         uses: actions/upload-artifact@v4
