@@ -7,7 +7,7 @@ on:
       - "formal/lean/IMIA/Complexity/DRATWireJsonDecoder.lean"
       - ".github/workflows/rust-cnf.yml"
   push:
-    branches: [main, fix/drat-terminal-suffix-syntax-v1]
+    branches: [main, fix/drat-terminal-suffix-syntax-v1, research/r25-23-json-lean-bridge-mainline]
     paths:
       - "rust/imia-cnf/**"
       - "formal/lean/IMIA/Complexity/DRATWireJsonDecoder.lean"
