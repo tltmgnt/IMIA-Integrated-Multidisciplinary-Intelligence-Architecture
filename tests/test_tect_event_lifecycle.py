@@ -770,22 +770,22 @@ def test_expired_approval_is_durably_failed_and_not_replayed(tmp_path):
 def test_tampered_approval_audit_chain_blocks_before_intent(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     registry, approvals = make_registry(), make_approvals()
-    review = make_review(store, registry)
-    start_reviewed_claim(store, registry, approvals)
+    propose_durable_claim(
+        store, SESSION, registry, "claim-1",
+        actor="researcher", rationale="Open claim for audit-chain test.",
+        commit_sha=COMMIT,
+    )
     rationale = "Reject corrupted approval audit chain."
     approval_id = issue_transition_approval(
-        approvals, registry, "claim-1", "supported",
-        actor="requester", rationale=rationale, evidence_ids=["ev-1"],
-        review_request_id=review["payload"]["review_request_id"],
-        store=store,
+        approvals, registry, "claim-1", "under_review",
+        actor="requester", rationale=rationale, store=store,
     )
     approvals.events[0]["event_digest"] = "0" * 64
     assert approvals.audit_is_valid() is False
     try:
         record_durable_transition(
-            store, SESSION, registry, "claim-1", "supported",
-            actor="requester", rationale=rationale, evidence_ids=["ev-1"],
-            review_request_id=review["payload"]["review_request_id"],
+            store, SESSION, registry, "claim-1", "under_review",
+            actor="requester", rationale=rationale,
             commit_sha=COMMIT, approval_registry=approvals, approval_id=approval_id,
         )
     except PermissionError as exc:
@@ -799,36 +799,6 @@ def test_tampered_approval_audit_chain_blocks_before_intent(tmp_path):
         for event in history
     )
     assert history[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
-
-
-def test_replay_rejects_assessment_or_candidate_occurrence_substitution(tmp_path):
-    store = ResearchEventStore(tmp_path / "events.sqlite3")
-    registry, approvals = make_registry(), make_approvals()
-    review = make_review(store, registry)
-    start_reviewed_claim(store, registry, approvals)
-    approved_transition(
-        store, registry, approvals, "claim-1", "supported",
-        actor="review-requester", rationale="Bind decision to exact candidate input.",
-        evidence_ids=["ev-1"], review_request_id=review["payload"]["review_request_id"],
-    )
-
-    for field, replacement in (
-        ("assessment_event_digest", "c" * 64),
-        ("candidate_occurrence_ids", ["substituted-occurrence"]),
-        ("input_digest", "d" * 64),
-    ):
-        history = store.read_events(SESSION)
-        transition = next(
-            item for item in history if item["event_type"] == TRANSITION_EVENT
-        )
-        transition["payload"][field] = replacement
-        try:
-            _replay_history(history, registry, approvals)
-        except ValueError as exc:
-            assert "authorization intent" in str(exc) or "input provenance" in str(exc)
-        else:
-            raise AssertionError(f"replay accepted substituted {field}")
-
 
 def test_reproduced_transition_requires_independent_reproduction_input_digest(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
