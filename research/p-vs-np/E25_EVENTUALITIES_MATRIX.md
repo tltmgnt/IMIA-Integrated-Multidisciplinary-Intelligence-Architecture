@@ -43,7 +43,7 @@ The following component-level events refine E25-06 without creating a competing 
 | E25-06-11 | Stdin write or output drain returns I/O error / worker disconnects | Return explicit I/O error after group cleanup; no silent success | Preserve partial captured bytes where available; retry as a new attempt | Stdin broken-pipe regression added; exact-head run PENDING |
 | E25-06-12 | Child calls `setsid` or otherwise escapes process group | Do not claim containment | Quarantine hostile execution; stronger cgroup/namespace/seccomp supervisor required | Known residual risk; NOT IMPLEMENTED |
 | E25-06-13 | Target platform is not Linux | Return explicit unsupported-platform error | Record platform and unsupported disposition; do not silently fall back to weaker runner | Non-Linux branch compiled only when target CI is configured; NOT TESTED |
-| E25-06-14 | Missing pipe handle or internal worker panic | Fail closed and clean up child/group | Preserve diagnostic and recovery-required event | Missing-pipe/panic injection NOT IMPLEMENTED |
+| E25-06-14 | Missing pipe handle or internal worker panic | Fail closed and clean up child/group | Missing stdout/stderr/stdin handles now trigger process-group kill and direct-child reap before returning an explicit error; worker panic/disconnect remains an explicit error path | Missing-pipe cleanup implemented but fault-injection NOT TESTED; worker-panic injection NOT IMPLEMENTED |
 | E25-06-15 | Concurrent isolated invocations | Each child receives its own process group and resource envelope | Bind result to invocation identity; no cross-run evidence sharing | Concurrency stress test NOT IMPLEMENTED |
 
 ### E25-06 acceptance gate
