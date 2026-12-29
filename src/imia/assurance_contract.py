@@ -5,7 +5,7 @@ that evidence is authentic, sufficient, independent, or scientifically valid.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from hashlib import sha256
 import json
 import re
@@ -63,7 +63,8 @@ class AssuranceEnvelope:
             value = getattr(self, name)
             if not isinstance(value, str) or not _DIGEST_RE.fullmatch(value):
                 errors.append(f"{name} must be a lowercase SHA-256 hex digest")
-        if self.validation_status not in _ALLOWED_VALIDATION:
+        if (not isinstance(self.validation_status, str)
+                or self.validation_status not in _ALLOWED_VALIDATION):
             errors.append("validation_status is not a supported assurance status")
         for name in ("evidence_refs", "assumptions", "limitations"):
             values = getattr(self, name)
@@ -72,6 +73,8 @@ class AssuranceEnvelope:
             ):
                 errors.append(f"{name} must be a tuple of non-empty strings")
         try:
+            if not isinstance(self.metadata, Mapping):
+                raise TypeError("metadata must be a mapping")
             _canonical_json(dict(self.metadata))
         except (TypeError, ValueError):
             errors.append("metadata must contain finite JSON-compatible values")
@@ -82,7 +85,19 @@ class AssuranceEnvelope:
         errors = self.validate()
         if errors:
             raise ValueError("; ".join(errors))
-        return sha256(_canonical_json(asdict(self))).hexdigest()
+        payload = {
+            "envelope_id": self.envelope_id,
+            "module_id": self.module_id,
+            "contract_version": self.contract_version,
+            "input_digest": self.input_digest,
+            "output_digest": self.output_digest,
+            "validation_status": self.validation_status,
+            "evidence_refs": self.evidence_refs,
+            "assumptions": self.assumptions,
+            "limitations": self.limitations,
+            "metadata": dict(self.metadata),
+        }
+        return sha256(_canonical_json(payload)).hexdigest()
 
 
 def payload_digest(payload: Any) -> str:
