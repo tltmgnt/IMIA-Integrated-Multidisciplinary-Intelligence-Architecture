@@ -214,10 +214,14 @@ def record_durable_transition(
     """
     if not isinstance(registry, CampaignEvidenceRegistry):
         raise TypeError("registry must be the existing CampaignEvidenceRegistry")
+    if not isinstance(action, str) or not action.strip():
+        raise ValueError("action is required")
     if not isinstance(actor, str) or not actor.strip():
         raise ValueError("actor is required")
     if not isinstance(rationale, str) or not rationale.strip():
         raise ValueError("rationale is required")
+    if not isinstance(reproduction_record, str):
+        raise TypeError("reproduction_record must be a string")
     if not isinstance(evidence_ids, (list, tuple)):
         raise TypeError("evidence_ids must be a list or tuple")
     selected = list(evidence_ids)
