@@ -720,3 +720,53 @@ The `ReproductionArtifact` now carries its own optional `input_digest`; Module 1
 - The same SHA's push-triggered `ci.yml` and `curriculum-evidence.yml` runs failed with empty job listings and no logs; root cause UNKNOWN. Keep these as unresolved workflow evidence, not source-code pass/fail findings.
 
 - **M13-13 closure lesson:** a transition must have exactly one preceding intent; an authorization-failure disposition must also resolve to exactly one prior intent and a verified approval snapshot. Added orphan-failure and duplicate-intent fixtures; focused exact-head workflow `52444424740` passed at `7b50bc0ac151c69071fb43dd3e6f1a08679c0f27`. Current event-row disposition: 13 PASS / 2 BLOCKED.
+
+
+### E001-E020 assessment-envelope hardening — PR pending
+
+- **Baseline:** `be25f293e8a492b68e5e2c8068669b4aa6f203ac` (main after PR #1035).
+- **Observed gap:** The existing Rust-to-ResearchEventStore adapter checked core fields but accepted unknown envelope fields, duplicate event IDs, inconsistent status/parse-error combinations, and unbounded candidate evidence. This left malformed or resource-amplifying reports able to enter the durable audit store as candidate events.
+- **Repair:** Added exact v1 envelope/candidate field validation; E001-E020 scope and uniqueness; E001 presence for successfully parsed input; lowercase SHA-256 checks; status/parse-error/canonical-digest consistency; and 1-20 candidate, 64-evidence-item, 4 KiB/item, 64 KiB total evidence bounds.
+- **Tests authored:** Unknown fields, malformed canonical digest, inconsistent parse status, duplicate candidate ID, extra candidate fields, missing E001, oversized evidence, rejected-input envelope, and fail-closed no-write assertions.
+- **Authority boundary:** No evidence is promoted, no CampaignEvidenceRegistry state is mutated, and no TECT-X transition is invoked. This validates report shape and bounds; it does not authenticate the Rust executable or prove that the supplied report corresponds to source bytes.
+- **Exact branch head:** `f391089d19cc451c70c54cdfd17ad218ca4c7cbe`.
+- **Verification:** Hosted PR checks not yet observed. No local pytest result is claimed. Module 13 remains IN PROGRESS; six-dimensional registry coverage is unchanged.
+
+
+### PR #1037 source-digest binding repair — verification pending
+
+- **Baseline:** PR #1037 branch prior to source binding; observed head was `f37e708655de428fbdb84ff44758414fc2d0fc5a`.
+- **Observed failure:** `persist_assessment` accepted a report with any syntactically valid 64-character `input_sha256`; it had no original DIMACS bytes and therefore could not verify that the report referred to the actual input.
+- **Repair:** Added required `source_bytes: bytes`; recompute SHA-256 and compare before occurrence creation or store append. Updated every known test/IRRL fixture and the Rust CLI-to-ResearchEventStore CI smoke path to pass the exact bytes read by the Rust CLI.
+- **Regression coverage:** digest mismatch and wrong-type source bytes fail closed with no write; existing successful, rejected-input, review-request and IRRL fixtures now provide source bytes. The rejected-input fixtures use malformed DIMACS bytes and matching digests.
+- **Residual limitation:** Matching the digest binds source identity to supplied bytes, but does not authenticate the Rust executable or prove that a caller-supplied event list was actually emitted by that executable. Independent executable provenance / replay remains outstanding. Canonical digest semantics also remain a separately computed classifier output.
+- **Exact current branch head:** `4f2a82f6d599ea18c3b7b32cca0950adddf1792b`.
+- **Verification:** Hosted Actions runs and status contexts were not returned for this head at inspection. No pytest, Ruff, Rust, or independent reproduction pass is claimed. PR remains open; Module 13 and Module 12 remain IN PROGRESS.
+
+
+### E001-E020 Rust EventJournal bridge — Module 13 implementation increment
+
+- **Work item:** Rust-native bridge from the E001-E020 CNF classifier to the existing assurance EventJournal.
+- **Baseline:** `c644ad4c75daefa72ccc6c51d531a769cc94b369`.
+- **Implementation:** Added `rust/imia-cnf/src/eventuality_journal.rs` and exposed it from the CNF crate. The bridge recomputes the assessment from the exact source bytes and supplied classifier expectations before creating journal files. Each (event ID, input digest) gets a separate lifecycle journal with CREATED followed by INPUT_VALIDATED or INVALID.
+- **Failure handling:** The append is resumable and idempotent for an exact matching record pair. Conflicting, malformed, or truncated history fails closed. Forged assessments and invalid commit identifiers are rejected before journal-root creation.
+- **Evidence boundary:** Candidate evidence is content-addressed in the lifecycle journal; the full report and evidence strings still belong in the existing ResearchEventStore. The digest reference does not itself resolve evidence in CampaignEvidenceRegistry.
+- **Authority boundary:** Verification and governance remain PENDING; no claim state, evidence promotion, TECT-X transition, or six-dimensional registry coverage is changed.
+- **Tests authored:** Valid and rejected input lifecycle paths, exact Rust reclassification, forged assessment rejection, invalid commit rejection, idempotent retry, and corrupt-history rejection.
+- **Verification:** NOT RUN at this commit. The Rust CNF workflow is expected to exercise the new module, but formatting, all-target tests, Clippy, and independent reproduction are not yet evidenced.
+- **Status:** IMPLEMENTED; EXACT-HEAD VERIFICATION PENDING; Module 13 IN PROGRESS.
+
+
+### PR #1039 — E001-E020 Rust EventJournal bridge repair cycle
+
+- **Baseline:** `c644ad4c75daefa72ccc6c51d531a769cc94b369`; initial PR head `799061358926b059cf72fbc8db6bc9e62fa22836`.
+- **Work item:** `feat/e001-e020-rust-event-journal-bridge`; Rust-native persistence adapter reusing `imia_assurance::eventuality::EventJournal`.
+- **Observed failures:** Initial Rust CNF check failed at rustfmt. The assurance job passed compilation, unit tests, CNF runtime compilation/tests and ResearchEventStore CLI smoke, but Clippy rejected a library-visible test-only import/static and a nine-argument helper. Lean-to-Rust fixture validation did not reach its fixture step because its formatting gate failed first.
+- **Repair hypotheses rejected:** Do not suppress Clippy with blanket `allow` attributes; remove test-only symbols from non-test builds and replace positional argument sprawl with a typed record context.
+- **Corrections:** `b548982f3b691e3ca3ae0edb7af952c8e1fc7972` applies the test-only and typed-context refactor; `e951e00c44321075cb822ca7a98451d2f00b7230` applies the exact rustfmt layout; `6c8a555b68f944024c7aff287e67e2bfec385bbf` removes the unused `Ordering` import discovered by the next Clippy run.
+- **Intermediate evidence at `e951e00c44321075cb822ca7a98451d2f00b7230`:** rustfmt PASS; all-target Cargo tests PASS; Clippy FAIL (unused `Ordering`). Universal registry contract PASS; catalog validation PASS; C++ CNF witness verification PASS; ResearchOS integration PASS. Rust assurance and Lean fixture follow-on checks were still running/queued at inspection.
+- **Current final-head verification:** Pending; all earlier results are explicitly SHA-scoped and do not establish the final documentation head. No local execution claim; outbound network/DNS prevented cloning. No independent clean-room reproduction has been performed.
+- **Residual eventualities:** Interrupted batch after one event journal append; crash-stale EventJournal lock file behavior; concurrent retry with identical versus changed metadata; read during partial append; timestamp syntax validation; full ResearchEventStore reference resolution; CampaignEvidenceRegistry resolution; TECT-X authorization; supersession/revalidation and archival linkage.
+- **Authority boundary:** Candidate event journaling only. Verification and governance remain PENDING; no evidence promotion, claim-state mutation, TECT-X transition, or E001-E160 coverage PASS is asserted.
+- **Next action:** Complete final-head rustfmt, all-target tests, Clippy, Rust assurance integration, and Lean-to-Rust fixture checks; then add failure-injection and independent reproduction evidence before accepting Module 13.
+- **Curriculum:** Module 13 remains IN PROGRESS; Module 12 remains IN PROGRESS. No P-vs-NP conclusion is claimed.

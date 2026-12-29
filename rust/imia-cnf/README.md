@@ -92,7 +92,7 @@ the independent C++17 checker on shared adversarial fixtures by
 
 ## DRAT UNSAT certificate verification
 
-The `verify-drat` command checks RUP and RAT additions, deletion steps, and requires a final derived empty clause. Verification binds to exact DIMACS bytes using SHA-256; callers may pin the expected digest with `--source-sha256`. This is finite certificate checking, not a solver-correctness theorem or P-vs-NP result. Lean formalization and independent reproduction remain separate obligations.
+The `verify-drat` command checks RUP and RAT additions, deletion steps, and requires a final derived empty clause. Under the repository's bounded text-DRAT completion profile, the empty-clause addition must be the final semantic record; any later semantic record is rejected, while trailing whitespace and whole-line comments are permitted. This is intentionally stricter than reference behavior that treats post-empty-clause records as redundant/ignored, so results must be compared with explicit checker/profile mode identity and must not be described as generic DRAT conformance. Verification binds to exact DIMACS bytes using SHA-256; callers may pin the expected digest with `--source-sha256`. This is finite certificate checking, not a solver-correctness theorem or P-vs-NP result. Lean formalization and independent reproduction remain separate obligations.
 
 
 ## E25 deterministic benchmark inputs (implementation pending hosted verification)

@@ -93,3 +93,40 @@ IRRL invitations. The invitation remains a request for independent human
 review: it does not change claim state, promote evidence, prove source
 authenticity, or establish scientific truth. A changed registry requires a
 new review request rather than silently reusing stale review context.
+
+
+## Assessment-envelope hardening increment
+
+The ingest adapter now treats the Rust JSON report as untrusted input and validates
+the complete v1 envelope before allocating occurrence IDs or calling the store:
+
+- exact top-level and candidate field sets (unknown fields fail closed);
+- a bounded candidate count (1-20), unique E001-E020 IDs, and E001 presence
+  for successfully parsed inputs;
+- lowercase SHA-256 syntax for source and optional canonical digests;
+- consistent status/parse-error/canonical-digest combinations;
+- bounded evidence item count, per-item length, and total retained evidence
+  (64 KiB maximum).
+
+These checks protect the durable store from malformed, ambiguous, and
+resource-amplifying report envelopes. They do not authenticate the Rust
+executable or prove that a supplied report was generated from the claimed
+source bytes. The event remains a candidate observation, and evidence promotion
+remains unauthorized. Regression tests cover unknown fields, duplicate IDs,
+inconsistent status, malformed digest, oversized evidence, and fail-closed
+no-write behavior.
+
+
+## Exact-source digest binding repair
+
+persist_assessment now requires source_bytes and recomputes
+SHA-256 from the exact original byte sequence before creating an occurrence or
+appending to ResearchEventStore. A report whose claimed input digest differs
+from those bytes fails closed with no event write. The CI vertical-slice
+invocation now passes the same input.cnf bytes that the Rust CLI assessed.
+
+This binds the report's claimed source identity to bytes supplied by the caller.
+It does not cryptographically authenticate the Rust executable, prove that the
+candidate list was honestly produced by that executable, or independently
+recompute every E001-E020 classification in Python. Those remain separate
+provenance and reproduction requirements.

@@ -43,23 +43,26 @@ def invoke(command: list[str], cnf: pathlib.Path, proof: pathlib.Path,
             "stdout_tail": result.stdout[-1000:], "stderr_tail": result.stderr[-1000:]}
 
 
-def make_case(rng: random.Random, family: str, index: int) -> tuple[bytes, bytes, str]:
+def make_case(rng: random.Random, family: str, index: int) -> tuple[bytes, bytes, dict[str, str]]:
     prefix = rng.choice([b"", b" ", b"\t", b"\n", b" c fuzz comment\n"])
     eol = rng.choice([b"\n", b"\r\n"])
     spaces = rng.choice([b"", b" ", b"  ", b"\t"])
     if family == "valid-empty":
-        return UNSAT, prefix + spaces + b"0" + spaces + eol, "accepted"
+        return UNSAT, prefix + spaces + b"0" + spaces + eol, {key: "accepted" for key in ("rust", "cpp17", "drat_trim")}
     if family == "valid-trailing-record":
         trailing = rng.choice([b"1 0", b"-1 0", b"c ignored tail", b"1 0 -1 0"])
-        return UNSAT, b"0" + eol + trailing + eol, "accepted"
+        expected = {key: "accepted" for key in ("rust", "cpp17", "drat_trim")}
+        if not trailing.startswith(b"c"):
+            expected["rust"] = "rejected"
+        return UNSAT, b"0" + eol + trailing + eol, expected
     if family == "reject-incomplete":
-        return SAT, prefix + b"1" + spaces + b"0" + eol, "rejected"
+        return SAT, prefix + b"1" + spaces + b"0" + eol, {key: "rejected" for key in ("rust", "cpp17", "drat_trim")}
     if family == "reject-non-rup":
-        return NON_RUP, prefix + b"1" + spaces + b"0" + eol + b"0" + eol, "rejected"
+        return NON_RUP, prefix + b"1" + spaces + b"0" + eol + b"0" + eol, {key: "rejected" for key in ("rust", "cpp17", "drat_trim")}
     if family == "reject-out-of-range":
-        return SAT, prefix + b"2 0" + eol + b"0" + eol, "rejected"
+        return SAT, prefix + b"2 0" + eol + b"0" + eol, {key: "rejected" for key in ("rust", "cpp17", "drat_trim")}
     if family == "reject-malformed":
-        return SAT, prefix + rng.choice([b"x 0", b"1 nope 0", b"1", b"d"]) + eol, "rejected"
+        return SAT, prefix + rng.choice([b"x 0", b"1 nope 0", b"1", b"d"]) + eol, {key: "rejected" for key in ("rust", "cpp17", "drat_trim")}
     raise ValueError(f"unknown fuzz family: {family}")
 
 
@@ -105,17 +108,24 @@ def main() -> int:
                 }
                 verdicts = {key: value["verdict"] for key, value in results.items()}
                 agreement = len(set(verdicts.values())) == 1
-                expected_match = all(value == expected for value in verdicts.values())
+                expected_match = all(verdicts[key] == expected[key] for key in expected)
+                shared_expectation = len(set(expected.values())) == 1
                 case = {
                     "name": name, "family": family, "seed": args.seed,
-                    "index": index, "expected_verdict": expected,
+                    "index": index,
+                    "expected_verdict": next(iter(expected.values())) if shared_expectation else None,
+                    "expected_verdicts_by_checker": expected,
+                    "comparison_classification": (
+                        "shared_profile_expectation" if shared_expectation
+                        else "documented_profile_divergence"
+                    ),
                     "cnf_sha256": sha256(cnf_bytes), "proof_sha256": sha256(proof_bytes),
                     "verdicts": verdicts, "three_way_agreement": agreement,
                     "expected_verdict_match": expected_match, "results": results,
                 }
                 cases.append(case)
-                if not agreement or not expected_match:
-                    failures.append({"case": name, "expected": expected, "verdicts": verdicts})
+                if not expected_match:
+                    failures.append({"case": name, "expected_by_checker": expected, "verdicts": verdicts})
     evidence = {
         "schema": "imia-e22-seeded-drat-differential-fuzz-v1",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),

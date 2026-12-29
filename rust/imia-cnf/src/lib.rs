@@ -18,6 +18,7 @@ pub mod e25_isolation;
 pub mod e25_runner;
 pub mod e25_status;
 pub mod eventuality;
+pub mod eventuality_journal;
 pub mod experiment;
 pub mod solver_output;
 

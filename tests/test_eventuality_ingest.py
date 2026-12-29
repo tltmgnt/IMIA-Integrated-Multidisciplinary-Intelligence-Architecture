@@ -1,3 +1,4 @@
+import hashlib
 from copy import deepcopy
 from datetime import datetime, timezone
 
@@ -10,11 +11,14 @@ from imia.proof_registry import Claim, ProofRegistry
 from imia.research_event_store import ResearchEventIntegrityError, ResearchEventStore, event_digest
 
 
+SOURCE_BYTES = b"p cnf 2 1\n1 -2 0\n"
+
+
 def report():
     return {
         "schema": "imia-cnf-eventuality-assessment-v1",
         "status": "ASSESSED",
-        "input_sha256": "a" * 64,
+        "input_sha256": hashlib.sha256(SOURCE_BYTES).hexdigest(),
         "canonical_sha256": "b" * 64,
         "events": [
             {"event_id": "E001", "evidence": ["variables=2", "clauses=1"]},
@@ -28,7 +32,7 @@ def report():
 
 def test_rust_assessment_is_appended_to_existing_hash_chained_store(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    appended = persist_assessment(store, "session-1", report(), occurred_at="2026-12-28T00:00:00Z")
+    appended = persist_assessment(store, "session-1", report(), source_bytes=SOURCE_BYTES, occurred_at="2026-12-28T00:00:00Z")
 
     retained = store.read_events("session-1")
     assert retained == [appended]
@@ -46,8 +50,8 @@ def test_rust_assessment_is_appended_to_existing_hash_chained_store(tmp_path):
 
 def test_each_assessment_appends_without_overwriting_prior_occurrences(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    first = persist_assessment(store, "s", report())
-    second = persist_assessment(store, "s", report())
+    first = persist_assessment(store, "s", report(), source_bytes=SOURCE_BYTES)
+    second = persist_assessment(store, "s", report(), source_bytes=SOURCE_BYTES)
     history = store.read_events("s")
     assert len(history) == 2
     assert history[0] == first
@@ -71,13 +75,13 @@ def test_untrusted_or_out_of_scope_reports_fail_closed_without_writing(tmp_path,
     invalid = deepcopy(report())
     mutation(invalid)
     with pytest.raises((TypeError, ValueError)):
-        persist_assessment(store, "s", invalid)
+        persist_assessment(store, "s", invalid, source_bytes=SOURCE_BYTES)
     assert store.read_events("s") == []
 
 
 def test_append_failure_preserves_existing_history(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    first = persist_assessment(store, "s", report())
+    first = persist_assessment(store, "s", report(), source_bytes=SOURCE_BYTES)
     invalid = {
         "sequence": 0,
         "event_type": "BROKEN",
@@ -117,7 +121,7 @@ def review_registry():
 
 def test_review_request_resolves_registered_claim_linked_evidence_without_transition(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    assessment = persist_assessment(store, "review-session", report())
+    assessment = persist_assessment(store, "review-session", report(), source_bytes=SOURCE_BYTES)
     registry = review_registry()
     before = registry.proof_registry.to_dict()
     request = request_evidence_review(
@@ -141,7 +145,7 @@ def test_review_request_resolves_registered_claim_linked_evidence_without_transi
 
 def test_review_request_rejects_unregistered_or_unlinked_evidence_without_write(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    assessment = persist_assessment(store, "s", report())
+    assessment = persist_assessment(store, "s", report(), source_bytes=SOURCE_BYTES)
     registry = review_registry()
     with pytest.raises(KeyError, match="unregistered evidence"):
         request_evidence_review(store, "s", assessment["payload"]["assessment_id"],
@@ -154,7 +158,7 @@ def test_review_request_rejects_unregistered_or_unlinked_evidence_without_write(
 
 def test_review_request_rejects_unknown_assessment_and_occurrence(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    assessment = persist_assessment(store, "s", report())
+    assessment = persist_assessment(store, "s", report(), source_bytes=SOURCE_BYTES)
     registry = review_registry()
     with pytest.raises(KeyError, match="assessment must resolve"):
         request_evidence_review(store, "s", "missing", registry, "claim-1", ["ev-1"],
@@ -168,7 +172,7 @@ def test_review_request_rejects_unknown_assessment_and_occurrence(tmp_path):
 
 def test_review_request_rejects_invalid_or_duplicate_evidence_refs(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    assessment = persist_assessment(store, "s", report())
+    assessment = persist_assessment(store, "s", report(), source_bytes=SOURCE_BYTES)
     registry = review_registry()
     with pytest.raises(ValueError, match="duplicate evidence"):
         request_evidence_review(store, "s", assessment["payload"]["assessment_id"],
@@ -179,8 +183,13 @@ def test_review_request_rejects_invalid_or_duplicate_evidence_refs(tmp_path):
 def test_rejected_assessment_cannot_enter_evidence_review_queue(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     rejected = report()
+    rejected_bytes = b"p cnf x 1\n1 0\n"
     rejected["status"] = "INPUT_REJECTED"
-    assessment = persist_assessment(store, "s", rejected)
+    rejected["input_sha256"] = hashlib.sha256(rejected_bytes).hexdigest()
+    rejected["parse_error"] = "invalid DIMACS input"
+    rejected["canonical_sha256"] = None
+    rejected["events"] = [{"event_id": "E011", "evidence": ["invalid header"]}]
+    assessment = persist_assessment(store, "s", rejected, source_bytes=rejected_bytes)
     with pytest.raises(ValueError, match="successfully assessed"):
         request_evidence_review(
             store, "s", assessment["payload"]["assessment_id"], review_registry(),
@@ -191,7 +200,7 @@ def test_rejected_assessment_cannot_enter_evidence_review_queue(tmp_path):
 
 def test_explicit_empty_occurrence_selection_is_rejected(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    assessment = persist_assessment(store, "s", report())
+    assessment = persist_assessment(store, "s", report(), source_bytes=SOURCE_BYTES)
     with pytest.raises(ValueError, match="candidate occurrence IDs"):
         request_evidence_review(
             store, "s", assessment["payload"]["assessment_id"], review_registry(),
@@ -199,3 +208,65 @@ def test_explicit_empty_occurrence_selection_is_rejected(tmp_path):
             candidate_occurrence_ids=[],
         )
     assert len(store.read_events("s")) == 1
+
+
+@pytest.mark.parametrize("mutation, message", [
+    (lambda data: data.update(extra_field="untrusted"), "fields do not match"),
+    (lambda data: data.update(canonical_sha256="bad"), "canonical_sha256"),
+    (lambda data: data.update(parse_error="unexpected"), "ASSESSED reports"),
+    (lambda data: data.update(events=[data["events"][0], data["events"][0]]), "duplicate event candidate"),
+    (lambda data: data.update(events=[{"event_id": "E001", "evidence": ["ok"], "status": "SUPPORTED"}]), "exactly event_id and evidence"),
+    (lambda data: data.update(events=[{"event_id": "E001", "evidence": ["x" * 4097]}]), "bounded nonempty strings"),
+    (lambda data: data.update(events=[{"event_id": "E006", "evidence": ["missing E001"]}]), "must include"),
+])
+def test_assessment_report_rejects_inconsistent_or_oversized_envelopes(tmp_path, mutation, message):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    invalid = deepcopy(report())
+    mutation(invalid)
+    with pytest.raises(ValueError, match=message):
+        persist_assessment(store, "s", invalid, source_bytes=SOURCE_BYTES)
+    assert store.read_events("s") == []
+
+
+def test_rejected_assessment_requires_parse_error_and_no_canonical_digest(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    invalid = report()
+    invalid_bytes = b"p cnf x 1\n1 0\n"
+    invalid["status"] = "INPUT_REJECTED"
+    invalid["input_sha256"] = hashlib.sha256(invalid_bytes).hexdigest()
+    invalid["events"] = [{"event_id": "E011", "evidence": ["invalid header"]}]
+    with pytest.raises(ValueError, match="require a parse error"):
+        persist_assessment(store, "s", invalid, source_bytes=invalid_bytes)
+    invalid["parse_error"] = "invalid DIMACS input"
+    invalid["canonical_sha256"] = None
+    event = persist_assessment(store, "s", invalid, source_bytes=invalid_bytes)
+    assert event["payload"]["assessment_status"] == "INPUT_REJECTED"
+    assert store.verify("s")["valid"] is True
+
+
+def test_evidence_envelope_total_size_is_bounded(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    invalid = report()
+    invalid["events"] = [
+        {"event_id": f"E{number:03d}", "evidence": ["x" * 4096] * 4}
+        for number in range(1, 17)
+    ]
+    with pytest.raises(ValueError, match="64 KiB"):
+        persist_assessment(store, "s", invalid, source_bytes=SOURCE_BYTES)
+    assert store.read_events("s") == []
+
+
+def test_source_digest_must_match_exact_original_bytes_before_write(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    with pytest.raises(ValueError, match="does not match"):
+        persist_assessment(
+            store, "s", report(), source_bytes=b"p cnf 2 1\n1 2 0\n"
+        )
+    assert store.read_events("s") == []
+
+
+def test_source_bytes_type_is_required_and_checked(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    with pytest.raises(TypeError, match="source_bytes"):
+        persist_assessment(store, "s", report(), source_bytes="not bytes")
+    assert store.read_events("s") == []

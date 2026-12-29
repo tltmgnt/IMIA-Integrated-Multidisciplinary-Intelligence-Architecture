@@ -10,8 +10,31 @@ class DifferentialFuzzGenerationTests(unittest.TestCase):
         for seed in range(64):
             cnf, proof, expected = make_case(random.Random(seed), "reject-malformed", seed)
             self.assertEqual(cnf, b"p cnf 1 1\n1 0\n")
-            self.assertEqual(expected, "rejected")
+            self.assertEqual(expected, {"rust": "rejected", "cpp17": "rejected", "drat_trim": "rejected"})
             self.assertTrue(proof)
+
+
+    def test_post_terminal_semantic_records_encode_profile_divergence(self):
+        # The deterministic seed sweep must encounter a semantic suffix; the bounded Rust profile rejects it,
+        # while C++17 and pinned DRAT-trim treat post-empty records as redundant.
+        for seed in range(128):
+            _, proof, expected = make_case(random.Random(seed), "valid-trailing-record", seed)
+            if b"c ignored tail" not in proof:
+                self.assertEqual(expected, {
+                    "rust": "rejected", "cpp17": "accepted", "drat_trim": "accepted"
+                })
+                return
+        self.fail("seeded generator did not produce a semantic suffix")
+
+    def test_post_terminal_comment_is_accepted_by_all_profiles(self):
+        for seed in range(128):
+            _, proof, expected = make_case(random.Random(seed), "valid-trailing-record", seed)
+            if b"c ignored tail" in proof:
+                self.assertEqual(expected, {
+                    "rust": "accepted", "cpp17": "accepted", "drat_trim": "accepted"
+                })
+                return
+        self.fail("seeded generator did not produce the trailing-comment variant")
 
     def test_generation_is_seed_reproducible(self):
         def campaign(seed):

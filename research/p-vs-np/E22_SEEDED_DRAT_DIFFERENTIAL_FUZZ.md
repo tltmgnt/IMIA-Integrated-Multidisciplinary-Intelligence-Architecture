@@ -1,6 +1,6 @@
 # E22 — seeded DRAT differential fuzzing
 
-**Status:** implemented; hosted exact-head execution and artifact inspection pending.
+**Status:** implemented; exact-PR-head hosted execution and pre-upload evidence/manifest validation passed; post-upload download inspection remains unconfirmed.
 
 ## Objective
 
@@ -40,7 +40,9 @@ python3 tests/drat17/differential_fuzz.py \
 
 - Exactly 192 cases are generated for the default parameters.
 - Every case has three conclusive checker verdicts.
-- All three verdicts match the expected verdict.
+- Every checker verdict matches its own explicit expected verdict.
+- Cases with different declared profile expectations are labelled `documented_profile_divergence`; three-way agreement is not required for those cases.
+- Trailing whole-line comments after the terminal empty clause remain accepted by all three implementations; semantic records after it are rejected only by the bounded Rust profile and accepted by C++17 and pinned DRAT-trim.
 - The reference checkout is exactly pinned.
 - The JSON evidence is included in the SHA-256 artifact manifest.
 - Hosted exact-head execution and downloaded artifact inspection pass.
@@ -48,3 +50,17 @@ python3 tests/drat17/differential_fuzz.py \
 ## Assurance boundary
 
 This is deterministic seeded fuzzing over six declared bounded text-DRAT families, not exhaustive fuzzing. It does not establish unrestricted DRAT compatibility, checker equivalence, formal proof, or any P-versus-NP result.
+
+
+## Exact-head failure and correction
+
+The hosted E19 run at `42296e4e9ed357914e59f030e516133c1ee045ca` passed the E17 differential (8 cases) and E18 profile corpus (15 cases), but E22 reported 23 disagreements among 192 generated cases. The failures came from an incorrect fuzz oracle: the generator assigned one expected verdict to all three checkers even for post-terminal semantic records. That contradicted the documented bounded Rust profile, which rejects semantic records after the empty clause, while C++17 and upstream DRAT-trim accept them as redundant. The generator now records per-checker expected verdicts and flags only deviations from those expectations. The deterministic unit tests explicitly cover semantic-suffix divergence and the permitted trailing-comment case. Fresh exact-head E19 reproduction and artifact inspection remain mandatory; this correction is not yet verified.
+
+
+## Exact-head hosted verification record
+
+On PR #1034 exact head `c8682589fa5806c0ce88e5edb5dee27b837a835a`, the fresh-hosted-runner E19 reproduction generated all 192 seeded cases (seed `20261228`) and reported **0 disagreements/failures**. The downstream validator consumed the E22 artifact, checked its deterministic corpus identities, per-checker expectations, CNF/proof SHA-256 digests, verdict/result alignment, and classification flags. The validator summary reported `PASS` with no failures; the complete evidence manifest was checked before the artifact was uploaded.
+
+The final E22 test-oracle correction was CRLF-independent. The previous failing run is retained as negative evidence and was not relabelled as a pass. The PR was merged as `41f4eabef686164d95cac45537badadc87451c69`.
+
+**Scope:** seeded deterministic fuzzing is not exhaustive; zero failures in these 192 cases does not establish unrestricted DRAT compatibility, checker equivalence, formal soundness, or a P-versus-NP result. A separate post-upload download-and-inspect action is not established by the recorded job logs and remains open.

@@ -85,7 +85,10 @@ jobs:
           root = Path(sys.argv[1])
           report = json.loads((root / "assessment.json").read_text(encoding="utf-8"))
           store = ResearchEventStore(root / "events.sqlite3")
-          event = persist_assessment(store, "ci-eventuality-smoke", report)
+          event = persist_assessment(
+          store, "ci-eventuality-smoke", report,
+          source_bytes=(root / "input.cnf").read_bytes(),
+          )
           retained = store.read_events("ci-eventuality-smoke")
           assert retained == [event]
           assert store.verify("ci-eventuality-smoke")["valid"] is True
