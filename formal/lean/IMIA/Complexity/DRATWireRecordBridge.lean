@@ -47,22 +47,57 @@ def decodeWireLiteral (literal : Int) : Option Literal :=
 def decodeWireClause (clause : List Int) : Option (List Literal) :=
   clause.mapM decodeWireLiteral
 
+/-- The operation-tag interpretation is explicit and independent of
+clause decoding, so its preservation can be stated and audited separately. -/
+def decodeWireKind : WireRecordKind → ConcreteRecordKind
+  | .Add => ConcreteRecordKind.add
+  | .Delete => ConcreteRecordKind.removeActive
+
 /-- Convert a validated wire record into the semantic record shape used by
 the R25-16 conditional transition theorem. -/
 def decodeWireRecord (record : WireDRATRecord) :
-    Option ConcreteDRATRecord := do
+    Option ConcreteDRATRecord :=
   if record.line = 0 then
-    failure
-  let clause ← decodeWireClause record.clause
-  let kind :=
-    match record.kind with
-    | .Add => ConcreteRecordKind.add
-    | .Delete => ConcreteRecordKind.removeActive
-  pure {
-    kind := kind
-    clause := clause
-    sourceLine := record.line
-  }
+    none
+  else
+    match decodeWireClause record.clause with
+    | none => none
+    | some clause =>
+        some {
+          kind := decodeWireKind record.kind
+          clause := clause
+          sourceLine := record.line
+        }
+
+/-- A successfully decoded individual record retains its source-line
+provenance exactly. -/
+theorem decodeWireRecord_sourceLine
+    {record : WireDRATRecord}
+    {decoded : ConcreteDRATRecord}
+    (hdecode : decodeWireRecord record = some decoded) :
+    decoded.sourceLine = record.line := by
+  simp only [decodeWireRecord] at hdecode
+  split at hdecode
+  · contradiction
+  · split at hdecode
+    · contradiction
+    · cases hdecode
+      rfl
+
+/-- A successfully decoded individual record retains its Add/Delete
+operation identity exactly. -/
+theorem decodeWireRecord_kind
+    {record : WireDRATRecord}
+    {decoded : ConcreteDRATRecord}
+    (hdecode : decodeWireRecord record = some decoded) :
+    decoded.kind = decodeWireKind record.kind := by
+  simp only [decodeWireRecord] at hdecode
+  split at hdecode
+  · contradiction
+  · split at hdecode
+    · contradiction
+    · cases hdecode
+      rfl
 
 /-- Decode an ordered collection of wire records without reordering records
 or clauses. Failure of any record rejects the entire collection. The explicit
