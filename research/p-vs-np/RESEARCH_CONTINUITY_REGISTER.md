@@ -926,6 +926,32 @@ A second review of the registry restore APIs found that `restore_verified_snapsh
 - **Residual eventualities:** inspect next exact-head Lean diagnostics; validate the #print axioms output for both declarations; test empty, RUP-only, RAT-only, deletion-only, mixed sequences, duplicate clause occurrences, and invalid deletion rejection; clean-checkout reproduction; establish parser/format/checker refinement separately.
 - **Governance:** IMPLEMENTED; EXACT-HEAD VERIFICATION PENDING; NOT ACCEPTED. No byte-level DRAT conformance, Rust/C++ refinement, or P-vs-NP conclusion is claimed.
 
+
+### PR #1076 — R25-16 typed incremental DRAT decoder and rustfmt repair
+
+- **Repository / branch:** tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture / research/r25-typed-drat-record-decoder.
+- **Initial PR head:** 9443b892a1d4d920e1660c2f3b639bbf3a8d7bad.
+- **Repair head:** 6fee3c7a9932dd9ec2250495592e452c5cb5d350.
+- **Initial structural increment:** exposed typed `DratRecordKind` / `DratRecord`, shared tokenization, incremental record decoding, and syntax-only full-stream decoding; refactored the executable checker to use the shared decoder; added parser-boundary regression tests and updated R25-16 bridge/matrix documentation.
+- **Exact-head failure evidence:** DRAT assurance run 52559880065, job 162624383361, failed at Rust formatting. Rust CNF companion run 52559880264, job 162623986780, failed at the same formatting gate. Lean-generated CNF bridge run 52559880124, job 162623986186, successfully built the Lean fixture exporter and emitted `IMIA-CNF-FIXTURES-V1`, then failed at the same `cargo fmt --check` gate before its Rust tests/Clippy/fixture-validation commands could execute.
+- **Root cause:** two rustfmt-only layout differences in `rust/imia-cnf/src/drat.rs`: the missing-zero-terminator error formatting and the multiline typed-decoder test invocation. The workflow commands are sequential; formatting failure prevented downstream tests from running.
+- **Correction:** applied the exact formatting changes reported by rustfmt; no parser semantics, acceptance rules, or test expectations were changed. Repair commit: 6fee3c7a9932dd9ec2250495592e452c5cb5d350.
+- **Other exact-head workflow observations at initial PR head:** C++ CNF witness verifier, Rust/C++ SAT witness differential, E14 Lean kernel axiom fixture, canonical polynomial coefficients, E19 independent DRAT reproduction, M51 ResearchOS assurance, Lean identity obligation, C++17 independent text-DRAT checker, real Lean replay integration, M51 equivalence checks, universal eventuality registry, E14 dependency exporter, independent SageMath reference, and polynomial representation equivalence completed successfully. DRAT assurance, Rust CNF companion, and Lean-generated CNF bridge failed as detailed above. These passing workflows do not replace the blocked Rust tests or establish parser refinement.
+- **Current verification:** after the rustfmt repair, exact-head workflow query initially returned no new runs. Exact-head formatting, Rust tests, Clippy, DRAT-trim differential tests, and Lean fixture validation are therefore PENDING / NOT OBSERVED on the repair head.
+- **Residual eventualities:** test empty proof and empty clause boundaries; token and record truncation; malformed numeric tokens; i64 minimum; usize/variable-count boundaries; comments and CRLF; duplicate and tautological literals; multi-record/multiline streams; terminal-empty suffix policy; deletion record boundaries; confirm decoder/checker behavioral equivalence. Add byte fixtures and formal decoder correspondence only as a separate proof increment.
+- **Scope and governance:** this PR implements a typed Rust syntax-decoding boundary only. It does not prove Lean correspondence, CNF byte decoding, RUP/RAT soundness, full DRAT conformance, or P-vs-NP. Status: IMPLEMENTED; prior exact-head tests BLOCKED by formatting; repair-head verification PENDING; NOT ACCEPTED. Independent reproduction not performed.
+
+
+### PR #1076 — exact-head decoder verification results
+
+- **Source/tested PR head:** cdab8ac72a18fd4518838fbd1df557f4380abe90. This head includes the rustfmt-only repair and the preceding continuity-register entry; the executable source was unchanged after repair commit 6fee3c7a9932dd9ec2250495592e452c5cb5d350.
+- **Rust CNF companion:** run 52561303340, job 162628958865 — PASS. Formatting, all-target Rust tests, and Clippy with warnings denied completed successfully.
+- **DRAT assurance:** run 52561303507, job 162629199421 — PASS. Rust formatting, 154 library tests (154 passed, 0 failed), Clippy with warnings denied, pinned DRAT-trim build at commit 2e3b2dc0ecf938addbd779d42877b6ed69d9a985, deletion semantics differential checks, exact-commit evidence manifest generation, and artifact upload all completed successfully. Retained artifact ID: 18162935242.
+- **Lean-to-Rust CNF fixture bridge:** run 52561303432, job 162628958991 — Lean fixture exporter build PASS and emitted fixtures; Rust fixture validation was IN PROGRESS at last observation. Do not count the bridge as complete until its job concludes.
+- **Fresh-hosted-runner E19 reproduction:** run 52561303490, job 162628959541 — PASS for the existing E17/E18 corpora, independent Rust/C++ builds, pinned DRAT-trim verification, adversarial evidence-validator self-test, and manifest validation. This is a hosted workflow reproduction, not a separate human/organization reproduction of the new public decoder API.
+- **Other relevant checks completed successfully:** Rust/C++ SAT witness differential run 52561303363; C++ CNF verifier run 52561303323; C++17 text-DRAT checker run 52561303384 (strict build, unit/adversarial fixtures, Rust differential, pinned-reference differential, deterministic profile corpus, sanitizers, Rust regression suite); universal eventuality registry run 52561303653. Several broader Lean build/replay workflows remained in progress at last observation.
+- **Status:** Rust decoder formatting, 154-test suite, Clippy, and bounded pinned-reference differential are VERIFIED on the tested source head. Fresh-hosted-runner reproduction of the existing checker corpora is PASS. The Lean-generated fixture bridge and broader Lean workflows are PENDING. Independent external reproduction of the new decoder API and parser-to-Lean refinement remain NOT IMPLEMENTED / NOT PROVED. PR remains draft and is not accepted.
+
 ## 11. PR #1077 — IMIA Ω∞ standalone engineering-agent foundation
 
 **Work item:** [PR #1077](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1077)  
@@ -965,3 +991,10 @@ A second review of the registry restore APIs found that `restore_verified_snapsh
 - This commit is present on the PR branch. No exact-head PR workflow result has yet been observed for this follow-up commit.
 - The prior run `52564680603` on parent `f24731525a26f8962d924fed71d431e059269a2f` failed at formatting before tests; that result predates the formatting-only follow-up and is not a result for `d2c9908034ba1f87b9a5057b645327c51c95e674`.
 - Status remains **FURTHER TESTING** pending exact-head formatting, unit tests, and Clippy.
+
+
+### PR #1077 follow-up — workflow-failure triage
+
+- Commit `f7e257ec84d790a010cc9091f9234500e99f7d45` adds `EXACT_HEAD_WORKFLOW_FAILED_NO_JOB_RECORDS` to the existing validation failure triage engine.
+- Regression tests distinguish workflow-level failure without job records from a source-level CI job failure.
+- The tests are committed but remain pending execution on the merged branch head.
