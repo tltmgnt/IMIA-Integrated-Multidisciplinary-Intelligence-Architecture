@@ -234,3 +234,16 @@ Human review remains required before a lesson is accepted as verified knowledge 
 - **Verification:** tests are IMPLEMENTED at this commit. Exact-head rustfmt, all-target cargo tests, and Clippy have not yet been observed for this commit. No pass is claimed.
 - **Residual risks:** resource limits remain per-process; process-group escape and aggregate tree quotas remain outside this implementation. Independent reproduction and adversarial review remain pending.
 - **Governance:** UNDER REVIEW. Do not mark E25-06 complete or promote the module to a hostile-code sandbox.
+
+
+## E25-07 — typed solver termination and output classification — UNDER REVIEW
+
+- **Work item:** E25-07, branch `feat/e25-07-solver-exit-classification`.
+- **Baseline:** `6e53d6f11ade289a4b21e4151cbc990c137276f6` (main after E25-06 PR #1024 merge).
+- **Objective:** Distinguish nonzero exit, Unix signal termination, unknown termination, malformed solver output, timeout, and output truncation without changing E25-04/E25-05 public result structs.
+- **Observed gap:** `SolverProcessResult.exit_code: Option<i32>` preserves normal exit codes but collapses signal termination and undecodable status into `None`; solver-output parsing exists for SAT assignment verification but there is no unified non-promoting run classifier.
+- **Implementation:** Added `rust/imia-cnf/src/e25_status.rs` with typed process termination, strict single-status parsing, and precedence-aware run disposition. SAT/UNSAT strings remain reported-only states; SAT witness checking and UNSAT certificate checking remain separate E25-08/E25-09 obligations.
+- **Regression tests authored:** Normal/nonzero exit classification, signal and unknown classification, malformed UTF-8/status/duplicate/unsupported records, timeout, truncation, SAT/UNSAT/UNKNOWN reports, and no promotion of partial output.
+- **Verification:** NOT RUN at this record. Exact-head rustfmt, all-target Rust tests, Clippy with `-D warnings`, and hosted integration workflows are pending. Independent reproduction NOT PERFORMED.
+- **Adversarial gaps:** Actual OS signal extraction, output encodings beyond UTF-8, solver-specific status variants, and cross-platform signal behavior require hosted platform validation. This module does not validate SAT assignments or UNSAT proofs.
+- **Governance:** UNDER REVIEW; do not merge or promote until exact-head CI and review evidence are inspected.
