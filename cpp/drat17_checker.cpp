@@ -292,6 +292,7 @@ bool self_test() {
     if (!rejects(unsat, "1 x 0\n0\n")) return false;
     if (!rejects(unsat, "1 0\n")) return false;
     if (!rejects(unsat, "2 0\n0\n")) return false;
+    if (!rejects(unsat, "-2 0\n0\n")) return false;
     if (!rejects(unsat, "1 1 0\n0\n")) return false;
     if (!rejects(unsat, "1 -1 0\n0\n")) return false;
     // Once the first empty clause is reached, later valid records are ignored.
