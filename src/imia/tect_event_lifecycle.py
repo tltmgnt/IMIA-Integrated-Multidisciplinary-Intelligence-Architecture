@@ -162,8 +162,6 @@ def _replay_history(
     history: list[dict[str, Any]],
     registry: CampaignEvidenceRegistry | None = None,
     approval_registry: ApprovalRegistry | None = None,
-    *,
-    allow_pending_authorization_intents: bool = False,
 ) -> Controller:
     """Rebuild TECT state and revalidate governed evidence against its authority."""
     controller = Controller()
@@ -499,10 +497,9 @@ def _replay_history(
                 "pending TECT authorization has a terminal approval without a committed "
                 "transition; manual recovery is required and the approval will not be reused"
             )
-        if not allow_pending_authorization_intents:
-            raise ValueError(
-                "pending TECT authorization intent requires recovery before controller replay"
-            )
+        raise ValueError(
+            "pending TECT authorization intent requires manual reconciliation; automatic retry is unsafe"
+        )
     return controller
 
 
@@ -570,8 +567,14 @@ def recover_pending_tect_transitions(
     authorize_approver: Any,
     clock: Any = None,
 ) -> list[dict[str, Any]]:
-    """Complete authorized intents left pending by interruption before final append."""
-    approvals = restore_approval_registry_from_session(
+    """Fail closed when an intent's approval-consumption outcome is not durable.
+
+    ApprovalRegistry and ResearchEventStore do not share an atomic transaction.
+    An intent-only journal cannot distinguish a crash before consume from a crash
+    after consume but before the consumed snapshot was appended. Retrying either
+    case could double-spend a one-time approval.
+    """
+    restore_approval_registry_from_session(
         store, session_id, signing_key=signing_key,
         authorize_approver=authorize_approver, clock=clock,
     )
@@ -589,28 +592,18 @@ def recover_pending_tect_transitions(
         if event.get("event_type") == AUTHORIZATION_INTENT_EVENT
         and event.get("payload", {}).get("approval_id") not in completed | failed
     ]
-    recovered = []
-    for intent_event in intents:
-        payload = intent_event.get("payload", {})
-        approval = approvals.record_snapshot(payload["approval_id"])
-        if approval.get("status") != "ISSUED":
-            raise PermissionError(
-                "pending TECT intent has a terminal approval; manual review and a new "
-                "independent approval are required. The existing approval will not be reused."
-            )
-        event, _ = record_durable_transition(
-            store, session_id, registry, payload["claim_id"], payload["action"],
-            actor=payload["requested_by"], rationale=payload["rationale"],
-            evidence_ids=payload["evidence_ids"],
-            reproduction_record=payload["reproduction_record"],
-            review_request_id=payload.get("review_request_id"),
-            occurred_at=payload.get("occurred_at"),
-            commit_sha=payload["commit_sha"],
-            approval_registry=approvals, approval_id=payload["approval_id"],
-            allow_pending_authorization_intents=True,
+    if intents:
+        approval_ids = sorted({
+            str(item.get("payload", {}).get("approval_id", "UNKNOWN"))
+            for item in intents
+        })
+        raise PermissionError(
+            "pending TECT authorization has an ambiguous approval-consumption outcome "
+            "because no durable consumed-approval receipt follows its intent; automatic "
+            "retry is unsafe. Manual reconciliation and a newly issued independent "
+            "approval are required. Existing approval IDs: " + ", ".join(approval_ids)
         )
-        recovered.append(event)
-    return recovered
+    return []
 
 
 def _propose_durable_claim(
@@ -706,7 +699,6 @@ def _record_durable_transition(
     commit_sha: str | None = None,
     approval_registry: ApprovalRegistry | None = None,
     approval_id: str | None = None,
-    allow_pending_authorization_intents: bool = False,
 ) -> tuple[dict[str, Any], Controller]:
     """Persist and replay an explicit TECT transition after fail-closed preflight.
 
@@ -754,7 +746,6 @@ def _record_durable_transition(
     history = store.read_events(session_id)
     current = _replay_history(
         history, registry, approval_registry,
-        allow_pending_authorization_intents=allow_pending_authorization_intents,
     )
     matching_reviews = []
     experiment_id = None
@@ -950,6 +941,12 @@ def _record_durable_transition(
         }, timestamp, history)
         intent_record_id = intent_event["payload"]["record_id"]
         history = store.read_events(session_id)
+    if intents:
+        raise PermissionError(
+            "pending TECT authorization has an ambiguous approval-consumption outcome; "
+            "automatic retry is unsafe and requires manual reconciliation plus a new "
+            "independent approval"
+        )
     consumed = approval_registry.consume(
         approval_id,
         request_digest=expected_approval_digest,
@@ -1042,7 +1039,6 @@ def _record_durable_transition(
     }, timestamp, history)
     projection = _replay_history(
         store.read_events(session_id), registry, approval_registry,
-        allow_pending_authorization_intents=allow_pending_authorization_intents,
     )
     return event, projection
 
@@ -1063,7 +1059,6 @@ def record_durable_transition(
     commit_sha: str | None = None,
     approval_registry: ApprovalRegistry | None = None,
     approval_id: str | None = None,
-    allow_pending_authorization_intents: bool = False,
 ) -> tuple[dict[str, Any], Controller]:
     """Record failed transition attempts without mutating the TECT projection."""
     if not isinstance(store, ResearchEventStore):
@@ -1081,7 +1076,6 @@ def record_durable_transition(
             review_request_id=review_request_id, occurred_at=occurred_at,
             commit_sha=commit_sha, approval_registry=approval_registry,
             approval_id=approval_id,
-            allow_pending_authorization_intents=allow_pending_authorization_intents,
         )
     except Exception as exc:
         # Use a fresh head so a concurrent writer is never overwritten. The
