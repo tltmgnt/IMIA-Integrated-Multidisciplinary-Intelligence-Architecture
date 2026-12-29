@@ -81,7 +81,7 @@ def test_untrusted_or_out_of_scope_reports_fail_closed_without_writing(tmp_path,
 
 def test_append_failure_preserves_existing_history(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    first = persist_assessment(store, "s", report())
+    first = persist_assessment(store, "s", report(), source_bytes=SOURCE_BYTES)
     invalid = {
         "sequence": 0,
         "event_type": "BROKEN",
@@ -229,7 +229,7 @@ def test_rejected_assessment_requires_parse_error_and_no_canonical_digest(tmp_pa
     invalid["status"] = "INPUT_REJECTED"
     invalid["events"] = [{"event_id": "E011", "evidence": ["invalid header"]}]
     with pytest.raises(ValueError, match="require a parse error"):
-        persist_assessment(store, "s", invalid)
+        persist_assessment(store, "s", invalid, source_bytes=SOURCE_BYTES)
     invalid["parse_error"] = "invalid DIMACS input"
     invalid["canonical_sha256"] = None
     event = persist_assessment(store, "s", invalid)
@@ -253,7 +253,7 @@ def test_source_digest_must_match_exact_original_bytes_before_write(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     with pytest.raises(ValueError, match="does not match"):
         persist_assessment(
-            store, "s", report(), source_bytes=b"p cnf 2 1\\n1 2 0\\n"
+            store, "s", report(), source_bytes=b"p cnf 2 1\n1 2 0\n"
         )
     assert store.read_events("s") == []
 
