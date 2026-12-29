@@ -110,3 +110,30 @@ def test_report_digest_is_deterministic_and_changes_with_report_content():
 def test_empty_evidence_references_are_not_misreported_as_complete():
     report = build_assurance_report(make_envelope(()), evidence_report())
     assert report.evidence_integrity_complete is False
+
+
+def test_contradictory_proof_and_reproduction_states_are_flagged():
+    receipt = VerificationReceipt("failed-1", "integration", "FAILED")
+    report = build_assurance_report(
+        make_envelope(status="FAILED"), evidence_report(resolution()),
+        verification_receipts=(receipt,), formal_proof_status="VERIFIED",
+        independent_reproduction_status="REPRODUCED",
+    )
+    assert sum(issue.code == "CONTRADICTORY_VERIFICATION_STATES"
+               for issue in report.issues) == 2
+
+
+def test_duplicate_verification_receipt_ids_are_reported():
+    receipt = VerificationReceipt("same", "unit", "UNIT_TESTED")
+    report = build_assurance_report(
+        make_envelope(), evidence_report(resolution()),
+        verification_receipts=(receipt, receipt),
+    )
+    assert any(issue.code == "DUPLICATE_RECEIPT_ID" for issue in report.issues)
+
+
+def test_non_string_statuses_are_rejected():
+    with pytest.raises(ValueError, match="formal_proof_status"):
+        build_assurance_report(
+            make_envelope(), evidence_report(resolution()), formal_proof_status=[]
+        )
