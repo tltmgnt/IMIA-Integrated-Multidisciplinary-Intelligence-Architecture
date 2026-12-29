@@ -87,6 +87,22 @@ class ALRClosedLoopTests(unittest.TestCase):
         self.assertEqual(result["iterations"][0]["disposition"], "SUSPENDED")
         self.assertEqual(result["ledger"][-1]["to"], "ABORTED")
 
+    def test_adaptive_selector_uses_previous_simulated_measurement(self):
+        candidates = [
+            CandidateExperiment(make_spec("first", 2.0), 2.0),
+            CandidateExperiment(make_spec("near", 3.0), 1.0),
+            CandidateExperiment(make_spec("far", 4.0), 0.0),
+        ]
+        result = ClosedLoopResearchEngine(max_iterations=2).run(
+            candidates,
+            selection_policy=SelectionPolicy(
+                feedback_metric="response", feedback_weight=1.0
+            ),
+        )
+        self.assertEqual(result["iterations"][0]["experiment_id"], "first")
+        self.assertEqual(result["iterations"][1]["experiment_id"], "far")
+        self.assertEqual(result["iterations"][1]["feedback_used"]["response"], 5.0)
+
     def test_empty_feasible_set_aborts_before_execution(self):
         candidates = [CandidateExperiment(make_spec(), 0.8, feasible=False)]
         result = ClosedLoopResearchEngine().run(candidates)
