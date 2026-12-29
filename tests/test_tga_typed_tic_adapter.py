@@ -1,3 +1,4 @@
+import json
 import pytest
 
 from imia.contracts import Constraint, Edge, Node, ScientificSystem
@@ -102,4 +103,29 @@ def test_round_trip_rejects_snapshot_state_id_mismatch():
     envelope = scientific_system_to_envelope(observed)["envelope"]
     envelope["state_id"] = "different-id"
     with pytest.raises(ValueError, match="does not match"):
+        envelope_to_scientific_system(envelope)
+
+
+def test_round_trip_rejects_snapshot_projection_disagreement():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    envelope["nodes"][0]["attributes"]["label"] = "tampered projection"
+    with pytest.raises(ValueError, match="projection disagree"):
+        envelope_to_scientific_system(envelope)
+
+
+def test_round_trip_rejects_tampered_snapshot_even_when_state_id_matches():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    snapshot = next(
+        item for item in envelope["unknowns"]
+        if item["subject"] == "source-scientific-system:v1"
+    )
+    prefix = "Canonical JSON source snapshot: "
+    source = json.loads(snapshot["reason"][len(prefix):])
+    source["title"] = "tampered title"
+    snapshot["reason"] = prefix + json.dumps(
+        source, sort_keys=True, ensure_ascii=False, allow_nan=False
+    )
+    with pytest.raises(ValueError, match="projection disagree"):
         envelope_to_scientific_system(envelope)
