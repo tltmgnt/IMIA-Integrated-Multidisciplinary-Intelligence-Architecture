@@ -44,8 +44,8 @@ inductive ConcreteRecordTransition
       (hrat : ∃ pivot, RAT database record.clause pivot) :
       ConcreteRecordTransition database record
         (database ++ [record.clause])
-  | delete
-      (hkind : record.kind = .delete)
+  | removeActive
+      (hkind : record.kind = .removeActive)
       (hactive : record.clause ∈ database) :
       ConcreteRecordTransition database record
         (deleteFirstClause record.clause database)
