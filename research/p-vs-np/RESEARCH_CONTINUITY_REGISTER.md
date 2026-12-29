@@ -681,3 +681,7 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - Exact-head tests/catalog validation/Ruff are pending. No current-head verification or coverage PASS is claimed.
 
 - **M13-13 lesson:** a valid one-time approval record alone is insufficient; every committed TECT transition must resolve to exactly one prior durable authorization intent, and every authorization-failure disposition must resolve to its intent and signed historical snapshot. Orphan/mismatched records are rejected during replay. Tests remain authored pending exact-head CI.
+
+#### Governance-boundary correction
+
+The earlier Module 13 residual stating that no actor identity/role authorization was authenticated is superseded for transition approvers by the ApprovalRegistry integration: approvers are checked through the host authorization callback and one-time signed approvals, with requester/approver separation. Requester labels remain caller-supplied audit metadata. Host identity-provider correctness and key custody remain explicit trust boundaries.
