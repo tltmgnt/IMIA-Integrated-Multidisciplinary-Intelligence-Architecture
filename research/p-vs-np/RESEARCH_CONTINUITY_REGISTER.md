@@ -866,3 +866,14 @@ A second review of the registry restore APIs found that `restore_verified_snapsh
 - Source/test head for this increment: `47491cf428df77ab6237a63c9429c3bab76cc931`.
 - Prior SHA `e09411c9c25b02960281f268a5bbff0c38a2afed` had a green focused workflow (pytest and Ruff); it predates these two adversarial cases and the restore-path test. New exact-head workflow runs for this increment were queued at inspection; no PASS is claimed yet.
 - General `ci.yml` and `curriculum-evidence.yml` also reported workflow-level failures with empty job lists at this SHA; cause UNKNOWN. These are not attributed to Module 14.13.
+
+
+### PR #1058 — exact-head focused verification and Ruff repair
+
+- **Exact verified source head:** `c80bd9aedec00e0f18079b1d9383e916c08fcf7e`.
+- **Root cause:** the new spawn-based process-race worker used a broad exception handler. Exact-head run `52517023932` passed all 26 focused pytest cases but Ruff failed with BLE001 at `tests/test_durable_approval_registry_integration.py:428`.
+- **Repair sequence:** `b0e1c4e7a0a32d3f874aa40fa8368e783ca9e665` narrowed the handler to `Exception`; Ruff also flags broad `Exception`, so `c80bd9aedec00e0f18079b1d9383e916c08fcf7e` added an inline BLE001 suppression with rationale: the worker reports child-process failures to the parent queue so diagnostics are not lost.
+- **Exact-head focused workflow:** run `52517497126` completed **SUCCESS** on SHA `c80bd9aedec00e0f18079b1d9383e916c08fcf7e`. Both pytest and Ruff steps passed. Pytest output showed 26 passing tests across `test_durable_approval_registry_integration.py` and `test_approval_registry_recovery.py`; Ruff reported `All checks passed!`.
+- **Other workflows:** `ci.yml` run `52517494889` and `curriculum-evidence.yml` run `52517493391` completed as workflow-level failures with zero jobs exposed by the Jobs API. Their cause is UNKNOWN; no source defect or pass is inferred from these records.
+- **Remaining gates:** full-repository CI root cause and exact-head coverage; independent clean-checkout reproduction; process-kill/crash-interleaving tests; formal refinement proof; six-dimensional eventuality coverage measurement and human review.
+- **Governance:** PR #1058 remains draft and unmerged. Module 14.13 is IMPLEMENTED; FOCUSED VERIFICATION PASS; ACCEPTANCE NOT YET ESTABLISHED. No scientific or P-vs-NP conclusion is claimed.
