@@ -30,7 +30,6 @@ from imia.tect_event_lifecycle import (
     record_durable_transition,
     recover_pending_tect_transitions,
     replay_tect_controller,
-    restore_approval_registry_from_session,
     tect_transition_approval_envelope,
 )
 
