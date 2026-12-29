@@ -375,3 +375,11 @@ The CampaignExecutionRecord's `configuration.input_digest` must equal the exact 
 - **M13-15 reproduction input identity:** the campaign configuration and independent `ReproductionArtifact` must both carry the exact assessment input SHA-256 for `REPRODUCED`; registry validation rejects conflicting hashes and TECT blocks missing reproduction input provenance. Added registry and lifecycle regression cases. Exact-head CI remains pending.
 
 The independent `ReproductionArtifact.input_digest` must also equal the candidate-only assessment digest; CampaignEvidenceRegistry checks it against the campaign configuration, and TECT checks both against the reviewed input during transition and replay.
+
+
+### Module 13 hosted verification checkpoint
+
+- At exact source head `f3c34b332560890e23d99c0967c9c3d9420ef512`, focused pytest completed successfully: **70 tests passed**. The scoped event catalog validator also passed: **6 event types validated**.
+- Ruff then failed with four findings: import sorting in the adapter/tests, one intentionally overridden `occurred_at` key flagged as F601, and one unused test import. Corrected by explicitly preserving timestamp override precedence (remove the earlier default key, retain the post-payload override), sorting imports, and removing the unused import.
+- Fix commits: adapter `6efaf20429d1dc02ccb36641b66cef370094954c`; test `cc6d79edcbab68e5d20ec4cee1863cc161f854a0`.
+- Latest focused run at the corrected head `cc6d79edcbab68e5d20ec4cee1863cc161f854a0` is QUEUED; no Ruff pass is claimed until that run completes.
