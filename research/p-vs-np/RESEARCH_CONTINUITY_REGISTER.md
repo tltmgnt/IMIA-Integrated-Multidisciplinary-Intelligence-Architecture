@@ -925,3 +925,36 @@ A second review of the registry restore APIs found that `restore_verified_snapsh
 - **Current verification state at entry:** implementation commits are present; exact-head Lean build and the new audit are pending. The two failed runs remain negative evidence. No proof compilation, axiom-freedom, adversarial fixture, independent reproduction, or acceptance PASS is claimed.
 - **Residual eventualities:** inspect next exact-head Lean diagnostics; validate the #print axioms output for both declarations; test empty, RUP-only, RAT-only, deletion-only, mixed sequences, duplicate clause occurrences, and invalid deletion rejection; clean-checkout reproduction; establish parser/format/checker refinement separately.
 - **Governance:** IMPLEMENTED; EXACT-HEAD VERIFICATION PENDING; NOT ACCEPTED. No byte-level DRAT conformance, Rust/C++ refinement, or P-vs-NP conclusion is claimed.
+
+## 11. PR #1077 — IMIA Ω∞ standalone engineering-agent foundation
+
+**Work item:** [PR #1077](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1077)  
+**Branch:** `feat/omega-eventuality-engine-foundation`  
+**Initial inspected head:** `13adcfc81c9cc3f5d69ae635d3ef995565cfde85`  
+**Latest source head at this entry:** `f24731525a26f8962d924fed71d431e059269a2f`
+
+### Observed failure and repair lineage
+
+- Initial Standalone Agentic Engineering Agent run `52563469405`, job `162636499385`, failed at `cargo fmt --check`; Rust tests and Clippy were skipped.
+- Source review found a compile-time defect in `tools/imia-engineering-agent/src/assurance.rs`: `append` received the event discriminator as `kind` but tested an undefined `event_type` identifier. Corrected both event-dispatch checks to use `kind` in commit `6a16502f89994800d077e47fa7fa8f180eed22de`.
+- Full rustfmt corrections were applied to `assurance.rs` and `main.rs`; commits `c63fba59ffbee4bc0fb999f836bc0c02e8dd0b77` and `81e6e9c057e1ae8c4dc7fcdbdf18f183c3d68951`.
+- On `81e6e9c057e1ae8c4dc7fcdbdf18f183c3d68951`, run `52564334227`, job `162639489998`: formatting PASS; Rust unit tests PASS (7 passed, 0 failed); Clippy FAIL due to `cloned_ref_to_slice_refs` in a test.
+- Replaced the cloned one-element slice with `std::slice::from_ref(&e)` in `f24731525a26f8962d924fed71d431e059269a2f`.
+
+### Implemented bounded capability
+
+- Reuses the canonical 160-event universal eventuality registry and validates its identity, ordered unique IDs, mapping-status vocabulary, and six coverage dimensions.
+- Adds local task initialization bound to starting Git HEAD, append-only JSONL events with sequence/predecessor/hash checks and fsync, evidence metadata bound to Git commit objects, and a TECT-X transition graph with evidence-category gates.
+- Rechecks governance state, current HEAD, and evidence requirements while holding the append lock.
+- Local task records are ignored by Git.
+
+### Evidence and limits
+
+- The current-head PR workflow for `f24731525a26f8962d924fed71d431e059269a2f` is run `52564680603`; it was queued when this entry was written. No exact-current-head PASS is asserted.
+- Repository push workflows `52564673228` (`.github/workflows/ci.yml`) and `52564552069` (`.github/workflows/curriculum-evidence.yml`) reported failure with zero jobs returned by the job-list endpoint. Their cause is not established here; they are not evidence that Rust tests failed.
+- The journal is hash-chain tamper-evident, not authenticated against a privileged filesystem attacker. A process crash may leave the create-new lock file behind; automatic stale-lock recovery is not implemented.
+- Evidence references are pointers and are not independently fetched or validated by this controller. Human approval signatures are not authenticated. The task journal is not yet integrated with the authoritative ResearchEventStore or CampaignEvidenceRegistry.
+- The 160-event catalog audit is inventory-structure validation, not proof of executable coverage, exhaustive eventuality enumeration, or implementation of all lifecycle responses.
+- No independent verifier orchestration, autonomous patch worker, sandbox/resource isolation, formal Lean transition proof, or P-vs-NP mathematical result is established.
+
+**Disposition:** implementation foundation present; formatting and unit tests verified on the preceding source head; Clippy repair committed but current-head rerun pending. PR remains open and draft. Continue with exact-head Rust CI, stale-lock/restart recovery design, strict evidence-payload decoding, and eventuality coverage mapped to executable tests before promotion.
