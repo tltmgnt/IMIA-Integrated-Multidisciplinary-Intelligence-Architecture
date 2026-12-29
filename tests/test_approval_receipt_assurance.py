@@ -3,7 +3,10 @@ import hashlib
 
 import pytest
 
-from imia.approval_receipt_assurance import verify_durable_approval_receipt
+from imia.approval_receipt_assurance import (
+    ApprovalReceiptVerification,
+    verify_durable_approval_receipt,
+)
 from imia.assurance_contract import create_envelope
 from imia.durable_approval_guard import DurableApprovalConsumptionGuard
 from imia.evidence_resolver import EvidenceResolutionReport
