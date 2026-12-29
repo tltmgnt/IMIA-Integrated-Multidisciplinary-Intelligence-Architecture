@@ -531,15 +531,14 @@ def self_test() -> None:
                {
                    "name": name,
                    "expected_accept": (
-                       {"drat_trim": True, "cpp17": False, "rust": False}
-                       if name == "truncated-trailing-record-after-empty"
-                       else name not in {
+                       False if name in {
                            "malformed-trailing-data-after-empty",
+                           "truncated-trailing-record-after-empty",
                            "present-clause-deletion",
                            "reject-satisfiable-empty",
                            "reject-nonredundant-addition",
                            "reject-truncated-proof",
-                       }
+                       } else True
                    ),
                    "expected_verdicts": (
                        {"drat_trim": True, "cpp17": False, "rust": False}
