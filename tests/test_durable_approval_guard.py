@@ -1,4 +1,4 @@
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 import pytest
 
@@ -6,6 +6,15 @@ from imia.durable_approval_guard import DurableApprovalConsumptionGuard
 
 
 DIGEST = "a" * 64
+
+
+def _consume_in_process(args):
+    database, index = args
+    guard = DurableApprovalConsumptionGuard(database)
+    return guard.consume(
+        "approval-process-race", request_digest=DIGEST,
+        consumer_id=f"process-{index}", consumed_at=30.0 + index,
+    )
 
 
 def test_durable_consumption_survives_new_guard_instance(tmp_path):
@@ -66,3 +75,13 @@ def test_invalid_consumption_request_is_rejected(tmp_path, approval_id, digest, 
         guard.consume(
             approval_id, request_digest=digest, consumer_id=consumer, consumed_at=when,
         )
+
+
+def test_separate_processes_race_to_one_durable_winner(tmp_path):
+    database = str(tmp_path / "process-approvals.sqlite3")
+    with ProcessPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(_consume_in_process, [(database, i) for i in range(6)]))
+
+    assert sum(result["allowed"] is True for result in results) == 1
+    assert sum(result["decision"] == "APPROVAL_ALREADY_CONSUMED"
+               for result in results) == 5
