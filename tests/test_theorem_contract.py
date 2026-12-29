@@ -1,6 +1,8 @@
 import json
+from pathlib import Path
 
 import pytest
+from jsonschema import Draft202012Validator
 
 from imia.proof_registry import Assumption, Claim, Dependency, ProofRegistry
 from imia.theorem_contract import (
@@ -10,8 +12,6 @@ from imia.theorem_contract import (
     theorem_digest,
     validate_theorem_spec,
 )
-from jsonschema import Draft202012Validator
-from pathlib import Path
 
 
 def sample_spec(**overrides):
