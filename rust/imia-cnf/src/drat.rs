@@ -444,7 +444,7 @@ mod tests {
 
     #[test]
     fn ignores_records_after_the_final_empty_clause() {
-        assert!(verify_drat(UNSAT, b"0\\n1 invalid 0\\n", None).is_ok());
+        assert!(verify_drat(UNSAT, b"0\n1 invalid 0\n", None).is_ok());
     }
 
     #[test]
