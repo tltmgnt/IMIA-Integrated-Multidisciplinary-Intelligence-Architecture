@@ -1,7 +1,7 @@
 # R25-12 — Terminal Empty-Clause Semantics
 
 **Track:** DRAT Semantic Conformance and Independent Adjudication  
-**Status:** implementation committed; exact-head verification pending  
+**Status:** implementation merged; exact-PR-head hosted verification passed; artifact download inspection and parser-to-adjudicator refinement remain open  
 **Bases audited:** `main` at `0104babb1b40872af47d5c21a7244b9ace0530c5`; earlier profile adjudication at `0d637090c34d4095b697f9ec530bdb697d823e18`
 
 ## 1. Objective
@@ -161,3 +161,23 @@ Corrections:
 - Commit `a5daccd70daf4bf7d86fa3b828a630abe5d9d804`: make the trailing-comment positive assertion CRLF-independent and correct its description.
 
 The E19, M51, and related exact-head reruns at `a5daccd70daf4bf7d86fa3b828a630abe5d9d804` are pending. No passing status is inferred from queued workflows.
+
+
+## 11. Exact-head verification and merge record
+
+The CRLF-aware oracle correction was verified on PR head `c8682589fa5806c0ce88e5edb5dee27b837a835a`. PR #1034 was merged into `main` as merge commit `41f4eabef686164d95cac45537badadc87451c69`.
+
+Hosted evidence on the exact PR head:
+
+- **E19 fresh-hosted-runner reproduction — PASS.** Rust and C++17 checkers were independently built; the pinned DRAT-trim reference checkout was verified; E17 completed 8 cases with 0 failures; E18 completed 15 cases with 0 failures; E22 completed 192 seeded cases with 0 disagreements/failures; E23 completed 128 cases with 0 failures; E24 completed 9 adversarial proof-validation cases with 0 failures.
+- **Evidence validation — PASS.** The validator self-test rejected 16 E17/E18/R25 mutations, 3 E23 mutations, and 4 manifest attacks. The generated reproduction summary reported `PASS` with no failures. SHA-256 manifest validation and all listed artifact digest checks completed successfully before upload.
+- **C++17 differential and sanitizer workflow — PASS.** Strict-warning C++17 build, C++ unit/adversarial fixtures, Rust differential comparison, pinned DRAT-trim comparisons, profile corpus, Rust regression suite, and sanitizer fixtures all completed successfully.
+- **M51 repository integration — PASS.** Targeted M51 equivalence tests and the full Python suite passed: 2,367 passed, 40 skipped, 30 subtests passed. Two non-fatal warnings were reported.
+- **Registry/runtime assurance — PASS for its declared scope.** Canonical catalog validation reported 160 unique IDs E001–E160, ten TGA dimensions, and six coverage dimensions. Rust assurance compile, tests, Clippy, CNF input-integrity runtime, and ResearchEventStore CLI integration passed.
+- **Lean identity obligation — PASS.** The workflow generated and checked the theorem using its pinned Lean toolchain.
+
+### Remaining boundaries
+
+The E19 runner validated the evidence and manifest before uploading the artifact; a separate post-upload download-and-inspect step is not established by these logs and remains an artifact-custody follow-up. The Lean identity obligation is not a byte-parser-to-Lean refinement proof. The abstract adjudicator is not yet wired end-to-end to the byte parser, and evidence persistence/retry/recovery/TECT-X authorization are not completed by this PR.
+
+**R25-12 implementation and declared hosted gates are verified for the bounded text-DRAT profile.** This does not establish unrestricted DRAT compatibility, a formal refinement theorem, production-grade end-to-end assurance, or any P-versus-NP result. Module 12 remains **IN PROGRESS** until its wider lifecycle and governance obligations are implemented and independently verified.
