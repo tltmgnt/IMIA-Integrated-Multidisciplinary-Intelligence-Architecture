@@ -211,7 +211,11 @@ pub fn init_task(root: &Path, id: &str, title: &str) -> Result<String, String> {
 
 pub fn record_evidence(root: &Path, task_id: &str, evidence_id: &str, kind: &str, commit: &str, reference: &str, result: &str) -> Result<String, String> {
     if !valid_id(evidence_id) || !valid_id(kind) { return Err("invalid evidence ID or kind".into()); }
-    if !valid_sha(commit) { return Err("evidence must bind to a 40-character commit SHA".into()); }
+    if !valid_sha(commit) { return Err("evidence must bind to a lowercase 40-character commit SHA".into()); }
+    let object = format!("{commit}^{{commit}}");
+    let exists = Command::new("git").args(["cat-file", "-e", &object]).current_dir(root).status()
+        .map_err(|e| format!("cannot verify evidence commit object: {e}"))?;
+    if !exists.success() { return Err("evidence commit is not present in this checkout".into()); }
     if reference.trim().is_empty() || reference.len() > 4096 { return Err("evidence reference required (max 4096 bytes)".into()); }
     if !["PASS","FAIL","INCONCLUSIVE","BLOCKED"].contains(&result) { return Err("invalid evidence result".into()); }
     if !task_dir(root, task_id)?.join("task.json").exists() { return Err(format!("unknown task {task_id}")); }
@@ -255,6 +259,14 @@ pub fn status(root: &Path, task_id: &str) -> Result<String, String> {
     let task: Task = serde_json::from_slice(&fs::read(dir.join("task.json")).map_err(|e| format!("unknown task or unreadable task record: {e}"))?)
         .map_err(|e| format!("invalid task record: {e}"))?;
     let rows = read_log(&log_path(root, task_id)?)?;
+    let created = rows.first().ok_or("task event journal is empty")?;
+    if created.body.event_type != "task_created"
+        || created.body.payload.get("task_id").and_then(Value::as_str) != Some(task.task_id.as_str())
+        || created.body.payload.get("title").and_then(Value::as_str) != Some(task.title.as_str())
+        || created.body.payload.get("initial_commit").and_then(Value::as_str) != Some(task.initial_commit.as_str())
+    {
+        return Err("task.json does not match the immutable task-created journal event".into());
+    }
     let records = evidence(&rows);
     let latest_evidence_at = records.iter().map(|e| e.recorded_at).max().unwrap_or(0);
     let referenced_evidence = records.iter().filter(|e| !e.reference.is_empty()).count();
