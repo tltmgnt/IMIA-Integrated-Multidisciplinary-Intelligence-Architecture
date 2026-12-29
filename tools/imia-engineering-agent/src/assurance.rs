@@ -75,14 +75,14 @@ fn append(root: &Path, id: &str, kind: &str, payload: Value) -> Result<String, S
     let _guard = lock(&path)?;
     let rows = read_log(&path)?;
     // Recheck uniqueness and governance preconditions while holding the append lock.
-    if event_type == "evidence_recorded" {
+    if kind == "evidence_recorded" {
         let evidence_id = payload.get("evidence_id").and_then(Value::as_str)
             .ok_or("evidence event has no evidence_id")?;
         if evidence(&rows).iter().any(|item| item.evidence_id == evidence_id) {
             return Err(format!("duplicate evidence ID: {evidence_id}"));
         }
     }
-    if event_type == "governance_transition" {
+    if kind == "governance_transition" {
         let from = payload.get("from").and_then(Value::as_str).ok_or("transition has no from state")?;
         let to = payload.get("to").and_then(Value::as_str).ok_or("transition has no target state")?;
         if state(&rows) != from || !allowed(from, to) {
