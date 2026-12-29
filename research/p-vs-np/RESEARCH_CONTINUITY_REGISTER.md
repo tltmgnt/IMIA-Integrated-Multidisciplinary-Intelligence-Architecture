@@ -627,3 +627,17 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Evidence status:** implementation and test source committed; exact-head rustfmt, all-target Rust tests, Clippy, CLI workflow, full CI, and independent reproduction are PENDING. No test is recorded as PASS until observed on the exact head.
 - **Residual TGA-Ω gaps:** durable event persistence, retry/recovery lineage, canonical E001–E160 mapping, CampaignEvidenceRegistry integration, TECT-X authorization, C++/reference adjudication integration, and byte-to-Lean refinement remain unimplemented.
 - **Governance:** IMPLEMENTED; VERIFICATION PENDING; UNDER REVIEW. Module 12 remains IN PROGRESS. No unrestricted DRAT soundness or P-vs-NP theorem is claimed.
+
+
+### R25-12 follow-up repair cycle — exact log diagnosis and correction
+
+- **Inspected PR merge ref:** `1537cc602758f572daf0e6d1a55da900b7e77a5f`; source head at that run: `bf560153e140bfe8cfeef52b9b616939eece2a89`.
+- **Observed rustfmt failure:** Rust CNF run `52435633265` failed only at `cargo fmt -- --check`. The log supplied a concrete formatter diff in `rust/imia-cnf/src/main.rs`: wrap the conditional expression in `Ok(
+        if ...,
+    )`. Tests and Clippy were skipped in this job.
+- **Observed Clippy failure:** Universal Eventuality Registry run `52435633230`, job `162205870893`, passed compile, unit tests (145 library tests and 2 binary tests, plus integration suites), and the ResearchEventStore ingest smoke test. Clippy then rejected an unused `index` binding at `drat.rs:340` in `for (index, raw) in proof_text.lines().enumerate()`.
+- **Observed Lean bridge:** run `52435633297` failed at the same formatting command before executing `verify-lean-fixtures`; this is not evidence of a Lean fixture semantic failure.
+- **Independent evidence:** E19 reproduction run `52435633180` passed its complete listed reproduction steps for the E17/E18 corpus. C++17 run `52435633217` passed strict build, adversarial/sanitizer tests, and differential comparisons with Rust and pinned DRAT-trim.
+- **Repair commits:** `2847c5105d2d465a44393d8cc5f8d75ded51cf92` applies the exact rustfmt layout; `706917e9c202a862d4f2740fe74d95726b5df179` removes the unused enumeration.
+- **Current source head:** `706917e9c202a862d4f2740fe74d95726b5df179`. At the time of this entry, post-repair exact-head workflow runs were not yet visible. Formatting, Clippy, all-target tests, Lean fixture bridge, and registry integration therefore remain PENDING on the repaired head.
+- **Governance:** Preserve both failures as negative evidence; do not overwrite their history or infer a pass from the corrections. Module 12 remains IN PROGRESS; PR #1036 remains draft.
