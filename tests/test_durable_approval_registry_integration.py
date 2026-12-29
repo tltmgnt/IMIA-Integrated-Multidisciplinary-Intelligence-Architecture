@@ -327,7 +327,7 @@ def test_governed_recovery_appends_distinct_event_and_restores_consumed_projecti
     guard = DurableApprovalConsumptionGuard(path)
     registry = ApprovalRegistry.from_recovery_snapshot(
         snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
-        clock=lambda: 130.0, authorize_recovery=lambda *_: True, durable_consumption_guard=guard,
+        clock=lambda: 120.0, authorize_recovery=lambda *_: True, durable_consumption_guard=guard,
     )
     original_consume = guard.consume
 
