@@ -9,7 +9,7 @@ import hashlib
 from datetime import datetime, timezone
 from typing import Any
 
-from imia.campaign_evidence_registry import CampaignEvidenceRegistry, canonical_digest
+from imia.campaign_evidence_registry import CampaignEvidenceRegistry
 from imia.research_event_store import (
     ResearchEventIntegrityError,
     ResearchEventStore,
