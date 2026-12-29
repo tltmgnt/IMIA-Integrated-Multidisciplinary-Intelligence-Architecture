@@ -1,6 +1,6 @@
 import IMIA.Complexity.DRATSequenceSoundness
 
-/-!
+/-
 # R25-16 typed-record to abstract-step bridge
 
 This module formalizes the semantic boundary after syntax decoding. A typed
@@ -60,8 +60,9 @@ theorem concreteRecordTransition_refines_dratStep
   cases htransition with
   | rupAdd _ hrup =>
       exact DRATStep.rup hrup
-  | ratAdd _ ⟨pivot, hrat⟩ =>
-      exact DRATStep.rat hrat
+  | ratAdd _ hrat =>
+      rcases hrat with ⟨pivot, hpivot⟩
+      exact DRATStep.rat hpivot
   | removeClause _ hactive =>
       exact DRATStep.deletion hactive
 
