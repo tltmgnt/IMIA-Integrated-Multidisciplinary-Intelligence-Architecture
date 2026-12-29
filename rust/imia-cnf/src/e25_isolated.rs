@@ -424,4 +424,45 @@ mod tests {
         assert!(!result.process.success);
         assert_ne!(result.process.exit_code, Some(0));
     }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn isolated_runner_applies_all_inherited_resource_limits() {
+        let result = run_solver_process_isolated(
+            &invocation(&[
+                "-c",
+                "printf '%s\\n' \"$(ulimit -t)\" \"$(ulimit -v)\" \"$(ulimit -f)\" \"$(ulimit -n)\"",
+            ]),
+            Duration::from_secs(2),
+            128,
+            limits(),
+        )
+        .unwrap();
+        assert!(result.process.success);
+        let values = String::from_utf8(result.process.stdout)
+            .unwrap()
+            .lines()
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        assert_eq!(values.len(), 4);
+        assert_eq!(values[0], "2");
+        assert!(values[1].parse::<u64>().unwrap() <= 512 * 1024);
+        assert!(values[2].parse::<u64>().unwrap() <= 2048);
+        assert_eq!(values[3], "32");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn isolated_runner_surfaces_stdin_broken_pipe() {
+        let mut request = invocation(&["-c", "exit 0"]);
+        request.stdin = vec![b'x'; 1024 * 1024];
+        let result = run_solver_process_isolated(
+            &request,
+            Duration::from_secs(2),
+            128,
+            limits(),
+        );
+        assert!(matches!(result, Err(SolverIsolationError::StdinWrite(_))));
+    }
+
 }
