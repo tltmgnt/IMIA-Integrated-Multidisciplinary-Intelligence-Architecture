@@ -6,7 +6,7 @@ on:
       - "rust/imia-cnf/**"
       - ".github/workflows/rust-cnf.yml"
   push:
-    branches: [main, fix/drat-terminal-suffix-syntax-v1]
+    branches: [main, fix/drat-terminal-suffix-syntax-v1, research/r25-record-level-variable-bound-contract]
     paths:
       - "rust/imia-cnf/**"
       - ".github/workflows/rust-cnf.yml"
