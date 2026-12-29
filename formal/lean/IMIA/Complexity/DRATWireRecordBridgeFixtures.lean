@@ -173,4 +173,47 @@ example :
   intro wireLiteral decoded hdecode
   exact decodeWireLiteral_success_nonzero hdecode
 
+
+/-- Positive boundary: the largest declared variable is accepted. -/
+example :
+    decodeWireLiteralWithin 2 2 =
+      some { varId := 1, positive := true } := by
+  decide
+
+/-- Negative boundary: the largest declared variable is accepted with
+negative polarity and the same zero-based variable identifier. -/
+example :
+    decodeWireLiteralWithin 2 (-2) =
+      some { varId := 1, positive := false } := by
+  decide
+
+/-- The first positive identifier above the DIMACS header bound is rejected. -/
+example : decodeWireLiteralWithin 2 3 = none := by
+  decide
+
+/-- The first negative identifier above the DIMACS header bound is rejected. -/
+example : decodeWireLiteralWithin 2 (-3) = none := by
+  decide
+
+/-- No nonzero literal can be accepted when the DIMACS variable count is zero. -/
+example : decodeWireLiteralWithin 0 1 = none := by
+  decide
+
+/-- Successful bounded decoding exposes the in-range variable obligation. -/
+example :
+    ∀ (variableCount : Nat) (wireLiteral : Int) (decoded : Literal),
+      decodeWireLiteralWithin variableCount wireLiteral = some decoded →
+      decoded.varId < variableCount := by
+  intro variableCount wireLiteral decoded hdecode
+  exact decodeWireLiteralWithin_success_in_range hdecode
+
+/-- A clause containing an out-of-range literal fails as a whole; no prefix
+or partial clause is returned. -/
+example : decodeWireClauseWithin 2 [1, 3, -2] = none := by
+  decide
+
+/-- The empty clause remains valid at variable bound zero. -/
+example : decodeWireClauseWithin 0 [] = some [] := by
+  rfl
+
 end IMIA.Complexity.DRAT
