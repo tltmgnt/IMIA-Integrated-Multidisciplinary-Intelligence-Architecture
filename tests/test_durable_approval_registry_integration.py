@@ -403,3 +403,72 @@ def test_reconciliation_quarantines_receipt_audit_identity_mismatch(
         approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
     )
     assert denied["allowed"] is False
+
+
+def _consume_in_independent_process(database, snapshot, approval_id, start_event, output):
+    """Worker entry point: each process owns its registry and SQLite guard."""
+    import multiprocessing
+
+    try:
+        guard = DurableApprovalConsumptionGuard(database, timeout=10.0)
+        registry = ApprovalRegistry.from_recovery_snapshot(
+            snapshot,
+            signing_key=KEY,
+            authorize_approver=lambda *_: True,
+            clock=lambda: 120.0,
+            durable_consumption_guard=guard,
+        )
+        output.put(("ready", multiprocessing.current_process().pid))
+        if not start_event.wait(timeout=10.0):
+            raise TimeoutError("parent did not release process start barrier")
+        result = registry.consume(
+            approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
+        )
+        output.put(("result", result["allowed"], result["decision"]))
+    except BaseException as exc:
+        output.put(("error", type(exc).__name__, str(exc)))
+
+
+def test_separate_processes_cannot_consume_the_same_approval(tmp_path):
+    import multiprocessing
+
+    approval_id, snapshot = _issued_snapshot()
+    database = str(tmp_path / "multi-process-approval.sqlite3")
+    context = multiprocessing.get_context("spawn")
+    start_event = context.Event()
+    output = context.Queue()
+    processes = [
+        context.Process(
+            target=_consume_in_independent_process,
+            args=(database, snapshot, approval_id, start_event, output),
+        )
+        for _ in range(2)
+    ]
+
+    for process in processes:
+        process.start()
+
+    messages = [output.get(timeout=20.0) for _ in processes]
+    assert all(message[0] == "ready" for message in messages), messages
+    start_event.set()
+    results = [output.get(timeout=20.0) for _ in processes]
+
+    for process in processes:
+        process.join(timeout=20.0)
+        if process.is_alive():
+            process.terminate()
+            process.join(timeout=5.0)
+            pytest.fail("approval consumer process did not terminate")
+        assert process.exitcode == 0
+
+    errors = [message for message in results if message[0] == "error"]
+    assert not errors, errors
+    decisions = [message for message in results if message[0] == "result"]
+    assert len(decisions) == 2
+    assert sum(message[1] is True for message in decisions) == 1
+    assert sum(message[2] == "APPROVAL_ALREADY_CONSUMED" for message in decisions) == 1
+
+    receipt = DurableApprovalConsumptionGuard(database).verified_lookup(approval_id)
+    assert receipt is not None
+    assert receipt["request_digest"] == REQUEST_DIGEST
+    assert receipt["consumer_id"] == "tect"
