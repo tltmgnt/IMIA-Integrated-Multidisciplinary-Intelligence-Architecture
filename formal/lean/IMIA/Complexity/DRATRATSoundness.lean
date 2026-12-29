@@ -72,7 +72,8 @@ theorem same_var_literal_eq_or_negate
   | mk literalVar literalPositive =>
     cases pivot with
     | mk pivotVar pivotPositive =>
-      subst pivotVar
+      change literalVar = pivotVar at hvar
+      cases hvar
       cases literalPositive <;> cases pivotPositive <;> simp [Literal.negate]
 
 /-- Every RAT resolvent is entailed by the active database. -/
