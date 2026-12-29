@@ -595,3 +595,26 @@ The follow-up PR adds `rust/imia-cnf/tests/fixtures/drat_records.v1.json`. A Rus
 
 
 - The evidence workflow now archives the Cargo-generated `Cargo.lock` under `drat-evidence/build-inputs/` when present and records both source and artifact hashes. This preserves the exact resolved dependency graph for later replay; verify the archived bytes and digests in the final-head artifact.
+
+
+## DRAT assurance curriculum — follow-on module roadmap
+
+These modules extend DRAT-01. They are separate acceptance units; a passing parser corpus or a reference-checker match does not complete a later semantic/formal module.
+
+| Module | Scope | Minimum acceptance evidence | Current disposition |
+|---|---|---|---|
+| **DRAT-02 — DIMACS and DRAT Parser Assurance** | DIMACS declarations/terminators/comments/whitespace; DRAT add/delete framing; LF/CRLF; same-line and multiline records; malformed/truncated input; literal bounds | Exact-byte positive/negative corpus; boundary tests; parser fuzzing; strict range tests; independent fixture review | OPEN — parser behavior has bounded tests, but full parser assurance is not complete |
+| **DRAT-03 — RUP Verification** | Unit propagation, assumptions, contradictory assignments, repeated/opposite literals, empty clause and invalid additions | Independent truth-table/minimized witnesses for bounded cases; property tests; formal RUP-preservation theorem; exact-head CI | OPEN — no complete RUP theorem or exhaustive semantic equivalence |
+| **DRAT-04 — RAT Verification** | Pivot selection, opposite-pivot enumeration, resolvents, tautological resolvents, missing pivots, database mutation | Adversarial pivot/resolvent corpus; independently generated cases; Lean RAT-preservation theorem; exact-head CI | OPEN — RAT preservation theorem remains unproved |
+| **DRAT-05 — Deletion Semantics** | Active/absent/unit/duplicate/empty deletion, multiplicity and order under a declared profile | Mode-matched pinned-reference probes; deletion-sensitive formulas; preserved raw outputs; normative profile adjudication | IN PROGRESS — four probes remain pending adjudication; prior cross-mode observations are not normative |
+| **DRAT-06 — Rust-to-Lean Correspondence** | Byte/token parser, typed records, CNF/database representation, proof transitions and terminal completion | Lean decoder or proved parser refinement; exact fixture bridge; theorem and axiom audit; no sorry/unapproved axioms | OPEN — conditional typed-record transition theorem exists; byte-to-Lean refinement is not proved |
+| **DRAT-07 — Independent DRAT Proof Checking** | Pinned reference checker, source/binary identity, identical CNF/proof bytes, verdict/diagnostic capture and disagreement adjudication | Reproducible independent build; input/output hashes; clean-runner replay; minimized disagreement records; CampaignEvidenceRegistry reproduction record | PARTIAL — pinned DRAT-trim and finite differential/replay evidence exist; no full conformance or independent implementation review |
+| **DRAT-08 — Adversarial and Resource-Boundary Verification** | Malformed/truncated inputs, oversized clauses, memory/time limits, crashes, interruption, artifact tampering, restart and recovery | Deterministic fault injection; resource caps; sanitizers; preserved negative artifacts; recovery/terminal-state tests; exact-head evidence | PARTIAL — E22/E23/E24 finite corpora and sanitizer jobs exist; resource exhaustion/recovery coverage remains incomplete |
+
+### Curriculum governance
+
+- A module may advance only on evidence bound to its exact tested commit and its own acceptance criteria.
+- Keep failed, inconclusive, cross-mode, and profile-disagreement results as separate records; do not collapse them into a majority verdict.
+- Independent checker execution is not a formal proof. A Lean theorem over abstract records is not a proof that the Rust parser emits those records.
+- DRAT-01 remains UNDER REVIEW until the current shared-fixture and complete-source-manifest PR passes exact-head CI and its final artifacts are inspected.
+- No module in this roadmap establishes P = NP or P ≠ NP.
