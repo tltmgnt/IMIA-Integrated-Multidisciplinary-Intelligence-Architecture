@@ -1511,3 +1511,6 @@ Other exact-head successful workflows:
 - **Independent reproduction:** NOT PERFORMED for R25-22.
 - **Disposition:** IMPLEMENTED; verification pending. Keep PR #1110 draft until the corrected head passes all required checks.
 
+- **Proof-script hardening:** commit 3961b54bcb3e1a81fb60879a67dc45e476ba5b15 rewrites the nonzero theorem as an explicit contradiction introduction and substitution, avoiding reliance on tactic-generated negation shape. This is a proof-script robustness adjustment; it does not change the theorem statement or decoder behavior.
+- **E19 scope check:** fresh-hosted-runner E19 run 52628143787 completed successfully, reproducing its E17/E18 DRAT reference/profile corpus and E22/E23/E24 fuzz, metamorphic, and adversarial suites. It uses reference commit 2e3b2dc0ecf938addbd779d42877b6ed69d9a985. It is not independent reproduction of the R25-22 Lean bounded record API or its newly restored projection lemmas.
+
