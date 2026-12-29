@@ -126,7 +126,8 @@ def test_fault_after_durable_commit_before_memory_update_is_fail_closed(tmp_path
 
 def test_fault_before_durable_commit_leaves_approval_retryable(tmp_path, monkeypatch):
     approval_id, snapshot = _issued_snapshot()
-    guard = DurableApprovalConsumptionGuard(tmp_path / "durable-approval.sqlite3")
+    guard_path = tmp_path / "durable-approval.sqlite3"
+    guard = DurableApprovalConsumptionGuard(guard_path)
     registry = ApprovalRegistry.from_recovery_snapshot(
         snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
         clock=lambda: 120.0, durable_consumption_guard=guard,
@@ -150,9 +151,13 @@ def test_fault_before_durable_commit_leaves_approval_retryable(tmp_path, monkeyp
 
     # A new process with the same verified issuance snapshot can safely consume
     # because authoritative durable storage proves no consumption was committed.
+    # Model a process restart with a fresh guard object. Reusing the original
+    # object would retain the monkeypatched failure and would not test SQLite recovery.
+    recovered_guard = DurableApprovalConsumptionGuard(guard_path)
+    assert recovered_guard.verified_lookup(approval_id) is None
     restarted = ApprovalRegistry.from_recovery_snapshot(
         snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
-        clock=lambda: 121.0, durable_consumption_guard=guard,
+        clock=lambda: 121.0, durable_consumption_guard=recovered_guard,
     )
     result = restarted.consume(
         approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",

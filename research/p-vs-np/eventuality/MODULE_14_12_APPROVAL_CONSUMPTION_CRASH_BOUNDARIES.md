@@ -27,3 +27,18 @@ The test suite deliberately exposes the intermediate in-process projection misma
 ## Next unresolved gap
 
 Add an explicit ApprovalRegistry recovery operation that rebuilds or quarantines its in-memory status from the verified durable receipt and signed audit history. It must not fabricate a missing audit event or infer transition completion from consumption alone.
+
+
+## Exact-head CI repair record — 2026-12-29
+
+**Work item:** PR #1056.  
+**Observed failing head:** `03e58d1629043be8b2291c24c8328121d218387f`.  
+**Disposition:** TEST-ISOLATION REPAIR IMPLEMENTED; hosted verification pending.
+
+- **Observed failure:** `test_fault_before_durable_commit_leaves_approval_retryable` failed in both the Universal Eventuality Registry `registry-contract` job and the M51 `finite-bridge` full-suite job. The focused registry test reported 151 passed and 1 failed; the M51 suite reported 2,471 passed, 1 failed, and 40 skipped.
+- **Root cause:** the test monkeypatched `guard.consume` to inject a pre-commit interruption, then passed that same Python guard instance into the simulated restarted registry. The injected exception therefore remained active after the purported restart. The implementation's retry path was not reached.
+- **Failed hypothesis:** treating reuse of the same guard object as a new-process restart. A new ApprovalRegistry alone does not reset monkeypatched state held by a reused guard object.
+- **Correction:** retain the SQLite database path, construct a fresh `DurableApprovalConsumptionGuard` for the restarted registry, and independently verify the absent receipt before retrying. This models a new process-local adapter over the same durable store and preserves the original fault injection.
+- **Evidence boundary:** the correction changes the test fixture only. It does not change SQLite transaction semantics, claim power-loss guarantees, or prove distributed consistency. The pre-commit case permits retry only after a successful integrity-checked lookup.
+- **Residual gap:** after a post-commit interruption, the still-running original registry can retain a stale `ISSUED` projection while durable storage denies reuse. An explicit projection reconciliation/quarantine operation remains future work; this PR does not claim to solve it or fabricate a missing signed audit event.
+- **Required verification:** rerun both previously failing workflows on the updated exact PR head; inspect job logs. Full repository tests, exact-head workflow status, independent clean-checkout reproduction, and formal proof remain pending until observed.
