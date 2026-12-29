@@ -45,3 +45,9 @@ The PR #983 Rust journal uses a create-new sidecar lock to serialize concurrent 
 ### Authorization intent recovery
 
 A TECT authorization intent is appended before one-time approval consumption. On restart, an intent with an approval still in ISSUED state may be resumed only when the request envelope, registry snapshot, and signed ApprovalRegistry snapshot match exactly. If the approval is already CONSUMED, REVOKED, or EXPIRED without a committed TECT transition or explicit authorization-failure event, replay blocks and reports manual recovery required. Never infer that consumption alone committed a claim-state transition, and never reuse the approval. The final transition event retains the consumed approval record and signed historical ApprovalRegistry snapshot; replay verifies that historical snapshot with the host-held trust root.
+
+### Recovery entry points
+
+- `restore_approval_registry_from_session` verifies each retained ApprovalRegistry recovery snapshot with the host signing key and requires snapshot event histories to extend the previous snapshot's event history.
+- `recover_pending_tect_transitions` resumes only durable authorization intents whose approval remains ISSUED and whose full request and historical snapshot match. It records the resulting final transition in the existing ResearchEventStore.
+- If the approval is already terminal, recovery stops and requires manual review plus a new independent approval. It never reuses a consumed approval.
