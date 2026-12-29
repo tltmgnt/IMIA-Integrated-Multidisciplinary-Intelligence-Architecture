@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import copy
 import json
 from dataclasses import replace
+from uuid import uuid4
 from pathlib import Path
 
 import jsonschema
@@ -16,8 +18,10 @@ from imia.campaign_evidence_registry import (
 from imia.eventuality_ingest import persist_assessment, request_evidence_review
 from imia.evidence import EvidenceRecord
 from imia.proof_registry import Claim, ProofRegistry
-from imia.research_event_store import ResearchEventStore, event_digest
+from imia.research_event_store import ZERO_DIGEST, ResearchEventStore, event_digest
 from imia.tect_event_lifecycle import (
+    AUTHORIZATION_FAILED_EVENT,
+    AUTHORIZATION_INTENT_EVENT,
     EVENT_SCOPE_IDS,
     PROPOSED_EVENT,
     TRANSITION_EVENT,
@@ -834,3 +838,85 @@ def test_reproduced_transition_requires_independent_reproduction_input_digest(tm
     else:
         raise AssertionError("independent reproduction without input digest was accepted")
     assert store.read_events(SESSION)[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
+
+
+def test_orphan_authorization_failure_event_is_rejected(tmp_path):
+    store = ResearchEventStore(tmp_path / "orphan-failure.sqlite3")
+    registry, approvals = make_registry(), make_approvals()
+    approval_id = issue_transition_approval(
+        approvals, registry, "claim-1", "under_review",
+        actor="requester", rationale="Construct orphan failure record.",
+    )
+    snapshot = approvals.recovery_snapshot()
+    payload = {
+        "approval_id": approval_id,
+        "approval_request_digest": approvals.record_snapshot(approval_id)["request_digest"],
+        "claim_id": "claim-1",
+        "experiment_id": None,
+        "input_digest": None,
+        "assessment_event_digest": None,
+        "candidate_occurrence_ids": [],
+        "commit_sha": COMMIT,
+        "supersedes": None,
+        "approval_registry_recovery_snapshot": snapshot,
+        "approval_registry_snapshot_digest": canonical_digest(snapshot),
+    }
+    event = {
+        "sequence": 0,
+        "event_type": AUTHORIZATION_FAILED_EVENT,
+        "payload": payload,
+        "previous_digest": ZERO_DIGEST,
+    }
+    event["event_digest"] = event_digest(event)
+    store.append_event(SESSION, event)
+    try:
+        replay_tect_controller(store, SESSION, registry, approvals)
+    except ValueError as exc:
+        assert "matching durable intent" in str(exc)
+    else:
+        raise AssertionError("orphan authorization failure event was replayed")
+
+
+def test_duplicate_authorization_intent_is_rejected_on_replay(tmp_path):
+    store = ResearchEventStore(tmp_path / "source.sqlite3")
+    registry, approvals = make_registry(), make_approvals()
+    review = make_review(store, registry)
+    start_reviewed_claim(store, registry, approvals)
+    approved_transition(
+        store, registry, approvals, "claim-1", "supported",
+        actor="requester", rationale="Create a valid transition for duplication test.",
+        evidence_ids=["ev-1"], review_request_id=review["payload"]["review_request_id"],
+    )
+    history = store.read_events(SESSION)
+    target = next(
+        event for event in history
+        if event["event_type"] == AUTHORIZATION_INTENT_EVENT
+        and event["payload"].get("action") == "supported"
+    )
+    forged = ResearchEventStore(tmp_path / "duplicate-intent.sqlite3")
+
+    def append_rechained(event_type, payload):
+        current = forged.read_events(SESSION)
+        item = {
+            "sequence": len(current),
+            "event_type": event_type,
+            "payload": payload,
+            "previous_digest": current[-1]["event_digest"] if current else ZERO_DIGEST,
+        }
+        item["event_digest"] = event_digest(item)
+        forged.append_event(SESSION, item)
+
+    for event in history:
+        append_rechained(event["event_type"], copy.deepcopy(event["payload"]))
+        if event is target:
+            duplicate = copy.deepcopy(event["payload"])
+            duplicate["record_id"] = str(uuid4())
+            duplicate["event_record"]["record_id"] = duplicate["record_id"]
+            append_rechained(AUTHORIZATION_INTENT_EVENT, duplicate)
+
+    try:
+        replay_tect_controller(forged, SESSION, registry, approvals)
+    except ValueError as exc:
+        assert "exactly one prior authorization intent" in str(exc)
+    else:
+        raise AssertionError("duplicate authorization intent was replayed")
