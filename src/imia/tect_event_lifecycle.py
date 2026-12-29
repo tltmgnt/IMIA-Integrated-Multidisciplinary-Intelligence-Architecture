@@ -320,6 +320,91 @@ def replay_tect_controller(
     return _replay_history(store.read_events(session_id), registry, approval_registry)
 
 
+def restore_approval_registry_from_session(
+    store: ResearchEventStore,
+    session_id: str,
+    *,
+    signing_key: bytes,
+    authorize_approver: Any,
+    clock: Any = None,
+) -> ApprovalRegistry:
+    """Restore the latest signed approval state persisted in the session journal."""
+    if not isinstance(store, ResearchEventStore):
+        raise TypeError("store must be the existing ResearchEventStore")
+    history = store.read_events(session_id)
+    snapshots = [
+        event.get("payload", {}).get("approval_registry_recovery_snapshot")
+        for event in history
+        if event.get("event_type") in {
+            AUTHORIZATION_INTENT_EVENT, AUTHORIZATION_FAILED_EVENT, TRANSITION_EVENT,
+        }
+    ]
+    snapshots = [item for item in snapshots if isinstance(item, dict)]
+    previous_events: list[dict[str, Any]] = []
+    restored = None
+    for snapshot in snapshots:
+        events = snapshot.get("events")
+        if not isinstance(events, list) or events[:len(previous_events)] != previous_events:
+            raise ValueError("approval registry snapshots are not an append-only sequence")
+        options = {} if clock is None else {"clock": clock}
+        restored = ApprovalRegistry.from_recovery_snapshot(
+            snapshot, signing_key=signing_key,
+            authorize_approver=authorize_approver, **options,
+        )
+        previous_events = events
+    if restored is not None:
+        return restored
+    options = {} if clock is None else {"clock": clock}
+    return ApprovalRegistry(
+        signing_key=signing_key, authorize_approver=authorize_approver, **options,
+    )
+
+
+def recover_pending_tect_transitions(
+    store: ResearchEventStore,
+    session_id: str,
+    registry: CampaignEvidenceRegistry,
+    *,
+    signing_key: bytes,
+    authorize_approver: Any,
+    clock: Any = None,
+) -> list[dict[str, Any]]:
+    """Complete authorized intents left pending by interruption before final append."""
+    approvals = restore_approval_registry_from_session(
+        store, session_id, signing_key=signing_key,
+        authorize_approver=authorize_approver, clock=clock,
+    )
+    history = store.read_events(session_id)
+    completed = {
+        event.get("payload", {}).get("approval_id")
+        for event in history if event.get("event_type") == TRANSITION_EVENT
+    }
+    failed = {
+        event.get("payload", {}).get("approval_id")
+        for event in history if event.get("event_type") == AUTHORIZATION_FAILED_EVENT
+    }
+    intents = [
+        event for event in history
+        if event.get("event_type") == AUTHORIZATION_INTENT_EVENT
+        and event.get("payload", {}).get("approval_id") not in completed | failed
+    ]
+    recovered = []
+    for intent_event in intents:
+        payload = intent_event.get("payload", {})
+        event, _ = record_durable_transition(
+            store, session_id, registry, payload["claim_id"], payload["action"],
+            actor=payload["requested_by"], rationale=payload["rationale"],
+            evidence_ids=payload["evidence_ids"],
+            reproduction_record=payload["reproduction_record"],
+            review_request_id=payload.get("review_request_id"),
+            occurred_at=payload.get("occurred_at"),
+            commit_sha=payload["commit_sha"],
+            approval_registry=approvals, approval_id=payload["approval_id"],
+        )
+        recovered.append(event)
+    return recovered
+
+
 def propose_durable_claim(
     store: ResearchEventStore,
     session_id: str,
@@ -532,6 +617,7 @@ def _record_durable_transition(
         raise ValueError("duplicate durable authorization intents exist")
     if intents:
         intent = intents[0]["payload"]
+        intent_snapshot = intent.get("approval_registry_recovery_snapshot")
         if (
             intent.get("approval_request_digest") != expected_approval_digest
             or intent.get("approval_request") != approval_request
@@ -539,12 +625,18 @@ def _record_durable_transition(
             or intent.get("action") != action
             or intent.get("requested_by") != actor
             or intent.get("commit_sha") != commit_sha
-            or intent.get("approval_registry_snapshot_digest")
-            != canonical_digest(intent.get("approval_registry_recovery_snapshot"))
-            or canonical_digest(approval_registry.recovery_snapshot())
-            != canonical_digest(intent.get("approval_registry_recovery_snapshot"))
+            or not isinstance(intent_snapshot, dict)
+            or intent.get("approval_registry_snapshot_digest") != canonical_digest(intent_snapshot)
         ):
-            raise ValueError("pending authorization intent does not match the restored approval state")
+            raise ValueError("pending authorization intent does not match the requested transition")
+        try:
+            intent_registry = approval_registry.restore_verified_snapshot(intent_snapshot)
+            intent_approval = intent_registry.record_snapshot(approval_id)
+            current_approval = approval_registry.record_snapshot(approval_id)
+        except (KeyError, ValueError) as exc:
+            raise ValueError("pending authorization intent approval cannot be restored") from exc
+        if current_approval != intent_approval:
+            raise ValueError("restored approval record differs from its durable authorization intent")
     else:
         issued_snapshot = approval_registry.recovery_snapshot()
         _append(store, session_id, AUTHORIZATION_INTENT_EVENT, {
