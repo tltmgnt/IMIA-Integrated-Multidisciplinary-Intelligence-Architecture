@@ -611,3 +611,14 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Observed workflow failure:** On pre-merge head `399655ed4e5ff87700d701731279ef713b0efd2a`, push runs `52419438661` (`ci.yml`) and `52419440449` (`curriculum-evidence.yml`) completed with conclusion `failure` at the same second they started. Their jobs endpoints returned empty arrays. Rerun requests returned 403, `This workflow run cannot be retried`. No job logs exist in the exposed records; root cause remains UNKNOWN.
 - **Post-merge verification:** The connected GitHub status view returned no push or pull-request workflow runs and no status contexts for merge commit `e48bb13640c2fcae19795a66d92332cdb074e03b`. Exact-merge-commit Rust formatting, tests, Clippy, and independent reproduction are therefore NOT VERIFIED.
 - **Disposition:** PR MERGED; Module 12 IN PROGRESS; E25-06 acceptance NOT COMPLETE. Do not convert unknown workflow failures to pass or attribute them to source code without job evidence. Residual process containment, dedicated fault injection, durable event/TECT-X integration, and independent reproduction remain open.
+
+
+### E001-E020 assessment-envelope hardening — PR pending
+
+- **Baseline:** `be25f293e8a492b68e5e2c8068669b4aa6f203ac` (main after PR #1035).
+- **Observed gap:** The existing Rust-to-ResearchEventStore adapter checked core fields but accepted unknown envelope fields, duplicate event IDs, inconsistent status/parse-error combinations, and unbounded candidate evidence. This left malformed or resource-amplifying reports able to enter the durable audit store as candidate events.
+- **Repair:** Added exact v1 envelope/candidate field validation; E001-E020 scope and uniqueness; E001 presence for successfully parsed input; lowercase SHA-256 checks; status/parse-error/canonical-digest consistency; and 1-20 candidate, 64-evidence-item, 4 KiB/item, 64 KiB total evidence bounds.
+- **Tests authored:** Unknown fields, malformed canonical digest, inconsistent parse status, duplicate candidate ID, extra candidate fields, missing E001, oversized evidence, rejected-input envelope, and fail-closed no-write assertions.
+- **Authority boundary:** No evidence is promoted, no CampaignEvidenceRegistry state is mutated, and no TECT-X transition is invoked. This validates report shape and bounds; it does not authenticate the Rust executable or prove that the supplied report corresponds to source bytes.
+- **Exact branch head:** `8cbf4e54837cc75dff5cb837f193eb415ad9d5b4`.
+- **Verification:** Hosted PR checks not yet observed. No local pytest result is claimed. Module 13 remains IN PROGRESS; six-dimensional registry coverage is unchanged.
