@@ -2,11 +2,11 @@ import pytest
 
 from imia.contracts import Constraint, Edge, Node, ScientificSystem
 from imia.tga_adapters import (
-    create_integrity_attestation,
-    verify_integrity_attestation,
     analyze_tic_with_canonical_gaps,
+    create_integrity_attestation,
     envelope_to_scientific_system,
     scientific_system_to_envelope,
+    verify_integrity_attestation,
 )
 from imia.tga_contracts import state_digest, validate_state_envelope
 
