@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/blob/main/research/general-theorem/EVENTUALITY_CATALOG.schema.json",
+  "title": "IMIA GTP-01 component eventuality overlay",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "component",
+    "status",
+    "canonical_taxonomy",
+    "mapping_policy",
+    "coverage_dimensions",
+    "events"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.gtp.eventuality.v1"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "component": {
+      "const": "GTP-01 universal theorem contract"
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1
+    },
+    "canonical_taxonomy": {
+      "const": "E001-E160"
+    },
+    "mapping_policy": {
+      "type": "string",
+      "minLength": 1
+    },
+    "coverage_dimensions": {
+      "type": "array",
+      "const": [
+        "detection",
+        "classification",
+        "handling",
+        "evidence",
+        "recovery",
+        "governance"
+      ]
+    },
+    "events": {
+      "type": "array",
+      "minItems": 23,
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    }
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_scope_id",
+        "canonical_event_id",
+        "classification_status",
+        "investigation_required",
+        "category",
+        "trigger",
+        "preconditions",
+        "expected_behavior",
+        "required_response",
+        "proposed_state",
+        "evidence_requirements",
+        "failure_response",
+        "recovery_path",
+        "terminal_disposition",
+        "test_reference",
+        "governance_requirement",
+        "coverage",
+        "implementation_reference",
+        "tested_commit"
+      ],
+      "properties": {
+        "event_scope_id": {
+          "type": "string",
+          "pattern": "^GTP-01-[0-9]{3}$"
+        },
+        "canonical_event_id": {
+          "const": "UNCLASSIFIED"
+        },
+        "classification_status": {
+          "const": "UNCLASSIFIED"
+        },
+        "investigation_required": {
+          "const": true
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trigger": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preconditions": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_behavior": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required_response": {
+          "type": "string",
+          "minLength": 1
+        },
+        "proposed_state": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_requirements": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "failure_response": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "terminal_disposition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "test_reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "governance_requirement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "detection",
+            "classification",
+            "handling",
+            "evidence",
+            "recovery",
+            "governance"
+          ],
+          "properties": {
+            "detection": {
+              "enum": [
+                "NOT_IMPLEMENTED",
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "classification": {
+              "enum": [
+                "NOT_IMPLEMENTED",
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "handling": {
+              "enum": [
+                "NOT_IMPLEMENTED",
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "evidence": {
+              "enum": [
+                "NOT_IMPLEMENTED",
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "recovery": {
+              "enum": [
+                "NOT_IMPLEMENTED",
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "governance": {
+              "enum": [
+                "NOT_IMPLEMENTED",
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_APPLICABLE"
+              ]
+            }
+          }
+        },
+        "implementation_reference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tested_commit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?:[0-9a-f]{40})$"
+        }
+      }
+    }
+  }
+}
