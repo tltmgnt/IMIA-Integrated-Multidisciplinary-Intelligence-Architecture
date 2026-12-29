@@ -286,3 +286,34 @@ def test_reconciliation_does_not_mask_unexpected_validator_failures(tmp_path, mo
         assert "unexpected validator defect" in str(exc)
     else:
         raise AssertionError("unexpected validator failure was hidden as invalid audit")
+
+
+def test_reconciliation_rejects_malformed_durable_receipts(tmp_path, monkeypatch):
+    approval_id, snapshot = _issued_snapshot()
+    guard = DurableApprovalConsumptionGuard(tmp_path / "guard.sqlite3")
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+    malformed_receipts = [
+        {"approval_id": approval_id, "request_digest": REQUEST_DIGEST},
+        {
+            "approval_id": approval_id, "request_digest": REQUEST_DIGEST,
+            "consumer_id": "", "consumed_at": 120.0,
+        },
+        {
+            "approval_id": approval_id, "request_digest": REQUEST_DIGEST,
+            "consumer_id": "tect", "consumed_at": True,
+        },
+        {
+            "approval_id": approval_id, "request_digest": "not-a-digest",
+            "consumer_id": "tect", "consumed_at": 120.0,
+        },
+    ]
+
+    for receipt in malformed_receipts:
+        monkeypatch.setattr(
+            guard, "verified_lookup", lambda _approval_id, value=receipt: value,
+        )
+        result = registry.reconcile_durable_consumption(approval_id)
+        assert result["status"] == "DURABLE_RECEIPT_INVALID"
