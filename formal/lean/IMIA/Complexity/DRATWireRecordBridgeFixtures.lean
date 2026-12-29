@@ -152,4 +152,25 @@ example :
   have hvar := decodeWireLiteral_varId hdecode
   exact hvar
 
+
+/-- Every successfully decoded positive wire literal is nonzero. -/
+example :
+    ∀ decoded, decodeWireLiteral (1 : Int) = some decoded → (1 : Int) ≠ 0 := by
+  intro decoded hdecode
+  exact decodeWireLiteral_success_nonzero hdecode
+
+/-- Every successfully decoded negative wire literal is nonzero. -/
+example :
+    ∀ decoded, decodeWireLiteral (-1 : Int) = some decoded → (-1 : Int) ≠ 0 := by
+  intro decoded hdecode
+  exact decodeWireLiteral_success_nonzero hdecode
+
+/-- The general successful-decode contract excludes the terminator for
+arbitrary signed wire inputs, not only the two concrete fixtures above. -/
+example :
+    ∀ (wireLiteral : Int) (decoded : Literal),
+      decodeWireLiteral wireLiteral = some decoded → wireLiteral ≠ 0 := by
+  intro wireLiteral decoded hdecode
+  exact decodeWireLiteral_success_nonzero hdecode
+
 end IMIA.Complexity.DRAT
