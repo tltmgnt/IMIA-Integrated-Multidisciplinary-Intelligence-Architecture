@@ -365,6 +365,7 @@ def restore_approval_registry_from_session(
         for event in history
         if event.get("event_type") in {
             AUTHORIZATION_INTENT_EVENT, AUTHORIZATION_FAILED_EVENT, TRANSITION_EVENT,
+            REJECTED_EVENT,
         }
     ]
     snapshots = [item for item in snapshots if isinstance(item, dict)]
@@ -419,6 +420,12 @@ def recover_pending_tect_transitions(
     recovered = []
     for intent_event in intents:
         payload = intent_event.get("payload", {})
+        approval = approvals.record_snapshot(payload["approval_id"])
+        if approval.get("status") != "ISSUED":
+            raise PermissionError(
+                "pending TECT intent has a terminal approval; manual review and a new "
+                "independent approval are required. The existing approval will not be reused."
+            )
         event, _ = record_durable_transition(
             store, session_id, registry, payload["claim_id"], payload["action"],
             actor=payload["requested_by"], rationale=payload["rationale"],
@@ -821,9 +828,11 @@ def record_durable_transition(
             "commit_sha": commit_sha if isinstance(commit_sha, str) else None,
         })
         approval_record = None
+        approval_recovery_snapshot = None
         if isinstance(approval_registry, ApprovalRegistry) and isinstance(approval_id, str):
             try:
                 approval_record = approval_registry.record_snapshot(approval_id)
+                approval_recovery_snapshot = approval_registry.recovery_snapshot()
             except KeyError:
                 approval_record = None
         try:
@@ -838,6 +847,11 @@ def record_durable_transition(
                 "approval_record_snapshot": approval_record,
                 "approval_record_snapshot_digest": (
                     canonical_digest(approval_record) if approval_record is not None else None
+                ),
+                "approval_registry_recovery_snapshot": approval_recovery_snapshot,
+                "approval_registry_snapshot_digest": (
+                    canonical_digest(approval_recovery_snapshot)
+                    if approval_recovery_snapshot is not None else None
                 ),
                 "governance": "TRANSITION_REJECTED",
                 "governance_decision": "DEFER",
