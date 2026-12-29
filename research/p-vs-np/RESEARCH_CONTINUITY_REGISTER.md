@@ -602,3 +602,12 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Verification boundary:** At new head `f73249fe8ad5e19784f6e74e64d05377b23a4ba8`, the connected GitHub view reports no push or pull-request workflow runs and no commit status contexts. No exact-head Rust formatting, tests, or Clippy result is claimed.
 - **Residual limits:** Process-group escape, aggregate process-tree quotas, namespace/seccomp/cgroup containment, resource-exhaustion fault injection, worker panic injection, concurrency stress, durable per-invocation event persistence, TECT-X authorization, and independent E25-06 reproduction remain outstanding.
 - **Status:** IMPLEMENTED; EXACT-HEAD VERIFICATION PENDING; UNDER REVIEW.
+
+
+### PR #1030 — merge completion and unresolved CI failure
+
+- **Merge commit:** `e48bb13640c2fcae19795a66d92332cdb074e03b`.
+- **Branch integration:** The PR branch had diverged from `main` (33 ahead / 19 behind). A two-parent merge commit integrated the current `main` tree and the E25-06 branch changes. GitHub reported the PR mergeable after integration; PR #1030 was then merged successfully.
+- **Observed workflow failure:** On pre-merge head `399655ed4e5ff87700d701731279ef713b0efd2a`, push runs `52419438661` (`ci.yml`) and `52419440449` (`curriculum-evidence.yml`) completed with conclusion `failure` at the same second they started. Their jobs endpoints returned empty arrays. Rerun requests returned 403, `This workflow run cannot be retried`. No job logs exist in the exposed records; root cause remains UNKNOWN.
+- **Post-merge verification:** The connected GitHub status view returned no push or pull-request workflow runs and no status contexts for merge commit `e48bb13640c2fcae19795a66d92332cdb074e03b`. Exact-merge-commit Rust formatting, tests, Clippy, and independent reproduction are therefore NOT VERIFIED.
+- **Disposition:** PR MERGED; Module 12 IN PROGRESS; E25-06 acceptance NOT COMPLETE. Do not convert unknown workflow failures to pass or attribute them to source code without job evidence. Residual process containment, dedicated fault injection, durable event/TECT-X integration, and independent reproduction remain open.
