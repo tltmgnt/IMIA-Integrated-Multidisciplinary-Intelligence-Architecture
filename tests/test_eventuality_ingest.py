@@ -1,4 +1,5 @@
 from copy import deepcopy
+import hashlib
 from datetime import datetime, timezone
 
 import pytest
@@ -10,11 +11,14 @@ from imia.proof_registry import Claim, ProofRegistry
 from imia.research_event_store import ResearchEventIntegrityError, ResearchEventStore, event_digest
 
 
+SOURCE_BYTES = b"p cnf 2 1\\n1 -2 0\\n"
+
+
 def report():
     return {
         "schema": "imia-cnf-eventuality-assessment-v1",
         "status": "ASSESSED",
-        "input_sha256": "a" * 64,
+        "input_sha256": hashlib.sha256(SOURCE_BYTES).hexdigest(),
         "canonical_sha256": "b" * 64,
         "events": [
             {"event_id": "E001", "evidence": ["variables=2", "clauses=1"]},
@@ -28,7 +32,7 @@ def report():
 
 def test_rust_assessment_is_appended_to_existing_hash_chained_store(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    appended = persist_assessment(store, "session-1", report(), occurred_at="2026-12-28T00:00:00Z")
+    appended = persist_assessment(store, "session-1", report(), source_bytes=SOURCE_BYTES, occurred_at="2026-12-28T00:00:00Z")
 
     retained = store.read_events("session-1")
     assert retained == [appended]
@@ -46,7 +50,7 @@ def test_rust_assessment_is_appended_to_existing_hash_chained_store(tmp_path):
 
 def test_each_assessment_appends_without_overwriting_prior_occurrences(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    first = persist_assessment(store, "s", report())
+    first = persist_assessment(store, "s", report(), source_bytes=SOURCE_BYTES)
     second = persist_assessment(store, "s", report())
     history = store.read_events("s")
     assert len(history) == 2
@@ -71,7 +75,7 @@ def test_untrusted_or_out_of_scope_reports_fail_closed_without_writing(tmp_path,
     invalid = deepcopy(report())
     mutation(invalid)
     with pytest.raises((TypeError, ValueError)):
-        persist_assessment(store, "s", invalid)
+        persist_assessment(store, "s", invalid, source_bytes=SOURCE_BYTES)
     assert store.read_events("s") == []
 
 
@@ -117,7 +121,7 @@ def review_registry():
 
 def test_review_request_resolves_registered_claim_linked_evidence_without_transition(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    assessment = persist_assessment(store, "review-session", report())
+    assessment = persist_assessment(store, "review-session", report(), source_bytes=SOURCE_BYTES)
     registry = review_registry()
     before = registry.proof_registry.to_dict()
     request = request_evidence_review(
@@ -242,4 +246,20 @@ def test_evidence_envelope_total_size_is_bounded(tmp_path):
     ]
     with pytest.raises(ValueError, match="64 KiB"):
         persist_assessment(store, "s", invalid)
+    assert store.read_events("s") == []
+
+
+def test_source_digest_must_match_exact_original_bytes_before_write(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    with pytest.raises(ValueError, match="does not match"):
+        persist_assessment(
+            store, "s", report(), source_bytes=b"p cnf 2 1\\n1 2 0\\n"
+        )
+    assert store.read_events("s") == []
+
+
+def test_source_bytes_type_is_required_and_checked(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    with pytest.raises(TypeError, match="source_bytes"):
+        persist_assessment(store, "s", report(), source_bytes="not bytes")
     assert store.read_events("s") == []
