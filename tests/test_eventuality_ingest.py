@@ -1,5 +1,5 @@
-from copy import deepcopy
 import hashlib
+from copy import deepcopy
 from datetime import datetime, timezone
 
 import pytest
@@ -75,7 +75,7 @@ def test_untrusted_or_out_of_scope_reports_fail_closed_without_writing(tmp_path,
     invalid = deepcopy(report())
     mutation(invalid)
     with pytest.raises((TypeError, ValueError)):
-        persist_assessment(store, "s", invalid, source_bytes=SOURCE_BYTES)
+        persist_assessment(store, "s", invalid, source_bytes=invalid_bytes)
     assert store.read_events("s") == []
 
 
@@ -183,11 +183,13 @@ def test_review_request_rejects_invalid_or_duplicate_evidence_refs(tmp_path):
 def test_rejected_assessment_cannot_enter_evidence_review_queue(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     rejected = report()
+    rejected_bytes = b"p cnf x 1\\n1 0\\n"
     rejected["status"] = "INPUT_REJECTED"
+    rejected["input_sha256"] = hashlib.sha256(rejected_bytes).hexdigest()
     rejected["parse_error"] = "invalid DIMACS input"
     rejected["canonical_sha256"] = None
     rejected["events"] = [{"event_id": "E011", "evidence": ["invalid header"]}]
-    assessment = persist_assessment(store, "s", rejected, source_bytes=SOURCE_BYTES)
+    assessment = persist_assessment(store, "s", rejected, source_bytes=rejected_bytes)
     with pytest.raises(ValueError, match="successfully assessed"):
         request_evidence_review(
             store, "s", assessment["payload"]["assessment_id"], review_registry(),
@@ -229,13 +231,15 @@ def test_assessment_report_rejects_inconsistent_or_oversized_envelopes(tmp_path,
 def test_rejected_assessment_requires_parse_error_and_no_canonical_digest(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     invalid = report()
+    invalid_bytes = b"p cnf x 1\\n1 0\\n"
     invalid["status"] = "INPUT_REJECTED"
+    invalid["input_sha256"] = hashlib.sha256(invalid_bytes).hexdigest()
     invalid["events"] = [{"event_id": "E011", "evidence": ["invalid header"]}]
     with pytest.raises(ValueError, match="require a parse error"):
         persist_assessment(store, "s", invalid, source_bytes=SOURCE_BYTES)
     invalid["parse_error"] = "invalid DIMACS input"
     invalid["canonical_sha256"] = None
-    event = persist_assessment(store, "s", invalid, source_bytes=SOURCE_BYTES)
+    event = persist_assessment(store, "s", invalid, source_bytes=invalid_bytes)
     assert event["payload"]["assessment_status"] == "INPUT_REJECTED"
     assert store.verify("s")["valid"] is True
 
