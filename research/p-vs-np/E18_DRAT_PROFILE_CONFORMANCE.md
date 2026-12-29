@@ -35,7 +35,7 @@ The CI artifact drat-reference-differential-evidence contains:
 
 Any disagreement or unexpected verdict fails the job. The artifact is a reproducible record of finite test outcomes, not proof of equivalence.
 
-The truncated-proof case expects explicit rejection from all three checkers (`s NOT VERIFIED` from DRAT-trim); a nonzero process exit alone is not promoted to a semantic verdict. The malformed-tail case distinguishes parser behavior: Rust and C++ stop semantic evaluation after the terminal empty clause, while the pinned DRAT-trim preflight parses the complete input and explicitly rejects malformed trailing bytes. The runner accepts only one exact `s VERIFIED` or `s NOT VERIFIED` status line; missing or ambiguous markers remain inconclusive. Exact stdout/stderr bytes are retained as base64 with SHA-256 digests and bounded decoded previews. The reference is invoked in its default backward-checking mode.
+The truncated-proof case expects explicit rejection from all three checkers (`s NOT VERIFIED` from DRAT-trim); a nonzero process exit alone is not promoted to a semantic verdict. The terminal-suffix cases enforce a syntax/semantics split: all three checkers ignore the semantics of well-formed records after the first empty clause, but all three reject malformed or truncated suffix records. Rust and C++ syntax-validate the suffix without further RUP/RAT evaluation; the pinned DRAT-trim preflight parses the complete input. The runner accepts only one exact `s VERIFIED` or `s NOT VERIFIED` status line; missing or ambiguous markers remain inconclusive. Exact stdout/stderr bytes are retained as base64 with SHA-256 digests and bounded decoded previews. The reference is invoked in its default backward-checking mode.
 
 ## Acceptance criteria
 
@@ -111,3 +111,10 @@ The probes have been replaced with a five-clause two-variable core containing tw
 ## R25 evidence-validator coverage
 
 The independent reproduction validator now checks the four R25 observational records in addition to the E17/E18/E23/E24 corpora. It binds formula/proof hashes to the committed probe fixtures, validates checker-mode metadata and pending-review state, verifies retained raw stdout/stderr bytes and digests, and recomputes observed results from those bytes. It intentionally does not impose expected R25 verdicts or convert the probes into normative same-mode conformance claims. Exact-head execution and artifact review remain pending.
+
+
+## Follow-up finding — post-terminal syntax validation
+
+PR #1081's exact-head E19 run passed its declared corpus, but inspection of its explicit per-checker expected outcomes showed a policy defect: the test suite codified Rust's rejection of a well-formed post-empty record and C++'s acceptance of malformed trailing tokens. Those expectations contradicted the specification profile. The follow-up branch changes the strict Rust API to decode and ignore well-formed suffix records, and changes C++ to validate suffix record syntax without applying further semantic operations. Malformed and truncated suffixes are negative cases for all three checkers. The Rust adjudicated API continues to report suffix-bearing traces as inconclusive.
+
+This is a new implementation/profile correction discovered by differential review; it is distinct from the original defective newline fixture. Exact-head follow-up CI and independent reproduction remain pending.
