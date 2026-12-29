@@ -51,3 +51,32 @@ A TECT authorization intent is appended before one-time approval consumption. On
 - `restore_approval_registry_from_session` verifies each retained ApprovalRegistry recovery snapshot with the host signing key and requires snapshot event histories to extend the previous snapshot's event history.
 - `recover_pending_tect_transitions` resumes only durable authorization intents whose approval remains ISSUED and whose full request and historical snapshot match. It records the resulting final transition in the existing ResearchEventStore.
 - If the approval is already terminal, recovery stops and requires manual review plus a new independent approval. It never reuses a consumed approval.
+
+
+## GTP-01 component-specific eventuality overlay
+
+GTP-01 adds a local overlay at `research/general-theorem/EVENTUALITY_CATALOG.json`
+with schema `EVENTUALITY_CATALOG.schema.json`. It identifies 23 theorem-contract
+event classes, including malformed inputs, identity collisions, digest failures,
+dependency cycles, challenged assumptions, stale evidence, timeout/cancellation,
+resource exhaustion, partial persistence, replay, migration, concurrency,
+cross-language disagreement, stale CI, and an explicit unknown-event route.
+
+These are component-local `event_scope_id` values. They are deliberately NOT
+mapped to canonical E001–E160: each retains `canonical_event_id=UNCLASSIFIED`,
+`classification_status=UNCLASSIFIED`, and `investigation_required=true` until
+the canonical taxonomy authority reviews the mapping. This prevents local
+catalog presence from inflating canonical event coverage.
+
+The validator `scripts/validate_gtp_eventualities.py` checks the Draft 2020-12
+schema, uniqueness, required operational fields, test-reference existence,
+unknown-event handling, and the prohibition on PASS without implementation
+reference and exact tested commit. CI invokes this validator and pytest covers
+its negative cases.
+
+All six coverage dimensions for all 23 local events remain NOT_TESTED. The
+catalog validator tests inventory integrity; it does not prove that individual
+runtime handlers, event persistence, recovery, or governance paths work.
+The Rust `assurance::eventuality::EventJournal` remains the existing lifecycle
+and append-only journal primitive. A direct GTP Python-to-Rust event-emission
+adapter and exact-head fault-injection/replay tests remain open work.
