@@ -431,6 +431,95 @@ class ApprovalRegistry:
         return registry
 
     @_synchronized
+    def reconcile_durable_consumption(self, approval_id: str) -> dict[str, Any]:
+        """Classify durable-consumption/audit agreement without mutating either store.
+
+        A durable receipt can prove the one-time claim was committed, but it
+        cannot recreate the missing historical signed audit event. Divergence
+        is therefore reported for explicit, separately governed recovery.
+        """
+        if not isinstance(approval_id, str) or not approval_id:
+            return {"status": "APPROVAL_NOT_FOUND", "approval_id": approval_id}
+        record = self._records.get(approval_id)
+        if record is None:
+            return {"status": "APPROVAL_NOT_FOUND", "approval_id": approval_id}
+        if self._durable_consumption_guard is None:
+            return {"status": "DURABLE_GUARD_UNAVAILABLE", "approval_id": approval_id}
+
+        expected_signature = hmac.new(
+            self._signing_key, _canonical(record.signed_payload()), hashlib.sha256,
+        ).hexdigest()
+        if not hmac.compare_digest(expected_signature, record.signature):
+            return {"status": "APPROVAL_SIGNATURE_INVALID", "approval_id": approval_id}
+
+        # Re-run the complete snapshot validator: hash-chain validity alone is
+        # insufficient because lifecycle ordering and record/event agreement
+        # must also be checked before using the audit projection.
+        try:
+            validated = type(self).from_recovery_snapshot(
+                self.recovery_snapshot(),
+                signing_key=self._signing_key,
+                authorize_approver=self._authorize_approver,
+                clock=self._clock,
+            )
+        except Exception:
+            return {"status": "AUDIT_CHAIN_INVALID", "approval_id": approval_id}
+
+        # Reader errors deliberately propagate. Treating an unreadable store as
+        # an absent receipt would incorrectly authorize a retry.
+        receipt = self._durable_consumption_guard.verified_lookup(approval_id)
+        audit_status = validated._status[approval_id]
+        consumed_event = next(
+            (
+                event["payload"] for event in validated.events
+                if event["event_type"] == "APPROVAL_CONSUMED"
+                and event["payload"].get("approval_id") == approval_id
+            ),
+            None,
+        )
+
+        if receipt is None:
+            status = (
+                "AUDIT_WITHOUT_DURABLE_RECEIPT"
+                if audit_status == "CONSUMED" else "NO_DURABLE_RECEIPT"
+            )
+            return {
+                "status": status,
+                "approval_id": approval_id,
+                "audit_status": audit_status,
+            }
+
+        if receipt.get("approval_id") != approval_id:
+            return {"status": "DURABLE_RECEIPT_INVALID", "approval_id": approval_id}
+        if receipt.get("request_digest") != record.request_digest:
+            return {"status": "REQUEST_DIGEST_CONFLICT", "approval_id": approval_id}
+
+        if consumed_event is not None:
+            matches = (
+                consumed_event.get("request_digest") == receipt.get("request_digest")
+                and consumed_event.get("consumer_id") == receipt.get("consumer_id")
+                and consumed_event.get("consumed_at") == receipt.get("consumed_at")
+            )
+            return {
+                "status": "ALREADY_CONSISTENT" if matches else "RECEIPT_AUDIT_CONFLICT",
+                "approval_id": approval_id,
+                "audit_status": audit_status,
+            }
+
+        if audit_status != "ISSUED":
+            return {
+                "status": "RECEIPT_AUDIT_CONFLICT",
+                "approval_id": approval_id,
+                "audit_status": audit_status,
+            }
+        return {
+            "status": "DURABLE_CONSUMPTION_AHEAD_OF_REGISTRY",
+            "approval_id": approval_id,
+            "audit_status": audit_status,
+            "durable_receipt": dict(receipt),
+        }
+
+    @_synchronized
     def audit_is_valid(self) -> bool:
         previous = "0" * 64
         for index, event in enumerate(self.events):
