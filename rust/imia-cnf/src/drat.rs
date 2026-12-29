@@ -13,6 +13,7 @@ pub struct DratReport {
     pub additions: usize,
     pub deletions: usize,
     pub ignored_deletions: usize,
+    pub ignored_unit_deletions: usize,
     pub final_empty_clause: bool,
 }
 
@@ -191,6 +192,7 @@ pub fn verify_drat(
     let mut additions = 0usize;
     let mut deletions = 0usize;
     let mut ignored_deletions = 0usize;
+    let mut ignored_unit_deletions = 0usize;
     let mut final_empty = false;
 
     // DRAT records are whitespace-delimited, not physical-line-delimited.
@@ -253,7 +255,12 @@ pub fn verify_drat(
         }
 
         if deletion {
-            if let Some(position) = db
+            // DRAT-trim's plain-DRAT profile deliberately ignores unit-clause
+            // deletions. Keep the unit clause active: removing it can invalidate
+            // later propagation and diverge from the reference checker.
+            if clause.len() == 1 {
+                ignored_unit_deletions += 1;
+            } else if let Some(position) = db
                 .iter()
                 .position(|existing| same_clause(existing, &clause))
             {
@@ -287,6 +294,7 @@ pub fn verify_drat(
         additions,
         deletions,
         ignored_deletions,
+        ignored_unit_deletions,
         final_empty_clause: true,
     })
 }
@@ -323,6 +331,30 @@ mod tests {
         let report = verify_drat(cnf, b"d 2 0\n0\n", None).unwrap();
         assert_eq!(report.ignored_deletions, 1);
         assert_eq!(report.deletions, 0);
+    }
+
+    #[test]
+    fn ignores_deletion_of_present_unit_clause_like_drat_trim() {
+        let cnf = b"p cnf 1 2\\n1 0\\n-1 0\\n";
+        let proof = b"d 1 0\\n0\\n";
+        let report = verify_drat(cnf, proof, None).unwrap();
+        assert_eq!(report.ignored_unit_deletions, 1);
+        assert_eq!(report.deletions, 0);
+        assert_eq!(report.ignored_deletions, 0);
+    }
+
+    #[test]
+    fn rejects_positive_and_negative_out_of_range_proof_literals() {
+        assert!(verify_drat(UNSAT, b"2 0\\n0\\n", None).is_err());
+        assert!(verify_drat(UNSAT, b"-2 0\\n0\\n", None).is_err());
+    }
+
+    #[test]
+    fn removes_only_one_duplicate_source_clause_per_deletion() {
+        let cnf = b"p cnf 2 4\\n1 2 0\\n1 2 0\\n1 0\\n-1 0\\n";
+        let proof = b"d 2 1 0\\nd 1 2 0\\n0\\n";
+        let report = verify_drat(cnf, proof, None).unwrap();
+        assert_eq!(report.deletions, 2);
     }
 
     #[test]
