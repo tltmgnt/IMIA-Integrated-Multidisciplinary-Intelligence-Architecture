@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
+from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.campaign_evidence_registry import (
     CampaignEvidenceRegistry, CampaignExecutionRecord, ReproductionArtifact,
     canonical_digest,
