@@ -32,6 +32,20 @@ example :
       ] := by
   rfl
 
+/-- Successful typed decoding has exactly one output per input record. -/
+example :
+    (decodeWireRecords
+      [ { kind := .Add, clause := [1], line := 1 }
+      , { kind := .Delete, clause := [1], line := 2 }
+      ]).map List.length = some 2 := by
+  simp [decodeWireRecords, decodeWireRecord, decodeWireClause, decodeWireLiteral,
+    minWireLiteral, maxWireLiteral]
+
+/-- Empty record sequences remain empty; they are not confused with a
+single empty-clause record. -/
+example : decodeWireRecords [] = some [] := by
+  rfl
+
 /-- Empty clauses retain their operation tags; an empty deletion is not
 silently rewritten as an addition or omitted. -/
 example :
