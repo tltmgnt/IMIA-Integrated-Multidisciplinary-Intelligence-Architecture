@@ -55,6 +55,7 @@ def make_registry():
             executed_at="2026-12-28T12:00:00Z", payload=output,
             payload_digest=digest, method="independent-fixture-replay",
             input_digest="a" * 64,
+            input_digest="a" * 64,
         ),
     ))
     return registry
@@ -353,6 +354,7 @@ def test_reproduced_transition_rejects_campaign_for_different_input_digest(tmp_p
     registry.campaigns["campaign-run-1"] = replace(
         campaign,
         configuration={"fixture": True, "input_digest": "c" * 64},
+        reproduction=replace(campaign.reproduction, input_digest="c" * 64),
     )
     review = make_review(store, registry)
     start_reviewed_claim(store, registry, approvals)
