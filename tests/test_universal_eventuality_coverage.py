@@ -36,8 +36,15 @@ class EventualityCoverageTests(unittest.TestCase):
 
     def test_only_six_explicit_passes_make_one_event_fully_passing(self) -> None:
         registry = copy.deepcopy(self.registry)
+        row = registry["events"][0]
+        row["mapping_status"] = "VERIFIED"
+        row["source_component"] = "src/imia/example_handler.py"
+        row["transition_guard_ref"] = "guard:example"
+        row["rust_handler_ref"] = "handler:example"
+        row["test_refs"] = ["rust-test:example"]
+        row["tested_commit"] = "a" * 40
         for dimension in COVERAGE_DIMENSIONS:
-            registry["events"][0]["coverage"][dimension] = "PASS"
+            row["coverage"][dimension] = "PASS"
         report = build_coverage_report(registry)
         self.assertEqual(report["fully_passing_event_ids"], ["E001"])
         self.assertEqual(report["pass_cells"], 6)
