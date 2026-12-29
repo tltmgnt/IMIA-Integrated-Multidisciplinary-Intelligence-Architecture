@@ -139,3 +139,28 @@ def test_fabricated_authenticated_result_is_rejected(tmp_path):
             envelope, EvidenceResolutionReport(str(tmp_path), ()),
             approval_receipt_verification=forged,
         )
+
+
+def test_uare_records_adapter_verified_failure_as_error(tmp_path):
+    database = tmp_path / "receipts.db"
+    writer = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=b"a" * 32, receipt_key_id="key-a"
+    )
+    writer.consume("approval-fail", request_digest=_digest(), consumer_id="worker", consumed_at=7.0)
+    reader = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=b"b" * 32, receipt_key_id="key-a"
+    )
+    verification = verify_durable_approval_receipt(reader, "approval-fail")
+    envelope = create_envelope(
+        envelope_id="env-fail", module_id="test", contract_version="1",
+        input_payload={}, output_payload={},
+    )
+
+    report = build_assurance_report(
+        envelope, EvidenceResolutionReport(str(tmp_path), ()),
+        approval_receipt_verification=verification,
+    )
+
+    assert report.approval_receipt_status == "VERIFICATION_FAILED"
+    issue = next(item for item in report.issues if item.code == "APPROVAL_RECEIPT_NOT_AUTHENTICATED")
+    assert issue.severity == "ERROR"
