@@ -366,3 +366,7 @@ The Python module is the executable statistical reference. A std-only Rust
 crate provides typed contract and non-promotion invariants; cross-language
 serialization and statistical differential conformance remain future work.
 See [docs/PEA_OMEGA.md](docs/PEA_OMEGA.md).
+
+## IMIA-ALR Ω Runtime Assurance
+
+The runtime-assurance layer adds static adapter-interface conformance checks, calibration-linked measurement provenance, sensor freshness/limit/interlock evaluation, and guarded execution-state transitions with a hash-linked event ledger. These are software checks only: they do not authenticate instruments or operators, certify calibration, establish measurement accuracy, or replace hardware interlocks. No physical instrument driver or emergency-stop circuit is included. See [docs/ALR_RUNTIME_ASSURANCE.md](docs/ALR_RUNTIME_ASSURANCE.md) and [tests/test_alr_assurance.py](tests/test_alr_assurance.py).
