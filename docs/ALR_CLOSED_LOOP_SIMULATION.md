@@ -14,6 +14,10 @@ human-review eligibility.
   for adapter identity and required methods.
 - `rank_candidates`: ranks validated candidate specifications using explicit
   expected-information-gain, discovery-value, cost, and risk inputs.
+- Adaptive feedback: an optional `SelectionPolicy.feedback_metric` uses the
+  previous synthetic observation and caller-declared candidate model prediction
+  to adjust subsequent candidate ranking. This is a transparent heuristic,
+  not Bayesian updating or evidence of causal learning.
 - `ClosedLoopResearchEngine`: executes a bounded number of simulations,
   checks readings, suspends on anomalies, records guarded state transitions,
   and requests deterministic replay.
@@ -40,6 +44,12 @@ For each declared measurement, the simulator computes
 `base + slope * parameter + deterministic_noise`. Noise is bounded by the
 configured non-negative amplitude and seeded from the experiment ID,
 measurement name, and parameter. No empirical calibration is implied.
+
+To enable feedback-guided selection, set `SelectionPolicy(feedback_metric="response",
+feedback_weight=0.25)`. Later candidates receive an additional score proportional
+to their model-predicted distance from the most recent simulated observation
+for that metric. This encourages exploration of model disagreement; it does not
+update hypothesis probabilities or establish discovery.
 
 ## Safety and evidence boundaries
 
