@@ -356,13 +356,17 @@ def validate_e24(e24: dict) -> list[str]:
 
 
 def validate_e22(e22: dict) -> list[str]:
-    """Validate every seeded E22 case against explicit per-checker expectations."""
+    """Validate E22 against the deterministic corpus generator, not self-declared hashes."""
+    import random
+    from differential_fuzz import make_case
+
     errors: list[str] = []
     if e22.get("schema") != "imia-e22-seeded-drat-differential-fuzz-v1":
         errors.append("E22 schema mismatch")
     if e22.get("reference_commit") != REFERENCE_COMMIT:
         errors.append("E22 pinned reference commit mismatch")
-    if e22.get("seed") != 20261228 or e22.get("cases_per_family") != 32:
+    seed, cases_per_family = e22.get("seed"), e22.get("cases_per_family")
+    if seed != 20261228 or cases_per_family != 32:
         errors.append("E22 seed or cases-per-family mismatch")
     families = [
         "valid-empty", "valid-trailing-record", "reject-incomplete",
@@ -376,68 +380,72 @@ def validate_e22(e22: dict) -> list[str]:
         cases = cases if isinstance(cases, list) else []
     if e22.get("case_count") != 192 or e22.get("failure_count") != 0 or e22.get("failures") != []:
         errors.append("E22 case/failure counts or failure list mismatch")
-    seen: set[str] = set()
-    counts = {family: 0 for family in families}
-    for index, case in enumerate(cases):
-        if not isinstance(case, dict):
-            errors.append(f"E22 case {index} is not an object")
-            continue
-        name, family = case.get("name"), case.get("family")
-        if not isinstance(name, str) or name in seen:
-            errors.append(f"E22 invalid or duplicate case name at index {index}")
-            continue
-        seen.add(name)
-        if family not in counts:
-            errors.append(f"E22 unknown family: {family}")
-            continue
-        counts[family] += 1
-        if case.get("index") != counts[family] - 1 or name != f"{family}-{counts[family]-1:04d}":
-            errors.append(f"E22 case order/index mismatch: {name}")
-        expected = case.get("expected_verdicts_by_checker")
-        verdicts = case.get("verdicts")
-        results = case.get("results")
-        if not isinstance(expected, dict) or set(expected) != set(CHECKERS) or any(
-            expected.get(checker) not in ("accepted", "rejected") for checker in CHECKERS
-        ):
-            errors.append(f"E22 per-checker expectations invalid: {name}")
-            continue
-        if not isinstance(verdicts, dict) or not isinstance(results, dict):
-            errors.append(f"E22 verdict/results missing: {name}")
-            continue
-        shared_accept = {checker: "accepted" for checker in CHECKERS}
-        shared_reject = {checker: "rejected" for checker in CHECKERS}
-        known_divergence = {"rust": "rejected", "cpp17": "accepted", "drat_trim": "accepted"}
-        if family == "valid-empty" and expected != shared_accept:
-            errors.append(f"E22 valid-empty expectation invalid: {name}")
-        elif family == "valid-trailing-record" and expected not in (shared_accept, known_divergence):
-            errors.append(f"E22 trailing-record profile expectation invalid: {name}")
-        elif family not in ("valid-empty", "valid-trailing-record") and expected != shared_reject:
-            errors.append(f"E22 negative-family expectation invalid: {name}")
-        for checker in CHECKERS:
-            actual = verdicts.get(checker)
-            detail = results.get(checker)
-            if actual not in ("accepted", "rejected", "inconclusive"):
-                errors.append(f"E22 invalid {checker} verdict: {name}")
-            if not isinstance(detail, dict) or detail.get("verdict") != actual:
-                errors.append(f"E22 {checker} detailed result mismatch: {name}")
-            if actual != expected[checker]:
-                errors.append(f"E22 {checker} differs from declared expectation: {name}")
-        shared = len(set(expected.values())) == 1
-        classification = "shared_profile_expectation" if shared else "documented_profile_divergence"
-        if case.get("comparison_classification") != classification:
-            errors.append(f"E22 comparison classification mismatch: {name}")
-        agreement = len(set(verdicts.values())) == 1
-        if case.get("three_way_agreement") is not agreement or case.get("expected_verdict_match") is not True:
-            errors.append(f"E22 agreement/expectation flags mismatch: {name}")
-        if case.get("expected_verdict") != (next(iter(expected.values())) if shared else None):
-            errors.append(f"E22 shared expected verdict mismatch: {name}")
-        for field in ("cnf_sha256", "proof_sha256"):
-            if not isinstance(case.get(field), str) or not HEX64.fullmatch(case[field]):
-                errors.append(f"E22 {field} invalid: {name}")
-    if any(count != 32 for count in counts.values()):
-        errors.append("E22 family counts must each equal 32")
-    return errors
 
+    rng = random.Random(seed if type(seed) is int else 20261228)
+    expected_index = 0
+    for family in families:
+        for family_index in range(32):
+            generated_cnf, generated_proof, generated_expected = make_case(
+                rng, family, family_index
+            )
+            if expected_index >= len(cases):
+                errors.append("E22 deterministic corpus is truncated")
+                continue
+            case = cases[expected_index]
+            expected_index += 1
+            name = f"{family}-{family_index:04d}"
+            if not isinstance(case, dict):
+                errors.append(f"E22 case {name} is not an object")
+                continue
+            if case.get("name") != name or case.get("family") != family or case.get("index") != family_index:
+                errors.append(f"E22 deterministic case identity/order mismatch: {name}")
+            if case.get("seed") != seed:
+                errors.append(f"E22 seed binding mismatch: {name}")
+
+            expected = case.get("expected_verdicts_by_checker")
+            verdicts = case.get("verdicts")
+            results = case.get("results")
+            if expected != generated_expected:
+                errors.append(f"E22 expectations do not match generated fixture: {name}")
+            if not isinstance(expected, dict) or set(expected) != set(CHECKERS):
+                errors.append(f"E22 per-checker expectations invalid: {name}")
+                continue
+            if not isinstance(verdicts, dict) or set(verdicts) != set(CHECKERS):
+                errors.append(f"E22 checker verdict keys invalid: {name}")
+                continue
+            if not isinstance(results, dict) or set(results) != set(CHECKERS):
+                errors.append(f"E22 checker result keys invalid: {name}")
+                continue
+
+            if case.get("cnf_sha256") != hashlib.sha256(generated_cnf).hexdigest():
+                errors.append(f"E22 CNF digest is not bound to deterministic fixture: {name}")
+            if case.get("proof_sha256") != hashlib.sha256(generated_proof).hexdigest():
+                errors.append(f"E22 proof digest is not bound to deterministic fixture: {name}")
+
+            for checker in CHECKERS:
+                actual = verdicts.get(checker)
+                detail = results.get(checker)
+                if actual not in ("accepted", "rejected", "inconclusive"):
+                    errors.append(f"E22 invalid {checker} verdict: {name}")
+                if not isinstance(detail, dict) or detail.get("verdict") != actual:
+                    errors.append(f"E22 {checker} detailed result mismatch: {name}")
+                if actual != generated_expected[checker]:
+                    errors.append(f"E22 {checker} differs from generated expectation: {name}")
+
+            shared = len(set(generated_expected.values())) == 1
+            classification = "shared_profile_expectation" if shared else "documented_profile_divergence"
+            if case.get("comparison_classification") != classification:
+                errors.append(f"E22 comparison classification mismatch: {name}")
+            agreement = len(set(verdicts.values())) == 1
+            if case.get("three_way_agreement") is not agreement or case.get("expected_verdict_match") is not True:
+                errors.append(f"E22 agreement/expectation flags mismatch: {name}")
+            common_expected = next(iter(generated_expected.values())) if shared else None
+            if case.get("expected_verdict") != common_expected:
+                errors.append(f"E22 shared expected verdict mismatch: {name}")
+
+    if len(cases) != 192:
+        errors.append("E22 case list length mismatch")
+    return errors
 
 def validate_manifest(path: pathlib.Path) -> list[str]:
     errors: list[str] = []
@@ -577,29 +585,29 @@ def self_test() -> None:
     assert validate(e17, e18) == [], "valid baseline fixture rejected"
 
     import copy
+    import random
+    from differential_fuzz import make_case
     e22_cases = []
     e22_families = [
         "valid-empty", "valid-trailing-record", "reject-incomplete",
         "reject-non-rup", "reject-out-of-range", "reject-malformed",
     ]
+    rng = random.Random(20261228)
     for family in e22_families:
         for i in range(32):
-            expected = (
-                {"rust": "rejected", "cpp17": "accepted", "drat_trim": "accepted"}
-                if family == "valid-trailing-record" and i < 16
-                else {checker: ("accepted" if family in ("valid-empty", "valid-trailing-record") else "rejected")
-                      for checker in CHECKERS}
-            )
+            cnf_bytes, proof_bytes, expected = make_case(rng, family, i)
             verdicts = dict(expected)
             shared = len(set(expected.values())) == 1
             e22_cases.append({
-                "name": f"{family}-{i:04d}", "family": family, "index": i,
+                "name": f"{family}-{i:04d}", "family": family,
+                "seed": 20261228, "index": i,
                 "expected_verdict": next(iter(expected.values())) if shared else None,
                 "expected_verdicts_by_checker": expected,
                 "comparison_classification": "shared_profile_expectation" if shared else "documented_profile_divergence",
                 "three_way_agreement": len(set(verdicts.values())) == 1,
                 "expected_verdict_match": True,
-                "cnf_sha256": "a" * 64, "proof_sha256": "b" * 64,
+                "cnf_sha256": hashlib.sha256(cnf_bytes).hexdigest(),
+                "proof_sha256": hashlib.sha256(proof_bytes).hexdigest(),
                 "verdicts": verdicts,
                 "results": {checker: {"verdict": verdicts[checker]} for checker in CHECKERS},
             })
@@ -617,6 +625,12 @@ def self_test() -> None:
     bad_e22 = copy.deepcopy(e22)
     bad_e22["cases"][32]["comparison_classification"] = "shared_profile_expectation"
     assert validate_e22(bad_e22), "E22 divergence misclassification escaped detection"
+    bad_e22 = copy.deepcopy(e22)
+    bad_e22["cases"][0]["proof_sha256"] = "b" * 64
+    assert validate_e22(bad_e22), "E22 substituted proof digest escaped detection"
+    bad_e22 = copy.deepcopy(e22)
+    bad_e22["cases"][0]["family"] = "valid-trailing-record"
+    assert validate_e22(bad_e22), "E22 family substitution escaped detection"
 
     e23 = {
         "schema": "imia-e23-drat-metamorphic-invariance-v1",
