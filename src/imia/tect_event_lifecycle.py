@@ -22,11 +22,14 @@ GOVERNED_ACTIONS = frozenset({"supported", "reproduced"})
 
 
 def _timestamp(value: str | None) -> str:
-    result = value or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-    if not isinstance(result, str) or not result.strip():
-        raise ValueError("occurred_at must be a nonempty timestamp")
-    if not isinstance(result, str):
+    if value is None:
+        result = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    elif not isinstance(value, str):
         raise TypeError("occurred_at must be an ISO-8601 string")
+    else:
+        result = value
+    if not result.strip():
+        raise ValueError("occurred_at must be a nonempty timestamp")
     try:
         parsed = datetime.fromisoformat(result.replace("Z", "+00:00"))
     except ValueError as exc:
@@ -375,6 +378,7 @@ def record_durable_transition(
                for item in resolved):
             raise ValueError("transition evidence is not covered by the persisted review request")
 
+    previous_state = current.claim(claim_id)["status"]
     current.transition(claim_id, action, actor, rationale, selected, reproduction_record)
     timestamp = _timestamp(occurred_at)
     event = _append(store, session_id, TRANSITION_EVENT, {
@@ -389,7 +393,11 @@ def record_durable_transition(
         "governance": "EXPLICIT_RECORDED_DECISION",
         "evidence_promotion": "NOT_AUTHORIZED",
         "scientific_truth_established": False,
-        "previous_state": current.claim(claim_id)["status"],
+        "claim_statement_digest": canonical_digest(
+            next(item for item in registry.proof_registry.claims if item.id == claim_id).statement
+        ),
+        "registry_state_digest": canonical_digest(registry.to_dict()),
+        "previous_state": previous_state,
         "proposed_state": action.upper(),
         "evidence_refs": [
             *selected,
