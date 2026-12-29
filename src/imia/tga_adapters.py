@@ -176,10 +176,14 @@ def scientific_system_to_envelope(
         "status": "ADAPTED_WITH_EXPLICIT_MAPPINGS",
         "lossless": False,
         "losses": [
-            "Edge attributes, observations, and assumptions are retained as unknown records; "
-            "their source field types are not independently addressable in the target schema.",
-            "ScientificSystem metadata and presentation-only system title/domain are not "
-            "represented as first-class target fields.",
+            (
+                "Edge attributes, observations, and assumptions are retained as unknown records; "
+                "their source field types are not independently addressable in the target schema."
+            ),
+            (
+                "ScientificSystem metadata and presentation-only system title/domain are not "
+                "represented as first-class target fields."
+            ),
             "No evidence references are inferred from observations or assumptions.",
         ],
         "mapping_decisions": {
@@ -204,8 +208,8 @@ def analyze_tic_with_canonical_gaps(
     Original TIC display IDs remain available as source_gap_id. Canonical IDs
     bind kind/subject to the exact observed and target envelope digests.
     """
-    from .tic import analyze_topological_gaps
     from .tga_contracts import canonical_gap_id, state_digest
+    from .tic import analyze_topological_gaps
 
     observed_result = scientific_system_to_envelope(observed, revision=observed_revision)
     target_result = scientific_system_to_envelope(target, revision=target_revision)
