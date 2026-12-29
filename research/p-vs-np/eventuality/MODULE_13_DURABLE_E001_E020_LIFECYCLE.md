@@ -147,7 +147,7 @@ The independent `ReproductionArtifact` itself must also carry the same `input_di
 
 The focused workflow `52443880180` completed **SUCCESS** at exact source commit `7f04931f1f2dd2efcfba7514b942a8bc4e5fa729`. It ran the lifecycle and existing persistence regression suites, validated all six scoped Module 13 event types against their executable ID map, and passed Ruff.
 
-- Event-row disposition in the Module 13 eventuality matrix: **12 PASS / 3 BLOCKED**.
+- Event-row disposition in the Module 13 eventuality matrix: **13 PASS / 2 BLOCKED**.
 - BLOCKED rows: M13-08 (requester identity and complete role-policy authority), M13-09 (atomic cross-store consistency with CampaignEvidenceRegistry/external approval authority), M13-13 (additional explicit orphan/duplicate authorization-intent fault-injection cases).
 - Local catalog mapping: **6/6** scoped event types map to stable M13 event-scope IDs. Canonical E001–E160 classification remains **0/6** because the TECT-local event types remain explicitly UNCLASSIFIED pending taxonomy review.
 - Six-dimensional coverage is not yet numerically measured. The repository lacks a verified per-event-to-dimension mapping for all 15 rows; detection, handling, evidence, recovery, and governance numerators are therefore withheld rather than inferred from documentation or aggregate test success. No aggregate (C_\Omega) is reported.
@@ -155,3 +155,5 @@ The focused workflow `52443880180` completed **SUCCESS** at exact source commit 
 - Independent exact-SHA reproduction of the TECT adapter and Lean refinement proof remain NOT PERFORMED. The focused CI run is regression evidence, not independent reproduction or formal proof.
 
 **Module 13 remains IN PROGRESS.** The focused source-level acceptance gates pass, but the blocked rows and unmeasured six-dimensional coverage prevent module completion.
+
+- **M13-13 closure evidence:** exact-head workflow `52444424740` at `7b50bc0ac151c69071fb43dd3e6f1a08679c0f27` passed orphan authorization-failure rejection and duplicate authorization-intent replay rejection tests, plus catalog validation and Ruff.
