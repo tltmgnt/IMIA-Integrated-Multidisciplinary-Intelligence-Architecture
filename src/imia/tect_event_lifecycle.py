@@ -21,6 +21,8 @@ from imia.tect_controller import Controller
 
 PROPOSED_EVENT = "TECT_X_CLAIM_PROPOSED"
 TRANSITION_EVENT = "TECT_X_TRANSITION_RECORDED"
+AUTHORIZATION_INTENT_EVENT = "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED"
+AUTHORIZATION_FAILED_EVENT = "TECT_X_TRANSITION_AUTHORIZATION_FAILED"
 REJECTED_EVENT = "TECT_X_TRANSITION_REJECTED"
 GOVERNED_ACTIONS = frozenset({"supported", "reproduced"})
 
@@ -245,10 +247,14 @@ def _replay_history(
             approval_id = payload.get("approval_id")
             approval_request = payload.get("approval_request")
             stored_approval_snapshot = payload.get("approval_record_snapshot")
+            stored_registry_snapshot = payload.get("approval_registry_recovery_snapshot")
             if (not isinstance(stored_approval_snapshot, dict)
                     or payload.get("approval_record_snapshot_digest")
-                    != canonical_digest(stored_approval_snapshot)):
-                raise ValueError("durable TECT approval record snapshot is missing or corrupt")
+                    != canonical_digest(stored_approval_snapshot)
+                    or not isinstance(stored_registry_snapshot, dict)
+                    or payload.get("approval_registry_snapshot_digest")
+                    != canonical_digest(stored_registry_snapshot)):
+                raise ValueError("durable TECT approval snapshot is missing or corrupt")
             if (
                 not isinstance(approval_request, dict)
                 or approval_request_digest(approval_request)
@@ -274,10 +280,17 @@ def _replay_history(
                     "verified ApprovalRegistry is required to replay TECT transitions"
                 )
             try:
+                historical_approvals = approval_registry.restore_verified_snapshot(
+                    stored_registry_snapshot
+                )
+                historical_approval = historical_approvals.record_snapshot(approval_id)
                 approval = approval_registry.record_snapshot(approval_id)
-            except KeyError as exc:
-                raise ValueError("durable TECT approval does not resolve") from exc
-            if canonical_digest(approval) != canonical_digest(stored_approval_snapshot):
+            except (KeyError, ValueError) as exc:
+                raise ValueError("durable TECT approval snapshot or record does not resolve") from exc
+            if (
+                canonical_digest(historical_approval) != canonical_digest(stored_approval_snapshot)
+                or canonical_digest(approval) != canonical_digest(stored_approval_snapshot)
+            ):
                 raise ValueError("ApprovalRegistry record snapshot does not match durable TECT event")
             if (
                 approval.get("status") != "CONSUMED"
