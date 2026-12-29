@@ -137,3 +137,5 @@ A `REPRODUCED` decision now requires the CampaignExecutionRecord's execution con
 ### Scope limitation
 
 This Module 13 slice implements the durable TECT proposal/review/approval/supported/reproduced decision projection and its exception/recovery events. It does not implement the entire end-to-end experiment lifecycle `CREATED → INPUT_VALIDATED → EXECUTING → OUTCOME_CAPTURED → INDEPENDENTLY_VERIFIED → INDEPENDENTLY_REPRODUCED → GOVERNED → CLOSED`, nor every listed exception state. Those remain separate system-level obligations; this PR must not be represented as completing the universal runtime lifecycle.
+
+The independent `ReproductionArtifact` itself must also carry the same `input_digest`; the CampaignEvidenceRegistry validates it against the campaign configuration, and TECT transition/replay compares both against the reviewed assessment digest. A matching claim/evidence ID without matching reproduction input is insufficient.
