@@ -269,11 +269,7 @@ bool self_test() {
     const std::string duplicate_non_unit =
         "p cnf 2 4\n1 2 0\n1 2 0\n-1 0\n-2 0\n";
     if (verify(duplicate_non_unit, "d 1 2 0\n0\n").deletions != 1U) return false;
-    auto duplicate_rejects = [](const std::string& cnf, const std::string& drat) {
-        try { (void)verify(cnf, drat); return false; }
-        catch (const std::exception&) { return true; }
-    };
-    if (!duplicate_rejects(duplicate_non_unit, "d 1 2 0\nd 2 1 0\n0\n")) return false;
+    if (!rejects(duplicate_non_unit, "d 1 2 0\nd 2 1 0\n0\n")) return false;
     if (verify(unsat, "0\n").additions != 1U) return false;
     // DRAT-trim ignores well-formed records after the empty clause, but
     // malformed or truncated suffix records must still fail closed.
