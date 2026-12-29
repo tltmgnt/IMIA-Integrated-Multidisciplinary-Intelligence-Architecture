@@ -262,3 +262,27 @@ def test_reconciliation_propagates_authoritative_reader_failure(tmp_path, monkey
         assert "unavailable" in str(exc)
     else:
         raise AssertionError("reader failure was incorrectly treated as absence")
+
+
+
+def test_reconciliation_does_not_mask_unexpected_validator_failures(tmp_path, monkeypatch):
+    approval_id, snapshot = _issued_snapshot()
+    guard = DurableApprovalConsumptionGuard(tmp_path / "guard.sqlite3")
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+
+    def unexpected_failure(*_args, **_kwargs):
+        raise RuntimeError("unexpected validator defect")
+
+    monkeypatch.setattr(
+        ApprovalRegistry, "from_recovery_snapshot",
+        classmethod(lambda cls, *_args, **_kwargs: unexpected_failure()),
+    )
+    try:
+        registry.reconcile_durable_consumption(approval_id)
+    except RuntimeError as exc:
+        assert "unexpected validator defect" in str(exc)
+    else:
+        raise AssertionError("unexpected validator failure was hidden as invalid audit")
