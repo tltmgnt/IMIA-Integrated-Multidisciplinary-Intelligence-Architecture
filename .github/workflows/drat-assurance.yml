@@ -164,6 +164,7 @@ jobs:
           source_paths = [
               "rust/imia-cnf/src/drat.rs",
               "rust/imia-cnf/tests/drat_record_wire_contract.rs",
+              "rust/imia-cnf/tests/fixtures/drat_records.v1.json",
               "research/p-vs-np/R25_16_TYPED_RECORD_WIRE_SCHEMA.json",
               "tests/drat17/validate_typed_record_schema.py",
           ]
