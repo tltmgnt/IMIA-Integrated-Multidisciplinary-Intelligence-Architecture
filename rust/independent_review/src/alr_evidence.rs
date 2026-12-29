@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 const SCHEMA: &str = "imia.alr-evidence-bundle/1.0";
 const SIM_SCHEMA: &str = "imia.alr-closed-loop/1.0";
 
+#[rustfmt::skip]
 fn canonical_json(value: &Value) -> Result<String, String> {
     let compact = serde_json::to_string(value).map_err(|e| format!("canonical JSON: {e}"))?;
     let mut escaped = String::with_capacity(compact.len());
@@ -25,18 +26,23 @@ fn canonical_json(value: &Value) -> Result<String, String> {
     Ok(escaped)
 }
 
+#[rustfmt::skip]
 fn digest(value: &Value) -> Result<String, String> {
     let canonical = canonical_json(value)?;
     Ok(format!("{:x}", Sha256::digest(canonical.as_bytes())))
 }
+#[rustfmt::skip]
 fn obj<'a>(v: &'a Value, key: &str) -> Result<&'a Value, String> {
     v.get(key).ok_or_else(|| format!("missing field: {key}"))
 }
+#[rustfmt::skip]
 fn str_field<'a>(v: &'a Value, key: &str) -> Result<&'a str, String> {
     obj(v, key)?.as_str().filter(|s| !s.trim().is_empty())
         .ok_or_else(|| format!("{key} must be a non-empty string"))
 }
+#[rustfmt::skip]
 fn is_true(v: &Value, key: &str) -> bool { v.get(key).and_then(Value::as_bool) == Some(true) }
+#[rustfmt::skip]
 fn payload(bundle: &Value) -> Result<Value, String> {
     let mut map = Map::new();
     for key in ["schema", "created_at", "experiment_spec", "execution_result", "provenance"] {
@@ -44,11 +50,13 @@ fn payload(bundle: &Value) -> Result<Value, String> {
     }
     Ok(Value::Object(map))
 }
+#[rustfmt::skip]
 fn event_payload(event: &Value) -> Result<Value, String> {
     let mut map = event.as_object().cloned().ok_or("ledger event must be an object")?;
     map.remove("event_digest").ok_or("ledger event missing event_digest")?;
     Ok(Value::Object(map))
 }
+#[rustfmt::skip]
 fn allowed(from: &str, to: &str) -> bool {
     matches!((from,to),
         ("CREATED","PREFLIGHT"|"ABORTED") |
@@ -57,6 +65,7 @@ fn allowed(from: &str, to: &str) -> bool {
         ("RUNNING","PAUSED"|"COMPLETED"|"FAILED"|"ABORTED") |
         ("PAUSED","RUNNING"|"FAILED"|"ABORTED"))
 }
+#[rustfmt::skip]
 fn verify_ledger(events: &Value) -> Result<String, String> {
     let rows = events.as_array().ok_or("ledger must be an array")?;
     let mut previous = "GENESIS".to_owned();
@@ -83,11 +92,13 @@ fn verify_ledger(events: &Value) -> Result<String, String> {
 }
 
 /// Recompute the content digest over the exact evidence payload fields.
+#[rustfmt::skip]
 pub fn evidence_content_digest(bundle: &Value) -> Result<String, String> {
     digest(&payload(bundle)?)
 }
 
 /// Verify a Python-produced ALR evidence bundle using a separate Rust implementation.
+#[rustfmt::skip]
 pub fn verify_alr_evidence_bundle(bundle: &Value) -> Result<Value, String> {
     if str_field(bundle, "schema")? != SCHEMA { return Err("unsupported evidence schema".into()); }
     str_field(bundle, "created_at")?;
@@ -183,6 +194,7 @@ pub fn verify_alr_evidence_bundle(bundle: &Value) -> Result<Value, String> {
 }
 
 #[cfg(test)]
+#[rustfmt::skip]
 mod tests {
     use super::*;
     fn event(sequence:u64, from:&str, to:&str, previous:&str) -> Value {
