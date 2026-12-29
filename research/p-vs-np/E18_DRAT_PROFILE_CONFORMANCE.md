@@ -118,3 +118,16 @@ The independent reproduction validator now checks the four R25 observational rec
 PR #1081's exact-head E19 run passed its declared corpus, but review of per-checker outcomes exposed a policy defect: Rust rejected a well-formed post-empty record while C++ accepted malformed trailing tokens. The follow-up changes Rust and C++ to validate complete suffix syntax without applying further semantic operations. The new exact-head corpus confirms a valid in-range suffix is accepted by all three implementations and a nonnumeric malformed suffix is rejected by all three. It also records a stricter-profile divergence: Rust and C++ reject an unterminated numeric suffix, while pinned DRAT-trim accepts it after the terminal empty clause. The Rust adjudicated API continues to report suffix-bearing traces as inconclusive.
 
 This is a new implementation/profile correction discovered by differential review; it is distinct from the original defective newline fixture. Exact-head follow-up CI and independent reproduction remain pending.
+
+
+## E22 oracle audit — stale expected outcomes identified
+
+On exact follow-up commit \`4ae3d11068a93c3f70abd4c81e4ec1d077464881\`, E19 run \`52576688704\` independently rebuilt Rust, C++17, and pinned DRAT-trim. The 16-case E18 profile corpus passed with zero failures. The 192-case E22 fuzz stage reported 23 failures, all in \`valid-trailing-record-*\` cases.
+
+The artifact's expected map still said Rust should reject a syntactically valid post-terminal record, while all three observed checkers accepted it. This was a stale fuzz oracle inherited from the pre-correction behavior, not 23 independent implementation defects. The evidence was retained:
+- E19 artifact ID: \`18166514356\`
+- ZIP SHA-256: \`7704b03cf176f7fa001f9fb9bb4c20f4d7b85df74796b326d323085a20e8e9f6\`
+- E22 JSON SHA-256: \`bfb8feb062a3dd2332c84e1f1e9faea5ef8fa92f394fad378fb60da5ed801593\`
+- E18 profile JSON SHA-256: \`c25b417cacc3072df6f3282a853c4a6b7f725356f513eef76b5893143dbc2645\`
+
+The fuzz generator and regression expectations were corrected so the valid-trailing-record family expects acceptance from Rust, C++17, and DRAT-trim. A fresh E19 run was queued for the new PR head \`4ba2e9f24a2889eafcdaf967bdd477a26089ff52\` (run \`52576872789\`); it is the required exact-head rerun. The older E22 failure remains a preserved historical result and is not relabeled as a pass.
