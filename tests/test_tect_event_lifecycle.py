@@ -545,3 +545,57 @@ def test_interrupted_approval_commit_recovers_from_durable_intent(tmp_path, monk
     assert final_approvals.record_snapshot(approval_id)["status"] == "CONSUMED"
     replayed = replay_tect_controller(store, SESSION, registry, final_approvals)
     assert replayed.claim("claim-1")["status"] == "supported"
+
+
+def test_issued_authorization_intent_resumes_after_preconsumption_interruption(
+    tmp_path, monkeypatch
+):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    registry, approvals = make_registry(), make_approvals()
+    review = make_review(store, registry)
+    start_reviewed_claim(store, registry, approvals)
+    rationale = "Resume exact pending authorization intent."
+    approval_id = issue_transition_approval(
+        approvals, registry, "claim-1", "supported",
+        actor="requester", rationale=rationale, evidence_ids=["ev-1"],
+        review_request_id=review["payload"]["review_request_id"],
+    )
+    original_consume = approvals.consume
+    fail_once = True
+
+    def interrupted_consume(*args, **kwargs):
+        nonlocal fail_once
+        if fail_once:
+            fail_once = False
+            raise RuntimeError("injected interruption before approval consumption")
+        return original_consume(*args, **kwargs)
+
+    monkeypatch.setattr(approvals, "consume", interrupted_consume)
+    try:
+        record_durable_transition(
+            store, SESSION, registry, "claim-1", "supported",
+            actor="requester", rationale=rationale, evidence_ids=["ev-1"],
+            review_request_id=review["payload"]["review_request_id"],
+            commit_sha=COMMIT, approval_registry=approvals, approval_id=approval_id,
+        )
+    except RuntimeError as exc:
+        assert "injected interruption" in str(exc)
+    else:
+        raise AssertionError("injected approval-consumption interruption was not surfaced")
+
+    assert approvals.record_snapshot(approval_id)["status"] == "ISSUED"
+    monkeypatch.setattr(approvals, "consume", original_consume)
+    event, controller = record_durable_transition(
+        store, SESSION, registry, "claim-1", "supported",
+        actor="requester", rationale=rationale, evidence_ids=["ev-1"],
+        review_request_id=review["payload"]["review_request_id"],
+        commit_sha=COMMIT, approval_registry=approvals, approval_id=approval_id,
+    )
+    history = store.read_events(SESSION)
+    assert any(item["event_type"] == "TECT_X_TRANSITION_REJECTED" for item in history)
+    assert any(
+        item["event_type"] == "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED"
+        for item in history
+    )
+    assert event["event_type"] == TRANSITION_EVENT
+    assert controller.claim("claim-1")["status"] == "supported"
