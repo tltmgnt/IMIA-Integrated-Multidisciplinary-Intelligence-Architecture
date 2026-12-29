@@ -9,7 +9,7 @@ on:
       - "rust/imia-cnf/**"
       - ".github/workflows/lean-rust-cnf-bridge.yml"
   push:
-    branches: [main]
+    branches: [main, fix/drat-terminal-suffix-syntax-v1]
     paths:
       - "formal/lean/IMIA/Complexity/CNF*.lean"
       - "formal/lean/lakefile.lean"
