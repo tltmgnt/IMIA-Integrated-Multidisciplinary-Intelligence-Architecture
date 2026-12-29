@@ -8,7 +8,9 @@ or establish scientific truth.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import re
 from typing import Any
+from uuid import uuid4
 
 from imia.campaign_evidence_registry import CampaignEvidenceRegistry, canonical_digest
 from imia.research_event_store import ZERO_DIGEST, ResearchEventStore, event_digest
@@ -23,20 +25,59 @@ def _timestamp(value: str | None) -> str:
     result = value or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     if not isinstance(result, str) or not result.strip():
         raise ValueError("occurred_at must be a nonempty timestamp")
+    if not isinstance(result, str):
+        raise TypeError("occurred_at must be an ISO-8601 string")
     try:
-        datetime.fromisoformat(result.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(result.replace("Z", "+00:00"))
     except ValueError as exc:
         raise ValueError("occurred_at must be an ISO-8601 timestamp") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError("occurred_at must include an explicit UTC offset")
     return result
+
+
+def _validate_commit_sha(commit_sha: str | None) -> str | None:
+    if commit_sha is None:
+        return None
+    if not isinstance(commit_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", commit_sha):
+        raise ValueError("commit_sha must be a lowercase 40-character Git SHA")
+    return commit_sha
 
 
 def _append(store: ResearchEventStore, session_id: str, event_type: str,
             payload: dict[str, Any], occurred_at: str,
             history: list[dict[str, Any]]) -> dict[str, Any]:
+    record = {
+        "event_id": "UNCLASSIFIED",
+        "event_scope_id": "M13-TECT-01",
+        "classification_status": "UNCLASSIFIED",
+        "investigation_required": True,
+        "record_id": str(uuid4()),
+        "source_component": "imia.tect-event-lifecycle",
+        "occurred_at": occurred_at,
+        "previous_state": payload.get("previous_state"),
+        "proposed_state": payload.get("proposed_state", "PENDING"),
+        "evidence_refs": payload.get("evidence_refs", []),
+        "verification_status": "PENDING",
+        "severity": "MEDIUM",
+        "recovery_action": (
+            "Preserve this event; rebuild the TECT projection from verified history. "
+            "Do not promote evidence automatically."
+        ),
+        "governance_decision": "PENDING",
+        "commit_sha": payload.get("commit_sha"),
+        "curriculum_reference": (
+            "research/p-vs-np/eventuality/MODULE_13_DURABLE_E001_E020_LIFECYCLE.md"
+        ),
+        "artifact_digests": payload.get("artifact_digests", []),
+        "supersedes": None,
+        **payload,
+        "occurred_at": occurred_at,
+    }
     event = {
         "sequence": len(history),
         "event_type": event_type,
-        "payload": {**payload, "occurred_at": occurred_at},
+        "payload": record,
         "previous_digest": history[-1]["event_digest"] if history else ZERO_DIGEST,
     }
     event["event_digest"] = event_digest(event)
@@ -185,10 +226,12 @@ def propose_durable_claim(
     actor: str,
     rationale: str,
     occurred_at: str | None = None,
+    commit_sha: str | None = None,
 ) -> tuple[dict[str, Any], Controller]:
     """Persist a proposal for exactly one registered proof claim; no promotion."""
     if not isinstance(registry, CampaignEvidenceRegistry):
         raise TypeError("registry must be the existing CampaignEvidenceRegistry")
+    commit_sha = _validate_commit_sha(commit_sha)
     if registry.proof_registry.validate():
         raise ValueError("proof registry must validate before TECT proposal")
     matches = [claim for claim in registry.proof_registry.claims if claim.id == claim_id]
@@ -212,6 +255,11 @@ def propose_durable_claim(
         "governance": "PROPOSAL_ONLY",
         "evidence_promotion": "NOT_AUTHORIZED",
         "scientific_truth_established": False,
+        "previous_state": None,
+        "proposed_state": "PROPOSED",
+        "evidence_refs": [],
+        "artifact_digests": [],
+        "commit_sha": commit_sha,
     }, timestamp, history)
     return event, replay_tect_controller(store, session_id, registry)
 
@@ -256,6 +304,7 @@ def record_durable_transition(
     reproduction_record: str = "",
     review_request_id: str | None = None,
     occurred_at: str | None = None,
+    commit_sha: str | None = None,
 ) -> tuple[dict[str, Any], Controller]:
     """Persist and replay an explicit TECT transition after fail-closed preflight.
 
@@ -266,6 +315,7 @@ def record_durable_transition(
     """
     if not isinstance(registry, CampaignEvidenceRegistry):
         raise TypeError("registry must be the existing CampaignEvidenceRegistry")
+    commit_sha = _validate_commit_sha(commit_sha)
     if not isinstance(action, str) or not action.strip():
         raise ValueError("action is required")
     if not isinstance(actor, str) or not actor.strip():
@@ -339,5 +389,14 @@ def record_durable_transition(
         "governance": "EXPLICIT_RECORDED_DECISION",
         "evidence_promotion": "NOT_AUTHORIZED",
         "scientific_truth_established": False,
+        "previous_state": current.claim(claim_id)["status"],
+        "proposed_state": action.upper(),
+        "evidence_refs": [
+            *selected,
+            *([review_request_id] if review_request_id else []),
+            *([reproduction_record] if reproduction_record else []),
+        ],
+        "artifact_digests": [item["record_digest"] for item in resolved],
+        "commit_sha": commit_sha,
     }, timestamp, history)
     return event, replay_tect_controller(store, session_id, registry)
