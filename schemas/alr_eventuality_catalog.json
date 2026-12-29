@@ -127,22 +127,22 @@
   "coverage": {
     "detection": {
       "implemented": 9,
-      "tested": 8,
+      "tested": 9,
       "total": 15
     },
     "classification": {
       "implemented": 9,
-      "tested": 8,
+      "tested": 9,
       "total": 15
     },
     "handling": {
       "implemented": 9,
-      "tested": 8,
+      "tested": 9,
       "total": 15
     },
     "evidence": {
       "implemented": 9,
-      "tested": 8,
+      "tested": 9,
       "total": 15
     },
     "recovery": {
@@ -152,7 +152,7 @@
     },
     "governance": {
       "implemented": 5,
-      "tested": 4,
+      "tested": 9,
       "total": 15
     }
   }
