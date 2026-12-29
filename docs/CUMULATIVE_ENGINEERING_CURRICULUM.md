@@ -583,3 +583,12 @@ The follow-up PR adds `rust/imia-cnf/tests/fixtures/drat_records.v1.json`. A Rus
 - The workflow's source inventory now includes `rust/imia-cnf/tests/fixtures/drat_records.v1.json`. The repair is committed; the new exact-head workflow must regenerate the manifest and prove the fixture hash is present and correct.
 - **Learning:** an evidence manifest must enumerate every source, test, schema, and fixture that can affect the claim under test. Passing tests do not compensate for omitted provenance inputs.
 - **Status:** source correction IMPLEMENTED; exact-head verification PENDING. DRAT-01 remains UNDER REVIEW.
+
+
+### DRAT-01 follow-up — complete source-graph provenance
+
+- After the shared fixture was added to the manifest, a broader review found the fixed source list still omitted the DRAT workflow definition, crate manifest, Rust library/CLI and other crate modules, and the `assurance` path-dependency sources.
+- The manifest generator now hashes all files under the Rust crate's `src` and `tests` trees and the path dependency's `assurance/src`, plus the workflow, Cargo manifests, schema, validator, and a generated Cargo.lock when present. The inventory roots are recorded in the manifest.
+- This is a provenance correction, not a DRAT semantic change. The previous head's tests remain valid for that source SHA, but its manifest is not accepted as a complete source graph.
+- **Learning:** exact input hashes are not sufficient if the implementation, parser, workflow, or path dependency can change without appearing in the evidence inventory.
+- **Status:** implementation committed; exact-head artifact audit PENDING. DRAT-01 remains UNDER REVIEW.
