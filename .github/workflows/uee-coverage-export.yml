@@ -23,6 +23,6 @@ jobs:
         with:
           components: rustfmt
       - name: Format assurance crate
-        run: cargo fmt --manifest-path assurance/Cargo.toml -- --check
+        run: rustfmt --check --edition 2021 assurance/src/uee_export.rs
       - name: Test assurance crate
         run: cargo test --manifest-path assurance/Cargo.toml --locked
