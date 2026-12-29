@@ -200,7 +200,7 @@ pub fn verify_drat(
     // DRAT records are whitespace-delimited, not physical-line-delimited.
     // Preserve line numbers for diagnostics; comments occupy whole lines.
     let mut tokens = Vec::new();
-    for raw in proof_text.lines() {
+    for (index, raw) in proof_text.lines().enumerate() {
         let line = raw.trim();
         if line.is_empty() || line.starts_with('c') {
             continue;
@@ -337,7 +337,7 @@ fn terminal_empty_boundary(proof: &[u8]) -> Result<Option<(usize, usize)>, DratE
     let proof_text = std::str::from_utf8(proof)
         .map_err(|error| DratError(format!("proof is not UTF-8: {error}")))?;
     let mut tokens = Vec::new();
-    for (index, raw) in proof_text.lines().enumerate() {
+    for raw in proof_text.lines() {
         let line = raw.trim();
         if line.is_empty() || line.starts_with('c') {
             continue;
