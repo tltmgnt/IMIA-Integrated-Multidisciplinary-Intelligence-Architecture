@@ -100,7 +100,6 @@ fn out_of_range_literal_rejects_the_entire_record_sequence() {
     assert!(error.0.contains("variable range"));
 }
 
-
 /// R25-21: the DIMACS variable bound applies at the record boundary for both
 /// Add and Delete records. A later invalid record rejects the entire
 /// collection; no valid prefix is returned to a downstream typed adapter.
@@ -142,7 +141,10 @@ fn zero_variable_record_contract_distinguishes_empty_clause_from_literal() {
 /// when records span comments and blank lines.
 #[test]
 fn bounded_record_contract_preserves_physical_source_lines() {
-    let records = decode_drat_records(b"c preface\n\n2 0\n\nd -2 0\n", 2)
-        .expect("valid bounded records");
-    assert_eq!(records.iter().map(|record| record.line).collect::<Vec<_>>(), vec![3, 5]);
+    let records =
+        decode_drat_records(b"c preface\n\n2 0\n\nd -2 0\n", 2).expect("valid bounded records");
+    assert_eq!(
+        records.iter().map(|record| record.line).collect::<Vec<_>>(),
+        vec![3, 5]
+    );
 }
