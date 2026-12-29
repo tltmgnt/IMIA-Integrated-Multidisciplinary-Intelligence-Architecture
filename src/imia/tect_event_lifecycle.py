@@ -128,6 +128,8 @@ def _replay_history(
     history: list[dict[str, Any]],
     registry: CampaignEvidenceRegistry | None = None,
     approval_registry: ApprovalRegistry | None = None,
+    *,
+    allow_pending_authorization_intents: bool = False,
 ) -> Controller:
     """Rebuild TECT state and revalidate governed evidence against its authority."""
     controller = Controller()
@@ -327,9 +329,13 @@ def _replay_history(
         except KeyError as exc:
             raise ValueError("pending TECT authorization approval is missing") from exc
         if pending.get("status") != "ISSUED":
-            raise ValueError(
+            raise PermissionError(
                 "pending TECT authorization has a terminal approval without a committed "
-                "transition; manual recovery is required"
+                "transition; manual recovery is required and the approval will not be reused"
+            )
+        if not allow_pending_authorization_intents:
+            raise ValueError(
+                "pending TECT authorization intent requires recovery before controller replay"
             )
     return controller
 
@@ -435,6 +441,7 @@ def recover_pending_tect_transitions(
             occurred_at=payload.get("occurred_at"),
             commit_sha=payload["commit_sha"],
             approval_registry=approvals, approval_id=payload["approval_id"],
+            allow_pending_authorization_intents=True,
         )
         recovered.append(event)
     return recovered
@@ -531,6 +538,7 @@ def _record_durable_transition(
     commit_sha: str | None = None,
     approval_registry: ApprovalRegistry | None = None,
     approval_id: str | None = None,
+    allow_pending_authorization_intents: bool = False,
 ) -> tuple[dict[str, Any], Controller]:
     """Persist and replay an explicit TECT transition after fail-closed preflight.
 
@@ -570,7 +578,10 @@ def _record_durable_transition(
             raise ValueError("campaign reproduction does not cover transition evidence")
 
     history = store.read_events(session_id)
-    current = _replay_history(history, registry, approval_registry)
+    current = _replay_history(
+        history, registry, approval_registry,
+        allow_pending_authorization_intents=allow_pending_authorization_intents,
+    )
     matching_reviews = []
     if action in GOVERNED_ACTIONS:
         if not isinstance(review_request_id, str) or not review_request_id.strip():
@@ -791,6 +802,7 @@ def record_durable_transition(
     commit_sha: str | None = None,
     approval_registry: ApprovalRegistry | None = None,
     approval_id: str | None = None,
+    allow_pending_authorization_intents: bool = False,
 ) -> tuple[dict[str, Any], Controller]:
     """Record failed transition attempts without mutating the TECT projection."""
     if not isinstance(store, ResearchEventStore):
@@ -808,6 +820,7 @@ def record_durable_transition(
             review_request_id=review_request_id, occurred_at=occurred_at,
             commit_sha=commit_sha, approval_registry=approval_registry,
             approval_id=approval_id,
+            allow_pending_authorization_intents=allow_pending_authorization_intents,
         )
     except Exception as exc:
         # Use a fresh head so a concurrent writer is never overwritten. The
