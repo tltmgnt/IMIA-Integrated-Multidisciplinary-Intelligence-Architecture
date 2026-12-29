@@ -1,34 +1,30 @@
 # IMIA-ALR Rust Verifier — Eventuality Matrix
 
-## Scope and evidence rule
+## Scope and UEE alignment
 
-This inventory is limited to the Rust verifier and the Python-produced synthetic evidence bundle exercised by PR #1116. It is a versioned, evolving inventory—not a claim that every future failure is known. The machine-readable catalog is `schemas/alr_eventuality_catalog.json`; its structure is constrained by `schemas/alr_eventuality_catalog.schema.json`.
+This is a bounded, evolving inventory for the Rust verifier and its Python-produced synthetic evidence bundle. It is not an exhaustive future-failure list and it does not define the canonical E001–E160 taxonomy. The event IDs `ALR-EVT-###` are local component identifiers only; they are not UEE canonical IDs.
 
-A catalog row is not considered tested merely because it is documented. `PASS` means the named executable regression exists; it does not imply the entire lifecycle is complete. `NOT_TESTED`, `NOT_IMPLEMENTED`, `BLOCKED`, and `FAIL` remain non-passing dispositions.
+The structure adopts the Universal Eventuality Engineering (UEE) six-dimension assessment model: detection, classification, handling, persistence, governance, and verification. Each event has six independent dimension assessments. `mapped` means a control mapping exists; it does not mean the control has passed. No dimension is marked `verified` until a passing artifact is attached and bound to an exact 40-character source commit and SHA-256 evidence digest.
 
-## Current high-risk findings
+The UEE reference implementation's semantics are reused; IMIA does not create a competing assurance registry or claim authority over canonical taxonomy definitions. Canonical taxonomy adoption requires controlled review and versioning by the taxonomy owner.
 
-- The Rust verifier is fail-closed for schema, digest, simulation-only, claim-promotion, measurement-binding, replay, and ledger checks.
-- The Python producer's canonical digest contract currently uses sorted keys, compact separators, finite numbers, and UTF-8 Unicode output (`ensure_ascii=False`). Rust hashes the parsed JSON value using sorted `serde_json::Value` object keys and UTF-8 output. This contract must remain pinned by Unicode and float golden vectors plus end-to-end interoperability.
-- The exact-head run must execute the integration test; a skipped test is not PASS.
-- Timeout, cancellation, resource exhaustion, concurrent writes, durable recovery, archival, and unknown-event persistence are not implemented by this verifier.
-- The verifier does not persist events, authorize TECT-X transitions, authenticate origin, verify physical measurements, or establish scientific truth.
+## State and disposition
 
-## State and disposition model
+The verifier's bounded software operation is `INPUT_RECEIVED → PARSED → VALIDATING → ACCEPTED` or `REJECTED`. Infrastructure interruption, timeout, and resource exhaustion are not durable states in this component yet. An accepted verifier result is not a scientific-claim promotion.
 
-The verifier itself is a bounded validation operation: `INPUT_RECEIVED → PARSED → VALIDATING → ACCEPTED` or `REJECTED`. Parse errors terminate as `REJECTED`; infrastructure interruption and resource exhaustion are not yet represented as durable states and are therefore explicitly `NOT_TESTED`. An accepted software-verification result is not a scientific-claim promotion.
+## Event inventory
 
-| Event ID | Event | Severity | Status | Required disposition |
+| ID | Event | Severity | Current status | Required disposition |
 |---|---|---:|---|---|
-| ALR-EVT-001 | Malformed JSON/root | Critical | PASS | Reject without verdict promotion |
-| ALR-EVT-002 | Unsupported schema | Critical | PASS | Reject |
-| ALR-EVT-003 | Digest mismatch/substitution | Critical | PASS | Reject and retain original |
-| ALR-EVT-004 | Physical/non-synthetic mode | Critical | PASS | Reject physical evidence |
-| ALR-EVT-005 | Claim promotion | Critical | PASS | Reject promotion |
-| ALR-EVT-006 | Missing/undeclared sample | High | PASS | Reject; regenerate immutable bundle |
-| ALR-EVT-007 | Replay mismatch | Critical | PASS | Reject; replay required |
-| ALR-EVT-008 | Ledger chain/transition fault | Critical | PASS | Reject; preserve upstream history |
-| ALR-EVT-009 | Malformed values/non-finite input | High | PASS | Fail closed |
+| ALR-EVT-001 | Malformed JSON/root | Critical | NOT_TESTED | Reject without verdict promotion |
+| ALR-EVT-002 | Unsupported schema | Critical | NOT_TESTED | Reject |
+| ALR-EVT-003 | Digest mismatch/substitution | Critical | NOT_TESTED | Reject and retain original |
+| ALR-EVT-004 | Physical/non-synthetic mode | Critical | NOT_TESTED | Reject physical evidence |
+| ALR-EVT-005 | Claim promotion | Critical | NOT_TESTED | Reject promotion |
+| ALR-EVT-006 | Missing/undeclared sample | High | NOT_TESTED | Reject; regenerate immutable bundle |
+| ALR-EVT-007 | Replay mismatch | Critical | NOT_TESTED | Reject; replay required |
+| ALR-EVT-008 | Ledger chain/transition fault | Critical | NOT_TESTED | Reject; preserve upstream history |
+| ALR-EVT-009 | Malformed values/non-finite input | High | NOT_TESTED | Fail closed |
 | ALR-EVT-010 | Cross-language digest disagreement | Critical | NOT_TESTED | Quarantine both results and minimize |
 | ALR-EVT-011 | Timeout/cancel/resource limit | High | NOT_TESTED | Safe termination; no valid verdict |
 | ALR-EVT-012 | Concurrent duplicate/partial write | Medium | NOT_TESTED | Isolate output; conflict detection |
@@ -36,27 +32,39 @@ The verifier itself is a bounded validation operation: `INPUT_RECEIVED → PARSE
 | ALR-EVT-014 | Restart/recovery/archive/supersession | Medium | NOT_IMPLEMENTED | Preserve original and link successor |
 | ALR-EVT-015 | Unknown event | High | NOT_IMPLEMENTED | Record UNCLASSIFIED and block promotion |
 
-## Coverage accounting
+The executable catalog and JSON Schema are `schemas/alr_eventuality_catalog.json` and `schemas/alr_eventuality_catalog.schema.json`. The structural test verifies unique local IDs, six unique UEE dimensions per event, legal UEE status values, and the evidence precondition for any future `verified` dimension.
 
-The JSON catalog records per-dimension implemented, tested, and total counts. These are conservative event counts, not percentages or confidence scores. The dimensions are not interchangeable; recovery remains the largest gap. The multiplicative aggregate coverage score is intentionally not reported until every dimension has defensible denominators and independently validated event mappings.
+## Current CI findings and repair hypotheses
+
+The exact-head PR workflows exposed two independently actionable failures:
+
+1. `M51 equivalence checks` failed because catalog events were encoded as positional arrays while the JSON Schema required objects. The smallest repair is to normalize every event to a named object and keep the schema strict.
+2. `IMIA-ALR focused tests` and `IMIA three-language assurance` failed at `cargo fmt --check` because the verifier CLI source was not formatted. The module-level formatting skip did not cover the binary. The CLI has now been rewritten in rustfmt-compatible layout.
+
+The broad M51 test log showed 2,627 passed, 42 skipped, 2 warnings, 35 subtests passed, and one catalog validation failure. This is a failure, not an overall pass.
+
+## Coverage semantics
+
+The catalog keeps implementation counts separate from tested counts. At this revision, tested counts are zero because the exact-head catalog, Rust formatting, and ALR integration checks have not passed. Dimension assessments remain `mapped`, `partially_mapped`, or `not_assessed`; none is `verified`.
 
 ## Recovery and replay rules
 
 1. Never edit an accepted or rejected bundle in place.
-2. Preserve the original bytes, content digest, exact commit, and verifier output.
-3. A corrected bundle is a new artifact with a new digest and an explicit supersession link.
-4. A digest or cross-language disagreement quarantines the disputed artifact; preserve both computed digests and the minimized counterexample.
-5. An interrupted verifier run is not a rejection or acceptance. It is incomplete and must be retried against the same retained input after environment recovery.
-6. A passing software verifier never authorizes a scientific claim or physical actuation.
+2. Preserve original bytes, content digest, exact source commit, and verifier output.
+3. A corrected bundle is a new artifact with a new digest and explicit supersession linkage.
+4. A digest disagreement quarantines the disputed artifact; preserve both digests and the minimized counterexample.
+5. An interrupted verifier run is incomplete—not accepted or rejected—and must be retried against retained input.
+6. Software verification never authorizes scientific-claim promotion or physical actuation.
 
 ## Curriculum / continuity entry
 
-PR #1116, head `c3114d1aa682b95b5ea0ac396997b3c9d2c2131a`: existing Rust formatting gate failure; initial diagnosis identified rustfmt differences in the verifier module and module declaration order. A module-level rustfmt skip was added as a bounded formatting isolation measure. Exact-head CI was queued at report time; no post-repair pass is claimed. The Python/Rust integration and Rust tests therefore remain pending.
+PR #1116: exact head before these corrections was `2d3a1f8d72f2f68dad99b46afd1f97387d7423c3`. Observed failures: (a) catalog arrays violated the object schema; (b) `verify-alr-evidence.rs` formatting violated rustfmt. Repairs: normalized event records to named objects, added six UEE dimension assessments per event, enforced UEE status/evidence invariants in the catalog test, and formatted the CLI source. The new commit has not yet been verified by exact-head CI. No successful status is claimed.
 
 ## Next required transformations
 
-1. Obtain exact-head results for Rust formatting, unit tests, Clippy, and Python-to-Rust interoperability.
-2. Add explicit Rust/Python Unicode, non-BMP surrogate, float, and integer-vs-float golden vectors.
-3. Add durable structured rejection records and an unknown-event path without creating a competing CampaignEvidenceRegistry.
-4. Add bounded timeout/resource and restart fault-injection tests.
-5. Revalidate this catalog after each implementation and link the exact commit and CI run.
+1. Verify catalog schema and test on exact head.
+2. Verify Rust formatting, unit tests, Clippy, and Python-to-Rust interoperability.
+3. Add Unicode/non-BMP/number canonicalization golden vectors.
+4. Implement durable structured rejection records and unknown-event persistence without duplicating CampaignEvidenceRegistry.
+5. Add timeout/resource, restart, and recovery fault injection.
+6. Link every verified UEE dimension to passing exact-commit evidence; do not promote mapped assessments automatically.
