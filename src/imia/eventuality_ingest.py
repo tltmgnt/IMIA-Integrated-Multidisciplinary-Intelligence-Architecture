@@ -57,7 +57,7 @@ def persist_assessment(
 
     status = report.get("status")
     parse_error = report.get("parse_error")
-    if status not in {"ASSESSED", "INPUT_REJECTED"}:
+    if not isinstance(status, str) or status not in {"ASSESSED", "INPUT_REJECTED"}:
         raise ValueError("unsupported assessment status")
     if parse_error is not None and (
         not isinstance(parse_error, str) or not parse_error.strip() or len(parse_error) > 4096
