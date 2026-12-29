@@ -337,6 +337,9 @@ def create_integrity_attestation(envelope: Any) -> dict[str, Any]:
     """
     from .tga_contracts import state_digest
 
+    # Require both snapshot integrity and native-projection consistency before
+    # producing a sidecar that could be mistaken for a current validation.
+    envelope_to_scientific_system(envelope)
     errors = validate_state_envelope(envelope)
     if errors:
         raise ValueError("invalid state envelope: " + "; ".join(errors))
@@ -384,6 +387,8 @@ def verify_integrity_attestation(
     """
     from .tga_contracts import state_digest
 
+    if not isinstance(expected_adapter_version, str) or not expected_adapter_version:
+        return {"status": "INVALID", "valid": False, "reasons": ["expected_adapter_version must be non-empty"]}
     if not isinstance(attestation, dict):
         return {"status": "INVALID", "valid": False, "reasons": ["attestation must be an object"]}
     required = {
