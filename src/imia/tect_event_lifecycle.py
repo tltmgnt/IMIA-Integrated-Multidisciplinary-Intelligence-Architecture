@@ -498,10 +498,9 @@ def _replay_history(
                 "pending TECT authorization has a terminal approval without a committed "
                 "transition; manual recovery is required and the approval will not be reused"
             )
-        if not allow_pending_authorization_intents:
-            raise ValueError(
-                "pending TECT authorization intent requires recovery before controller replay"
-            )
+        raise ValueError(
+            "pending TECT authorization intent requires manual reconciliation; automatic retry is unsafe"
+        )
     return controller
 
 
@@ -701,7 +700,6 @@ def _record_durable_transition(
     commit_sha: str | None = None,
     approval_registry: ApprovalRegistry | None = None,
     approval_id: str | None = None,
-    allow_pending_authorization_intents: bool = False,
 ) -> tuple[dict[str, Any], Controller]:
     """Persist and replay an explicit TECT transition after fail-closed preflight.
 
@@ -749,7 +747,6 @@ def _record_durable_transition(
     history = store.read_events(session_id)
     current = _replay_history(
         history, registry, approval_registry,
-        allow_pending_authorization_intents=allow_pending_authorization_intents,
     )
     matching_reviews = []
     experiment_id = None
@@ -1043,7 +1040,6 @@ def _record_durable_transition(
     }, timestamp, history)
     projection = _replay_history(
         store.read_events(session_id), registry, approval_registry,
-        allow_pending_authorization_intents=allow_pending_authorization_intents,
     )
     return event, projection
 
