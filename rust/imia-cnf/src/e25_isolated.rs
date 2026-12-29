@@ -476,5 +476,4 @@ mod tests {
         let result = run_solver_process_isolated(&request, Duration::from_secs(2), 128, limits());
         assert!(matches!(result, Err(SolverIsolationError::StdinWrite(_))));
     }
-
 }
