@@ -388,6 +388,40 @@ def _replay_history(
                 claim_id, action, actor, rationale, evidence_ids, reproduction
             )
 
+    for failure_event in (
+        event for event in history
+        if event.get("event_type") == AUTHORIZATION_FAILED_EVENT
+    ):
+        failure = failure_event.get("payload")
+        if not isinstance(failure, dict):
+            raise TypeError("TECT authorization failure payload must be an object")
+        approval_id = failure.get("approval_id")
+        prior_intents = [
+            event.get("payload", {})
+            for event in history[:history.index(failure_event)]
+            if event.get("event_type") == AUTHORIZATION_INTENT_EVENT
+            and event.get("payload", {}).get("approval_id") == approval_id
+        ]
+        snapshot = failure.get("approval_registry_recovery_snapshot")
+        if (
+            len(prior_intents) != 1
+            or failure.get("approval_request_digest")
+            != prior_intents[0].get("approval_request_digest")
+            or not isinstance(snapshot, dict)
+            or failure.get("approval_registry_snapshot_digest") != canonical_digest(snapshot)
+        ):
+            raise ValueError("TECT authorization failure lacks a matching durable intent/snapshot")
+        if approval_registry is None or not approval_registry.audit_is_valid():
+            raise ValueError("ApprovalRegistry is required to verify a TECT authorization failure")
+        try:
+            historical = approval_registry.restore_verified_snapshot(snapshot)
+            historical_record = historical.record_snapshot(approval_id)
+            current_record = approval_registry.record_snapshot(approval_id)
+        except (KeyError, ValueError) as exc:
+            raise ValueError("TECT authorization failure approval snapshot is invalid") from exc
+        if historical_record != current_record:
+            raise ValueError("TECT authorization failure differs from current approval state")
+
     completed_approvals = {
         item.get("payload", {}).get("approval_id")
         for item in history
