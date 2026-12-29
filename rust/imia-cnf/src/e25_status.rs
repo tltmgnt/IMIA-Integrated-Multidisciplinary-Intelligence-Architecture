@@ -224,6 +224,14 @@ mod tests {
     }
 
     #[test]
+    fn accepts_crlf_status_records_without_weakening_token_validation() {
+        assert_eq!(
+            parse_solver_status(b"c solver comment\r\ns SATISFIABLE\r\nv 1 0\r\n"),
+            Ok(ReportedSolverStatus::Sat)
+        );
+    }
+
+    #[test]
     fn rejects_missing_duplicate_unsupported_and_malformed_status() {
         assert_eq!(
             parse_solver_status(b"c no status\n"),
