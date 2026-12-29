@@ -25,3 +25,7 @@ jobs:
         run: cargo test --manifest-path assurance/Cargo.toml --locked
       - name: Validate gate plan
         run: cargo run --manifest-path assurance/Cargo.toml --locked -- plan
+      - name: Validate UEE coverage interchange schema and adversarial cases
+        run: |
+          python -m pip install "jsonschema>=4,<5"
+          python assurance/tests/validate_uee_contract.py

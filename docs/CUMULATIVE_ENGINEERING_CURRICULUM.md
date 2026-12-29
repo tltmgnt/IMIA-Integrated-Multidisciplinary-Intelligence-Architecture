@@ -623,6 +623,46 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - A final gate review found that the dedicated DRAT assurance workflow ran library tests but not the separate shared wire integration target. The workflow now runs the named integration target and records its result as a required manifest outcome. The Rust CNF companion's earlier five-test success is retained as supporting evidence, not substituted for the dedicated DRAT gate. Exact-head verification remains pending.
 
 
+### M14.15 — Unified assurance integration and lint/registry repair — UNDER REVIEW
+
+- **Work item:** PR #1094, `feat/unified-assurance-integration`.
+- **Initial implementation head:** `c2f93b80674df1fa9f042e459bbc11517554db9f`.
+- **Observed failure:** the exact-head Universal Eventuality Registry workflow failed in `rust-assurance` at Clippy; compile and unit tests passed.
+- **Root cause:** `assurance/src/unified.rs` imported unused `BTreeSet`; Clippy runs with `-D warnings` and correctly rejected it.
+- **Repair:** removed the unused import; tightened authorization expiry to deny at `now_ms >= expires_at_ms`; added an expiry-boundary regression assertion.
+- **Architecture review:** the first integration draft introduced a second boolean eventuality readiness model. This duplicated existing `assurance::registry` authority. Replaced it with an adapter delegating to `registry::dispatch_decision`, and added tests for unknown, unmapped, fully verified and incomplete mappings.
+- **Additional invariant:** recovery actor must equal the separately authorized actor; recovery must not predate the original event; recovery requires a valid receipt digest.
+- **Verification at initial failing head:** `cargo check --all-targets` PASS; `cargo test --all-targets` PASS (40 library tests and 3 binary tests); Clippy FAIL solely on the unused import. Registry-contract job PASS. The workflow failure must not be hidden by those passing steps.
+- **Repair commits:** `ac35fab7938d3da2880309022d526e1b9038161a` (lint/expiry boundary); `4c973651e5c6149e8b3aa6b5f97c7dde1f26f7b1` (canonical registry delegation); `b35d2495f99f756ad56c23e4549506d3012f0954` (registry dispatch regression tests); `a2ceac9db5c1c79aa51c2b3625ce4f2743b118e2` (documentation alignment).
+- **Independent reproduction:** NOT PERFORMED.
+- **Formal proof:** NOT CLAIMED. This Rust integration layer does not establish DRAT soundness, Lean refinement, or any P-vs-NP result.
+- **Residual risks:** exact-head checks after the latest changes are pending; adapters to authoritative ResearchEventStore, CampaignEvidenceRegistry and TECT-X remain incomplete; the event registry's existing coverage is unchanged.
+- **Governance state:** UNDER REVIEW. Do not mark complete until latest-head CI, adversarial tests, independent reproduction and review of residual scope are complete.
+- **Reusable lesson:** do not create a second source of truth for event identity or coverage when the canonical typed registry already exists. Integration should delegate to the authority and test the boundary.
+
+
+### M14.16 — Duplicate module regression discovered by exact-head integration — UNDER REVIEW
+
+- **Work item:** PR #1094, latest source head before this repair: `f7e591040f79ba6800089a482fba0328a6905dd6`.
+- **Observed failure:** exact-head `rust-assurance` and `rust-assurance-core` failed to compile; C++17 differential job also failed because its Rust reference executable could not compile.
+- **Root cause:** `assurance/src/unified.rs` contained a duplicated trailing copy of `UnifiedAssuranceReport`, `compose_assurance`, and the `tests` module. The second copy still referenced the removed `EventualityDispatch` type. This was a source-edit regression, not a DRAT semantic disagreement.
+- **Repair:** removed the duplicated trailing block while retaining the canonical registry-backed implementation and its single test module. The earlier Rust unit-test success belongs to an earlier head and is not current evidence.
+- **Adversarial lesson:** a source patch must be checked for duplicate top-level symbols and stale type references, and the exact final head must be built before any differential result is interpreted.
+- **Current verification:** repair commit created; exact-head CI after this commit is pending. No independent reproduction or formal proof claimed.
+- **Disposition:** UNDER REVIEW; do not merge until Rust assurance, C++ differential, registry, and all required exact-head checks are green and logs are inspected.
+
+
+### M14.17 — UEE v1 coverage interchange conformance — UNDER REVIEW
+
+- **Work item:** PR #1094, IMIA-to-UEE coverage interchange increment.
+- **Contract source:** UEE PR #2 branch `feat/imia-coverage-contract-v1`, inspected head `b6b1f361449f854310724c3ac60a503698fe617a`. The upstream PR is still open; the pinned v1.0.0 schema is provisional, not a released dependency.
+- **Implementation:** pinned the Draft 2020-12 schema under `assurance/schemas/imia-coverage-export.v1.schema.json`; retained the deterministic Rust exporter `assurance::uee_export::export_uee_coverage_v1`; added Python schema conformance and adversarial mutation tests; wired them into `assurance-orchestrator.yml`; documented the IMIA → UEE direction and authority boundaries.
+- **Covered cases:** shared fixture acceptance; unsupported schema version; unknown top-level fields; unknown statuses; missing PASS test provenance; empty exclusion reason; partial NOT_APPLICABLE exclusion. Existing Rust tests separately enforce duplicate IDs, event-ID range, source/test commit shape, PASS provenance, deterministic serialization, and fixture byte equality.
+- **Preserved semantics:** PASS remains host-reported PASS, not UEE Verified; FAIL is not reclassified as RegressionDetected; absent rows are not implicit PASS or exclusion; import/export does not authorize TECT-X transitions.
+- **Residual limits:** schema conformance does not authenticate commit identity, recompute artifact digests, prove referenced tests ran, establish independent reproduction, or establish complete 960-obligation coverage. Upstream contract is not yet merged. No UEE-to-IMIA status importer is implemented or implied.
+- **Verification:** source and test/workflow changes committed; hosted exact-head CI pending. Independent clean-checkout reproduction NOT PERFORMED.
+- **Disposition:** UNDER REVIEW.
+
 ### R25-17 — Typed DRAT source-line and operation preservation — UNDER REVIEW
 
 - **Work item:** PR #1096, branch `research/r25-wire-record-provenance-kind`.
