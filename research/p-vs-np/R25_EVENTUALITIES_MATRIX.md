@@ -295,3 +295,11 @@ No row above is PASS across all six dimensions. The workflow/API zero-job integr
 - Added mixed Add/Delete fixtures with nonconsecutive physical source lines.
 - Scope is limited to the Lean typed-field boundary; Rust bytes/tokenizer/serde correspondence remains open.
 - Exact-head Lean compilation, axiom audit, and independent clean-checkout reproduction are pending. R25-17 remains IN PROGRESS.
+
+### R25-18 — ordered literal-sequence preservation
+
+- Added `decodeWireRecord_clause`: successful record decoding returns exactly the ordered decoded wire clause.
+- Added `decodeWireRecords_clauses`: successful collection decoding preserves the ordered per-record clause projection via `List.mapM`.
+- Added mixed-sign and nontrivial-order Add/Delete fixtures, including exact variable-index and polarity outputs.
+- This is a Lean typed-field theorem, not Rust byte/JSON/tokenizer/serde refinement.
+- Separate general sign/index projection lemmas, exact-head Lean build, axiom audit, and independent reproduction remain outstanding. R25-18 is IMPLEMENTED / NOT YET VERIFIED.
