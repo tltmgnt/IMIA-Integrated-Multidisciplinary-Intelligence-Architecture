@@ -345,3 +345,41 @@ def test_concurrent_append_invalidates_stale_tect_preflight(tmp_path, monkeypatc
     assert len(history) == 1
     assert history[0]["event_type"] == "CONCURRENT_NON_TECT_EVENT"
     assert replay_tect_controller(store, "session-1").history() == ()
+
+
+def test_governed_replay_requires_registry_and_detects_registry_drift(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    registry = make_registry()
+    review = make_review(store, registry)
+    start_reviewed_claim(store, registry)
+    record_durable_transition(
+        store, "session-1", registry, "claim-1", "supported",
+        actor="review-board", rationale="Evidence reviewed.",
+        evidence_ids=["ev-1"],
+        review_request_id=review["payload"]["review_request_id"],
+    )
+
+    try:
+        replay_tect_controller(store, "session-1")
+    except ValueError as exc:
+        assert "CampaignEvidenceRegistry is required" in str(exc)
+    else:
+        raise AssertionError("governed replay without registry was accepted")
+
+    # Simulate a restored registry whose same evidence ID now resolves to
+    # different content. The old event remains intact; replay must quarantine it.
+    registry.evidence["ev-1"] = EvidenceRecord.now(
+        evidence_id="ev-1",
+        source_id="module-13-fixture",
+        locator="https://example.invalid/module-13/evidence.json",
+        evidence_type="computational-output",
+        method="controlled-test-fixture",
+        description="Changed evidence record.",
+    )
+    try:
+        replay_tect_controller(store, "session-1", registry)
+    except ValueError as exc:
+        assert "snapshot changed" in str(exc) or "evidence changed" in str(exc)
+    else:
+        raise AssertionError("replay accepted changed CampaignEvidenceRegistry")
+    assert store.verify("session-1")["valid"] is True
