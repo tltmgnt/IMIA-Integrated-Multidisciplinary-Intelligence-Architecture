@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
-from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.campaign_evidence_registry import (
     CampaignEvidenceRegistry, CampaignExecutionRecord, ReproductionArtifact,
     canonical_digest,
@@ -291,7 +290,7 @@ def test_invalid_transition_and_replay_tampering_fail_closed(tmp_path):
     assert after[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
 
     event = {
-        "sequence": len(before), "event_type": TRANSITION_EVENT,
+        "sequence": len(after), "event_type": TRANSITION_EVENT,
         "payload": {
             "claim_id": "claim-1", "action": "supported", "actor": "reviewer",
             "rationale": "Bypass approval.", "evidence_ids": ["ev-1"],
@@ -301,7 +300,7 @@ def test_invalid_transition_and_replay_tampering_fail_closed(tmp_path):
             "scientific_truth_established": False,
             "occurred_at": "2026-12-28T00:00:00Z",
         },
-        "previous_digest": before[-1]["event_digest"],
+        "previous_digest": after[-1]["event_digest"],
     }
     event["event_digest"] = event_digest(event)
     store.append_event(SESSION, event)
