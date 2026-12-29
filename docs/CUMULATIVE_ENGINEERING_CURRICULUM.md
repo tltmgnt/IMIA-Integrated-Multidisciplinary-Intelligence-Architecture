@@ -448,3 +448,19 @@ The independent `ReproductionArtifact.input_digest` must also equal the candidat
 ### Follow-up: output-cap boundary classification
 
 The first repair run exposed a second issue: POSIX `RLIMIT_FSIZE` can truncate a stream at exactly the configured cap and cause the Python child to exit with a runtime flush error (rather than `-SIGXFSZ`). The previous signal-only correction therefore missed a real output-limit event. The runner now classifies a stream that reaches the configured cap as `OUTPUT_LIMIT_EXCEEDED` (a deliberate fail-closed boundary policy), in addition to recognizing an explicit SIGXFSZ termination. The module's status table now documents this conservative boundary. The failed intermediate hosted run recorded 99 passed and 1 failed; this remains a historical failure, not a repaired-head result. The next exact-head CI run must validate this correction.
+
+
+## Universal Eventuality Register hardening — 2026-12-29
+
+**Work item:** PR #1045, universal eventuality register reconciliation.  
+**Commit at documentation update:** `7c69631ed36adf7ead1a120cb94a2fd15d3342ed`.  
+**Status:** IMPLEMENTED; exact-head hosted verification IN PROGRESS. This is a register-integrity repair, not closure of the 160 event lifecycle obligations.
+
+- **Observed structural gaps:** validator previously checked selected fields without executing JSON Schema validation; canonical and universal register dependency links were not checked; coverage reporting did not independently enforce impossible mapping-to-PASS combinations; human-readable implementation status was stale.
+- **Repair:** validate both catalog and registry documents against Draft 2020-12 schemas; validate the schema documents themselves; check catalog schema identity and reference; enforce canonical event ID order and catalog/registry equality; reject unknown, duplicate and self-dependency references; reject PASS on UNMAPPED/PARTIALLY_MAPPED rows; require handler/guard/source/test references for MAPPED/VERIFIED; require exact commit and tests for PASS; require all six PASS dimensions for VERIFIED.
+- **Coverage tests added:** reject partial/unmapped PASS promotion and reject VERIFIED rows without six-dimensional PASS.
+- **Register reconciliation:** documented authority boundaries among canonical catalog, universal registry, Module 13 local catalog, occurrence schema, research traceability CSV and human-readable master matrix. Local IDs are not silently promoted to canonical IDs.
+- **Actual inventory state:** 160 events; 20 partial classifier mappings; 140 unmapped; 0 verified; 0/960 PASS coverage cells; all 160 TGA assessments NOT_ASSESSED. These are registry states, not a claim that no code exists elsewhere.
+- **Evidence status:** exact-head workflow was queued at last observation. No test pass, independent reproduction, or formal proof is claimed for this repair until the latest head's workflow logs are inspected.
+- **Residual obligations:** per-event handler implementation, TGA assessments, runtime detection/classification/handling, durable event evidence, recovery, TECT-X governance, adversarial testing and independent reproduction remain open.
+- **Reusable lesson:** registry validation must execute the declared schemas and validate cross-register referential integrity; coverage is evidence-bearing state and must reject unsupported promotion combinations.
