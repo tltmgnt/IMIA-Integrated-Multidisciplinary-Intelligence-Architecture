@@ -8,9 +8,26 @@ use std::collections::BTreeSet;
 const SCHEMA: &str = "imia.alr-evidence-bundle/1.0";
 const SIM_SCHEMA: &str = "imia.alr-closed-loop/1.0";
 
+fn canonical_json(value: &Value) -> Result<String, String> {
+    let compact = serde_json::to_string(value).map_err(|e| format!("canonical JSON: {e}"))?;
+    let mut escaped = String::with_capacity(compact.len());
+    for ch in compact.chars() {
+        let code = ch as u32;
+        if code <= 0x7f { escaped.push(ch); }
+        else if code <= 0xffff { escaped.push_str(&format!("\\u{code:04x}")); }
+        else {
+            let adjusted = code - 0x10000;
+            let high = 0xd800 + (adjusted >> 10);
+            let low = 0xdc00 + (adjusted & 0x3ff);
+            escaped.push_str(&format!("\\u{high:04x}\\u{low:04x}"));
+        }
+    }
+    Ok(escaped)
+}
+
 fn digest(value: &Value) -> Result<String, String> {
-    let bytes = serde_json::to_vec(value).map_err(|e| format!("canonical JSON: {e}"))?;
-    Ok(format!("{:x}", Sha256::digest(bytes)))
+    let canonical = canonical_json(value)?;
+    Ok(format!("{:x}", Sha256::digest(canonical.as_bytes())))
 }
 fn obj<'a>(v: &'a Value, key: &str) -> Result<&'a Value, String> {
     v.get(key).ok_or_else(|| format!("missing field: {key}"))
@@ -204,11 +221,11 @@ mod tests {
 
     #[test]
     fn canonical_digest_matches_python_utf8_float_contract() {
-        // SHA-256 of Python json.dumps(sort_keys=True, separators=(",", ":"),
-        // allow_nan=False, ensure_ascii=False) for {"alpha":2.0,"omega":"Ω"}.
+        // SHA-256 of Python json.dumps defaults (ensure_ascii=True) for
+        // {"alpha":2.0,"omega":"Ω"}.
         let value = serde_json::json!({"alpha":2.0,"omega":"Ω"});
         assert_eq!(digest(&value).unwrap(),
-            "6f4732aff7d727c3e805e59df82276f6d1843d8ded40c1ffc638bc457e75f377");
+            "f3e697ca0385c40f3324f2d1fd6b2099c6de14e2e0ca9f2a40167ef36930d41f");
     }
     #[test] fn accepts_valid_bundle() { assert!(verify_alr_evidence_bundle(&fixture()).is_ok()); }
     #[test] fn rejects_payload_tampering() {
