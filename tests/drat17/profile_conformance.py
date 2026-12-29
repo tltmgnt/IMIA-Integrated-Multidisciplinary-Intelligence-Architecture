@@ -152,10 +152,11 @@ def main():
         ("multiple-records-one-line", core_cnf, b"1 0 -1 0 0\n", True),
         ("crlf-records", core_cnf, core_proof_crlf, True),
         ("valid-trailing-record-after-empty", core_cnf,
-         core_proof + b"3 0\n", True),
+         core_proof + b"3 0\n",
+         {"drat_trim": True, "cpp17": True, "rust": False}),
         ("malformed-trailing-data-after-empty", core_cnf,
          core_proof + b"not-a-literal\n",
-         {"drat_trim": False, "cpp17": True, "rust": True}),
+         {"drat_trim": False, "cpp17": True, "rust": False}),
         # The source is UNSAT without unit propagation. Removing one essential
         # source clause makes the terminal empty clause non-RUP; no irrelevant
         # intermediate lemma can be skipped by backward core extraction.

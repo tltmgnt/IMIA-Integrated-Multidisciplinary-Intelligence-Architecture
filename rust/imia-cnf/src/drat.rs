@@ -207,8 +207,13 @@ pub fn verify_drat(
     }
 
     let mut cursor = 0usize;
-    while cursor < tokens.len() && !final_empty {
+    while cursor < tokens.len() {
         let (first, line_no) = tokens[cursor];
+        if final_empty {
+            return Err(DratError(format!(
+                "line {line_no}: semantic record follows the terminal empty clause under the bounded text-DRAT profile"
+            )));
+        }
         let deletion = first == "d";
         if deletion {
             cursor += 1;
@@ -443,8 +448,29 @@ mod tests {
     }
 
     #[test]
-    fn ignores_records_after_the_final_empty_clause() {
-        assert!(verify_drat(UNSAT, b"0\n1 invalid 0\n", None).is_ok());
+    fn rejects_semantic_records_after_the_final_empty_clause() {
+        let valid_suffix = verify_drat(UNSAT, b"0\n1 0\n", None).unwrap_err();
+        assert!(valid_suffix.0.contains("semantic record follows"));
+
+        let deletion_suffix = verify_drat(UNSAT, b"0\nd 1 0\n", None).unwrap_err();
+        assert!(deletion_suffix.0.contains("semantic record follows"));
+
+        // A malformed suffix is still a semantic record after completion and
+        // must not be silently skipped or reclassified as harmless text.
+        let malformed_suffix = verify_drat(UNSAT, b"0\n1 invalid 0\n", None).unwrap_err();
+        assert!(malformed_suffix.0.contains("semantic record follows"));
+
+        // Multiple records on one physical line are subject to the same rule.
+        let same_line_suffix = verify_drat(UNSAT, b"0 1 0\n", None).unwrap_err();
+        assert!(same_line_suffix.0.contains("semantic record follows"));
+    }
+
+    #[test]
+    fn permits_only_whitespace_and_whole_line_comments_after_completion() {
+        let proof = b"0\n\n  c trailing explanatory comment\n\t\r\n";
+        let report = verify_drat(UNSAT, proof, None).unwrap();
+        assert!(report.final_empty_clause);
+        assert_eq!(report.additions, 1);
     }
 
     #[test]

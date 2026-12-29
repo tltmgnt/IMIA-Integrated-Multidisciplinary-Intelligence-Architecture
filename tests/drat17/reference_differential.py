@@ -92,13 +92,13 @@ def main() -> int:
             proof.write_text(proof_text, encoding="ascii")
             cases.append((name, "IMIA synthetic fixture", cnf, proof, expected))
         fixture("synthetic-contradictory-units", "p cnf 1 2\n1 0\n-1 0\n", "0\n", "accepted")
-        fixture("synthetic-trailing-record-after-empty", "p cnf 1 2\n1 0\n-1 0\n", "0\n1 0\n", "accepted")
+        fixture("synthetic-trailing-record-after-empty", "p cnf 1 2\n1 0\n-1 0\n", "0\n1 0\n", {"rust": "rejected", "cpp17": "accepted", "drat_trim": "accepted"})
         fixture("synthetic-invalid-rup-addition", "p cnf 2 1\n-1 2 0\n", "1 0\n0\n", "rejected")
         fixture("synthetic-missing-terminal-empty", "p cnf 1 1\n1 0\n", "1 0\n", "rejected")
         fixture("synthetic-empty-claim-on-satisfiable-source", "p cnf 1 1\n1 0\n", "0\n", "rejected")
 
         artifact: dict[str, Any] = {
-            "schema": "imia-drat-three-way-differential-v2",
+            "schema": "imia-drat-three-way-differential-v3",
             "created_at_utc": datetime.now(timezone.utc).isoformat(),
             "repository": "tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture",
             "reference": {"repository": "https://github.com/marijnheule/drat-trim",
@@ -121,14 +121,28 @@ def main() -> int:
                 "drat_trim": invoke("drat_trim", [str(reference)], cnf, proof, reference=True)}
             verdicts = {key: value["verdict"] for key, value in results.items()}
             agreement = len(set(verdicts.values())) == 1
-            expected_match = all(value == expected for value in verdicts.values())
+            expected_by_checker = (
+                expected if isinstance(expected, dict)
+                else {checker: expected for checker in ("drat_trim", "cpp17", "rust")}
+            )
+            expected_match = all(
+                verdicts[checker] == expected_value
+                for checker, expected_value in expected_by_checker.items()
+            )
             artifact["cases"].append({"name": name, "origin": origin,
-                "expected_verdict": expected, "source_dimacs_sha256": sha256_bytes(cnf_bytes),
+                "expected_verdict": expected if not isinstance(expected, dict) else None,
+                "expected_verdicts_by_checker": expected_by_checker,
+                "comparison_classification": (
+                    "documented_profile_divergence"
+                    if len(set(expected_by_checker.values())) > 1
+                    else "shared_profile_expectation"
+                ),
+                "source_dimacs_sha256": sha256_bytes(cnf_bytes),
                 "proof_sha256": sha256_bytes(proof_bytes), "results": results,
                 "three_way_agreement": agreement, "expected_verdict_match": expected_match})
-            if not agreement or not expected_match:
+            if not expected_match:
                 artifact["failures"].append({"case": name, "expected": expected, "actual": verdicts})
-            print(f"{name}: {verdicts}")
+            print(f"{name}: {verdicts}; expected={expected_by_checker}; three_way_agreement={agreement}")
         args.evidence.parent.mkdir(parents=True, exist_ok=True)
         args.evidence.write_text(json.dumps(artifact, indent=2) + "\n", encoding="utf-8")
         print(f"evidence: {args.evidence}")

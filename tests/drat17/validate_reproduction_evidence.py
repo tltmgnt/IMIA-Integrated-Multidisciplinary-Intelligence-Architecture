@@ -18,7 +18,7 @@ E18_EXPECTED_CASES = ["single-line-empty","leading-and-trailing-whitespace","com
 
 def validate(e17: dict, e18: dict) -> list[str]:
     errors: list[str] = []
-    if e17.get("schema") != "imia-drat-three-way-differential-v2":
+    if e17.get("schema") != "imia-drat-three-way-differential-v3":
         errors.append("E17 schema mismatch")
     if e18.get("schema") != "imia-drat-profile-conformance-v1":
         errors.append("E18 schema mismatch")
@@ -45,19 +45,41 @@ def validate(e17: dict, e18: dict) -> list[str]:
         if name in seen:
             errors.append(f"E17 duplicate case: {name}")
         seen.add(name)
-        if case.get("three_way_agreement") is not True:
-            errors.append(f"E17 three-way agreement missing/false: {name}")
-        if case.get("expected_verdict_match") is not True:
-            errors.append(f"E17 expected verdict match missing/false: {name}")
         expected = case.get("expected_verdict")
+        expected_by_checker = case.get("expected_verdicts_by_checker")
         results = case.get("results")
-        if expected not in ("accepted", "rejected") or not isinstance(results, dict):
-            errors.append(f"E17 expected verdict/results invalid: {name}")
+        allowed = {"accepted", "rejected", "inconclusive"}
+        if not isinstance(results, dict):
+            errors.append(f"E17 checker results invalid: {name}")
             continue
-        values = [results.get(k, {}).get("verdict") if isinstance(results.get(k), dict) else None
-                  for k in CHECKERS]
-        if any(v != expected for v in values):
-            errors.append(f"E17 checker verdict mismatch: {name}")
+        if (not isinstance(expected_by_checker, dict)
+                or set(expected_by_checker) != set(CHECKERS)
+                or any(value not in allowed for value in expected_by_checker.values())):
+            errors.append(f"E17 per-checker expected verdict map invalid: {name}")
+            continue
+        actual = {
+            checker: (results.get(checker, {}).get("verdict")
+                      if isinstance(results.get(checker), dict) else None)
+            for checker in CHECKERS
+        }
+        if any(value not in allowed for value in actual.values()):
+            errors.append(f"E17 actual checker verdict invalid: {name}")
+        expected_agreement = len(set(expected_by_checker.values())) == 1
+        actual_agreement = len(set(actual.values())) == 1
+        expected_classification = (
+            "shared_profile_expectation" if expected_agreement
+            else "documented_profile_divergence"
+        )
+        if case.get("comparison_classification") != expected_classification:
+            errors.append(f"E17 comparison classification mismatch: {name}")
+        if case.get("three_way_agreement") is not actual_agreement:
+            errors.append(f"E17 three-way agreement flag mismatch: {name}")
+        common_expected = next(iter(expected_by_checker.values())) if expected_agreement else None
+        if expected != common_expected:
+            errors.append(f"E17 common expected verdict mismatch: {name}")
+        expected_match = all(actual[key] == expected_by_checker[key] for key in CHECKERS)
+        if case.get("expected_verdict_match") is not expected_match or not expected_match:
+            errors.append(f"E17 per-checker expected verdict mismatch: {name}")
 
     e18_cases = e18.get("cases")
     if not isinstance(e18_cases, list) or len(e18_cases) != len(E18_EXPECTED_CASES):
@@ -332,6 +354,99 @@ def validate_e24(e24: dict) -> list[str]:
                 errors.append(f"E24 {checker} detailed result mismatch: {name}")
     return errors
 
+
+def validate_e22(e22: dict) -> list[str]:
+    """Validate E22 against the deterministic corpus generator, not self-declared hashes."""
+    import random
+    from differential_fuzz import make_case
+
+    errors: list[str] = []
+    if e22.get("schema") != "imia-e22-seeded-drat-differential-fuzz-v1":
+        errors.append("E22 schema mismatch")
+    if e22.get("reference_commit") != REFERENCE_COMMIT:
+        errors.append("E22 pinned reference commit mismatch")
+    seed, cases_per_family = e22.get("seed"), e22.get("cases_per_family")
+    if seed != 20261228 or cases_per_family != 32:
+        errors.append("E22 seed or cases-per-family mismatch")
+    families = [
+        "valid-empty", "valid-trailing-record", "reject-incomplete",
+        "reject-non-rup", "reject-out-of-range", "reject-malformed",
+    ]
+    if e22.get("families") != families:
+        errors.append("E22 family declaration mismatch")
+    cases = e22.get("cases")
+    if not isinstance(cases, list) or len(cases) != 192:
+        errors.append("E22 must contain exactly 192 cases")
+        cases = cases if isinstance(cases, list) else []
+    if e22.get("case_count") != 192 or e22.get("failure_count") != 0 or e22.get("failures") != []:
+        errors.append("E22 case/failure counts or failure list mismatch")
+
+    rng = random.Random(seed if type(seed) is int else 20261228)
+    expected_index = 0
+    for family in families:
+        for family_index in range(32):
+            generated_cnf, generated_proof, generated_expected = make_case(
+                rng, family, family_index
+            )
+            if expected_index >= len(cases):
+                errors.append("E22 deterministic corpus is truncated")
+                continue
+            case = cases[expected_index]
+            expected_index += 1
+            name = f"{family}-{family_index:04d}"
+            if not isinstance(case, dict):
+                errors.append(f"E22 case {name} is not an object")
+                continue
+            if case.get("name") != name or case.get("family") != family or case.get("index") != family_index:
+                errors.append(f"E22 deterministic case identity/order mismatch: {name}")
+            if case.get("seed") != seed:
+                errors.append(f"E22 seed binding mismatch: {name}")
+
+            expected = case.get("expected_verdicts_by_checker")
+            verdicts = case.get("verdicts")
+            results = case.get("results")
+            if expected != generated_expected:
+                errors.append(f"E22 expectations do not match generated fixture: {name}")
+            if not isinstance(expected, dict) or set(expected) != set(CHECKERS):
+                errors.append(f"E22 per-checker expectations invalid: {name}")
+                continue
+            if not isinstance(verdicts, dict) or set(verdicts) != set(CHECKERS):
+                errors.append(f"E22 checker verdict keys invalid: {name}")
+                continue
+            if not isinstance(results, dict) or set(results) != set(CHECKERS):
+                errors.append(f"E22 checker result keys invalid: {name}")
+                continue
+
+            if case.get("cnf_sha256") != hashlib.sha256(generated_cnf).hexdigest():
+                errors.append(f"E22 CNF digest is not bound to deterministic fixture: {name}")
+            if case.get("proof_sha256") != hashlib.sha256(generated_proof).hexdigest():
+                errors.append(f"E22 proof digest is not bound to deterministic fixture: {name}")
+
+            for checker in CHECKERS:
+                actual = verdicts.get(checker)
+                detail = results.get(checker)
+                if actual not in ("accepted", "rejected", "inconclusive"):
+                    errors.append(f"E22 invalid {checker} verdict: {name}")
+                if not isinstance(detail, dict) or detail.get("verdict") != actual:
+                    errors.append(f"E22 {checker} detailed result mismatch: {name}")
+                if actual != generated_expected[checker]:
+                    errors.append(f"E22 {checker} differs from generated expectation: {name}")
+
+            shared = len(set(generated_expected.values())) == 1
+            classification = "shared_profile_expectation" if shared else "documented_profile_divergence"
+            if case.get("comparison_classification") != classification:
+                errors.append(f"E22 comparison classification mismatch: {name}")
+            agreement = len(set(verdicts.values())) == 1
+            if case.get("three_way_agreement") is not agreement or case.get("expected_verdict_match") is not True:
+                errors.append(f"E22 agreement/expectation flags mismatch: {name}")
+            common_expected = next(iter(generated_expected.values())) if shared else None
+            if case.get("expected_verdict") != common_expected:
+                errors.append(f"E22 shared expected verdict mismatch: {name}")
+
+    if len(cases) != 192:
+        errors.append("E22 case list length mismatch")
+    return errors
+
 def validate_manifest(path: pathlib.Path) -> list[str]:
     errors: list[str] = []
     if not path.is_file():
@@ -380,12 +495,34 @@ def validate_manifest(path: pathlib.Path) -> list[str]:
 
 
 def self_test() -> None:
-    e17 = {"schema": "imia-drat-three-way-differential-v2",
+    e17_cases = []
+    for i in range(8):
+        expected_by_checker = (
+            {"rust": "rejected", "cpp17": "accepted", "drat_trim": "accepted"}
+            if i == 4 else {checker: "accepted" for checker in CHECKERS}
+        )
+        e17_cases.append({
+            "name": f"e17-{i}",
+            "three_way_agreement": len(set(expected_by_checker.values())) == 1,
+            "expected_verdict_match": True,
+            "expected_verdict": (
+                next(iter(expected_by_checker.values()))
+                if len(set(expected_by_checker.values())) == 1 else None
+            ),
+            "expected_verdicts_by_checker": expected_by_checker,
+            "comparison_classification": (
+                "shared_profile_expectation"
+                if len(set(expected_by_checker.values())) == 1
+                else "documented_profile_divergence"
+            ),
+            "results": {
+                checker: {"verdict": expected_by_checker[checker]}
+                for checker in CHECKERS
+            },
+        })
+    e17 = {"schema": "imia-drat-three-way-differential-v3",
            "reference": {"commit": REFERENCE_COMMIT, "verified_checkout_head": REFERENCE_COMMIT},
-           "cases": [{"name": f"e17-{i}", "three_way_agreement": True,
-                      "expected_verdict_match": True, "expected_verdict": "accepted",
-                      "results": {k: {"verdict": "accepted"} for k in CHECKERS}}
-                     for i in range(8)], "failures": []}
+           "cases": e17_cases, "failures": []}
     e18 = {"schema": "imia-drat-profile-conformance-v1",
            "reference_commit": REFERENCE_COMMIT,
            "verified_reference_checkout_head": REFERENCE_COMMIT,
@@ -446,6 +583,55 @@ def self_test() -> None:
             "checker_results": checker_evidence,
         })
     assert validate(e17, e18) == [], "valid baseline fixture rejected"
+
+    import copy
+    import random
+    from differential_fuzz import make_case
+    e22_cases = []
+    e22_families = [
+        "valid-empty", "valid-trailing-record", "reject-incomplete",
+        "reject-non-rup", "reject-out-of-range", "reject-malformed",
+    ]
+    rng = random.Random(20261228)
+    for family in e22_families:
+        for i in range(32):
+            cnf_bytes, proof_bytes, expected = make_case(rng, family, i)
+            verdicts = dict(expected)
+            shared = len(set(expected.values())) == 1
+            e22_cases.append({
+                "name": f"{family}-{i:04d}", "family": family,
+                "seed": 20261228, "index": i,
+                "expected_verdict": next(iter(expected.values())) if shared else None,
+                "expected_verdicts_by_checker": expected,
+                "comparison_classification": "shared_profile_expectation" if shared else "documented_profile_divergence",
+                "three_way_agreement": len(set(verdicts.values())) == 1,
+                "expected_verdict_match": True,
+                "cnf_sha256": hashlib.sha256(cnf_bytes).hexdigest(),
+                "proof_sha256": hashlib.sha256(proof_bytes).hexdigest(),
+                "verdicts": verdicts,
+                "results": {checker: {"verdict": verdicts[checker]} for checker in CHECKERS},
+            })
+    e22 = {
+        "schema": "imia-e22-seeded-drat-differential-fuzz-v1",
+        "seed": 20261228, "cases_per_family": 32, "families": e22_families,
+        "case_count": 192, "failure_count": 0, "failures": [],
+        "reference_commit": REFERENCE_COMMIT, "cases": e22_cases,
+    }
+    assert validate_e22(e22) == [], "valid E22 baseline fixture rejected"
+    bad_e22 = copy.deepcopy(e22)
+    bad_e22["cases"][32]["verdicts"]["rust"] = "accepted"
+    bad_e22["cases"][32]["results"]["rust"]["verdict"] = "accepted"
+    assert validate_e22(bad_e22), "E22 per-checker expectation violation escaped detection"
+    bad_e22 = copy.deepcopy(e22)
+    bad_e22["cases"][32]["comparison_classification"] = "shared_profile_expectation"
+    assert validate_e22(bad_e22), "E22 divergence misclassification escaped detection"
+    bad_e22 = copy.deepcopy(e22)
+    bad_e22["cases"][0]["proof_sha256"] = "b" * 64
+    assert validate_e22(bad_e22), "E22 substituted proof digest escaped detection"
+    bad_e22 = copy.deepcopy(e22)
+    bad_e22["cases"][0]["family"] = "valid-trailing-record"
+    assert validate_e22(bad_e22), "E22 family substitution escaped detection"
+
     e23 = {
         "schema": "imia-e23-drat-metamorphic-invariance-v1",
         "seed": 20261229, "case_count": 128, "failure_count": 0,
@@ -533,6 +719,7 @@ def main() -> int:
     parser.add_argument("--e18", type=pathlib.Path)
     parser.add_argument("--e23", type=pathlib.Path)
     parser.add_argument("--e24", type=pathlib.Path)
+    parser.add_argument("--e22", type=pathlib.Path)
     parser.add_argument("--manifest", type=pathlib.Path)
     parser.add_argument("--output", type=pathlib.Path)
     parser.add_argument("--self-test", action="store_true")
@@ -552,6 +739,10 @@ def main() -> int:
     if args.e24:
         e24 = json.loads(args.e24.read_text(encoding="utf-8"))
         errors.extend(validate_e24(e24))
+    e22 = None
+    if args.e22:
+        e22 = json.loads(args.e22.read_text(encoding="utf-8"))
+        errors.extend(validate_e22(e22))
     if args.manifest:
         errors.extend(validate_manifest(args.manifest))
     summary = {
@@ -561,6 +752,7 @@ def main() -> int:
         "r25_probe_count": len(e18.get("r25_deletion_probes", [])),
         "e23_case_count": len(e23.get("cases", [])) if e23 else 0,
         "e24_case_count": len(e24.get("cases", [])) if e24 else 0,
+        "e22_case_count": len(e22.get("cases", [])) if e22 else 0,
         "reference_commit": REFERENCE_COMMIT,
         "manifest_checked": bool(args.manifest),
         "result": "PASS" if not errors else "FAIL",

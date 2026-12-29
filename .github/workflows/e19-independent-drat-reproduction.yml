@@ -115,7 +115,7 @@ jobs:
       - name: Run adversarial validator self-test and validate checker evidence
         run: |
           python3 tests/drat17/validate_reproduction_evidence.py --self-test
-          python3 tests/drat17/validate_reproduction_evidence.py --e17 build/e19/drat-reference-evidence.json --e18 build/e19/drat-profile-conformance.json --e23 build/e19/e23-metamorphic-differential.json --e24 build/e19/e24-adversarial-proof-validation.json --output build/e19/reproduction-summary.json
+          python3 tests/drat17/validate_reproduction_evidence.py --e17 build/e19/drat-reference-evidence.json --e18 build/e19/drat-profile-conformance.json --e22 build/e19/e22-differential-fuzz.json --e23 build/e19/e23-metamorphic-differential.json --e24 build/e19/e24-adversarial-proof-validation.json --output build/e19/reproduction-summary.json
       - name: Hash complete reproduction evidence
         if: always()
         run: |
@@ -130,7 +130,7 @@ jobs:
           # outside the evidence directory so it cannot invalidate its own hash.
           python3 tests/drat17/validate_reproduction_evidence.py \
             --e17 build/e19/drat-reference-evidence.json \
-            --e18 build/e19/drat-profile-conformance.json \
+            --e18 build/e19/drat-profile-conformance.json --e22 build/e19/e22-differential-fuzz.json \
             --e23 build/e19/e23-metamorphic-differential.json \
             --e24 build/e19/e24-adversarial-proof-validation.json \
             --manifest build/e19/SHA256SUMS \
@@ -147,7 +147,7 @@ jobs:
           )
           python3 tests/drat17/validate_reproduction_evidence.py \
             --e17 build/e19/drat-reference-evidence.json \
-            --e18 build/e19/drat-profile-conformance.json \
+            --e18 build/e19/drat-profile-conformance.json --e22 build/e19/e22-differential-fuzz.json \
             --e23 build/e19/e23-metamorphic-differential.json \
             --e24 build/e19/e24-adversarial-proof-validation.json \
             --manifest build/e19/SHA256SUMS
