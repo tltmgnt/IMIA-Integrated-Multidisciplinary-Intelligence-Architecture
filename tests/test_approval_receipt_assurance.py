@@ -1,6 +1,8 @@
 """Tests for the Module 14.16 to UARE cryptographic receipt adapter."""
 import hashlib
 
+import pytest
+
 from imia.approval_receipt_assurance import verify_durable_approval_receipt
 from imia.assurance_contract import create_envelope
 from imia.durable_approval_guard import DurableApprovalConsumptionGuard
@@ -117,3 +119,20 @@ def test_uare_labels_adapter_verification_as_verified_not_caller_assertion(tmp_p
     codes = {issue.code for issue in report.issues}
     assert "APPROVAL_RECEIPT_AUTHENTICATED" in codes
     assert "APPROVAL_AUTHENTICATION_ASSERTED" not in codes
+
+
+def test_fabricated_authenticated_result_is_rejected(tmp_path):
+    envelope = create_envelope(
+        envelope_id="env-forged", module_id="test", contract_version="1",
+        input_payload={}, output_payload={},
+    )
+    forged = ApprovalReceiptVerification(
+        approval_id="invented", status="AUTHENTICATED",
+        detail="caller-created object",
+    )
+
+    with pytest.raises(ValueError, match="must be produced by verify_durable_approval_receipt"):
+        build_assurance_report(
+            envelope, EvidenceResolutionReport(str(tmp_path), ()),
+            approval_receipt_verification=forged,
+        )
