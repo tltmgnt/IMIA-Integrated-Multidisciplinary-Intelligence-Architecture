@@ -371,3 +371,14 @@ This is a scoped inventory, not a claim of exhaustive event coverage. Documentat
 ### R25-20 format failure event update
 
 R25-20 first-head Rust CNF companion run 52617676536 failed at cargo fmt because of one extra blank line before the added test. Exact job log identified the whitespace-only diff. Corrected in commit cd7a52ea50d61e9b29c513ff8813da250462d28a. Mark earlier-head results stale; rerun Rust CNF, DRAT assurance, Lean and aggregate checks at the corrected head.
+
+
+### R25-20 Lean proof failure and recovery event
+
+| Local occurrence | Trigger / precondition | Classification | Required handling | Evidence at source head | Recovery / governance |
+|---|---|---|---|---|---|
+| R25-20-06 | Lean proof script calls `split` after simplification has eliminated the conditional | PROOF_SCRIPT_FAILURE | Preserve failing log; do not mark theorem verified; do not skip downstream audits as PASS | Three-language run `52618977951` and polynomial run `52618978243`, both at `9bf350478722a1a7ee919fedfecae6c0ec0b6c55`, identify `DRATWireRecordBridge.lean:346` | Replace brittle tactic with explicit bound case analysis; rerun exact-head Lean build and dependent audits |
+| R25-20-07 | Aggregate Lean build fails before axiom audit/adversarial fixtures | BLOCKED_DEPENDENT_CHECKS | Mark those steps SKIPPED/BLOCKED, never PASS | Lean job shows axiom audit and adversarial fixtures skipped after build failure | Rerun both only after the corrected Lean target builds |
+| R25-20-08 | General push workflows conclude failure but expose no job records | UNCLASSIFIED_WORKFLOW_FAILURE | Preserve run IDs and classify cause as unknown; do not infer a failing step | Push runs `52618969727` and `52618971644` returned empty job arrays | Investigate workflow-level event/configuration/permissions; keep BLOCKED until job-level evidence exists |
+
+The proof correction is committed at `e1e0b56d43cc6151f363e5d330ffd110f6217448`; continuity documentation records the observed failure and repair. These events remain NOT_TESTED at the corrected head until fresh workflow evidence arrives. The passing Rust, schema, registry, and DRAT reproduction runs at the prior head are stale for acceptance of the correction.
