@@ -284,3 +284,16 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Integration repair:** Branch was 33 commits ahead and 19 behind `main`. Integrated the current main tree with the E25-06 implementation, WNOWAIT lifecycle repair, and scoped documentation; GitHub then reported the PR mergeable and accepted the merge.
 - **Verification boundary:** The latest push workflows before merge (`ci.yml` run `52419438661`; `curriculum-evidence.yml` run `52419440449`) concluded FAILURE at workflow level and exposed zero jobs. GitHub rejected rerun attempts with HTTP 403 (`This workflow run cannot be retried`). The merged commit currently has no exposed push/PR workflow runs or status contexts in the connected status view. Do not infer Rust formatting, tests, or Clippy passed.
 - **Governance:** PR merge is complete, but Module 12 remains IN PROGRESS. Exact-merge-commit formatting, all-target Rust tests, Clippy, independent E25-06 reproduction, durable event lifecycle/TECT-X integration, and remaining adversarial coverage are outstanding. No formal process-containment proof or P-vs-NP conclusion is claimed.
+
+
+## Module 13 — Durable E001–E020 Event Lifecycle — IMPLEMENTED / VERIFICATION PENDING
+
+- **Baseline:** main tree at `be25f293e8a492b68e5e2c8068669b4aa6f203ac` (after PR #1030 merge).
+- **Implementation:** `src/imia/tect_event_lifecycle.py` adds durable TECT proposal/transition events to the existing ResearchEventStore and reconstructs the Controller projection from verified event history.
+- **Evidence binding:** SUPPORTED/REPRODUCED transitions require a prior persisted CNF evidence-review request for the same claim and require registered evidence IDs/digests to match the review request. Evidence must resolve and validate in CampaignEvidenceRegistry and be linked to the exact proof claim.
+- **Recovery model:** the event log is authoritative; TECT state is rebuilt by replay. The separate ProofRegistry is not silently mutated.
+- **Regression tests authored:** `tests/test_tect_event_lifecycle.py` covers durable reopen/replay, candidate/promotion boundary, missing or mismatched review requests, unresolved evidence, illegal transitions, duplicate proposals, reproduction-record requirement, and fail-closed replay.
+- **Authority boundary:** actor labels are caller-supplied audit metadata, not authenticated identities or proof of role authorization. Durable digests provide internal consistency/linkage, not external source authenticity. The current TECT reproduced state requires a nonempty reproduction-record reference, not a fully authenticated independent artifact.
+- **Verification:** tests are AUTHORED; exact-head pytest/Ruff and independent reproduction are NOT YET RUN. Failure injection for concurrent writers, interrupted appends, registry drift and malformed mapping remains outstanding.
+- **Canonical coverage:** no E001–E020 registry row is promoted to PASS. This integration does not prove all six coverage dimensions or universal event handling.
+- **Governance:** Module 13 IN PROGRESS; keep implementation under review until exact-head checks and independent reproduction pass.
