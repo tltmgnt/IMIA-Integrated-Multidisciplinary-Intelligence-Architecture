@@ -188,3 +188,18 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 - **Applicable test:** workflow/API integration test for terminal runs with zero jobs, missing logs, and absent artifacts; exact hosted run inspection.
 - **Governance:** block dependent promotion while unresolved; preserve the event in the continuity register and curriculum.
 - **Observed instance:** merge-commit push runs `52573898989` (`.github/workflows/ci.yml`) and `52573901029` (`.github/workflows/curriculum-evidence.yml`) at `cfd84255f57a7b9a02ea0bf43883e286f90a8892`; both failed with zero jobs and no downloadable job logs. Cause UNKNOWN. R25-21 is a local track ID, not a canonical E001–E160 mapping.
+
+
+### R25-22 — Evidence manifest omits a newly introduced source fixture
+
+- **Trigger:** a new shared fixture is added to the executable Rust/Python contract, but the exact-commit manifest's `source_files` list does not include it.
+- **Preconditions:** the workflow claims to inventory relevant source/test/schema inputs; the new fixture is consumed by Rust and Python tests.
+- **Expected behavior:** every source, test, schema, and fixture that can affect the declared contract is hashed in the exact-commit manifest.
+- **Required response:** mark the manifest incomplete, identify the omitted path, update the manifest generator, and rerun exact-head CI. Do not reuse the earlier manifest as complete evidence.
+- **Proposed transition:** `OUTCOME_CAPTURED → INTEGRITY_GAP → RECOVERY_REQUIRED`; after the corrected manifest is produced and independently hash-checked, create a new linked evidence record.
+- **Evidence required:** prior manifest, its exact tested SHA, omitted path, workflow source revision, repair commit, new manifest, and recomputed file hash.
+- **Failure response:** if any relevant path is missing or hash mismatch occurs, evidence integrity remains FAIL/INCONCLUSIVE and the acceptance gate is blocked.
+- **Recovery path:** add the missing fixture path to `source_paths`, rerun the workflow at the new exact head, inspect the generated manifest, and recompute the fixture SHA-256 from the downloaded artifact or checked-out file.
+- **Terminal disposition:** `RECOVERY_REQUIRED` for head `04e67e6a`; repaired in source at `92c62d4e`; new exact-head evidence pending.
+- **Applicable test:** manifest regression asserting the fixture path exists in `source_files` and its recorded digest equals SHA-256 of the exact fixture bytes.
+- **Governance:** prior run `52576247078` remains a valid test run for head `04e67e6a`, but its manifest is incomplete for the new fixture and must not be used as complete source provenance. All evidence for `92c62d4e` must be regenerated.
