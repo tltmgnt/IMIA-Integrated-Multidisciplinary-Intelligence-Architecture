@@ -36,7 +36,7 @@ def test_typed_system_adapter_preserves_direction_relation_and_node_data():
     assert node["type"] == "component"
     assert node["attributes"] == {"label": "Alpha", "domain": "thermal", "source_attributes": {"rank": 1}}
     assert envelope["constraints"]["c1"] == {"description": "temperature below limit", "status": "unknown"}
-    assert len(envelope["unknowns"]) == 4
+    assert len(envelope["unknowns"]) == 5
     assert any(item["subject"] == "edge-attributes:0" and "confidence" in item["reason"] for item in envelope["unknowns"])
     assert result["lossless"] is True
 
@@ -102,4 +102,52 @@ def test_round_trip_rejects_snapshot_state_id_mismatch():
     envelope = scientific_system_to_envelope(observed)["envelope"]
     envelope["state_id"] = "different-id"
     with pytest.raises(ValueError, match="does not match"):
+        envelope_to_scientific_system(envelope)
+
+
+def test_round_trip_rejects_tampered_native_projection():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    envelope["nodes"][0]["attributes"]["label"] = "tampered"
+    with pytest.raises(ValueError, match="projection does not match"):
+        envelope_to_scientific_system(envelope)
+
+
+def test_round_trip_rejects_tampered_snapshot_even_if_json_is_valid():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    record = next(
+        item for item in envelope["unknowns"]
+        if item["subject"] == "source-scientific-system:v1"
+    )
+    record["reason"] = record["reason"].replace('"Observed"', '"Altered"')
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        envelope_to_scientific_system(envelope)
+
+
+def test_round_trip_rejects_missing_or_duplicate_snapshot_digest():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    envelope["unknowns"] = [
+        item for item in envelope["unknowns"]
+        if item["subject"] != "source-scientific-system-sha256:v1"
+    ]
+    with pytest.raises(ValueError, match="exactly one source snapshot SHA-256"):
+        envelope_to_scientific_system(envelope)
+
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    digest = next(
+        item for item in envelope["unknowns"]
+        if item["subject"] == "source-scientific-system-sha256:v1"
+    )
+    envelope["unknowns"].append(dict(digest))
+    with pytest.raises(ValueError, match="exactly one source snapshot SHA-256"):
+        envelope_to_scientific_system(envelope)
+
+
+def test_round_trip_rejects_tampered_constraint_projection():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    envelope["constraints"]["c1"]["status"] = "satisfied"
+    with pytest.raises(ValueError, match="projection does not match"):
         envelope_to_scientific_system(envelope)
