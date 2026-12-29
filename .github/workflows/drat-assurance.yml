@@ -42,7 +42,7 @@ jobs:
           cargo --version
 
       - name: Rust formatting
-        run: cargo fmt --manifest-path rust/imia-cnf/Cargo.toml --all -- --check
+        run: cargo fmt --manifest-path rust/imia-cnf/Cargo.toml --package imia-cnf -- --check
 
       - name: Rust library tests
         run: cargo test --manifest-path rust/imia-cnf/Cargo.toml --lib
