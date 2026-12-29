@@ -83,3 +83,164 @@ def topology_state_to_envelope(
         },
         "envelope": envelope,
     }
+
+
+def scientific_system_to_envelope(
+    system: Any, *, revision: int = 0
+) -> dict[str, Any]:
+    """Convert a validated TIC ScientificSystem while preserving typed graph data.
+
+    Node kind/label/domain/attributes and edge direction/relation/attributes are
+    retained. Constraint descriptions and statuses are retained as structured
+    values. Observations and assumptions are recorded as unknowns because this
+    state contract has no observation/assumption fields.
+    """
+    from .contracts import ScientificSystem
+
+    if not isinstance(system, ScientificSystem):
+        raise TypeError("system must be a ScientificSystem")
+    if isinstance(revision, bool) or not isinstance(revision, int) or revision < 0:
+        raise ValueError("revision must be a non-negative integer")
+    errors = system.validate()
+    if errors:
+        raise ValueError("invalid ScientificSystem: " + "; ".join(errors))
+
+    nodes = [
+        {
+            "id": node.id,
+            "type": node.kind,
+            "attributes": {
+                "label": node.label,
+                "domain": node.domain,
+                **dict(node.attributes),
+            },
+        }
+        for node in system.nodes
+    ]
+    edges = [
+        {
+            "source": edge.source,
+            "target": edge.target,
+            "relation": edge.relation,
+            "directed": edge.directed,
+        }
+        for edge in system.edges
+    ]
+    unknowns = [
+        {
+            "subject": f"observation:{index}",
+            "reason": "Source ScientificSystem observation retained verbatim: "
+            + __import__("json").dumps(
+                observation, sort_keys=True, ensure_ascii=False, allow_nan=False
+            ),
+        }
+        for index, observation in enumerate(system.observations)
+    ]
+    unknowns.extend(
+        {
+            "subject": f"assumption:{index}",
+            "reason": "Source ScientificSystem assumption retained verbatim: " + assumption,
+        }
+        for index, assumption in enumerate(system.assumptions)
+    )
+    envelope = {
+        "schema": STATE_SCHEMA,
+        "state_id": system.system_id,
+        "revision": revision,
+        "nodes": nodes,
+        "edges": edges,
+        "constraints": {
+            item.id: {"description": item.description, "status": item.status}
+            for item in system.constraints
+        },
+        "evidence": [],
+        "unknowns": unknowns,
+    }
+    errors = validate_state_envelope(envelope)
+    if errors:
+        raise ValueError("adapted state envelope is invalid: " + "; ".join(errors))
+    return {
+        "schema": "imia.tga.adapter-result.v1",
+        "source_schema": f"imia.ScientificSystem/{system.schema_version}",
+        "target_schema": STATE_SCHEMA,
+        "status": "ADAPTED_WITH_EXPLICIT_MAPPINGS",
+        "lossless": False,
+        "losses": [
+            "ScientificSystem observations and assumptions are represented as unknown records; "
+            "their source field types are not independently addressable in the target schema.",
+            "ScientificSystem metadata and presentation-only system title/domain are not "
+            "represented as first-class target fields.",
+            "No evidence references are inferred from observations or assumptions.",
+        ],
+        "mapping_decisions": {
+            "node_identity": "Node.id preserved",
+            "node_type": "Node.kind mapped to envelope node.type",
+            "node_attributes": "label and domain retained with source attributes",
+            "edge_identity": "source, target, relation, and directed preserved exactly",
+            "constraints": "description and status preserved as structured values",
+            "evidence": "empty; no evidence provenance is inferred",
+            "observations_assumptions": "retained as explicit unknown records",
+        },
+        "envelope": envelope,
+    }
+
+
+def analyze_tic_with_canonical_gaps(
+    observed: Any, target: Any, *, observed_revision: int = 0,
+    target_revision: int = 0, **analysis_options: Any
+) -> dict[str, Any]:
+    """Run the existing TIC analysis and attach state-bound canonical gap IDs.
+
+    Original TIC display IDs remain available as source_gap_id. Canonical IDs
+    bind kind/subject to the exact observed and target envelope digests.
+    """
+    from .tic import analyze_topological_gaps
+    from .tga_contracts import canonical_gap_id, state_digest
+
+    observed_result = scientific_system_to_envelope(observed, revision=observed_revision)
+    target_result = scientific_system_to_envelope(target, revision=target_revision)
+    observed_envelope = observed_result["envelope"]
+    target_envelope = target_result["envelope"]
+    observed_digest = state_digest(observed_envelope)
+    target_digest = state_digest(target_envelope)
+    report = analyze_topological_gaps(observed, target, **analysis_options)
+
+    adapted_gaps = []
+    for gap in report["gaps"]:
+        adapted = dict(gap)
+        adapted["source_gap_id"] = gap["id"]
+        adapted["id"] = canonical_gap_id(
+            gap["kind"], gap["subject"], observed_digest, target_digest
+        )
+        adapted_gaps.append(adapted)
+
+    return {
+        "schema": "imia.tga.typed-tic-report.v1",
+        "metric": report["metric"],
+        "score": report["score"],
+        "score_scale": report["score_scale"],
+        "weights": report["weights"],
+        "components": report["components"],
+        "coverage": report["coverage"],
+        "gaps": adapted_gaps,
+        "topology": report["topology"],
+        "interpretation": report["interpretation"],
+        "scientific_truth_established": False,
+        "state_bindings": {
+            "observed_state_id": observed_envelope["state_id"],
+            "observed_revision": observed_envelope["revision"],
+            "observed_digest": observed_digest,
+            "target_state_id": target_envelope["state_id"],
+            "target_revision": target_envelope["revision"],
+            "target_digest": target_digest,
+        },
+        "adapters": {
+            "observed": observed_result,
+            "target": target_result,
+        },
+        "assurance_boundary": (
+            "Canonical IDs provide deterministic identity bound to the supplied state "
+            "representations; they do not authenticate source data, calibrate the TIC "
+            "score, establish causal validity, or prove scientific truth."
+        ),
+    }
