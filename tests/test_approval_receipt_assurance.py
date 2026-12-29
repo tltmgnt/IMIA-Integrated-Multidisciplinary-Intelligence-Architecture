@@ -226,3 +226,23 @@ def test_guard_verification_outcome_is_explicit_and_immutable(tmp_path):
     assert outcome.key_id == "host-key-outcome"
     with pytest.raises(TypeError):
         outcome.receipt["consumer_id"] = "tampered"
+
+
+def test_independent_guard_instance_reproduces_authenticated_result(tmp_path):
+    database = tmp_path / "shared-receipts.db"
+    writer = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=b"r" * 32, receipt_key_id="repro-key",
+    )
+    writer.consume(
+        "approval-reproduced", request_digest=_digest(),
+        consumer_id="worker", consumed_at=10.0,
+    )
+    independent_reader = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=b"r" * 32, receipt_key_id="repro-key",
+    )
+
+    result = verify_durable_approval_receipt(independent_reader, "approval-reproduced")
+
+    assert result.status == "AUTHENTICATED"
+    assert result.receipt["approval_id"] == "approval-reproduced"
+    assert "HMAC-SHA256" in result.detail
