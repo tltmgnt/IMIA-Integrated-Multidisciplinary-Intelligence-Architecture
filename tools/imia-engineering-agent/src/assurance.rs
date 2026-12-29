@@ -33,7 +33,7 @@ impl Drop for Lock { fn drop(&mut self) { let _ = fs::remove_file(&self.0); } }
 
 fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() }
 fn hash(bytes: &[u8]) -> String { let mut h = Sha256::new(); h.update(bytes); format!("{:x}", h.finalize()) }
-fn valid_sha(s: &str) -> bool { s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit()) }
+fn valid_sha(s: &str) -> bool { s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) }
 fn valid_id(s: &str) -> bool {
     !s.is_empty() && s.len() <= 100 && s != "." && s != ".." &&
     s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
@@ -170,6 +170,9 @@ pub fn catalog_audit(root: &Path) -> Result<String, String> {
         let id = event.get("event_id").and_then(Value::as_str).ok_or("event_id missing")?;
         if id != expected || !ids.insert(id.to_string()) { return Err(format!("expected unique ordered {expected}; found {id}")); }
         let mapping = event.get("mapping_status").and_then(Value::as_str).unwrap_or("UNKNOWN");
+        if !["UNMAPPED", "PARTIALLY_MAPPED", "MAPPED", "VERIFIED"].contains(&mapping) {
+            return Err(format!("{id} has invalid mapping status {mapping}"));
+        }
         *mappings.entry(mapping.into()).or_default() += 1;
         let coverage = event.get("coverage").and_then(Value::as_object).ok_or("coverage object missing")?;
         for d in DIMENSIONS {
