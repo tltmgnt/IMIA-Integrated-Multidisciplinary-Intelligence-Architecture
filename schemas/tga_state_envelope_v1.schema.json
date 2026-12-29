@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://imia.example/schemas/tga-state-envelope-v1.schema.json",
+  "$id": "https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/blob/main/schemas/tga_state_envelope_v1.schema.json",
   "title": "IMIA TGA Versioned State Envelope",
   "description": "Versioned structural and evidence-reference envelope. Structural validation does not establish semantic equivalence, evidence authenticity, causality, or scientific truth.",
   "type": "object",
