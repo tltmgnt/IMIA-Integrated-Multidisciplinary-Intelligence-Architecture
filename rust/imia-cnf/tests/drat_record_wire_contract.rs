@@ -77,7 +77,6 @@ fn rust_serialization_matches_shared_schema_fixture_byte_for_byte() {
     );
 }
 
-
 #[test]
 fn variable_range_accepts_exact_header_boundary_and_rejects_zero_domain() {
     let positive = decode_drat_records(b"2 0\n", 2).expect("upper boundary is inclusive");
