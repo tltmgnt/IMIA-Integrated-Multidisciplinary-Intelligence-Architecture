@@ -41,16 +41,26 @@ jobs:
           rustc --version
           cargo --version
 
+      - name: Validate typed-record JSON Schema
+        id: schema
+        run: |
+          python -m pip install --disable-pip-version-check jsonschema==4.25.1
+          python tests/drat17/validate_typed_record_schema.py
+
       - name: Rust formatting
+        id: rustfmt
         run: cargo fmt --manifest-path rust/imia-cnf/Cargo.toml --package imia-cnf -- --check
 
       - name: Rust library tests
+        id: rust_tests
         run: cargo test --manifest-path rust/imia-cnf/Cargo.toml --lib
 
       - name: Clippy with warnings denied
+        id: clippy
         run: cargo clippy --manifest-path rust/imia-cnf/Cargo.toml --all-targets -- -D warnings
 
       - name: Build pinned independent DRAT-trim reference
+        id: reference
         env:
           DRAT_TRIM_COMMIT: 2e3b2dc0ecf938addbd779d42877b6ed69d9a985
         run: |
@@ -65,6 +75,7 @@ jobs:
           sha256sum "$RUNNER_TEMP/drat-trim/drat-trim" | tee "$RUNNER_TEMP/drat-trim-binary.sha256"
 
       - name: Differentially check unit deletion and absent deletion semantics
+        id: differential
         env:
           DRAT_TRIM: ${{ runner.temp }}/drat-trim/drat-trim
         run: |
@@ -112,6 +123,21 @@ jobs:
         if: always()
         env:
           DRAT_TRIM_COMMIT: 2e3b2dc0ecf938addbd779d42877b6ed69d9a985
+          TARGET_COMMIT_SHA: \${{ github.event.pull_request.head.sha || github.sha }}
+          BASE_COMMIT_SHA: \${{ github.event.pull_request.base.sha || '' }}
+          PR_NUMBER: \${{ github.event.pull_request.number || '' }}
+          HEAD_BRANCH: \${{ github.head_ref || github.ref_name }}
+          WORKFLOW_RUN_ID: \${{ github.run_id }}
+          WORKFLOW_RUN_ATTEMPT: \${{ github.run_attempt }}
+          WORKFLOW_EVENT: \${{ github.event_name }}
+          WORKFLOW_SHA: \${{ github.sha }}
+          JOB_STATUS: \${{ job.status }}
+          SCHEMA_OUTCOME: \${{ steps.schema.outcome }}
+          RUSTFMT_OUTCOME: \${{ steps.rustfmt.outcome }}
+          RUST_TESTS_OUTCOME: \${{ steps.rust_tests.outcome }}
+          CLIPPY_OUTCOME: \${{ steps.clippy.outcome }}
+          REFERENCE_OUTCOME: \${{ steps.reference.outcome }}
+          DIFFERENTIAL_OUTCOME: \${{ steps.differential.outcome }}
         run: |
           python - <<'PY'
           import hashlib, json, os, pathlib, subprocess
@@ -125,25 +151,50 @@ jobs:
                   return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout.strip().splitlines()[0]
               except Exception as exc:
                   return f"UNAVAILABLE: {exc}"
+          outcomes = {
+              "schema_validation": os.environ.get("SCHEMA_OUTCOME"),
+              "rust_formatting": os.environ.get("RUSTFMT_OUTCOME"),
+              "rust_library_tests": os.environ.get("RUST_TESTS_OUTCOME"),
+              "clippy": os.environ.get("CLIPPY_OUTCOME"),
+              "pinned_reference_build": os.environ.get("REFERENCE_OUTCOME"),
+              "differential_fixtures": os.environ.get("DIFFERENTIAL_OUTCOME"),
+          }
+          required = list(outcomes)
+          complete = all(outcomes.get(key) == "success" for key in required)
+          source_paths = [
+              "rust/imia-cnf/src/drat.rs",
+              "rust/imia-cnf/tests/drat_record_wire_contract.rs",
+              "research/p-vs-np/R25_16_TYPED_RECORD_WIRE_SCHEMA.json",
+              "tests/drat17/validate_typed_record_schema.py",
+          ]
           manifest = {
-              "schema_version": "1.0.0",
+              "schema_version": "1.1.0",
               "repository": os.environ["GITHUB_REPOSITORY"],
-              "pull_request": os.environ.get("GITHUB_EVENT_PATH"),
-              "commit_sha": os.environ["GITHUB_SHA"],
-              "ref": os.environ["GITHUB_REF"],
-              "baseline_sha": os.environ.get("GITHUB_BASE_REF"),
-              "timestamp_utc": subprocess.run(["date", "-u", "+%Y-%m-%dT%H:%M:%SZ"], capture_output=True, text=True).stdout.strip(),
-              "source_files": {
-                  "rust/imia-cnf/src/drat.rs": sha(root / "rust/imia-cnf/src/drat.rs"),
+              "pull_request_number": os.environ.get("PR_NUMBER") or None,
+              "branch": os.environ.get("HEAD_BRANCH"),
+              "tested_commit_sha": os.environ["TARGET_COMMIT_SHA"],
+              "workflow_event_sha": os.environ["WORKFLOW_SHA"],
+              "base_commit_sha": os.environ.get("BASE_COMMIT_SHA") or None,
+              "workflow": {
+                  "event": os.environ.get("WORKFLOW_EVENT"),
+                  "run_id": os.environ.get("WORKFLOW_RUN_ID"),
+                  "run_attempt": os.environ.get("WORKFLOW_RUN_ATTEMPT"),
+                  "job_status": os.environ.get("JOB_STATUS"),
               },
+              "timestamp_utc": subprocess.run(["date", "-u", "+%Y-%m-%dT%H:%M:%SZ"], capture_output=True, text=True).stdout.strip(),
+              "source_files": {path: sha(root / path) for path in source_paths},
               "toolchain": {
                   "rustc": version(["rustc", "--version"]),
                   "cargo": version(["cargo", "--version"]),
-                  "drat_trim_commit": os.environ["DRAT_TRIM_COMMIT"],
+                  "python": version(["python", "--version"]),
+                  "jsonschema": version(["python", "-m", "pip", "show", "jsonschema"]),
+                  "drat_trim_source_commit": os.environ["DRAT_TRIM_COMMIT"],
                   "drat_trim_binary_sha256": sha(reference / "drat-trim"),
               },
               "commands": [
-                  "cargo fmt --manifest-path rust/imia-cnf/Cargo.toml --all -- --check",
+                  "python -m pip install --disable-pip-version-check jsonschema==4.25.1",
+                  "python tests/drat17/validate_typed_record_schema.py",
+                  "cargo fmt --manifest-path rust/imia-cnf/Cargo.toml --package imia-cnf -- --check",
                   "cargo test --manifest-path rust/imia-cnf/Cargo.toml --lib",
                   "cargo clippy --manifest-path rust/imia-cnf/Cargo.toml --all-targets -- -D warnings",
                   "drat-trim unit.cnf unit.drat",
@@ -152,15 +203,16 @@ jobs:
                   "imia-cnf verify-drat absent.cnf absent.drat",
                   "negative: out-of-range literal and truncated proof rejected",
               ],
+              "outcomes": outcomes,
               "inputs": {
                   p.name: sha(p) for p in evidence.iterdir()
-                  if p.is_file() and (p.suffix in {".cnf", ".drat"})
+                  if p.is_file() and (p.suffix in {".cnf", ".drat"} or p.name == "input-hashes.sha256")
               } if evidence.exists() else {},
-              "status": "WORKFLOW_ARTIFACT_ONLY; inspect job conclusion and logs",
+              "final_status": "PASS" if complete else "FAILED_OR_INCOMPLETE",
               "limitations": [
                   "This manifest does not establish formal soundness or Rust-to-Lean refinement.",
                   "Differential fixtures are bounded and do not establish full DRAT conformance.",
-                  "Independent reproduction by a separate actor/environment remains open."
+                  "Fresh-runner reproduction is not independent implementation review or a formal proof."
               ]
           }
           out = pathlib.Path(os.environ["RUNNER_TEMP"]) / "drat-assurance-manifest.json"
