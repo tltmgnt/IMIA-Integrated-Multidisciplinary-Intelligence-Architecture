@@ -141,7 +141,7 @@ example :
       decoded.positive = false := by
   intro decoded hdecode
   have hpositive := decodeWireLiteral_positive hdecode
-  norm_num at hpositive ⊢
+  exact hpositive
 
 /-- The variable-index projection theorem agrees with absolute-value
 conversion for a nontrivial negative wire literal. -/
@@ -150,6 +150,6 @@ example :
       decoded.varId = 6 := by
   intro decoded hdecode
   have hvar := decodeWireLiteral_varId hdecode
-  norm_num at hvar ⊢
+  exact hvar
 
 end IMIA.Complexity.DRAT
