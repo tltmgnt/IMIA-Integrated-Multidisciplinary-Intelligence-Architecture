@@ -590,6 +590,11 @@ mod tests {
             .unwrap_err()
             .0
             .contains("variable range"));
+        assert!(decode_drat_records(b"-3 0", 2)
+            .unwrap_err()
+            .0
+            .contains("variable range"));
+        assert!(verify_drat(UNSAT, b"-2 0\n0\n", None).is_err());
         assert!(decode_drat_records(b"-9223372036854775808 0", usize::MAX)
             .unwrap_err()
             .0
