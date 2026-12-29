@@ -115,3 +115,18 @@ source bytes. The event remains a candidate observation, and evidence promotion
 remains unauthorized. Regression tests cover unknown fields, duplicate IDs,
 inconsistent status, malformed digest, oversized evidence, and fail-closed
 no-write behavior.
+
+
+## Exact-source digest binding repair
+
+persist_assessment now requires source_bytes and recomputes
+SHA-256 from the exact original byte sequence before creating an occurrence or
+appending to ResearchEventStore. A report whose claimed input digest differs
+from those bytes fails closed with no event write. The CI vertical-slice
+invocation now passes the same input.cnf bytes that the Rust CLI assessed.
+
+This binds the report's claimed source identity to bytes supplied by the caller.
+It does not cryptographically authenticate the Rust executable, prove that the
+candidate list was honestly produced by that executable, or independently
+recompute every E001-E020 classification in Python. Those remain separate
+provenance and reproduction requirements.
