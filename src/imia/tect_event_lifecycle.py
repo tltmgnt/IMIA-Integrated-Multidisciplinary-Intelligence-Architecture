@@ -136,9 +136,9 @@ def _append(store: ResearchEventStore, session_id: str, event_type: str,
         ),
         "artifact_digests": payload.get("artifact_digests", []),
         "supersedes": None,
-        **payload,
-        "occurred_at": occurred_at,
+        **{key: value for key, value in payload.items() if key != "occurred_at"},
     }
+    record["occurred_at"] = occurred_at
     record["event_type"] = event_type
     schema_fields = (
         "event_id", "event_scope_id", "classification_status",
