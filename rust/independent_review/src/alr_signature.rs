@@ -5,13 +5,25 @@ use serde_json::Value;
 use crate::alr_evidence::{evidence_content_digest, verify_alr_evidence_bundle};
 
 fn decode_hex<const N: usize>(value: &str, label: &str) -> Result<[u8; N], String> {
-    if value.len() != N * 2 {
-        return Err(format!("{label} must contain exactly {} hex characters", N * 2));
+    let bytes = value.as_bytes();
+    if bytes.len() != N * 2 {
+        return Err(format!("{label} must contain exactly {} ASCII hex characters", N * 2));
     }
+
+    fn nibble(byte: u8) -> Option<u8> {
+        match byte {
+            b'0'..=b'9' => Some(byte - b'0'),
+            b'a'..=b'f' => Some(byte - b'a' + 10),
+            b'A'..=b'F' => Some(byte - b'A' + 10),
+            _ => None,
+        }
+    }
+
     let mut out = [0u8; N];
-    for (i, byte) in out.iter_mut().enumerate() {
-        *byte = u8::from_str_radix(&value[i * 2..i * 2 + 2], 16)
-            .map_err(|_| format!("{label} contains invalid hexadecimal"))?;
+    for (index, pair) in bytes.chunks_exact(2).enumerate() {
+        let high = nibble(pair[0]).ok_or_else(|| format!("{label} contains invalid hexadecimal"))?;
+        let low = nibble(pair[1]).ok_or_else(|| format!("{label} contains invalid hexadecimal"))?;
+        out[index] = (high << 4) | low;
     }
     Ok(out)
 }
@@ -109,5 +121,34 @@ mod tests {
     fn rejects_malformed_key_and_signature_lengths() {
         let (bundle, _) = signed_fixture();
         assert!(verify_alr_evidence_signature(&bundle, "00", "00").is_err());
+    }
+
+    #[test]
+    fn rejects_non_ascii_hex_without_panicking() {
+        let input = format!("{}a", "€".repeat(21));
+        assert_eq!(input.len(), 64);
+        assert!(decode_hex::<32>(&input, "public key").is_err());
+    }
+
+    #[test]
+    fn rejects_invalid_hex_digits_without_panicking() {
+        let input = format!("{}g", "0".repeat(63));
+        assert!(decode_hex::<32>(&input, "public key").is_err());
+    }
+
+    #[test]
+    fn rejects_wrong_key_and_modified_signature() {
+        let (bundle, signing) = signed_fixture();
+        let digest = evidence_content_digest(&bundle).unwrap();
+        let signature = signing.sign(digest.as_bytes());
+        let signature_hex = hex(&signature.to_bytes());
+        let wrong_key = SigningKey::from_bytes(&[8u8; 32]);
+        let wrong_key_hex = hex(wrong_key.verifying_key().as_bytes());
+        let correct_key_hex = hex(signing.verifying_key().as_bytes());
+
+        assert!(verify_alr_evidence_signature(&bundle, &wrong_key_hex, &signature_hex).is_err());
+        let mut altered = signature.to_bytes();
+        altered[0] ^= 1;
+        assert!(verify_alr_evidence_signature(&bundle, &correct_key_hex, &hex(&altered)).is_err());
     }
 }
