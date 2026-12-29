@@ -19,6 +19,12 @@ valid = [
 ]
 validator.validate(valid)
 
+# The Rust decoder parses i64 and explicitly rejects i64::MIN because its
+# absolute value cannot be represented as a positive i64 literal.
+validator.validate([
+    {"kind": "Add", "clause": [-9223372036854775807, 9223372036854775807], "line": 1}
+])
+
 invalid = [
     [{"kind": "Add", "clause": [0], "line": 1}],
     [{"kind": "Replace", "clause": [1], "line": 1}],
@@ -26,6 +32,8 @@ invalid = [
     [{"kind": "Delete", "clause": [1], "line": 0}],
     [{"kind": "Add", "clause": [1], "line": 1, "extra": True}],
     [{"kind": "Add", "clause": ["1"], "line": 1}],
+    [{"kind": "Add", "clause": [-9223372036854775808], "line": 1}],
+    [{"kind": "Add", "clause": [9223372036854775808], "line": 1}],
 ]
 for index, instance in enumerate(invalid, start=1):
     try:
@@ -34,4 +42,4 @@ for index, instance in enumerate(invalid, start=1):
         continue
     raise SystemExit(f"negative schema fixture {index} was incorrectly accepted")
 
-print("R25-16 typed-record JSON Schema: valid fixtures accepted; 6 invalid fixtures rejected")
+print("R25-16 typed-record JSON Schema: valid fixtures accepted; 8 invalid fixtures rejected")

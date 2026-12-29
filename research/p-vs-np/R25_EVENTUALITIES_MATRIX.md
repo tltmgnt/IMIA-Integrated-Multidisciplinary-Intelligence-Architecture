@@ -166,7 +166,6 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 
 **Coverage boundary:** these 12 identified events are a scoped R25-16 contract matrix, not an exhaustive DRAT inventory. The repository's wider eventuality registry remains authoritative. This matrix does not establish six-dimension executable coverage for all DRAT events; unimplemented formal and semantic obligations remain explicitly open.
 
-
 ### R25-16-13 — terminal-empty suffix parsing and semantic boundary
 
 | Field | Contract |
@@ -193,3 +192,10 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 | Required response | Keep the historical failure immutable; update generator and tests to expect shared acceptance for valid suffix records; rerun E19 at the exact current PR head. |
 | Recovery | If the rerun disagrees, preserve the counterexample and investigate parser semantics or fixture validity; never rewrite old evidence. |
 | Governance | \`FURTHER TESTING\` until exact-head E19 and C++ workflows finish with all declared gates passing. |
+
+### R25-16 wire-representation refinement increment
+
+- Added a Lean conversion from the already-decoded JSON wire fields to the semantic typed-record structure. It retains operation identity, ordered literals, and source-line provenance. The conversion rejects zero, `i64::MIN`, out-of-range signed values, and source line zero; the DIMACS-specific variable bound remains a separate context-dependent obligation.
+- The wire schema previously admitted signed integers outside Rust's i64 parser range, including i64::MIN, which the decoder explicitly rejects. The schema now constrains literal values to the accepted nonzero signed-i64 interval; positive and negative boundary tests were added.
+- This closes a concrete representation-contract mismatch, not the byte parser/model bridge. JSON byte parsing, Rust serializer correspondence, CNF decoding, database simulation, completion correspondence, and independent reproduction remain open.
+- Exact-head Lean compilation and schema validation are pending. R25-16 remains IN PROGRESS.
