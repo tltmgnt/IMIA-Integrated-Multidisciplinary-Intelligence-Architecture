@@ -826,3 +826,9 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Reusable lesson:** a typed-field theorem does not parse JSON. A parser boundary must consume the actual shared bytes, reject coercions/unknown structure, and call the same bounded decoder rather than reimplementing its semantics.
 - **Scope limitation:** no proof of arbitrary Rust parser/Serde-to-Lean refinement, CNF bytes, database transition simulation, completion correspondence, general DRAT soundness, or P-vs-NP.
 
+### R25-23 observed executable-entry failure and correction
+
+- **Observed run:** three-language assurance run `52631760876`, Lean job `162871628870`, step `Execute Rust shared DRAT JSON fixture in Lean`, failed with `(interpreter) unknown declaration 'main'`. The aggregate `lake build IMIA` step had already passed; subsequent axiom and adversarial steps were skipped because the script invocation failed.
+- **Root cause:** the executable declaration was nested inside namespace `IMIA.Complexity.DRAT`, while `lean --run` resolves a root-level `main` entry point.
+- **Correction:** commit `817eb6a7f9bb0726270fb4d63009b9f01e6c7364` closes the namespace before declaring global `main` and uses fully qualified decoder/test references. No parser acceptance rule or formal decoder semantics changed.
+- **Disposition:** harness integration defect corrected in source; exact-head rerun is still required. The old run remains FAILED and is not overwritten or promoted. Independent reproduction remains NOT PERFORMED.
