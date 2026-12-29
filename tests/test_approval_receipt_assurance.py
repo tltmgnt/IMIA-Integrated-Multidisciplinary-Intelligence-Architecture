@@ -1,0 +1,99 @@
+"""Tests for the Module 14.16 to UARE cryptographic receipt adapter."""
+import hashlib
+
+from imia.approval_receipt_assurance import verify_durable_approval_receipt
+from imia.assurance_contract import create_envelope
+from imia.durable_approval_guard import DurableApprovalConsumptionGuard
+from imia.evidence_resolver import EvidenceResolutionReport
+from imia.universal_assurance_report import build_assurance_report
+
+
+def _digest():
+    return hashlib.sha256(b"request").hexdigest()
+
+
+def test_authenticated_receipt_is_verified_by_host_configured_guard(tmp_path):
+    key = b"k" * 32
+    guard = DurableApprovalConsumptionGuard(
+        tmp_path / "receipts.db", receipt_signing_key=key, receipt_key_id="host-key-7"
+    )
+    guard.consume("approval-1", request_digest=_digest(), consumer_id="worker-1", consumed_at=1.0)
+
+    result = verify_durable_approval_receipt(guard, "approval-1")
+
+    assert result.status == "AUTHENTICATED"
+    assert result.receipt["approval_id"] == "approval-1"
+    assert "key" not in result.__dict__
+
+
+def test_wrong_host_key_fails_closed(tmp_path):
+    database = tmp_path / "receipts.db"
+    writer = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=b"a" * 32, receipt_key_id="key-a"
+    )
+    writer.consume("approval-2", request_digest=_digest(), consumer_id="worker", consumed_at=2.0)
+    reader = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=b"b" * 32, receipt_key_id="key-a"
+    )
+
+    result = verify_durable_approval_receipt(reader, "approval-2")
+
+    assert result.status == "VERIFICATION_FAILED"
+    assert result.receipt is None
+
+
+def test_wrong_key_id_fails_closed(tmp_path):
+    database = tmp_path / "receipts.db"
+    writer = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=b"a" * 32, receipt_key_id="key-a"
+    )
+    writer.consume("approval-3", request_digest=_digest(), consumer_id="worker", consumed_at=3.0)
+    reader = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=b"a" * 32, receipt_key_id="key-b"
+    )
+
+    assert verify_durable_approval_receipt(reader, "approval-3").status == "VERIFICATION_FAILED"
+
+
+def test_legacy_receipt_is_not_misreported_as_authenticated(tmp_path):
+    database = tmp_path / "receipts.db"
+    legacy = DurableApprovalConsumptionGuard(database)
+    legacy.consume("approval-4", request_digest=_digest(), consumer_id="worker", consumed_at=4.0)
+
+    result = verify_durable_approval_receipt(legacy, "approval-4")
+
+    assert result.status == "UNAUTHENTICATED"
+    assert result.receipt["approval_id"] == "approval-4"
+
+
+def test_verified_absence_is_distinct_from_storage_verification_failure(tmp_path):
+    guard = DurableApprovalConsumptionGuard(
+        tmp_path / "receipts.db", receipt_signing_key=b"k" * 32
+    )
+
+    result = verify_durable_approval_receipt(guard, "not-there")
+
+    assert result.status == "NOT_PRESENT"
+    assert result.receipt is None
+
+
+def test_uare_uses_adapter_result_not_caller_asserted_authentication(tmp_path):
+    guard = DurableApprovalConsumptionGuard(
+        tmp_path / "receipts.db", receipt_signing_key=b"k" * 32
+    )
+    guard.consume("approval-5", request_digest=_digest(), consumer_id="worker", consumed_at=5.0)
+    verification = verify_durable_approval_receipt(guard, "approval-5")
+    envelope = create_envelope(
+        envelope_id="env", module_id="test", contract_version="1",
+        input_payload={}, output_payload={}, evidence_refs=("ev",),
+    )
+    evidence = EvidenceResolutionReport(str(tmp_path), ())
+    report = build_assurance_report(
+        envelope, evidence, approval_receipt_status="INVALID",
+        approval_receipt_verification=verification,
+    )
+
+    assert report.approval_receipt_status == "AUTHENTICATED"
+    assert report.approval_receipt_id == "approval-5"
+    assert report.authorization_granted is False
+    assert report.claims_promoted is False
