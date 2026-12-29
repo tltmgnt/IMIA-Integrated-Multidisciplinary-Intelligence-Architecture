@@ -25,3 +25,7 @@ Until an UNSAT certificate checker exists, missing or unsupported certificates m
 | FIM13-10 | Approval recovery snapshot HMAC/audit chain tampered | ApprovalRegistry recovery rejects snapshot | Existing ApprovalRegistry tests; exact-head workflow pending |
 
 A failed injection is retained as a counterexample. Do not update the corresponding row to PASS until the exact-head test and artifact are available.
+
+| FIM13-11 | Crash after authorization intent append, before approval consumption | Retry only if approval remains ISSUED and request plus snapshot are identical | Recovery/resume path pending |
+| FIM13-12 | Crash after approval consumption, before final transition append | Preserve consumed approval and rejection event; replay must block for manual reconciliation | Test authored; exact-head CI pending |
+| FIM13-13 | Historical ApprovalRegistry snapshot is altered or signed by an untrusted key | Host trust-root restoration rejects the snapshot | Existing ApprovalRegistry recovery validation plus Module 13 replay; exact-head CI pending |
