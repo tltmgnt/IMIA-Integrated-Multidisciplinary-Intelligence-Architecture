@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://imia.example/schemas/general_theorem.schema.json",
+  "$id": "https://raw.githubusercontent.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/main/schemas/general_theorem.schema.json",
   "title": "IMIA General-Purpose Theorem Contract",
   "description": "Versioned theorem specification. Structural validity is not proof validity.",
   "type": "object",
@@ -172,8 +172,7 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "id",
-          "statement"
+          "id"
         ],
         "properties": {
           "id": {
@@ -188,7 +187,8 @@
             "minLength": 1
           },
           "text": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "depends_on": {
             "type": "array",
@@ -252,13 +252,16 @@
           "minLength": 1
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "statement": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "text": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "depends_on": {
           "type": "array",
