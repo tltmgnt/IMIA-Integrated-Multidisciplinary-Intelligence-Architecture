@@ -8,7 +8,8 @@
     "component",
     "scope",
     "events",
-    "coverage"
+    "coverage",
+    "assurance_contract"
   ],
   "additionalProperties": false,
   "properties": {
@@ -278,6 +279,50 @@
             }
           },
           "additionalProperties": false
+        }
+      }
+    },
+    "assurance_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "repository",
+        "source_commit",
+        "dimensions",
+        "taxonomy_authority"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repository": {
+          "type": "string",
+          "const": "tltmgnt/Universal-Eventuality-Engineering"
+        },
+        "source_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "dimensions": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "enum": [
+              "detection",
+              "classification",
+              "handling",
+              "persistence",
+              "governance",
+              "verification"
+            ]
+          }
+        },
+        "taxonomy_authority": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }
