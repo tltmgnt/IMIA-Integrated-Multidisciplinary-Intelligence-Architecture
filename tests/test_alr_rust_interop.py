@@ -42,3 +42,17 @@ def test_python_bundle_is_accepted_by_rust_verifier():
 
 def test_python_canonical_json_uses_utf8_and_stable_float_form():
     assert _canonical({"omega": "Ω", "alpha": 2.0}) == '{"alpha":2.0,"omega":"Ω"}'
+
+
+def test_invalid_json_is_rejected():
+    root = Path(__file__).resolve().parents[1]
+    binary = root / "rust" / "independent_review" / "target" / "debug" / "verify-alr-evidence"
+    if not binary.exists():
+        pytest.skip("Rust verifier binary is built by the dedicated CI step")
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "invalid.json"
+        path.write_text('{"schema":', encoding="utf-8")
+        completed = subprocess.run([str(binary), str(path)],
+            capture_output=True, text=True, check=False)
+    assert completed.returncode == 2
+    assert "INVALID_JSON" in completed.stderr
