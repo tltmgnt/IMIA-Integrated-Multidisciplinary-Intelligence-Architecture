@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.campaign_evidence_registry import (
     CampaignEvidenceRegistry, CampaignExecutionRecord, ReproductionArtifact,
@@ -10,7 +13,7 @@ from imia.evidence import EvidenceRecord
 from imia.proof_registry import Claim, ProofRegistry
 from imia.research_event_store import ResearchEventStore, event_digest
 from imia.tect_event_lifecycle import (
-    PROPOSED_EVENT, TRANSITION_EVENT, propose_durable_claim,
+    EVENT_SCOPE_IDS, PROPOSED_EVENT, TRANSITION_EVENT, propose_durable_claim,
     record_durable_transition, replay_tect_controller,
     recover_pending_tect_transitions, restore_approval_registry_from_session,
     tect_transition_approval_envelope,
@@ -138,6 +141,7 @@ def test_durable_approved_transition_replays_from_recovered_approval_registry(tm
     assert proposal["event_type"] == PROPOSED_EVENT
     assert event["event_type"] == TRANSITION_EVENT
     assert event["payload"]["event_id"] == "UNCLASSIFIED"
+    assert event["payload"]["event_scope_id"] == EVENT_SCOPE_IDS[TRANSITION_EVENT]
     assert event["payload"]["investigation_required"] is True
     assert event["payload"]["commit_sha"] == COMMIT
     assert event["payload"]["previous_state"] == "under_review"
@@ -625,3 +629,18 @@ def test_issued_authorization_intent_resumes_after_preconsumption_interruption(
     )
     assert event["event_type"] == TRANSITION_EVENT
     assert controller.claim("claim-1")["status"] == "supported"
+
+
+def test_scoped_event_catalog_matches_executable_event_ids():
+    root = Path(__file__).resolve().parents[1]
+    catalog_path = (
+        root / "research/p-vs-np/eventuality/MODULE_13_EVENT_CATALOG.json"
+    )
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    actual = {
+        item["event_type"]: item["local_event_id"]
+        for item in catalog["events"]
+    }
+    assert actual == EVENT_SCOPE_IDS
+    assert len(actual) == len(catalog["events"])
+    assert catalog["canonical_catalog"].endswith("EVENTUALITY_CATALOG.json")
