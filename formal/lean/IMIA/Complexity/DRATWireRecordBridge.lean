@@ -354,4 +354,83 @@ def decodeWireClauseWithin (variableCount : Nat) (clause : List Int) :
     Option (List Literal) :=
   clause.mapM (decodeWireLiteralWithin variableCount)
 
+
+/-- Decode a complete typed record under the DIMACS variable bound. Unlike
+the legacy unbounded adapter, this entry point makes the formula domain an
+explicit input and rejects the record if any literal is outside it. -/
+def decodeWireRecordWithin (variableCount : Nat) (record : WireDRATRecord) :
+    Option ConcreteDRATRecord :=
+  if record.line = 0 then
+    none
+  else
+    match decodeWireClauseWithin variableCount record.clause with
+    | none => none
+    | some clause =>
+        some {
+          kind := decodeWireKind record.kind
+          clause := clause
+          sourceLine := record.line
+        }
+
+/-- Decode an ordered typed-record sequence under one shared DIMACS bound.
+The Option traversal is all-or-nothing: one malformed or out-of-range record
+rejects the complete sequence. -/
+def decodeWireRecordsWithin (variableCount : Nat)
+    (records : List WireDRATRecord) : Option (List ConcreteDRATRecord) :=
+  match records with
+  | [] => some []
+  | record :: rest => do
+      let decodedRecord ← decodeWireRecordWithin variableCount record
+      let decodedRest ← decodeWireRecordsWithin variableCount rest
+      pure (decodedRecord :: decodedRest)
+
+/-- Successful bounded record decoding retains the exact bounded clause
+projection, including literal order and cardinality. -/
+theorem decodeWireRecordWithin_clause
+    {variableCount : Nat}
+    {record : WireDRATRecord}
+    {decoded : ConcreteDRATRecord}
+    (hdecode :
+      decodeWireRecordWithin variableCount record = some decoded) :
+    decodeWireClauseWithin variableCount record.clause =
+      some decoded.clause := by
+  unfold decodeWireRecordWithin at hdecode
+  split at hdecode
+  · contradiction
+  · split at hdecode
+    · contradiction
+    · cases hdecode
+      assumption
+
+/-- A successful bounded collection decode is exactly the ordered bounded
+clause decoding of every input record. This is the record-level refinement
+obligation; JSON byte parsing and Rust Serde refinement remain separate. -/
+theorem decodeWireRecordsWithin_clauses
+    {variableCount : Nat}
+    {records : List WireDRATRecord}
+    {decoded : List ConcreteDRATRecord}
+    (hdecode :
+      decodeWireRecordsWithin variableCount records = some decoded) :
+    records.mapM
+      (fun record => decodeWireClauseWithin variableCount record.clause) =
+      some (decoded.map ConcreteDRATRecord.clause) := by
+  induction records generalizing decoded with
+  | nil =>
+      simp [decodeWireRecordsWithin] at hdecode
+      subst decoded
+      rfl
+  | cons record rest ih =>
+      simp only [decodeWireRecordsWithin] at hdecode
+      cases hrecord : decodeWireRecordWithin variableCount record with
+      | none =>
+          simp [hrecord] at hdecode
+      | some decodedRecord =>
+          cases hrest : decodeWireRecordsWithin variableCount rest with
+          | none =>
+              simp [hrecord, hrest] at hdecode
+          | some decodedRest =>
+              simp [hrecord, hrest] at hdecode
+              cases hdecode
+              simp [decodeWireRecordWithin_clause hrecord, ih hrest]
+
 end IMIA.Complexity.DRAT
