@@ -1477,3 +1477,16 @@ Other exact-head successful workflows:
 - This run includes the R25-21 Rust record-boundary regressions and the corrected formatting from `d2b424adf0b08b284cc0c936dec3c16afe42ef84`.
 - The initial formatting failure remains recorded above. This passing rerun supersedes it for the Rust CNF gate only.
 - Lean aggregate build and formal axioms/adversarial checks are still in progress at the time of this entry; independent reproduction of the new record-level contract remains NOT PERFORMED.
+
+
+
+## R25-22 — bounded-only Lean record API and consumer migration
+
+- **Branch / parent work:** `research/r25-record-level-variable-bound-contract`, extending draft PR #1110 after R25-21.
+- **Audit method:** repository-wide GitHub code search for `decodeWireRecord`, `decodeWireRecords`, and the associated projection theorems, followed by inspection of the live bridge and fixture sources.
+- **Finding:** the unbounded Lean record and collection adapters had no production/module consumers outside `DRATWireRecordBridgeFixtures.lean`; the only active call sites were the bridge's own fixtures. Rust's `decode_drat_records(proof, vars)` already requires the DIMACS variable count and rejects out-of-range literals.
+- **Change:** removed the unbounded `decodeWireRecord(record)` and `decodeWireRecords(records)` entry points. Migrated the legacy fixture cases to `decodeWireRecordsWithin 3`; R25-21 bounded entry points are now the only record/collection adapters in the bridge.
+- **Formal preservation:** added bounded record theorems for source-line and operation-kind preservation; added bounded collection theorems for cardinality, ordered source lines, and ordered operation kinds. The existing bounded ordered-clause theorem remains.
+- **API consequence:** this is a deliberate compile-time breaking change for any out-of-repository Lean consumer that used the unbounded names. Such callers must provide the formula's declared variable count. No external consumer migration is claimed because none is represented in this repository's code search.
+- **Verification:** new exact-head Lean aggregate build and axiom audits are pending; no proof is marked passed from source inspection alone. Rust parser remains unchanged in this increment. Independent cross-language reproduction and JSON-byte-to-Lean parsing remain open.
+- **Disposition:** IMPLEMENTED / VERIFICATION PENDING. Draft PR remains unready to merge until exact-head Lean and relevant assurance workflows pass.
