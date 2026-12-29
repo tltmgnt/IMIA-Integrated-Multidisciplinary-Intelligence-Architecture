@@ -845,5 +845,19 @@
       "tested": 0,
       "total": 15
     }
+  },
+  "assurance_contract": {
+    "name": "Universal Eventuality Engineering six-dimension assurance model",
+    "repository": "tltmgnt/Universal-Eventuality-Engineering",
+    "source_commit": "28d424b27227635913f6e250a7253e964f73462d",
+    "dimensions": [
+      "detection",
+      "classification",
+      "handling",
+      "persistence",
+      "governance",
+      "verification"
+    ],
+    "taxonomy_authority": "UEE taxonomy owner; local ALR-EVT identifiers are not canonical UEE IDs"
   }
 }
