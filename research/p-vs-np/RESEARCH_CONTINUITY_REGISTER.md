@@ -639,7 +639,7 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Negative-result correction:** failed preflight/authorization/append attempts are retained as TECT rejection/authorization-failure events when the event store remains available. If the store itself is unavailable or corrupt, no durable rejection claim is made.
 - **New adversarial tests authored:** approval missing/revoked; invalid review/evidence binding; changed registry snapshot; campaign reproduction; recovered ApprovalRegistry replay; post-consumption append failure; pending consumed approval blocks replay; interleaving writer; invalid transition.
 - **Key commits:** lint correction `57543f0cc0424ff7261cadc97bc05b04f900c529`; authenticated approval integration `7d4b82d59859466b19f00a2fd43c5e9b33f01c26`; approval-bound replay `02b4286fdb0e18d1931e7d7a9b251bdc15dba7e6`; durable rejection handling `c3429c712d25222ec2d1694e2ba42c08ade0f34b`; authorization intent/snapshot recovery changes include `12f9d626cf2fc3ccada245e1d07d3bffbff87efd`; latest code/test changes are subsequent branch commits.
-- **CI evidence:** initial workflow runs `52434953758` and `52434941051` show pytest success (49 tests) and Ruff failure. Latest push runs `52439769743` (`ci.yml`) and `52439768542` (`curriculum-evidence.yml`) failed with empty jobs arrays and no logs; root cause UNKNOWN. Latest focused run `52439771329` is QUEUED at head `94004915caa99cc1ee1b30347fb2ec954ab8af58`; no latest-head pass is claimed.
+- **CI evidence:** initial workflow runs `52434953758` and `52434941051` show pytest success (49 tests) and Ruff failure. Recent push-triggered CI/curriculum workflow failures exposed no jobs or logs; root cause UNKNOWN. At implementation head `4bbbdb9f71ea3064001b177d82093d1b07460d8c`, focused run `52440606343` was QUEUED. Expanded recovery/provenance tests have not yet been observed passing; no exact-head pass is claimed.
 - **Residuals:** signing key custody/identity authorizer are host trust boundaries; consumed-approval append failure requires manual reconciliation; multi-store atomic commit is absent; formal refinement proof and independent exact-SHA reproduction are pending.
 - **Status:** Module 13 IN PROGRESS; no canonical E001–E160 event row or six-dimensional coverage entry is promoted to PASS.
 
@@ -662,3 +662,11 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Evidence boundary:** these are scoped Module 13 TECT audit events and are not canonical E001–E160 classifications. No canonical event row or six-dimensional coverage measure is promoted to PASS.
 - **Verification state:** tests authored; exact-head execution, focused CI, independent reproduction, and formal refinement proof remain pending. Prior push-triggered CI/curriculum workflow failures with empty jobs/logs remain UNKNOWN, not source-level failures or passes.
 - **Remaining risks:** requester identity is still caller-labelled; approver identity depends on host `authorize_approver`; signing-key custody/external ledger reconciliation and CampaignEvidenceRegistry cross-store atomicity are not solved; Rust-native lifecycle and Lean proof obligations remain open.
+
+
+### Module 13 — provenance and replay gate update
+
+- Durable proposal creation now rejects a missing or malformed exact commit SHA and persists the rejected attempt without creating a claim proposal.
+- Ordinary TECT replay rejects unresolved authorization intents. The recovery-only path permits processing a pending intent only when its approval remains ISSUED and the exact request and historical signed approval record match.
+- Added regression coverage for missing proposal provenance, interruption before approval consumption (recoverable), and interruption after consumption (terminal approval is not reused and manual reconciliation is required).
+- Exact-head workflow remains pending; the latest observed focused run before this register update was `52440606343` at implementation head `4bbbdb9f71ea3064001b177d82093d1b07460d8c`.
