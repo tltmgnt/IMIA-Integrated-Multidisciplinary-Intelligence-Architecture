@@ -1,0 +1,48 @@
+name: DRAT Rust Serde to Lean JSON-byte bridge
+
+on:
+  pull_request:
+    paths:
+      - "rust/imia-cnf/src/drat.rs"
+      - "rust/imia-cnf/tests/drat_record_wire_contract.rs"
+      - "rust/imia-cnf/tests/fixtures/drat_records.v1.json"
+      - "formal/lean/IMIA/Complexity/DRATWireRecordBridge.lean"
+      - "formal/lean/IMIA/Complexity/DRATWireJsonDecoder.lean"
+      - "formal/lean/lean-toolchain"
+      - "formal/lean/lakefile.lean"
+      - ".github/workflows/drat-json-lean-bridge.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  rust-serde-fixture:
+    name: Rust Serde shared fixture
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --manifest-path rust/imia-cnf/Cargo.toml -- --check
+      - run: cargo test --manifest-path rust/imia-cnf/Cargo.toml --test drat_record_wire_contract
+
+  lean-json-byte-decoder:
+    name: Lean JSON-byte decoder and adversarial fixtures
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean toolchain
+        working-directory: formal/lean
+        run: |
+          curl --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 180 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build Lean bridge dependencies
+        working-directory: formal/lean
+        run: |
+          lake update
+          lake build IMIA
+      - name: Parse the exact Rust/Python shared fixture bytes in Lean
+        working-directory: formal/lean
+        run: |
+          lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < ../../rust/imia-cnf/tests/fixtures/drat_records.v1.json
