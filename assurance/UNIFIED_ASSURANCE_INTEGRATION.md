@@ -18,9 +18,9 @@ It does not replace ResearchEventStore, CampaignEvidenceRegistry, TECT-X, the du
 
 | Area | Executable contract | Safety property |
 |---|---|---|
-| Temporal consistency | `reconcile_temporal` | Detects duplicate/conflicting occurrences, per-source sequence regression, future timestamps, malformed digests and missing identity. Never rewrites history. |
+| Temporal consistency | `reconcile_temporal` | Detects duplicate/conflicting occurrences, per-source non-increasing sequence values, future timestamps, malformed digests and missing identity. Never rewrites history. |
 | Evidence / authorization | `authorize_action` | Verified evidence is insufficient without a separate, live, unrevoked policy decision and independent authorizer. |
-| Governed recovery | `validate_recovery` | Requires authorization, durable receipt digest and a distinct recovery observation no earlier than the original event. |
+| Governed recovery | `validate_recovery` | Requires authorization by the same actor recorded on the recovery observation, a durable receipt digest and a distinct recovery observation no earlier than the original event. |
 | Mathematical adjudication | `adjudicate_mathematical_claim` | Requires syntax, semantics, certificate, provenance, independent reproduction and governance to be verified. |
 | Eventuality | `eventuality_dispatch` | Unknown, unmapped or incomplete events are quarantined/blocked; readiness requires handler, guard, evidence, recovery and governance route. |
 | Composition | `compose_assurance` | Overall acceptance is conjunctive; no subsystem score compensates for a failed or missing gate. |
