@@ -632,3 +632,15 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Boundary:** this is internal consistency, not source authentication, immutable storage, provenance verification, or scientific truth.
 - **Verification:** exact-head CI and independent reproduction pending. Do not promote status until both are evidenced.
 - **Disposition:** UNDER REVIEW.
+
+
+### M2.6 — Snapshot-only tampering and digest binding — UNDER REVIEW
+
+- **Work item:** follow-up PR #1098, branch `fix/tga-m2-snapshot-projection-integrity`.
+- **Observed failure:** the first exact-head adversarial suite found that changing a snapshot-only field (the source title) did not alter the visible envelope projection, so canonical projection regeneration alone did not detect the change. Full-suite result at head `acac409533bb48a6bf590f0edbd626b029dba654`: 1 failed, 2571 passed, 40 skipped, 35 subtests passed. The targeted M51 test passed; failure was the new snapshot-only tampering oracle.
+- **Root cause:** source fields absent from the visible structured projection have no second representation against which to compare. An embedded canonical projection check cannot detect a change to a field that exists only in the snapshot.
+- **Repair:** store a separate SHA-256 digest record for the exact canonical snapshot bytes; require exactly one snapshot and one digest; recompute and compare the digest before parsing; then regenerate and compare the complete structured envelope projection.
+- **Regression tests:** snapshot-only title tampering, visible projection tampering, missing digest, and digest tampering.
+- **Security limit:** an embedded digest detects isolated/accidental modification, but an attacker able to replace both snapshot and digest can recompute it. Authenticity requires an externally trusted digest/signature and protected storage.
+- **Verification:** the observed failing run is preserved; latest repaired-head CI is pending. Independent reproduction not performed.
+- **Disposition:** UNDER REVIEW.
