@@ -23,7 +23,7 @@ Execute a declared reproduction command in a fresh temporary working directory, 
 | COMPLETED | Exit code zero and no expected-output mismatch |
 | EXIT_NONZERO | Process returned a nonzero exit code |
 | TIMEOUT | Wall-clock limit expired; process group was terminated on POSIX |
-| OUTPUT_LIMIT_EXCEEDED | Captured output exceeded the configured limit |
+| OUTPUT_LIMIT_EXCEEDED | A captured stream reached its configured cap, or the OS reported a file-size-limit termination; classification is conservative at the exact boundary |
 | OUTPUT_MISMATCH | Successful process output digest differed from the expected digest |
 
 ## Security and assurance boundary
