@@ -12,7 +12,3 @@ path = "src/main.rs"
 [lib]
 name = "imia_assurance"
 path = "src/lib.rs"
-
-[dependencies]
-imia-cnf = { path = "../rust/imia-cnf" }
-sha2 = "0.10"
