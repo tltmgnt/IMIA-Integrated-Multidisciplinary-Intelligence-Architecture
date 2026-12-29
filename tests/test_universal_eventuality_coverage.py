@@ -8,7 +8,6 @@ from pathlib import Path
 
 from imia.eventuality_coverage import (
     COVERAGE_DIMENSIONS,
-    COVERAGE_STATUSES,
     build_coverage_report,
     render_markdown,
 )
