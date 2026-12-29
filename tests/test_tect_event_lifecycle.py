@@ -8,7 +8,9 @@ import jsonschema
 
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.campaign_evidence_registry import (
-    CampaignEvidenceRegistry, CampaignExecutionRecord, ReproductionArtifact,
+    CampaignEvidenceRegistry,
+    CampaignExecutionRecord,
+    ReproductionArtifact,
     canonical_digest,
 )
 from imia.eventuality_ingest import persist_assessment, request_evidence_review
@@ -16,9 +18,14 @@ from imia.evidence import EvidenceRecord
 from imia.proof_registry import Claim, ProofRegistry
 from imia.research_event_store import ResearchEventStore, event_digest
 from imia.tect_event_lifecycle import (
-    EVENT_SCOPE_IDS, PROPOSED_EVENT, TRANSITION_EVENT, propose_durable_claim,
-    _replay_history, record_durable_transition, replay_tect_controller,
-    recover_pending_tect_transitions, restore_approval_registry_from_session,
+    EVENT_SCOPE_IDS,
+    PROPOSED_EVENT,
+    TRANSITION_EVENT,
+    propose_durable_claim,
+    record_durable_transition,
+    replay_tect_controller,
+    recover_pending_tect_transitions,
+    restore_approval_registry_from_session,
     tect_transition_approval_envelope,
 )
 
