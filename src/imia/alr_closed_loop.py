@@ -133,6 +133,8 @@ class SelectionPolicy:
     risk_weight: float = 0.0
     max_cost: float = math.inf
     max_risk: float = 1.0
+    feedback_metric: str | None = None
+    feedback_weight: float = 0.25
 
 
 def rank_candidates(
@@ -140,7 +142,8 @@ def rank_candidates(
     policy: SelectionPolicy = SelectionPolicy(),
 ) -> dict[str, Any]:
     """Rank caller-modelled candidates; this is not an autonomous truth estimator."""
-    weights = (policy.discovery_weight, policy.cost_weight, policy.risk_weight)
+    weights = (policy.discovery_weight, policy.cost_weight, policy.risk_weight,
+               policy.feedback_weight)
     limits = (policy.max_cost, policy.max_risk)
     if any(not math.isfinite(x) or x < 0 for x in weights):
         raise ValueError("selection weights must be finite and non-negative")
@@ -221,6 +224,28 @@ def detect_anomalies(
     return anomalies
 
 
+def _predict_metric(specification: Mapping[str, Any], metric: str) -> float | None:
+    """Read a caller-declared linear simulator prediction for adaptive ranking."""
+    simulation = specification.get("constraints", {}).get("simulation", {})
+    if not isinstance(simulation, Mapping):
+        return None
+    parameter_name = simulation.get("parameter_name", "setting")
+    parameters = simulation.get("parameters", {})
+    models = simulation.get("models", {})
+    if not isinstance(parameters, Mapping) or not isinstance(models, Mapping):
+        return None
+    model = models.get(metric, {})
+    if not isinstance(model, Mapping):
+        return None
+    parameter = parameters.get(parameter_name, 0.0)
+    base, slope = model.get("base", 0.0), model.get("slope", 1.0)
+    values = (parameter, base, slope)
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+           for v in values):
+        return None
+    return float(base + slope * parameter)
+
+
 def replay_simulation(
     specification: Mapping[str, Any],
     expected_result: Mapping[str, Any],
@@ -284,9 +309,24 @@ class ClosedLoopResearchEngine:
         machine.transition("RUNNING", reason="bounded simulation loop started", actor="controller")
         iterations = []
         remaining = {row["experiment_id"]: row for row in ranking["ranking"]}
+        observed_feedback: dict[str, float] = {}
         for index in range(min(self.max_iterations, len(remaining))):
-            selected = next((row for row in ranking["ranking"]
-                             if row["experiment_id"] in remaining), None)
+            def adaptive_score(row: Mapping[str, Any]) -> float:
+                score = float(row["score"])
+                metric = selection_policy.feedback_metric
+                if metric and metric in observed_feedback:
+                    predicted = _predict_metric(row["specification"], metric)
+                    if predicted is not None:
+                        score += selection_policy.feedback_weight * abs(
+                            predicted - observed_feedback[metric]
+                        )
+                return score
+
+            selected = max(
+                remaining.values(),
+                key=lambda row: (adaptive_score(row), row["experiment_id"]),
+                default=None,
+            )
             if selected is None:
                 break
             spec = selected["specification"]
@@ -313,6 +353,8 @@ class ClosedLoopResearchEngine:
                 "iteration": index + 1,
                 "experiment_id": selected["experiment_id"],
                 "selection_score": selected["score"],
+                "adaptive_selection_score": adaptive_score(selected),
+                "feedback_used": dict(observed_feedback),
                 "execution_mode": "simulation",
                 "synthetic": True,
                 "result": raw,
@@ -321,6 +363,12 @@ class ClosedLoopResearchEngine:
                 "replay": replay,
                 "disposition": "SUSPENDED" if stopped else "COMPLETED_SIMULATION",
             })
+            if selection_policy.feedback_metric:
+                for measurement in raw["measurements"]:
+                    if measurement["name"] == selection_policy.feedback_metric:
+                        observed_feedback[selection_policy.feedback_metric] = float(
+                            measurement["value"]
+                        )
             del remaining[selected["experiment_id"]]
             if stopped:
                 self.adapter.emergency_stop()
