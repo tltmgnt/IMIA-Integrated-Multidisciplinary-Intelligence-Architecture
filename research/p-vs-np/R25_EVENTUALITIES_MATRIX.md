@@ -270,3 +270,28 @@ No row above is PASS across all six dimensions. The workflow/API zero-job integr
 - The wire schema previously admitted signed integers outside Rust's i64 parser range, including i64::MIN, which the decoder explicitly rejects. The schema now constrains literal values to the accepted nonzero signed-i64 interval; positive and negative boundary tests were added.
 - This closes a concrete representation-contract mismatch, not the byte parser/model bridge. JSON byte parsing, Rust serializer correspondence, CNF decoding, database simulation, completion correspondence, and independent reproduction remain open.
 - Exact-head Lean compilation and schema validation are pending. R25-16 remains IN PROGRESS.
+
+## R25-16 wire-record representation fixtures
+
+- Added `formal/lean/IMIA/Complexity/DRATWireRecordBridgeFixtures.lean` to the aggregate `IMIA` target.
+- Kernel-checked finite examples pin Add/Delete identity, record ordering, literal ordering, source-line provenance, empty-clause handling, and fail-closed rejection of zero literals, zero source lines, and `i64::MIN`.
+- These examples test the existing Lean field-level conversion function against the Rust wire contract's representative shapes. They do not parse the shared JSON fixture or prove Rust serde/tokenizer correspondence.
+- B16-02/B16-03 remain open as general byte/token/record decoder refinement obligations; no row is promoted to complete by finite examples.
+- Exact-head aggregate Lean build, axiom audit, and independent clean-checkout reproduction are pending.
+
+## R25-16 refinement invariant increment
+
+- Added recursive one-record/one-output definition for `decodeWireRecords`.
+- Added `decodeWireRecords_length`: successful decoding preserves record cardinality.
+- Added finite fixtures for a two-record decode and the empty sequence.
+- This closes only the typed decoder's cardinality invariant; it does not close source-line projection, operation-tag correspondence, byte parsing, Rust decoder refinement, CNF database correspondence, or end-to-end checker soundness.
+- Aggregate Lean build and independent reproduction remain pending.
+
+### R25-17 — typed record provenance and operation preservation
+
+- Added explicit `decodeWireKind` mapping for Add/Delete.
+- Added record-local Lean theorems for source-line and operation preservation.
+- Added collection-level `decodeWireRecords_sourceLines` and `decodeWireRecords_kinds` theorems, conditional on successful full decoding.
+- Added mixed Add/Delete fixtures with nonconsecutive physical source lines.
+- Scope is limited to the Lean typed-field boundary; Rust bytes/tokenizer/serde correspondence remains open.
+- Exact-head Lean compilation, axiom audit, and independent clean-checkout reproduction are pending. R25-17 remains IN PROGRESS.

@@ -662,3 +662,14 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Residual limits:** schema conformance does not authenticate commit identity, recompute artifact digests, prove referenced tests ran, establish independent reproduction, or establish complete 960-obligation coverage. Upstream contract is not yet merged. No UEE-to-IMIA status importer is implemented or implied.
 - **Verification:** source and test/workflow changes committed; hosted exact-head CI pending. Independent clean-checkout reproduction NOT PERFORMED.
 - **Disposition:** UNDER REVIEW.
+
+### R25-17 — Typed DRAT source-line and operation preservation — UNDER REVIEW
+
+- **Work item:** PR #1096, branch `research/r25-wire-record-provenance-kind`.
+- **Scope:** Lean typed-field decoder from already-decoded `WireDRATRecord` values to `ConcreteDRATRecord`.
+- **Implementation:** explicit `decodeWireKind`; record-local source-line and operation-tag preservation theorems; collection-level position-by-position source-line and operation projections conditional on successful full decoding; mixed Add/Delete fixtures with nonconsecutive physical source lines.
+- **Failure handling:** malformed literal or zero source line rejects the full collection; ordered collection decoding remains all-or-nothing.
+- **Verification at recorded head `9731c704004b16644ead1e109d3daa080b07a97b`:** Lean formal, finite bridge, Rust contract, Python adapter, C++ witness verifier, E14 exporter, SageMath reference, ResearchOS integration, and other named checks passed; one assurance-integration check was still queued at last inspection. Exact-head aggregate Lean build and axiom audit passed in the canonical-coefficients workflow.
+- **Scope limitation:** no proof yet of physical byte/JSON/tokenizer/serde correspondence, CNF database correspondence, or end-to-end DRAT checker soundness. No P-vs-NP conclusion follows.
+- **Independent clean-checkout reproduction:** NOT PERFORMED.
+- **Disposition:** UNDER REVIEW; remain draft until the final queued assurance integration result and independent reproduction are recorded.

@@ -158,3 +158,45 @@ This increment does not implement a parser, prove refinement, establish full DRA
 - Tightened the typed-record JSON Schema to the nonzero signed-i64 range accepted by the Rust decoder. Added boundary-positive and out-of-range-negative schema fixtures.
 - This increment begins B16-04/B16-05 at the decoded-field representation boundary only. It does not parse JSON bytes, prove Rust serde output correspondence, prove byte/tokenizer soundness, or establish database/transition/completion refinement.
 - Exact-head Lean and schema-validator CI remain required. R25-16 remains IN PROGRESS.
+
+## Lean wire-field fixture increment
+
+The aggregate Lean target now imports `DRATWireRecordBridgeFixtures.lean`, which contains kernel-checked finite examples for:
+
+- Add/Delete operation identity and record order.
+- Literal order and one-based signed-literal to zero-based variable mapping.
+- Source-line provenance.
+- Empty additions and empty deletions.
+- Rejection of zero literals, zero source lines, and the Rust `i64::MIN` boundary.
+
+These fixtures verify selected computations of the Lean field-level adapter. They do not parse the shared JSON fixture, prove Rust serialization or tokenizer refinement, establish database-state correspondence, or close B16-01 through B16-10. Exact-head aggregate build, axiom inspection, and independent reproduction remain required.
+
+## Record cardinality invariant increment
+
+The typed decoder is now explicitly recursive, and Lean includes
+`decodeWireRecords_length`: whenever the complete collection decodes
+successfully, output cardinality equals input cardinality. This rules out
+silent record omission, merging, or insertion at the Lean typed-field
+boundary. A finite fixture exercises a two-record successful decode and
+distinguishes an empty sequence from an empty-clause record.
+
+This theorem does not yet establish a general source-line projection theorem,
+operation-tag preservation theorem, or Rust byte/tokenizer-to-Lean refinement.
+Those remain explicit open obligations. Exact-head aggregate build and
+independent clean-checkout reproduction are still required.
+
+## R25-17 — source-line and operation preservation
+
+The wire-kind conversion is explicit in `decodeWireKind`. Lean now states
+record-local theorems `decodeWireRecord_sourceLine` and
+`decodeWireRecord_kind`, plus collection theorems
+`decodeWireRecords_sourceLines` and `decodeWireRecords_kinds`.
+For every successful full decode, these establish position-by-position
+equality of source-line and Add/Delete operation projections. Finite examples
+exercise a mixed Add/Delete collection with nonconsecutive source lines.
+
+This remains a typed-field theorem. It does not prove that physical input
+bytes, JSON tokens, Rust serde values, or runtime parser events correspond
+to the Lean `WireDRATRecord` list. Byte-to-record refinement, literal
+projection theorem, CNF database correspondence, and clean-checkout
+reproduction remain open pending exact-head verification.
