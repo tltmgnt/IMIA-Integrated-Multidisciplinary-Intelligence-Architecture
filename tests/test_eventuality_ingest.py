@@ -51,7 +51,7 @@ def test_rust_assessment_is_appended_to_existing_hash_chained_store(tmp_path):
 def test_each_assessment_appends_without_overwriting_prior_occurrences(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     first = persist_assessment(store, "s", report(), source_bytes=SOURCE_BYTES)
-    second = persist_assessment(store, "s", report())
+    second = persist_assessment(store, "s", report(), source_bytes=SOURCE_BYTES)
     history = store.read_events("s")
     assert len(history) == 2
     assert history[0] == first
@@ -184,7 +184,7 @@ def test_rejected_assessment_cannot_enter_evidence_review_queue(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     rejected = report()
     rejected["status"] = "INPUT_REJECTED"
-    assessment = persist_assessment(store, "s", rejected)
+    assessment = persist_assessment(store, "s", rejected, source_bytes=SOURCE_BYTES)
     with pytest.raises(ValueError, match="successfully assessed"):
         request_evidence_review(
             store, "s", assessment["payload"]["assessment_id"], review_registry(),
@@ -219,7 +219,7 @@ def test_assessment_report_rejects_inconsistent_or_oversized_envelopes(tmp_path,
     invalid = deepcopy(report())
     mutation(invalid)
     with pytest.raises(ValueError, match=message):
-        persist_assessment(store, "s", invalid)
+        persist_assessment(store, "s", invalid, source_bytes=SOURCE_BYTES)
     assert store.read_events("s") == []
 
 
