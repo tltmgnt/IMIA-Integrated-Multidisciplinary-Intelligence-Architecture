@@ -6,7 +6,7 @@
 //! over supplied, validated records, not proof that the upstream records are
 //! authentic or that external systems executed correctly.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 pub const EVENT_COUNT: usize = 160;
 
@@ -148,7 +148,7 @@ pub fn authorize_action(
     if context.revoked {
         return AuthorizationDecision::Denied { reason: "authorization is revoked" };
     }
-    if context.now_ms > context.expires_at_ms {
+    if context.now_ms >= context.expires_at_ms {
         return AuthorizationDecision::Denied { reason: "authorization has expired" };
     }
     if !context.policy_allows {
@@ -351,6 +351,8 @@ mod tests {
         assert!(matches!(authorize_action(&evidence(), &revoked), AuthorizationDecision::Denied { .. }));
         let mut same_actor = auth(); same_actor.actor = "checker-1".into();
         assert!(matches!(authorize_action(&evidence(), &same_actor), AuthorizationDecision::Denied { .. }));
+        let mut expired = auth(); expired.now_ms = expired.expires_at_ms;
+        assert!(matches!(authorize_action(&evidence(), &expired), AuthorizationDecision::Denied { .. }));
     }
 
     #[test]
