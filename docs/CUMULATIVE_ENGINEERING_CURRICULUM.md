@@ -802,3 +802,13 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **R25-22 workflow intake:** code head `2bde72b26f45c633ef5375e1253f0ec33854fa77`; IMIA three-language assurance `52625810020`, Rust CNF `52625810286`, real Lean replay `52625810440`, C++17 DRAT `52625810142`, registry `52625810122`, E14 axiom fixture `52625810035`, catalog `52625810005`, and Lean-to-Rust fixture bridge `52625810162` were queued at last inspection. No pass is claimed.
 - **Reproduction:** E19 run `52625809952` passed E17/E18 corpus reproduction only; independent reproduction of this bounded API migration remains NOT PERFORMED.
 - **Unclassified failures:** generic push CI `52625802284` and curriculum intake `52625803723` failed with zero jobs exposed. Cause UNKNOWN; do not attribute to source changes.
+
+### R25-22 — Lean fixture/API drift repair (IMPLEMENTED; verification pending)
+
+- **Failure:** exact-head three-language assurance run 52625810020, Lean job 162851498337, failed at DRATWireRecordBridgeFixtures.lean:40, :141, :150, and :160–174.
+- **Root cause:** fixture calls remained after three supporting literal projection theorem declarations were absent from DRATWireRecordBridge.lean; the finite cardinality fixture also relied on a simplifier proof that left a goal open.
+- **Correction:** restored the successful-decode polarity, zero-based variable-index, and nonzero theorems; replaced the closed cardinality fixture's simp proof with decide.
+- **Regression discipline:** retain the failed run and exact diagnostics; do not treat skipped axiom audits/adversarial fixtures as PASS. Re-run the complete Lean aggregate and downstream gates at the corrected head.
+- **Verification status:** new corrected-head workflows are queued. This is not yet a verified repair and no independent reproduction is claimed.
+- **Reusable lesson:** keep formal helper lemmas and their fixtures in API lockstep; when removing a public decoder entry point, inventory theorem dependencies as well as function call sites.
+
