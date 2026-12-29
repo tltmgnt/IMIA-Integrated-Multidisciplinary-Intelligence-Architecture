@@ -485,3 +485,13 @@ The consolidated Module 12 specification and evidence-scoped status record is [M
 - **Residual risk / TGA-Ω gap:** the post-commit fault still leaves the original live registry projection at `ISSUED` until the process exits or an explicit reconciliation mechanism is implemented. Durable storage denies reuse, but automatic in-process projection convergence is NOT_IMPLEMENTED in this work item.
 - **Reusable lesson:** a simulated process restart must recreate all process-local collaborators while preserving only the intended durable boundary. Monkeypatches, caches, locks, and open handles are process-local state and must not leak across a modeled restart.
 - **Curriculum disposition:** Module 14.12 remains UNDER REVIEW until repaired-head CI is inspected; this entry records the failure and correction without marking the module complete.
+
+
+## Module 14.13 — Read-only durable approval projection reconciliation
+
+- **Objective:** classify divergence between the durable one-time-consumption receipt and the ApprovalRegistry's signed lifecycle audit without fabricating historical events.
+- **Implementation:** add `ApprovalRegistry.reconcile_durable_consumption(approval_id)`. It verifies the approval HMAC, revalidates the complete signed recovery snapshot and lifecycle history, then reads the durable receipt through `verified_lookup`.
+- **Outcomes:** `ALREADY_CONSISTENT`, `DURABLE_CONSUMPTION_AHEAD_OF_REGISTRY`, `NO_DURABLE_RECEIPT`, `AUDIT_WITHOUT_DURABLE_RECEIPT`, `REQUEST_DIGEST_CONFLICT`, `RECEIPT_AUDIT_CONFLICT`, `APPROVAL_SIGNATURE_INVALID`, `AUDIT_CHAIN_INVALID`, and explicit missing-record/guard outcomes.
+- **Safety:** read-only. A receipt-ahead condition is reported with its durable receipt; no `APPROVAL_CONSUMED` audit event is synthesized, no in-memory status is promoted, and reader errors propagate rather than being treated as absence.
+- **Regression cases:** post-commit interruption, no-mutation guarantee, consistent receipt/audit, absent receipt, digest conflict, invalid audit chain, invalid approval signature, and authoritative reader failure.
+- **Evidence status:** implementation and tests authored on branch `feat/module-14-13-approval-projection-reconciliation`; exact-head hosted verification pending. No automatic recovery, transition completion, evidence promotion, or scientific correctness is claimed.
