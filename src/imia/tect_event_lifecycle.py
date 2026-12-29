@@ -1060,7 +1060,6 @@ def record_durable_transition(
     commit_sha: str | None = None,
     approval_registry: ApprovalRegistry | None = None,
     approval_id: str | None = None,
-    allow_pending_authorization_intents: bool = False,
 ) -> tuple[dict[str, Any], Controller]:
     """Record failed transition attempts without mutating the TECT projection."""
     if not isinstance(store, ResearchEventStore):
