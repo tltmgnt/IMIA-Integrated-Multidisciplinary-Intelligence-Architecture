@@ -1,0 +1,38 @@
+name: TGA contract tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/imia/tga_contracts.py"
+      - "schemas/tga_state_envelope_v1.schema.json"
+      - "tests/test_tga_contracts.py"
+      - "tests/test_tga_omega.py"
+      - "tests/test_tic.py"
+      - ".github/workflows/tga-contract-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tga-contract-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out exact PR commit
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,annotation-test]"
+      - name: Lint TGA contract implementation
+        run: ruff check src/imia/tga_contracts.py tests/test_tga_contracts.py
+      - name: Validate JSON Schema syntax
+        run: python -m json.tool schemas/tga_state_envelope_v1.schema.json > /dev/null
+      - name: Run TGA contract and compatibility regressions
+        run: python -m pytest tests/test_tga_contracts.py tests/test_tga_omega.py tests/test_tic.py -q
