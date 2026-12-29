@@ -10,6 +10,8 @@ build/
 .coverage
 htmlcov/
 report.json
+/rust/imia-cnf/Cargo.lock
+/rust/imia-cnf/target/
 
 # Local IMIA engineering-agent task journals and evidence pointers
 .imia/engineering-agent/tasks/
