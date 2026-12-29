@@ -146,7 +146,7 @@ This increment does not implement a parser, prove refinement, establish full DRA
 
 - Added `formal/lean/IMIA/Complexity/DRATWireRecordBridge.lean`, which maps the already-decoded Rust JSON wire fields (operation tag, signed literal list, and source line) into the existing Lean `ConcreteDRATRecord` representation.
 - The conversion preserves record order and clause literal order through `List.mapM`; it rejects zero as a literal and maps signed one-based Rust variables to zero-based Lean variable identifiers.
-- Added Lean examples for positive and negative literal conversion and a theorem that the wire terminator zero is rejected.
+- Added Lean examples for positive and negative literal conversion and rejection theorems for zero, `i64::MIN`, and values above the accepted signed-i64 maximum. The Lean record conversion also rejects source line zero, matching the schema's `minimum: 1` constraint.
 - Tightened the typed-record JSON Schema to the nonzero signed-i64 range accepted by the Rust decoder. Added boundary-positive and out-of-range-negative schema fixtures.
 - This increment begins B16-04/B16-05 at the decoded-field representation boundary only. It does not parse JSON bytes, prove Rust serde output correspondence, prove byte/tokenizer soundness, or establish database/transition/completion refinement.
 - Exact-head Lean and schema-validator CI remain required. R25-16 remains IN PROGRESS.
