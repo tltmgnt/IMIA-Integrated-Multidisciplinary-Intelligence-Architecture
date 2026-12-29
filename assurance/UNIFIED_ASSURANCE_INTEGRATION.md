@@ -76,3 +76,13 @@ Acceptance requires exact-head CI, inspection of all job logs, independent repro
 ## Engineering continuity
 
 The PR #1094 repair cycle is recorded as M14.15 in `docs/CUMULATIVE_ENGINEERING_CURRICULUM.md` and in `research/p-vs-np/RESEARCH_CONTINUITY_REGISTER.md`. Its disposition remains UNDER REVIEW until checks run against the final PR head and independent reproduction is recorded.
+
+## UEE–IMIA interoperability findings (2026-12-29)
+
+The typed crosswalk in IMIA PR #1102 (merge `901c80d42f1aaf1c68bc3e4fe2b576da79368847`) encodes five operational mappings; UEE Verification is gate-only and IMIA Recovery is host-specific. The two six-dimensional models are not isomorphic.
+
+The companion UEE PR #5 adds exact-byte snapshot validation, SHA-256 provenance, event-inventory and definition consistency checks, dependency reciprocity checks, and exclusion semantics. Its inspected head `ac4e72d234693cacd9c827bf97c459ee7059c6bc` passed exact-head CI run #52614066125, but remained open/draft. Digest consistency does not establish authenticity.
+
+Authority remains split: canonical registry owns event identity/coverage; ResearchEventStore owns append-only history; CampaignEvidenceRegistry owns evidence/reproduction; TECT-X owns claim authorization. Catalog import does not promote coverage or claims. The 960 (160×6) figure is a possible assessment space, not verified coverage; lifecycle coverage and TGA topology remain distinct; unknown mappings remain UNCLASSIFIED.
+
+The IMIA-side importer and end-to-end event/evidence/TECT-X flow are NOT IMPLEMENTED. Independent reproduction is NOT PERFORMED. See `research/p-vs-np/UEE_IMIA_INTEROPERABILITY_NOVELTY_FINDINGS.md`.
