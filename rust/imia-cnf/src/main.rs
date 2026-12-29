@@ -185,13 +185,15 @@ fn verify_drat_adjudicated_command(args: &[String]) -> Result<i32, String> {
         "{}",
         serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
     );
-    Ok(if report.adjudication.outcome
-        == imia_cnf::drat_adjudication::ProofOutcome::ValidCompleteRefutation
-    {
-        0
-    } else {
-        2
-    })
+    Ok(
+        if report.adjudication.outcome
+            == imia_cnf::drat_adjudication::ProofOutcome::ValidCompleteRefutation
+        {
+            0
+        } else {
+            2
+        },
+    )
 }
 
 fn run() -> Result<i32, String> {
