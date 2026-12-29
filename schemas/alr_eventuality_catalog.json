@@ -1,0 +1,159 @@
+{
+  "schema": "imia.alr-eventuality-catalog/1.0",
+  "component": "rust-alr-evidence-verifier",
+  "scope": "Bounded inventory for the PR #1116 Rust verifier and Python-produced synthetic evidence bundle. This is not an exhaustive inventory of future failures.",
+  "events": [
+    [
+      "ALR-EVT-001",
+      "Malformed JSON or non-object root",
+      "critical",
+      "PASS",
+      "tests/test_alr_rust_interop.py::test_invalid_json_is_rejected",
+      "Invalid input rejected; no evidence verdict issued."
+    ],
+    [
+      "ALR-EVT-002",
+      "Unsupported or missing evidence schema",
+      "critical",
+      "PASS",
+      "rust/independent_review/src/alr_evidence.rs::tests",
+      "Schema mismatch rejected."
+    ],
+    [
+      "ALR-EVT-003",
+      "Content digest mismatch or payload substitution",
+      "critical",
+      "PASS",
+      "rust/independent_review/src/alr_evidence.rs::tests",
+      "Bundle quarantined by rejection; producer must regenerate and preserve original."
+    ],
+    [
+      "ALR-EVT-004",
+      "Physical or non-synthetic execution marker",
+      "critical",
+      "PASS",
+      "rust/independent_review/src/alr_evidence.rs::tests",
+      "Physical evidence rejected by this simulation-only verifier."
+    ],
+    [
+      "ALR-EVT-005",
+      "Scientific claim promotion requested",
+      "critical",
+      "PASS",
+      "rust/independent_review/src/alr_evidence.rs::tests",
+      "Claim promotion rejected; TECT-X governance remains external."
+    ],
+    [
+      "ALR-EVT-006",
+      "Measurement sample binding missing or undeclared",
+      "high",
+      "PASS",
+      "rust/independent_review/src/alr_evidence.rs::tests",
+      "Evidence rejected; repair source record and create a new immutable bundle."
+    ],
+    [
+      "ALR-EVT-007",
+      "Replay digest absent or inconsistent",
+      "critical",
+      "PASS",
+      "rust/independent_review/src/alr_evidence.rs::tests",
+      "Replay evidence rejected; rerun/replay required."
+    ],
+    [
+      "ALR-EVT-008",
+      "Ledger sequence, hash-chain, or transition invalid",
+      "critical",
+      "PASS",
+      "rust/independent_review/src/alr_evidence.rs::tests",
+      "Ledger rejected; retain original chain and append recovery record in upstream ledger."
+    ],
+    [
+      "ALR-EVT-009",
+      "Missing fields, malformed values, non-finite values",
+      "high",
+      "PASS",
+      "rust/independent_review/src/alr_evidence.rs::tests",
+      "Fail closed; preserve malformed input digest and diagnostic."
+    ],
+    [
+      "ALR-EVT-010",
+      "Rust/Python canonical JSON disagreement",
+      "critical",
+      "NOT_TESTED",
+      null,
+      "Quarantine both verdicts, preserve exact input and both digests, minimize counterexample, then add shared golden regression."
+    ],
+    [
+      "ALR-EVT-011",
+      "Timeout, cancellation, memory or resource exhaustion",
+      "high",
+      "NOT_TESTED",
+      null,
+      "Terminate safely; preserve partial diagnostics; never emit valid=true."
+    ],
+    [
+      "ALR-EVT-012",
+      "Concurrent duplicate verification or partial output write",
+      "medium",
+      "NOT_TESTED",
+      null,
+      "Use isolated output paths; detect conflicts; retry only from retained input."
+    ],
+    [
+      "ALR-EVT-013",
+      "Dependency/toolchain drift or stale CI evidence",
+      "high",
+      "NOT_TESTED",
+      null,
+      "Bind verdict to exact commit/toolchain; invalidate affected verification and rerun."
+    ],
+    [
+      "ALR-EVT-014",
+      "Restart/recovery, archive, supersession, historical revalidation",
+      "medium",
+      "NOT_IMPLEMENTED",
+      null,
+      "Retain immutable source bundle and link successor verification; do not overwrite prior result."
+    ],
+    [
+      "ALR-EVT-015",
+      "Unknown or unclassified verifier event",
+      "high",
+      "NOT_IMPLEMENTED",
+      null,
+      "Persist UNCLASSIFIED event and block claim promotion pending triage."
+    ]
+  ],
+  "coverage": {
+    "detection": {
+      "implemented": 9,
+      "tested": 8,
+      "total": 15
+    },
+    "classification": {
+      "implemented": 9,
+      "tested": 8,
+      "total": 15
+    },
+    "handling": {
+      "implemented": 9,
+      "tested": 8,
+      "total": 15
+    },
+    "evidence": {
+      "implemented": 9,
+      "tested": 8,
+      "total": 15
+    },
+    "recovery": {
+      "implemented": 3,
+      "tested": 0,
+      "total": 15
+    },
+    "governance": {
+      "implemented": 5,
+      "tested": 4,
+      "total": 15
+    }
+  }
+}
