@@ -12,11 +12,15 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "research/p-vs-np/eventuality"
 CATALOG = BASE / "MODULE_13_EVENT_CATALOG.json"
 SCHEMA = BASE / "MODULE_13_EVENT_CATALOG.schema.json"
+EVENT_SCHEMA = BASE / "EVENT_SCHEMA.json"
 
 
 def main() -> None:
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+    event_schema = json.loads(EVENT_SCHEMA.read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator.check_schema(schema)
+    jsonschema.Draft202012Validator.check_schema(event_schema)
     jsonschema.validate(instance=catalog, schema=schema)
     events = catalog["events"]
     ids = [event["local_event_id"] for event in events]
