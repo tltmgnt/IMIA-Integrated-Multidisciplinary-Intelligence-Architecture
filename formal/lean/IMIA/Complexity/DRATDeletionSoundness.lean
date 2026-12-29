@@ -32,11 +32,14 @@ theorem deleteFirstClause_mem
       simp [deleteFirstClause] at hmem
   | cons head tail ih =>
       by_cases h : head = target
-      · simp [deleteFirstClause, h] at hmem ⊢
-      · simp [deleteFirstClause, h] at hmem ⊢
-        rcases hmem with hhead | htail
-        · exact Or.inl hhead
-        · exact Or.inr (ih htail)
+      · have htail : candidate ∈ tail := by
+          simpa [deleteFirstClause, h] using hmem
+        exact List.mem_cons_of_mem head htail
+      · have hmem' : candidate = head ∨ candidate ∈ deleteFirstClause target tail := by
+          simpa [deleteFirstClause, h] using hmem
+        rcases hmem' with hhead | htail
+        · exact List.mem_cons.mpr (Or.inl hhead)
+        · exact List.mem_cons_of_mem head (ih htail)
 
 /-- Deleting one active clause cannot destroy satisfiability: the same
 assignment satisfies every clause remaining in the database. -/
