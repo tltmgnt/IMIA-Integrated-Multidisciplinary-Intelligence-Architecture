@@ -365,3 +365,5 @@ The earlier Module 13 entry's statement that actor labels were the only governan
 - ApprovalRegistry audit integrity is checked before authorization intent is written. Historical approval snapshots must be valid signed snapshots and their event histories must be prefixes of current approval history.
 - Final transition/failure/rejection events link to authorization intent via `supersedes`; failed and recovery attempts remain append-only.
 - Added tests for proposal commit binding, tampered approval audit, event catalog/runtime mapping, and schema validation. Current latest focused workflow is queued; no exact-head pass is claimed.
+
+- **M13-14 candidate provenance:** TECT approval/intent/transition now binds the unique prior assessment event digest, input SHA-256, and candidate occurrence IDs. Replay verifies the review request's assessment digest and occurrence membership; substitution tests were authored. Exact-head execution remains pending.
