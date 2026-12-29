@@ -14,7 +14,7 @@ Reference: https://github.com/marijnheule/drat-trim
 |---|---|---|
 | Clause framing | Token-stream grammar, not physical-line framing | Current code parses each physical line as a clause; open compatibility gap |
 | Comments | Documented comment grammar | First-token c recognized; byte-level coverage needed |
-| Deletions | Ordered operation on active clause database | Set identity exists; multiplicity/unit deletion need comparison |
+| Deletions | Ordered operation on active clause database; absent and unit deletions ignored in the selected DRAT-trim profile | Absent deletion is a no-op; unit deletion must also be a no-op; duplicate clauses retain multiset multiplicity |
 | Absent deletion | Match pinned reference behavior | Current code treats as no-op; retain only with fixture |
 | Duplicate literals | Reject/normalize/preserve per selected profile | Current code rejects |
 | Tautological clauses | Define source and proof treatment | Current code rejects |
@@ -27,9 +27,9 @@ Reference: https://github.com/marijnheule/drat-trim
 
 The DRAT-trim documentation distinguishes the input formula as a multiset of clauses from the ordered sequence of proof operations. Clause identity and active-database multiplicity must not be conflated. Deletion must remove the correct occurrence under the chosen profile.
 
-## Conformance corpus
+## Selected deletion profile (DRAT-trim compatibility)\n\nThe IMIA plain-text checker follows the documented DRAT-trim profile for deletion: an absent clause deletion is ignored, a present unit-clause deletion is ignored, and a present non-unit deletion removes one matching occurrence. The active DIMACS database is a multiset; duplicate source clauses are retained and each non-unit deletion removes one occurrence. The `DratReport` separately counts absent deletions and ignored unit deletions. This is a compatibility choice, not a claim that every DRAT checker uses identical unit-deletion semantics.\n\n## Conformance corpus
 
-Include clauses split across lines; multiple clauses on one line; comments/blank lines; CRLF/LF; truncation at each byte boundary; duplicate source clauses and repeated deletions; absent/unit deletions; tautologies; empty source/derived clauses; trailing records after empty; integer extremes; valid RUP, valid RAT, invalid RAT, and mixed sequences.
+Include clauses split across lines; multiple clauses on one line; comments/blank lines; CRLF/LF; truncation at each byte boundary; duplicate source clauses and repeated deletions; absent/unit deletions; duplicate source-clause multiplicity; tautologies; empty source/derived clauses; trailing records after empty; integer extremes; valid RUP, valid RAT, invalid RAT, and mixed sequences.
 
 For each fixture preserve exact bytes, expected verdict from a pinned reference checker, tool version/binary digest, and IMIA result.
 
