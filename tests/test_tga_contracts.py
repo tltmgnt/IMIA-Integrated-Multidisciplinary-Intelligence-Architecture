@@ -59,6 +59,16 @@ def test_state_digest_binds_revision_and_all_state_content():
     assert state_digest(changed) != first
 
 
+def test_state_digest_is_invariant_to_unordered_collection_permutations():
+    state = envelope()
+    permuted = copy.deepcopy(state)
+    permuted["nodes"].reverse()
+    permuted["edges"].reverse()
+    permuted["evidence"].reverse()
+    permuted["unknowns"].reverse()
+    assert state_digest(state) == state_digest(permuted)
+
+
 def test_validation_rejects_duplicate_nodes_and_dangling_edges():
     state = envelope()
     state["nodes"].append({"id": "a"})
