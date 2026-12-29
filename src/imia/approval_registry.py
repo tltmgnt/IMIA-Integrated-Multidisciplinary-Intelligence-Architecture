@@ -431,6 +431,7 @@ class ApprovalRegistry:
             signing_key=self._signing_key,
             authorize_approver=self._authorize_approver,
             clock=self._clock,
+            durable_consumption_guard=self._durable_consumption_guard,
         )
 
     @classmethod

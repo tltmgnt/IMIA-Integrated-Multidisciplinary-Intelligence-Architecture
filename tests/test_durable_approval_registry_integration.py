@@ -297,3 +297,26 @@ def test_verified_absence_preserves_issued_projection(tmp_path):
     result = registry.reconcile_durable_projection(approval_id)
     assert result["status"] == "NO_DURABLE_CONSUMPTION_OBSERVED"
     assert registry.record_snapshot(approval_id)["status"] == "ISSUED"
+
+
+
+def test_instance_restore_preserves_guard_and_reconciles_committed_receipt(tmp_path):
+    approval_id, snapshot = _issued_snapshot()
+    path = tmp_path / "durable-approval.sqlite3"
+    guard = DurableApprovalConsumptionGuard(path)
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+    guard.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect", consumed_at=120.0,
+    )
+
+    restored = registry.restore_verified_snapshot(registry.recovery_snapshot())
+    disposition = restored.reconcile_durable_projection(approval_id)
+    assert disposition["status"] == "QUARANTINED_DURABLE_CONSUMPTION_AUDIT_GAP"
+    denied = restored.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
+    )
+    assert denied["allowed"] is False
+    assert denied["decision"] == "APPROVAL_ALREADY_CONSUMED"
