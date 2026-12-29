@@ -7,10 +7,10 @@
 ## Implementation
 
 - Added `DRATWireJsonDecoder.lean`, which reads JSON text from stdin using Lean's JSON parser.
-- Requires a top-level array and record objects with exactly three fields: `kind`, `clause`, and `line`. Missing/extra keys, duplicate keys, unknown operation tags, wrong JSON types, non-integral numbers, zero source lines, and source lines outside the 64-bit Rust `usize` wire range fail closed.
+- Requires a top-level array and record objects with exactly three fields: `kind`, `clause`, and `line`. Missing/extra keys, duplicate keys, unknown operation tags, wrong JSON types, decimal/exponent numeric tokens, zero source lines, and source lines outside the 64-bit Rust `usize` wire range fail closed. A lexical guard runs outside JSON strings before `Json.parse`, because Lean's `JsonNumber` normalizes some positive exponents into integral mantissas.
 - Converts JSON integers into the existing signed-i64 wire representation, then invokes `decodeWireRecordsWithin` with an explicit DIMACS variable count. Zero literals, `i64::MIN`, values outside signed-i64, and literals outside the DIMACS variable domain are rejected by the existing bounded decoder.
 - The positive test consumes the exact shared `rust/imia-cnf/tests/fixtures/drat_records.v1.json` bytes. It checks six ordered records, Add/Delete identity, exact ordered clauses, and physical source-line provenance.
-- Runtime negative fixtures cover malformed JSON, object shape, unknown tags, wrong types, decimal/exponent numeric values, zero/out-of-range literals, signed-i64 boundaries, zero/negative/non-integral/oversized lines, and duplicate object keys.
+- 23 runtime negative fixtures cover malformed JSON, object shape, unknown tags, wrong types, decimal and exponent numeric tokens (including exponent forms that are mathematically integral), zero/out-of-range literals, signed-i64 boundaries, zero/negative/non-integral/oversized lines, and duplicate object keys.
 - Added a dedicated workflow that first runs the Rust Serde byte-for-byte shared-fixture test and then runs Lean against those same checked-in fixture bytes.
 
 ## Evidence boundary
