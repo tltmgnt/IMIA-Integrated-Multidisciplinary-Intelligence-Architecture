@@ -2,19 +2,39 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://imia.example/schemas/r25-16-drat-records-v1.schema.json",
   "title": "IMIA R25-16 typed DRAT records",
-  "description": "Wire representation emitted by rust/imia-cnf DratRecord serialization. This schema constrains representation only; it does not establish RUP/RAT validity or parser-to-Lean refinement.",
+  "description": "Wire representation emitted by Rust DratRecord serialization. This schema constrains the signed i64 literal range accepted by the bounded Rust decoder; it does not establish RUP/RAT validity or parser-to-Lean refinement.",
   "type": "array",
   "items": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["kind", "clause", "line"],
+    "required": [
+      "kind",
+      "clause",
+      "line"
+    ],
     "properties": {
-      "kind": {"type": "string", "enum": ["Add", "Delete"]},
+      "kind": {
+        "type": "string",
+        "enum": [
+          "Add",
+          "Delete"
+        ]
+      },
       "clause": {
         "type": "array",
-        "items": {"type": "integer", "not": {"const": 0}}
+        "items": {
+          "type": "integer",
+          "not": {
+            "const": 0
+          },
+          "minimum": -9223372036854775807,
+          "maximum": 9223372036854775807
+        }
       },
-      "line": {"type": "integer", "minimum": 1}
+      "line": {
+        "type": "integer",
+        "minimum": 1
+      }
     }
   }
 }

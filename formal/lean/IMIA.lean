@@ -47,6 +47,7 @@ import IMIA.Complexity.DRATRATSoundness
 import IMIA.Complexity.DRATDeletionSoundness
 import IMIA.Complexity.DRATSequenceSoundness
 import IMIA.Complexity.DRATConcreteRecordBridge
+import IMIA.Complexity.DRATWireRecordBridge
 import IMIA.EIRE
 import IMIA.LanguageBoundary
 import IMIA.CanonicalCoefficients
