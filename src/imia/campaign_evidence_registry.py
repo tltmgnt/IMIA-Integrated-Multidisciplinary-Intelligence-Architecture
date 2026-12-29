@@ -4,6 +4,7 @@ from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 from hashlib import sha256
 import json
+import re
 from typing import Any
 from imia.evidence import EvidenceRecord
 from imia.proof_registry import Claim, ProofRegistry
@@ -30,6 +31,7 @@ class ReproductionArtifact:
     payload: Any
     payload_digest: str
     method: str
+    input_digest: str | None = None
 
 @dataclass(frozen=True)
 class CampaignExecutionRecord:
@@ -142,6 +144,18 @@ class CampaignEvidenceRegistry:
                          "environment_id", "executed_at", "method"):
                 if not _text(getattr(rep, name)):
                     errors.append(f"reproduction {name} is required")
+            if rep.input_digest is not None and (
+                not isinstance(rep.input_digest, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", rep.input_digest)
+            ):
+                errors.append("reproduction input digest must be lowercase SHA-256")
+            campaign_input_digest = record.configuration.get("input_digest")
+            if (
+                rep.input_digest is not None
+                and campaign_input_digest is not None
+                and rep.input_digest != campaign_input_digest
+            ):
+                errors.append("reproduction input digest mismatch with campaign input digest")
             try:
                 rep_digest_ok = canonical_digest(rep.payload) == rep.payload_digest
             except (TypeError, ValueError):
