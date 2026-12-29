@@ -779,3 +779,7 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 
 - **Observed failure:** initial Rust CNF run `52624682065`, job `162847676664`, failed `cargo fmt --check` because the new test file had one extra blank line and two overlong lines. Rust tests and Clippy were skipped.
 - **Correction:** commit `d2b424adf0b08b284cc0c936dec3c16afe42ef84` applies rustfmt's requested layout. Preserve the failed run as historical evidence; corrected-head verification is pending.
+
+
+- **Corrected-head Rust verification:** workflow `52624844372` at `ab707253624616f41c425a94588cfc0a37af64ff` passed formatting, all-target tests, and Clippy with warnings denied. This supersedes the earlier formatting-only failure for the Rust gate.
+- **Remaining gates:** aggregate Lean build/axiom audits still running; independent reproduction of this new record-level bound contract remains NOT PERFORMED.
