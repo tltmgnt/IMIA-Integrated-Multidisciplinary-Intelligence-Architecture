@@ -909,6 +909,8 @@ def _record_durable_transition(
             "review_request_id": review_request_id,
             "experiment_id": experiment_id,
             "input_digest": input_digest,
+            "assessment_event_digest": assessment_event_digest,
+            "candidate_occurrence_ids": candidate_occurrence_ids,
             "registry_state_digest": canonical_digest(registry.to_dict()),
             "commit_sha": commit_sha,
             "previous_state": previous_state,
