@@ -296,6 +296,7 @@ class ApprovalRegistry:
                 "status": "QUARANTINED_MALFORMED_DURABLE_RECEIPT",
                 "receipt_present": True,
                 "receipt_matches": False,
+                "receipt_observation": "MALFORMED",
             }
         elif not hmac.compare_digest(receipt["request_digest"], record.request_digest):
             result = {
@@ -303,6 +304,7 @@ class ApprovalRegistry:
                 "status": "QUARANTINED_DURABLE_RECEIPT_CONFLICT",
                 "receipt_present": True,
                 "receipt_matches": False,
+                "receipt_request_digest": receipt["request_digest"],
             }
         else:
             signed_consumption = any(
@@ -313,7 +315,11 @@ class ApprovalRegistry:
                 for event in self.events
             )
             if self._status.get(approval_id) == "CONSUMED" and signed_consumption:
-                status = "CONSISTENT_DURABLE_CONSUMPTION"
+                status = (
+                    "CONSISTENT_DURABLE_CONSUMPTION"
+                    if self.audit_is_valid()
+                    else "QUARANTINED_INVALID_SIGNED_AUDIT"
+                )
             else:
                 status = "QUARANTINED_DURABLE_CONSUMPTION_AUDIT_GAP"
             result = {
@@ -321,6 +327,9 @@ class ApprovalRegistry:
                 "status": status,
                 "receipt_present": True,
                 "receipt_matches": True,
+                "receipt_consumer_id": receipt["consumer_id"],
+                "receipt_consumed_at": float(receipt["consumed_at"]),
+                "receipt_request_digest": receipt["request_digest"],
             }
         self._reconciliation[approval_id] = result
         return dict(result)

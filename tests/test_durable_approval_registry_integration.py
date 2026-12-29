@@ -1,5 +1,4 @@
 from concurrent.futures import ThreadPoolExecutor  # noqa: I001
-
 import pytest
 
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
@@ -241,4 +240,60 @@ def test_durable_reconciliation_fails_closed_when_verified_lookup_fails(
         registry.consume(
             approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
         )
+    assert registry.record_snapshot(approval_id)["status"] == "ISSUED"
+
+
+
+def test_reconciliation_quarantines_receipt_digest_conflict(tmp_path, monkeypatch):
+    approval_id, snapshot = _issued_snapshot()
+    guard = DurableApprovalConsumptionGuard(tmp_path / "durable-approval.sqlite3")
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+    guard.consume(
+        approval_id, request_digest="f" * 64, consumer_id="unexpected", consumed_at=120.0,
+    )
+    result = registry.reconcile_durable_projection(approval_id)
+    assert result["status"] == "QUARANTINED_DURABLE_RECEIPT_CONFLICT"
+    assert result["receipt_present"] is True
+    denied = registry.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
+    )
+    assert denied["allowed"] is False
+    assert denied["decision"] == "APPROVAL_DURABLE_RECEIPT_CONFLICT"
+
+
+def test_reconciliation_quarantines_malformed_receipt(tmp_path, monkeypatch):
+    approval_id, snapshot = _issued_snapshot()
+    guard = DurableApprovalConsumptionGuard(tmp_path / "durable-approval.sqlite3")
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+    monkeypatch.setattr(
+        guard, "verified_lookup",
+        lambda _approval_id: {
+            "approval_id": approval_id, "request_digest": REQUEST_DIGEST,
+            "consumer_id": "", "consumed_at": float("nan"),
+        },
+    )
+    result = registry.reconcile_durable_projection(approval_id)
+    assert result["status"] == "QUARANTINED_MALFORMED_DURABLE_RECEIPT"
+    denied = registry.consume(
+        approval_id, request_digest=REQUEST_DIGEST, consumer_id="tect",
+    )
+    assert denied["allowed"] is False
+    assert denied["decision"] == "APPROVAL_DURABLE_RECEIPT_CONFLICT"
+
+
+def test_verified_absence_preserves_issued_projection(tmp_path):
+    approval_id, snapshot = _issued_snapshot()
+    guard = DurableApprovalConsumptionGuard(tmp_path / "durable-approval.sqlite3")
+    registry = ApprovalRegistry.from_recovery_snapshot(
+        snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
+        clock=lambda: 120.0, durable_consumption_guard=guard,
+    )
+    result = registry.reconcile_durable_projection(approval_id)
+    assert result["status"] == "NO_DURABLE_CONSUMPTION_OBSERVED"
     assert registry.record_snapshot(approval_id)["status"] == "ISSUED"
