@@ -12,6 +12,7 @@ import re
 from typing import Any
 from uuid import uuid4
 
+from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.campaign_evidence_registry import CampaignEvidenceRegistry, canonical_digest
 from imia.research_event_store import ZERO_DIGEST, ResearchEventStore, event_digest
 from imia.tect_controller import Controller
@@ -19,6 +20,36 @@ from imia.tect_controller import Controller
 PROPOSED_EVENT = "TECT_X_CLAIM_PROPOSED"
 TRANSITION_EVENT = "TECT_X_TRANSITION_RECORDED"
 GOVERNED_ACTIONS = frozenset({"supported", "reproduced"})
+
+
+
+def tect_transition_approval_envelope(
+    session_id: str,
+    claim_id: str,
+    action: str,
+    *,
+    requested_by: str,
+    rationale: str,
+    evidence_ids: list[str] | tuple[str, ...],
+    reproduction_record: str,
+    review_request_id: str | None,
+    registry_state_digest: str,
+    commit_sha: str | None,
+) -> dict[str, Any]:
+    """Return the exact request envelope that a trusted approver must authorize."""
+    return {
+        "schema": "imia.tect-x-transition-approval.v1",
+        "session_id": session_id,
+        "claim_id": claim_id,
+        "action": action,
+        "requested_by": requested_by,
+        "rationale_digest": canonical_digest(rationale),
+        "evidence_ids": list(evidence_ids),
+        "reproduction_record": reproduction_record,
+        "review_request_id": review_request_id,
+        "registry_state_digest": registry_state_digest,
+        "commit_sha": commit_sha,
+    }
 
 
 def _timestamp(value: str | None) -> str:
@@ -91,6 +122,7 @@ def _append(store: ResearchEventStore, session_id: str, event_type: str,
 def _replay_history(
     history: list[dict[str, Any]],
     registry: CampaignEvidenceRegistry | None = None,
+    approval_registry: ApprovalRegistry | None = None,
 ) -> Controller:
     """Rebuild TECT state and revalidate governed evidence against its authority."""
     controller = Controller()
@@ -201,6 +233,23 @@ def _replay_history(
                         raise ValueError(
                             "campaign reproduction does not cover transition evidence"
                         )
+            approval_id = payload.get("approval_id")
+            if approval_registry is None or not approval_registry.audit_is_valid():
+                raise ValueError(
+                    "verified ApprovalRegistry is required to replay TECT transitions"
+                )
+            try:
+                approval = approval_registry.record_snapshot(approval_id)
+            except KeyError as exc:
+                raise ValueError("durable TECT approval does not resolve") from exc
+            if (
+                approval.get("status") != "CONSUMED"
+                or approval.get("request_digest") != payload.get("approval_request_digest")
+                or approval.get("approver_id") != actor
+                or approval.get("signature") != payload.get("approval_signature")
+                or approval.get("consumed_at") != payload.get("approval_consumed_at")
+            ):
+                raise ValueError("durable TECT approval is absent, stale, or mismatched")
             controller.transition(
                 claim_id, action, actor, rationale, evidence_ids, reproduction
             )
@@ -211,13 +260,14 @@ def replay_tect_controller(
     store: ResearchEventStore,
     session_id: str,
     registry: CampaignEvidenceRegistry | None = None,
+    approval_registry: ApprovalRegistry | None = None,
 ) -> Controller:
     """Rebuild TECT state exclusively from the verified durable session history."""
     if not isinstance(store, ResearchEventStore):
         raise TypeError("store must be the existing ResearchEventStore")
     if not isinstance(session_id, str) or not session_id.strip():
         raise ValueError("session_id is required")
-    return _replay_history(store.read_events(session_id), registry)
+    return _replay_history(store.read_events(session_id), registry, approval_registry)
 
 
 def propose_durable_claim(
