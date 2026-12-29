@@ -289,6 +289,22 @@ def test_invalid_transition_and_replay_tampering_fail_closed(tmp_path):
     )
     before = store.read_events(SESSION)
     try:
+        propose_durable_claim(
+            store, SESSION, registry, "missing-claim", actor="researcher",
+            rationale="Proposal references an unknown claim.", commit_sha=COMMIT,
+            approval_registry=approvals,
+        )
+    except KeyError:
+        pass
+    else:
+        raise AssertionError("proposal for unknown claim accepted")
+    after_proposal_rejection = store.read_events(SESSION)
+    assert after_proposal_rejection[:-1] == before
+    assert after_proposal_rejection[-1]["event_type"] == (
+        "TECT_X_CLAIM_PROPOSAL_REJECTED"
+    )
+
+    try:
         approved_transition(
             store, registry, approvals, "claim-1", "not-a-state",
             actor="requester", rationale="Invalid transition.",
@@ -298,7 +314,7 @@ def test_invalid_transition_and_replay_tampering_fail_closed(tmp_path):
     else:
         raise AssertionError("invalid state transition accepted")
     after = store.read_events(SESSION)
-    assert after[:-1] == before
+    assert after[:-1] == after_proposal_rejection
     assert after[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
 
     event = {
@@ -388,8 +404,9 @@ def test_concurrent_append_invalidates_stale_tect_preflight(tmp_path, monkeypatc
     else:
         raise AssertionError("stale TECT preflight appended after concurrent write")
     history = store.read_events(SESSION)
-    assert len(history) == 1
+    assert len(history) == 2
     assert history[0]["event_type"] == "CONCURRENT_NON_TECT_EVENT"
+    assert history[1]["event_type"] == "TECT_X_CLAIM_PROPOSAL_REJECTED"
     assert replay_tect_controller(store, SESSION).history() == ()
 
 
