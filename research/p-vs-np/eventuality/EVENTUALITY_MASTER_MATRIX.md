@@ -1,7 +1,7 @@
 # IMIA Ω∞ Universal Eventuality and State Assurance Standard
 
 **Version:** 1.0 proposal  
-**Status:** Canonical identified-event inventory and assurance specification. Rust lifecycle controls are being introduced in PR #983; per-event implementation coverage remains unestablished.
+**Status:** Canonical identified-event inventory and assurance specification. The current universal registry records 0/160 verified mappings and 0/960 PASS coverage cells; per-event implementation coverage remains unestablished. The registry validator enforces JSON Schema and cross-register integrity, not runtime correctness.
 
 ## Governing invariant
 
