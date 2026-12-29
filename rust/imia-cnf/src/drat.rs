@@ -223,7 +223,10 @@ fn decode_next_record(
                 "line {token_line}: duplicate literal {literal}"
             )));
         }
-        if literal.checked_neg().is_some_and(|opposite| clause.contains(&opposite)) {
+        if literal
+            .checked_neg()
+            .is_some_and(|opposite| clause.contains(&opposite))
+        {
             return Err(DratError(format!("line {token_line}: tautological clause")));
         }
         clause.push(literal);
@@ -568,12 +571,30 @@ mod tests {
 
     #[test]
     fn typed_decoder_rejects_invalid_utf8_ranges_duplicates_tautologies_and_truncation() {
-        assert!(decode_drat_records(&[0xff], 2).unwrap_err().0.contains("not UTF-8"));
-        assert!(decode_drat_records(b"3 0", 2).unwrap_err().0.contains("variable range"));
-        assert!(decode_drat_records(b"1 1 0", 2).unwrap_err().0.contains("duplicate literal"));
-        assert!(decode_drat_records(b"1 -1 0", 2).unwrap_err().0.contains("tautological"));
-        assert!(decode_drat_records(b"d", 2).unwrap_err().0.contains("no terminating zero"));
-        assert!(decode_drat_records(b"1", 2).unwrap_err().0.contains("missing zero terminator"));
+        assert!(decode_drat_records(&[0xff], 2)
+            .unwrap_err()
+            .0
+            .contains("not UTF-8"));
+        assert!(decode_drat_records(b"3 0", 2)
+            .unwrap_err()
+            .0
+            .contains("variable range"));
+        assert!(decode_drat_records(b"1 1 0", 2)
+            .unwrap_err()
+            .0
+            .contains("duplicate literal"));
+        assert!(decode_drat_records(b"1 -1 0", 2)
+            .unwrap_err()
+            .0
+            .contains("tautological"));
+        assert!(decode_drat_records(b"d", 2)
+            .unwrap_err()
+            .0
+            .contains("no terminating zero"));
+        assert!(decode_drat_records(b"1", 2)
+            .unwrap_err()
+            .0
+            .contains("missing zero terminator"));
     }
 
     #[test]
