@@ -31,7 +31,8 @@ def test_typed_system_adapter_preserves_direction_relation_and_node_data():
     assert node["type"] == "component"
     assert node["attributes"] == {"label": "Alpha", "domain": "thermal", "source_attributes": {"rank": 1}}
     assert envelope["constraints"]["c1"] == {"description": "temperature below limit", "status": "unknown"}
-    assert len(envelope["unknowns"]) == 2
+    assert len(envelope["unknowns"]) == 3
+    assert any(item["subject"] == "edge-attributes:0" and "confidence" in item["reason"] for item in envelope["unknowns"])
     assert result["lossless"] is False
 
 def test_typed_tic_report_binds_gap_ids_to_both_states():
