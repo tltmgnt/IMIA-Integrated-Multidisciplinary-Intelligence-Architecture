@@ -76,3 +76,14 @@ Acceptance requires exact-head CI, inspection of all job logs, independent repro
 ## Engineering continuity
 
 The PR #1094 repair cycle is recorded as M14.15 in `docs/CUMULATIVE_ENGINEERING_CURRICULUM.md` and in `research/p-vs-np/RESEARCH_CONTINUITY_REGISTER.md`. Its disposition remains UNDER REVIEW until checks run against the final PR head and independent reproduction is recorded.
+
+
+## UEE–IMIA novelty findings (2026-12-29)
+
+The merged IMIA PR #1102 (`901c80d42f1aaf1c68bc3e4fe2b576da79368847`) makes the six-dimension semantic mismatch explicit in Rust types: five operational mappings, UEE Verification as gate-only, and IMIA Recovery as host-specific. This is not a positional six-to-six equivalence.
+
+The companion UEE PR #5 adds an exact-byte catalog/registry importer with SHA-256 snapshot digests, E001–E160 continuity checks, duplicated-definition consistency checks, dependency reciprocity checks, and all-or-none exclusion semantics. Its inspected head was `ac4e72d234693cacd9c827bf97c459ee7059c6bc`; exact-head CI run `52614066125` passed format, tests, and Clippy. That PR was still open/draft; it is not yet an IMIA runtime dependency.
+
+These findings reinforce the authority boundaries already stated above: canonical registry owns event identity/coverage; ResearchEventStore owns append-only history; CampaignEvidenceRegistry owns evidence and reproduction records; TECT-X owns claim governance. UEE import/validation cannot promote coverage or claims. SHA-256 establishes byte-level consistency only, not authenticity. The 960 (160×6) matrix is a possible assessment space, not a verified coverage count, and the six lifecycle dimensions remain distinct from TGA-Ω's ten topology dimensions.
+
+The IMIA-side importer, end-to-end persistence/evidence/TECT-X flow, and independent reproduction remain NOT IMPLEMENTED / NOT PERFORMED. See [`research/p-vs-np/UEE_IMIA_INTEROPERABILITY_NOVELTY_FINDINGS.md`](../research/p-vs-np/UEE_IMIA_INTEROPERABILITY_NOVELTY_FINDINGS.md) and curriculum module M14.18.
