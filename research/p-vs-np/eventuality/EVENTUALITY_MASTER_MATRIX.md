@@ -353,3 +353,16 @@ Documentation records intended handling only; executable coverage is not promote
 ### PR #1103 post-repair evidence correction
 
 The earlier pending-verification sentence above is historical and superseded for repaired head `634ddb6404bff0219174695848947b9812076338`: IMIA three-language assurance run `52614426901` passed all four jobs, including Lean build, axiom audits, adversarial fixtures, Rust formatting/tests/Clippy, and Python Ruff/pytest. Eventuality catalog validation `52614426908`, universal registry `52614426913`, and canonical polynomial coefficients `52614426839` passed. General push CI and curriculum-evidence runs failed without retrievable job records and remain BLOCKED / unclassified. Independent clean-checkout reproduction and Rust-to-Lean refinement are not claimed.
+
+
+## R25-20 scoped eventuality assessment — DIMACS variable-count bound
+
+| Local occurrence | Trigger / precondition | Required behavior | Executable evidence | Failure/recovery/governance |
+|---|---|---|---|---|
+| R25-20-01 | Absolute literal variable equals header variable count | Accept both signs; map to zero-based index vars - 1. | Lean positive/negative boundary fixtures; Rust parser test. | If either rejects, retain both results and classify boundary disagreement. |
+| R25-20-02 | Absolute literal variable exceeds header count by one | Reject; never return a truncated or partial clause. | Lean positive/negative out-of-range fixtures; Rust whole-sequence rejection test. | Preserve error; block typed bridge promotion pending correction. |
+| R25-20-03 | Header declares zero variables but proof supplies nonzero literal | Reject all nonzero literals. | Lean zero-domain fixture; Rust zero-variable tests. | No fallback to unbounded decoder in the bounded path. |
+| R25-20-04 | Out-of-range record occurs after a valid record | Reject the complete decoded record sequence. | Rust regression test; Lean clause-level mapM rejection fixture. | Preserve valid prefix only as diagnostic context, never as accepted full decode. |
+| R25-20-05 | Future code uses the legacy unbounded decodeWireLiteral where a DIMACS bound is required | Require the bounded decoder at the integration boundary. | Static review plus future bounded record-decoder integration test. | Legacy function remains for signed-i64-only facts; governed scope must not call it as full DIMACS validation. |
+
+This is a scoped inventory, not a claim of exhaustive event coverage. Documentation entries do not count as executable coverage.
