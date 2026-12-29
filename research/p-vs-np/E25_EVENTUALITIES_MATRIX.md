@@ -10,7 +10,7 @@
 | E25-04 | Solver invocation safety | argv-based invocation; no shell interpolation | Process adapter tests | PENDING |
 | E25-05 | Wall-time timeout | Kill/reap child and classify TIMEOUT, not SAT/UNSAT | Timeout integration test | PENDING |
 | E25-06 | Memory/resource cap | Enforce where supported; record unsupported status otherwise | Platform-specific test/evidence | PENDING |
-| E25-07 | Exit/signal ambiguity | Distinguish nonzero exit, signal, malformed output, and UNKNOWN | Adversarial adapter tests | PENDING |
+| E25-07 | Exit/signal ambiguity | Distinguish nonzero exit, signal, malformed output, timeout, truncation, and UNKNOWN without promoting solver text to verified evidence | Typed Rust classifier and adversarial unit tests added; exact-head hosted execution pending | IMPLEMENTED; PENDING CI |
 | E25-08 | SAT witness validation | Validate assignment against exact CNF bytes | Rust checker evidence | PENDING |
 | E25-09 | UNSAT proof validation | Require independently checked proof; reject status-only UNSAT | DRAT verifier integration | PENDING |
 | E25-10 | Artifact integrity | Hash and byte count every retained input/output | Manifest self-test | PENDING |
@@ -23,3 +23,22 @@
 ## Governance
 
 No E25 case is complete based on implementation alone. Completion requires tests and retained evidence at the exact reviewed commit. Solver outcomes are untrusted until independently validated. No PR is to be merged without explicit authorization.
+
+
+## E25-07 scoped solver termination and output classification
+
+The Rust `e25_status` module classifies process termination separately from solver-reported status. It distinguishes normal exit codes, Unix signal termination (including core-dump flag), unknown termination, timeout, truncated output, malformed status records, and the three conventional solver-reported statuses. A reported SAT result still requires exact-CNF assignment verification; a reported UNSAT result still requires an independently checked proof. Neither status is promoted by this classifier.
+
+| Stable ID | Condition | Required disposition | Regression coverage |
+|---|---|---|---|
+| E25-07-01 | Exit code is nonzero | NON_ZERO_EXIT with exact code; ignore status text | Added |
+| E25-07-02 | Process terminates by signal | SIGNAL with signal number and core-dump flag on Unix | Added for typed classifier; OS extraction needs hosted Unix verification |
+| E25-07-03 | Exit status cannot be decoded | UNKNOWN_TERMINATION | Added |
+| E25-07-04 | Output is invalid UTF-8, missing/duplicate/unsupported status, or contains unexpected records | MALFORMED_OUTPUT with typed reason | Added |
+| E25-07-05 | Process deadline expires | TIMEOUT; no solver status promotion | Added |
+| E25-07-06 | Output capture is truncated | OUTPUT_TRUNCATED; do not parse partial bytes | Added |
+| E25-07-07 | Exit zero and SAT status reported | REPORTED_SAT only; witness verification remains E25-08 | Added |
+| E25-07-08 | Exit zero and UNSAT status reported | REPORTED_UNSAT_UNVERIFIED only; DRAT verification remains E25-09 | Added |
+| E25-07-09 | Exit zero and UNKNOWN status reported | REPORTED_UNKNOWN | Added |
+
+All added tests remain NOT TESTED until exact-head hosted CI executes. No E25-07 completion claim is made from source presence alone.
