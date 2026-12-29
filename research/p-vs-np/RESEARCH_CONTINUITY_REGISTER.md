@@ -808,3 +808,14 @@ PR #1045, branch `feat/module-14-5-independent-replay-execution`. At the documen
 Implemented hardened validation of canonical and universal event registers using Draft 2020-12 JSON Schema; schema meta-validation; catalog schema/reference linkage; ordered unique E001–E160 identities; canonical field equality; dependency reference integrity; and fail-closed mapping/coverage promotion rules. Added coverage regressions for unsupported PASS promotion and incomplete VERIFIED state. Reconciled documented authority boundaries for Module 13 local events, event occurrence records, research traceability, and the universal registry.
 
 Baseline register disposition: 160 identified events, 20 PARTIALLY_MAPPED, 140 UNMAPPED, 0 VERIFIED, 0/960 PASS coverage cells, 160 TGA assessments NOT_ASSESSED. This is inventory metadata, not a claim of exhaustive event discovery or proof that no implementations exist elsewhere. Exact-head CI is pending/in progress; no independent reproduction or formal proof is claimed. Remaining event-specific implementation and assurance obligations remain open.
+
+
+## 2026-12-29 — Module 12 curriculum reconciliation
+
+- Added `research/p-vs-np/eventuality/MODULE_12_REGISTRY_RUNTIME_ASSURANCE_VERIFIED_RECOVERY.md` as the consolidated Module 12 specification and evidence-scoped status record.
+- Reconciled PR #1021 as merged registry foundation while preserving its explicit verification caveat; merge status is not treated as exact-head CI evidence.
+- Incorporated PR #1045 schema/validator hardening and the follow-up root `$schema` contract repair at `9643ee541200df1afe6a4ccb660497ab9cce4427`.
+- At last inspection, the corrected Universal Eventuality Registry and Rust assurance jobs were in progress. Push-triggered `ci.yml` and `curriculum-evidence.yml` runs reported failure with empty job listings; root cause UNKNOWN. No pass is claimed for those workflows.
+- Retained the inventory disposition: 160 canonical events, 20 partially mapped, 140 unmapped, 0 verified, 0/960 PASS cells, and 160 TGA assessments NOT_ASSESSED.
+- Independent clean-room reproduction: NOT PERFORMED. Formal lifecycle refinement: NOT PROVED. Module 12 remains IN PROGRESS.
+- Next action: complete exact-head CI inspection, then finish E001–E020 durable event evidence, CampaignEvidenceRegistry resolution, TECT-X authorization, and recovery fault injection before expanding coverage.
