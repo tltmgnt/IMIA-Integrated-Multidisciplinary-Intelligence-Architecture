@@ -644,3 +644,12 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Security limit:** an embedded digest detects isolated/accidental modification, but an attacker able to replace both snapshot and digest can recompute it. Authenticity requires an externally trusted digest/signature and protected storage.
 - **Verification:** the observed failing run is preserved; latest repaired-head CI is pending. Independent reproduction not performed.
 - **Disposition:** UNDER REVIEW.
+
+
+### M2.6 verification correction — Ruff import-group failure
+
+- **Observed exact PR-merge-head failure:** TGA contract workflow run `52603944284`, job `162776738361`, checked out merge commit `92873e9874fd320ccb4bf09760ea2ee845c70c7c` (PR head `2b37bbe492d00b9aa14700c6fae6bdac52654457` merged into base `1f811b14753bab06c8a484607906208673ff1306`).
+- **Failure:** Ruff `I001` in `tests/test_tga_typed_tic_adapter.py`; the standard-library `json` import and third-party `pytest` import lacked the required blank-line group separator. Schema validation and regression tests were skipped because lint failed first.
+- **Repair:** commit `9a0fe5cd4cc92995e0d05ee0e532eba1e847da8f` inserts the import-group separator. No production behavior changed.
+- **Verification:** repaired-head TGA workflow and exact-head full-suite rerun are pending. Do not infer test status from the prior lint-blocked run. Independent clean-checkout reproduction remains pending.
+- **Disposition:** UNDER REVIEW.
