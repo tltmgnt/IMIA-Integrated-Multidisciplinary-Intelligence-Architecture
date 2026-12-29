@@ -222,8 +222,8 @@ pub fn status(root: &Path, task_id: &str) -> Result<String, String> {
         .map_err(|e| format!("invalid task record: {e}"))?;
     let rows = read_log(&log_path(root, task_id)?)?;
     let records = evidence(&rows);
-    Ok(format!("Task: {}\nTitle: {}\nInitial commit: {}\nState: {}\nEvents: {}\nEvidence: {}\nPASS: {}\nFAIL: {}\nEvent log: hash-chain verified\n",
-        task.task_id, task.title, task.initial_commit, state(&rows), rows.len(), records.len(),
+    Ok(format!("Task: {}\nTitle: {}\nSchema: {}\nCreated at (Unix): {}\nInitial commit: {}\nState: {}\nEvents: {}\nEvidence: {}\nPASS: {}\nFAIL: {}\nEvent log: hash-chain verified\n",
+        task.task_id, task.title, task.schema, task.created_at, task.initial_commit, state(&rows), rows.len(), records.len(),
         records.iter().filter(|e| e.result == "PASS").count(), records.iter().filter(|e| e.result == "FAIL").count()))
 }
 
