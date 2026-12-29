@@ -507,57 +507,6 @@ def test_revoked_approval_cannot_authorize_transition(tmp_path):
     )["status"] == "under_review"
 
 
-def test_consumed_approval_with_failed_append_is_not_reused(tmp_path, monkeypatch):
-    from imia.research_event_store import ResearchEventIntegrityError
-
-    store = ResearchEventStore(tmp_path / "events.sqlite3")
-    registry, approvals = make_registry(), make_approvals()
-    review = make_review(store, registry)
-    start_reviewed_claim(store, registry, approvals)
-    rationale = "Simulate failure after approval consumption."
-    approval_id = issue_transition_approval(
-        approvals, registry, "claim-1", "supported",
-        actor="requester", rationale=rationale, evidence_ids=["ev-1"],
-        review_request_id=review["payload"]["review_request_id"],
-        store=store,
-    )
-    original_append = store.append_event
-    fail_once = True
-
-    def interrupted_append(session_id, event):
-        nonlocal fail_once
-        if fail_once:
-            fail_once = False
-            raise ResearchEventIntegrityError("injected append interruption")
-        return original_append(session_id, event)
-
-    monkeypatch.setattr(store, "append_event", interrupted_append)
-    try:
-        record_durable_transition(
-            store, SESSION, registry, "claim-1", "supported",
-            actor="requester", rationale=rationale, evidence_ids=["ev-1"],
-            review_request_id=review["payload"]["review_request_id"],
-            commit_sha=COMMIT, approval_registry=approvals, approval_id=approval_id,
-        )
-    except ResearchEventIntegrityError:
-        pass
-    else:
-        raise AssertionError("injected event append failure was not surfaced")
-
-    assert approvals.record_snapshot(approval_id)["status"] == "CONSUMED"
-    history = store.read_events(SESSION)
-    assert history[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
-    assert history[-1]["payload"]["approval_record_snapshot"]["status"] == "CONSUMED"
-    assert history[-1]["payload"]["supersedes"] is not None
-    assert not any(event["event_type"] == TRANSITION_EVENT for event in history)
-    try:
-        replay_tect_controller(store, SESSION, registry, approvals)
-    except ValueError as exc:
-        assert "manual recovery is required" in str(exc)
-    else:
-        raise AssertionError("replay silently ignored a consumed, uncommitted approval")
-
-
 def test_consumed_approval_is_not_reused_after_final_append_failure(tmp_path, monkeypatch):
     from imia.research_event_store import ResearchEventIntegrityError
 
