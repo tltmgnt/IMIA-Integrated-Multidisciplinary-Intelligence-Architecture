@@ -102,3 +102,19 @@ The next exact-head run exposed a second, concrete harness implementation defect
 ## 9. Known baseline limitation
 
 The baseline parser defect is now addressed in the Rust implementation on this branch, with regression tests for semantic suffix rejection and permitted comment/whitespace suffixes. The exact-head hosted test, formatting, Clippy, independent differential checks, and artifact review remain pending. R25-12 therefore remains IN PROGRESS.
+
+
+## Subsequent exact-head retry — E22 fuzz oracle
+
+The E19 reproduction at `42296e4e9ed357914e59f030e516133c1ee045ca` completed independent Rust, C++17, and pinned DRAT-trim builds, then passed E17 (8 cases) and E18 (15 cases). It failed in E22: 23 of 192 seeded cases were counted as disagreements. Inspection established the failure was in the fuzz oracle, not yet evidence of a checker defect: the generator applied one expected verdict to all three checkers for semantic records following the terminal empty clause, contrary to the documented bounded Rust profile.
+
+The E22 generator now emits explicit per-checker expectations and a comparison classification. The deterministic regression suite covers both semantic post-terminal suffixes (Rust rejects; C++17 and DRAT-trim accept) and a trailing whole-line comment (all accept). A follow-up source review also corrected the comment fixture's newline encoding so the test examines a real newline rather than a literal backslash-n sequence.
+
+Commits:
+- `aa9d67c3d079efec2b598a082effe8d57357aacd` — per-checker E22 oracle.
+- `9fc1a9cfc3944bfc455b3b63b08e1df0bf618972` — E22 regression tests.
+- `f88af34745b2eddca81c727f12a83c9fffd10a30` — deterministic semantic-suffix test.
+- `f7aed51a1dad015bb2ee466222e1dda08c2da1a0` — E22 failure record.
+- `e3a28dc4e505aba4be49d52564b4577696aec112` — comment fixture newline correction.
+
+The prior 23/192 failure remains retained. Exact-head E19 rerun, C++17 workflow, E22 artifact validation, SHA-256 manifest review, and independent reproduction are still pending. No acceptance or curriculum-completion status is implied.
