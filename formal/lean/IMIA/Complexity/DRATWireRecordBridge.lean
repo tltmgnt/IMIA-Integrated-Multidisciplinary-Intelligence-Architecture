@@ -99,6 +99,22 @@ theorem decodeWireRecord_kind
     · cases hdecode
       rfl
 
+/-- A successfully decoded record contains exactly the literal sequence
+produced by decoding its wire clause. No literal is inserted, removed, or
+reordered at the individual-record boundary. -/
+theorem decodeWireRecord_clause
+    {record : WireDRATRecord}
+    {decoded : ConcreteDRATRecord}
+    (hdecode : decodeWireRecord record = some decoded) :
+    decodeWireClause record.clause = some decoded.clause := by
+  simp only [decodeWireRecord] at hdecode
+  split at hdecode
+  · contradiction
+  · split at hdecode
+    · contradiction
+    · cases hdecode
+      assumption
+
 /-- Decode an ordered collection of wire records without reordering records
 or clauses. Failure of any record rejects the entire collection. The explicit
 recursive definition exposes the one-record/one-output invariant to proofs. -/
@@ -190,6 +206,35 @@ theorem decodeWireRecords_kinds
               simp [hrecord, hrest] at hdecode
               cases hdecode
               simp [decodeWireRecord_kind hrecord, ih hrest]
+
+/-- For every successfully decoded collection, the output clause list
+is exactly the ordered mapM decoding of the input wire clauses. This lifts
+literal sequence preservation from individual records to the complete proof
+record sequence. -/
+theorem decodeWireRecords_clauses
+    {records : List WireDRATRecord}
+    {decoded : List ConcreteDRATRecord}
+    (hdecode : decodeWireRecords records = some decoded) :
+    records.mapM (fun record => decodeWireClause record.clause) =
+      some (decoded.map ConcreteDRATRecord.clause) := by
+  induction records generalizing decoded with
+  | nil =>
+      simp [decodeWireRecords] at hdecode
+      subst decoded
+      rfl
+  | cons record rest ih =>
+      simp only [decodeWireRecords] at hdecode
+      cases hrecord : decodeWireRecord record with
+      | none =>
+          simp [hrecord] at hdecode
+      | some decodedRecord =>
+          cases hrest : decodeWireRecords rest with
+          | none =>
+              simp [hrecord, hrest] at hdecode
+          | some decodedRest =>
+              simp [hrecord, hrest] at hdecode
+              cases hdecode
+              simp [decodeWireRecord_clause hrecord, ih hrest]
 
 /-- The wire terminator value is never accepted as a literal. -/
 theorem decodeWireLiteral_rejects_zero :

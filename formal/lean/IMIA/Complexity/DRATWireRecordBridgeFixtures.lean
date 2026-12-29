@@ -41,6 +41,36 @@ example :
   simp [decodeWireRecords, decodeWireRecord, decodeWireClause, decodeWireLiteral,
     minWireLiteral, maxWireLiteral]
 
+/-- Mixed positive and negative literals retain their exact order in the
+decoded Add/Delete record clauses. -/
+example :
+    (decodeWireRecords
+      [ { kind := .Add, clause := [3, -1, 2], line := 4 }
+      , { kind := .Delete, clause := [-2, 1], line := 9 }
+      ]).map (fun rs => rs.map ConcreteDRATRecord.clause) =
+        some
+          [ [ { varId := 2, positive := true }
+            , { varId := 0, positive := false }
+            , { varId := 1, positive := true } ]
+          , [ { varId := 1, positive := false }
+            , { varId := 0, positive := true } ] ] := by
+  rfl
+
+/-- The general collection clause theorem returns the same ordered
+per-record literal decoding as the concrete fixture. -/
+example :
+    (([ { kind := .Add, clause := [3, -1, 2], line := 4 }
+      , { kind := .Delete, clause := [-2, 1], line := 9 }
+      ] : List WireDRATRecord).mapM
+        (fun record => decodeWireClause record.clause)) =
+      some
+        [ [ { varId := 2, positive := true }
+          , { varId := 0, positive := false }
+          , { varId := 1, positive := true } ]
+        , [ { varId := 1, positive := false }
+          , { varId := 0, positive := true } ] ] := by
+  rfl
+
 /-- The general source-line projection theorem applies to a successful
 mixed Add/Delete collection and preserves the physical line sequence. -/
 example :
