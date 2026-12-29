@@ -476,14 +476,14 @@ def test_consumed_approval_with_failed_append_is_not_reused(tmp_path, monkeypatc
         raise AssertionError("replay silently ignored a consumed, uncommitted approval")
 
 
-def test_interrupted_approval_commit_recovers_from_durable_intent(tmp_path, monkeypatch):
+def test_consumed_approval_is_not_reused_after_final_append_failure(tmp_path, monkeypatch):
     from imia.research_event_store import ResearchEventIntegrityError
 
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     registry, approvals = make_registry(), make_approvals()
     review = make_review(store, registry)
     start_reviewed_claim(store, registry, approvals)
-    rationale = "Recover a durable authorization intent after final append interruption."
+    rationale = "Simulate failure after approval consumption."
     approval_id = issue_transition_approval(
         approvals, registry, "claim-1", "supported",
         actor="requester", rationale=rationale, evidence_ids=["ev-1"],
@@ -512,39 +512,38 @@ def test_interrupted_approval_commit_recovers_from_durable_intent(tmp_path, monk
     else:
         raise AssertionError("interrupted final append was not surfaced")
 
-    history = store.read_events(SESSION)
-    assert any(event["event_type"] == "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED"
-               for event in history)
-    assert not any(event["event_type"] == TRANSITION_EVENT
-                   and event["payload"].get("approval_id") == approval_id
-                   for event in history)
-
-    # A new process restores only the last durable approval snapshot. The
-    # uncommitted consume is not treated as durable and is safely replayed once.
     monkeypatch.setattr(store, "append_event", original_append)
+    history = store.read_events(SESSION)
+    assert any(
+        event["event_type"] == "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED"
+        for event in history
+    )
+    assert history[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
+    assert approvals.record_snapshot(approval_id)["status"] == "CONSUMED"
     restored = restore_approval_registry_from_session(
         store, SESSION, signing_key=KEY,
         authorize_approver=lambda approver, digest: True,
         clock=lambda: 100.0,
     )
-    assert restored.record_snapshot(approval_id)["status"] == "ISSUED"
-    recovered = recover_pending_tect_transitions(
-        store, SESSION, registry, signing_key=KEY,
-        authorize_approver=lambda approver, digest: True,
-        clock=lambda: 100.0,
+    assert restored.record_snapshot(approval_id)["status"] == "CONSUMED"
+    try:
+        recover_pending_tect_transitions(
+            store, SESSION, registry, signing_key=KEY,
+            authorize_approver=lambda approver, digest: True,
+            clock=lambda: 100.0,
+        )
+    except PermissionError as exc:
+        assert "will not be reused" in str(exc)
+    else:
+        raise AssertionError("recovery reused an already-consumed approval")
+    assert not any(
+        event["event_type"] == TRANSITION_EVENT
+        and event["payload"].get("approval_id") == approval_id
+        for event in store.read_events(SESSION)
     )
-    assert len(recovered) == 1
-    assert recovered[0]["event_type"] == TRANSITION_EVENT
-    assert recovered[0]["payload"]["approval_id"] == approval_id
-
-    final_approvals = restore_approval_registry_from_session(
-        store, SESSION, signing_key=KEY,
-        authorize_approver=lambda approver, digest: True,
-        clock=lambda: 100.0,
-    )
-    assert final_approvals.record_snapshot(approval_id)["status"] == "CONSUMED"
-    replayed = replay_tect_controller(store, SESSION, registry, final_approvals)
-    assert replayed.claim("claim-1")["status"] == "supported"
+    assert replay_tect_controller(store, SESSION, registry, approvals).claim(
+        "claim-1"
+    )["status"] == "under_review"
 
 
 def test_issued_authorization_intent_resumes_after_preconsumption_interruption(
