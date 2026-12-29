@@ -58,7 +58,10 @@ jobs:
           git clone https://github.com/marijnheule/drat-trim.git "$RUNNER_TEMP/drat-trim"
           git -C "$RUNNER_TEMP/drat-trim" checkout "$DRAT_TRIM_COMMIT"
           test "$(git -C "$RUNNER_TEMP/drat-trim" rev-parse HEAD)" = "$DRAT_TRIM_COMMIT"
-          make -C "$RUNNER_TEMP/drat-trim"
+          # The pinned upstream Makefile omits the feature-test macro required
+          # to declare getc_unlocked under strict -std=c99 on current glibc.
+          # Compile the unchanged pinned source with that declaration enabled.
+          gcc -D_GNU_SOURCE "$RUNNER_TEMP/drat-trim/drat-trim.c" -std=c99 -O2 -o "$RUNNER_TEMP/drat-trim/drat-trim"
           sha256sum "$RUNNER_TEMP/drat-trim/drat-trim" | tee "$RUNNER_TEMP/drat-trim-binary.sha256"
 
       - name: Differentially check unit deletion and absent deletion semantics
