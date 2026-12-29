@@ -56,3 +56,65 @@ Module 12 boundary: E25-07 covers detection/classification only. Registry mappin
 ### E25-07 follow-on regression coverage — commit `50fb0784e31a4425c98eac84316baac589f8178d`
 
 The classifier now exposes `classify_exit_status` to preserve native `ExitStatus` signal information, and tests normal exit, nonzero exit, signal termination, missing status values, unexpected output records, abnormal-termination precedence, and integer boundary exit codes. The existing E25-04/E25-05 runner result types remain unchanged. These tests are authored; the current-head hosted workflow result is still required before marking them passed.
+
+## E25-06 scoped eventuality matrix
+
+The following component-level events refine E25-06 without creating a competing global event registry. They are scoped to `rust/imia-cnf/src/e25_isolated.rs`. A test listed as present is not PASS until it runs successfully on the exact reviewed head.
+
+| Stable ID | Trigger / precondition | Required behavior and transition | Evidence / failure response / recovery | Test and current disposition |
+|---|---|---|---|---|
+| E25-06-01 | Any configured rlimit is zero | Reject before spawn; remain INVALID | Preserve rejected configuration and diagnostic; correct configuration in a new attempt | Zero-limit unit test present; NOT TESTED on current head |
+| E25-06-02 | A resource value cannot fit platform `rlim_t` | Reject before spawn; INVALID | Preserve value and conversion diagnostic; no child starts | Conversion guard implemented; boundary test NOT IMPLEMENTED |
+| E25-06-03 | Child spawn or pre-exec `setpgid`/`setrlimit` fails | Return spawn error; no outcome promotion | Preserve OS error; retry only as a new linked attempt after environment/config correction | Failure injection NOT IMPLEMENTED |
+| E25-06-04 | Child exceeds cumulative CPU rlimit | Preserve non-success exit/signal; never interpret as SAT/UNSAT | Capture exit/signal and elapsed time; classify resource outcome at adapter boundary | CPU-limit test present; exact-head run PENDING |
+| E25-06-05 | Child address space exceeds `RLIMIT_AS` | OS rejects allocation; preserve solver failure | Capture stderr/exit evidence; rerun only with declared new resource envelope | Effective-limit inspection test present; allocation-failure test NOT IMPLEMENTED |
+| E25-06-06 | Child attempts a file larger than `RLIMIT_FSIZE` | OS enforces file-size ceiling | Preserve signal/diagnostics; inspect only in isolated temp directory | Effective-limit inspection test present; write-over-limit test NOT IMPLEMENTED |
+| E25-06-07 | Child exceeds `RLIMIT_NOFILE` | OS rejects additional descriptors | Preserve exit/diagnostics; no automatic limit escalation | Effective-limit inspection test present; descriptor-exhaustion test NOT IMPLEMENTED |
+| E25-06-08 | Direct child exceeds wall-clock deadline | Kill complete process group and reap direct child; TIMEOUT | Preserve partial output and timeout flag; linked retry only under explicit policy | Existing timeout path; exact-head test pending |
+| E25-06-09 | Retained stdout/stderr reaches configured cap | Continue draining, retain only cap, mark truncation | Preserve retained bytes and truncation flags; never parse truncated output as complete evidence | Independent stream-cap test present; exact-head run PENDING |
+| E25-06-10 | Descendant retains stdout/stderr pipe after direct child exits | Apply shared pipe-drain deadline, then kill in-group descendants; TIMEOUT | Preserve partial output and timeout evidence; investigate process escape separately | Descendant-held-pipe test present; exact-head run PENDING |
+| E25-06-11 | Stdin write or output drain returns I/O error / worker disconnects | Return explicit I/O error after group cleanup; no silent success | Preserve partial captured bytes where available; retry as a new attempt | Stdin broken-pipe regression added; exact-head run PENDING |
+| E25-06-12 | Child calls `setsid` or otherwise escapes process group | Do not claim containment | Quarantine hostile execution; stronger cgroup/namespace/seccomp supervisor required | Known residual risk; NOT IMPLEMENTED |
+| E25-06-13 | Target platform is not Linux | Return explicit unsupported-platform error | Record platform and unsupported disposition; do not silently fall back to weaker runner | Non-Linux branch compiled only when target CI is configured; NOT TESTED |
+| E25-06-14 | Missing pipe handle or internal worker panic | Fail closed and clean up child/group | Missing stdout/stderr/stdin handles now trigger process-group kill and direct-child reap before returning an explicit error; worker panic/disconnect remains an explicit error path | Missing-pipe cleanup implemented but fault-injection NOT TESTED; worker-panic injection NOT IMPLEMENTED |
+| E25-06-15 | Concurrent isolated invocations | Each child receives its own process group and resource envelope | Bind result to invocation identity; no cross-run evidence sharing | Concurrency stress test NOT IMPLEMENTED |
+
+### E25-06 acceptance gate
+
+- Formatting, all-target Rust tests, and Clippy with `-D warnings` must pass on the exact PR head.
+- CPU, AS, FSIZE and NOFILE settings must be observed in the child; resource-exhaustion behavior must be tested separately before claiming each enforcement path verified.
+- Stdin/output worker errors must remain observable and trigger safe cleanup.
+- Descendant-held pipe behavior must terminate within the shared deadline.
+- Non-Linux behavior and process-group escape limitations must remain explicit.
+- No solver result is verified SAT/UNSAT by this process runner; witness/certificate verification remains downstream.
+- Independent reproduction and TECT-X governance remain pending.
+
+
+### E25-06 exact-head CI update — PR #1030
+
+The PR-head-associated checks for branch head `22dae260d35ce0c1c60d23162d302c1993e5eaa6` completed successfully:
+- Rust CNF tests and lint, run `52418380991` / job `162147726306`: formatting, tests, and Clippy all passed.
+- Lean-generated CNF fixture bridge, run `52418381022` / job `162147726843`: Lean fixture exporter build and Rust fixture validation passed.
+- Universal Eventuality Registry, run `52418380994`: registry contract and Rust assurance passed, including ResearchEventStore ingest bridge, Rust unit tests/Clippy, CNF input-integrity runtime tests/lint, and assessment CLI bridge.
+- E19 fresh-hosted DRAT reproduction, run `52418381014` / job `162147726317`: passed its Rust/C++/pinned-reference reproduction, adversarial validator, manifest validation, and artifact upload. This is E19 DRAT reproduction, not E25-06 runner reproduction.
+- C++17 strict/differential and sanitizer checks passed (run `52418381029`); Lean equivalence and related fixture checks passed.
+
+These checks establish that the previously authored E25-06 regression suite ran successfully in the Rust CNF workflow. They do not close unimplemented coverage: rlim_t boundary test, setrlimit/pre-exec fault injection, actual AS/FSIZE/NOFILE exhaustion (unless separately exercised by dedicated tests), worker panic, non-Linux compilation, process-group escape, concurrency stress, durable per-invocation event persistence, or TECT-X authorization. Keep those dispositions unchanged until dedicated evidence exists.
+
+Two push-triggered workflows for the same head (`ci.yml` run `52418377210`, `curriculum-evidence.yml` run `52418378773`) concluded failure but exposed no job records through the available GitHub API. Treat these as unresolved workflow-level failures, not as passed checks or diagnosed source defects. PR-associated checks above passed. A Copilot check was still in progress at last check. Acceptance remains conditional on resolving the no-job push workflow failures and reviewing final check completion.
+
+
+### E25-06 lifecycle race repair — commit `f73249fe8ad5e19784f6e74e64d05377b23a4ba8`
+
+- Replaced the normal-completion `Child::try_wait()` polling path with Linux `waitid(WNOWAIT)` observation. The direct child remains unreaped while the process-group kill is delivered, then `Child::wait()` reaps it.
+- Added a regression that observes an exited child repeatedly before reaping and confirms its final exit status.
+- This closes the identified group-leader PID/process-group reuse window in the E25-06-08 normal-completion cleanup sequence; it does not prevent descendants from deliberately escaping their process group.
+- **Evidence status:** IMPLEMENTED; exact-head rustfmt, tests, Clippy, and independent reproduction are NOT YET VERIFIED. Do not mark this row PASS until the new head has hosted evidence.
+
+
+### E25-06 merge and verification status — PR #1030
+
+- PR #1030 was merged into `main` at `e48bb13640c2fcae19795a66d92332cdb074e03b` after integrating the branch with the current main head.
+- Exact merge-commit workflow runs and commit status contexts are not exposed in the current connected status view.
+- The immediately preceding branch push workflows `52419438661` and `52419440449` failed at workflow level with zero jobs exposed. Rerun attempts were rejected by GitHub (`403: This workflow run cannot be retried`). Root cause remains UNKNOWN; this is neither a source-test failure diagnosis nor a passing result.
+- E25-06 tests remain IMPLEMENTED / NOT VERIFIED at the merge commit. Resource-exhaustion fault injection, pre-exec failure injection, worker panic, non-Linux compile, concurrency stress, process-group escape containment, durable event persistence, TECT-X authorization, and independent E25-06 reproduction remain outstanding. Module 12 remains IN PROGRESS.

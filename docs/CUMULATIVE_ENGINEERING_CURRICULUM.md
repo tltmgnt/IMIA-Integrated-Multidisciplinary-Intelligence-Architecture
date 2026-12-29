@@ -266,3 +266,21 @@ Human review remains required before a lesson is accepted as verified knowledge 
 ### E25-07 follow-on regression coverage — commit `50fb0784e31a4425c98eac84316baac589f8178d`
 
 The classifier now exposes `classify_exit_status` to preserve native `ExitStatus` signal information, and tests normal exit, nonzero exit, signal termination, missing status values, unexpected output records, abnormal-termination precedence, and integer boundary exit codes. The existing E25-04/E25-05 runner result types remain unchanged. These tests are authored; the current-head hosted workflow result is still required before marking them passed.
+
+### E25-06 — process-group identity preservation repair
+
+- **Work item:** PR #1030, branch `feat/e25-06-linux-resource-limits`.
+- **Observed defect:** The normal-completion path used `Child::try_wait()`, which reaps the direct child before the later process-group kill. This reintroduced the PID/PGID reuse window previously identified and repaired in E25-06.
+- **Repair hypothesis:** Observe child exit using Linux `waitid(WNOWAIT)`, signal the process group while the group-leader PID remains reserved, then reap with `Child::wait()`.
+- **Implementation commit:** `f73249fe8ad5e19784f6e74e64d05377b23a4ba8`.
+- **Regression:** Repeatedly observes an exited child without reaping and confirms that a subsequent wait returns the original exit code.
+- **Verification:** Source change committed. No exact-head workflow run or commit status exists yet; rustfmt, tests, Clippy, adversarial lifecycle testing, and independent reproduction remain PENDING.
+- **Governance:** IMPLEMENTED; NOT YET VERIFIED. No process-containment proof is claimed.
+
+
+### PR #1030 — merge and post-merge assurance status
+
+- **Merged:** PR #1030 merged into `main` with merge commit `e48bb13640c2fcae19795a66d92332cdb074e03b`.
+- **Integration repair:** Branch was 33 commits ahead and 19 behind `main`. Integrated the current main tree with the E25-06 implementation, WNOWAIT lifecycle repair, and scoped documentation; GitHub then reported the PR mergeable and accepted the merge.
+- **Verification boundary:** The latest push workflows before merge (`ci.yml` run `52419438661`; `curriculum-evidence.yml` run `52419440449`) concluded FAILURE at workflow level and exposed zero jobs. GitHub rejected rerun attempts with HTTP 403 (`This workflow run cannot be retried`). The merged commit currently has no exposed push/PR workflow runs or status contexts in the connected status view. Do not infer Rust formatting, tests, or Clippy passed.
+- **Governance:** PR merge is complete, but Module 12 remains IN PROGRESS. Exact-merge-commit formatting, all-target Rust tests, Clippy, independent E25-06 reproduction, durable event lifecycle/TECT-X integration, and remaining adversarial coverage are outstanding. No formal process-containment proof or P-vs-NP conclusion is claimed.

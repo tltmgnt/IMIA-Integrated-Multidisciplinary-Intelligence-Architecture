@@ -593,3 +593,21 @@ A machine read of the canonical `UNIVERSAL_EVENTUALITY_REGISTRY.json` at the cur
 ### E25-07 follow-on regression coverage — commit `50fb0784e31a4425c98eac84316baac589f8178d`
 
 The classifier now exposes `classify_exit_status` to preserve native `ExitStatus` signal information, and tests normal exit, nonzero exit, signal termination, missing status values, unexpected output records, abnormal-termination precedence, and integer boundary exit codes. The existing E25-04/E25-05 runner result types remain unchanged. These tests are authored; the current-head hosted workflow result is still required before marking them passed.
+
+### PR #1030 — E25-06 process-group identity preservation
+
+- **Observed source head:** `6e0e21524e2e6070990af9e9ccd7946883e6baf8`.
+- **Root cause:** Normal completion called `Child::try_wait()` before group cleanup. Because this reaps the leader, a theoretical PID/PGID reuse window existed before the subsequent negative-PGID signal.
+- **Repair:** Commit `f73249fe8ad5e19784f6e74e64d05377b23a4ba8` adds `waitid(WNOWAIT)` observation and defers `Child::wait()` until after process-group termination. Adds a regression for repeated non-reaping observation and final exit status.
+- **Verification boundary:** At new head `f73249fe8ad5e19784f6e74e64d05377b23a4ba8`, the connected GitHub view reports no push or pull-request workflow runs and no commit status contexts. No exact-head Rust formatting, tests, or Clippy result is claimed.
+- **Residual limits:** Process-group escape, aggregate process-tree quotas, namespace/seccomp/cgroup containment, resource-exhaustion fault injection, worker panic injection, concurrency stress, durable per-invocation event persistence, TECT-X authorization, and independent E25-06 reproduction remain outstanding.
+- **Status:** IMPLEMENTED; EXACT-HEAD VERIFICATION PENDING; UNDER REVIEW.
+
+
+### PR #1030 — merge completion and unresolved CI failure
+
+- **Merge commit:** `e48bb13640c2fcae19795a66d92332cdb074e03b`.
+- **Branch integration:** The PR branch had diverged from `main` (33 ahead / 19 behind). A two-parent merge commit integrated the current `main` tree and the E25-06 branch changes. GitHub reported the PR mergeable after integration; PR #1030 was then merged successfully.
+- **Observed workflow failure:** On pre-merge head `399655ed4e5ff87700d701731279ef713b0efd2a`, push runs `52419438661` (`ci.yml`) and `52419440449` (`curriculum-evidence.yml`) completed with conclusion `failure` at the same second they started. Their jobs endpoints returned empty arrays. Rerun requests returned 403, `This workflow run cannot be retried`. No job logs exist in the exposed records; root cause remains UNKNOWN.
+- **Post-merge verification:** The connected GitHub status view returned no push or pull-request workflow runs and no status contexts for merge commit `e48bb13640c2fcae19795a66d92332cdb074e03b`. Exact-merge-commit Rust formatting, tests, Clippy, and independent reproduction are therefore NOT VERIFIED.
+- **Disposition:** PR MERGED; Module 12 IN PROGRESS; E25-06 acceptance NOT COMPLETE. Do not convert unknown workflow failures to pass or attribute them to source code without job evidence. Residual process containment, dedicated fault injection, durable event/TECT-X integration, and independent reproduction remain open.

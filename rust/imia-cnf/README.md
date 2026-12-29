@@ -137,3 +137,8 @@ establish aggregate process-tree quotas or complete hostile-code containment.
 ## E25-07 solver termination and status classification
 
 The `e25_status` module separates process termination from solver-reported output. It distinguishes normal exit codes, Unix signal termination, unknown termination, timeout, truncated output, and malformed/missing/duplicate status records. A zero exit with `SATISFIABLE` is only `ReportedSat`; the exact assignment must still pass CNF verification. A zero exit with `UNSATISFIABLE` is `ReportedUnsatUnverified`; status text is not an UNSAT certificate and must not replace DRAT verification. The legacy E25-04/E25-05 result structs and APIs are unchanged.
+
+
+## E25-06 lifecycle identity preservation
+
+The isolated runner observes direct-child exit with Linux `waitid(WNOWAIT)` and keeps the group-leader PID reserved until the process-group termination signal is delivered. It then reaps the child with `Child::wait()`. This closes the PID/PGID reuse window between child reaping and group cleanup; it does not prevent deliberate process-group escape.

@@ -2,24 +2,24 @@
 
 **Track:** DRAT Semantic Conformance and Independent Adjudication  
 **Status:** implementation committed; exact-head verification pending  
-**Base audited:** `main` at `0104babb1b40872af47d5c21a7244b9ace0530c5`
+**Bases audited:** `main` at `0104babb1b40872af47d5c21a7244b9ace0530c5`; earlier profile adjudication at `0d637090c34d4095b697f9ec530bdb697d823e18`
 
 ## 1. Objective
 
-Make proof completion an explicit semantic condition, independent of whether the records parsed so far form a valid DRAT derivation. A valid prefix is not an UNSAT certificate. A terminal empty-clause record is necessary for this repository's bounded complete-refutation profile, but it is not sufficient unless every preceding operation is valid and the declared completion rule is satisfied.
+Make proof completion an explicit semantic condition, independent of whether the records parsed so far form a valid DRAT derivation. A valid prefix is not an UNSAT certificate. A terminal empty-clause record is necessary for this repository's bounded complete-refutation profile, but it is not sufficient unless every preceding operation is valid and the typed adjudicator can establish the completion boundary.
 
 This work does not establish unrestricted DRAT compatibility or any P-versus-NP result.
 
 ## 2. Baseline inspection and defect
 
-The Rust verifier in `rust/imia-cnf/src/drat.rs` currently:
+At the original audited baseline, the Rust verifier in `rust/imia-cnf/src/drat.rs`:
 
 - parses and checks additions/deletions in sequence;
 - sets `final_empty` when an accepted empty clause is added;
 - stops its token loop when `final_empty` becomes true;
 - returns a verified-UNSAT report without checking whether non-comment proof tokens remain after that empty clause.
 
-Consequently, a valid empty-clause derivation followed by additional proof records can currently be accepted with the suffix silently ignored. This is a completion-boundary ambiguity, not evidence that the earlier derivation is invalid.
+Consequently, a valid empty-clause derivation followed by additional proof records could be accepted with the suffix silently ignored. This is a completion-boundary ambiguity, not evidence that the earlier derivation is invalid.
 
 The separate `drat_adjudication.rs` state model already distinguishes `ValidDerivationPrefix` from `ValidCompleteRefutation` and treats post-terminal records as inconclusive pending an explicit profile rule. That model is not yet a byte-parser refinement proof and does not close the parser behavior above.
 
@@ -31,7 +31,7 @@ For the bounded text-DRAT profile under test:
 2. A valid proof that ends without an accepted empty-clause addition is a valid prefix, never a complete UNSAT refutation.
 3. A complete refutation requires an accepted empty-clause addition.
 4. The empty-clause addition must be the final semantic proof record under the declared profile. Whitespace and whole-line comments after it do not count as semantic records.
-5. Any additional semantic record after the terminal empty clause is rejected as a completion-boundary violation; it is not silently ignored.
+5. Any additional semantic token after the terminal empty clause is rejected as a completion-boundary violation; it is not silently ignored.
 6. An empty clause that is syntactically present but fails RUP/RAT is an invalid derivation, not a complete refutation.
 7. Parser errors, unsupported features, checker crashes, timeouts, and missing results remain distinct from mathematical rejection.
 
@@ -134,3 +134,17 @@ Commits:
 The repair is source-reviewed but not yet executed on a hosted runner. Exact-head Python self-test, E22 generation, E19 reproduction, artifact/manifest review, Rust tests, C++17 checks, and independent reproduction remain pending.
 
 The E22 validator additionally constrains expected verdict maps by fuzz family: valid-empty must be accepted by all checkers; negative families must be rejected by all; valid-trailing-record permits either all-checker acceptance for a whole-line comment or the documented Rust-versus-reference semantic-suffix divergence. This prevents a self-consistent but semantically incorrect expectation map from passing. Source commit: `6187ca0c05b8dcc6b27ee1e0f792fb0d1d0978e0`.
+
+## Prior main-branch adjudication
+
+The earlier R25-12 adjudication on `main` reverted strict rejection to preserve the then-declared E18 bounded profile after Rust disagreed with C++17 and pinned DRAT-trim on a valid suffix. This branch instead explicitly declares and tests the stricter Rust profile and records that divergence. The earlier observations do not establish unrestricted DRAT semantics or verify this branch.
+
+## Integration boundary — not yet closed
+
+The existing `drat_adjudication.rs` module is an abstract typed state model. Its unit tests show that a supplied `operation_count` containing operations after the terminal empty-clause index yields `Inconclusive`. The byte checker now rejects a semantic suffix under this branch's strict profile, but does not return a parsed suffix count or a typed adjudication input.
+
+The abstract adjudicator's fail-closed rule is not automatically applied to the byte-checker result. A parser-to-adjudicator integration and its regression test remain separately reviewed work; the higher-level promotion guarantee remains a specified/model-tested property, not an implemented end-to-end guarantee. Evidence persistence, retry linkage, recovery, and TECT-X authorization are also outside this PR's implemented scope.
+
+## Module 12 assurance interpretation
+
+The parser's successful return is a low-level checker result, not by itself a TECT-X authorization or a durable event record. For this R25-12 case, the six dimensions are: detection — the strict byte checker rejects semantic suffixes; classification — typed adjudication can classify a supplied suffix-bearing trace as `Inconclusive`; handling — no downstream promotion or dispatch is permitted while inconclusive; evidence persistence — must be bound to the exact input/proof digests and run artifacts; recovery — preserve original bytes and create a linked retry rather than overwrite; governance — keep the state `IN_PROGRESS` until exact-head checks and independent artifact review are complete. These dimensions do not imply an integrated end-to-end control. No E001–E020 input-integrity ID is assigned to a DRAT proof-suffix condition without a canonical catalog mapping; it remains `UNCLASSIFIED` for registry dispatch purposes and must fail closed.
