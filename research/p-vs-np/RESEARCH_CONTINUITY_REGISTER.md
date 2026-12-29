@@ -1205,3 +1205,13 @@ This register update is documentation-only relative to exact-head source `74fe25
 
 - On exact head `0317174128ecfdcf2fe784202df9581e7f7fe235`, push-triggered runs `52603609637` (`ci.yml`) and `52603611291` (`curriculum-evidence.yml`) concluded failure, but both job-list endpoints returned zero jobs.
 - Classification: UNCLASSIFIED / BLOCKED at workflow dispatch/job creation. No source-step failure can be inferred and no pass can be claimed. PR-triggered checks are separately queued on the same head and must be inspected independently.
+
+
+### PR #1094 — M14.17 UEE coverage interchange conformance
+
+- **Implementation branch:** `feat/unified-assurance-integration`; commits: `6c17f57bc9ff0e60dbe09f7c7606f63ee561c2d8` (pinned schema), `6d277ff252f0a75033ef34ba70d424708928c0f2` (schema adversarial tests), `34fde49da170c303f63796e600ebdf4a03cc32fa` (CI wiring), `b9e34310ea1af33ef821ef1aaeafb62dde53921b` (mapping docs), `0434ea5da39655a15cf6c3038e8049f9b79dd4ec` (integration docs).
+- **Contract source:** UEE PR #2 head `b6b1f361449f854310724c3ac60a503698fe617a`; still open at inspection. The schema is pinned provisionally.
+- **Direction:** IMIA exports authoritative coverage to UEE. This is not a UEE-to-IMIA importer and does not alter IMIA's canonical registry.
+- **Validation:** Rust exporter tests preserve status/applicability and require exact fixture equality; Python Draft 2020-12 tests validate the fixture and reject six malformed/adversarial payload variants. The new Python check is wired into the assurance-orchestrator workflow.
+- **Remaining limitations:** no digest-backed evidence bytes in v1; source commit SHA shape is not commit authentication; referenced test execution is not independently verified by schema validation; no TECT-X authorization or 960-obligation completeness claim.
+- **Current status:** implementation committed; latest exact-head CI pending; independent clean-checkout reproduction NOT PERFORMED. Curriculum M14.17 added, UNDER REVIEW.
