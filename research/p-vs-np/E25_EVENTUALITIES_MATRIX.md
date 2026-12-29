@@ -42,3 +42,12 @@ The Rust `e25_status` module classifies process termination separately from solv
 | E25-07-09 | Exit zero and UNKNOWN status reported | REPORTED_UNKNOWN | Added |
 
 All added tests remain NOT TESTED until exact-head hosted CI executes. No E25-07 completion claim is made from source presence alone.
+
+
+### E25-07 exact-head repair evidence
+
+The first hosted run on `80748304fe362a1d96bb3b7cbcf3fe8eb60b9081` exposed two independent source-gate defects: rustfmt differences in the added regression tests and a non-exhaustive guarded match over `ProcessTermination::Exited`. The same compile defect prevented the Rust CNF workflow, Lean-to-Rust bridge, and dependent Rust differential/reproduction steps from reaching their intended checks. The C++ DRAT self-test itself passed before the differential stopped at Rust compilation; no DRAT semantic disagreement was established.
+
+Repair commit: `ed6e3a06da874885e37b857cc384d8ee7bbff142`. The classifier now explicitly handles exit code zero and all other integer exit codes, and its test module is formatted. Added boundary-code tests and a Unix signal decoding test. Exact-head hosted verification remains pending. Do not change any E25 status to VERIFIED until those runs complete.
+
+Module 12 boundary: E25-07 covers detection/classification only. Registry mapping, dispatch authorization, durable event evidence, TECT-X governance, recovery, and six-dimensional lifecycle coverage remain separate obligations.
