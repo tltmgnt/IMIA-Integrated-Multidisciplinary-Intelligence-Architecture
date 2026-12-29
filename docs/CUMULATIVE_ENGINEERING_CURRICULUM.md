@@ -315,3 +315,10 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **CI history:** initial Module 13 checks `52434953758` and `52434941051` failed in Ruff after 49 tests passed; source logs identify the lint-scope issue. Latest push-triggered `ci.yml` and `curriculum-evidence.yml` runs returned FAILURE with zero jobs and no logs (e.g. `52439769743`, `52439768542`); root cause UNKNOWN and not attributed to code. Latest dedicated `durable-lifecycle` run `52439771329` is queued at head `94004915caa99cc1ee1b30347fb2ec954ab8af58`.
 - **Residual risks:** signing-key custody and host approver identity authorization remain host trust boundaries; consumed-approval append failure requires manual reconciliation; atomicity across ApprovalRegistry, ResearchEventStore, and CampaignEvidenceRegistry is not provided; no formal refinement proof or independent exact-SHA reproduction has been performed.
 - **Governance:** Module 13 IN PROGRESS. Do not merge or mark complete until latest exact-head tests/Ruff, fault-injection, independent reproduction, and review of the authorization trust boundary pass.
+
+
+### Module 13 recovery extension — authored, verification pending
+
+Added `restore_approval_registry_from_session` and `recover_pending_tect_transitions`. Recovery restores the latest signed ApprovalRegistry snapshot from the append-only ResearchEventStore session and checks snapshot event-history prefix continuity. It resumes only an ISSUED approval bound to the exact pending intent. A CONSUMED/REVOKED/EXPIRED approval without a committed transition is not reused; recovery stops for manual review and a new independent approval. Tests cover both resumable pre-consumption interruption and consumed-approval non-reuse. These tests are authored but not yet verified at the current head.
+
+Current head after this recovery documentation: `3646e1592219d191630bcaad162540da15528e5f`. Focused `durable-lifecycle` run `52440135648` is QUEUED. Push runs `52440132853` (`ci.yml`) and `52440134202` (`curriculum-evidence.yml`) concluded FAILURE with zero jobs/logs; root cause UNKNOWN. Do not treat either as a source-code failure or a pass.
