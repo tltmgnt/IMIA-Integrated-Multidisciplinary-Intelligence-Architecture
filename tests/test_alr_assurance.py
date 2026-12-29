@@ -72,6 +72,23 @@ class RuntimeAssuranceTests(unittest.TestCase):
         self.assertIn("measurement sample_id is not declared by the experiment", result["errors"])
         self.assertIn("measurement uncertainty must be non-negative", result["errors"])
 
+    def test_nonfinite_measurement_is_rejected_without_digest_crash(self):
+        result = validate_measurement(
+            measurement(value=float("nan")), certificate(), at=NOW
+        )
+        self.assertFalse(result["valid"])
+        self.assertIsNone(result["measurement_digest"])
+
+    def test_malformed_monitor_policy_fails_closed_without_crashing(self):
+        result = evaluate_monitoring_reading(
+            SensorReading("sensor-1", "temperature", 20.0, "degC", NOW.isoformat()),
+            MonitorPolicy("not-a-number", {"temperature": ("low", 80.0)}),
+            now=NOW,
+        )
+        self.assertEqual(result["status"], "STOP_REQUIRED")
+        self.assertIn("INVALID_FRESHNESS_POLICY", result["faults"])
+        self.assertIn("INVALID_METRIC_LIMITS", result["faults"])
+
     def test_adapter_contract_is_static_and_requires_safety_methods(self):
         class Adapter:
             execution_mode = "simulation"
