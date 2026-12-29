@@ -57,6 +57,10 @@ def tect_transition_approval_envelope(
     review_request_id: str | None,
     registry_state_digest: str,
     commit_sha: str | None,
+    experiment_id: str | None = None,
+    input_digest: str | None = None,
+    assessment_event_digest: str | None = None,
+    candidate_occurrence_ids: list[str] | tuple[str, ...] = (),
 ) -> dict[str, Any]:
     """Return the exact request envelope that a trusted approver must authorize."""
     return {
@@ -70,6 +74,10 @@ def tect_transition_approval_envelope(
         "reproduction_record": reproduction_record,
         "review_request_id": review_request_id,
         "registry_state_digest": registry_state_digest,
+        "experiment_id": experiment_id,
+        "input_digest": input_digest,
+        "assessment_event_digest": assessment_event_digest,
+        "candidate_occurrence_ids": list(candidate_occurrence_ids),
         "commit_sha": commit_sha,
     }
 
@@ -713,6 +721,8 @@ def _record_durable_transition(
     matching_reviews = []
     experiment_id = None
     input_digest = None
+    assessment_event_digest = None
+    candidate_occurrence_ids: list[str] = []
     if action in GOVERNED_ACTIONS:
         if not isinstance(review_request_id, str) or not review_request_id.strip():
             raise ValueError("supported/reproduced transitions require review_request_id")
@@ -727,23 +737,36 @@ def _record_durable_transition(
         if review.get("claim_id") != claim_id:
             raise ValueError("review request claim does not match transition claim")
         experiment_id = review.get("assessment_id")
-        assessments = [
-            item.get("payload", {})
-            for item in history
+        assessment_events = [
+            item for item in history
             if item.get("event_type") == "CNF_INPUT_ASSESSMENT_RECORDED"
             and item.get("payload", {}).get("assessment_id") == experiment_id
         ]
-        if len(assessments) != 1:
+        if len(assessment_events) != 1:
             raise ValueError("review request must bind exactly one prior input assessment")
-        assessment = assessments[0]
+        assessment_event = assessment_events[0]
+        assessment = assessment_event["payload"]
+        assessment_event_digest = assessment_event.get("event_digest")
         input_digest = assessment.get("input_sha256")
+        available_occurrences = {
+            item.get("occurrence_id")
+            for item in assessment.get("candidate_occurrences", [])
+            if isinstance(item, dict)
+        }
+        candidate_occurrence_ids = review.get("candidate_occurrence_ids")
         if (
-            assessment.get("candidate_only") is not True
+            review.get("assessment_event_digest") != assessment_event_digest
+            or assessment.get("candidate_only") is not True
             or assessment.get("evidence_promotion") != "NOT_AUTHORIZED"
             or not isinstance(input_digest, str)
             or not re.fullmatch(r"[0-9a-f]{64}", input_digest)
+            or not isinstance(candidate_occurrence_ids, list)
+            or not candidate_occurrence_ids
+            or any(not isinstance(item, str) or item not in available_occurrences
+                   for item in candidate_occurrence_ids)
+            or len(candidate_occurrence_ids) != len(set(candidate_occurrence_ids))
         ):
-            raise ValueError("input assessment is not valid candidate-only evidence")
+            raise ValueError("input assessment or candidate occurrence binding is invalid")
         claim = next(
             item for item in registry.proof_registry.claims if item.id == claim_id
         )
@@ -779,6 +802,10 @@ def _record_durable_transition(
         review_request_id=review_request_id,
         registry_state_digest=canonical_digest(registry.to_dict()),
         commit_sha=commit_sha,
+        experiment_id=experiment_id,
+        input_digest=input_digest,
+        assessment_event_digest=assessment_event_digest,
+        candidate_occurrence_ids=candidate_occurrence_ids,
     )
     expected_approval_digest = approval_request_digest(approval_request)
     if not approval_registry.audit_is_valid():
@@ -825,6 +852,10 @@ def _record_durable_transition(
             or intent.get("action") != action
             or intent.get("requested_by") != actor
             or intent.get("commit_sha") != commit_sha
+            or intent.get("experiment_id") != experiment_id
+            or intent.get("input_digest") != input_digest
+            or intent.get("assessment_event_digest") != assessment_event_digest
+            or intent.get("candidate_occurrence_ids") != candidate_occurrence_ids
             or not isinstance(intent_snapshot, dict)
             or intent.get("approval_registry_snapshot_digest") != canonical_digest(intent_snapshot)
         ):
@@ -930,6 +961,8 @@ def _record_durable_transition(
         "review_request_id": review_request_id,
         "experiment_id": experiment_id,
         "input_digest": input_digest,
+        "assessment_event_digest": assessment_event_digest,
+        "candidate_occurrence_ids": candidate_occurrence_ids,
         "governance": "AUTHORIZED_APPROVAL_CONSUMED",
         "governance_decision": "ACCEPT",
         "evidence_promotion": "NOT_AUTHORIZED",
