@@ -5,7 +5,7 @@ InputAssessment from the original DIMACS bytes and supplied
 InputIntegrityExpectations before writing lifecycle records. A forged or stale
 assessment is rejected before the journal root is created.
 
-Each (event ID, input SHA-256) pair receives a separate journal because the
+Each (event ID, input SHA-256, candidate-evidence SHA-256) tuple receives a separate journal because the
 existing assurance EventJournal models one event's linear lifecycle. Each
 journal has a CREATED record followed by INPUT_VALIDATED for parseable input
 or INVALID for rejected input. Persistence is resumable and idempotent:
