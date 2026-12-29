@@ -16,7 +16,14 @@ on:
     branches: [main]
     paths:
       - "research/p-vs-np/eventuality/**"
+      - "research/general-theorem/**"
+      - "src/imia/theorem_contract.py"
+      - "schemas/general_theorem.schema.json"
+      - "scripts/validate_gtp_eventualities.py"
+      - "tests/test_theorem_contract.py"
+      - "tests/test_gtp_eventualities.py"
       - ".github/workflows/eventuality-catalog-validation.yml"
+      - ".github/workflows/ci.yml"
 
 permissions:
   contents: read
