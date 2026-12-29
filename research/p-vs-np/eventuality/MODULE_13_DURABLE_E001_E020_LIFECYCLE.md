@@ -127,3 +127,5 @@ For SUPPORTED/REPRODUCED transitions, the adapter now resolves the unique prior 
 ### Audit-lineage linkages
 
 Final transition events and authorization-failure events carry `supersedes` references to their authorization-intent event. Rejected attempts that relate to an existing intent also link to that intent. This preserves the chain from request → authorization intent → consumed/failed approval → final/rejected disposition without rewriting the original event.
+
+- **Candidate-to-input binding:** the approval envelope and durable intent now bind the exact assessment event digest, input SHA-256, and selected candidate occurrence IDs. Transition recording and replay require the review request's assessment digest to match the unique prior assessment event and require every selected occurrence to belong to that assessment. Substitution of the assessment digest, input digest, or candidate IDs is rejected.
