@@ -705,6 +705,11 @@ def _record_durable_transition(
         consumer_id="imia-tect-event-lifecycle",
     )
     if consumed.get("allowed") is not True:
+        current_approval = approval_registry.record_snapshot(approval_id)
+        if current_approval.get("status") == "CONSUMED":
+            raise PermissionError(
+                "approval was consumed by a concurrent attempt; reconcile its intent"
+            )
         failed_snapshot = approval_registry.recovery_snapshot()
         failed_history = store.read_events(session_id)
         _append(store, session_id, AUTHORIZATION_FAILED_EVENT, {
