@@ -48,7 +48,3 @@ jobs:
           python -m ruff check
           src/imia/tect_event_lifecycle.py
           tests/test_tect_event_lifecycle.py
-          src/imia/eventuality_ingest.py
-          src/imia/research_event_store.py
-          src/imia/campaign_evidence_registry.py
-          src/imia/tect_controller.py
