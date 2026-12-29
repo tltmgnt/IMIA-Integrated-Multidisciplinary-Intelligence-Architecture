@@ -51,3 +51,8 @@ The first hosted run on `80748304fe362a1d96bb3b7cbcf3fe8eb60b9081` exposed two i
 Repair commit: `ed6e3a06da874885e37b857cc384d8ee7bbff142`. The classifier now explicitly handles exit code zero and all other integer exit codes, and its test module is formatted. Added boundary-code tests and a Unix signal decoding test. Exact-head hosted verification remains pending. Do not change any E25 status to VERIFIED until those runs complete.
 
 Module 12 boundary: E25-07 covers detection/classification only. Registry mapping, dispatch authorization, durable event evidence, TECT-X governance, recovery, and six-dimensional lifecycle coverage remain separate obligations.
+
+
+### E25-07 follow-on regression coverage — commit `50fb0784e31a4425c98eac84316baac589f8178d`
+
+The classifier now exposes `classify_exit_status` to preserve native `ExitStatus` signal information, and tests normal exit, nonzero exit, signal termination, missing status values, unexpected output records, abnormal-termination precedence, and integer boundary exit codes. The existing E25-04/E25-05 runner result types remain unchanged. These tests are authored; the current-head hosted workflow result is still required before marking them passed.
