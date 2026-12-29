@@ -1312,3 +1312,19 @@ These are scoped event dispositions, not a percentage coverage claim. The reposi
 - Merged `origin/main` at `901c80d42f1aaf1c68bc3e4fe2b576da79368847`. PR #1097 had already landed equivalent digest and projection checks, so `main`'s adapter is retained unchanged and this branch's prefixed digest format is superseded.
 - Remaining contribution: one wrong-digest-value regression test plus the M2.5/M2.6 history.
 - Exact-head CI and independent reproduction remain pending.
+
+
+## 2026-12-29 — UEE–IMIA interoperability novelty findings (M14.18)
+
+- **IMIA baseline inspected:** `1402161525bb61052a906170ba6d7846e9f03460`.
+- **Merged IMIA implementation:** PR #1102, typed six-dimension crosswalk, merge commit `901c80d42f1aaf1c68bc3e4fe2b576da79368847`.
+- **Companion UEE implementation:** PR #5, head `ac4e72d234693cacd9c827bf97c459ee7059c6bc`, open/draft at inspection. Exact-head CI run `52614066125` passed format, tests, and Clippy. This verifies the UEE PR head only.
+- **Discovered novelty:** six dimensions per model do not make the models isomorphic. Five operational mappings are typed; UEE Verification is gate-only; IMIA Recovery is host-specific. A positional mapping would silently conflate distinct obligations.
+- **Discovered novelty:** the interoperability design keeps canonical event identity/coverage, append-only event history, evidence/reproduction, and claim authorization in separate authorities. UEE import is an adapter, not a new source of truth.
+- **Discovered novelty:** exact-byte snapshot provenance and SHA-256 plus semantic consistency checks improve reproducibility, but do not authenticate source bytes or prove implementations/tests ran.
+- **Discovered novelty:** 160×6=960 is an assessment-space cardinality, not a verified-coverage result; TGA-Ω's ten dimensions remain a separate topology model.
+- **State preservation:** unknown event types remain UNCLASSIFIED; source PASS is not promoted to UEE Verified or TECT-X SUPPORTED/REPRODUCED.
+- **Changed files in this IMIA documentation increment:** `assurance/UEE_INTEGRATION_MAPPING.md`, `assurance/UNIFIED_ASSURANCE_INTEGRATION.md`, `docs/CUMULATIVE_ENGINEERING_CURRICULUM.md`, `research/p-vs-np/RESEARCH_CONTINUITY_REGISTER.md`, and new `research/p-vs-np/UEE_IMIA_INTEROPERABILITY_NOVELTY_FINDINGS.md`.
+- **Runtime coverage:** none added in this documentation increment. No E001–E160 status, six-dimension coverage value, or claim state is changed.
+- **Independent reproduction:** NOT PERFORMED. **Formal proof:** NOT CLAIMED. **IMIA exact-head CI:** pending until this branch is checked.
+- **Next action:** once UEE PR #5 is merged and versioned, design a thin IMIA import adapter over existing authorities; test stale snapshots, duplicate/missing IDs, dependency drift, interrupted writes, replay, and TECT-X authorization. No new registry is permitted.
