@@ -77,7 +77,7 @@ pub fn reconcile_temporal(observations: &[TemporalObservation]) -> TemporalConsi
             seen.insert(item.occurrence_id.as_str(), item);
         }
         if let Some(previous) = last_sequence.get(item.source.as_str()) {
-            if item.sequence < *previous {
+            if item.sequence <= *previous {
                 discrepancies.push(TemporalDiscrepancy::SequenceRegression {
                     source: item.source.clone(), previous: *previous, current: item.sequence,
                 });
@@ -179,13 +179,19 @@ pub fn validate_recovery(
     recovery: &RecoveryObservation,
     authorization: &AuthorizationDecision,
 ) -> Result<(), &'static str> {
-    if !matches!(authorization, AuthorizationDecision::Authorized { .. }) {
-        return Err("recovery requires a separate authorization decision");
-    }
+    let authorized_actor = match authorization {
+        AuthorizationDecision::Authorized { actor, .. } => actor,
+        AuthorizationDecision::Denied { .. } => {
+            return Err("recovery requires a separate authorization decision");
+        }
+    };
     if recovery.recovery_event_id.trim().is_empty()
         || recovery.original_occurrence_id.trim().is_empty()
         || recovery.recovery_actor.trim().is_empty() {
         return Err("recovery identities are required");
+    }
+    if recovery.recovery_actor != *authorized_actor {
+        return Err("recovery actor must match the separately authorized actor");
     }
     if recovery.recovered_at_ms < recovery.original_occurred_at_ms {
         return Err("recovery observation cannot predate the original occurrence");
@@ -356,6 +362,9 @@ mod tests {
             recovery_actor: "approver-1".into(), durable_receipt_sha256: "c".repeat(64),
         };
         assert_eq!(validate_recovery(&recovery, &decision), Ok(()));
+        let mut mismatched_actor = recovery.clone();
+        mismatched_actor.recovery_actor = "different-actor".into();
+        assert!(validate_recovery(&mismatched_actor, &decision).is_err());
         let denied = AuthorizationDecision::Denied { reason: "no" };
         assert!(validate_recovery(&recovery, &denied).is_err());
     }
