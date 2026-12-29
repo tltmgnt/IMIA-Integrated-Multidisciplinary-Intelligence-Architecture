@@ -141,3 +141,17 @@ This Module 13 slice implements the durable TECT proposal/review/approval/suppor
 The independent `ReproductionArtifact` itself must also carry the same `input_digest`; the CampaignEvidenceRegistry validates it against the campaign configuration, and TECT transition/replay compares both against the reviewed assessment digest. A matching claim/evidence ID without matching reproduction input is insufficient.
 
 - **Independent reproduction input binding:** `ReproductionArtifact` now carries an optional SHA-256 input digest for backward compatibility. TECT `REPRODUCED` requires both the campaign execution configuration and the independent reproduction artifact to carry the exact assessment input digest; registry validation rejects conflicting digests. A missing independent reproduction digest blocks TECT promotion.
+
+
+### Exact-head verification and coverage disposition
+
+The focused workflow `52443545001` completed **SUCCESS** at source commit `f1ce81e2e5a61335e0c7584bcd89e3ca919e5288`. It ran the lifecycle and existing persistence regression suites, validated all six scoped Module 13 event types against their executable ID map, and passed Ruff.
+
+- Event-row disposition in the Module 13 eventuality matrix: **12 PASS / 3 BLOCKED**.
+- BLOCKED rows: M13-08 (requester identity and complete role-policy authority), M13-09 (atomic cross-store consistency with CampaignEvidenceRegistry/external approval authority), M13-13 (additional explicit orphan/duplicate authorization-intent fault-injection cases).
+- Local catalog mapping: **6/6** scoped event types map to stable M13 event-scope IDs. Canonical E001–E160 classification remains **0/6** because the TECT-local event types remain explicitly UNCLASSIFIED pending taxonomy review.
+- Six-dimensional coverage is not yet numerically measured. The repository lacks a verified per-event-to-dimension mapping for all 15 rows; detection, handling, evidence, recovery, and governance numerators are therefore withheld rather than inferred from documentation or aggregate test success. No aggregate (C_\Omega) is reported.
+- The broader push-triggered `ci.yml` and `curriculum-evidence.yml` runs on the same source commit failed with empty job listings and no logs. Their cause remains UNKNOWN; they are not counted as passes or attributed to the Module 13 implementation.
+- Independent exact-SHA reproduction of the TECT adapter and Lean refinement proof remain NOT PERFORMED. The focused CI run is regression evidence, not independent reproduction or formal proof.
+
+**Module 13 remains IN PROGRESS.** The focused source-level acceptance gates pass, but the blocked rows and unmeasured six-dimensional coverage prevent module completion.
