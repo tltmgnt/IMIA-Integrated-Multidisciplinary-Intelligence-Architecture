@@ -236,21 +236,53 @@ pub fn run_solver_process_isolated(
     };
 
     let mut timed_out = timed_out;
+    let mut io_failure = None;
     if !timed_out {
         let remaining = timeout.saturating_sub(started.elapsed());
-        if write_rx.recv_timeout(remaining).is_err() {
-            timed_out = true;
-        }
-        if !timed_out {
-            let remaining = timeout.saturating_sub(started.elapsed());
-            if out_rx.recv_timeout(remaining).is_err() {
-                timed_out = true;
+        match write_rx.recv_timeout(remaining) {
+            Ok(Ok(())) => {}
+            Ok(Err(error)) => {
+                io_failure = Some(SolverIsolationError::StdinWrite(error.to_string()));
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => timed_out = true,
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                io_failure = Some(SolverIsolationError::StdinWrite(
+                    "stdin writer terminated without a result".into(),
+                ));
             }
         }
-        if !timed_out {
+        if !timed_out && io_failure.is_none() {
             let remaining = timeout.saturating_sub(started.elapsed());
-            if err_rx.recv_timeout(remaining).is_err() {
-                timed_out = true;
+            match out_rx.recv_timeout(remaining) {
+                Ok(Ok(())) => {}
+                Ok(Err(error)) => {
+                    io_failure = Some(SolverIsolationError::Wait(format!(
+                        "stdout drain failed: {error}"
+                    )));
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => timed_out = true,
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    io_failure = Some(SolverIsolationError::Wait(
+                        "stdout drain terminated without a result".into(),
+                    ));
+                }
+            }
+        }
+        if !timed_out && io_failure.is_none() {
+            let remaining = timeout.saturating_sub(started.elapsed());
+            match err_rx.recv_timeout(remaining) {
+                Ok(Ok(())) => {}
+                Ok(Err(error)) => {
+                    io_failure = Some(SolverIsolationError::Wait(format!(
+                        "stderr drain failed: {error}"
+                    )));
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => timed_out = true,
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    io_failure = Some(SolverIsolationError::Wait(
+                        "stderr drain terminated without a result".into(),
+                    ));
+                }
             }
         }
     }
@@ -258,6 +290,9 @@ pub fn run_solver_process_isolated(
     // descendant retained a pipe, the drain deadline above first records the
     // timeout; this kill then closes that inherited descriptor and the group.
     kill_process_group(pid)?;
+    if let Some(error) = io_failure {
+        return Err(error);
+    }
     drop(write_thread);
     drop(out_thread);
     drop(err_thread);
