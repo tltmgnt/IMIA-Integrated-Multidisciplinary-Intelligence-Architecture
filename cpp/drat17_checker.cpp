@@ -228,6 +228,33 @@ Report verify(std::string_view source, std::string_view proof) {
         if (db.size() > kMaxClauses) throw LimitsError("active clause limit exceeded");
     }
     if (!empty_derived) throw std::runtime_error("proof did not derive terminal empty clause");
+
+    // The selected DRAT text profile ignores the semantics of records after
+    // the first empty clause, but it does not treat malformed/truncated bytes
+    // as comments. Validate each suffix record's syntax and literal bounds
+    // without mutating the database or attempting further RUP/RAT checks.
+    while (cursor < ts.size()) {
+        if (++records > kMaxProofRecords) throw LimitsError("proof record limit exceeded");
+        bool deletion = false;
+        if (ts[cursor] == "d") { deletion = true; ++cursor; }
+        Clause suffix_clause;
+        bool terminated = false;
+        while (cursor < ts.size()) {
+            const Lit lit = parse_integer(ts[cursor++], "proof literal");
+            if (lit == 0) { terminated = true; break; }
+            const auto magnitude = static_cast<std::uint64_t>(lit < 0 ? -lit : lit);
+            if (magnitude > formula.variables)
+                throw std::runtime_error("proof literal out of DIMACS range");
+            if (std::find(suffix_clause.begin(), suffix_clause.end(), lit) != suffix_clause.end())
+                throw std::runtime_error("duplicate proof literal");
+            if (std::find(suffix_clause.begin(), suffix_clause.end(), -lit) != suffix_clause.end())
+                throw std::runtime_error("tautological proof clause");
+            suffix_clause.push_back(lit);
+            if (suffix_clause.size() > kMaxLiterals) throw LimitsError("proof clause too large");
+        }
+        if (!terminated) throw std::runtime_error("truncated proof record: missing zero");
+        (void)deletion;
+    }
     return report;
 }
 
@@ -248,8 +275,11 @@ bool self_test() {
     };
     if (!duplicate_rejects(duplicate_non_unit, "d 1 2 0\nd 2 1 0\n0\n")) return false;
     if (verify(unsat, "0\n").additions != 1U) return false;
-    // DRAT-trim ignores syntactically valid proof records after the empty clause.
-    if (verify(unsat, "0\n1 0\n").additions != 1U) return false;
+    // DRAT-trim ignores well-formed records after the empty clause, but
+    // malformed or truncated suffix records must still fail closed.
+    if (verify(unsat, "0\n1 0\nd 1 0\n").additions != 1U) return false;
+    if (!rejects(unsat, "0\nnot-a-literal\n")) return false;
+    if (!rejects(unsat, "0\n1\n")) return false;
     if (verify(unsat, "\n c comment\n0\n").additions != 1U) return false;
     if (verify("p cnf 2 3\n1 2 0\n1 0\n-1 0\n", "d\n2 1\n0\n0\n").deletions != 1U) return false;
     const Database rat_db{{-1, 2}, {2}};
