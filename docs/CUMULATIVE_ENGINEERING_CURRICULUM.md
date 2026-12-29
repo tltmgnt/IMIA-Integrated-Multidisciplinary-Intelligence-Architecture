@@ -332,3 +332,10 @@ Current head after this recovery documentation: `3646e1592219d191630bcaad162540d
 - **Audit correction:** TECT-local events remain `UNCLASSIFIED` in the canonical E001–E160 inventory pending taxonomy review. They are not promoted to canonical event coverage.
 - **Verification:** new tests and recovery logic are AUTHORED / NOT YET VERIFIED at the latest exact branch head. The focused hosted workflow is queued; earlier push-triggered `ci.yml` and `curriculum-evidence.yml` failures returned no jobs/logs and remain UNKNOWN.
 - **Residuals:** host identity-authorizer and signing-key custody, external approval-ledger reconciliation, CampaignEvidenceRegistry cross-store atomicity, Rust-native lifecycle implementation, Lean refinement proof, and independent exact-SHA reproduction remain open.
+
+
+### Module 13 — latest implementation delta
+
+- **Exact provenance:** durable proposals now require the same exact lowercase 40-character commit identity as governed transitions. Missing provenance is retained as a proposal-rejection event and cannot create a TECT claim state.
+- **Pending intent policy:** ordinary replay fails closed on any unresolved authorization intent. The explicit recovery API alone may resume an ISSUED approval after validating the durable intent and historical signed approval record; terminal approvals remain blocked.
+- **Regression tests:** added missing-commit proposal rejection, pre-consumption interruption/resumption, and post-consumption no-reuse/manual-block checks. These are authored; the focused exact-head workflow is still queued.
