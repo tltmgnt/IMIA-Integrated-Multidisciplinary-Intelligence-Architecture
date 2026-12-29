@@ -618,3 +618,6 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - Independent checker execution is not a formal proof. A Lean theorem over abstract records is not a proof that the Rust parser emits those records.
 - DRAT-01 remains UNDER REVIEW until the current shared-fixture and complete-source-manifest PR passes exact-head CI and its final artifacts are inspected.
 - No module in this roadmap establishes P = NP or P ≠ NP.
+
+
+- A final gate review found that the dedicated DRAT assurance workflow ran library tests but not the separate shared wire integration target. The workflow now runs the named integration target and records its result as a required manifest outcome. The Rust CNF companion's earlier five-test success is retained as supporting evidence, not substituted for the dedicated DRAT gate. Exact-head verification remains pending.
