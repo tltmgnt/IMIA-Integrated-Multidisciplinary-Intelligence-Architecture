@@ -203,3 +203,27 @@ Human review remains required before a lesson is accepted as verified knowledge 
 - **Limitations:** Finite differential evidence does not prove checker equivalence or correctness. Binary DRAT, LRAT, and solver-specific extensions remain outside scope. Artifact retention is governed by GitHub Actions retention settings; it is not permanent archival.
 - **Governance:** UNDER REVIEW; keep PR #1005 in draft and unmerged until exact-head CI and independent review complete.
 - **Reusable lesson:** When a base branch already contains the primary implementation, rebase and narrow the follow-up to a distinct assurance gap. Preserve complete failure evidence before returning nonzero, and bind every verdict to the exact executable, reference source, and byte-identical test inputs.
+
+
+## E14 — E25-06 Linux isolated solver resource enforcement — IN PROGRESS
+
+- **Work item:** [PR #1030](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1030), E25-06.
+- **Repository / branch:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`, `feat/e25-06-linux-resource-limits`.
+- **Baseline:** `cbdf95b73081256dc326033342699fce8fbb90d0`.
+- **Observed baseline head:** `1b0654618d327da1a66b807ca358195fc24ceea4`.
+- **Latest source head at this record:** `f8cf0c3d34d326c0704e6b1c85d2c81b8e5c0f76`.
+- **Objective:** Add Linux-only process-group containment and inherited per-process CPU, address-space, file-size and open-file limits without changing E25-04/E25-05 public APIs.
+- **Initial TGA-Ω gaps:** The isolated runner applied rlimits and bounded stream retention, but lacked complete executable eventuality traceability, exact-head formatting/test evidence, explicit handling of stdin/output-worker I/O failures, and tests observing all four inherited limits. Process-group escape, non-Linux enforcement, memory/file/descriptor exhaustion behavior, and durable per-run event records remain outside the implemented boundary.
+- **Observed failure:** At head `1b0654618d327da1a66b807ca358195fc24ceea4`, hosted Rust CNF workflow run `52413042180`, job `162129594419`, failed at `cargo fmt -- --check`. The formatter reported multiline layout changes in `e25_isolated.rs` and module ordering in `lib.rs`; test and Clippy steps were skipped. The failure was reproduced from the actual hosted log, not inferred from a summary.
+- **Root cause:** Rustfmt nonconformance in newly added Rust source. The earlier report had not established test execution and was corrected by recording the failure as a blocker.
+- **Corrective implementation:** Applied the formatter's reported source layout and module ordering. Added explicit handling for stdin writer errors, stdout/stderr drain errors, and worker-channel disconnection; the process group is cleaned up before returning those errors. Added regressions for observing the inherited CPU/AS/FSIZE/NOFILE settings and for stdin broken-pipe handling. Renamed the resource validation test so it no longer claims an unimplemented overflow case.
+- **Eventuality traceability:** Extended the existing E25 matrix with 15 stable E25-06 scoped eventualities. The canonical 160-event catalog and schemas were reused rather than duplicated. Each scoped row distinguishes present tests from unimplemented fault injection and known process-group escape limitations.
+- **Failed approaches / lessons:** The first hosted run exposed formatting defects before any Rust tests could execute. A boolean check of `recv_timeout(...).is_err()` would also have collapsed I/O errors and worker disconnections into an undifferentiated timeout/success path; the repair now distinguishes timeout from returned I/O error and disconnected worker.
+- **Verification:** The baseline formatting workflow failed; tests and Clippy were skipped. The latest source head requires fresh exact-head formatting, all-target tests and Clippy. No local Rust toolchain is available in this execution environment, so no local pass is claimed.
+- **Adversarial review:** Regression cases are authored for output caps, normal completion, CPU limit, descendant-held pipes, invalid zero limits, inherited-limit observation and stdin broken pipe. Memory allocation failure, file-size exhaustion, descriptor exhaustion, spawn/rlimit failure, process-group escape and worker panic injection remain NOT IMPLEMENTED/NOT TESTED.
+- **Independent reproduction:** NOT PERFORMED.
+- **Formal proof:** NOT PROVIDED. The process-group and rlimit implementation is not a complete hostile-code sandbox and is not formally proved.
+- **Residual risks:** Process groups can be escaped via session creation; rlimits are per-process limits and do not supply aggregate cgroup accounting; RLIMIT_AS is virtual address space rather than RSS; no durable event journal is emitted by this runner; the result struct does not itself authorize SAT/UNSAT evidence.
+- **Governance state:** IN PROGRESS / BLOCKED ON EXACT-HEAD CI. Do not merge or promote E25-06 until formatting, tests, Clippy, and review gates pass. This work makes no P-vs-NP claim.
+- **Reusable lesson:** Treat the workflow log as primary evidence; never infer tests passed when formatting prevented their execution. Preserve worker I/O errors separately from timeout, and enumerate unsupported containment boundaries explicitly.
+- **Next action:** Run the Rust CNF workflow on the latest head; inspect the full log; fix any remaining formatting/compile/test/lint failures; then test resource-exhaustion and process-escape cases before declaring full E25-06 acceptance.
