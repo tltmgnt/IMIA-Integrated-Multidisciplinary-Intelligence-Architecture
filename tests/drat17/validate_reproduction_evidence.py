@@ -18,7 +18,7 @@ E18_EXPECTED_CASES = ["single-line-empty","leading-and-trailing-whitespace","com
 
 def validate(e17: dict, e18: dict) -> list[str]:
     errors: list[str] = []
-    if e17.get("schema") != "imia-drat-three-way-differential-v2":
+    if e17.get("schema") != "imia-drat-three-way-differential-v3":
         errors.append("E17 schema mismatch")
     if e18.get("schema") != "imia-drat-profile-conformance-v1":
         errors.append("E18 schema mismatch")
@@ -45,19 +45,41 @@ def validate(e17: dict, e18: dict) -> list[str]:
         if name in seen:
             errors.append(f"E17 duplicate case: {name}")
         seen.add(name)
-        if case.get("three_way_agreement") is not True:
-            errors.append(f"E17 three-way agreement missing/false: {name}")
-        if case.get("expected_verdict_match") is not True:
-            errors.append(f"E17 expected verdict match missing/false: {name}")
         expected = case.get("expected_verdict")
+        expected_by_checker = case.get("expected_verdicts_by_checker")
         results = case.get("results")
-        if expected not in ("accepted", "rejected") or not isinstance(results, dict):
-            errors.append(f"E17 expected verdict/results invalid: {name}")
+        allowed = {"accepted", "rejected", "inconclusive"}
+        if not isinstance(results, dict):
+            errors.append(f"E17 checker results invalid: {name}")
             continue
-        values = [results.get(k, {}).get("verdict") if isinstance(results.get(k), dict) else None
-                  for k in CHECKERS]
-        if any(v != expected for v in values):
-            errors.append(f"E17 checker verdict mismatch: {name}")
+        if (not isinstance(expected_by_checker, dict)
+                or set(expected_by_checker) != set(CHECKERS)
+                or any(value not in allowed for value in expected_by_checker.values())):
+            errors.append(f"E17 per-checker expected verdict map invalid: {name}")
+            continue
+        actual = {
+            checker: (results.get(checker, {}).get("verdict")
+                      if isinstance(results.get(checker), dict) else None)
+            for checker in CHECKERS
+        }
+        if any(value not in allowed for value in actual.values()):
+            errors.append(f"E17 actual checker verdict invalid: {name}")
+        expected_agreement = len(set(expected_by_checker.values())) == 1
+        actual_agreement = len(set(actual.values())) == 1
+        expected_classification = (
+            "shared_profile_expectation" if expected_agreement
+            else "documented_profile_divergence"
+        )
+        if case.get("comparison_classification") != expected_classification:
+            errors.append(f"E17 comparison classification mismatch: {name}")
+        if case.get("three_way_agreement") is not actual_agreement:
+            errors.append(f"E17 three-way agreement flag mismatch: {name}")
+        common_expected = next(iter(expected_by_checker.values())) if expected_agreement else None
+        if expected != common_expected:
+            errors.append(f"E17 common expected verdict mismatch: {name}")
+        expected_match = all(actual[key] == expected_by_checker[key] for key in CHECKERS)
+        if case.get("expected_verdict_match") is not expected_match or not expected_match:
+            errors.append(f"E17 per-checker expected verdict mismatch: {name}")
 
     e18_cases = e18.get("cases")
     if not isinstance(e18_cases, list) or len(e18_cases) != len(E18_EXPECTED_CASES):
@@ -380,12 +402,34 @@ def validate_manifest(path: pathlib.Path) -> list[str]:
 
 
 def self_test() -> None:
-    e17 = {"schema": "imia-drat-three-way-differential-v2",
+    e17_cases = []
+    for i in range(8):
+        expected_by_checker = (
+            {"rust": "rejected", "cpp17": "accepted", "drat_trim": "accepted"}
+            if i == 4 else {checker: "accepted" for checker in CHECKERS}
+        )
+        e17_cases.append({
+            "name": f"e17-{i}",
+            "three_way_agreement": len(set(expected_by_checker.values())) == 1,
+            "expected_verdict_match": True,
+            "expected_verdict": (
+                next(iter(expected_by_checker.values()))
+                if len(set(expected_by_checker.values())) == 1 else None
+            ),
+            "expected_verdicts_by_checker": expected_by_checker,
+            "comparison_classification": (
+                "shared_profile_expectation"
+                if len(set(expected_by_checker.values())) == 1
+                else "documented_profile_divergence"
+            ),
+            "results": {
+                checker: {"verdict": expected_by_checker[checker]}
+                for checker in CHECKERS
+            },
+        })
+    e17 = {"schema": "imia-drat-three-way-differential-v3",
            "reference": {"commit": REFERENCE_COMMIT, "verified_checkout_head": REFERENCE_COMMIT},
-           "cases": [{"name": f"e17-{i}", "three_way_agreement": True,
-                      "expected_verdict_match": True, "expected_verdict": "accepted",
-                      "results": {k: {"verdict": "accepted"} for k in CHECKERS}}
-                     for i in range(8)], "failures": []}
+           "cases": e17_cases, "failures": []}
     e18 = {"schema": "imia-drat-profile-conformance-v1",
            "reference_commit": REFERENCE_COMMIT,
            "verified_reference_checkout_head": REFERENCE_COMMIT,
