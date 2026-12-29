@@ -102,9 +102,8 @@ def _validate_commit_sha(commit_sha: str | None) -> str | None:
     return commit_sha
 
 
-def _append(store: ResearchEventStore, session_id: str, event_type: str,
-            payload: dict[str, Any], occurred_at: str,
-            history: list[dict[str, Any]]) -> dict[str, Any]:
+def _build_event(event_type: str, payload: dict[str, Any],
+                 occurred_at: str, history: list[dict[str, Any]]) -> dict[str, Any]:
     record = {
         "event_id": "UNCLASSIFIED",
         "event_scope_id": EVENT_SCOPE_IDS[event_type],
@@ -154,6 +153,13 @@ def _append(store: ResearchEventStore, session_id: str, event_type: str,
         "previous_digest": history[-1]["event_digest"] if history else ZERO_DIGEST,
     }
     event["event_digest"] = event_digest(event)
+    return event
+
+
+def _append(store: ResearchEventStore, session_id: str, event_type: str,
+            payload: dict[str, Any], occurred_at: str,
+            history: list[dict[str, Any]]) -> dict[str, Any]:
+    event = _build_event(event_type, payload, occurred_at, history)
     store.append_event(session_id, event)
     return event
 
