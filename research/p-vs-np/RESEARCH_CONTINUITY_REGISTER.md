@@ -1312,3 +1312,32 @@ These are scoped event dispositions, not a percentage coverage claim. The reposi
 - Merged `origin/main` at `901c80d42f1aaf1c68bc3e4fe2b576da79368847`. PR #1097 had already landed equivalent digest and projection checks, so `main`'s adapter is retained unchanged and this branch's prefixed digest format is superseded.
 - Remaining contribution: one wrong-digest-value regression test plus the M2.5/M2.6 history.
 - Exact-head CI and independent reproduction remain pending.
+
+
+## R25-19 — successful DRAT wire literal excludes the terminator
+
+**Work item:** implementation branch `research/r25-wire-literal-nonzero-domain`; PR creation follows the source commit.  
+**Base:** merge commit `1402161525bb61052a906170ba6d7846e9f03460`.  
+**Scope:** Lean typed-value adapter only; no Rust byte-parser refinement is claimed.
+
+### TGA-Ω finding
+
+The decoder already rejected zero and PR #1103 proved variable-index and polarity projections under a successful-decode hypothesis. A reusable theorem exposing the nonzero precondition was absent. This matters because zero is the clause terminator in the wire format and must never be treated as a semantic literal.
+
+### Implementation
+
+Added `decodeWireLiteral_success_nonzero`: if `decodeWireLiteral wireLiteral = some decoded`, then `wireLiteral ≠ 0`. The proof derives contradiction from the existing `decodeWireLiteral_rejects_zero` theorem; it does not alter decoder behavior or weaken any domain check. Added positive, negative, and universally quantified regression fixtures.
+
+### Event dispositions
+
+| Local occurrence | Detection | Classification | Handling | Evidence | Recovery | Governance |
+|---|---|---|---|---|---|---|
+| Successful decode of zero | PASS by existing zero-rejection theorem | PASS | PASS: decoder returns none | Lean theorem source | NOT_APPLICABLE | Pending exact-head build |
+| Downstream theorem assumes successful decode but omits nonzero fact | Gap identified by source inspection | FORMAL_CONTRACT_GAP | New reusable implication theorem | New fixture obligations | NOT_TESTED | No claim promotion before kernel build |
+| Fixture proof or import fails | Lean build gate | BUILD_FAILURE | Preserve diagnostics and block theorem acceptance | Exact commit-bound workflow | Repair with minimal proof change | Pending |
+
+### Verification and limits
+
+Implementation is committed only after the GitHub source update succeeds. Lean kernel compilation, axiom/dependency audit, aggregate build, and clean-checkout reproduction remain pending until observed at the exact PR head. This theorem is a local decoder-domain fact; it does not establish JSON parsing correctness, Rust/Lean refinement, DRAT checker soundness, or P vs NP.
+
+**Curriculum disposition:** IN_PROGRESS; no module completion or coverage percentage is asserted.
