@@ -1,6 +1,6 @@
 //! Detached Ed25519 authentication for ALR evidence bundles.
 //! The trusted public key must be supplied out-of-band by the verifier operator.
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, VerifyingKey};
 use serde_json::Value;
 use crate::alr_evidence::{evidence_content_digest, verify_alr_evidence_bundle};
 
@@ -40,7 +40,7 @@ pub fn verify_alr_evidence_signature(
         .map_err(|e| format!("invalid Ed25519 public key: {e}"))?;
     let signature = Signature::from_bytes(&signature_bytes);
     let digest = evidence_content_digest(bundle)?;
-    key.verify(digest.as_bytes(), &signature)
+    key.verify_strict(digest.as_bytes(), &signature)
         .map_err(|_| "evidence signature verification failed".to_owned())?;
     let evidence_verdict = verify_alr_evidence_bundle(bundle)?;
     Ok(serde_json::json!({
