@@ -21,7 +21,17 @@ from imia.tect_controller import Controller
 
 PROPOSED_EVENT = "TECT_X_CLAIM_PROPOSED"
 TRANSITION_EVENT = "TECT_X_TRANSITION_RECORDED"
+AUTHORIZATION_INTENT_EVENT = "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED"
+AUTHORIZATION_FAILED_EVENT = "TECT_X_TRANSITION_AUTHORIZATION_FAILED"
+REJECTED_EVENT = "TECT_X_TRANSITION_REJECTED"
 GOVERNED_ACTIONS = frozenset({"supported", "reproduced"})
+EVENT_IDS = {
+    PROPOSED_EVENT: "M13-TECT-001",
+    TRANSITION_EVENT: "M13-TECT-002",
+    AUTHORIZATION_INTENT_EVENT: "M13-TECT-003",
+    AUTHORIZATION_FAILED_EVENT: "M13-TECT-004",
+    REJECTED_EVENT: "M13-TECT-005",
+}
 
 
 
@@ -84,10 +94,10 @@ def _append(store: ResearchEventStore, session_id: str, event_type: str,
             payload: dict[str, Any], occurred_at: str,
             history: list[dict[str, Any]]) -> dict[str, Any]:
     record = {
-        "event_id": "UNCLASSIFIED",
+        "event_id": EVENT_IDS[event_type],
         "event_scope_id": "M13-TECT-01",
-        "classification_status": "UNCLASSIFIED",
-        "investigation_required": True,
+        "classification_status": "CLASSIFIED",
+        "investigation_required": False,
         "record_id": str(uuid4()),
         "source_component": "imia.tect-event-lifecycle",
         "occurred_at": occurred_at,
@@ -243,6 +253,11 @@ def _replay_history(
                 raise ValueError("CampaignEvidenceRegistry snapshot changed")
             approval_id = payload.get("approval_id")
             approval_request = payload.get("approval_request")
+            stored_approval_snapshot = payload.get("approval_registry_recovery_snapshot")
+            if (not isinstance(stored_approval_snapshot, dict)
+                    or payload.get("approval_registry_snapshot_digest")
+                    != canonical_digest(stored_approval_snapshot)):
+                raise ValueError("durable TECT approval recovery snapshot is missing or corrupt")
             if (
                 not isinstance(approval_request, dict)
                 or approval_request_digest(approval_request)
@@ -267,6 +282,10 @@ def _replay_history(
                 raise ValueError(
                     "verified ApprovalRegistry is required to replay TECT transitions"
                 )
+            if canonical_digest(approval_registry.recovery_snapshot()) != canonical_digest(
+                stored_approval_snapshot
+            ):
+                raise ValueError("ApprovalRegistry recovery snapshot does not match durable TECT event")
             try:
                 approval = approval_registry.record_snapshot(approval_id)
             except KeyError as exc:
@@ -516,6 +535,8 @@ def _record_durable_transition(
         "approval_signature": approval_snapshot["signature"],
         "approval_consumed_at": approval_snapshot["consumed_at"],
         "approval_audit_valid": True,
+        "approval_registry_recovery_snapshot": approval_registry.recovery_snapshot(),
+        "approval_registry_snapshot_digest": canonical_digest(approval_registry.recovery_snapshot()),
         "session_id": session_id,
         "rationale": rationale,
         "evidence_ids": selected,
@@ -598,7 +619,7 @@ def record_durable_transition(
             "commit_sha": commit_sha if isinstance(commit_sha, str) else None,
         })
         try:
-            _append(store, session_id, "TECT_X_TRANSITION_REJECTED", {
+            _append(store, session_id, REJECTED_EVENT, {
                 "claim_id": safe_text(claim_id),
                 "attempted_action": safe_text(action),
                 "requested_by": safe_text(actor),
