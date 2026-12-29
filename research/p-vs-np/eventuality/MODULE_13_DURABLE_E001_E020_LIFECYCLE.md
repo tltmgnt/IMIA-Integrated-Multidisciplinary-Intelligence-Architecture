@@ -89,3 +89,11 @@ TECT event records carry the existing EVENT_SCHEMA audit fields inside the Resea
 - The new event types remain UNCLASSIFIED in the canonical E001–E160 inventory pending formal taxonomy review.
 
 Tests are authored for approval enforcement, recovered ApprovalRegistry replay, evidence/claim/review binding, CampaignEvidenceRegistry reproduction, registry drift, rejection-event persistence, and interleaving writes. They remain NOT TESTED until the latest exact-head workflow concludes.
+
+### Authorization crash-window hardening
+
+The current implementation now writes `TECT_X_TRANSITION_AUTHORIZATION_REQUESTED` before consuming a one-time approval and `TECT_X_TRANSITION_AUTHORIZATION_FAILED` if consumption is denied. The final transition event stores both the consumed approval record and its signed ApprovalRegistry recovery snapshot. Replay validates historical snapshots through the host-trust-root method `ApprovalRegistry.restore_verified_snapshot`, while comparing the approval record to the current registry state.
+
+Replay also checks for unresolved authorization intents. An intent whose approval remains ISSUED may be resumed only when its complete request and approval-registry snapshot still match. An intent whose approval is already terminal (CONSUMED, REVOKED, or EXPIRED) but has no committed transition/failure event blocks replay with an explicit manual-recovery requirement. It is never silently interpreted as a completed TECT transition or retried with the same approval.
+
+The append-interruption regression now injects failure after approval consumption, verifies that a rejection event retains the consumed approval snapshot, and asserts replay blocks pending manual reconciliation. This is test-authored; exact-head CI remains pending.
