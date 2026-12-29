@@ -284,3 +284,19 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Integration repair:** Branch was 33 commits ahead and 19 behind `main`. Integrated the current main tree with the E25-06 implementation, WNOWAIT lifecycle repair, and scoped documentation; GitHub then reported the PR mergeable and accepted the merge.
 - **Verification boundary:** The latest push workflows before merge (`ci.yml` run `52419438661`; `curriculum-evidence.yml` run `52419440449`) concluded FAILURE at workflow level and exposed zero jobs. GitHub rejected rerun attempts with HTTP 403 (`This workflow run cannot be retried`). The merged commit currently has no exposed push/PR workflow runs or status contexts in the connected status view. Do not infer Rust formatting, tests, or Clippy passed.
 - **Governance:** PR merge is complete, but Module 12 remains IN PROGRESS. Exact-merge-commit formatting, all-target Rust tests, Clippy, independent E25-06 reproduction, durable event lifecycle/TECT-X integration, and remaining adversarial coverage are outstanding. No formal process-containment proof or P-vs-NP conclusion is claimed.
+
+
+
+### R25-12 follow-up — integrated DRAT parser/adjudicator boundary
+
+- **Work item:** follow-up to merged PR #1035; branch `feat/r25-12-integrated-drat-adjudication`.
+- **Repository:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`.
+- **Implementation snapshot:** `74aaffc0a153d04b43fedebbd3c03a1a796e94f2`.
+- **Observed gap:** `drat_adjudication.rs` previously modeled an operation-count condition but the byte checker did not pass its actual terminal boundary or suffix observation into that model. The abstract fail-closed rule was not an end-to-end control.
+- **Rejected prior hypothesis:** rejecting every token after the empty clause in the low-level parser conflicted with the repository's established E18 bounded profile and the recorded C++17/pinned DRAT-trim observations. The low-level checker semantics remain unchanged.
+- **Repair:** added `verify_drat_adjudicated`, a boundary scanner that locates the first empty-clause addition and counts remaining non-comment semantic tokens without interpreting them, a typed `ParsedPrefixWithUnexaminedSuffix` state, and a serialized adjudicated report. Added the `verify-drat-adjudicated` CLI while retaining the existing `verify-drat` API.
+- **Regression tests authored:** clean terminal empty clause; semantic suffix; malformed suffix; whitespace/comment-only suffix; and assertion that the legacy checker still accepts the same bounded suffix case.
+- **Safety boundary:** suffix-bearing input must yield `Inconclusive`; a defense-in-depth check rejects any future accidental complete-refutation promotion. The suffix is counted, not parsed or validated.
+- **Evidence status:** implementation and test source committed; exact-head rustfmt, all-target Rust tests, Clippy, CLI workflow, full CI, and independent reproduction are PENDING. No test is recorded as PASS until observed on the exact head.
+- **Residual TGA-Ω gaps:** durable event persistence, retry/recovery lineage, canonical E001–E160 mapping, CampaignEvidenceRegistry integration, TECT-X authorization, C++/reference adjudication integration, and byte-to-Lean refinement remain unimplemented.
+- **Governance:** IMPLEMENTED; VERIFICATION PENDING; UNDER REVIEW. Module 12 remains IN PROGRESS. No unrestricted DRAT soundness or P-vs-NP theorem is claimed.
