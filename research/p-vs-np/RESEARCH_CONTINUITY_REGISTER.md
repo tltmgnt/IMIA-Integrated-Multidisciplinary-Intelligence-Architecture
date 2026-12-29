@@ -855,3 +855,14 @@ At SHA `a0dd37026419e223a4c8ac8ddbdabb8e0b321c0a`, hosted workflow `Module 14.13
 ### PR #1058 — restore-path guard preservation correction
 
 A second review of the registry restore APIs found that `restore_verified_snapshot` did not pass the existing instance's `durable_consumption_guard` into `from_recovery_snapshot`. This could discard the durable single-use authority during instance-based restore. The method now forwards the configured guard, and `test_instance_restore_preserves_guard_and_reconciles_committed_receipt` covers the committed-receipt case. Implementation commit: `27e2b589e8749c4bc858506dd976cd041df61341`. Test and exact-head CI status: PENDING; no pass is claimed for this new test yet.
+
+
+### PR #1058 — sticky quarantine and restore authority follow-up
+
+- Added sticky quarantine semantics: once a contradictory durable receipt observation is classified, later absence cannot clear the quarantine in the same live registry instance.
+- Added explicit contradiction classification for signed consumption history or a CONSUMED local projection when the durable receipt is absent.
+- Added regression tests for receipt disappearance and signed consumption without a durable receipt.
+- Preserved the instance restore path's configured durable guard and added its restore regression.
+- Source/test head for this increment: `47491cf428df77ab6237a63c9429c3bab76cc931`.
+- Prior SHA `e09411c9c25b02960281f268a5bbff0c38a2afed` had a green focused workflow (pytest and Ruff); it predates these two adversarial cases and the restore-path test. New exact-head workflow runs for this increment were queued at inspection; no PASS is claimed yet.
+- General `ci.yml` and `curriculum-evidence.yml` also reported workflow-level failures with empty job lists at this SHA; cause UNKNOWN. These are not attributed to Module 14.13.

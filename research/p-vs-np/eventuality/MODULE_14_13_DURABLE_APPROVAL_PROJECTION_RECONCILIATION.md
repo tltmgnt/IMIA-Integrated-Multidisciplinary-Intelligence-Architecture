@@ -165,3 +165,12 @@ Regression tests authored in `tests/test_durable_approval_registry_integration.p
 ### Restore-path correction
 
 A follow-up review found that `restore_verified_snapshot` delegated to `from_recovery_snapshot` without forwarding the instance's configured durable guard. That could silently drop the durable authority on this restore path. The method now forwards the guard, and a regression test verifies that a committed receipt remains terminal after instance-based restore. This correction is implemented at `27e2b589e8749c4bc858506dd976cd041df61341`; exact-head tests and CI are pending.
+
+
+### Additional contradiction and quarantine hardening
+
+The implementation now keeps a quarantine disposition sticky for the lifetime of the live registry instance. If a receipt was observed and subsequently disappears, reconciliation does not downgrade the state to verified absence and the consume path continues to deny use. A signed `APPROVAL_CONSUMED` event or a consumed local projection without a durable receipt is also classified as a contradiction, not as absence. Added tests cover receipt disappearance and signed-consumption-without-receipt.
+
+The instance method `restore_verified_snapshot` now forwards its configured durable guard to the class restore path, preventing loss of the one-time-consumption authority during restore.
+
+**Current verification:** these latest two adversarial cases and restore-path test await exact-head hosted execution. The prior 20-test/ruff-green result is scoped to SHA `e09411c9c25b02960281f268a5bbff0c38a2afed` and does not establish the newer code.
