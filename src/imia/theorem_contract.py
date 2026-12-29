@@ -78,7 +78,8 @@ def validate_theorem_spec(specification: Any) -> list[str]:
         for field in ("language", "text"):
             if not _nonempty(statement.get(field)):
                 errors.append(f"statement.{field} must be a non-empty string")
-        if statement.get("formalization_status") not in FORMALIZATION_STATES:
+        if (not isinstance(statement.get("formalization_status"), str)
+                or statement.get("formalization_status") not in FORMALIZATION_STATES):
             errors.append("statement.formalization_status is required and must be valid")
         if set(statement) != {"language", "text", "formalization_status"}:
             errors.append("statement contains missing or unknown fields")
@@ -87,7 +88,7 @@ def validate_theorem_spec(specification: Any) -> list[str]:
     if not isinstance(scope, Mapping):
         errors.append("scope must be an object")
     else:
-        if scope.get("kind") not in SCOPE_KINDS:
+        if not isinstance(scope.get("kind"), str) or scope.get("kind") not in SCOPE_KINDS:
             errors.append("scope.kind is invalid")
         if not _nonempty(scope.get("description")):
             errors.append("scope.description must be a non-empty string")
@@ -134,7 +135,8 @@ def validate_theorem_spec(specification: Any) -> list[str]:
             if field == "variables":
                 if not _nonempty(record.get("symbol")) or not _nonempty(record.get("type")):
                     errors.append(f"variables[{index}] requires symbol and type")
-                if record.get("quantifier") not in {"FORALL", "EXISTS", "FREE"}:
+                if (not isinstance(record.get("quantifier"), str)
+                        or record.get("quantifier") not in {"FORALL", "EXISTS", "FREE"}):
                     errors.append(f"variables[{index}].quantifier is invalid")
                 if record.get("domain") is not None and not _nonempty(record.get("domain")):
                     errors.append(f"variables[{index}].domain must be a non-empty string when supplied")
@@ -153,7 +155,8 @@ def validate_theorem_spec(specification: Any) -> list[str]:
                     ):
                         errors.append(f"{field}[{index}].{refs_field} must be an array of non-empty strings")
             if field == "proof_obligations":
-                if record.get("status", "OPEN") not in OBLIGATION_STATES:
+                if (not isinstance(record.get("status", "OPEN"), str)
+                        or record.get("status", "OPEN") not in OBLIGATION_STATES):
                     errors.append(f"proof_obligations[{index}].status is invalid")
                 refs = record.get("evidence_refs")
                 if refs is not None and (
