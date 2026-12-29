@@ -74,6 +74,37 @@ fn append(root: &Path, id: &str, kind: &str, payload: Value) -> Result<String, S
     fs::create_dir_all(path.parent().ok_or("invalid task path")?).map_err(|e| e.to_string())?;
     let _guard = lock(&path)?;
     let rows = read_log(&path)?;
+    // Recheck uniqueness and governance preconditions while holding the append lock.
+    if event_type == "evidence_recorded" {
+        let evidence_id = payload.get("evidence_id").and_then(Value::as_str)
+            .ok_or("evidence event has no evidence_id")?;
+        if evidence(&rows).iter().any(|item| item.evidence_id == evidence_id) {
+            return Err(format!("duplicate evidence ID: {evidence_id}"));
+        }
+    }
+    if event_type == "governance_transition" {
+        let from = payload.get("from").and_then(Value::as_str).ok_or("transition has no from state")?;
+        let to = payload.get("to").and_then(Value::as_str).ok_or("transition has no target state")?;
+        if state(&rows) != from || !allowed(from, to) {
+            return Err("governance state changed concurrently; reload task status".into());
+        }
+        let bound_commit = payload.get("commit_sha").and_then(Value::as_str).ok_or("transition has no commit binding")?;
+        if git_head(root)? != bound_commit {
+            return Err("Git HEAD changed before governance append; evidence is stale".into());
+        }
+        let records = evidence(&rows);
+        let gate_passes = match to {
+            "SUPPORTED" => records.iter().any(|e| e.result == "PASS" && e.commit_sha == bound_commit),
+            "REPRODUCED" => has_evidence(&records, "independent_reproduction", bound_commit),
+            "VALIDATED" => has_evidence(&records, "verification", bound_commit)
+                && has_evidence(&records, "independent_reproduction", bound_commit),
+            "STABLE" => has_evidence(&records, "adversarial", bound_commit)
+                && has_evidence(&records, "recovery", bound_commit),
+            "ASSURED" => has_evidence(&records, "human_approval", bound_commit),
+            _ => true,
+        };
+        if !gate_passes { return Err(format!("evidence gate for {to} changed before append")); }
+    }
     let body = Body {
         sequence: rows.len() as u64,
         previous_digest: rows.last().map(|r| r.digest.clone()).unwrap_or_else(|| "0".repeat(64)),
@@ -222,8 +253,11 @@ pub fn status(root: &Path, task_id: &str) -> Result<String, String> {
         .map_err(|e| format!("invalid task record: {e}"))?;
     let rows = read_log(&log_path(root, task_id)?)?;
     let records = evidence(&rows);
-    Ok(format!("Task: {}\nTitle: {}\nSchema: {}\nCreated at (Unix): {}\nInitial commit: {}\nState: {}\nEvents: {}\nEvidence: {}\nPASS: {}\nFAIL: {}\nEvent log: hash-chain verified\n",
+    let latest_evidence_at = records.iter().map(|e| e.recorded_at).max().unwrap_or(0);
+    let referenced_evidence = records.iter().filter(|e| !e.reference.is_empty()).count();
+    Ok(format!("Task: {}\nTitle: {}\nSchema: {}\nCreated at (Unix): {}\nInitial commit: {}\nState: {}\nEvents: {}\nEvidence: {}\nEvidence references: {}\nLatest evidence (Unix): {}\nPASS: {}\nFAIL: {}\nEvent log: hash-chain verified\n",
         task.task_id, task.title, task.schema, task.created_at, task.initial_commit, state(&rows), rows.len(), records.len(),
+        referenced_evidence, latest_evidence_at,
         records.iter().filter(|e| e.result == "PASS").count(), records.iter().filter(|e| e.result == "FAIL").count()))
 }
 
