@@ -464,3 +464,8 @@ The first repair run exposed a second issue: POSIX `RLIMIT_FSIZE` can truncate a
 - **Evidence status:** exact-head workflow was queued at last observation. No test pass, independent reproduction, or formal proof is claimed for this repair until the latest head's workflow logs are inspected.
 - **Residual obligations:** per-event handler implementation, TGA assessments, runtime detection/classification/handling, durable event evidence, recovery, TECT-X governance, adversarial testing and independent reproduction remain open.
 - **Reusable lesson:** registry validation must execute the declared schemas and validate cross-register referential integrity; coverage is evidence-bearing state and must reject unsupported promotion combinations.
+
+
+## Module 12 — Registry, Runtime Assurance & Verified Recovery
+
+The consolidated Module 12 specification and evidence-scoped status record is [MODULE_12_REGISTRY_RUNTIME_ASSURANCE_VERIFIED_RECOVERY.md](../research/p-vs-np/eventuality/MODULE_12_REGISTRY_RUNTIME_ASSURANCE_VERIFIED_RECOVERY.md). Module 12 remains **IN PROGRESS**: the canonical registry foundation and validation hardening are implemented, but 0/160 events are VERIFIED and 0/960 six-dimensional coverage cells are PASS in the last inspected register snapshot. Exact-head CI at repair SHA `9643ee541200df1afe6a4ccb660497ab9cce4427` was still running at last inspection; independent clean-room reproduction is NOT PERFORMED and formal lifecycle refinement is NOT PROVED. The next priority is the E001–E020 durable evidence → CampaignEvidenceRegistry resolution → TECT-X authorization vertical slice. See the linked module for detailed scope, failure history, acceptance assignments, and TGA-Ω gaps.
