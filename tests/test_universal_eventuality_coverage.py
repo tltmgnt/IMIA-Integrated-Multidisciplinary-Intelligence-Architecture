@@ -74,6 +74,30 @@ class EventualityCoverageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_coverage_report(registry)
 
+
+    def test_rejects_pass_for_unmapped_or_partially_mapped_event(self) -> None:
+        for mapping in ("UNMAPPED", "PARTIALLY_MAPPED"):
+            registry = copy.deepcopy(self.registry)
+            row = registry["events"][0]
+            row["mapping_status"] = mapping
+            row["coverage"]["detection"] = "PASS"
+            row["test_refs"] = ["rust-test:example"]
+            row["tested_commit"] = "a" * 40
+            with self.subTest(mapping=mapping), self.assertRaises(ValueError):
+                build_coverage_report(registry)
+
+    def test_rejects_verified_mapping_without_all_six_passes(self) -> None:
+        registry = copy.deepcopy(self.registry)
+        row = registry["events"][0]
+        row["mapping_status"] = "VERIFIED"
+        row["source_component"] = "src/handler.rs"
+        row["transition_guard_ref"] = "guard:example"
+        row["rust_handler_ref"] = "handler:example"
+        row["test_refs"] = ["rust-test:example"]
+        row["tested_commit"] = "a" * 40
+        with self.assertRaises(ValueError):
+            build_coverage_report(registry)
+
     def test_markdown_report_is_deterministic_and_disclaims_assurance(self) -> None:
         report = build_coverage_report(self.registry)
         rendered = render_markdown(report)
