@@ -618,7 +618,7 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 
 - **Work item:** follow-up to merged PR #1035; branch `feat/r25-12-integrated-drat-adjudication`.
 - **Repository:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`.
-- **Implementation snapshot:** `74aaffc0a153d04b43fedebbd3c03a1a796e94f2`.
+- **Implementation snapshot:** `5e103a254809f76f53abe028ddbaa619d2fd64c2`.
 - **Observed gap:** `drat_adjudication.rs` previously modeled an operation-count condition but the byte checker did not pass its actual terminal boundary or suffix observation into that model. The abstract fail-closed rule was not an end-to-end control.
 - **Rejected prior hypothesis:** rejecting every token after the empty clause in the low-level parser conflicted with the repository's established E18 bounded profile and the recorded C++17/pinned DRAT-trim observations. The low-level checker semantics remain unchanged.
 - **Repair:** added `verify_drat_adjudicated`, a boundary scanner that locates the first empty-clause addition and counts remaining non-comment semantic tokens without interpreting them, a typed `ParsedPrefixWithUnexaminedSuffix` state, and a serialized adjudicated report. Added the `verify-drat-adjudicated` CLI while retaining the existing `verify-drat` API.
