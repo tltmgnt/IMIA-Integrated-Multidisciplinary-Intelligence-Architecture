@@ -167,7 +167,7 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 
 ### R25-16 wire-representation refinement increment
 
-- Added a Lean conversion from the already-decoded JSON wire fields to the semantic typed-record structure. It retains operation identity, ordered literals, and source-line provenance.
+- Added a Lean conversion from the already-decoded JSON wire fields to the semantic typed-record structure. It retains operation identity, ordered literals, and source-line provenance. The conversion rejects zero, `i64::MIN`, out-of-range signed values, and source line zero; the DIMACS-specific variable bound remains a separate context-dependent obligation.
 - The wire schema previously admitted signed integers outside Rust's i64 parser range, including i64::MIN, which the decoder explicitly rejects. The schema now constrains literal values to the accepted nonzero signed-i64 interval; positive and negative boundary tests were added.
 - This closes a concrete representation-contract mismatch, not the byte parser/model bridge. JSON byte parsing, Rust serializer correspondence, CNF decoding, database simulation, completion correspondence, and independent reproduction remain open.
 - Exact-head Lean compilation and schema validation are pending. R25-16 remains IN PROGRESS.
