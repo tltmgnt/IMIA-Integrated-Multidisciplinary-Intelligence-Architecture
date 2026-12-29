@@ -268,6 +268,10 @@ bool self_test() {
     if (unit_delete.ignored_deletions != 1U || unit_delete.deletions != 0U) return false;
     const std::string duplicate_non_unit =
         "p cnf 2 4\n1 2 0\n1 2 0\n-1 0\n-2 0\n";
+    auto rejects = [](const std::string& cnf, const std::string& drat) {
+        try { (void)verify(cnf, drat); return false; }
+        catch (const std::exception&) { return true; }
+    };
     if (verify(duplicate_non_unit, "d 1 2 0\n0\n").deletions != 1U) return false;
     if (!rejects(duplicate_non_unit, "d 1 2 0\nd 2 1 0\n0\n")) return false;
     if (verify(unsat, "0\n").additions != 1U) return false;
@@ -282,10 +286,6 @@ bool self_test() {
     if (rup(rat_db, {1, 3}, 3U)) return false;
     if (!rat(rat_db, {1, 3}, 3U)) return false;
     if (rat(Database{{-1, 2}}, {1, 3}, 3U)) return false;
-    auto rejects = [](const std::string& cnf, const std::string& drat) {
-        try { (void)verify(cnf, drat); return false; }
-        catch (const std::exception&) { return true; }
-    };
     if (!rejects("p cnf 1 1\n1 0\n", "0\n")) return false; // satisfiable source
     if (!rejects(unsat, "1 x 0\n0\n")) return false;
     if (!rejects(unsat, "1 0\n")) return false;
