@@ -229,10 +229,11 @@ Report verify(std::string_view source, std::string_view proof) {
     }
     if (!empty_derived) throw std::runtime_error("proof did not derive terminal empty clause");
 
-    // The selected DRAT text profile ignores the semantics of records after
-    // the first empty clause, but it does not treat malformed/truncated bytes
-    // as comments. Validate each suffix record's syntax and literal bounds
-    // without mutating the database or attempting further RUP/RAT checks.
+    // The selected strict IMIA text profile ignores the semantics of records
+    // after the first empty clause, but does not treat malformed/truncated
+    // bytes as comments. DRAT-trim's backward and forward modes differ on
+    // malformed suffixes; keep this parser's syntax-only validation explicit.
+    // Do not mutate the database or attempt further RUP/RAT checks here.
     while (cursor < ts.size()) {
         if (++records > kMaxProofRecords) throw LimitsError("proof record limit exceeded");
         bool deletion = false;
