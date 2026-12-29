@@ -4,7 +4,14 @@ on:
   pull_request:
     paths:
       - "research/p-vs-np/eventuality/**"
+      - "research/general-theorem/**"
+      - "src/imia/theorem_contract.py"
+      - "schemas/general_theorem.schema.json"
+      - "scripts/validate_gtp_eventualities.py"
+      - "tests/test_theorem_contract.py"
+      - "tests/test_gtp_eventualities.py"
       - ".github/workflows/eventuality-catalog-validation.yml"
+      - ".github/workflows/ci.yml"
   push:
     branches: [main]
     paths:
@@ -19,8 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install JSON Schema validator
-        run: python -m pip install --disable-pip-version-check jsonschema==4.23.0
+      - name: Install project test and schema-validation dependencies
+        run: python -m pip install --disable-pip-version-check -e ".[dev]"
       - name: Validate JSON documents, event schema, and 160-event catalog
         run: |
           python3 - <<'PY'
@@ -88,5 +95,11 @@ jobs:
           assert len(catalog_schema["$defs"]["event"]["required"]) == len(required)
           print("Validated 160 unique eventualities, catalog schema, event-record schema, valid/invalid event examples, and matrix linkage.")
           PY
+      - name: Validate GTP theorem contract and component eventualities
+        run: |
+          python -m json.tool schemas/general_theorem.schema.json > /dev/null
+          python scripts/validate_gtp_eventualities.py
+          ruff check src/imia/theorem_contract.py tests/test_theorem_contract.py scripts/validate_gtp_eventualities.py tests/test_gtp_eventualities.py
+          python -m pytest -q tests/test_theorem_contract.py tests/test_gtp_eventualities.py
       - name: Check whitespace errors
         run: git diff --check
