@@ -677,11 +677,13 @@ def record_durable_transition(
             commit_sha=commit_sha, approval_registry=approval_registry,
             approval_id=approval_id,
         )
-    except (ValueError, TypeError, KeyError, PermissionError, ResearchEventIntegrityError) as exc:
+    except Exception as exc:
         # Use a fresh head so a concurrent writer is never overwritten. The
         # failed attempt is a new append-only event, not a rewrite of history.
         history = store.read_events(session_id)
-        safe_text = lambda value: value if isinstance(value, str) else type(value).__name__
+        def safe_text(value: Any) -> str:
+            return value if isinstance(value, str) else type(value).__name__
+
         selected = (
             [item for item in evidence_ids if isinstance(item, str)]
             if isinstance(evidence_ids, (list, tuple)) else []
@@ -694,6 +696,7 @@ def record_durable_transition(
             "rationale_digest": canonical_digest(safe_text(rationale)),
             "evidence_ids": selected,
             "review_request_id": safe_text(review_request_id),
+            "reproduction_record": safe_text(reproduction_record),
             "approval_id": safe_text(approval_id),
             "commit_sha": commit_sha if isinstance(commit_sha, str) else None,
         })
