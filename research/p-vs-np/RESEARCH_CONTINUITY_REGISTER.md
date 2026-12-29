@@ -1572,3 +1572,13 @@ Other exact-head successful workflows:
 - Exact-head focused run observed queued; no test result yet.
 - CI and curriculum-evidence push workflows still fail at workflow level with zero jobs available through the Jobs API; root cause UNKNOWN and logs unavailable.
 - No independent reproduction or formal refinement proof. Keep PR open and draft.
+
+
+### PR #1121 — theorem-contract adversarial boundary follow-up
+
+- **Latest implementation head recorded:** `b56daab1918364e9f27a215a7ec7449497d1a105`.
+- Corrected Ruff findings and two Python test-fixture defects in earlier commits; added fail-closed handling for non-string enum values in theorem formalization status, scope kind, variable quantifier, and obligation status.
+- Added parameterized malformed-array/object regression cases.
+- CI remains unverified at the newest head. The observed CI and curriculum-evidence runs at `3ac4342ed86726b13ccc4713c5282ad772d24b19` failed with zero jobs returned; root cause UNKNOWN. No latest-head passing check is claimed.
+- Local GTP event coverage remains 0/23 PASS across detection, classification, handling, evidence, recovery, and governance. Independent reproduction and Lean refinement remain NOT PERFORMED / NOT IMPLEMENTED.
+- PR #1121 remains open and draft; no merge or claim promotion.
