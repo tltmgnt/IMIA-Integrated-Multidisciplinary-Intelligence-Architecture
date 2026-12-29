@@ -335,8 +335,8 @@ mod tests {
 
     #[test]
     fn ignores_deletion_of_present_unit_clause_like_drat_trim() {
-        let cnf = b"p cnf 1 2\\n1 0\\n-1 0\\n";
-        let proof = b"d 1 0\\n0\\n";
+        let cnf = b"p cnf 1 2\n1 0\n-1 0\n";
+        let proof = b"d 1 0\n0\n";
         let report = verify_drat(cnf, proof, None).unwrap();
         assert_eq!(report.ignored_unit_deletions, 1);
         assert_eq!(report.deletions, 0);
@@ -345,14 +345,14 @@ mod tests {
 
     #[test]
     fn rejects_positive_and_negative_out_of_range_proof_literals() {
-        assert!(verify_drat(UNSAT, b"2 0\\n0\\n", None).is_err());
-        assert!(verify_drat(UNSAT, b"-2 0\\n0\\n", None).is_err());
+        assert!(verify_drat(UNSAT, b"2 0\n0\n", None).is_err());
+        assert!(verify_drat(UNSAT, b"-2 0\n0\n", None).is_err());
     }
 
     #[test]
     fn removes_only_one_duplicate_source_clause_per_deletion() {
-        let cnf = b"p cnf 2 4\\n1 2 0\\n1 2 0\\n1 0\\n-1 0\\n";
-        let proof = b"d 2 1 0\\nd 1 2 0\\n0\\n";
+        let cnf = b"p cnf 2 4\n1 2 0\n1 2 0\n1 0\n-1 0\n";
+        let proof = b"d 2 1 0\nd 1 2 0\n0\n";
         let report = verify_drat(cnf, proof, None).unwrap();
         assert_eq!(report.deletions, 2);
     }
