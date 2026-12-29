@@ -317,6 +317,10 @@ def _replay_history(
                         raise ValueError(
                             "campaign reproduction does not cover transition evidence"
                         )
+                    if campaign.configuration.get("input_digest") != input_digest:
+                        raise ValueError(
+                            "campaign reproduction is not bound to the exact input digest"
+                        )
             if registry is None:
                 raise ValueError(
                     "CampaignEvidenceRegistry is required to replay TECT transitions"
@@ -801,6 +805,16 @@ def _record_durable_transition(
             or len(candidate_occurrence_ids) != len(set(candidate_occurrence_ids))
         ):
             raise ValueError("input assessment or candidate occurrence binding is invalid")
+        if action == "reproduced":
+            campaign = registry.campaigns.get(reproduction_record)
+            if (
+                campaign is None
+                or campaign.claim_id != claim_id
+                or campaign.configuration.get("input_digest") != input_digest
+            ):
+                raise ValueError(
+                    "campaign reproduction is not bound to the exact input digest"
+                )
         claim = next(
             item for item in registry.proof_registry.claims if item.id == claim_id
         )
