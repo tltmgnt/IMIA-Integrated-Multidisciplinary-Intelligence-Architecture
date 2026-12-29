@@ -143,3 +143,12 @@ All seven technical gates are critical for a technical pass. Passing them yields
 | No safe repair | Stop and escalate |
 
 The orchestrator does not edit source, change theorem assumptions, merge PRs, or autonomously promote claims. A process exit code is evidence about a process only; it does not establish mathematical correctness, statement fidelity, semantic equivalence, or scientific truth.
+
+
+## UEE coverage export
+
+The assurance library exposes `uee_export::export_uee_coverage_v1` to produce a deterministic, read-only UEE coverage interchange snapshot from validated IMIA `EventCoverage` records.
+
+The export preserves IMIA's six dimensions, source statuses, applicability decisions, exclusion reasons, implementation/test references, and tested commits. It does not mutate the event journal or evidence store, and it does not grant authority or change TECT-X state.
+
+An IMIA `PASS` remains a host-reported pass; it is not upgraded to UEE `Verified` because this coverage record does not contain the exact evidence artifact digest. The UEE schema and fixture live in the companion Universal-Eventuality-Engineering repository.

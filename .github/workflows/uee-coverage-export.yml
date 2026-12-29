@@ -1,0 +1,28 @@
+name: UEE Coverage Export Contract
+
+on:
+  pull_request:
+    paths:
+      - "assurance/**"
+      - ".github/workflows/uee-coverage-export.yml"
+  push:
+    branches: [main]
+    paths:
+      - "assurance/**"
+      - ".github/workflows/uee-coverage-export.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  export-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Format assurance crate
+        run: cargo fmt --manifest-path assurance/Cargo.toml -- --check
+      - name: Test assurance crate
+        run: cargo test --manifest-path assurance/Cargo.toml --locked

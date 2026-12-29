@@ -1,6 +1,7 @@
 //! Commit-bound assurance state machine with cryptographically verified human governance.
 pub mod eventuality;
 pub mod registry;
+pub mod uee_export;
 use std::{collections::{BTreeMap, BTreeSet}, fs, path::{Path, PathBuf}, process::Command, time::{SystemTime, UNIX_EPOCH}};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
