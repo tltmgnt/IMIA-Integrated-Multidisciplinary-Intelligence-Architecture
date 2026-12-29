@@ -199,7 +199,7 @@ def propose_durable_claim(
     if not isinstance(rationale, str) or not rationale.strip():
         raise ValueError("rationale is required")
     history = store.read_events(session_id)
-    current = _replay_history(history)
+    current = _replay_history(history, registry)
     # Preflight against the same snapshot that determines the append sequence.
     current.propose(claim_id, matches[0].statement, actor)
     timestamp = _timestamp(occurred_at)
