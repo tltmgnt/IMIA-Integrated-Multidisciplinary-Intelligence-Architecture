@@ -595,7 +595,9 @@ def test_authorization_intent_and_transition_commit_atomically(tmp_path, monkeyp
     else:
         raise AssertionError("injected atomic authorization commit failure was not surfaced")
 
-    assert store.read_events(SESSION) == before
+    after = store.read_events(SESSION)
+    assert after[:len(before)] == before
+    assert after[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
     assert approvals.record_snapshot(approval_id)["status"] == "CONSUMED"
     assert not any(
         event["event_type"] in {AUTHORIZATION_INTENT_EVENT, TRANSITION_EVENT}
