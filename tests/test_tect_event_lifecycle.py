@@ -156,10 +156,14 @@ def test_durable_approved_transition_replays_from_recovered_approval_registry(tm
         Path(__file__).resolve().parents[1]
         / "research/p-vs-np/eventuality/EVENT_SCHEMA.json"
     )
-    jsonschema.validate(
-        event["payload"]["event_record"],
-        json.loads(schema_path.read_text(encoding="utf-8")),
-    )
+    event_schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    for stored_event in store.read_events(SESSION):
+        event_record = stored_event.get("payload", {}).get("event_record")
+        if event_record is not None:
+            jsonschema.validate(
+                event_record, event_schema,
+                format_checker=jsonschema.FormatChecker(),
+            )
     assert controller.claim("claim-1")["status"] == "supported"
 
     restored = ApprovalRegistry.from_recovery_snapshot(
