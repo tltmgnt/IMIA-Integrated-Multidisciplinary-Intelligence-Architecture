@@ -383,3 +383,11 @@ The independent `ReproductionArtifact.input_digest` must also equal the candidat
 - Ruff then failed with four findings: import sorting in the adapter/tests, one intentionally overridden `occurred_at` key flagged as F601, and one unused test import. Corrected by explicitly preserving timestamp override precedence (remove the earlier default key, retain the post-payload override), sorting imports, and removing the unused import.
 - Fix commits: adapter `6efaf20429d1dc02ccb36641b66cef370094954c`; test `cc6d79edcbab68e5d20ec4cee1863cc161f854a0`.
 - Latest focused run at the corrected head `cc6d79edcbab68e5d20ec4cee1863cc161f854a0` is QUEUED; no Ruff pass is claimed until that run completes.
+
+
+### Module 13 exact verification disposition
+
+- Event-row status: 12 PASS / 3 BLOCKED (M13-08 requester identity/role policy; M13-09 cross-store atomicity; M13-13 additional orphan/duplicate-intent fault-injection cases).
+- Scoped event catalog: 6/6 M13 event types mapped and validated. Canonical E001–E160 classification remains 0/6; TECT-local event types remain UNCLASSIFIED pending taxonomy review.
+- Six-dimensional coverage numerators are NOT MEASURED because a verified per-event-to-dimension mapping for all 15 rows is not yet implemented. No aggregate C_Ω is claimed.
+- Independent exact-SHA reproduction of the adapter and Lean refinement proof remain NOT PERFORMED. Module 13 remains IN PROGRESS.
