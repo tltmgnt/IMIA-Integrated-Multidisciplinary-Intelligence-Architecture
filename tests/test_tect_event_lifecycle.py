@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from imia.campaign_evidence_registry import CampaignEvidenceRegistry
-from imia.evidence import EvidenceRecord
 from imia.eventuality_ingest import persist_assessment, request_evidence_review
+from imia.evidence import EvidenceRecord
 from imia.proof_registry import Claim, ProofRegistry
 from imia.research_event_store import ResearchEventStore
 from imia.tect_event_lifecycle import (
