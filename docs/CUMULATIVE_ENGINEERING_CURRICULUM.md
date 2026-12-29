@@ -261,3 +261,8 @@ Human review remains required before a lesson is accepted as verified knowledge 
 - **Module 12 coverage:** This PR implements only solver termination/status detection and classification. It does not claim verified mapping to the canonical E001–E160 registry, handler authorization, durable ResearchEventStore/CampaignEvidenceRegistry persistence, TECT-X authorization, recovery, or six-dimensional end-to-end coverage. Unknown/invalid solver output is classified as a failure disposition and never upgraded to SAT/UNSAT evidence. The full Module 12 lifecycle remains IN PROGRESS.
 - **Verification at this record:** Corrected source committed; fresh exact-head workflows have been queued. Rust formatting, tests, Clippy, Lean bridge, adversarial execution, and clean-room reproduction are NOT YET VERIFIED at this commit. Prior-head failures are not evidence about the corrected head.
 - **Governance:** UNDER REVIEW. Keep PR draft; do not merge or mark Module 12 complete until exact-head checks and independent reproduction pass.
+
+
+### E25-07 follow-on regression coverage — commit `50fb0784e31a4425c98eac84316baac589f8178d`
+
+The classifier now exposes `classify_exit_status` to preserve native `ExitStatus` signal information, and tests normal exit, nonzero exit, signal termination, missing status values, unexpected output records, abnormal-termination precedence, and integer boundary exit codes. The existing E25-04/E25-05 runner result types remain unchanged. These tests are authored; the current-head hosted workflow result is still required before marking them passed.
