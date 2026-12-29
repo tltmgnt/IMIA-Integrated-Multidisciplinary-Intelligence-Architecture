@@ -7,6 +7,7 @@ and reports that conversion is not lossless.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import Any
 
@@ -128,11 +129,20 @@ def scientific_system_to_envelope(
         }
         for edge in system.edges
     ]
-    unknowns = [{
-        "subject": "source-scientific-system:v1",
-        "reason": "Canonical JSON source snapshot: "
-        + json.dumps(system.to_dict(), sort_keys=True, ensure_ascii=False, allow_nan=False),
-    }]
+    snapshot = json.dumps(
+        system.to_dict(), sort_keys=True, ensure_ascii=False, allow_nan=False
+    )
+    snapshot_digest = hashlib.sha256(snapshot.encode("utf-8")).hexdigest()
+    unknowns = [
+        {
+            "subject": "source-scientific-system:v1",
+            "reason": "Canonical JSON source snapshot: " + snapshot,
+        },
+        {
+            "subject": "source-scientific-system-sha256:v1",
+            "reason": snapshot_digest,
+        },
+    ]
     unknowns.extend(
         {
             "subject": f"edge-attributes:{index}",
@@ -275,16 +285,24 @@ def envelope_to_scientific_system(envelope: Any) -> Any:
     if errors:
         raise ValueError("invalid state envelope: " + "; ".join(errors))
     prefix = "Canonical JSON source snapshot: "
-    snapshots = [
-        item["reason"][len(prefix):]
-        for item in envelope["unknowns"]
+    snapshot_records = [
+        item for item in envelope["unknowns"]
         if item["subject"] == "source-scientific-system:v1"
-        and item["reason"].startswith(prefix)
     ]
-    if len(snapshots) != 1:
-        raise ValueError("envelope must contain exactly one source ScientificSystem snapshot")
+    digest_records = [
+        item for item in envelope["unknowns"]
+        if item["subject"] == "source-scientific-system-sha256:v1"
+    ]
+    if len(snapshot_records) != 1 or not snapshot_records[0]["reason"].startswith(prefix):
+        raise ValueError("envelope must contain exactly one valid source ScientificSystem snapshot")
+    if len(digest_records) != 1:
+        raise ValueError("envelope must contain exactly one source snapshot SHA-256 record")
+    snapshot = snapshot_records[0]["reason"][len(prefix):]
+    expected_digest = hashlib.sha256(snapshot.encode("utf-8")).hexdigest()
+    if digest_records[0]["reason"] != expected_digest:
+        raise ValueError("source ScientificSystem snapshot SHA-256 mismatch")
     try:
-        system = ScientificSystem.from_dict(json.loads(snapshots[0]))
+        system = ScientificSystem.from_dict(json.loads(snapshot))
     except (TypeError, ValueError, KeyError) as exc:
         raise ValueError("source ScientificSystem snapshot is invalid") from exc
     source_errors = system.validate()
@@ -292,4 +310,13 @@ def envelope_to_scientific_system(envelope: Any) -> Any:
         raise ValueError("source ScientificSystem snapshot fails validation: " + "; ".join(source_errors))
     if system.system_id != envelope["state_id"]:
         raise ValueError("snapshot system_id does not match envelope state_id")
+
+    # Rebuild the canonical projection to detect divergence between the
+    # retained source snapshot and native envelope fields. SHA-256 is not
+    # a signature and does not establish origin or authenticity.
+    expected_envelope = scientific_system_to_envelope(
+        system, revision=envelope["revision"]
+    )["envelope"]
+    if expected_envelope != envelope:
+        raise ValueError("envelope projection does not match source ScientificSystem snapshot")
     return system
