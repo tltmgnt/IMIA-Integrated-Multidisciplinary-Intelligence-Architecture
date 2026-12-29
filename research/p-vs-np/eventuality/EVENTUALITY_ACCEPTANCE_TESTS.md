@@ -60,3 +60,17 @@ The Rust lifecycle/event journal and coverage primitives are initial executable 
 - Check \`no_direct_created_acceptance\`: no direct CREATED-to-CLOSED_ACCEPTED transition exists in the declared relation.
 - Check \`exception_is_not_successful_terminal\`: exception states cannot be treated as successful terminal states.
 - Treat these as formal properties of the Lean specification only. Implementation correspondence with Rust, the event schema, and runtime governance remains a separate proof/validation obligation.
+
+
+## Gate H — Module 13 TECT lifecycle integration
+
+- Require the existing ApprovalRegistry for every durable TECT state transition; verify request digest, host authorization result, approver/requester separation, one-time consumption, signature and audit chain.
+- Bind approval to session, claim, action, requester, rationale digest, evidence IDs, review request, reproduction record, registry snapshot digest, and exact commit SHA.
+- Verify replay only succeeds with a valid restored ApprovalRegistry and matching CampaignEvidenceRegistry snapshot.
+- Reject evidence/claim/review mismatches, changed claim statements, changed evidence digests, and changed registry snapshots.
+- Require REPRODUCED to resolve to a valid CampaignExecutionRecord in CampaignEvidenceRegistry; verify independent implementation/operator/environment and matching output/evidence.
+- Verify every rejected semantic transition appends a durable rejection event without applying the requested state.
+- Verify concurrent writer conflict does not overwrite a newer event-store head.
+- Inject crash after approval consumption but before event append; demonstrate reconciliation and prohibit approval reuse.
+- Validate TECT event payload audit fields against EVENT_SCHEMA.json. TECT event types without canonical E001–E160 mappings must remain explicitly UNCLASSIFIED and trigger taxonomy investigation.
+- Keep exact-head pytest/Ruff and all existing registry/approval/event-store regressions required. Independent exact-SHA reproduction and formal refinement proof remain separate gates.
