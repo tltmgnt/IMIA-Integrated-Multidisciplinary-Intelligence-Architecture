@@ -14,14 +14,14 @@ class DifferentialFuzzGenerationTests(unittest.TestCase):
             self.assertTrue(proof)
 
 
-    def test_post_terminal_semantic_records_encode_profile_divergence(self):
-        # The deterministic seed sweep must encounter a semantic suffix; the bounded Rust profile rejects it,
-        # while C++17 and pinned DRAT-trim treat post-empty records as redundant.
+    def test_post_terminal_semantic_records_are_accepted_by_all_profiles(self):
+        # The deterministic seed sweep must encounter a semantic suffix;
+        # all checkers ignore its semantics after validating its syntax.
         for seed in range(128):
             _, proof, expected = make_case(random.Random(seed), "valid-trailing-record", seed)
             if b"c ignored tail" not in proof:
                 self.assertEqual(expected, {
-                    "rust": "rejected", "cpp17": "accepted", "drat_trim": "accepted"
+                    "rust": "accepted", "cpp17": "accepted", "drat_trim": "accepted"
                 })
                 return
         self.fail("seeded generator did not produce a semantic suffix")
