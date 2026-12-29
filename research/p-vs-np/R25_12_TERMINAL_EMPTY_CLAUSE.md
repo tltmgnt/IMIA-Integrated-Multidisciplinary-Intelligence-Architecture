@@ -1,7 +1,7 @@
 # R25-12 — Terminal Empty-Clause Semantics
 
 **Track:** DRAT Semantic Conformance and Independent Adjudication  
-**Status:** profile adjudication corrected; exact-head verification pending  
+**Status:** parser-to-adjudicator integration implemented in follow-up; exact-head verification pending  
 **Base audited:** `main` at `0d637090c34d4095b697f9ec530bdb697d823e18`
 
 ## 1. Objective
@@ -87,7 +87,7 @@ Do not claim that this proves the Rust byte parser implements the Lean model. Th
 The initial R25-12 hypothesis treated ignored suffix records as a parser defect. Exact-head three-way evidence falsified the proposed repair: Rust rejected a valid suffix while C++17 and pinned DRAT-trim accepted it. The strict rejection was therefore reverted to preserve the already-declared E18 bounded profile. The remaining assurance boundary is at adjudication: an unexamined suffix must not be promoted as a fully parsed, complete trace. This is a profile/governance distinction, not a claim of unrestricted DRAT semantics.
 
 
-## 10. Integration boundary — not yet closed
+## 10. Integration boundary — baseline at PR #1035 merge
 
 The existing `drat_adjudication.rs` module is an abstract typed state model. Its unit tests show that a supplied `operation_count` containing operations after the terminal empty-clause index yields `Inconclusive`. The byte checker in `drat.rs` stops consuming semantic tokens at the first accepted empty clause and does not currently return a parsed suffix count or a typed adjudication input.
 
@@ -98,3 +98,30 @@ Until that integration exists, the R25-12 byte checker retains its established s
 ## 9. Module 12 assurance interpretation
 
 The parser's successful return is a low-level checker result, not by itself a TECT-X authorization or a durable event record. For this R25-12 case, the six dimensions are: detection — observed by the parser boundary; classification — typed adjudication can classify a suffix-bearing trace as `Inconclusive`; handling — no downstream promotion or dispatch is permitted while inconclusive; evidence persistence — must be bound to the exact input/proof digests and run artifacts; recovery — preserve original bytes and create a linked retry rather than overwrite; governance — keep the state `IN_PROGRESS` until exact-head checks and independent artifact review are complete. No E001–E020 input-integrity ID is assigned to a DRAT proof-suffix condition without a canonical catalog mapping; it remains `UNCLASSIFIED` for registry dispatch purposes and must fail closed.
+
+
+## 11. Follow-up implementation — integrated parser-boundary adjudication
+
+**Implementation snapshot:** `74aaffc0a153d04b43fedebbd3c03a1a796e94f2`  
+**Branch:** `feat/r25-12-integrated-drat-adjudication`  
+**Verification:** authored; exact-head CI and independent reproduction pending.
+
+The follow-up closes the specific parser/adjudicator wiring gap without changing `verify_drat`'s established stop-at-first-empty behavior:
+
+1. `verify_drat_adjudicated` first runs the existing authoritative low-level checker.
+2. A boundary scanner locates the first empty-clause addition and counts all remaining non-comment semantic tokens. It does not parse or validate suffix records.
+3. The scanner produces a typed `DratTrace` containing the profile and grammar identifiers, proof digest, parsed operation count, terminal-empty operation index, and unexamined suffix-token count.
+4. A clean terminal boundary is sent to the existing typed `adjudicate` function as a fully parsed trace.
+5. A suffix-bearing boundary is represented by `ParsedPrefixWithUnexaminedSuffix`; typed adjudication returns `Inconclusive`. A defense-in-depth check rejects any future unsafe promotion.
+6. The additive `verify-drat-adjudicated` CLI emits the checker report, trace, and typed adjudication. Exit code 0 means complete-refutation adjudication; exit code 2 means the low-level checker accepted the bounded prefix but the assurance decision is not promotable.
+
+Regression tests are authored for:
+- a terminal empty clause with no suffix;
+- semantic records after the empty clause;
+- malformed tokens after the empty clause;
+- whitespace and whole-line comments after the empty clause;
+- preservation of the legacy low-level checker result on a suffix-bearing proof.
+
+The low-level `verify_drat` API remains available and retains its existing bounded semantics. Callers must use `verify_drat_adjudicated` or the adjudicated CLI when they require the higher-level completion-promotion decision. The low-level report alone must not be treated as TECT-X authorization or durable evidence registration.
+
+**Remaining limitations:** the trace scanner only inventories the unexamined suffix token count; it does not establish suffix syntax or semantics. It is not a byte-to-Lean refinement proof. Durable event persistence, retry/recovery linkage, canonical E001–E160 mapping, CampaignEvidenceRegistry registration, TECT-X authorization, C++/pinned-reference end-to-end adjudication, and independent reproduction are not implemented by this follow-up. Exact-head tests and workflow artifacts must pass before this integration is accepted.
