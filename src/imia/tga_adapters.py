@@ -7,6 +7,7 @@ and reports that conversion is not lossless.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import Any
 
@@ -128,11 +129,20 @@ def scientific_system_to_envelope(
         }
         for edge in system.edges
     ]
-    unknowns = [{
-        "subject": "source-scientific-system:v1",
-        "reason": "Canonical JSON source snapshot: "
-        + json.dumps(system.to_dict(), sort_keys=True, ensure_ascii=False, allow_nan=False),
-    }]
+    snapshot_json = json.dumps(
+        system.to_dict(), sort_keys=True, ensure_ascii=False, allow_nan=False
+    )
+    snapshot_digest = hashlib.sha256(snapshot_json.encode("utf-8")).hexdigest()
+    unknowns = [
+        {
+            "subject": "source-scientific-system:v1",
+            "reason": "Canonical JSON source snapshot: " + snapshot_json,
+        },
+        {
+            "subject": "source-scientific-system-sha256:v1",
+            "reason": "SHA-256 of canonical source snapshot: " + snapshot_digest,
+        },
+    ]
     unknowns.extend(
         {
             "subject": f"edge-attributes:{index}",
@@ -281,8 +291,20 @@ def envelope_to_scientific_system(envelope: Any) -> Any:
         if item["subject"] == "source-scientific-system:v1"
         and item["reason"].startswith(prefix)
     ]
+    digest_prefix = "SHA-256 of canonical source snapshot: "
+    snapshot_digests = [
+        item["reason"][len(digest_prefix):]
+        for item in envelope["unknowns"]
+        if item["subject"] == "source-scientific-system-sha256:v1"
+        and item["reason"].startswith(digest_prefix)
+    ]
     if len(snapshots) != 1:
         raise ValueError("envelope must contain exactly one source ScientificSystem snapshot")
+    if len(snapshot_digests) != 1:
+        raise ValueError("envelope must contain exactly one source snapshot digest")
+    actual_digest = hashlib.sha256(snapshots[0].encode("utf-8")).hexdigest()
+    if snapshot_digests[0] != actual_digest:
+        raise ValueError("source snapshot digest mismatch")
     try:
         system = ScientificSystem.from_dict(json.loads(snapshots[0]))
     except (TypeError, ValueError, KeyError) as exc:
