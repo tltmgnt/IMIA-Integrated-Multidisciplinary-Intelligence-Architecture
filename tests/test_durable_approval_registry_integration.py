@@ -327,7 +327,7 @@ def test_governed_recovery_appends_distinct_event_and_restores_consumed_projecti
     guard = DurableApprovalConsumptionGuard(path)
     registry = ApprovalRegistry.from_recovery_snapshot(
         snapshot, signing_key=KEY, authorize_approver=lambda *_: True,
-        clock=lambda: 130.0, durable_consumption_guard=guard,
+        clock=lambda: 130.0, authorize_recovery=lambda *_: True, durable_consumption_guard=guard,
     )
     original_consume = guard.consume
 
@@ -389,7 +389,7 @@ def test_governed_recovery_requires_authorized_actor_and_preserves_gap_on_denial
     except RuntimeError:
         pass
 
-    registry._authorize_approver = lambda actor, _digest: actor == "authorized-recovery"
+    registry._authorize_recovery = lambda actor, _digest: actor == "authorized-recovery"
     before = registry.recovery_snapshot()
     try:
         registry.recover_durable_consumption(
