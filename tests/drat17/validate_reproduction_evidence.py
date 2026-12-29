@@ -13,7 +13,7 @@ import tempfile
 REFERENCE_COMMIT = "2e3b2dc0ecf938addbd779d42877b6ed69d9a985"
 CHECKERS = ("rust", "cpp17", "drat_trim")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
-E18_EXPECTED_CASES = ["single-line-empty","leading-and-trailing-whitespace","comment-and-blank-lines","multiline-rup-record","multiple-records-one-line","crlf-records","valid-trailing-record-after-empty","malformed-trailing-data-after-empty","present-clause-deletion","absent-clause-deletion","unit-clause-deletion-is-ignored","duplicate-nonunit-deletion-removes-one","reject-satisfiable-empty","reject-nonredundant-addition","reject-truncated-proof"]
+E18_EXPECTED_CASES = ["single-line-empty","leading-and-trailing-whitespace","comment-and-blank-lines","multiline-rup-record","multiple-records-one-line","crlf-records","valid-trailing-record-after-empty","malformed-trailing-data-after-empty","truncated-trailing-record-after-empty","present-clause-deletion","absent-clause-deletion","unit-clause-deletion-is-ignored","duplicate-nonunit-deletion-removes-one","reject-satisfiable-empty","reject-nonredundant-addition","reject-truncated-proof"]
 
 
 def validate(e17: dict, e18: dict) -> list[str]:
@@ -530,16 +530,37 @@ def self_test() -> None:
            "cases": [
                {
                    "name": name,
-                   "expected_accept": (True if i == 7 else i not in (12, 13, 14)),
+                   "expected_accept": (
+                       False if name in {
+                           "malformed-trailing-data-after-empty",
+                           "truncated-trailing-record-after-empty",
+                           "present-clause-deletion",
+                           "reject-satisfiable-empty",
+                           "reject-nonredundant-addition",
+                           "reject-truncated-proof",
+                       } else True
+                   ),
                    "expected_verdicts": (
-                       {"drat_trim": False, "cpp17": True, "rust": True}
-                       if i == 7 else
-                       {k: i not in (12, 13, 14) for k in CHECKERS}
+                       {"drat_trim": True, "cpp17": False, "rust": False}
+                       if name == "truncated-trailing-record-after-empty"
+                       else {k: name not in {
+                           "malformed-trailing-data-after-empty",
+                           "present-clause-deletion",
+                           "reject-satisfiable-empty",
+                           "reject-nonredundant-addition",
+                           "reject-truncated-proof",
+                       } for k in CHECKERS}
                    ),
                    "verdicts": (
-                       {"drat_trim": False, "cpp17": True, "rust": True}
-                       if i == 7 else
-                       {k: i not in (12, 13, 14) for k in CHECKERS}
+                       {"drat_trim": True, "cpp17": False, "rust": False}
+                       if name == "truncated-trailing-record-after-empty"
+                       else {k: name not in {
+                           "malformed-trailing-data-after-empty",
+                           "present-clause-deletion",
+                           "reject-satisfiable-empty",
+                           "reject-nonredundant-addition",
+                           "reject-truncated-proof",
+                       } for k in CHECKERS}
                    ),
                }
                for i, name in enumerate(E18_EXPECTED_CASES)
@@ -619,11 +640,11 @@ def self_test() -> None:
     }
     assert validate_e22(e22) == [], "valid E22 baseline fixture rejected"
     bad_e22 = copy.deepcopy(e22)
-    bad_e22["cases"][32]["verdicts"]["rust"] = "accepted"
-    bad_e22["cases"][32]["results"]["rust"]["verdict"] = "accepted"
+    bad_e22["cases"][32]["verdicts"]["rust"] = "rejected"
+    bad_e22["cases"][32]["results"]["rust"]["verdict"] = "rejected"
     assert validate_e22(bad_e22), "E22 per-checker expectation violation escaped detection"
     bad_e22 = copy.deepcopy(e22)
-    bad_e22["cases"][32]["comparison_classification"] = "shared_profile_expectation"
+    bad_e22["cases"][32]["comparison_classification"] = "documented_profile_divergence"
     assert validate_e22(bad_e22), "E22 divergence misclassification escaped detection"
     bad_e22 = copy.deepcopy(e22)
     bad_e22["cases"][0]["proof_sha256"] = "b" * 64

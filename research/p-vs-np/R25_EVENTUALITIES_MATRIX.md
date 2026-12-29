@@ -166,6 +166,33 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 
 **Coverage boundary:** these 12 identified events are a scoped R25-16 contract matrix, not an exhaustive DRAT inventory. The repository's wider eventuality registry remains authoritative. This matrix does not establish six-dimension executable coverage for all DRAT events; unimplemented formal and semantic obligations remain explicitly open.
 
+### R25-16-13 — terminal-empty suffix parsing and semantic boundary
+
+| Field | Contract |
+|---|---|
+| Trigger | A proof contains a valid empty-clause addition followed by another record, or malformed/truncated trailing bytes. |
+| Preconditions | The terminal empty clause has already been accepted as a valid RUP addition; suffix tokens remain in the same proof byte stream. |
+| Expected behavior | Ignore the semantic effect of complete, well-formed suffix records; still reject malformed literals, out-of-range literals, duplicate/tautological clauses, and missing zero terminators. |
+| Prior actual behavior | On exact PR #1081 head `4e7fa84`, pinned DRAT-trim and C++ accepted a valid suffix while Rust rejected it; C++ also accepted malformed trailing tokens while DRAT-trim and Rust rejected them. Follow-up exact-head evidence further shows pinned DRAT-trim accepts an unterminated numeric suffix that strict Rust and C++ reject. |
+| Evidence | E19 run `52573123757`; C++ differential run `52573124004`; source inspection of the Rust parser, C++ checker, and E18 profile runner. |
+| Required response | Rust and C++ syntax-decode suffix records without further RUP/RAT checks or database mutation. The corpus tests all-three acceptance of a valid in-range suffix and all-three rejection of a malformed nonnumeric suffix; it records the expected stricter-profile divergence for an unterminated numeric suffix (DRAT-trim accepts; Rust/C++ reject). |
+| Failure / recovery | Preserve the raw mismatch, update expected outcomes only after source-backed profile review, add positive and negative regression fixtures, rerun all three implementations against identical bytes. |
+| Governance | `FURTHER TESTING` until the follow-up exact-head workflows and independent artifact validate. Do not promote full DRAT conformance or soundness. |
+
+
+### R25-16-14 — differential-fuzz oracle drift after parser policy change
+
+| Field | Contract |
+|---|---|
+| Trigger | A parser behavior is intentionally corrected, but a seeded differential generator retains a pre-correction expected verdict. |
+| Preconditions | Fuzz family, per-checker expected outcomes, and profile policy are versioned and traceable to the same contract revision. |
+| Expected behavior | The generator's oracle is updated only after source-backed profile adjudication; raw historical outcomes remain preserved and a fresh exact-head run is required. |
+| Actual finding | E19 run \`52576688704\` at commit \`4ae3d11068a93c3f70abd4c81e4ec1d077464881\` reported 23 E22 failures/192 cases. All 23 were valid trailing-record cases where the stale oracle expected Rust rejection but Rust, C++17, and pinned DRAT-trim all accepted. |
+| Evidence | Artifact \`18166514356\`; E22 JSON SHA-256 \`bfb8feb062a3dd2332c84e1f1e9faea5ef8fa92f394fad378fb60da5ed801593\`; profile and continuity records. |
+| Required response | Keep the historical failure immutable; update generator and tests to expect shared acceptance for valid suffix records; rerun E19 at the exact current PR head. |
+| Recovery | If the rerun disagrees, preserve the counterexample and investigate parser semantics or fixture validity; never rewrite old evidence. |
+| Governance | \`FURTHER TESTING\` until exact-head E19 and C++ workflows finish with all declared gates passing. |
+
 ## R25-16 shared Rust/Python fixture follow-up
 
 - The PR #1081 Rust serializer regression and Python schema validator previously used separate positive examples. The follow-up introduces one fixture at `rust/imia-cnf/tests/fixtures/drat_records.v1.json`.

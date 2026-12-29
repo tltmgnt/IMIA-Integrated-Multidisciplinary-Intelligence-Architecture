@@ -92,7 +92,7 @@ def main() -> int:
             proof.write_text(proof_text, encoding="ascii")
             cases.append((name, "IMIA synthetic fixture", cnf, proof, expected))
         fixture("synthetic-contradictory-units", "p cnf 1 2\n1 0\n-1 0\n", "0\n", "accepted")
-        fixture("synthetic-trailing-record-after-empty", "p cnf 1 2\n1 0\n-1 0\n", "0\n1 0\n", {"rust": "rejected", "cpp17": "accepted", "drat_trim": "accepted"})
+        fixture("synthetic-trailing-record-after-empty", "p cnf 1 2\n1 0\n-1 0\n", "0\n1 0\n", "accepted")
         fixture("synthetic-invalid-rup-addition", "p cnf 2 1\n-1 2 0\n", "1 0\n0\n", "rejected")
         fixture("synthetic-missing-terminal-empty", "p cnf 1 1\n1 0\n", "1 0\n", "rejected")
         fixture("synthetic-empty-claim-on-satisfiable-source", "p cnf 1 1\n1 0\n", "0\n", "rejected")

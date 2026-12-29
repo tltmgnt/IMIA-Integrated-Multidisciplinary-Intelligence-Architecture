@@ -7,6 +7,13 @@ on:
         description: "Exact IMIA commit to reproduce (defaults to workflow SHA)"
         required: false
         type: string
+  push:
+    branches: [fix/drat-terminal-suffix-syntax-v1]
+    paths:
+      - "tests/drat17/**"
+      - "cpp/drat17_checker.cpp"
+      - "rust/imia-cnf/**"
+      - ".github/workflows/e19-independent-drat-reproduction.yml"
   pull_request:
     paths:
       - "tests/drat17/**"

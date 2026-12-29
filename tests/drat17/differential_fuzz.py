@@ -52,8 +52,6 @@ def make_case(rng: random.Random, family: str, index: int) -> tuple[bytes, bytes
     if family == "valid-trailing-record":
         trailing = rng.choice([b"1 0", b"-1 0", b"c ignored tail", b"1 0 -1 0"])
         expected = {key: "accepted" for key in ("rust", "cpp17", "drat_trim")}
-        if not trailing.startswith(b"c"):
-            expected["rust"] = "rejected"
         return UNSAT, b"0" + eol + trailing + eol, expected
     if family == "reject-incomplete":
         return SAT, prefix + b"1" + spaces + b"0" + eol, {key: "rejected" for key in ("rust", "cpp17", "drat_trim")}

@@ -6,7 +6,7 @@ on:
       - "rust/imia-cnf/**"
       - ".github/workflows/rust-cnf.yml"
   push:
-    branches: [main]
+    branches: [main, fix/drat-terminal-suffix-syntax-v1]
     paths:
       - "rust/imia-cnf/**"
       - ".github/workflows/rust-cnf.yml"

@@ -175,8 +175,8 @@ fn tokenize_drat(proof_text: &str) -> Vec<(&str, usize)> {
 }
 
 /// Decode one record from a token stream, returning the next unconsumed index.
-/// This incremental boundary lets the checker stop at the terminal empty clause
-/// without parsing or interpreting an unexamined suffix.
+/// This incremental boundary lets the checker stop semantic evaluation at the
+/// terminal empty clause while applying the selected suffix-syntax policy.
 fn decode_next_record(
     tokens: &[(&str, usize)],
     start: usize,
@@ -215,7 +215,7 @@ fn decode_next_record(
         }
         if literal == i64::MIN || literal.unsigned_abs() > vars as u64 {
             return Err(DratError(format!(
-                "line {token_line}: literal outside DIMACS variable range"
+                "line {token_line}: literal {literal} outside DIMACS variable range 1..={vars}"
             )));
         }
         if clause.contains(&literal) {
@@ -323,9 +323,12 @@ fn verify_drat_internal(
             if allow_unexamined_suffix {
                 break;
             }
-            return Err(DratError(format!(
-                "line {line_no}: semantic record follows the terminal empty clause under the bounded text-DRAT profile"
-            )));
+            // The strict IMIA profile ignores suffix semantics but still validates
+            // complete syntax. This is intentionally stricter than the pinned
+            // DRAT-trim parser, which may accept an unterminated numeric suffix.
+            let (_, next_cursor) = decode_next_record(&tokens, cursor, vars)?;
+            cursor = next_cursor;
+            continue;
         }
         let (record, next_cursor) = decode_next_record(&tokens, cursor, vars)?;
         cursor = next_cursor;
@@ -379,7 +382,9 @@ fn verify_drat_internal(
     })
 }
 
-/// Strict DRAT verification. Semantic records after the terminal empty clause are rejected.
+/// Strict DRAT verification. Records after the first terminal empty clause are
+/// syntax-validated but have no further RUP/RAT evaluation or database effect.
+/// Use `verify_drat_adjudicated` when suffix-bearing traces must remain inconclusive.
 pub fn verify_drat(
     dimacs: &[u8],
     proof: &[u8],
@@ -585,6 +590,11 @@ mod tests {
             .unwrap_err()
             .0
             .contains("variable range"));
+        assert!(decode_drat_records(b"-3 0", 2)
+            .unwrap_err()
+            .0
+            .contains("variable range"));
+        assert!(verify_drat(UNSAT, b"-2 0\n0\n", None).is_err());
         assert!(decode_drat_records(b"-9223372036854775808 0", usize::MAX)
             .unwrap_err()
             .0
@@ -608,14 +618,18 @@ mod tests {
     }
 
     #[test]
-    fn typed_decoder_does_not_change_checker_terminal_suffix_policy() {
-        let proof = b"0\nnot-a-record\n";
-        assert!(decode_drat_records(proof, 1).is_err());
-        assert!(verify_drat(UNSAT, proof, None)
-            .unwrap_err()
-            .0
-            .contains("semantic record follows"));
-        let adjudicated = verify_drat_adjudicated(UNSAT, proof, None).unwrap();
+    fn typed_decoder_and_strict_checker_validate_terminal_suffix_syntax() {
+        let malformed = b"0\nnot-a-record\n";
+        assert!(decode_drat_records(malformed, 1).is_err());
+        assert!(verify_drat(UNSAT, malformed, None).is_err());
+
+        // A syntactically complete suffix is ignored semantically after the
+        // terminal empty clause, as required by the selected text-DRAT profile.
+        assert!(verify_drat(UNSAT, b"0\n1 0\nd 1 0\n", None).is_ok());
+
+        // The adjudicated API remains conservative: it records the suffix as
+        // unexamined and does not promote it to a complete parsed trace.
+        let adjudicated = verify_drat_adjudicated(UNSAT, malformed, None).unwrap();
         assert_eq!(adjudicated.trace.unexamined_suffix_token_count, 1);
     }
 
@@ -769,21 +783,16 @@ mod tests {
     }
 
     #[test]
-    fn rejects_semantic_records_after_the_final_empty_clause() {
-        let valid_suffix = verify_drat(UNSAT, b"0\n1 0\n", None).unwrap_err();
-        assert!(valid_suffix.0.contains("semantic record follows"));
+    fn ignores_well_formed_suffix_records_but_rejects_malformed_or_truncated_suffixes() {
+        assert!(verify_drat(UNSAT, b"0\n1 0\n", None).is_ok());
+        assert!(verify_drat(UNSAT, b"0\nd 1 0\n", None).is_ok());
+        assert!(verify_drat(UNSAT, b"0 1 0\n", None).is_ok());
+        assert!(verify_drat(UNSAT, b"0\n c trailing comment\n", None).is_ok());
 
-        let deletion_suffix = verify_drat(UNSAT, b"0\nd 1 0\n", None).unwrap_err();
-        assert!(deletion_suffix.0.contains("semantic record follows"));
-
-        // A malformed suffix is still a semantic record after completion and
-        // must not be silently skipped or reclassified as harmless text.
         let malformed_suffix = verify_drat(UNSAT, b"0\n1 invalid 0\n", None).unwrap_err();
-        assert!(malformed_suffix.0.contains("semantic record follows"));
-
-        // Multiple records on one physical line are subject to the same rule.
-        let same_line_suffix = verify_drat(UNSAT, b"0 1 0\n", None).unwrap_err();
-        assert!(same_line_suffix.0.contains("semantic record follows"));
+        assert!(malformed_suffix.0.contains("malformed literal"));
+        let truncated_suffix = verify_drat(UNSAT, b"0\n1\n", None).unwrap_err();
+        assert!(truncated_suffix.0.contains("missing zero terminator"));
     }
 
     #[test]
@@ -872,15 +881,15 @@ mod adjudicated_suffix_tests {
     const UNSAT: &[u8] = b"p cnf 1 2\n1 0\n-1 0\n";
 
     #[test]
-    fn strict_api_rejects_suffix_while_adjudicated_api_returns_inconclusive() {
-        let proof = b"0\n1 invalid 0\n";
-        let strict = verify_drat(UNSAT, proof, None).unwrap_err();
-        assert!(strict.0.contains("semantic record follows"));
+    fn strict_api_validates_suffix_but_adjudicated_api_withholds_promotion() {
+        let proof = b"0\n1 0\n";
+        let strict = verify_drat(UNSAT, proof, None).unwrap();
+        assert!(strict.final_empty_clause);
 
         let report = verify_drat_adjudicated(UNSAT, proof, None).unwrap();
         assert_eq!(report.adjudication.outcome, ProofOutcome::Inconclusive);
         assert_eq!(report.trace.terminal_empty_clause_index, 0);
-        assert_eq!(report.trace.unexamined_suffix_token_count, 3);
+        assert_eq!(report.trace.unexamined_suffix_token_count, 2);
         assert!(report
             .adjudication
             .diagnostics

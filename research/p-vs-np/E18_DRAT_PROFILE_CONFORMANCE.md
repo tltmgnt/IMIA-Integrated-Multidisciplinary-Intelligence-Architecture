@@ -35,7 +35,7 @@ The CI artifact drat-reference-differential-evidence contains:
 
 Any disagreement or unexpected verdict fails the job. The artifact is a reproducible record of finite test outcomes, not proof of equivalence.
 
-The truncated-proof case expects explicit rejection from all three checkers (`s NOT VERIFIED` from DRAT-trim); a nonzero process exit alone is not promoted to a semantic verdict. The malformed-tail case distinguishes parser behavior: Rust and C++ stop semantic evaluation after the terminal empty clause, while the pinned DRAT-trim preflight parses the complete input and explicitly rejects malformed trailing bytes. The runner accepts only one exact `s VERIFIED` or `s NOT VERIFIED` status line; missing or ambiguous markers remain inconclusive. Exact stdout/stderr bytes are retained as base64 with SHA-256 digests and bounded decoded previews. The reference is invoked in its default backward-checking mode.
+The truncated-proof case expects explicit rejection from all three checkers (`s NOT VERIFIED` from DRAT-trim); a nonzero process exit alone is not promoted to a semantic verdict. Terminal-suffix cases separate semantic handling from syntax validation: Rust and C++ ignore suffix semantics but require complete, well-formed records. Pinned DRAT-trim accepts valid suffix records and, in the added unterminated-numeric-suffix probe, also accepts the incomplete suffix after the terminal empty clause; it rejects the tested nonnumeric malformed token. The corpus records this as an expected reference divergence rather than claiming three-way suffix-syntax conformance. The runner accepts only one exact `s VERIFIED` or `s NOT VERIFIED` status line; missing or ambiguous markers remain inconclusive. Exact stdout/stderr bytes are retained as base64 with SHA-256 digests and bounded decoded previews. The reference is invoked in its default backward-checking mode.
 
 ## Acceptance criteria
 
@@ -91,7 +91,7 @@ The current R25 duplicate-deletion fixture is a five-clause, two-variable UNSAT 
 
 The current unit-deletion fixture is p cnf 3 5 with source unit 1 and the four conditional clauses (not-1 or 2 or 3), (not-1 or 2 or not-3), (not-1 or not-2 or 3), and (not-1 or not-2 or not-3). Its proof deletes 1, then adds 1, 2, -2, and the empty clause. The source unit activates a non-unit-propagation contradiction; if deletion is ignored, re-adding 1 is RUP and the refutation completes, whereas applying the deletion makes the source satisfiable and invalidates that addition. These remain mode-labeled observations (DRAT-trim -f versus Rust/C++ defaults), not same-mode conformance assertions.
 
-The truncated-proof case now expects the pinned reference's explicit `s NOT VERIFIED` verdict as well as Rust/C++ rejection; the earlier INCONCLUSIVE expectation was contradicted by the captured exact status marker. The malformed-tail fixture now contains an actual newline-terminated malformed token, not a literal backslash-plus-n sequence, and expects the reference's explicit rejection while Rust/C++ ignore bytes after the terminal empty clause. Exact process bytes are retained and hashed. Exact-head CI and independent artifact review remain pending.
+The truncated-proof case now expects the pinned reference's explicit `s NOT VERIFIED` verdict as well as Rust/C++ rejection; the earlier INCONCLUSIVE expectation was contradicted by the captured exact status marker. The malformed-tail fixture now contains an actual newline-terminated malformed token, not a literal backslash-plus-n sequence. In E18's default backward-checking mode, pinned DRAT-trim, Rust, and C++ all reject that nonnumeric suffix; the E17 forward-checking invocation is a separate mode and is not used to infer this E18 verdict. Exact process bytes are retained and hashed. Exact-head CI and independent artifact review remain pending.
 
 
 ## R25 deletion probes
@@ -111,3 +111,23 @@ The probes have been replaced with a five-clause two-variable core containing tw
 ## R25 evidence-validator coverage
 
 The independent reproduction validator now checks the four R25 observational records in addition to the E17/E18/E23/E24 corpora. It binds formula/proof hashes to the committed probe fixtures, validates checker-mode metadata and pending-review state, verifies retained raw stdout/stderr bytes and digests, and recomputes observed results from those bytes. It intentionally does not impose expected R25 verdicts or convert the probes into normative same-mode conformance claims. Exact-head execution and artifact review remain pending.
+
+
+## Follow-up finding — post-terminal syntax validation
+
+PR #1081's exact-head E19 run passed its declared corpus, but review of per-checker outcomes exposed a policy defect: Rust rejected a well-formed post-empty record while C++ accepted malformed trailing tokens. The follow-up changes Rust and C++ to validate complete suffix syntax without applying further semantic operations. The new exact-head corpus confirms a valid in-range suffix is accepted by all three implementations and a nonnumeric malformed suffix is rejected by all three. It also records a stricter-profile divergence: Rust and C++ reject an unterminated numeric suffix, while pinned DRAT-trim accepts it after the terminal empty clause. The Rust adjudicated API continues to report suffix-bearing traces as inconclusive.
+
+This is a new implementation/profile correction discovered by differential review; it is distinct from the original defective newline fixture. Exact-head follow-up CI and independent reproduction remain pending.
+
+
+## E22 oracle audit — stale expected outcomes identified
+
+On exact follow-up commit \`4ae3d11068a93c3f70abd4c81e4ec1d077464881\`, E19 run \`52576688704\` independently rebuilt Rust, C++17, and pinned DRAT-trim. The 16-case E18 profile corpus passed with zero failures. The 192-case E22 fuzz stage reported 23 failures, all in \`valid-trailing-record-*\` cases.
+
+The artifact's expected map still said Rust should reject a syntactically valid post-terminal record, while all three observed checkers accepted it. This was a stale fuzz oracle inherited from the pre-correction behavior, not 23 independent implementation defects. The evidence was retained:
+- E19 artifact ID: \`18166514356\`
+- ZIP SHA-256: \`7704b03cf176f7fa001f9fb9bb4c20f4d7b85df74796b326d323085a20e8e9f6\`
+- E22 JSON SHA-256: \`bfb8feb062a3dd2332c84e1f1e9faea5ef8fa92f394fad378fb60da5ed801593\`
+- E18 profile JSON SHA-256: \`c25b417cacc3072df6f3282a853c4a6b7f725356f513eef76b5893143dbc2645\`
+
+The fuzz generator and regression expectations were corrected so the valid-trailing-record family expects acceptance from Rust, C++17, and DRAT-trim. The 4ba2e9f run was superseded by later continuity/matrix updates and a merge of latest main. Current PR head at this entry is \`9804585432d31e349ffd34d8ed77b69198ac390b\`; latest E19 run \`52577982155\` and C++17 run \`52577982067\` are queued, with DRAT assurance \`52577982180\` queued/pending. These are not completed results. The older E22 failure remains a preserved historical result and is not relabeled as a pass.

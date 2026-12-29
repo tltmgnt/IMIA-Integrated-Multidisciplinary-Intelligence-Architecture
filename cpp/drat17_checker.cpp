@@ -228,6 +228,35 @@ Report verify(std::string_view source, std::string_view proof) {
         if (db.size() > kMaxClauses) throw LimitsError("active clause limit exceeded");
     }
     if (!empty_derived) throw std::runtime_error("proof did not derive terminal empty clause");
+
+    // The selected strict IMIA text profile ignores the semantics of records
+    // after the first empty clause, but does not treat malformed/truncated
+    // bytes as comments. DRAT-trim's backward and forward modes differ on
+    // malformed suffixes; keep this parser's syntax-only validation explicit.
+    // Do not mutate the database or attempt further RUP/RAT checks here.
+    while (cursor < ts.size()) {
+        if (++records > kMaxProofRecords) throw LimitsError("proof record limit exceeded");
+        bool deletion = false;
+        if (ts[cursor] == "d") { deletion = true; ++cursor; }
+        Clause suffix_clause;
+        bool terminated = false;
+        while (cursor < ts.size()) {
+            const Lit lit = parse_integer(ts[cursor++], "proof literal");
+            if (lit == 0) { terminated = true; break; }
+            const auto magnitude = static_cast<std::uint64_t>(lit < 0 ? -lit : lit);
+            if (magnitude > formula.variables)
+                throw std::runtime_error("proof literal " + std::to_string(lit) +
+                    " out of DIMACS range 1.." + std::to_string(formula.variables));
+            if (std::find(suffix_clause.begin(), suffix_clause.end(), lit) != suffix_clause.end())
+                throw std::runtime_error("duplicate proof literal");
+            if (std::find(suffix_clause.begin(), suffix_clause.end(), -lit) != suffix_clause.end())
+                throw std::runtime_error("tautological proof clause");
+            suffix_clause.push_back(lit);
+            if (suffix_clause.size() > kMaxLiterals) throw LimitsError("proof clause too large");
+        }
+        if (!terminated) throw std::runtime_error("truncated proof record: missing zero");
+        (void)deletion;
+    }
     return report;
 }
 
@@ -241,29 +270,29 @@ bool self_test() {
     if (unit_delete.ignored_deletions != 1U || unit_delete.deletions != 0U) return false;
     const std::string duplicate_non_unit =
         "p cnf 2 4\n1 2 0\n1 2 0\n-1 0\n-2 0\n";
-    if (verify(duplicate_non_unit, "d 1 2 0\n0\n").deletions != 1U) return false;
-    auto duplicate_rejects = [](const std::string& cnf, const std::string& drat) {
+    auto rejects = [](const std::string& cnf, const std::string& drat) {
         try { (void)verify(cnf, drat); return false; }
         catch (const std::exception&) { return true; }
     };
-    if (!duplicate_rejects(duplicate_non_unit, "d 1 2 0\nd 2 1 0\n0\n")) return false;
+    if (verify(duplicate_non_unit, "d 1 2 0\n0\n").deletions != 1U) return false;
+    if (!rejects(duplicate_non_unit, "d 1 2 0\nd 2 1 0\n0\n")) return false;
     if (verify(unsat, "0\n").additions != 1U) return false;
-    // DRAT-trim ignores syntactically valid proof records after the empty clause.
-    if (verify(unsat, "0\n1 0\n").additions != 1U) return false;
+    // DRAT-trim ignores well-formed records after the empty clause, but
+    // malformed or truncated suffix records must still fail closed.
+    if (verify(unsat, "0\n1 0\nd 1 0\n").additions != 1U) return false;
+    if (!rejects(unsat, "0\nnot-a-literal\n")) return false;
+    if (!rejects(unsat, "0\n1\n")) return false;
     if (verify(unsat, "\n c comment\n0\n").additions != 1U) return false;
     if (verify("p cnf 2 3\n1 2 0\n1 0\n-1 0\n", "d\n2 1\n0\n0\n").deletions != 1U) return false;
     const Database rat_db{{-1, 2}, {2}};
     if (rup(rat_db, {1, 3}, 3U)) return false;
     if (!rat(rat_db, {1, 3}, 3U)) return false;
     if (rat(Database{{-1, 2}}, {1, 3}, 3U)) return false;
-    auto rejects = [](const std::string& cnf, const std::string& drat) {
-        try { (void)verify(cnf, drat); return false; }
-        catch (const std::exception&) { return true; }
-    };
     if (!rejects("p cnf 1 1\n1 0\n", "0\n")) return false; // satisfiable source
     if (!rejects(unsat, "1 x 0\n0\n")) return false;
     if (!rejects(unsat, "1 0\n")) return false;
     if (!rejects(unsat, "2 0\n0\n")) return false;
+    if (!rejects(unsat, "-2 0\n0\n")) return false;
     if (!rejects(unsat, "1 1 0\n0\n")) return false;
     if (!rejects(unsat, "1 -1 0\n0\n")) return false;
     // Once the first empty clause is reached, later valid records are ignored.

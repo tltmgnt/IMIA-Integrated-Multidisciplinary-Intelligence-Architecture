@@ -151,12 +151,20 @@ def main():
         ("multiline-rup-record", core_cnf, b"1\n0\n-1\n0\n0\n", True),
         ("multiple-records-one-line", core_cnf, b"1 0 -1 0 0\n", True),
         ("crlf-records", core_cnf, core_proof_crlf, True),
+        # Literal 2 is in range for this two-variable formula.
         ("valid-trailing-record-after-empty", core_cnf,
-         core_proof + b"3 0\n",
-         {"drat_trim": True, "cpp17": True, "rust": False}),
+         core_proof + b"2 0\n",
+         {"drat_trim": True, "cpp17": True, "rust": True}),
         ("malformed-trailing-data-after-empty", core_cnf,
          core_proof + b"not-a-literal\n",
-         {"drat_trim": False, "cpp17": True, "rust": False}),
+         {"drat_trim": False, "cpp17": False, "rust": False}),
+        # DRAT-trim stops at the terminal empty clause and accepts the
+        # unterminated numeric suffix; strict IMIA parsers reject it.
+        ("truncated-trailing-record-after-empty", core_cnf,
+         core_proof + b"3\n",
+         {"drat_trim": True, "cpp17": False, "rust": False}),
+        # Pinned DRAT-trim stops at the terminal empty clause and accepts this
+        # unterminated numeric suffix; strict IMIA parsers reject it.
         # The source is UNSAT without unit propagation. Removing one essential
         # source clause makes the terminal empty clause non-RUP; no irrelevant
         # intermediate lemma can be skipped by backward core extraction.
