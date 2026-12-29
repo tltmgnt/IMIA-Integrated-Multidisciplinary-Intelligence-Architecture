@@ -1026,3 +1026,38 @@ A second review of the registry restore APIs found that `restore_verified_snapsh
 - PR remains open and draft. No merge, DRAT soundness theorem, full Rust-to-Lean refinement, or P-vs-NP result is claimed.
 
 **Curriculum lesson:** a fixture repair is not complete when only the bytes are corrected; the exact committed test file must also satisfy formatting, all-target integration tests must actually execute the new tests, and the evidence manifest must bind to the PR head rather than a synthetic merge SHA. Preserve formatting failures as test-harness defects; do not weaken production validation to hide them.
+
+
+## PR #1081 — final exact-head evidence and post-merge disposition
+
+**PR:** https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1081  
+**Verified source head:** `4e7fa84dc1c22b8b3b5dcc3ebb792b6f90764424`  
+**Merge commit:** `cfd84255f57a7b9a02ea0bf43883e286f90a8892`  
+**Disposition:** merged on GitHub at 2026-12-29T17:22:18Z. The assistant did not invoke a merge action.
+
+### Exact-head checks
+
+- DRAT assurance run `52573123787`: PASS. Rust formatting, 154 library tests, Clippy with warnings denied, pinned DRAT-trim build, deletion/absent-deletion probes, exact-head manifest generation, and artifact upload all completed successfully.
+- Rust CNF companion run `52573123926`: PASS. All-target suite passed (154 library tests, 2 CLI tests, 4 typed-record wire tests, 4 semantic-property tests, 5 tree-decomposition CLI tests) and Clippy passed.
+- C++17 independent checker run `52573124004`: PASS. Strict build, C++ self-tests, Rust/C++/DRAT-trim differential corpus, profile conformance (15 cases), and ASan/UBSan job passed.
+- Lean-to-Rust CNF fixture bridge run `52573123742`: PASS; five Lean-generated CNF fixtures were accepted by Rust. This is a CNF fixture bridge, not a DRAT byte-parser refinement proof.
+- Fresh-runner E19 reproduction run `52573123757`: PASS on the exact PR head. It built Rust and C++17 checkers independently, checked pinned DRAT-trim commit `2e3b2dc0ecf938addbd779d42877b6ed69d9a985`, and passed E17 (8), E18 (15), E22 (192), E23 (128), and E24 (9) finite cases with zero reported failures. Evidence artifact `18166881395`; ZIP digest `sha256:ad907ff2f02eab260d6071811ad72b76d63cb8a9cf4e8d7363d655561dfabed7`.
+- DRAT assurance artifact `18166632004`; ZIP digest `sha256:88b448bdd74970bb62e23dfe7a21b47e2065bfe20accb091803137602b20f02d`.
+- C++ differential artifact `18167212076`; ZIP digest `sha256:7c0c5e786ac599f90a63190a53b67eda251e206214315beaa9f42142a9fb7069`.
+- Lean `IMIA` aggregate build on the exact head completed under Lean 4.37.1 in real-Lean replay run `52573123685`; the aggregate imports the DRAT unit-propagation, RUP, RAT, deletion, sequence, and typed-record bridge modules. This verifies theorem compilation, not Rust parser refinement. The DRAT-specific `#print axioms` audit was not independently run as a dedicated gate.
+
+### Newly discovered semantic gap
+
+Inspection of the E19 per-checker outcomes found that the passing E18 profile had encoded a real but contract-inconsistent divergence: for a well-formed record after the terminal empty clause, DRAT-trim and C++ accepted while Rust rejected; for malformed trailing bytes, DRAT-trim and Rust rejected while C++ accepted. The normative specification requires the semantics of post-empty records to be ignored while still rejecting malformed/truncated suffix records. Therefore, aggregate profile PASS did not mean this contract was satisfied. This is a new parser-profile gap, not a recurrence of the original newline-fixture defect.
+
+### Follow-up implementation
+
+A new branch `fix/drat-terminal-suffix-syntax-v1` is based on merge commit `cfd84255f57a7b9a02ea0bf43883e286f90a8892`. It changes Rust and C++ to syntax-validate complete suffix records without evaluating additional RUP/RAT steps or mutating the database; malformed and truncated suffix records fail closed. The E18 expected outcomes now require all three checkers to accept valid suffix records and reject malformed/truncated suffixes. Rust's higher-level adjudicated API continues to mark a suffix-bearing trace inconclusive until the suffix policy is explicitly adjudicated. The event is recorded as R25-16-11 in `R25_EVENTUALITIES_MATRIX.md`.
+
+**Follow-up exact-head CI and independent reproduction are pending.** Do not reuse PR #1081's evidence as proof for the follow-up branch.
+
+### Post-merge workflow events
+
+On merge commit `cfd84255f57a7b9a02ea0bf43883e286f90a8892`, push-triggered DRAT-related and companion workflows were started. The C++17 DRAT push workflow `52573905830` passed. The repository-wide CI workflow `52573898989` and curriculum evidence intake workflow `52573901029` reported `failure` with zero jobs returned by the GitHub jobs endpoint; no job logs were available, so their cause is unclassified and they must not be represented as source-level test failures or passes. Other merge-commit companion workflows were still running at the time of inspection.
+
+**Governance:** PR #1081's scoped exact-head gates are SUPPORTED/REPRODUCED for their finite test corpora. Overall DRAT assurance remains FURTHER TESTING because formal byte-parser refinement, dedicated DRAT axiom audit, broad parser/semantic conformance, and the new terminal-suffix correction remain open. No general DRAT soundness, full implementation equivalence, or P-vs-NP result is claimed.
