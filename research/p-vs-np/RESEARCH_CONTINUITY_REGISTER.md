@@ -1356,3 +1356,23 @@ The earlier "verification pending" disposition above is superseded by the later 
 - 160×6=960 is possible assessment cardinality, not verified coverage. Six lifecycle dimensions differ from TGA-Ω's ten topology dimensions. Unknown mappings remain UNCLASSIFIED.
 - Documentation-only increment: no runtime adapter or coverage/evidence/governance state changed. IMIA-side importer NOT IMPLEMENTED; independent reproduction NOT PERFORMED.
 - Curriculum module M14.18 is UNDER REVIEW. Next work: after UEE importer release, add a read-only IMIA adapter using existing registry, ResearchEventStore, CampaignEvidenceRegistry, and TECT-X, with stale-source, drift, replay, and authorization fault tests.
+
+## R25-20 — UEE–IMIA fail-closed runtime event bridge
+
+**Work item:** IMIA PR #1108, branch `feat/uee-imia-runtime-bridge-v1`.
+
+### Discovery
+
+IMIA has three distinct runtime authorities: a durable SQLite ResearchEventStore, an in-memory CampaignEvidenceRegistry, and an in-memory TECT-X Controller. Treating their state as one transaction would overstate durability and atomicity.
+
+### Implementation
+
+The new adapter validates exact caller-supplied catalog and registry bytes against SHA-256 pins, requires the canonical schemas/authority declaration and complete ordered E001–E160 inventory, checks duplicated definition fields, validates a campaign run and its output/reproduction/evidence, observes an explicit accepting TECT-X decision covering the campaign evidence, and appends a hash-chained observation to ResearchEventStore.
+
+### Limits
+
+SHA-256 proves byte equality against the supplied expected digest, not source authenticity. The adapter does not persist the in-memory authorities, perform a TECT-X transition, promote coverage, or prove that a catalog handler executed. It is not a cross-store transaction.
+
+### Verification status
+
+Focused tests were added. Exact-head workflow evidence and independent clean-checkout reproduction are pending; this record must not be treated as verified until those gates complete.
