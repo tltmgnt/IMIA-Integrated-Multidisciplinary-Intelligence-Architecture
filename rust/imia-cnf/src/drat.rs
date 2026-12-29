@@ -609,6 +609,58 @@ mod tests {
     }
 
     #[test]
+    fn adjudicated_report_promotes_only_a_terminal_empty_clause_without_suffix_tokens() {
+        let report = verify_drat_adjudicated(UNSAT, b"0\n", None).unwrap();
+        assert_eq!(
+            report.adjudication.outcome,
+            ProofOutcome::ValidCompleteRefutation
+        );
+        assert_eq!(report.trace.parsed_operation_count, 1);
+        assert_eq!(report.trace.terminal_empty_clause_index, 0);
+        assert_eq!(report.trace.unexamined_suffix_token_count, 0);
+    }
+
+    #[test]
+    fn adjudicated_report_blocks_semantic_suffix_without_changing_low_level_checker() {
+        let proof = b"0\n1 invalid 0\n";
+        let low_level = verify_drat(UNSAT, proof, None).unwrap();
+        assert_eq!(low_level.status, "verified_unsat_certificate");
+
+        let report = verify_drat_adjudicated(UNSAT, proof, None).unwrap();
+        assert_eq!(report.adjudication.outcome, ProofOutcome::Inconclusive);
+        assert_eq!(report.trace.terminal_empty_clause_index, 0);
+        assert_eq!(report.trace.unexamined_suffix_token_count, 3);
+        assert!(report
+            .adjudication
+            .diagnostics
+            .iter()
+            .any(|message| message.contains("unexamined semantic suffix")));
+    }
+
+    #[test]
+    fn adjudicated_report_blocks_malformed_suffix_tokens() {
+        let report = verify_drat_adjudicated(UNSAT, b"0\nnot-a-record", None).unwrap();
+        assert_eq!(report.adjudication.outcome, ProofOutcome::Inconclusive);
+        assert_eq!(report.trace.unexamined_suffix_token_count, 1);
+    }
+
+    #[test]
+    fn adjudicated_report_ignores_only_whitespace_and_whole_line_comments_after_empty() {
+        for proof in [
+            &b"0\n\n"[..],
+            &b"0\n  \n\t\n"[..],
+            &b"0\nc trailing comment\n\n c another comment\n"[..],
+        ] {
+            let report = verify_drat_adjudicated(UNSAT, proof, None).unwrap();
+            assert_eq!(
+                report.adjudication.outcome,
+                ProofOutcome::ValidCompleteRefutation
+            );
+            assert_eq!(report.trace.unexamined_suffix_token_count, 0);
+        }
+    }
+
+    #[test]
     fn allows_whitespace_and_whole_line_comments_after_terminal_empty_clause() {
         for proof in [
             &b"0\n\n"[..],
