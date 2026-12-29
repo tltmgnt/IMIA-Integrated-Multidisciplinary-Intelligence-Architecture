@@ -37,7 +37,7 @@ def test_typed_system_adapter_preserves_direction_relation_and_node_data():
     assert node["type"] == "component"
     assert node["attributes"] == {"label": "Alpha", "domain": "thermal", "source_attributes": {"rank": 1}}
     assert envelope["constraints"]["c1"] == {"description": "temperature below limit", "status": "unknown"}
-    assert len(envelope["unknowns"]) == 4
+    assert len(envelope["unknowns"]) == 5
     assert any(item["subject"] == "edge-attributes:0" and "confidence" in item["reason"] for item in envelope["unknowns"])
     assert result["lossless"] is True
 
@@ -127,5 +127,25 @@ def test_round_trip_rejects_tampered_snapshot_even_when_state_id_matches():
     snapshot["reason"] = prefix + json.dumps(
         source, sort_keys=True, ensure_ascii=False, allow_nan=False
     )
-    with pytest.raises(ValueError, match="projection disagree"):
+    with pytest.raises(ValueError, match="snapshot digest mismatch"):
+        envelope_to_scientific_system(envelope)
+
+
+def test_round_trip_rejects_missing_or_tampered_snapshot_digest():
+    observed, _ = _systems()
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    envelope["unknowns"] = [
+        item for item in envelope["unknowns"]
+        if item["subject"] != "source-scientific-system-sha256:v1"
+    ]
+    with pytest.raises(ValueError, match="exactly one source snapshot digest"):
+        envelope_to_scientific_system(envelope)
+
+    envelope = scientific_system_to_envelope(observed)["envelope"]
+    digest = next(
+        item for item in envelope["unknowns"]
+        if item["subject"] == "source-scientific-system-sha256:v1"
+    )
+    digest["reason"] = "SHA-256 of canonical source snapshot: " + "0" * 64
+    with pytest.raises(ValueError, match="snapshot digest mismatch"):
         envelope_to_scientific_system(envelope)
