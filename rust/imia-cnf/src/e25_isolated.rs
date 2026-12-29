@@ -7,7 +7,7 @@ use crate::e25_runner::{SolverInvocation, SolverProcessResult};
 use std::{
     io::{Read, Write},
     process::{Command, Stdio},
-    sync::{Arc, Mutex, mpsc},
+    sync::{mpsc, Arc, Mutex},
     thread,
     time::{Duration, Instant},
 };
@@ -63,7 +63,9 @@ impl std::fmt::Display for SolverIsolationError {
         match self {
             Self::InvalidInvocation(s) => write!(f, "invalid isolated invocation: {s}"),
             Self::InvalidLimits(s) => write!(f, "invalid solver resource limits: {s}"),
-            Self::UnsupportedPlatform => write!(f, "E25-06 isolated runner is supported only on Linux"),
+            Self::UnsupportedPlatform => {
+                write!(f, "E25-06 isolated runner is supported only on Linux")
+            },
             Self::Spawn(s) => write!(f, "isolated solver spawn failed: {s}"),
             Self::Wait(s) => write!(f, "isolated solver wait failed: {s}"),
             Self::StdinWrite(s) => write!(f, "isolated solver stdin write failed: {s}"),
@@ -82,7 +84,9 @@ fn drain<R: Read>(mut reader: R, cap: usize, out: Arc<Mutex<Capture>>) -> std::i
     let mut buffer = [0u8; 8192];
     loop {
         let n = reader.read(&mut buffer)?;
-        if n == 0 { break; }
+        if n == 0 {
+            break;
+        }
         let mut capture = out.lock().unwrap_or_else(|e| e.into_inner());
         let keep = cap.saturating_sub(capture.bytes.len()).min(n);
         capture.bytes.extend_from_slice(&buffer[..keep]);
@@ -95,7 +99,9 @@ fn drain<R: Read>(mut reader: R, cap: usize, out: Arc<Mutex<Capture>>) -> std::i
 fn to_rlim(value: u64, name: &str) -> Result<libc::rlim_t, SolverIsolationError> {
     let converted = value as libc::rlim_t;
     if converted as u64 != value {
-        return Err(SolverIsolationError::InvalidLimits(format!("{name} exceeds platform rlimit range")));
+        return Err(SolverIsolationError::InvalidLimits(format!(
+            "{name} exceeds platform rlimit range"
+        )));
     }
     Ok(converted)
 }
@@ -130,13 +136,19 @@ pub fn run_solver_process_isolated(
     limits: SolverResourceLimits,
 ) -> Result<IsolatedSolverProcessResult, SolverIsolationError> {
     if invocation.executable.as_os_str().is_empty() {
-        return Err(SolverIsolationError::InvalidInvocation("executable path is empty".into()));
+        return Err(SolverIsolationError::InvalidInvocation(
+            "executable path is empty".into(),
+        ));
     }
     if !invocation.working_directory.is_dir() {
-        return Err(SolverIsolationError::InvalidInvocation("working directory is missing or not a directory".into()));
+        return Err(SolverIsolationError::InvalidInvocation(
+            "working directory is missing or not a directory".into(),
+        ));
     }
     if timeout.is_zero() {
-        return Err(SolverIsolationError::InvalidInvocation("timeout must be greater than zero".into()));
+        return Err(SolverIsolationError::InvalidInvocation(
+            "timeout must be greater than zero".into(),
+        ));
     }
     limits.validate()?;
 
@@ -170,7 +182,10 @@ pub fn run_solver_process_isolated(
                 (libc::RLIMIT_NOFILE, open_files),
             ];
             for (resource, value) in settings {
-                let limit = libc::rlimit { rlim_cur: value, rlim_max: value };
+                let limit = libc::rlimit {
+                    rlim_cur: value,
+                    rlim_max: value,
+                };
                 if libc::setrlimit(resource, &limit) != 0 {
                     return Err(std::io::Error::last_os_error());
                 }
@@ -458,12 +473,7 @@ mod tests {
     fn isolated_runner_surfaces_stdin_broken_pipe() {
         let mut request = invocation(&["-c", "exit 0"]);
         request.stdin = vec![b'x'; 1024 * 1024];
-        let result = run_solver_process_isolated(
-            &request,
-            Duration::from_secs(2),
-            128,
-            limits(),
-        );
+        let result = run_solver_process_isolated(&request, Duration::from_secs(2), 128, limits());
         assert!(matches!(result, Err(SolverIsolationError::StdinWrite(_))));
     }
 
