@@ -187,7 +187,7 @@ jobs:
                   "rustc": version(["rustc", "--version"]),
                   "cargo": version(["cargo", "--version"]),
                   "python": version(["python", "--version"]),
-                  "jsonschema": version(["python", "-m", "pip", "show", "jsonschema"]),
+                  "jsonschema": version(["python", "-c", "from importlib.metadata import version; print(version('jsonschema'))"]),
                   "drat_trim_source_commit": os.environ["DRAT_TRIM_COMMIT"],
                   "drat_trim_binary_sha256": sha(reference / "drat-trim"),
               },
@@ -204,9 +204,13 @@ jobs:
                   "negative: out-of-range literal and truncated proof rejected",
               ],
               "outcomes": outcomes,
-              "inputs": {
+              "input_hashes": {
                   p.name: sha(p) for p in evidence.iterdir()
-                  if p.is_file() and (p.suffix in {".cnf", ".drat"} or p.name == "input-hashes.sha256")
+                  if p.is_file() and p.suffix in {".cnf", ".drat"}
+              } if evidence.exists() else {},
+              "evidence_files": {
+                  str(p.relative_to(evidence)): sha(p)
+                  for p in evidence.rglob("*") if p.is_file()
               } if evidence.exists() else {},
               "final_status": "PASS" if complete else "FAILED_OR_INCOMPLETE",
               "limitations": [
