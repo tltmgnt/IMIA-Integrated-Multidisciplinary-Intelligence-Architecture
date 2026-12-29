@@ -65,10 +65,42 @@ def decodeWireRecord (record : WireDRATRecord) :
   }
 
 /-- Decode an ordered collection of wire records without reordering records
-or clauses. Failure of any literal rejects the entire collection. -/
+or clauses. Failure of any record rejects the entire collection. The explicit
+recursive definition exposes the one-record/one-output invariant to proofs. -/
 def decodeWireRecords (records : List WireDRATRecord) :
     Option (List ConcreteDRATRecord) :=
-  records.mapM decodeWireRecord
+  match records with
+  | [] => some []
+  | record :: rest => do
+      let decodedRecord ← decodeWireRecord record
+      let decodedRest ← decodeWireRecords rest
+      pure (decodedRecord :: decodedRest)
+
+/-- Successful collection decoding preserves cardinality exactly. In
+particular, the decoder cannot silently drop, merge, or add records. -/
+theorem decodeWireRecords_length
+    {records : List WireDRATRecord}
+    {decoded : List ConcreteDRATRecord}
+    (hdecode : decodeWireRecords records = some decoded) :
+    decoded.length = records.length := by
+  induction records generalizing decoded with
+  | nil =>
+      simp [decodeWireRecords] at hdecode
+      subst decoded
+      rfl
+  | cons record rest ih =>
+      simp only [decodeWireRecords] at hdecode
+      cases hrecord : decodeWireRecord record with
+      | none =>
+          simp [hrecord] at hdecode
+      | some decodedRecord =>
+          cases hrest : decodeWireRecords rest with
+          | none =>
+              simp [hrecord, hrest] at hdecode
+          | some decodedRest =>
+              simp [hrecord, hrest] at hdecode
+              cases hdecode
+              simp [ih hrest]
 
 /-- The wire terminator value is never accepted as a literal. -/
 theorem decodeWireLiteral_rejects_zero :

@@ -278,3 +278,11 @@ No row above is PASS across all six dimensions. The workflow/API zero-job integr
 - These examples test the existing Lean field-level conversion function against the Rust wire contract's representative shapes. They do not parse the shared JSON fixture or prove Rust serde/tokenizer correspondence.
 - B16-02/B16-03 remain open as general byte/token/record decoder refinement obligations; no row is promoted to complete by finite examples.
 - Exact-head aggregate Lean build, axiom audit, and independent clean-checkout reproduction are pending.
+
+## R25-16 refinement invariant increment
+
+- Added recursive one-record/one-output definition for `decodeWireRecords`.
+- Added `decodeWireRecords_length`: successful decoding preserves record cardinality.
+- Added finite fixtures for a two-record decode and the empty sequence.
+- This closes only the typed decoder's cardinality invariant; it does not close source-line projection, operation-tag correspondence, byte parsing, Rust decoder refinement, CNF database correspondence, or end-to-end checker soundness.
+- Aggregate Lean build and independent reproduction remain pending.

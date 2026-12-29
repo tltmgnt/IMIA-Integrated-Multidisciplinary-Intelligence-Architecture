@@ -170,3 +170,17 @@ The aggregate Lean target now imports `DRATWireRecordBridgeFixtures.lean`, which
 - Rejection of zero literals, zero source lines, and the Rust `i64::MIN` boundary.
 
 These fixtures verify selected computations of the Lean field-level adapter. They do not parse the shared JSON fixture, prove Rust serialization or tokenizer refinement, establish database-state correspondence, or close B16-01 through B16-10. Exact-head aggregate build, axiom inspection, and independent reproduction remain required.
+
+## Record cardinality invariant increment
+
+The typed decoder is now explicitly recursive, and Lean includes
+`decodeWireRecords_length`: whenever the complete collection decodes
+successfully, output cardinality equals input cardinality. This rules out
+silent record omission, merging, or insertion at the Lean typed-field
+boundary. A finite fixture exercises a two-record successful decode and
+distinguishes an empty sequence from an empty-clause record.
+
+This theorem does not yet establish a general source-line projection theorem,
+operation-tag preservation theorem, or Rust byte/tokenizer-to-Lean refinement.
+Those remain explicit open obligations. Exact-head aggregate build and
+independent clean-checkout reproduction are still required.
