@@ -145,6 +145,21 @@
     },
     "investigation_required": {
       "type": "boolean"
+    },
+    "assessment_event_digest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "candidate_occurrence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
     }
   },
   "$comment": "Schema validates event-record shape only; it does not prove event truth, artifact authenticity, verifier soundness or mathematical claims. Optional event_scope_id supports component-local taxonomies without changing the canonical E001-E160 event_id. classification_status and investigation_required make unresolved canonical mappings explicit."
