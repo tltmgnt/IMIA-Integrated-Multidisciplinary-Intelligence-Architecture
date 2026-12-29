@@ -15,8 +15,12 @@ on:
       - "tests/test_recovery_evidence.py"
       - "tests/test_replay_execution.py"
       - "tests/test_eventuality_review_gateway.py"
+      - "tests/test_tect_event_lifecycle.py"
+      - "tests/test_approval_registry.py"
       - "tests/test_universal_eventuality_coverage.py"
       - "src/imia/independent_review_gateway.py"
+      - "src/imia/tect_event_lifecycle.py"
+      - "src/imia/approval_registry.py"
       - "src/imia/campaign_evidence_registry.py"
       - "src/imia/evidence.py"
       - "src/imia/proof_registry.py"
@@ -32,7 +36,11 @@ on:
       - "src/imia/eventuality_coverage.py"
       - "src/imia/replay_execution.py"
       - "src/imia/eventuality_ingest.py"
+      - "src/imia/tect_event_lifecycle.py"
+      - "src/imia/approval_registry.py"
       - "tests/test_eventuality_ingest.py"
+      - "tests/test_tect_event_lifecycle.py"
+      - "tests/test_approval_registry.py"
       - "tests/test_universal_eventuality_coverage.py"
       - "tests/test_replay_execution.py"
       - "research/p-vs-np/eventuality/**"
@@ -60,7 +68,7 @@ jobs:
       - name: Install Python package and test ResearchEventStore ingest bridge
         run: |
           python -m pip install -e ".[dev]"
-          python -m pytest tests/test_replay_execution.py tests/test_recovery_evidence.py tests/test_research_event_store.py tests/test_eventuality_ingest.py tests/test_eventuality_review_gateway.py tests/test_independent_review_gateway.py tests/test_campaign_evidence_registry.py tests/test_registry_snapshot_store.py tests/test_universal_eventuality_coverage.py
+          python -m pytest tests/test_replay_execution.py tests/test_recovery_evidence.py tests/test_research_event_store.py tests/test_eventuality_ingest.py tests/test_eventuality_review_gateway.py tests/test_tect_event_lifecycle.py tests/test_approval_registry.py tests/test_independent_review_gateway.py tests/test_campaign_evidence_registry.py tests/test_registry_snapshot_store.py tests/test_universal_eventuality_coverage.py
           python -m ruff check src/imia/replay_execution.py tests/test_replay_execution.py
       - name: Publish six-dimensional coverage report
         run: python scripts/report_universal_eventuality_coverage.py --format markdown
