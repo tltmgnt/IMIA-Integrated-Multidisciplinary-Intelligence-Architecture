@@ -390,3 +390,5 @@ The independent `ReproductionArtifact.input_digest` must also equal the candidat
 - Scoped event catalog: 6/6 M13 event types mapped and validated. Canonical E001–E160 classification remains 0/6; TECT-local event types remain UNCLASSIFIED pending taxonomy review.
 - Six-dimensional coverage numerators are NOT MEASURED because a verified per-event-to-dimension mapping for all 15 rows is not yet implemented. No aggregate C_Ω is claimed.
 - Independent exact-SHA reproduction of the adapter and Lean refinement proof remain NOT PERFORMED. Module 13 remains IN PROGRESS.
+
+- **M13-13 closure:** added executable orphan authorization-failure and duplicate authorization-intent replay tests. Exact-head workflow `52444424740` at `7b50bc0ac151c69071fb43dd3e6f1a08679c0f27` passed lifecycle/persistence tests, 6-type catalog validation, and Ruff. Event disposition is now 13 PASS / 2 BLOCKED.
