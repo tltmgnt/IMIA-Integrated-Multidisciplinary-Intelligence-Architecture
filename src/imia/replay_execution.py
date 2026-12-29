@@ -12,8 +12,8 @@ import re
 import signal
 import subprocess
 import tempfile
-from dataclasses import dataclass
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from imia.research_event_store import (
