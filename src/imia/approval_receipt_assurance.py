@@ -51,7 +51,7 @@ def verify_durable_approval_receipt(
         raise ValueError("approval_id is required")
     try:
         receipt = guard.verified_lookup(approval_id)
-    except (sqlite3.DatabaseError, OSError) as exc:
+    except (sqlite3.DatabaseError, OSError, TypeError, ValueError, OverflowError) as exc:
         return ApprovalReceiptVerification(
             approval_id=approval_id,
             status="VERIFICATION_FAILED",
