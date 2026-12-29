@@ -36,3 +36,6 @@ A failed injection is retained as a counterexample. Do not update the correspond
 | FIM13-16 | Proposal references unknown/duplicate claim or invalid registry | Append TECT_X_CLAIM_PROPOSAL_REJECTED; do not create a claim projection | Negative proposal persistence test authored; exact-head CI pending |
 | FIM13-17 | Runtime event type is missing from local Module 13 event-ID map | Reject append; do not silently invent a scope ID | Mapping/catalog equality validator; exact-head CI pending |
 | FIM13-18 | Emitted event metadata violates EVENT_SCHEMA | Test fails; event record cannot be accepted as schema-conformant | Per-record schema validation authored; exact-head CI pending |
+
+| FIM13-19 | Tamper ApprovalRegistry audit chain before transition authorization | Reject before intent/consumption and append a TECT rejection record | Test authored; exact-head workflow pending |
+| FIM13-20 | Proposal omits or malforms exact commit SHA | Reject proposal and persist negative result with commit_sha=null | Test authored; exact-head workflow pending |
