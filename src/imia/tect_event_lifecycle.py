@@ -345,6 +345,11 @@ def _replay_history(
                 or intent.get("evidence_ids") != evidence_ids
                 or intent.get("reproduction_record") != reproduction
                 or intent.get("review_request_id") != payload.get("review_request_id")
+                or intent.get("experiment_id") != payload.get("experiment_id")
+                or intent.get("input_digest") != payload.get("input_digest")
+                or intent.get("assessment_event_digest") != payload.get("assessment_event_digest")
+                or intent.get("candidate_occurrence_ids") != payload.get("candidate_occurrence_ids")
+                or intent.get("approval_request") != payload.get("approval_request")
                 or not isinstance(intent_snapshot, dict)
                 or intent.get("approval_registry_snapshot_digest")
                 != canonical_digest(intent_snapshot)
