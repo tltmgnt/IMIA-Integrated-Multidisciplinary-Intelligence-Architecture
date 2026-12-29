@@ -263,6 +263,8 @@ class ResearchEventStore:
     def read_events(self, session_id: str) -> list[dict[str, Any]]:
         """Read and fully verify a session history; inconsistent data raises."""
         with self._connection() as connection:
+            # Keep the head and event rows on the same WAL read snapshot.
+            connection.execute("BEGIN")
             head = connection.execute(
                 "SELECT event_count, head_digest FROM session_heads WHERE session_id = ?",
                 (session_id,),
