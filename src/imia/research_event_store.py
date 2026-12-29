@@ -153,6 +153,93 @@ class ResearchEventStore:
                 (expected_sequence + 1, stable["event_digest"], session_id),
             )
 
+    def reconcile_session(self, session_id: str) -> dict[str, Any]:
+        """Diagnose persisted session consistency without changing any stored bytes.
+
+        A non-clean result is quarantined for operator-led recovery. This method
+        intentionally does not rebuild heads, delete rows, or choose a source of truth.
+        """
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id is required")
+        with self._connection() as connection:
+            head = connection.execute(
+                "SELECT event_count, head_digest FROM session_heads WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()
+            rows = connection.execute(
+                """SELECT sequence, event_json, event_digest FROM research_events
+                   WHERE session_id = ? ORDER BY sequence""",
+                (session_id,),
+            ).fetchall()
+
+        issues: list[str] = []
+        if head is None and not rows:
+            return {
+                "session_id": session_id,
+                "status": "EMPTY",
+                "event_rows": 0,
+                "declared_event_count": None,
+                "verified_prefix_count": 0,
+                "computed_head_digest": ZERO_DIGEST,
+                "stored_head_digest": None,
+                "issues": [],
+                "recovery_action": "NONE_REQUIRED",
+                "storage_mutated": False,
+                "scientific_truth_established": False,
+            }
+        if head is None:
+            issues.append("MISSING_SESSION_HEAD")
+        previous = ZERO_DIGEST
+        verified_prefix = 0
+        for index, row in enumerate(rows):
+            if row["sequence"] != index:
+                issues.append("SEQUENCE_GAP_OR_REORDER")
+                break
+            try:
+                event = json.loads(row["event_json"])
+            except (TypeError, ValueError):
+                issues.append("INVALID_EVENT_JSON")
+                break
+            if not isinstance(event, dict):
+                issues.append("INVALID_EVENT_SHAPE")
+                break
+            if event.get("sequence") != index:
+                issues.append("EVENT_SEQUENCE_MISMATCH")
+                break
+            if event.get("previous_digest") != previous:
+                issues.append("PREVIOUS_DIGEST_MISMATCH")
+                break
+            try:
+                computed = event_digest(event)
+            except (TypeError, ValueError):
+                issues.append("NON_CANONICAL_EVENT")
+                break
+            if event.get("event_digest") != computed or row["event_digest"] != computed:
+                issues.append("EVENT_DIGEST_MISMATCH")
+                break
+            previous = computed
+            verified_prefix += 1
+
+        if head is not None:
+            if len(rows) != head["event_count"]:
+                issues.append("EVENT_COUNT_HEAD_MISMATCH")
+            if previous != head["head_digest"]:
+                issues.append("HEAD_DIGEST_MISMATCH")
+        issues = list(dict.fromkeys(issues))
+        return {
+            "session_id": session_id,
+            "status": "CLEAN" if not issues else "INCONSISTENT",
+            "event_rows": len(rows),
+            "declared_event_count": head["event_count"] if head is not None else None,
+            "verified_prefix_count": verified_prefix,
+            "computed_head_digest": previous,
+            "stored_head_digest": head["head_digest"] if head is not None else None,
+            "issues": issues,
+            "recovery_action": "NONE_REQUIRED" if not issues else "QUARANTINE_READ_ONLY",
+            "storage_mutated": False,
+            "scientific_truth_established": False,
+        }
+
     def read_events(self, session_id: str) -> list[dict[str, Any]]:
         """Read and fully verify a session history; inconsistent data raises."""
         with self._connection() as connection:
