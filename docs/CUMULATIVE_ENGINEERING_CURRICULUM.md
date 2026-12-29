@@ -826,3 +826,58 @@ theorem input contract and reuses ProofRegistry rather than introducing a
 parallel claim authority. Unit tests, schema validation, exact-head CI,
 adversarial review, and independent reproduction remain pending. Structural
 contract validity is not mathematical proof or claim acceptance.
+
+
+## Engineering cycle — PR #1121 GTP-01 Ω∞ eventuality repair
+
+**Status: IMPLEMENTED IN BRANCH; EXACT-HEAD VERIFICATION PENDING**  
+**Branch:** `feat/general-purpose-theorem-contract-v1`  
+**Repair baseline:** `2987dc27f7383c151fec06ab8174afdf0e491058`  
+**Latest inspected repair commit at curriculum entry:** `6f294923c98db1b98173403230edbd73e1b6b9a1`
+
+### Original gaps and diagnosis
+
+- Python theorem validation accepted missing required arrays and omitted formalization status because it used permissive defaults.
+- Unknown fields were not rejected consistently with the JSON Schema.
+- A separate conclusion could disagree with the submitted proposition.
+- Self-dependency was not explicitly rejected.
+- The GTP-01 component had no bounded local eventuality inventory linked to executable catalog validation.
+- Existing global E001–E160 taxonomy and Rust EventJournal were already present. A parallel event registry or new journal would have duplicated authorities and risked false canonical coverage.
+
+### Corrected implementation
+
+- Hardened theorem contract validation for required/unknown fields, exact statement/conclusion fidelity, and self-dependency.
+- Added four boundary regression tests.
+- Added a 23-event GTP-local overlay and Draft 2020-12 schema.
+- Kept all local events explicitly UNCLASSIFIED with investigation_required=true until canonical taxonomy review.
+- Added a fail-closed Python catalog validator and five validator tests.
+- Added Ruff, JSON schema syntax, and catalog validation steps to the existing CI workflow.
+- Updated the existing global eventuality matrix, coverage requirements, failure-injection, recovery/replay, state-transition, and acceptance documents instead of creating competing global files.
+
+### Failed hypotheses / avoided changes
+
+- Do not allocate new canonical E001–E160 IDs locally; the canonical inventory is controlled centrally.
+- Do not infer runtime event coverage from catalog/schema presence.
+- Do not claim Python-to-Rust event emission: the Rust EventJournal exists, but a direct GTP adapter remains unimplemented.
+- Do not mark any of the 23 local event coverage dimensions PASS before exact-head behavior tests and evidence exist.
+
+### Verification and residual risk
+
+- Unit tests and schema validation: PENDING exact-head CI.
+- Rust eventuality journal tests: PENDING exact-head workflow.
+- Independent reproduction: NOT PERFORMED.
+- Formal Lean state-transition proof/refinement: NOT IMPLEMENTED for this GTP overlay.
+- Event coverage: 23/23 entries present; 0/23 PASS in each of six dimensions (all NOT_TESTED).
+- Remaining risks: no durable GTP event-emission adapter; no per-event fault injection/recovery integration; no canonical taxonomy mappings; theorem schema/validator differential edge cases remain subject to CI and adversarial review.
+
+### Reusable lessons
+
+- Treat JSON Schema and runtime validation as one contract and test both directions.
+- Preserve exact proposition text; do not silently reinterpret conclusion fields.
+- Component-local event IDs must not inflate canonical taxonomy coverage.
+- Inventory validation and runtime event coverage are separate evidence classes.
+- Reuse the existing Rust EventJournal, ProofRegistry, TECT-X, and CampaignEvidenceRegistry; never create competing authorities.
+
+### Next action
+
+Run exact-head CI, inspect job logs, fix all observed failures, add per-event executable tests and the GTP-to-Rust event adapter, then request independent reproduction. This cycle remains UNDER REVIEW until those gates pass.
