@@ -642,3 +642,12 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **CI evidence:** initial workflow runs `52434953758` and `52434941051` show pytest success (49 tests) and Ruff failure. Latest push runs `52439769743` (`ci.yml`) and `52439768542` (`curriculum-evidence.yml`) failed with empty jobs arrays and no logs; root cause UNKNOWN. Latest focused run `52439771329` is QUEUED at head `94004915caa99cc1ee1b30347fb2ec954ab8af58`; no latest-head pass is claimed.
 - **Residuals:** signing key custody/identity authorizer are host trust boundaries; consumed-approval append failure requires manual reconciliation; multi-store atomic commit is absent; formal refinement proof and independent exact-SHA reproduction are pending.
 - **Status:** Module 13 IN PROGRESS; no canonical E001–E160 event row or six-dimensional coverage entry is promoted to PASS.
+
+
+#### Module 13 recovery API and latest exact-head disposition
+
+- Added `restore_approval_registry_from_session`: restores the latest host-signed ApprovalRegistry snapshot from session events and verifies append-only snapshot event-history continuity.
+- Added `recover_pending_tect_transitions`: resumes only ISSUED approvals whose request and historical snapshot match the durable intent; terminal approvals are never reused.
+- Added regression coverage for interruption before approval consumption (resumable) and after approval consumption (manual recovery required). Test code is authored; current-head execution is pending.
+- Latest documentation head: `3646e1592219d191630bcaad162540da15528e5f`. Focused run `52440135648` is QUEUED. Push workflow runs `52440132853` and `52440134202` failed with empty jobs arrays and no logs; cause UNKNOWN.
+- Module 13 remains IN PROGRESS; no latest-head test pass, independent reproduction, or formal proof is claimed.
