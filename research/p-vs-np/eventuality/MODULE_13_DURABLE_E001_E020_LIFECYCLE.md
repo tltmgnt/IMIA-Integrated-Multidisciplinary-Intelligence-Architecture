@@ -111,3 +111,9 @@ The failure-injection suite now covers both sides of the authorization boundary:
 `restore_approval_registry_from_session` rebuilds the latest host-verified ApprovalRegistry snapshot from the signed snapshots retained in the ResearchEventStore session, checking that successive snapshots form an append-only event sequence. `recover_pending_tect_transitions` resumes only intents whose approval remains ISSUED and whose request/snapshot bindings still validate. It refuses terminal approvals and never reuses a consumed approval. This gives a defined recovery path for interruption before consumption while preserving manual reconciliation for the consumed-but-uncommitted crash window.
 
 - **Provenance gate:** both durable proposal and transition events now require exact lowercase 40-character commit SHA; rejected attempts without provenance are appended as negative-result records.
+
+### Scoped executable event catalog
+
+Added `MODULE_13_EVENT_CATALOG.json` and `MODULE_13_EVENT_CATALOG.schema.json`, plus `scripts/validate_module13_event_catalog.py`. The six local event IDs M13-TECT-001 through M13-TECT-006 map proposals, final transitions, authorization intents, authorization failures, rejected transitions, and rejected proposals. The validator checks the JSON Schema, unique IDs/types, and exact agreement with the executable `EVENT_SCOPE_IDS` mapping.
+
+The canonical `EVENTUALITY_CATALOG.json` remains the E001–E160 registry and is not forked or silently expanded. `EVENT_SCHEMA.json` now permits optional `event_scope_id`, `classification_status`, and `investigation_required` fields. Every TECT record still carries canonical `event_id=UNCLASSIFIED` and requires taxonomy investigation until mapped into E001–E160. Each ResearchEventStore payload contains an `event_record` projection validated against EVENT_SCHEMA.
