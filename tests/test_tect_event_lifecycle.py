@@ -634,7 +634,7 @@ def test_consumed_approval_is_not_reused_after_final_append_failure(tmp_path, mo
         raise AssertionError("ordinary replay accepted an unresolved terminal authorization intent")
 
 
-def test_issued_authorization_intent_resumes_after_preconsumption_interruption(
+def test_issued_authorization_intent_fails_closed_after_preconsumption_interruption(
     tmp_path, monkeypatch
 ):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
