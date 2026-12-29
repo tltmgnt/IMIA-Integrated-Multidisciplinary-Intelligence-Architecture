@@ -619,8 +619,8 @@ def self_test() -> None:
     }
     assert validate_e22(e22) == [], "valid E22 baseline fixture rejected"
     bad_e22 = copy.deepcopy(e22)
-    bad_e22["cases"][32]["verdicts"]["rust"] = "accepted"
-    bad_e22["cases"][32]["results"]["rust"]["verdict"] = "accepted"
+    bad_e22["cases"][32]["verdicts"]["rust"] = "rejected"
+    bad_e22["cases"][32]["results"]["rust"]["verdict"] = "rejected"
     assert validate_e22(bad_e22), "E22 per-checker expectation violation escaped detection"
     bad_e22 = copy.deepcopy(e22)
     bad_e22["cases"][32]["comparison_classification"] = "shared_profile_expectation"
