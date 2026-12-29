@@ -1,0 +1,87 @@
+# R25-12 — Terminal Empty-Clause Semantics
+
+**Track:** DRAT Semantic Conformance and Independent Adjudication  
+**Status:** implementation and exact-head verification pending  
+**Base audited:** `main` at `0d637090c34d4095b697f9ec530bdb697d823e18`
+
+## 1. Objective
+
+Make proof completion an explicit semantic condition, independent of whether the records parsed so far form a valid DRAT derivation. A valid prefix is not an UNSAT certificate. A terminal empty-clause record is necessary for this repository's bounded complete-refutation profile, but it is not sufficient unless every preceding operation is valid and the declared completion rule is satisfied.
+
+This work does not establish unrestricted DRAT compatibility or any P-versus-NP result.
+
+## 2. Baseline inspection and defect
+
+The Rust verifier in `rust/imia-cnf/src/drat.rs` currently:
+
+- parses and checks additions/deletions in sequence;
+- sets `final_empty` when an accepted empty clause is added;
+- stops its token loop when `final_empty` becomes true;
+- returns a verified-UNSAT report without checking whether non-comment proof tokens remain after that empty clause.
+
+Consequently, a valid empty-clause derivation followed by additional proof records can currently be accepted with the suffix silently ignored. This is a completion-boundary ambiguity, not evidence that the earlier derivation is invalid.
+
+The separate `drat_adjudication.rs` state model already distinguishes `ValidDerivationPrefix` from `ValidCompleteRefutation` and treats post-terminal records as inconclusive pending an explicit profile rule. That model is not yet a byte-parser refinement proof and does not close the parser behavior above.
+
+## 3. Required completion contract
+
+For the bounded text-DRAT profile under test:
+
+1. Every proof operation before completion must parse and satisfy its applicable DRAT rule.
+2. A valid proof that ends without an accepted empty-clause addition is a valid prefix, never a complete UNSAT refutation.
+3. A complete refutation requires an accepted empty-clause addition.
+4. The empty-clause addition must be the final semantic proof record under the declared profile. Whitespace and whole-line comments after it do not count as semantic records.
+5. Any additional semantic record after the terminal empty clause is rejected as a completion-boundary violation; it is not silently ignored.
+6. An empty clause that is syntactically present but fails RUP/RAT is an invalid derivation, not a complete refutation.
+7. Parser errors, unsupported features, checker crashes, timeouts, and missing results remain distinct from mathematical rejection.
+
+The rule in item 4 is a proposed bounded-profile rule and must be checked against the pinned reference in the same documented mode before it is described as general DRAT behavior.
+
+## 4. Required fixture matrix
+
+| Fixture | Expected bounded-profile classification | Purpose |
+|---|---|---|
+| Empty proof on a satisfiable source | Valid prefix / incomplete | No completion marker |
+| Valid non-empty RUP/RAT additions, no empty clause | Valid prefix / incomplete | Derivation validity is not refutation completion |
+| Valid refutation ending in empty clause | Complete refutation | Positive control |
+| Invalid addition followed by empty clause | Invalid derivation | Empty clause cannot repair an earlier invalid step |
+| Empty clause not RUP/RAT | Invalid derivation | Terminal token alone is insufficient |
+| Valid empty clause followed by another semantic record | Completion-boundary rejection | No silent suffix truncation |
+| Valid empty clause followed by whitespace/comments only | Complete refutation | Non-semantic suffix allowed |
+| Truncated record before empty clause | Invalid syntax or incomplete parse, per parser stage | Syntax is separate from proof validity |
+| Timeout/crash during checking | Inconclusive | Execution is not a semantic verdict |
+
+## 5. Implementation requirements
+
+- Preserve the public Rust API unless an additive typed API is necessary and explicitly reviewed.
+- Do not change RUP/RAT acceptance rules as part of this completion-only repair.
+- Reject any unconsumed semantic tokens after the terminal empty clause; retain line-aware diagnostics.
+- Add regression tests for both allowed comment/whitespace suffixes and rejected semantic suffixes.
+- Add tests proving invalid earlier additions cannot be promoted by a later empty clause.
+- Keep `drat_adjudication` typed states aligned with the parser's observable outcomes; do not fabricate a valid-prefix result from an unparsed or partially evaluated record stream.
+- Add C++17 differential fixtures and pinned DRAT-trim observations with exact checker modes recorded.
+- Preserve raw bytes, exit codes, tool identities, fixture hashes, and digests in the evidence artifact.
+
+## 6. Formal boundary
+
+A Lean model should define derivation-prefix validity and completion as separate predicates. Prove only the model-level implication:
+
+`CompleteRefutation(trace) -> HasTerminalEmptyClause(trace)`
+
+and a prefix/non-completion result under an explicit no-terminal-empty assumption.
+
+Do not claim that this proves the Rust byte parser implements the Lean model. That requires a separate byte-to-model refinement proof (R25-16). Do not treat a finite fixture corpus as a proof of unrestricted checker soundness.
+
+## 7. Acceptance gates
+
+- Rust formatting, all-target tests, and Clippy pass on the exact PR head.
+- Positive and negative fixture pairs pass.
+- C++17 and pinned-reference observations are retained with mode identity; disagreements remain unresolved rather than majority-voted.
+- Evidence validator checks exact bytes, fixture identity, raw output, and status derivation.
+- Lean model builds with no new axioms or admitted proofs; assumptions are stated.
+- Current-head hosted artifacts are independently inspected.
+- R25-12 remains IN PROGRESS until every applicable gate is met.
+
+## 8. Known baseline limitation
+
+The baseline Rust parser's post-empty-clause token handling is a concrete candidate defect discovered by source inspection. This branch's specification records the defect and acceptance contract; it does not claim the executable repair or any passing test result. The implementation and exact-head verification must be completed before R25-12 can advance.
