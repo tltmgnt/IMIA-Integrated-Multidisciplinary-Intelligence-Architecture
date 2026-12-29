@@ -3,8 +3,8 @@ import IMIA.Complexity.DRATWireRecordBridge
 /-!
 # R25-16 wire-record bridge fixtures
 
-These kernel-checked examples pin the representation behavior of the Lean
-wire-field adapter against the versioned Rust typed-record contract:
+These kernel-checked examples pin the bounded representation behavior of the
+Lean wire-field adapter against the versioned Rust typed-record contract:
 operation identity, literal order, record order, and source-line provenance.
 
 They are finite representation fixtures only. They do not parse JSON bytes,
@@ -17,7 +17,7 @@ namespace IMIA.Complexity.DRAT
 /-- The shared Rust wire shape maps Add/Delete records in order, preserving
 literal order and physical source-line provenance. -/
 example :
-    decodeWireRecords
+    decodeWireRecordsWithin 3
       [ { kind := .Add, clause := [1, -2], line := 2 }
       , { kind := .Delete, clause := [2], line := 3 }
       ] =
@@ -34,17 +34,17 @@ example :
 
 /-- Successful typed decoding has exactly one output per input record. -/
 example :
-    (decodeWireRecords
+    (decodeWireRecordsWithin 3
       [ { kind := .Add, clause := [1], line := 1 }
       , { kind := .Delete, clause := [1], line := 2 }
       ]).map List.length = some 2 := by
-  simp [decodeWireRecords, decodeWireRecord, decodeWireClause, decodeWireLiteral,
+  simp [decodeWireRecordsWithin, decodeWireRecordWithin, decodeWireClauseWithin, decodeWireLiteralWithin,
     minWireLiteral, maxWireLiteral]
 
 /-- Mixed positive and negative literals retain their exact order in the
 decoded Add/Delete record clauses. -/
 example :
-    (decodeWireRecords
+    (decodeWireRecordsWithin 3
       [ { kind := .Add, clause := [3, -1, 2], line := 4 }
       , { kind := .Delete, clause := [-2, 1], line := 9 }
       ]).map (fun rs => rs.map ConcreteDRATRecord.clause) =
@@ -74,7 +74,7 @@ example :
 /-- The general source-line projection theorem applies to a successful
 mixed Add/Delete collection and preserves the physical line sequence. -/
 example :
-    (decodeWireRecords
+    (decodeWireRecordsWithin 3
       [ { kind := .Add, clause := [1], line := 7 }
       , { kind := .Delete, clause := [1], line := 11 }
       ]).map (fun rs => rs.map ConcreteDRATRecord.sourceLine) =
@@ -83,7 +83,7 @@ example :
 
 /-- The general operation projection theorem retains Add/Delete identity. -/
 example :
-    (decodeWireRecords
+    (decodeWireRecordsWithin 3
       [ { kind := .Add, clause := [1], line := 7 }
       , { kind := .Delete, clause := [1], line := 11 }
       ]).map (fun rs => rs.map ConcreteDRATRecord.kind) =
@@ -92,13 +92,13 @@ example :
 
 /-- Empty record sequences remain empty; they are not confused with a
 single empty-clause record. -/
-example : decodeWireRecords [] = some [] := by
+example : decodeWireRecordsWithin 3 [] = some [] := by
   rfl
 
 /-- Empty clauses retain their operation tags; an empty deletion is not
 silently rewritten as an addition or omitted. -/
 example :
-    decodeWireRecords
+    decodeWireRecordsWithin 3
       [ { kind := .Add, clause := [], line := 1 }
       , { kind := .Delete, clause := [], line := 2 }
       ] =
@@ -110,20 +110,20 @@ example :
 
 /-- A malformed zero literal rejects the complete wire-record collection. -/
 example :
-    decodeWireRecords
+    decodeWireRecordsWithin 3
       [ { kind := .Add, clause := [1, 0, -2], line := 1 } ] = none := by
   rfl
 
 /-- A zero source line is rejected at the typed-record boundary. -/
 example :
-    decodeWireRecords
+    decodeWireRecordsWithin 3
       [ { kind := .Delete, clause := [1], line := 0 } ] = none := by
   rfl
 
 /-- The Rust i64 minimum is rejected rather than overflowing during absolute
 value conversion to the zero-based Lean variable identifier. -/
 example :
-    decodeWireRecords
+    decodeWireRecordsWithin 3
       [ { kind := .Add, clause := [-9223372036854775808], line := 1 } ] = none := by
   rfl
 
