@@ -56,12 +56,14 @@ def verify_durable_approval_receipt(
             approval_id=approval_id,
             status="VERIFICATION_FAILED",
             detail=type(exc).__name__,
+            _verification_token=_VERIFIED_RECEIPT_TOKEN,
         )
     if receipt is None:
         return ApprovalReceiptVerification(
             approval_id=approval_id,
             status="NOT_PRESENT",
             detail="verified authoritative lookup found no receipt",
+            _verification_token=_VERIFIED_RECEIPT_TOKEN,
         )
     if not guard.receipt_authentication_configured:
         return ApprovalReceiptVerification(
@@ -69,6 +71,7 @@ def verify_durable_approval_receipt(
             status="UNAUTHENTICATED",
             receipt=dict(receipt),
             detail="receipt read succeeded without host-provisioned HMAC authentication",
+            _verification_token=_VERIFIED_RECEIPT_TOKEN,
         )
     return ApprovalReceiptVerification(
         approval_id=approval_id,
