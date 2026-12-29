@@ -685,7 +685,7 @@ def test_proposal_requires_exact_commit_sha_and_records_rejection(tmp_path):
     else:
         raise AssertionError("proposal without exact commit SHA was accepted")
     history = store.read_events(SESSION)
-    assert history[-1]["event_type"] == "TECT_X_PROPOSAL_REJECTED"
+    assert history[-1]["event_type"] == "TECT_X_CLAIM_PROPOSAL_REJECTED"
     assert not any(event["event_type"] == PROPOSED_EVENT for event in history)
 
 
