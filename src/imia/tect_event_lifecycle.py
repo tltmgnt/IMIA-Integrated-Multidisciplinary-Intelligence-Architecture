@@ -2,8 +2,8 @@
 
 The event store is the source of truth. Controller instances are rebuilt from
 verified events, so a crash after append cannot leave an unrecorded in-memory
-claim transition. This records human decisions; it does not authenticate actors
-or establish scientific truth.
+claim transition. Approval authority is delegated to the existing ApprovalRegistry
+and host identity callback; this does not establish scientific truth.
 """
 from __future__ import annotations
 
@@ -24,7 +24,16 @@ TRANSITION_EVENT = "TECT_X_TRANSITION_RECORDED"
 AUTHORIZATION_INTENT_EVENT = "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED"
 AUTHORIZATION_FAILED_EVENT = "TECT_X_TRANSITION_AUTHORIZATION_FAILED"
 REJECTED_EVENT = "TECT_X_TRANSITION_REJECTED"
+PROPOSAL_REJECTED_EVENT = "TECT_X_CLAIM_PROPOSAL_REJECTED"
 GOVERNED_ACTIONS = frozenset({"supported", "reproduced"})
+EVENT_SCOPE_IDS = {
+    PROPOSED_EVENT: "M13-TECT-001",
+    TRANSITION_EVENT: "M13-TECT-002",
+    AUTHORIZATION_INTENT_EVENT: "M13-TECT-003",
+    AUTHORIZATION_FAILED_EVENT: "M13-TECT-004",
+    REJECTED_EVENT: "M13-TECT-005",
+    PROPOSAL_REJECTED_EVENT: "M13-TECT-006",
+}
 
 
 
@@ -88,7 +97,7 @@ def _append(store: ResearchEventStore, session_id: str, event_type: str,
             history: list[dict[str, Any]]) -> dict[str, Any]:
     record = {
         "event_id": "UNCLASSIFIED",
-        "event_scope_id": "M13-TECT-01",
+        "event_scope_id": EVENT_SCOPE_IDS[event_type],
         "classification_status": "UNCLASSIFIED",
         "investigation_required": True,
         "record_id": str(uuid4()),
@@ -447,7 +456,7 @@ def recover_pending_tect_transitions(
     return recovered
 
 
-def propose_durable_claim(
+def _propose_durable_claim(
     store: ResearchEventStore,
     session_id: str,
     registry: CampaignEvidenceRegistry,
@@ -887,6 +896,64 @@ def record_durable_transition(
             raise RuntimeError(
                 "transition failed and its rejection event could not be persisted"
             ) from persistence_error
+        raise
+
+
+
+
+def propose_durable_claim(
+    store: ResearchEventStore,
+    session_id: str,
+    registry: CampaignEvidenceRegistry,
+    claim_id: str,
+    *,
+    actor: str,
+    rationale: str,
+    occurred_at: str | None = None,
+    commit_sha: str | None = None,
+    approval_registry: ApprovalRegistry | None = None,
+) -> tuple[dict[str, Any], Controller]:
+    """Persist failed proposal attempts without creating a TECT claim state."""
+    if not isinstance(store, ResearchEventStore):
+        raise TypeError("store must be the existing ResearchEventStore")
+    if not isinstance(session_id, str) or not session_id.strip():
+        raise ValueError("session_id is required")
+    store.read_events(session_id)
+    try:
+        return _propose_durable_claim(
+            store, session_id, registry, claim_id, actor=actor,
+            rationale=rationale, occurred_at=occurred_at,
+            commit_sha=commit_sha, approval_registry=approval_registry,
+        )
+    except Exception as exc:
+        history = store.read_events(session_id)
+
+        def safe_text(value: Any) -> str:
+            return value if isinstance(value, str) else type(value).__name__
+
+        request_digest = canonical_digest({
+            "session_id": session_id,
+            "claim_id": safe_text(claim_id),
+            "actor": safe_text(actor),
+            "rationale_digest": canonical_digest(safe_text(rationale)),
+            "commit_sha": commit_sha if isinstance(commit_sha, str) else None,
+        })
+        _append(store, session_id, PROPOSAL_REJECTED_EVENT, {
+            "claim_id": safe_text(claim_id),
+            "requested_by": safe_text(actor),
+            "request_digest": request_digest,
+            "rejection_type": type(exc).__name__,
+            "rejection_reason": str(exc)[:1000],
+            "governance": "PROPOSAL_REJECTED",
+            "governance_decision": "DEFER",
+            "verification_status": "FAILED",
+            "severity": "HIGH",
+            "previous_state": None,
+            "proposed_state": "BLOCKED",
+            "evidence_refs": [],
+            "commit_sha": commit_sha if isinstance(commit_sha, str)
+                and re.fullmatch(r"[0-9a-f]{40}", commit_sha) else None,
+        }, _timestamp(None), history)
         raise
 
 
