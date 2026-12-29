@@ -69,3 +69,8 @@ These observations are not a normative profile decision or a same-mode conforman
 ## Explicit deletion accounting
 
 For the selected compatibility profile, the checker preserves three distinct outcomes: a present non-unit clause deletion removes exactly one matching multiset occurrence; a present unit-clause deletion is ignored and increments `ignored_unit_deletions`; an absent clause deletion is ignored and increments `ignored_deletions`. The distinction is observable accounting and must not change the active clause database. Regression fixtures must include an absent unit clause as well as a present unit clause so the two branches cannot collapse into one counter.
+
+
+## Exact-head failure ledger — PR #1066
+
+The initial merge-head CI run exposed a stale unit-deletion assertion: a present unit deletion was still expected in the absent-deletion counter. The normative accounting is now three-way: present unit → `ignored_unit_deletions`; absent clause → `ignored_deletions`; present non-unit → remove exactly one occurrence and increment `deletions`. The dedicated DRAT workflow also scoped formatting to the `imia-cnf` package because its previous workspace-wide command failed on formatting drift in the separate `assurance` package. These are repair hypotheses grounded in the exact-head logs; both require a new hosted run before being marked PASS.
