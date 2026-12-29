@@ -903,3 +903,13 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - Enforces GTP-local IDs 001–023, preserves the local ID in event_type, and forces canonical event_id to UNCLASSIFIED.
 - Added Rust tests for accepted local scope append and invalid local ID rejection.
 - **Status:** IMPLEMENTED; Rust test execution pending exact-head CI. This does not complete Python-to-Rust integration or per-event recovery coverage.
+
+
+### GTP-01 schema/runtime parity repair
+
+- **Implementation commit before this curriculum update:** `8e5a874b578ad86cd6c644efca77c3b8839561cd`.
+- Reviewed the JSON Schema and Python validator as one boundary contract.
+- Corrected proof-obligation schema so either non-empty `statement` or `text` is accepted consistently; corrected stable schema identifier.
+- Expanded Python validation to check optional artifact names, text fields, source-reference arrays, dependency arrays, variable domains, and assumption dependency edges.
+- Added parity and malformed-reference tests; removed an unused import from the new eventuality test module.
+- Tests are authored but not yet observed passing on exact PR head. The new schema/validator changes must pass exact-head CI before acceptance.
