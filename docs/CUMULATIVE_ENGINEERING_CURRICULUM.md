@@ -621,3 +621,21 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 
 
 - A final gate review found that the dedicated DRAT assurance workflow ran library tests but not the separate shared wire integration target. The workflow now runs the named integration target and records its result as a required manifest outcome. The Rust CNF companion's earlier five-test success is retained as supporting evidence, not substituted for the dedicated DRAT gate. Exact-head verification remains pending.
+
+
+### M14.15 — Unified assurance integration and lint/registry repair — UNDER REVIEW
+
+- **Work item:** PR #1094, `feat/unified-assurance-integration`.
+- **Initial implementation head:** `c2f93b80674df1fa9f042e459bbc11517554db9f`.
+- **Observed failure:** the exact-head Universal Eventuality Registry workflow failed in `rust-assurance` at Clippy; compile and unit tests passed.
+- **Root cause:** `assurance/src/unified.rs` imported unused `BTreeSet`; Clippy runs with `-D warnings` and correctly rejected it.
+- **Repair:** removed the unused import; tightened authorization expiry to deny at `now_ms >= expires_at_ms`; added an expiry-boundary regression assertion.
+- **Architecture review:** the first integration draft introduced a second boolean eventuality readiness model. This duplicated existing `assurance::registry` authority. Replaced it with an adapter delegating to `registry::dispatch_decision`, and added tests for unknown, unmapped, fully verified and incomplete mappings.
+- **Additional invariant:** recovery actor must equal the separately authorized actor; recovery must not predate the original event; recovery requires a valid receipt digest.
+- **Verification at initial failing head:** `cargo check --all-targets` PASS; `cargo test --all-targets` PASS (40 library tests and 3 binary tests); Clippy FAIL solely on the unused import. Registry-contract job PASS. The workflow failure must not be hidden by those passing steps.
+- **Repair commits:** `ac35fab7938d3da2880309022d526e1b9038161a` (lint/expiry boundary); `4c973651e5c6149e8b3aa6b5f97c7dde1f26f7b1` (canonical registry delegation); `b35d2495f99f756ad56c23e4549506d3012f0954` (registry dispatch regression tests); `a2ceac9db5c1c79aa51c2b3625ce4f2743b118e2` (documentation alignment).
+- **Independent reproduction:** NOT PERFORMED.
+- **Formal proof:** NOT CLAIMED. This Rust integration layer does not establish DRAT soundness, Lean refinement, or any P-vs-NP result.
+- **Residual risks:** exact-head checks after the latest changes are pending; adapters to authoritative ResearchEventStore, CampaignEvidenceRegistry and TECT-X remain incomplete; the event registry's existing coverage is unchanged.
+- **Governance state:** UNDER REVIEW. Do not mark complete until latest-head CI, adversarial tests, independent reproduction and review of residual scope are complete.
+- **Reusable lesson:** do not create a second source of truth for event identity or coverage when the canonical typed registry already exists. Integration should delegate to the authority and test the boundary.
