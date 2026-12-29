@@ -322,3 +322,13 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 Added `restore_approval_registry_from_session` and `recover_pending_tect_transitions`. Recovery restores the latest signed ApprovalRegistry snapshot from the append-only ResearchEventStore session and checks snapshot event-history prefix continuity. It resumes only an ISSUED approval bound to the exact pending intent. A CONSUMED/REVOKED/EXPIRED approval without a committed transition is not reused; recovery stops for manual review and a new independent approval. Tests cover both resumable pre-consumption interruption and consumed-approval non-reuse. These tests are authored but not yet verified at the current head.
 
 Current head after this recovery documentation: `3646e1592219d191630bcaad162540da15528e5f`. Focused `durable-lifecycle` run `52440135648` is QUEUED. Push runs `52440132853` (`ci.yml`) and `52440134202` (`curriculum-evidence.yml`) concluded FAILURE with zero jobs/logs; root cause UNKNOWN. Do not treat either as a source-code failure or a pass.
+
+
+### Module 13 — recovery/replay implementation update (verification pending)
+
+- **New recovery API:** `restore_approval_registry_from_session` restores host-signed ApprovalRegistry snapshots embedded in ResearchEventStore and validates snapshot event-prefix continuity. `recover_pending_tect_transitions` resumes only an exact, still-ISSUED authorization intent; terminal approvals are blocked and never reused.
+- **Replay safety:** ordinary TECT replay now fails closed while an authorization intent remains unresolved. The recovery path opts into pending-intent processing only after restoring and validating the host approval state.
+- **Crash-window tests authored:** interruption before approval consumption leaves an ISSUED intent that can be resumed; interruption after consumption preserves the terminal approval snapshot and blocks reuse/manual-reconciliation is required.
+- **Audit correction:** TECT-local events remain `UNCLASSIFIED` in the canonical E001–E160 inventory pending taxonomy review. They are not promoted to canonical event coverage.
+- **Verification:** new tests and recovery logic are AUTHORED / NOT YET VERIFIED at the latest exact branch head. The focused hosted workflow is queued; earlier push-triggered `ci.yml` and `curriculum-evidence.yml` failures returned no jobs/logs and remain UNKNOWN.
+- **Residuals:** host identity-authorizer and signing-key custody, external approval-ledger reconciliation, CampaignEvidenceRegistry cross-store atomicity, Rust-native lifecycle implementation, Lean refinement proof, and independent exact-SHA reproduction remain open.
