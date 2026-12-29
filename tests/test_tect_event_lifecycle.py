@@ -236,7 +236,7 @@ def test_transition_without_approval_fails_closed(tmp_path):
             store, SESSION, registry, "claim-1", "supported",
             actor="requester", rationale="No approval supplied.",
             evidence_ids=["ev-1"], review_request_id=review["payload"]["review_request_id"],
-            commit_sha=COMMIT,
+            commit_sha=COMMIT, approval_registry=approvals,
         )
     except PermissionError as exc:
         assert "ApprovalRegistry" in str(exc)
