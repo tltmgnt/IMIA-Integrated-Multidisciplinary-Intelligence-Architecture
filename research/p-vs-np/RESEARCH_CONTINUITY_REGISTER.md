@@ -900,3 +900,15 @@ A second review of the registry restore APIs found that `restore_verified_snapsh
 - **Correction committed:** `172ae2fd66eb9c2cf8724cbd63eddc0f88d53fcd` changes the proof to `change literalVar = pivotVar at hvar; cases hvar` before splitting the Boolean polarities.
 - **Current exact-head status at this entry:** no workflow run has yet been returned for `172ae2fd66eb9c2cf8724cbd63eddc0f88d53fcd`; exact-head Lean build remains PENDING / NOT OBSERVED. The previous failed run is retained as negative evidence.
 - **Curriculum:** R25 Module remains IMPLEMENTED, VERIFICATION PENDING, NOT ACCEPTED. Next required action is inspect the new exact-head Lean diagnostics, then perform the axiom audit and adversarial proof cases. No independent reproduction or P-vs-NP conclusion is claimed.
+
+
+## R25-16 — finite abstract DRAT sequence preservation
+
+- **Work item:** finite composition of the existing abstract RUP-addition, RAT-addition, and single-occurrence deletion satisfiability-preservation results.
+- **Implementation:** added `formal/lean/IMIA/Complexity/DRATSequenceSoundness.lean` with `DRATStep`, `DRATSequence`, `dratStep_preserves_satisfiability`, and `dratSequence_preserves_satisfiability`; imported it from the aggregate `IMIA.lean`.
+- **Axiom audit hook:** the module includes `#print axioms dratSequence_preserves_satisfiability` so the Lean build log records the theorem's dependency audit.
+- **Exact implementation commits:** `9c7551da56d31744e5486938be997b62781dfd73` (new module), `500566bdc9359a70426cbf9e932b9c5849fc7f9a` (aggregate import).
+- **Scope:** this is a finite sequence theorem over the repository's abstract transition relation. It does not prove byte-level DRAT parser correctness, conformance to every external DRAT dialect, checker refinement, or P-vs-NP.
+- **Verification:** hosted Lean build and axiom output are pending. No compilation, axiom-freedom, adversarial fixture, or independent reproduction PASS is claimed at implementation time.
+- **Residual eventualities:** verify Lean elaboration and induction; inspect exact `#print axioms` output; test empty sequence, RUP-only, RAT-only, deletion-only, mixed sequence, duplicate clause deletion, and invalid deletion rejection; independent clean-checkout reproduction; parser/checker refinement.
+- **Governance:** IMPLEMENTED; VERIFICATION PENDING; NOT ACCEPTED. Preserve exact-head CI evidence before promotion.
