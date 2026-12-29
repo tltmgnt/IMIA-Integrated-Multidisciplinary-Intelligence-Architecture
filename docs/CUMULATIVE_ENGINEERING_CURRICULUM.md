@@ -339,3 +339,12 @@ Current head after this recovery documentation: `3646e1592219d191630bcaad162540d
 - **Exact provenance:** durable proposals now require the same exact lowercase 40-character commit identity as governed transitions. Missing provenance is retained as a proposal-rejection event and cannot create a TECT claim state.
 - **Pending intent policy:** ordinary replay fails closed on any unresolved authorization intent. The explicit recovery API alone may resume an ISSUED approval after validating the durable intent and historical signed approval record; terminal approvals remain blocked.
 - **Regression tests:** added missing-commit proposal rejection, pre-consumption interruption/resumption, and post-consumption no-reuse/manual-block checks. These are authored; the focused exact-head workflow is still queued.
+
+
+### Module 13 scoped event taxonomy and input binding — authored, verification pending
+
+- Added `MODULE_13_EVENT_CATALOG.json` and schema for six local TECT event types (M13-TECT-001..006), plus executable validator `scripts/validate_module13_event_catalog.py` that checks JSON Schema, uniqueness, and exact mapping to runtime `EVENT_SCOPE_IDS`.
+- The canonical E001–E160 catalog is not forked or silently expanded. Event payloads retain `event_id=UNCLASSIFIED` and investigation-required status until canonical taxonomy review. `EVENT_SCHEMA.json` was extended with optional local-scope ID and explicit classification/investigation fields; each payload now contains a schema-conforming `event_record` projection tested against that schema.
+- SUPPORTED/REPRODUCED now bind to exactly one prior candidate-only CNF input assessment through the evidence-review request. The TECT record stores the assessment ID as `experiment_id` and the exact SHA-256 as `input_digest`; replay rechecks both.
+- Rejected proposal attempts are now appended as `TECT_X_CLAIM_PROPOSAL_REJECTED`; duplicate/unknown claim failures are no longer discarded.
+- The focused workflow installs jsonschema, runs the catalog validator, tests the adapter/approval/event-store/registry regressions, and lints the new adapter, tests, and validator. Current exact-head CI remains pending; no pass is claimed.
