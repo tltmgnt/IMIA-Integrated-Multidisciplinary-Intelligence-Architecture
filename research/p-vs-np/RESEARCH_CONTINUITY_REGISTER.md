@@ -1047,41 +1047,61 @@ All listed results below are bound to PR head 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90
 **Target:** [PR #1083](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1083)  
 **Branch:** `research/r25-16-wire-record-decoder`  
 **Initial inspected head:** `09812ad107b375323078271bcd77c9775bb32d37`  
-**Latest implementation/documentation head before branch synchronization:** `c3a3562d083be52e8a9df86bd722e9be7cbbc4c0`  
-**Base at PR creation:** `cfd84255f57a7b9a02ea0bf43883e286f90a8892`  
-**Main advanced to:** `504f039d2182e481adfdf48fae6235adeba7109e`
+**Current exact-head workflow target:** `74fe25826b129163c9dfb5150b360018da89d4e6`  
+**Base synchronized:** `504f039d2182e481adfdf48fae6235adeba7109e`
 
-### Initial implementation and TGA findings
+### Implementation and TGA findings
 
-- Added `DRATWireRecordBridge.lean`, mapping already-decoded wire fields (Add/Delete, signed literals, source line) to the existing `ConcreteDRATRecord`. It preserves order through `List.mapM`.
-- Added the module to `formal/lean/IMIA.lean`.
-- Tightened the JSON Schema to exclude zero and restrict literals to the signed-i64 values accepted by the Rust decoder.
-- Added positive and negative schema boundary fixtures.
-- TGA review found that the original Lean decoder rejected zero but accepted arbitrary Lean `Int` values, including `i64::MIN` and values outside the Rust signed-i64 wire domain. It also accepted source line zero despite the schema requiring a minimum of one.
-- Corrected the Lean decoder in `021e4044680b67c3aa46d254b00c5c16e4d942c5`: it now rejects zero, `i64::MIN`, signed values outside the accepted interval, and zero source lines. Added boundary and rejection theorem/example coverage.
-- Updated the byte/model bridge documentation and eventualities matrix to state the exact bound and retain the DIMACS variable-count check as a separate context-dependent obligation.
+- Added `DRATWireRecordBridge.lean`, mapping already-decoded Add/Delete wire fields, ordered signed literals, and source-line provenance to `ConcreteDRATRecord` through order-preserving `List.mapM`; imported it from `formal/lean/IMIA.lean`.
+- Tightened the JSON Schema to exclude zero and restrict literals to the signed-i64 interval accepted by Rust; added positive and negative boundary fixtures.
+- TGA found the initial Lean function rejected zero but admitted arbitrary Lean `Int` values, including `i64::MIN` and signed overflow. It also accepted source line zero although the schema requires a minimum of one.
+- Corrected the Lean decoder in `021e4044680b67c3aa46d254b00c5c16e4d942c5`: it rejects zero, `i64::MIN`, values outside the accepted signed-i64 interval, and source line zero. Added rejection/boundary theorem/examples.
+- Updated the byte/model bridge documentation and eventualities matrix. DIMACS-specific variable-count validation remains a separate context-dependent obligation.
+- Local schema validation PASS: schema valid; 4 positive fixtures accepted; 8 negative fixtures rejected.
 
-### CI failure triage
+### Merge conflict and synchronization
 
-- Run `52575210940` (`.github/workflows/ci.yml`) and run `52575208622` (`.github/workflows/curriculum-evidence.yml`) failed on initial head `09812ad...`. Their jobs endpoints returned zero job records.
-- Follow-up runs `52575475637` / `52575477931` on `021e404...` also concluded failure with zero job records.
-- After the matrix conflict-resolution commit `c3a3562d083be52e8a9df86bd722e9be7cbbc4c0`, runs `52575673901` / `52575675980` again concluded failure and returned zero job records.
-- After the two-parent synchronization commit `408bc49ea770443b81cb5a5d57ceb06aa533ca87`, runs `52575897242` (`ci.yml`) and `52575894965` (`curriculum-evidence.yml`) again concluded failure; both job-list endpoints returned zero jobs. These results do not identify a source-code failure or establish Lean compilation.
-- No job logs, job-level failure, Lean compile result, or workflow-step result are available from these runs. The cause of the workflow-level failure is **UNCLASSIFIED / BLOCKED**, not a source-level test failure. Do not mark Lean or schema CI as passed or failed at the code-step level based on zero-job runs.
-- The schema validator was independently executed in the available local Python environment against the PR schema: schema check passed; 4 positive fixtures were accepted and 8 negative fixtures were rejected. This does not substitute for the repository's exact-head workflow.
-- The environment did not have Lean/Lake installed, and a public Git clone attempt was blocked by DNS resolution. Lean compilation therefore remains unverified.
+- Main advanced from original PR base `cfd84255f57a7b9a02ea0bf43883e286f90a8892` to `504f039d2182e481adfdf48fae6235adeba7109e`, including newer PR #1081 eventuality-matrix and continuity-register evidence.
+- GitHub initially reported `mergeable_state=dirty`, `mergeable=false`; the conflict was in `research/p-vs-np/R25_EVENTUALITIES_MATRIX.md`.
+- Resolved by retaining current main's completed PR #1081 evidence rows and appending the PR #1083 wire-representation section.
+- Preserved main's continuity-register updates and created two-parent sync commit `408bc49ea770443b81cb5a5d57ceb06aa533ca87` (parents `3d0b70ffb9c8d07530d9c9d8dab737654e29db30` and `504f039d2182e481adfdf48fae6235adeba7109e`). Updated branch ref with non-force expected-SHA protection.
+- Current compare at source head: `ahead_by=14`, `behind_by=0`, merge base `504f039d...`; GitHub reports `mergeable=true`. The PR remains draft/open; merge state `unstable` while checks are pending or failed.
 
-### Merge conflict and branch synchronization
+### Exact-head verification on `74fe25826b129163c9dfb5150b360018da89d4e6`
 
-- Main advanced from the PR's original base `cfd84255...` through `34d25e05...`, `dcfb90c1...`, and merge commit `504f039d...`. Those commits updated the R25-16 eventuality matrix and continuity register.
-- GitHub reported PR mergeability `dirty` with `mergeable=false`; the divergent compare showed the PR branch three commits behind main.
-- Resolved the matrix content conflict by carrying forward the current main matrix (including the completed PR #1081 evidence rows) and retaining the PR #1083 wire-representation section.
-- Preserved current main's PR #1081 continuity entries in this register, then created two-parent synchronization commit `408bc49ea770443b81cb5a5d57ceb06aa533ca87` with parents PR branch `3d0b70ffb9c8d07530d9c9d8dab737654e29db30` and main `504f039d2182e481adfdf48fae6235adeba7109e`. Updated the branch ref with a non-force expected-SHA check. The subsequent compare reports `ahead_by=13`, `behind_by=0`, merge base `504f039d...`; GitHub now reports `mergeable=true` (merge state `unstable` while checks are failing).
+**PASS**
+- IMIA three-language Python adapter: run `52576008159`, job `162680240996`.
+- IMIA three-language Rust contract: run `52576008159`, job `162680241568`.
+- Real Lean replay integration: run `52576008295`, job `162680241771`; bounded six-campaign Lean certificate build and replay tests passed.
+- C++17 independent text-DRAT checker: run `52576008220`.
+- E19 independent DRAT reproduction: run `52576008253`; Rust/C++ builds, pinned DRAT-trim, bounded E17/E18 reproduction, adversarial validator, and final evidence-manifest validation passed.
+- C++ CNF witness verifier: run `52576008395`.
+- Lean identity obligation: run `52576008288`.
+- Polynomial representation equivalence: run `52576008389`.
+- M51 equivalence checks: run `52576008156`; log reports 2,545 passed, 40 skipped, 2 warnings, 35 subtests passed.
+- M51 ResearchOS assurance: run `52576008271`.
+- Independent SageMath Jordan-quiver reference: run `52576008245`.
+- E14 Lean dependency exporter smoke: run `52576008230` (dependency/exporter target only; not evidence that the new DRAT wire module compiled).
+- E14 Lean kernel axiom fixture: run `52576008172`.
 
-### Scope and assurance limits
+**IN PROGRESS**
+- IMIA three-language assurance Lean formal-library build: run `52576008159`, job `162680241859`.
+- Canonical polynomial coefficients full formal-library build: run `52576008273`, job `162680241304`.
+- These aggregate builds are the relevant outstanding evidence for compiling the newly imported DRAT wire module; do not infer its compilation from unrelated Lean workflow passes.
 
-- The Lean bridge operates on already-decoded JSON fields. It does not parse JSON bytes, prove Rust serde/tokenizer correspondence, establish DIMACS decoding soundness, prove the variable-count bound from the CNF, or establish terminal-refutation correspondence.
-- The schema validator is representation validation, not DRAT semantic validation.
-- No independent reproduction, full Rust-to-Lean parser refinement, full DRAT soundness proof, or P-vs-NP mathematical conclusion is established by this PR.
+**WORKFLOW-LEVEL FAILURE / UNCLASSIFIED**
+- Push runs `52575995063` (`ci.yml`) and `52575992317` (`curriculum-evidence.yml`) concluded failure; their job-list endpoints returned zero jobs. Earlier push runs `52575210940`, `52575208622`, `52575475637`, `52575477931`, `52575673901`, `52575675980`, `52575897242`, and `52575894965` showed the same zero-job pattern.
+- No job logs or step results are available for those zero-job runs. The cause is **UNCLASSIFIED / BLOCKED**, not a demonstrated source-code failure. Do not report CI as passed or as a code-step failure from these records.
+- The local environment had no Lean/Lake installation; a public clone attempt was blocked by DNS. GitHub-hosted exact-head workflows are therefore the formal build evidence source.
 
-**Disposition:** source-boundary correction implemented; local schema fixtures PASS; Lean compilation and exact-head CI BLOCKED by workflow runs with zero job records; branch mergeability previously DIRTY and synchronization in progress. Keep PR open and draft until synchronized-head CI and formal checks are observed.
+### Assurance limits
+
+- This bridge accepts already-decoded JSON fields. It does not parse JSON bytes or prove Rust serde/tokenizer correspondence.
+- DIMACS variable-count checking, CNF byte-decoder soundness, database transition simulation from actual parser output, terminal-refutation correspondence, independent reproduction of this new representation API, and full DRAT conformance remain open.
+- Schema validation is representation validation, not DRAT semantic validation. No P-vs-NP mathematical conclusion is established.
+
+**Disposition:** merge conflict repaired; branch synchronized and GitHub reports mergeable. Source boundary correction implemented; local schema fixtures PASS; multiple exact-head Rust/C++/Lean-adjacent workflows PASS. Aggregate Lean library builds remain IN PROGRESS, and two push-triggered workflows remain UNCLASSIFIED due zero job records. Keep PR open and draft until aggregate formal checks and required workflows finish and the zero-job failure is diagnosed.
+
+### Continuity note
+
+This register update is documentation-only relative to exact-head source `74fe25826b129163c9dfb5150b360018da89d4e6`; it records the above run outcomes and does not alter the executable Lean bridge or schema.
