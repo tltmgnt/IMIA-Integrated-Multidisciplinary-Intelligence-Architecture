@@ -589,3 +589,17 @@ A machine read of the canonical `UNIVERSAL_EVENTUALITY_REGISTRY.json` at the cur
 - Formatter-only repair committed as `bb6827860c913f78ac5ae54869f111a6b048a6e8`. Fresh exact-head CI is mandatory because the repair advances the branch and invalidates prior exact-head evidence.
 - Same merge candidate: E19 fresh-hosted reproduction `52416937334` passed; C++17 strict/sanitizer/differential DRAT `52416937307` passed; Universal Eventuality Registry `52416937353` passed registry contract, ResearchEventStore ingest bridge, Rust assurance and selected CNF runtime checks. These results do not test the E25-06 isolated runner and do not demonstrate all-160-event runtime coverage.
 - Status: source formatter correction IMPLEMENTED; new exact-head CI PENDING; E25-06 end-to-end durable event persistence and TECT-X authorization NOT IMPLEMENTED in this runner; independent E25-06 reproduction NOT PERFORMED; formal process-containment proof NOT PROVIDED. Module 12 remains IN_PROGRESS.
+
+
+### PR #1030 — exact-head verification results and unresolved workflow state
+
+- Branch head confirmed as `22dae260d35ce0c1c60d23162d302c1993e5eaa6`; PR #1030 remains open/draft/unmerged.
+- Rust CNF run `52418380991` / job `162147726306`: rustfmt, tests, and Clippy all passed.
+- Lean-to-Rust fixture bridge run `52418381022` / job `162147726843`: Lean fixture exporter build and Rust fixture validation passed.
+- Universal Eventuality Registry run `52418380994`: registry-contract and rust-assurance passed, including catalog validation, ResearchEventStore ingest bridge, Rust unit tests/Clippy, CNF input-integrity runtime tests/lint, and assessment CLI bridge.
+- E19 fresh-hosted-runner reproduction run `52418381014` / job `162147726317`: Rust/C++/pinned DRAT builds, E17/E18 reproduction, adversarial evidence validator, full manifest checks, and artifact upload passed. Artifact ID `18101566396`. This does not independently reproduce E25-06.
+- C++17 strict/differential and sanitizer jobs passed in run `52418381029`; Lean equivalence and associated checks passed.
+- Two push-triggered workflows for this same head failed at workflow level: `ci.yml` run `52418377210` and `curriculum-evidence.yml` run `52418378773`. GitHub returned no jobs for either run and job-log retrieval returned 404. Cause remains UNKNOWN; do not label as a code failure or pass. PR-associated checks were green. Copilot check `162150313632` remained in progress at last observation.
+- No further source change was justified by the observed successful PR-associated tests. The remaining next action is to resolve or obtain diagnostic evidence for the two no-job push workflow failures and wait for all checks to settle, then address the remaining dedicated E25-06 tests.
+- Residuals remain: resource-limit boundary/failure injection, worker panic, non-Linux compile, process-group escape, concurrency stress, per-invocation durable event persistence, TECT-X authorization, and independent E25-06 reproduction. No formal process-containment proof.
+- Governance remains IN_PROGRESS / do not merge.
