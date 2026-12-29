@@ -184,6 +184,9 @@ def test_rejected_assessment_cannot_enter_evidence_review_queue(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     rejected = report()
     rejected["status"] = "INPUT_REJECTED"
+    rejected["parse_error"] = "invalid DIMACS input"
+    rejected["canonical_sha256"] = None
+    rejected["events"] = [{"event_id": "E011", "evidence": ["invalid header"]}]
     assessment = persist_assessment(store, "s", rejected, source_bytes=SOURCE_BYTES)
     with pytest.raises(ValueError, match="successfully assessed"):
         request_evidence_review(
