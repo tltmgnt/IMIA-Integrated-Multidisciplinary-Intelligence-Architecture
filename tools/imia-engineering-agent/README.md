@@ -76,7 +76,7 @@ These records are local working artifacts. They are not automatically committed,
 - The task log is tamper-evident, not authenticated or immutable against a privileged filesystem attacker.
 - Evidence references are operator-supplied pointers; the controller does not fetch or independently validate their contents.
 - Governance transitions enforce evidence categories and exact commit binding, but a recorded PASS is only as trustworthy as its underlying verifier and provenance.
-- `ASSURED` requires explicit `human_approval` evidence bound to current HEAD.
+- `ASSURED` requires explicit `human_approval` evidence bound to current HEAD. The current local controller records the approval reference but does not authenticate the approver or verify a signature; this is not an authorization security boundary.
 - A catalog audit checks the canonical registry's identity, 160 ordered unique IDs, and coverage status vocabulary. It does not establish implementation coverage or catalog exhaustiveness.
 - A model proposal is not an implementation, test result, proof, or approval.
 
