@@ -367,3 +367,7 @@ The earlier Module 13 entry's statement that actor labels were the only governan
 - Added tests for proposal commit binding, tampered approval audit, event catalog/runtime mapping, and schema validation. Current latest focused workflow is queued; no exact-head pass is claimed.
 
 - **M13-14 candidate provenance:** TECT approval/intent/transition now binds the unique prior assessment event digest, input SHA-256, and candidate occurrence IDs. Replay verifies the review request's assessment digest and occurrence membership; substitution tests were authored. Exact-head execution remains pending.
+
+### Exact reproduction and scope boundary
+
+The CampaignExecutionRecord's `configuration.input_digest` must equal the exact candidate-only CNF assessment digest; a valid reproduction of a different input is rejected during transition and replay. Module 13 remains limited to TECT claim lifecycle and authorization/recovery; it does not complete the full experiment execution lifecycle or all universal exception states.
