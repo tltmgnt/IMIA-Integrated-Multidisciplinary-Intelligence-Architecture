@@ -22,7 +22,7 @@ New module: `src/imia/tect_event_lifecycle.py`.
 3. **Evidence resolution:** evidence IDs must resolve in `CampaignEvidenceRegistry`, validate as `EvidenceRecord`, and be linked to the exact claim.
 4. **Review binding:** `SUPPORTED` and `REPRODUCED` transitions require a unique, prior `CNF_EVIDENCE_REVIEW_REQUESTED` event in the same session, for the same claim, whose registered evidence digests cover the transition evidence.
 5. **Replay:** `replay_tect_controller` reconstructs the TECT controller from the verified `ResearchEventStore` history. Governed transitions are rechecked against their prior review request and stored evidence-digest mapping during replay.
-6. **Crash recovery:** the event store is the source of truth. A controller projection can be rebuilt after process restart; no mutable controller state is treated as durable independently of the event log.
+6. **Crash recovery:** the event store is the source of truth. A controller projection can be rebuilt after process restart; no mutable controller state is treated as durable independently of the event log. Preflight uses one verified history snapshot, and the append's expected sequence/hash-chain link rejects an interleaving writer rather than persisting a transition checked against stale state.
 7. **Fail-closed behavior:** duplicate proposals, invalid state transitions, unresolved/unlinked evidence, missing/mismatched review requests, malformed durable mappings, and invalid replay histories are rejected before a new event is appended (or rejected during replay).
 
 ## Authority and interpretation boundaries
