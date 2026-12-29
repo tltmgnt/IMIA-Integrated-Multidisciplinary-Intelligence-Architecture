@@ -1,6 +1,9 @@
 import copy
+import json
+from pathlib import Path
 
 import pytest
+from jsonschema import Draft202012Validator
 
 from imia.tga_contracts import (
     GAP_ID_PREFIX,
@@ -101,3 +104,21 @@ def test_non_json_values_are_rejected():
     state = envelope()
     state["constraints"]["bad"] = object()
     assert any("JSON-compatible" in error for error in validate_state_envelope(state))
+
+
+
+def test_json_schema_is_valid_and_accepts_the_reference_envelope():
+    schema_path = Path(__file__).parents[1] / "schemas" / "tga_state_envelope_v1.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    Draft202012Validator.check_schema(schema)
+    validator = Draft202012Validator(schema)
+    assert validator.is_valid(envelope())
+
+
+def test_json_schema_rejects_an_edge_without_relation_identity():
+    schema_path = Path(__file__).parents[1] / "schemas" / "tga_state_envelope_v1.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    validator = Draft202012Validator(schema)
+    state = envelope()
+    del state["edges"][0]["relation"]
+    assert not validator.is_valid(state)
