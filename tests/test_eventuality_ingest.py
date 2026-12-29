@@ -321,3 +321,39 @@ def test_invalid_idempotency_key_fails_before_append(tmp_path, key):
             store, "s", report(), source_bytes=SOURCE_BYTES, idempotency_key=key,
         )
     assert store.read_events("s") == []
+
+
+def test_concurrent_same_key_ingest_converges_on_one_retained_event(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier, Lock
+
+    barrier = Barrier(2)
+    lock = Lock()
+
+    class SynchronizedStore(ResearchEventStore):
+        def __init__(self, database):
+            super().__init__(database)
+            self.initial_reads = 0
+
+        def read_events(self, session_id):
+            with lock:
+                self.initial_reads += 1
+                synchronize = self.initial_reads <= 2
+            if synchronize:
+                barrier.wait(timeout=5)
+            return super().read_events(session_id)
+
+    store = SynchronizedStore(tmp_path / "events.sqlite3")
+
+    def ingest():
+        return persist_assessment(
+            store, "s", report(), source_bytes=SOURCE_BYTES,
+            idempotency_key="concurrent-job",
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        first, second = list(executor.map(lambda _: ingest(), range(2)))
+
+    assert first == second
+    assert store.read_events("s") == [first]
+    assert store.verify("s")["valid"] is True
