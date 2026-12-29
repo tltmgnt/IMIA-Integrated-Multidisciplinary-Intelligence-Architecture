@@ -150,6 +150,12 @@ def test_durable_approved_transition_replays_from_recovered_approval_registry(tm
     assert event["payload"]["proposed_state"] == "SUPPORTED"
     assert event["payload"]["governance_decision"] == "ACCEPT"
     assert event["payload"]["approval_audit_valid"] is True
+    intent = next(
+        item for item in store.read_events(SESSION)
+        if item["event_type"] == "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED"
+        and item["payload"]["approval_id"] == event["payload"]["approval_id"]
+    )
+    assert event["payload"]["supersedes"] == intent["payload"]["record_id"]
     assert event["payload"]["evidence_promotion"] == "NOT_AUTHORIZED"
     assert event["payload"]["scientific_truth_established"] is False
     schema_path = (
