@@ -135,21 +135,26 @@ def validate_measurement(
         errors.append(str(exc))
     if expected_sample_ids is not None and measurement.sample_id not in expected_sample_ids:
         errors.append("measurement sample_id is not declared by the experiment")
+    digest_payload = {
+        "measurement_id": measurement.measurement_id,
+        "sample_id": measurement.sample_id,
+        "instrument_id": measurement.instrument_id,
+        "calibration_id": measurement.calibration_id,
+        "name": measurement.name,
+        "value": measurement.value if isinstance(measurement.value, (str, int, float, bool, type(None))) else repr(measurement.value),
+        "unit": measurement.unit,
+        "uncertainty": measurement.uncertainty if isinstance(measurement.uncertainty, (str, int, float, bool, type(None))) else repr(measurement.uncertainty),
+        "captured_at": measurement.captured_at,
+        "source_record_id": measurement.source_record_id,
+    }
+    try:
+        measurement_digest = _digest(digest_payload)
+    except (TypeError, ValueError):
+        measurement_digest = None
     return {
         "valid": not errors,
         "errors": errors,
-        "measurement_digest": _digest({
-            "measurement_id": measurement.measurement_id,
-            "sample_id": measurement.sample_id,
-            "instrument_id": measurement.instrument_id,
-            "calibration_id": measurement.calibration_id,
-            "name": measurement.name,
-            "value": measurement.value,
-            "unit": measurement.unit,
-            "uncertainty": measurement.uncertainty,
-            "captured_at": measurement.captured_at,
-            "source_record_id": measurement.source_record_id,
-        }),
+        "measurement_digest": measurement_digest,
         "evidence_status": "PROVENANCE_VALIDATED" if not errors else "REJECTED",
         "limitations": [
             "Validation checks declared metadata and timestamps only.",
@@ -227,7 +232,10 @@ def evaluate_monitoring_reading(
         age = (current.astimezone(timezone.utc) - captured).total_seconds()
         if age < 0:
             faults.append("READING_FROM_FUTURE")
-        elif age > policy.max_reading_age_seconds:
+        elif (isinstance(policy.max_reading_age_seconds, (int, float))
+              and not isinstance(policy.max_reading_age_seconds, bool)
+              and math.isfinite(policy.max_reading_age_seconds)
+              and age > policy.max_reading_age_seconds):
             faults.append("STALE_SENSOR_READING")
     except ValueError:
         age = None
@@ -235,12 +243,22 @@ def evaluate_monitoring_reading(
     if policy.require_clear_interlock and reading.interlock_state != "clear":
         faults.append("INTERLOCK_NOT_CLEAR")
     bounds = policy.limits.get(reading.metric)
-    if bounds is not None and isinstance(reading.value, (int, float)) and not isinstance(reading.value, bool) and math.isfinite(reading.value):
-        lower, upper = bounds
-        if lower is not None and reading.value < lower:
-            faults.append("BELOW_LIMIT")
-        if upper is not None and reading.value > upper:
-            faults.append("ABOVE_LIMIT")
+    if bounds is not None:
+        valid_bounds = (
+            isinstance(bounds, (tuple, list)) and len(bounds) == 2
+            and all(item is None or (
+                isinstance(item, (int, float)) and not isinstance(item, bool)
+                and math.isfinite(item)
+            ) for item in bounds)
+        )
+        if not valid_bounds:
+            faults.append("INVALID_METRIC_LIMITS")
+        elif isinstance(reading.value, (int, float)) and not isinstance(reading.value, bool) and math.isfinite(reading.value):
+            lower, upper = bounds
+            if lower is not None and reading.value < lower:
+                faults.append("BELOW_LIMIT")
+            if upper is not None and reading.value > upper:
+                faults.append("ABOVE_LIMIT")
     return {
         "status": "SAFE_TO_CONTINUE" if not faults else "STOP_REQUIRED",
         "faults": sorted(set(faults)),
