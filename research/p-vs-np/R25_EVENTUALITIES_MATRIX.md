@@ -165,3 +165,26 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 | R25-16-12 | RUP/RAT/deletion fixture agreement is mistaken for general DRAT soundness | Restrict claim to finite corpus and named profile | Bounded agreement reproduced; general soundness and full profile conformance remain OPEN |
 
 **Coverage boundary:** these 12 identified events are a scoped R25-16 contract matrix, not an exhaustive DRAT inventory. The repository's wider eventuality registry remains authoritative. This matrix does not establish six-dimension executable coverage for all DRAT events; unimplemented formal and semantic obligations remain explicitly open.
+
+
+## R25-16 shared Rust/Python fixture follow-up
+
+- The PR #1081 Rust serializer regression and Python schema validator previously used separate positive examples. The follow-up introduces one fixture at `rust/imia-cnf/tests/fixtures/drat_records.v1.json`.
+- Rust decodes actual mixed-CRLF proof bytes and compares its pretty-serialized output byte-for-byte with that fixture. Python validates the same fixture against the R25-16 Draft 2020-12 schema and retains six malformed negative examples.
+- This closes the cross-tool positive-fixture disconnect only after the new branch's exact-head CI passes. It does not close Lean parsing or Rust-byte-to-Lean refinement.
+- Exact-head hosted verification: PENDING. Governance: UNDER REVIEW.
+
+### R25-21 — Workflow run fails before job creation
+
+- **Trigger:** a push or pull-request workflow run reaches terminal `failure` while the Actions API reports zero jobs.
+- **Preconditions:** exact head SHA, workflow identity/path, event, run ID and attempt are known; the run is terminal and the job list has been queried.
+- **Expected behavior:** classify as `UNCLASSIFIED_WORKFLOW_START_FAILURE` until workflow-definition, runner or service evidence identifies a narrower cause. Do not infer that tests ran.
+- **Required response:** preserve run metadata, exact head, workflow file revision, API response, and available check-run/artifact metadata; block dependent acceptance gates.
+- **Proposed transition:** `EXECUTING → ERROR → QUARANTINED`; any retry is a new linked attempt.
+- **Evidence required:** run ID/attempt, commit SHA, event, workflow path/blob SHA, terminal conclusion, zero-job response, log/artifact availability, and retry lineage.
+- **Failure response:** when logs and jobs are unavailable, root cause remains `UNKNOWN`; do not synthesize a job result or mark the event NOT_APPLICABLE.
+- **Recovery path:** inspect workflow syntax and trigger/condition configuration; retry only through a supported trigger after preserving the original run; compare new run IDs and exact head.
+- **Terminal disposition:** `INCONCLUSIVE` until cause and successful exact-head rerun are evidenced.
+- **Applicable test:** workflow/API integration test for terminal runs with zero jobs, missing logs, and absent artifacts; exact hosted run inspection.
+- **Governance:** block dependent promotion while unresolved; preserve the event in the continuity register and curriculum.
+- **Observed instance:** merge-commit push runs `52573898989` (`.github/workflows/ci.yml`) and `52573901029` (`.github/workflows/curriculum-evidence.yml`) at `cfd84255f57a7b9a02ea0bf43883e286f90a8892`; both failed with zero jobs and no downloadable job logs. Cause UNKNOWN. R25-21 is a local track ID, not a canonical E001–E160 mapping.
