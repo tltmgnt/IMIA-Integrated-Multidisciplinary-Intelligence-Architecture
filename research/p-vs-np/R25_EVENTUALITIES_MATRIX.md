@@ -167,7 +167,7 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 **Coverage boundary:** these 12 identified events are a scoped R25-16 contract matrix, not an exhaustive DRAT inventory. The repository's wider eventuality registry remains authoritative. This matrix does not establish six-dimension executable coverage for all DRAT events; unimplemented formal and semantic obligations remain explicitly open.
 
 
-### R25-16-11 — terminal-empty suffix parsing and semantic boundary
+### R25-16-13 — terminal-empty suffix parsing and semantic boundary
 
 | Field | Contract |
 |---|---|
@@ -181,7 +181,7 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 | Governance | `FURTHER TESTING` until the follow-up exact-head workflows and independent artifact validate. Do not promote full DRAT conformance or soundness. |
 
 
-### R25-16-12 — differential-fuzz oracle drift after parser policy change
+### R25-16-14 — differential-fuzz oracle drift after parser policy change
 
 | Field | Contract |
 |---|---|
