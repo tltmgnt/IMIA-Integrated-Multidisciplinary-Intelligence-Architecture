@@ -748,3 +748,17 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Authority boundary:** no claim transition, coverage promotion, event-handler implementation inference, source authenticity, or scientific truth is asserted.
 - **Verification:** exact-head CI has not yet produced a workflow run at the time of this entry. Independent clean-checkout reproduction not performed.
 - **Disposition:** IN PROGRESS; do not mark complete until exact-head CI passes and independent reproduction is recorded.
+
+
+
+### R25-20 — DIMACS-bounded DRAT wire decoding — verified merge-head evidence
+
+- **Work item:** IMIA PR #1107; merged commit `cb13cfc8073e5d47bcf7d22195ef122231d080e6`; exact tested source head `350caf7fb9e0c0082c1ca1d68d3620deacac493f`.
+- **Implementation:** bounded Lean literal/clause decoder, range theorem, Lean boundary fixtures, Rust boundary/whole-sequence rejection tests.
+- **Corrected proof:** prior `split` failure replaced with explicit `by_cases`; exact-head IMIA three-language assurance run `52621090212` passed its Lean formal library build, RAT preservation axiom audit, RAT semantic adversarial fixtures, and DRAT sequence axiom audit.
+- **Exact-head tests:** Rust CNF `52621090062` passed format/tests/Clippy; DRAT assurance `52621090148` passed schema, Rust, Clippy, and pinned DRAT-trim differential checks; event catalog validation `52621090282` and Universal Eventuality Registry `52621090213` passed.
+- **Independent evidence:** E19 fresh-hosted-runner reproduction `52621090161` passed its E17/E18 corpus. This is not independent reproduction of the new DIMACS-bounded Rust/Lean boundary specifically.
+- **Additional assurance:** C++ witness and DRAT checks, sanitizers, polynomial formal workflows, Lean replay, and SageMath reference passed at the exact tested source head (workflow IDs recorded in the continuity register).
+- **Unresolved:** generic push CI `52621085214` and curriculum-evidence `52621086869` failed with zero jobs exposed by the GitHub API; cause UNKNOWN, not a source-code diagnosis. Specific Rust-vs-Lean differential reproduction of the new bound contract remains NOT PERFORMED. Full JSON-byte-to-Lean refinement NOT IMPLEMENTED.
+- **Disposition:** implementation and scoped formal theorem VERIFIED at merge head; broader campaign IN PROGRESS. This cycle does not prove DRAT soundness generally or P ≠ NP.
+
