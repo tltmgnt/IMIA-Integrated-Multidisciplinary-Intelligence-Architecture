@@ -68,7 +68,8 @@ def make_approvals():
 
 def issue_transition_approval(approvals, registry, claim_id, action, *,
                               actor, rationale, evidence_ids=(),
-                              reproduction_record="", review_request_id=None):
+                              reproduction_record="", review_request_id=None,
+                              expires_at=200.0):
     envelope = tect_transition_approval_envelope(
         SESSION, claim_id, action, requested_by=actor, rationale=rationale,
         evidence_ids=list(evidence_ids), reproduction_record=reproduction_record,
@@ -79,7 +80,7 @@ def issue_transition_approval(approvals, registry, claim_id, action, *,
     issued = approvals.issue(
         request_digest=approval_request_digest(envelope),
         approver_id=f"authorized:{actor}", reason=f"Authorize {action}",
-        issued_at=90.0, expires_at=200.0,
+        issued_at=90.0, expires_at=expires_at,
     )
     return issued["approval_id"]
 
@@ -686,3 +687,50 @@ def test_proposal_requires_exact_commit_sha_and_records_rejection(tmp_path):
     history = store.read_events(SESSION)
     assert history[-1]["event_type"] == "TECT_X_PROPOSAL_REJECTED"
     assert not any(event["event_type"] == PROPOSED_EVENT for event in history)
+
+
+def test_expired_approval_is_durably_failed_and_not_replayed(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    registry, approvals = make_registry(), make_approvals()
+    review = make_review(store, registry)
+    start_reviewed_claim(store, registry, approvals)
+    rationale = "Expired approval must become a durable negative result."
+    approval_id = issue_transition_approval(
+        approvals, registry, "claim-1", "supported",
+        actor="requester", rationale=rationale, evidence_ids=["ev-1"],
+        review_request_id=review["payload"]["review_request_id"],
+        expires_at=95.0,
+    )
+    try:
+        record_durable_transition(
+            store, SESSION, registry, "claim-1", "supported",
+            actor="requester", rationale=rationale, evidence_ids=["ev-1"],
+            review_request_id=review["payload"]["review_request_id"],
+            commit_sha=COMMIT, approval_registry=approvals, approval_id=approval_id,
+        )
+    except PermissionError as exc:
+        assert "APPROVAL_EXPIRED" in str(exc)
+    else:
+        raise AssertionError("expired approval authorized a TECT transition")
+
+    history = store.read_events(SESSION)
+    failures = [
+        event for event in history
+        if event["event_type"] == "TECT_X_TRANSITION_AUTHORIZATION_FAILED"
+    ]
+    assert len(failures) == 1
+    assert failures[0]["payload"]["decision"] == "APPROVAL_EXPIRED"
+    assert approvals.record_snapshot(approval_id)["status"] == "EXPIRED"
+    assert not any(
+        event["event_type"] == TRANSITION_EVENT
+        and event["payload"].get("approval_id") == approval_id
+        for event in history
+    )
+    assert replay_tect_controller(store, SESSION, registry, approvals).claim(
+        "claim-1"
+    )["status"] == "under_review"
+    assert recover_pending_tect_transitions(
+        store, SESSION, registry, signing_key=KEY,
+        authorize_approver=lambda approver, digest: True,
+        clock=lambda: 100.0,
+    ) == []
