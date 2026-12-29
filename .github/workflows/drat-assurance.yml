@@ -161,13 +161,30 @@ jobs:
           }
           required = list(outcomes)
           complete = all(outcomes.get(key) == "success" for key in required)
+          source_roots = [
+              "rust/imia-cnf/src",
+              "rust/imia-cnf/tests",
+              "assurance/src",
+          ]
           source_paths = [
-              "rust/imia-cnf/src/drat.rs",
-              "rust/imia-cnf/tests/drat_record_wire_contract.rs",
-              "rust/imia-cnf/tests/fixtures/drat_records.v1.json",
+              ".github/workflows/drat-assurance.yml",
+              "rust/imia-cnf/Cargo.toml",
+              "assurance/Cargo.toml",
               "research/p-vs-np/R25_16_TYPED_RECORD_WIRE_SCHEMA.json",
               "tests/drat17/validate_typed_record_schema.py",
           ]
+          for relative_root in source_roots:
+              directory = root / relative_root
+              if directory.is_dir():
+                  source_paths.extend(
+                      str(path.relative_to(root))
+                      for path in sorted(directory.rglob("*"))
+                      if path.is_file()
+                  )
+          optional_lock = root / "rust/imia-cnf/Cargo.lock"
+          if optional_lock.is_file():
+              source_paths.append(str(optional_lock.relative_to(root)))
+          source_paths = sorted(set(source_paths))
           manifest = {
               "schema_version": "1.1.0",
               "repository": os.environ["GITHUB_REPOSITORY"],
