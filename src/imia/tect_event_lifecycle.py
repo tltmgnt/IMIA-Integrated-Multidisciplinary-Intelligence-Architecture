@@ -781,6 +781,8 @@ def _record_durable_transition(
         commit_sha=commit_sha,
     )
     expected_approval_digest = approval_request_digest(approval_request)
+    if not approval_registry.audit_is_valid():
+        raise PermissionError("ApprovalRegistry audit chain failed before authorization intent")
     try:
         pending_approval = approval_registry.record_snapshot(approval_id)
     except KeyError as exc:
