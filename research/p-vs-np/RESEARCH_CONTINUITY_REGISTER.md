@@ -1177,3 +1177,13 @@ The first PR #1086 DRAT assurance workflow ran `cargo test --lib`, so it did not
 ### Continuity note
 
 This register update is documentation-only relative to exact-head source `74fe25826b129163c9dfb5150b360018da89d4e6`; it records the above run outcomes and does not alter the executable Lean bridge or schema.
+
+
+## Follow-up to PR #1092 — snapshot/projection consistency hardening
+
+- PR #1092 merged at `1f811b14753bab06c8a484607906208673ff1306` before this additional integrity repair was pushed. The repair is therefore isolated in a new branch/PR rather than being described as part of the already-merged PR.
+- New branch: `fix/tga-m2-snapshot-projection-integrity`.
+- The round-trip adapter now rebuilds the canonical envelope from the reconstructed `ScientificSystem` at the original revision and rejects any mismatch against the supplied envelope.
+- Regression tests cover tampering with the visible node projection and tampering with the retained source snapshot while preserving the system ID.
+- Curriculum module M2.5 records the defect, repair, evidence boundary and pending gates.
+- Exact-head CI and independent reproduction remain pending.
