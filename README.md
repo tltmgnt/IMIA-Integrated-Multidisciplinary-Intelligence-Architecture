@@ -383,3 +383,6 @@ The evidence layer packages simulation runs with a content digest, validates exp
 ## IMIA-ALR Ω Rust Evidence Verification
 
 A separately implemented Rust verifier and CLI re-check evidence bundle digests, synthetic-only execution, measurement/sample bindings, replay digests, execution-ledger transitions, and the no-claim-promotion gate. CI tests the Rust implementation and passes a Python-produced evidence bundle to the Rust CLI. This is cross-language implementation diversity, not proof of scientific truth, authenticated provenance, or physical reproducibility. See [docs/ALR_RUST_EVIDENCE_VERIFIER.md](docs/ALR_RUST_EVIDENCE_VERIFIER.md) and [tests/test_alr_rust_interop.py](tests/test_alr_rust_interop.py).
+
+
+The Rust verifier is assessed against the six assurance dimensions (detection, classification, handling, persistence, governance, verification) used by Universal Eventuality Engineering. See [the ALR/UEE assurance crosswalk](docs/ALR_UEE_ASSURANCE_CROSSWALK.md). This is a control mapping, not a claim that a canonical eventuality taxonomy has been adopted.
