@@ -1378,3 +1378,8 @@ The Rust parser decode_drat_records(proof, vars) rejects literals when unsigned_
 ### Limits
 
 This narrows the semantic gap at literal bounds. It does not parse Rust JSON in Lean, prove Serde enum/tag correspondence, prove source-byte tokenization refinement, or establish DRAT proof soundness. Independent clean-checkout reproduction remains pending. Curriculum disposition: IN_PROGRESS.
+
+
+### R25-20 first exact-head CI failure and correction
+
+At source head 95417b769616c4bfb0ad0babe06701c59c604f5d, Rust CNF companion run 52617676536 failed at the formatting gate only. Its job log showed rustfmt wanted a single blank line before the first newly added test. This is a formatting-only failure; the new Rust tests had not yet executed in that job. The correction removes the extra blank line in commit cd7a52ea50d61e9b29c513ff8813da250462d28a. All results from the earlier head are stale for acceptance of the corrected head. The concurrent three-language Rust contract job passed, but it targets rust/independent_review and does not substitute for rust/imia-cnf tests.
