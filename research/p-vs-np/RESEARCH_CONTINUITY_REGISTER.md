@@ -718,3 +718,5 @@ The `ReproductionArtifact` now carries its own optional `input_digest`; Module 1
 
 - Focused Module 13 workflow `52443880180` passed at exact source SHA `7f04931f1f2dd2efcfba7514b942a8bc4e5fa729`: lifecycle/persistence tests, 6/6 scoped event catalog validation, and Ruff.
 - The same SHA's push-triggered `ci.yml` and `curriculum-evidence.yml` runs failed with empty job listings and no logs; root cause UNKNOWN. Keep these as unresolved workflow evidence, not source-code pass/fail findings.
+
+- **M13-13 closure lesson:** a transition must have exactly one preceding intent; an authorization-failure disposition must also resolve to exactly one prior intent and a verified approval snapshot. Added orphan-failure and duplicate-intent fixtures; focused exact-head workflow `52444424740` passed at `7b50bc0ac151c69071fb43dd3e6f1a08679c0f27`. Current event-row disposition: 13 PASS / 2 BLOCKED.
