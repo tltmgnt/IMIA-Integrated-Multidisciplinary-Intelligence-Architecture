@@ -121,9 +121,16 @@ def main() -> int:
                 "drat_trim": invoke("drat_trim", [str(reference)], cnf, proof, reference=True)}
             verdicts = {key: value["verdict"] for key, value in results.items()}
             agreement = len(set(verdicts.values())) == 1
-            expected_match = all(value == expected for value in verdicts.values())
+            expected_by_checker = (
+                expected if isinstance(expected, dict)
+                else {checker: expected for checker in ("drat_trim", "cpp17", "rust")}
+            )
+            expected_match = all(
+                verdicts[checker] == expected_value
+                for checker, expected_value in expected_by_checker.items()
+            )
             artifact["cases"].append({"name": name, "origin": origin,
-                "expected_verdict": expected,
+                "expected_verdict": expected if not isinstance(expected, dict) else None,
                 "expected_verdicts_by_checker": expected_by_checker,
                 "comparison_classification": (
                     "documented_profile_divergence"
