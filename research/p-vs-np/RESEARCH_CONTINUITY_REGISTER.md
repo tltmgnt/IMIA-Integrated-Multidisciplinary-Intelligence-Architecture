@@ -1086,12 +1086,11 @@ All listed results below are bound to PR head 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90
 - E14 Lean kernel axiom fixture: run `52576008172`.
 
 **IN PROGRESS**
-- IMIA three-language assurance Lean formal-library build: run `52576008159`, job `162680241859`.
-- Canonical polynomial coefficients full formal-library build: run `52576008273`, job `162680241304`.
-- Canonical polynomial coefficients run `52576008273`, job `162680241304`, completed PASS on this exact source head. Its log shows `lake build IMIA.PvsNP.SingleTapeFiniteWindowGlobalCircuitLayerSize` followed by `lake build IMIA`; because `IMIA.lean` imports `IMIA.Complexity.DRATWireRecordBridge`, this is direct aggregate-build evidence that the new wire module compiled. The separate IMIA three-language assurance Lean job `162680241859` remains IN PROGRESS for its additional RAT/DRAT axiom audits and adversarial fixtures.
+- Canonical polynomial coefficients run `52576008273`, job `162680241304`, completed PASS on this exact source head. Its log shows `lake build IMIA.PvsNP.SingleTapeFiniteWindowGlobalCircuitLayerSize` followed by `lake build IMIA`; because `IMIA.lean` imports `IMIA.Complexity.DRATWireRecordBridge`, this directly verifies the new wire module compiled in the aggregate formal library.
+- IMIA three-language assurance run `52576008159`, job `162680241859`, completed PASS: formal-library build, RAT preservation forbidden-axiom audit, RAT semantic adversarial fixtures, DRAT sequence axiom audit, and diagnostics artifacts all passed. Its separate `assurance-integration` job `162683112665` remains QUEUED.
 
 **WORKFLOW-LEVEL FAILURE / UNCLASSIFIED**
-- Push runs `52575995063` (`ci.yml`) and `52575992317` (`curriculum-evidence.yml`) concluded failure; their job-list endpoints returned zero jobs. Earlier push runs `52575210940`, `52575208622`, `52575475637`, `52575477931`, `52575673901`, `52575675980`, `52575897242`, and `52575894965` showed the same zero-job pattern.
+- Push runs `52575995063` (`ci.yml`) and `52575992317` (`curriculum-evidence.yml`) concluded failure; their job-list endpoints returned zero jobs. The latest documentation-only continuity tip also produced runs `52576801394` (`ci.yml`) and `52576803561` (`curriculum-evidence.yml`) with zero job records. Earlier push runs `52575210940`, `52575208622`, `52575475637`, `52575477931`, `52575673901`, `52575675980`, `52575897242`, and `52575894965` showed the same zero-job pattern.
 - No job logs or step results are available for those zero-job runs. The cause is **UNCLASSIFIED / BLOCKED**, not a demonstrated source-code failure. Do not report CI as passed or as a code-step failure from these records.
 - The local environment had no Lean/Lake installation; a public clone attempt was blocked by DNS. GitHub-hosted exact-head workflows are therefore the formal build evidence source.
 
