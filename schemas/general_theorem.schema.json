@@ -169,32 +169,58 @@
     "proof_obligations": {
       "type": "array",
       "items": {
-        "allOf": [
-          {
-            "$ref": "#/$defs/artifact"
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "statement"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
           },
-          {
-            "type": "object",
-            "properties": {
-              "status": {
-                "enum": [
-                  "OPEN",
-                  "IN_PROGRESS",
-                  "DISCHARGED",
-                  "BLOCKED",
-                  "INCONCLUSIVE"
-                ]
-              },
-              "evidence_refs": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
+          "name": {
+            "type": "string"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string"
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "source_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "IN_PROGRESS",
+              "DISCHARGED",
+              "BLOCKED",
+              "INCONCLUSIVE"
+            ]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
             }
           }
-        ]
+        }
       }
     },
     "metadata": {
