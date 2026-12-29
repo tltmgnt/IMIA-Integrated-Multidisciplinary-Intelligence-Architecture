@@ -495,3 +495,22 @@ The consolidated Module 12 specification and evidence-scoped status record is [M
 - **Safety:** read-only. A receipt-ahead condition is reported with its durable receipt; no `APPROVAL_CONSUMED` audit event is synthesized, no in-memory status is promoted, and reader errors propagate rather than being treated as absence.
 - **Regression cases:** post-commit interruption, no-mutation guarantee, consistent receipt/audit, absent receipt, digest conflict, invalid audit chain, invalid approval signature, and authoritative reader failure.
 - **Evidence status:** implementation and tests authored on branch `feat/module-14-13-approval-projection-reconciliation`; exact-head hosted verification pending. No automatic recovery, transition completion, evidence promotion, or scientific correctness is claimed.
+
+
+### Module 14.13 exact-head verification correction — PR #1057
+
+- PR #1057 merged at merge commit `badc164262dce0c06cc8569d6064545ca8cb6ac2`.
+- Final PR head: `6a2e06595f94c0f92c6bdfc2b172d675260a2417`.
+- All **16** pull-request workflow runs for that exact final head completed successfully.
+- Two failures were observed on the earlier pre-final head: W8.6 lint and Universal Eventuality Registry's Python ingest-bridge installation. The final merged head's corresponding W8.6 and Universal Eventuality Registry workflows both passed.
+- Disposition: Module 14.13 implementation and exact-head hosted workflow verification PASSED. This is not an independent clean-room reproduction or formal proof.
+
+## Module 14.14 — Governed approval projection recovery
+
+- **Objective:** converge a stale in-memory approval projection after durable consumption committed but the original process failed before recording its lifecycle event.
+- **Implementation:** add `recover_durable_consumption`, which first requires Module 14.13 to classify the state as `DURABLE_CONSUMPTION_AHEAD_OF_REGISTRY`, then requires a dedicated host-provided `authorize_recovery(actor, request_digest)` callback, re-reads the verified durable receipt, and appends `APPROVAL_CONSUMPTION_RECOVERY_RECORDED`.
+- **Historical integrity:** recovery is a new event with its own sequence/digest and later `recovered_at`. It retains the original `consumed_at` and a digest of the durable receipt. It never manufactures or backdates `APPROVAL_CONSUMED`.
+- **Replay:** recovery events are recognized as terminal consumed projections, with validation of actor, timestamp ordering and receipt-digest shape. The snapshot HMAC authenticates the appended recovery observation; replay does not independently query the SQLite store.
+- **Safety:** recovery is disabled unless a separate recovery authorizer is configured. The host must implement actual recovery-role identity and separation-of-duties policy. Missing/malformed/conflicting receipts do not promote state. Already-consistent state is a no-op.
+- **Tests authored:** post-commit fault followed by governed recovery; distinct event type and preserved original/recovery timestamps; recovery snapshot replay; unauthorized actor rejection without mutation; no-receipt non-promotion; idempotent already-consistent behavior.
+- **Evidence status:** implementation and regression tests authored on `feat/module-14-14-governed-approval-projection-recovery`; exact-head hosted verification PENDING. No distributed transaction, privileged-storage adversary protection, TECT transition completion, evidence promotion, or scientific correctness is claimed.
