@@ -6,7 +6,9 @@ DurableApprovalConsumptionGuard. It never receives or exposes key bytes.
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from types import MappingProxyType
 
 from imia.durable_approval_guard import DurableApprovalConsumptionGuard
 
@@ -21,7 +23,7 @@ _VERIFIED_RECEIPT_TOKEN = object()
 class ApprovalReceiptVerification:
     approval_id: str
     status: str
-    receipt: dict[str, object] | None = None
+    receipt: Mapping[str, object] | None = None
     detail: str = ""
     _verification_token: object | None = field(default=None, repr=False, compare=False)
 
@@ -50,7 +52,7 @@ def verify_durable_approval_receipt(
     if not isinstance(approval_id, str) or not approval_id.strip():
         raise ValueError("approval_id is required")
     try:
-        receipt = guard.verified_lookup(approval_id)
+        outcome = guard.verify_lookup(approval_id)
     except (sqlite3.DatabaseError, OSError, TypeError, ValueError, OverflowError) as exc:
         return ApprovalReceiptVerification(
             approval_id=approval_id,
@@ -58,25 +60,17 @@ def verify_durable_approval_receipt(
             detail=type(exc).__name__,
             _verification_token=_VERIFIED_RECEIPT_TOKEN,
         )
-    if receipt is None:
-        return ApprovalReceiptVerification(
-            approval_id=approval_id,
-            status="NOT_PRESENT",
-            detail="verified authoritative lookup found no receipt",
-            _verification_token=_VERIFIED_RECEIPT_TOKEN,
-        )
-    if not guard.receipt_authentication_configured:
-        return ApprovalReceiptVerification(
-            approval_id=approval_id,
-            status="UNAUTHENTICATED",
-            receipt=dict(receipt),
-            detail="receipt read succeeded without host-provisioned HMAC authentication",
-            _verification_token=_VERIFIED_RECEIPT_TOKEN,
-        )
     return ApprovalReceiptVerification(
         approval_id=approval_id,
-        status="AUTHENTICATED",
-        receipt=dict(receipt),
-        detail="verified_lookup accepted the receipt using host-provisioned HMAC authentication",
+        status=outcome.status,
+        receipt=(
+            MappingProxyType(dict(outcome.receipt))
+            if outcome.receipt is not None else None
+        ),
+        detail=(
+            f"method={outcome.verification_method}; "
+            f"receipt_version={outcome.receipt_version}; "
+            f"key_id={outcome.key_id or 'none'}"
+        ),
         _verification_token=_VERIFIED_RECEIPT_TOKEN,
     )
