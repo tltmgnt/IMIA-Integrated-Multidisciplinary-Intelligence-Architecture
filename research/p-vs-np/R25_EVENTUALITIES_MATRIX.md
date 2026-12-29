@@ -208,3 +208,6 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 #### R25-22 source-inventory expansion
 
 A second review found that adding only the shared fixture was insufficient: the fixed manifest list also omitted the DRAT assurance workflow definition, crate manifest, Rust `lib.rs` / CLI entry point / other crate modules, and the `assurance` path-dependency sources. The manifest generator now enumerates all files under `rust/imia-cnf/src/**`, `rust/imia-cnf/tests/**`, and `assurance/src/**`, and explicitly hashes the workflow, both Cargo manifests, schema, and Python validator. A generated `rust/imia-cnf/Cargo.lock` is included when present. The manifest also declares these inventory roots. This repair is source-implemented; exact-head regeneration and inspection remain PENDING.
+
+
+The manifest also copies the Cargo-generated dependency lockfile into the retained artifact at `build-inputs/Cargo.lock` when present and records its source/artifact SHA-256 values. This preserves the resolved dependency graph rather than recording only the lockfile's transient workspace path.
