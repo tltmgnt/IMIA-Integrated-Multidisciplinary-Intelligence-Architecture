@@ -87,6 +87,14 @@ Do not claim that this proves the Rust byte parser implements the Lean model. Th
 The initial R25-12 hypothesis treated ignored suffix records as a parser defect. Exact-head three-way evidence falsified the proposed repair: Rust rejected a valid suffix while C++17 and pinned DRAT-trim accepted it. The strict rejection was therefore reverted to preserve the already-declared E18 bounded profile. The remaining assurance boundary is at adjudication: an unexamined suffix must not be promoted as a fully parsed, complete trace. This is a profile/governance distinction, not a claim of unrestricted DRAT semantics.
 
 
+## 10. Integration boundary — not yet closed
+
+The existing `drat_adjudication.rs` module is an abstract typed state model. Its unit tests show that a supplied `operation_count` containing operations after the terminal empty-clause index yields `Inconclusive`. The byte checker in `drat.rs` stops consuming semantic tokens at the first accepted empty clause and does not currently return a parsed suffix count or a typed adjudication input.
+
+Therefore these two facts are **not yet an end-to-end control**: the abstract adjudicator's fail-closed rule is not automatically applied to the byte-checker result. No claim is made here that a suffix-bearing byte stream is currently detected and blocked by an integrated parser-to-adjudicator path. Closing that gap requires a separately reviewed parser/trace interface that can preserve the full parsed operation inventory without changing the established low-level checker semantics, plus an integration regression test proving the exact suffix-bearing input cannot be promoted.
+
+Until that integration exists, the R25-12 byte checker retains its established stop-at-empty behavior; the higher-level promotion guarantee remains a specified/model-tested property, not an implemented end-to-end guarantee. Evidence persistence, retry linkage, recovery, and TECT-X authorization are also outside this PR's implemented scope.
+
 ## 9. Module 12 assurance interpretation
 
 The parser's successful return is a low-level checker result, not by itself a TECT-X authorization or a durable event record. For this R25-12 case, the six dimensions are: detection — observed by the parser boundary; classification — typed adjudication can classify a suffix-bearing trace as `Inconclusive`; handling — no downstream promotion or dispatch is permitted while inconclusive; evidence persistence — must be bound to the exact input/proof digests and run artifacts; recovery — preserve original bytes and create a linked retry rather than overwrite; governance — keep the state `IN_PROGRESS` until exact-head checks and independent artifact review are complete. No E001–E020 input-integrity ID is assigned to a DRAT proof-suffix condition without a canonical catalog mapping; it remains `UNCLASSIFIED` for registry dispatch purposes and must fail closed.
