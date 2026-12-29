@@ -213,7 +213,7 @@ fn decode_next_record(
             terminated = true;
             break;
         }
-        if literal.unsigned_abs() > vars as u64 {
+        if literal == i64::MIN || literal.unsigned_abs() > vars as u64 {
             return Err(DratError(format!(
                 "line {token_line}: literal outside DIMACS variable range"
             )));
@@ -588,6 +588,10 @@ mod tests {
             .0
             .contains("not UTF-8"));
         assert!(decode_drat_records(b"3 0", 2)
+            .unwrap_err()
+            .0
+            .contains("variable range"));
+        assert!(decode_drat_records(b"-9223372036854775808 0", usize::MAX)
             .unwrap_err()
             .0
             .contains("variable range"));
