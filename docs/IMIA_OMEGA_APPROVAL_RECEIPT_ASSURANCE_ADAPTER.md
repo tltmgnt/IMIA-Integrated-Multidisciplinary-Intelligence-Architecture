@@ -53,3 +53,6 @@ under the configured shared-secret trust boundary only.
 ## Provenance hardening
 
 The report engine accepts an `ApprovalReceiptVerification` as adapter-verified only when it carries the adapter module's private in-process provenance marker. This prevents ordinary callers from constructing a plain dataclass with `status="AUTHENTICATED"` and having it silently treated as a verified result. The marker is an API-integrity safeguard, **not** a security boundary against hostile Python code in the same process; callers must still protect process integrity and the host HMAC key. A caller-supplied status string remains explicitly an assertion, not verification.
+
+
+The regression suite includes a forged-result case to ensure a caller-created `AUTHENTICATED` dataclass cannot be mistaken for verifier output by the report API.
