@@ -323,9 +323,9 @@ fn verify_drat_internal(
             if allow_unexamined_suffix {
                 break;
             }
-            // DRAT-trim's text profile ignores records after the first empty
-            // clause. Still decode their complete syntax so malformed or
-            // truncated suffix records cannot be hidden by the terminal step.
+            // The strict IMIA profile ignores suffix semantics but still validates
+            // complete syntax. This is intentionally stricter than the pinned
+            // DRAT-trim parser, which may accept an unterminated numeric suffix.
             let (_, next_cursor) = decode_next_record(&tokens, cursor, vars)?;
             cursor = next_cursor;
             continue;
