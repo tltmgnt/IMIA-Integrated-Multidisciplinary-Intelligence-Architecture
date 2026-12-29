@@ -11,7 +11,7 @@ from imia.proof_registry import Claim, ProofRegistry
 from imia.research_event_store import ResearchEventStore
 
 
-SOURCE_BYTES = b"p cnf 2 1\\n1 -2 0\\n"
+SOURCE_BYTES = b"p cnf 2 1\n1 -2 0\n"
 
 
 def assessment_report():
