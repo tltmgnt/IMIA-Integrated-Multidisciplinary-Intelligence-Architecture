@@ -402,3 +402,21 @@ The bounded decoder's implementation and formal proof were exercised at exact so
 | Generic push CI and curriculum intake no-job failures | Runs `52621085214` and `52621086869`; jobs API returned zero jobs | BLOCKED / UNKNOWN; no logs or step evidence |
 
 No aggregate eventuality coverage percentage is inferred: the inventory is scoped, and passing selected tests does not establish that every documented event has executable detection, handling, persistence, recovery, and governance coverage.
+
+
+## R25-21 — record-level variable-bound eventualities
+
+| Eventuality | Required behavior | Implementation / evidence | Status |
+|---|---|---|---|
+| Valid Add at inclusive variable bound | Accept positive and negative literal at variableCount | Rust regression plus Lean bounded-record fixture | IMPLEMENTED; verification pending |
+| Valid Delete at inclusive variable bound | Apply same bound as Add | Rust regression plus Lean shared decoder | IMPLEMENTED; verification pending |
+| In-range literal followed by out-of-range literal in one record | Reject whole record; return no partial clause | Lean record fixture; Rust parser error | IMPLEMENTED; verification pending |
+| Later record contains out-of-range literal | Reject whole collection; return no decoded prefix | Lean collection fixture; Rust regression | IMPLEMENTED; verification pending |
+| Zero-variable empty clause | Preserve valid empty clause for Add/Delete | Lean and Rust fixtures | IMPLEMENTED; verification pending |
+| Zero-variable nonempty clause | Reject every nonzero literal | Lean and Rust fixtures | IMPLEMENTED; verification pending |
+| Source-line provenance | Preserve physical line numbers across comments/blank lines | Rust regression; Lean record constructor retains line | IMPLEMENTED; verification pending |
+| Legacy unbounded decoder selected by downstream caller | Do not imply it enforces DIMACS bound; audit call sites and migrate security-sensitive paths | Explicit bounded APIs added; consumer audit not yet complete | OPEN |
+| Rust/Lean record projection mismatch | Fail exact-head tests; retain ordered bounded clause projection theorem | Lean theorem and fixtures; exact-head build not yet observed | PENDING |
+| JSON bytes / Serde decoding mismatch | Must be separately tested and formally scoped | Not implemented by this increment | NOT IMPLEMENTED |
+
+No aggregate coverage percentage is inferred. These rows describe scoped obligations, not full DRAT verification or proof-system soundness.
