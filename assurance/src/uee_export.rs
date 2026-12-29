@@ -14,7 +14,11 @@ fn full_sha(value: &str) -> bool {
 
 fn valid_event_id(value: &str) -> bool {
     value == "UNCLASSIFIED"
-        || value.strip_prefix('E')
+        || value
+            .strip_prefix('E')
+            .filter(|number| {
+                number.len() == 3 && number.bytes().all(|byte| byte.is_ascii_digit())
+            })
             .and_then(|number| number.parse::<u16>().ok())
             .is_some_and(|number| (1..=160).contains(&number))
 }
@@ -194,6 +198,18 @@ mod tests {
     fn rejects_pass_without_test_provenance() {
         let mut event = applicable_pass();
         event.tested_commit = None;
+        assert!(export_uee_coverage_v1(
+            &[event],
+            "v1",
+            "owner/repo",
+            &"f".repeat(40),
+        ).is_err());
+    }
+
+    #[test]
+    fn rejects_unpadded_event_ids_that_uee_schema_would_reject() {
+        let mut event = applicable_pass();
+        event.event_id = "E1".into();
         assert!(export_uee_coverage_v1(
             &[event],
             "v1",
