@@ -460,7 +460,9 @@ mod tests {
             &b"0\nnot-a-record\n"[..],
         ] {
             let error = verify_drat(UNSAT, proof, None).unwrap_err();
-            assert!(error.0.contains("semantic record follows terminal empty clause"));
+            assert!(error
+                .0
+                .contains("semantic record follows terminal empty clause"));
         }
     }
 
