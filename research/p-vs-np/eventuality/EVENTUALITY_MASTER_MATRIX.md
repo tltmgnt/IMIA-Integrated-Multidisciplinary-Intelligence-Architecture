@@ -382,3 +382,23 @@ R25-20 first-head Rust CNF companion run 52617676536 failed at cargo fmt because
 | R25-20-08 | General push workflows conclude failure but expose no job records | UNCLASSIFIED_WORKFLOW_FAILURE | Preserve run IDs and classify cause as unknown; do not infer a failing step | Push runs `52618969727` and `52618971644` returned empty job arrays | Investigate workflow-level event/configuration/permissions; keep BLOCKED until job-level evidence exists |
 
 The proof correction is committed at `e1e0b56d43cc6151f363e5d330ffd110f6217448`; continuity documentation records the observed failure and repair. These events remain NOT_TESTED at the corrected head until fresh workflow evidence arrives. The passing Rust, schema, registry, and DRAT reproduction runs at the prior head are stale for acceptance of the correction.
+
+
+
+### R25-20 exact merge-head event dispositions
+
+The bounded decoder's implementation and formal proof were exercised at exact source head `350caf7fb9e0c0082c1ca1d68d3620deacac493f`, merged by commit `cb13cfc8073e5d47bcf7d22195ef122231d080e6`.
+
+| Event | Merge-head evidence | Disposition |
+|---|---|---|
+| Inclusive positive/negative DIMACS upper bound | Rust CNF and DRAT assurance passed; Lean formal library and fixtures compiled in three-language assurance | PASS for scoped implementation/build/test |
+| First out-of-range positive/negative literal | Rust CNF/DRAT assurance and Lean fixture build passed | PASS for scoped implementation/build/test |
+| Nonzero literal under zero-variable bound | Rust CNF and Lean fixture build passed | PASS for scoped implementation/build/test |
+| Later invalid record rejects whole Rust sequence | Rust CNF/DRAT assurance passed | PASS for Rust regression |
+| Bounded decode range theorem | Lean formal library build and DRAT sequence axiom audit passed | VERIFIED at exact tested head |
+| Lean proof-script failure | Corrected explicit `by_cases` proof compiled in aggregate Lean build | RECOVERED; original failure retained historically |
+| Axiom audit and adversarial formal checks blocked by earlier build | Exact-head three-language workflow completed both relevant audits and adversarial fixtures | PASS at merge head |
+| E19 clean-hosted-runner reproduction | E17/E18 corpus reproduced at exact target commit | PASS for those corpora; NOT evidence of independent reproduction of this new bound contract |
+| Generic push CI and curriculum intake no-job failures | Runs `52621085214` and `52621086869`; jobs API returned zero jobs | BLOCKED / UNKNOWN; no logs or step evidence |
+
+No aggregate eventuality coverage percentage is inferred: the inventory is scoped, and passing selected tests does not establish that every documented event has executable detection, handling, persistence, recovery, and governance coverage.
