@@ -1500,3 +1500,14 @@ Other exact-head successful workflows:
 - **Independent reproduction:** E19 workflow `52625809952` completed successfully, but its recorded scope is the E17/E18 corpora. It is not independent reproduction of the R25-21/22 bounded Lean record API.
 - **Generic push failures:** `ci.yml` run `52625802284` and `curriculum-evidence.yml` run `52625803723` failed with no jobs exposed by the GitHub job API. Cause remains UNKNOWN / UNCLASSIFIED.
 - **Disposition:** R25-22 source changes are committed; formal and dependent verification is PENDING. Keep PR #1110 draft.
+
+### R25-22 exact-head Lean failure and repair — verification pending
+
+- **Observed source head:** workflow 52625810020 (IMIA three-language assurance), Lean job 162851498337; aggregate Lean build failed in IMIA.Complexity.DRATWireRecordBridgeFixtures.
+- **Root causes:** (1) the fixture module still referenced decodeWireLiteral_positive, decodeWireLiteral_varId, and decodeWireLiteral_success_nonzero, but the bridge module no longer declared those projection theorems; (2) the finite cardinality fixture used a simplifier proof that did not close its concrete Option.map goal.
+- **Repair commits:** acab0a93c46466c92b265899c49826a992ac4fa4 restores the three projection theorems with explicit successful-decode hypotheses; 7b0a0df47c1e25a759a676a46b9fd8be58f08748 changes the finite cardinality fixture to kernel-reducible decide.
+- **Preserved scope:** theorem projections describe the existing signed-i64 typed decoder only. They do not prove JSON-byte parsing, Rust Serde refinement, DIMACS-bounded semantic correctness beyond the existing bounded theorem, or DRAT soundness.
+- **Verification:** corrected-head three-language Lean, aggregate build, axiom audits, and dependent workflows are queued as of this entry. Earlier R25-22 passes for Rust CNF, real Lean replay, registry validation, and catalog validation were at the prior head and are not promoted as exact-head verification of these two repairs.
+- **Independent reproduction:** NOT PERFORMED for R25-22.
+- **Disposition:** IMPLEMENTED; verification pending. Keep PR #1110 draft until the corrected head passes all required checks.
+
