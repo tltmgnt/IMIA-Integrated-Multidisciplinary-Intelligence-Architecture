@@ -4,7 +4,7 @@ import hashlib
 import pytest
 
 from imia.assurance_contract import create_envelope
-from imia.evidence_resolver import EvidenceArtifactRef, EvidenceResolution, EvidenceResolutionReport
+from imia.evidence_resolver import EvidenceResolution, EvidenceResolutionReport
 from imia.universal_assurance_report import (
     VerificationReceipt,
     build_assurance_report,
