@@ -99,7 +99,7 @@ def revalidate_tga_attestation(
         raise ValueError("referenced event is not a TGA attestation record")
     payload = original["payload"]
     if not isinstance(payload, dict) or not isinstance(payload.get("attestation"), dict):
-        raise ValueError("stored TGA attestation record is malformed")
+        raise TypeError("stored TGA attestation record must contain an attestation object")
 
     result = verify_integrity_attestation(
         envelope,
