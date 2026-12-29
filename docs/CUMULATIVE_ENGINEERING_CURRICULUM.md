@@ -712,3 +712,15 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Naming:** these curriculum module IDs are distinct from the `TGA_OMEGA_M2_6_PROVENANCE_ATTESTATION.md` milestone.
 - **Reusable lesson:** before extending a follow-up branch, compare it with the current base; two encodings of one record format are a compatibility conflict, not just a textual one.
 - **Disposition:** UNDER REVIEW; exact-head CI and independent reproduction pending.
+
+### M14.18 — UEE–IMIA interoperability novelties — UNDER REVIEW
+
+- **Work items:** IMIA PR #1102 (merged) and companion UEE PR #5 (open/draft at inspected revision).
+- **Finding:** equal dimension counts do not imply semantic equivalence. Five operational mappings are typed; UEE Verification is gate-only; IMIA Recovery is host-specific. Merge commit: `901c80d42f1aaf1c68bc3e4fe2b576da79368847`.
+- **Finding:** authority is compositional: canonical registry, ResearchEventStore, CampaignEvidenceRegistry, and TECT-X retain distinct responsibilities. UEE import cannot promote IMIA coverage or claims.
+- **Finding:** UEE PR #5 validates exact catalog/registry bytes, SHA-256 digests, E001–E160 continuity, definition consistency, dependency reciprocity, and exclusion semantics. Head `ac4e72d234693cacd9c827bf97c459ee7059c6bc`; exact-head CI #52614066125 passed format/tests/Clippy. PR remained open/draft.
+- **Finding:** 160×6=960 is a possible assessment-slot space, not 960 applicable or verified controls.
+- **Finding:** six lifecycle dimensions and ten TGA-Ω topology dimensions are orthogonal; unmapped semantics remain UNCLASSIFIED.
+- **This increment:** documentation only. No runtime adapter, event handler, coverage PASS, evidence record, or TECT-X transition.
+- **Limitations:** SHA-256 is not authenticity; IMIA importer NOT IMPLEMENTED; end-to-end integration FURTHER TESTING; independent reproduction NOT PERFORMED; no novelty-priority, patentability, scientific-proof, or P-vs-NP claim.
+- **Next:** after UEE importer is merged/versioned, implement a read-only IMIA adapter over existing authorities; test stale snapshots, drift, replay/interruption, and authorization failure.
