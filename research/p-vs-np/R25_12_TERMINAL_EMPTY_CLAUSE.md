@@ -1,8 +1,8 @@
 # R25-12 — Terminal Empty-Clause Semantics
 
 **Track:** DRAT Semantic Conformance and Independent Adjudication  
-**Status:** implementation and exact-head verification pending  
-**Base audited:** `main` at `0d637090c34d4095b697f9ec530bdb697d823e18`
+**Status:** implementation committed; exact-head verification pending  
+**Base audited:** `main` at `0104babb1b40872af47d5c21a7244b9ace0530c5`
 
 ## 1. Objective
 
@@ -82,6 +82,21 @@ Do not claim that this proves the Rust byte parser implements the Lean model. Th
 - Current-head hosted artifacts are independently inspected.
 - R25-12 remains IN PROGRESS until every applicable gate is met.
 
-## 8. Known baseline limitation
+## 8. Implementation update
+
+The Rust implementation now continues examining the semantic token stream after accepting the empty clause. If another semantic token remains, it returns a line-aware completion-boundary error under this repository's bounded text-DRAT profile. Whole-line comments and whitespace are removed by the existing tokenizer and remain permitted after completion.
+
+Regression tests cover:
+- a valid addition after the empty clause;
+- a deletion record after the empty clause;
+- a malformed semantic suffix after the empty clause;
+- a second record on the same physical line;
+- comments and whitespace after completion.
+
+This is a deliberately strict profile rule. It must not be represented as generic DRAT behavior: upstream DRAT-trim documentation describes records after the empty clause as redundant/ignored. Differential testing must record the profile divergence rather than treating it as checker disagreement without mode context.
+
+Exact-head hosted Rust formatting, tests, Clippy, C++ differential runs, pinned-reference observations, and independent artifact review have not yet been completed.
+
+## 9. Known baseline limitation
 
 The baseline Rust parser's post-empty-clause token handling is a concrete candidate defect discovered by source inspection. This branch's specification records the defect and acceptance contract; it does not claim the executable repair or any passing test result. The implementation and exact-head verification must be completed before R25-12 can advance.
