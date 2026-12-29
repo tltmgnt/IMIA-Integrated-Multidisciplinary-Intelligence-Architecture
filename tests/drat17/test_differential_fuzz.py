@@ -17,12 +17,14 @@ class DifferentialFuzzGenerationTests(unittest.TestCase):
     def test_post_terminal_semantic_records_encode_profile_divergence(self):
         # Seed 0 selects a semantic suffix; the bounded Rust profile rejects it,
         # while C++17 and pinned DRAT-trim treat post-empty records as redundant.
-        _, proof, expected = make_case(random.Random(0), "valid-trailing-record", 0)
-        if proof.endswith(b"c ignored tail\\n"):
-            self.skipTest("seed selected the permitted trailing comment variant")
-        self.assertEqual(expected, {
-            "rust": "rejected", "cpp17": "accepted", "drat_trim": "accepted"
-        })
+        for seed in range(128):
+            _, proof, expected = make_case(random.Random(seed), "valid-trailing-record", seed)
+            if not proof.endswith(b"c ignored tail\\n"):
+                self.assertEqual(expected, {
+                    "rust": "rejected", "cpp17": "accepted", "drat_trim": "accepted"
+                })
+                return
+        self.fail("seeded generator did not produce a semantic suffix")
 
     def test_post_terminal_comment_is_accepted_by_all_profiles(self):
         for seed in range(128):
