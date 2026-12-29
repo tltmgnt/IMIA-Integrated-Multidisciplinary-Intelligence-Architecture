@@ -712,3 +712,23 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Naming:** these curriculum module IDs are distinct from the `TGA_OMEGA_M2_6_PROVENANCE_ATTESTATION.md` milestone.
 - **Reusable lesson:** before extending a follow-up branch, compare it with the current base; two encodings of one record format are a compatibility conflict, not just a textual one.
 - **Disposition:** UNDER REVIEW; exact-head CI and independent reproduction pending.
+
+
+### M14.18 — UEE–IMIA semantic crosswalk and snapshot-provenance findings — UNDER REVIEW
+
+- **Work item:** IMIA PR #1102 (merged) and companion UEE PR #5 (open/draft at inspection).
+- **IMIA baseline:** `1402161525bb61052a906170ba6d7846e9f03460`.
+- **Objective:** preserve newly discovered interoperability semantics and record reusable design lessons without creating a parallel event catalog, evidence registry, or governance authority.
+- **Finding 1 — semantic non-isomorphism:** equal six-dimension cardinality does not imply semantic equivalence. Five operational UEE↔IMIA mappings are explicit; UEE Verification is gate-only; IMIA Recovery is host-specific. IMIA PR #1102 merged at `901c80d42f1aaf1c68bc3e4fe2b576da79368847`.
+- **Finding 2 — authority separation:** canonical registry, ResearchEventStore, CampaignEvidenceRegistry, and TECT-X retain distinct authorities. UEE validation/import cannot promote IMIA coverage or claims.
+- **Finding 3 — snapshot integrity boundary:** UEE PR #5 validates exact catalog/registry bytes, SHA-256 digests, E001–E160 inventory continuity, duplicated definition consistency, dependency reciprocity, and exclusion semantics. Exact-head UEE CI run `52614066125` passed at `ac4e72d234693cacd9c827bf97c459ee7059c6bc`; PR remained open/draft. Digest integrity is not authenticity.
+- **Finding 4 — cardinality discipline:** 160 × 6 = 960 possible assessment slots, not 960 verified controls or necessarily 960 applicable obligations.
+- **Finding 5 — model orthogonality:** six event-lifecycle dimensions and ten TGA-Ω topology dimensions answer different questions and must not be substituted.
+- **Finding 6 — unknown preservation:** unmapped event types remain UNCLASSIFIED; identifiers do not supply missing semantics or evidence.
+- **Implementation in this curriculum increment:** documentation and continuity records only. No new runtime importer, event handler, registry row, coverage PASS, evidence record, or TECT-X transition is claimed.
+- **Verification:** documentation changes require review for internal consistency and exact-head repository CI. Independent reproduction of the cross-repository interoperability flow is NOT PERFORMED. Formal proof is NOT CLAIMED.
+- **Competing hypotheses:** a positional six-to-six mapping was rejected because Verification and Recovery are not equivalent; a single shared status authority was rejected because it would collapse local assessment, event history, reproduction evidence, and governance.
+- **Reusable lesson:** model semantic mismatches in types and tests; bind imported snapshots to exact bytes and source references; never let successful structural validation imply runtime coverage or claim acceptance.
+- **Residual risks:** UEE PR #5 is not merged/released; IMIA-side import integration remains NOT IMPLEMENTED; source authenticity, full event lifecycle coverage, independent reproduction, and TECT-X end-to-end integration remain separate obligations.
+- **Governance state:** UNDER REVIEW; no novelty-priority, patentability, or scientific-truth claim is made.
+- **Next objective:** after UEE importer release, implement a thin IMIA read-only adapter that delegates to the existing canonical registry, ResearchEventStore, CampaignEvidenceRegistry, and TECT-X, with stale-provenance, replay, cross-store drift, and authorization fault injection.
