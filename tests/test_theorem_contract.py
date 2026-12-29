@@ -1,0 +1,109 @@
+import json
+import pytest
+
+from imia.proof_registry import Assumption, Claim, Dependency, ProofRegistry
+from imia.theorem_contract import (
+    canonical_theorem_json, create_theorem_spec, register_theorem_spec,
+    theorem_digest, validate_theorem_spec,
+)
+
+
+def sample_spec(**overrides):
+    values = {
+        "theorem_id": "thm-nat-add-zero",
+        "title": "Natural-number right identity",
+        "domain": "number_theory",
+        "statement_text": "For every natural number n, n + 0 = n.",
+        "variables": [{"id": "var-n", "symbol": "n", "type": "Nat", "quantifier": "FORALL"}],
+        "definitions": [{"id": "def-add", "name": "addition", "statement": "Natural-number addition."}],
+        "assumptions": [{"id": "assumption-nat", "statement": "n is a natural number."}],
+        "proof_obligations": [{
+            "id": "obligation-main", "statement": "Show n + 0 = n.",
+            "depends_on": ["def-add", "assumption-nat"], "status": "OPEN",
+        }],
+    }
+    values.update(overrides)
+    return create_theorem_spec(**values)
+
+
+def test_create_and_round_trip_contract_is_deterministic():
+    spec = sample_spec()
+    encoded = canonical_theorem_json(spec)
+    assert json.loads(encoded) == spec
+    assert theorem_digest(spec) == theorem_digest(json.loads(encoded))
+    assert validate_theorem_spec(spec) == []
+
+
+def test_scope_is_explicit_and_bounded_results_are_not_unrestricted():
+    spec = sample_spec(scope_kind="BOUNDED", scope_description="For n <= 100.")
+    assert spec["scope"]["kind"] == "BOUNDED"
+    assert "For n <= 100" in spec["scope"]["description"]
+
+
+def test_discharge_requires_evidence_reference():
+    with pytest.raises(ValueError, match="evidence_refs"):
+        sample_spec(proof_obligations=[{
+            "id": "obligation-main", "statement": "Show n + 0 = n.", "status": "DISCHARGED",
+        }])
+
+
+def test_unknown_dependency_and_duplicate_ids_are_rejected():
+    spec = sample_spec()
+    spec["proof_obligations"][0]["depends_on"] = ["missing"]
+    assert any("unknown local dependency" in item for item in validate_theorem_spec(spec))
+    spec["assumptions"].append({"id": "def-add", "statement": "collision"})
+    assert any("duplicate local artifact id" in item for item in validate_theorem_spec(spec))
+
+
+def test_local_dependency_cycle_is_rejected():
+    spec = sample_spec(
+        definitions=[
+            {"id": "def-a", "name": "A", "statement": "A", "depends_on": ["def-b"]},
+            {"id": "def-b", "name": "B", "statement": "B", "depends_on": ["def-a"]},
+        ], proof_obligations=[],
+    )
+    assert "local definition/proof-obligation dependency graph contains a cycle" in validate_theorem_spec(spec)
+
+
+def test_invalid_json_numbers_are_rejected_by_digest():
+    spec = sample_spec()
+    spec["metadata"] = {"not_json": float("nan")}
+    with pytest.raises(ValueError):
+        theorem_digest(spec)
+
+
+def test_registers_proposed_claim_and_assumptions_without_promotion():
+    registry = ProofRegistry(
+        claims=[Claim("lemma-1", "Previously reviewed lemma", "SUPPORTED")],
+        assumptions=[Assumption("A-existing", "Existing assumption")],
+        dependencies=[Dependency("A-existing", "lemma-1", "assumption")],
+    )
+    spec = sample_spec(
+        assumptions=[
+            {"id": "A-existing", "statement": "Existing assumption"},
+            {"id": "A-new", "statement": "New explicit premise"},
+        ],
+        dependencies=[{"artifact_id": "lemma-1", "relation": "uses_lemma"}],
+    )
+    updated = register_theorem_spec(registry, spec)
+    theorem = next(item for item in updated.claims if item.id == spec["theorem_id"])
+    assert theorem.status == "PROPOSED"
+    assert "theorem-spec-sha256:" + theorem_digest(spec) in theorem.provenance
+    assert {item.id for item in updated.assumptions} == {"A-existing", "A-new"}
+    assert ("lemma-1", spec["theorem_id"], "uses_lemma") in {
+        (edge.prerequisite_id, edge.dependent_id, edge.relation) for edge in updated.dependencies
+    }
+    assert registry.claims == [Claim("lemma-1", "Previously reviewed lemma", "SUPPORTED")]
+    assert updated.validate() == []
+
+
+def test_registration_rejects_unregistered_external_dependency():
+    spec = sample_spec(dependencies=[{"artifact_id": "unknown-lemma"}])
+    with pytest.raises(ValueError, match="not registered"):
+        register_theorem_spec(ProofRegistry(), spec)
+
+
+def test_external_assumption_conflict_is_rejected():
+    registry = ProofRegistry(assumptions=[Assumption("assumption-nat", "Different premise")])
+    with pytest.raises(ValueError, match="conflicts"):
+        register_theorem_spec(registry, sample_spec())
