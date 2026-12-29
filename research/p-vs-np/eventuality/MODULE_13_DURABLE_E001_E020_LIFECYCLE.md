@@ -72,7 +72,7 @@ The first exact-head CI run found that the focused pytest suite passed (49 tests
 
 The lifecycle was then hardened against three material gaps:
 
-1. **Authenticated one-time transition approval:** the adapter now requires the existing `ApprovalRegistry`. It binds a canonical approval request to session, claim, action, requester, rationale digest, evidence IDs, reproduction record, review request, registry snapshot digest, and exact commit SHA. It checks the host authorization callback through `ApprovalRegistry.issue`, rejects self-approval, consumes the one-time approval, and stores the approval ID, request envelope/digest, signature, consumed time, and audit-valid marker in the event record. Replay requires the restored ApprovalRegistry and verifies the consumed record against the durable event.
+1. **Authenticated one-time transition approval:** the adapter now requires the existing `ApprovalRegistry`. It binds a canonical approval request to session, claim, action, requester, rationale digest, evidence IDs, reproduction record, review request, registry snapshot digest, exact assessment event digest, input SHA-256, candidate occurrence IDs, and exact commit SHA. It checks the host authorization callback through `ApprovalRegistry.issue`, rejects self-approval, consumes the one-time approval, and stores the approval ID, request envelope/digest, signature, consumed time, and audit-valid marker in the event record. Replay requires the restored ApprovalRegistry and verifies the consumed record against the durable event.
 2. **Independent reproduction authority:** `REPRODUCED` now requires a matching `CampaignExecutionRecord` in the existing `CampaignEvidenceRegistry`. The registry's `validate_campaign` must pass, including output/reproduction digest and payload agreement plus distinct implementation, operator, and environment identities. A caller-supplied string alone is no longer sufficient.
 3. **Registry-drift and negative-result handling:** replay requires the current CampaignEvidenceRegistry snapshot and compares its digest, claim statement, evidence records, and campaign reproduction against the decision event. Rejected transition attempts append `TECT_X_TRANSITION_REJECTED` records with DEFER/FAILED/BLOCKED disposition rather than silently disappearing. These rejection records are not applied to the TECT claim projection.
 
@@ -80,7 +80,7 @@ TECT event records carry the existing EVENT_SCHEMA audit fields inside the Resea
 
 ### Remaining integration risks
 
-- ApprovalRegistry is an existing in-memory authority with signed recovery snapshots. The host must securely retain its signing key, identity authorizer, and recovery snapshot; the TECT adapter does not itself provide key custody or durable approval-registry storage.
+- ApprovalRegistry remains an in-memory authority, but the TECT adapter persists its signed recovery snapshots in ResearchEventStore authorization-intent, transition, failure, and rejection events. The host must securely retain the signing key and identity authorizer; key custody and atomic transactions with any external approval service remain outside this adapter.
 - Approval consumption precedes the ResearchEventStore append. If the append fails after approval consumption, the approval audit records a consumed-but-uncommitted authorization. Reconciliation is required; the approval must not be reused.
 - The adapter does not atomically commit the CampaignEvidenceRegistry snapshot and ResearchEventStore event in one database transaction. It pins and revalidates the registry digest; a changed snapshot blocks replay.
 - The host-provided `authorize_approver` callback and signing-key custody remain trust boundaries. The adapter cannot prove the host's identity source is correct.
@@ -116,11 +116,11 @@ The failure-injection suite now covers both sides of the authorization boundary:
 
 Added `MODULE_13_EVENT_CATALOG.json` and `MODULE_13_EVENT_CATALOG.schema.json`, plus `scripts/validate_module13_event_catalog.py`. The six local event IDs M13-TECT-001 through M13-TECT-006 map proposals, final transitions, authorization intents, authorization failures, rejected transitions, and rejected proposals. The validator checks the JSON Schema, unique IDs/types, and exact agreement with the executable `EVENT_SCOPE_IDS` mapping.
 
-The canonical `EVENTUALITY_CATALOG.json` remains the E001–E160 registry and is not forked or silently expanded. `EVENT_SCHEMA.json` now permits optional `event_scope_id`, `classification_status`, and `investigation_required` fields. Every TECT record still carries canonical `event_id=UNCLASSIFIED` and requires taxonomy investigation until mapped into E001–E160. Each ResearchEventStore payload contains an `event_record` projection validated against EVENT_SCHEMA.
+The canonical `EVENTUALITY_CATALOG.json` remains the E001–E160 registry and is not forked or silently expanded. `EVENT_SCHEMA.json` now permits optional `event_scope_id`, `classification_status`, `investigation_required`, `assessment_event_digest`, and `candidate_occurrence_ids` fields. Every TECT record still carries canonical `event_id=UNCLASSIFIED` and requires taxonomy investigation until mapped into E001–E160. Each ResearchEventStore payload contains an `event_record` projection validated against EVENT_SCHEMA.
 
 ### Input and experiment provenance binding
 
-For SUPPORTED/REPRODUCED transitions, the adapter now resolves the unique prior `CNF_INPUT_ASSESSMENT_RECORDED` event referenced by the evidence-review request. It verifies the assessment is candidate-only, that evidence promotion remains unauthorized, and that its SHA-256 input digest is valid. The durable TECT event record carries the assessment ID as `experiment_id` and the exact `input_digest`; replay repeats this binding check. The EVENT_SCHEMA projection is validated in the focused regression suite.
+For SUPPORTED/REPRODUCED transitions, the adapter now resolves the unique prior `CNF_INPUT_ASSESSMENT_RECORDED` event referenced by the evidence-review request. It verifies the assessment is candidate-only, that evidence promotion remains unauthorized, and that its SHA-256 input digest is valid. The durable TECT event and signed approval envelope carry the assessment ID as `experiment_id`, exact assessment event digest, input SHA-256, and selected candidate occurrence IDs; replay repeats the assessment-event and occurrence-membership checks. The EVENT_SCHEMA projection is validated in the focused regression suite.
 
 - **Orphan-event defense:** replay requires exactly one prior authorization-intent event for every committed TECT transition and verifies the intent's request, claim, action, evidence, registry digest, commit SHA, and signed snapshot. Authorization-failure events likewise require a matching prior intent and a verifiable historical approval snapshot. Ordinary replay blocks unresolved intents; only the explicit recovery API may process an ISSUED intent.
 
@@ -132,7 +132,7 @@ Final transition events and authorization-failure events carry `supersedes` refe
 
 ### Reproduction-to-input binding
 
-A `REPRODUCED` decision now requires the CampaignExecutionRecord's execution configuration to carry the same `input_digest` as the exact candidate-only CNF assessment bound by the review request. Replay repeats this comparison. A valid independent reproduction of a different input is rejected; the campaign must match both the claim/evidence dependencies and the exact input digest.
+A `REPRODUCED` decision now requires both the CampaignExecutionRecord's execution configuration and its independent `ReproductionArtifact` to carry the same `input_digest` as the exact candidate-only CNF assessment bound by the review request. Replay repeats this comparison. A valid independent reproduction of a different input is rejected; the campaign must match both the claim/evidence dependencies and the exact input digest.
 
 ### Scope limitation
 
