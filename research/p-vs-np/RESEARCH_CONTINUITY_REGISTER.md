@@ -1055,3 +1055,15 @@ All listed results below are bound to PR head 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90
 - **Verification:** PR #1086 exact-head CI PENDING. No claim is made that the new shared-fixture tests have run until a hosted exact-head result is inspected.
 - **Formal boundary:** the existing Lean typed-record transition theorem is conditional on already-typed records. JSON fixture parsing and Rust byte-to-Lean refinement remain NOT PROVED.
 - **Governance:** UNDER REVIEW. No DRAT soundness, full profile conformance, or P-vs-NP claim is promoted.
+
+
+### PR #1086 manifest audit correction — R25-22
+
+- **First tested head:** `04e67e6a12f6fa73fe46578527b4e193c8c2d2c9`.
+- **Observed:** DRAT assurance run `52576247078` passed formatting, 154 Rust library tests, Clippy, schema validation, pinned-reference build, and the targeted deletion/out-of-range/truncation fixtures. The artifact's input hashes recomputed successfully.
+- **Manifest defect:** the generated `source_files` map hashed `drat.rs`, the Rust integration test, the JSON Schema, and the Python validator, but omitted the new shared fixture `rust/imia-cnf/tests/fixtures/drat_records.v1.json`. The run remains valid test evidence for its exact head, but its manifest is incomplete as a source inventory.
+- **Repair:** add the shared fixture path to the workflow's `source_paths` list. This is a provenance-only workflow correction; no checker semantics or validator behavior changed.
+- **R25-22:** recorded in the R25 eventuality matrix. The earlier manifest is not reused as complete provenance.
+- **New head lineage:** workflow fix `92c62d4ee9de906dd52e113953ddafba4163c003` → matrix record `bd96275024e39904b314c77232d580b7a03370d6`. The current branch head is `bd96275024e39904b314c77232d580b7a03370d6`.
+- **Verification:** all prior head evidence is stale for this new head. Exact-head DRAT assurance and E19 reruns must regenerate and inspect the manifest, including the shared fixture hash. Pending.
+- **Governance:** UNDER REVIEW; R25-22 is source-repaired but not verified.
