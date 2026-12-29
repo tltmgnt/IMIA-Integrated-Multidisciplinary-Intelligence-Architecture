@@ -448,6 +448,17 @@ mod tests {
     }
 
     #[test]
+    fn allows_whitespace_and_whole_line_comments_after_terminal_empty_clause() {
+        for proof in [
+            &b"0\n\n"[..],
+            &b"0\n  \n\t\n"[..],
+            &b"0\nc trailing comment\n\n c another comment\n"[..],
+        ] {
+            assert!(verify_drat(UNSAT, proof, None).is_ok());
+        }
+    }
+
+    #[test]
     fn parses_multiline_and_multiple_records_per_line() {
         let cnf = b"p cnf 2 3\n1 0\n-1 0\n2 0\n";
         // The first addition spans two physical lines; the following empty-clause
