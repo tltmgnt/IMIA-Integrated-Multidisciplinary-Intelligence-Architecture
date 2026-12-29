@@ -118,3 +118,17 @@ Commits:
 - `e3a28dc4e505aba4be49d52564b4577696aec112` — comment fixture newline correction.
 
 The prior 23/192 failure remains retained. Exact-head E19 rerun, C++17 workflow, E22 artifact validation, SHA-256 manifest review, and independent reproduction are still pending. No acceptance or curriculum-completion status is implied.
+
+## E22 validator coverage repair
+
+A source audit of the E19 reproduction workflow found that E22 generated and hashed its 192-case evidence artifact, but the downstream evidence validator did not accept or inspect that artifact. Thus the per-checker expectation repair could not be independently enforced by the final evidence-validation step. This was a validation-coverage gap, not evidence that the E22 generator or any checker had failed.
+
+The validator now accepts `--e22` and checks the exact seed and six declared families, 192-case count, 32 cases per family, ordered unique case identities, pinned reference commit, SHA-256 input digests, per-checker expected and observed verdicts, detailed-result consistency, shared-versus-divergent classification, and agreement flags. Adversarial self-tests include tampered per-checker verdict and divergence classification cases. All three E19 validator invocations now pass the E22 artifact, including both manifest validation passes.
+
+Commits:
+- `9ebc4bed3ffdec05f56e44faf0fc6b2264f0649d` — E22 validator implementation and CLI.
+- `25fa3b6e118c4783910a3cd1f2d9ef89e85e3c94` — E22 adversarial self-test cases.
+- `9cd296c9127b5b8f6b01320a22af84b66e53a2aa` — E19 workflow passes E22 evidence to all validator invocations.
+- `e97c6ae86479ad6d954bef9bc3b7b98f07bc9b99` — self-test import-order correction.
+
+The repair is source-reviewed but not yet executed on a hosted runner. Exact-head Python self-test, E22 generation, E19 reproduction, artifact/manifest review, Rust tests, C++17 checks, and independent reproduction remain pending.
