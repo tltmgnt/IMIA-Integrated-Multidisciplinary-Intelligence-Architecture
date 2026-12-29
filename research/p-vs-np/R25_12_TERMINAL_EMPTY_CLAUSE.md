@@ -99,4 +99,4 @@ Exact-head hosted Rust formatting, tests, Clippy, C++ differential runs, pinned-
 
 ## 9. Known baseline limitation
 
-The baseline Rust parser's post-empty-clause token handling is a concrete candidate defect discovered by source inspection. This branch's specification records the defect and acceptance contract; it does not claim the executable repair or any passing test result. The implementation and exact-head verification must be completed before R25-12 can advance.
+The baseline parser defect is now addressed in the Rust implementation on this branch, with regression tests for semantic suffix rejection and permitted comment/whitespace suffixes. The exact-head hosted test, formatting, Clippy, independent differential checks, and artifact review remain pending. R25-12 therefore remains IN PROGRESS.
