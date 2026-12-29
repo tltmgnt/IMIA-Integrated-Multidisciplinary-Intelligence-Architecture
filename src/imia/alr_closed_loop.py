@@ -6,6 +6,7 @@ physical instruments, actuators, robots, or external laboratory services.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from hashlib import sha256
 import json
 import math
@@ -89,7 +90,7 @@ class InstrumentSimulator:
             synthetic_noise = (2.0 * fraction - 1.0) * noise
             value = float(base + slope * parameter_value + synthetic_noise)
             measurements.append({
-                "measurement_id": f"sim-{self.execution_count + 1}-{name}",
+                "measurement_id": f"sim-{sha256(seed.encode()).hexdigest()[:16]}",
                 "sample_id": specification["sample_ids"][0],
                 "instrument_id": self.adapter_id,
                 "name": name,
@@ -301,7 +302,7 @@ class ClosedLoopResearchEngine:
                     metric=str(measurement["name"]),
                     value=measurement["value"],
                     unit=str(measurement["unit"]),
-                    captured_at="2000-01-01T00:00:00+00:00",
+                    captured_at=datetime.now(timezone.utc).isoformat(),
                     interlock_state="clear",
                 )
                 monitor_results.append(evaluate_monitoring_reading(
