@@ -622,3 +622,14 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Authority boundary:** No evidence is promoted, no CampaignEvidenceRegistry state is mutated, and no TECT-X transition is invoked. This validates report shape and bounds; it does not authenticate the Rust executable or prove that the supplied report corresponds to source bytes.
 - **Exact branch head:** `f391089d19cc451c70c54cdfd17ad218ca4c7cbe`.
 - **Verification:** Hosted PR checks not yet observed. No local pytest result is claimed. Module 13 remains IN PROGRESS; six-dimensional registry coverage is unchanged.
+
+
+### PR #1037 source-digest binding repair — verification pending
+
+- **Baseline:** PR #1037 branch prior to source binding; observed head was `f37e708655de428fbdb84ff44758414fc2d0fc5a`.
+- **Observed failure:** `persist_assessment` accepted a report with any syntactically valid 64-character `input_sha256`; it had no original DIMACS bytes and therefore could not verify that the report referred to the actual input.
+- **Repair:** Added required `source_bytes: bytes`; recompute SHA-256 and compare before occurrence creation or store append. Updated every known test/IRRL fixture and the Rust CLI-to-ResearchEventStore CI smoke path to pass the exact bytes read by the Rust CLI.
+- **Regression coverage:** digest mismatch and wrong-type source bytes fail closed with no write; existing successful, rejected-input, review-request and IRRL fixtures now provide source bytes. The rejected-input fixtures use malformed DIMACS bytes and matching digests.
+- **Residual limitation:** Matching the digest binds source identity to supplied bytes, but does not authenticate the Rust executable or prove that a caller-supplied event list was actually emitted by that executable. Independent executable provenance / replay remains outstanding. Canonical digest semantics also remain a separately computed classifier output.
+- **Exact current branch head:** `53ae6f5d37df90f0df5e0e4646e4cd12c824290b`.
+- **Verification:** Hosted Actions runs and status contexts were not returned for this head at inspection. No pytest, Ruff, Rust, or independent reproduction pass is claimed. PR remains open; Module 13 and Module 12 remain IN PROGRESS.
