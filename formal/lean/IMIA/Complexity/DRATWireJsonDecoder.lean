@@ -51,10 +51,46 @@ def decodeJsonWireRecords (json : Json) : Except String (List WireDRATRecord) :=
   let records ← json.getArr?
   records.toList.mapM decodeJsonWireRecord
 
+/-- JSON integer tokens must use the integer lexical form. Lean's JsonNumber
+normalizes positive exponents (for example, 1e1) into integral mantissas;
+the Rust Serde i64/usize contract distinguishes those tokens from integer
+syntax. Scan outside JSON strings before parsing so exponent/fraction syntax
+cannot be normalized into an accepted integer. -/
+def isJsonDigit (character : Char) : Bool :=
+  '0' <= character && character <= '9'
+
+def isJsonNumberTokenChar (character : Char) : Bool :=
+  isJsonDigit character || character == '-' || character == '+' ||
+    character == '.' || character == 'e' || character == 'E'
+
+partial def hasNonIntegerJsonNumberSyntax : List Char → Bool → Bool → Bool
+  | [], _, _ => false
+  | character :: rest, true, escaped =>
+      if escaped then
+        hasNonIntegerJsonNumberSyntax rest true false
+      else if character == '\\\\' then
+        hasNonIntegerJsonNumberSyntax rest true true
+      else if character == '"' then
+        hasNonIntegerJsonNumberSyntax rest false false
+      else
+        hasNonIntegerJsonNumberSyntax rest true false
+  | character :: rest, false, _ =>
+      if character == '"' then
+        hasNonIntegerJsonNumberSyntax rest true false
+      else if character == '-' || isJsonDigit character then
+        let token := (character :: rest).takeWhile isJsonNumberTokenChar
+        let remaining := (character :: rest).drop token.length
+        token.any (fun digit => digit == '.' || digit == 'e' || digit == 'E') ||
+          hasNonIntegerJsonNumberSyntax remaining false false
+      else
+        hasNonIntegerJsonNumberSyntax rest false false
+
 /-- Parse JSON bytes and then apply the existing bounded Lean record decoder.
 The DIMACS variable count is explicit and cannot be inferred from the payload. -/
 def decodeJsonWireRecordsWithin (variableCount : Nat) (input : String) :
     Except String (List ConcreteDRATRecord) := do
+  if hasNonIntegerJsonNumberSyntax input.toList false false then
+    throw "DRAT integer fields must use integer JSON number syntax"
   let json ← Json.parse input
   let records ← decodeJsonWireRecords json
   match decodeWireRecordsWithin variableCount records with
@@ -80,6 +116,8 @@ def invalidJsonCases : List String :=
   , "[{\"kind\":\"Add\",\"clause\":\"1\",\"line\":1}]"
   , "[{\"kind\":\"Add\",\"clause\":[1.0],\"line\":1}]"
   , "[{\"kind\":\"Add\",\"clause\":[1e0],\"line\":1}]"
+  , "[{\"kind\":\"Add\",\"clause\":[1e1],\"line\":1}]"
+  , "[{\"kind\":\"Add\",\"clause\":[1e-1],\"line\":1}]"
   , "[{\"kind\":\"Add\",\"clause\":[0],\"line\":1}]"
   , "[{\"kind\":\"Add\",\"clause\":[4],\"line\":1}]"
   , "[{\"kind\":\"Delete\",\"clause\":[-4],\"line\":1}]"
