@@ -579,3 +579,13 @@ A machine read of the canonical `UNIVERSAL_EVENTUALITY_REGISTRY.json` at the cur
 - **Newly closed coverage gaps (implementation only):** explicit test cases now exist for the configured address-space, open-file, and file-size limits. Execution status remains NOT_TESTED on this SHA.
 - **Remaining obligations:** execute rustfmt, all-target tests, Clippy, and adversarial descendant tests on the exact head; resolve GitHub Actions approval/blocking; independently reproduce; preserve scope limitations.
 - **Status:** IMPLEMENTED; NOT_TESTED on exact head; UNDER REVIEW.
+
+
+### PR #1030 — Module 12 exact-head evidence update (2026-12-29)
+
+- Rechecked live PR #1030: open, draft, unmerged. Source branch was `07ba665203f7618ccc527d6fe238b6c4bb159057`; latest PR merge candidate was `7861d144f5a8ec09e22667be0355165d1f0cb5e3`.
+- Rust CNF workflow `52416937484` / job `162142821327` failed at rustfmt. Exact diff: the stdout/stderr missing-pipe error returns in `rust/imia-cnf/src/e25_isolated.rs` must be single-line expressions. Rust tests and Clippy were skipped.
+- Lean-to-Rust fixture workflow `52416937294` / job `162142820277` failed at the Rust validation step; its generated Lean fixture build completed. Do not classify this as a Lean proof failure.
+- Formatter-only repair committed as `bb6827860c913f78ac5ae54869f111a6b048a6e8`. Fresh exact-head CI is mandatory because the repair advances the branch and invalidates prior exact-head evidence.
+- Same merge candidate: E19 fresh-hosted reproduction `52416937334` passed; C++17 strict/sanitizer/differential DRAT `52416937307` passed; Universal Eventuality Registry `52416937353` passed registry contract, ResearchEventStore ingest bridge, Rust assurance and selected CNF runtime checks. These results do not test the E25-06 isolated runner and do not demonstrate all-160-event runtime coverage.
+- Status: source formatter correction IMPLEMENTED; new exact-head CI PENDING; E25-06 end-to-end durable event persistence and TECT-X authorization NOT IMPLEMENTED in this runner; independent E25-06 reproduction NOT PERFORMED; formal process-containment proof NOT PROVIDED. Module 12 remains IN_PROGRESS.
