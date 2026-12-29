@@ -1,9 +1,13 @@
 //! DRAT certificate verification for exact DIMACS CNF byte sources.
 //! Implements RUP, RAT (first literal as pivot), and clause deletion.
 //! This is an executable checker; Lean correspondence is a separate obligation.
+use crate::drat_adjudication::{
+    adjudicate, Adjudication, Completion, Derivation, Execution, Interpretation, ProofOutcome,
+};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
+use std::time::Instant;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct DratReport {
@@ -141,10 +145,11 @@ fn same_clause(left: &[i64], right: &[i64]) -> bool {
 
 /// Verify DRAT proof bytes against exact DIMACS source bytes. An optional expected
 /// digest prevents a proof from being replayed against a substituted source.
-pub fn verify_drat(
+fn verify_drat_internal(
     dimacs: &[u8],
     proof: &[u8],
     expected_source_sha256: Option<&str>,
+    allow_unexamined_suffix: bool,
 ) -> Result<DratReport, DratError> {
     let source_hash = digest(dimacs);
     if expected_source_sha256.is_some_and(|expected| expected != source_hash) {
@@ -210,6 +215,9 @@ pub fn verify_drat(
     while cursor < tokens.len() {
         let (first, line_no) = tokens[cursor];
         if final_empty {
+            if allow_unexamined_suffix {
+                break;
+            }
             return Err(DratError(format!(
                 "line {line_no}: semantic record follows the terminal empty clause under the bounded text-DRAT profile"
             )));
@@ -298,6 +306,170 @@ pub fn verify_drat(
         deletions,
         ignored_deletions,
         final_empty_clause: true,
+    })
+}
+
+/// Strict DRAT verification. Semantic records after the terminal empty clause are rejected.
+pub fn verify_drat(
+    dimacs: &[u8],
+    proof: &[u8],
+    expected_source_sha256: Option<&str>,
+) -> Result<DratReport, DratError> {
+    verify_drat_internal(dimacs, proof, expected_source_sha256, false)
+}
+
+/// Parser-boundary facts retained for higher-level completion adjudication.
+///
+/// The low-level checker intentionally stops semantic evaluation at the first
+/// accepted empty clause. This trace records whether any non-comment tokens
+/// remain after that boundary without parsing or evaluating those suffix tokens.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct DratTrace {
+    pub profile_id: String,
+    pub grammar_version: String,
+    pub proof_sha256: String,
+    pub parsed_operation_count: usize,
+    pub terminal_empty_clause_index: usize,
+    pub unexamined_suffix_token_count: usize,
+}
+
+/// Combined low-level checker result and typed promotion decision.
+///
+/// Consumers that need to decide whether a complete UNSAT refutation may be
+/// promoted should use this report rather than relying on DratReport.status
+/// alone. A suffix-bearing proof can pass the legacy bounded byte checker while
+/// remaining Inconclusive at this higher assurance boundary.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct AdjudicatedDratReport {
+    pub checker_report: DratReport,
+    pub trace: DratTrace,
+    pub adjudication: Adjudication,
+}
+
+/// Find the first empty addition and count raw semantic tokens after it.
+///
+/// This is deliberately a boundary scanner, not a second DRAT parser: before
+/// the terminal empty clause the authoritative verify_drat parser validates
+/// the complete records; after it, tokens are counted but never interpreted.
+fn terminal_empty_boundary(proof: &[u8]) -> Result<Option<(usize, usize)>, DratError> {
+    let proof_text = std::str::from_utf8(proof)
+        .map_err(|error| DratError(format!("proof is not UTF-8: {error}")))?;
+    let mut tokens = Vec::new();
+    for raw in proof_text.lines() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('c') {
+            continue;
+        }
+        for token in line.split_whitespace() {
+            tokens.push(token);
+        }
+    }
+
+    let mut cursor = 0usize;
+    let mut operation_index = 0usize;
+    while cursor < tokens.len() {
+        let deletion = tokens[cursor] == "d";
+        if deletion {
+            cursor += 1;
+            if cursor == tokens.len() {
+                return Ok(None);
+            }
+        }
+
+        let mut literal_count = 0usize;
+        let mut terminated = false;
+        while cursor < tokens.len() {
+            let token = tokens[cursor];
+            cursor += 1;
+            if token == "0" {
+                terminated = true;
+                break;
+            }
+            literal_count += 1;
+        }
+        if !terminated {
+            return Ok(None);
+        }
+        if !deletion && literal_count == 0 {
+            return Ok(Some((operation_index, tokens.len() - cursor)));
+        }
+        operation_index = operation_index
+            .checked_add(1)
+            .ok_or_else(|| DratError("DRAT operation count overflow".into()))?;
+    }
+    Ok(None)
+}
+
+/// Verify DRAT bytes and apply the typed completion-promotion boundary.
+///
+/// The legacy verify_drat API and its stop-at-empty semantics remain unchanged.
+/// This additive API reports Inconclusive when any semantic token remains after
+/// the first accepted empty-clause addition; suffix bytes are not evaluated.
+pub fn verify_drat_adjudicated(
+    dimacs: &[u8],
+    proof: &[u8],
+    expected_source_sha256: Option<&str>,
+) -> Result<AdjudicatedDratReport, DratError> {
+    let started = Instant::now();
+    let checker_report = verify_drat_internal(dimacs, proof, expected_source_sha256, true)?;
+    let (terminal_empty_clause_index, unexamined_suffix_token_count) =
+        terminal_empty_boundary(proof)?.ok_or_else(|| {
+            DratError("accepted DRAT report has no discoverable terminal empty clause".into())
+        })?;
+    let parsed_operation_count = terminal_empty_clause_index
+        .checked_add(1)
+        .ok_or_else(|| DratError("DRAT operation count overflow".into()))?;
+    let trace = DratTrace {
+        profile_id: "imia-text-drat-bounded-v1".into(),
+        grammar_version: "whitespace-token-records-v1".into(),
+        proof_sha256: checker_report.proof_sha256.clone(),
+        parsed_operation_count,
+        terminal_empty_clause_index,
+        unexamined_suffix_token_count,
+    };
+
+    let interpretation = if unexamined_suffix_token_count == 0 {
+        Interpretation::Parsed {
+            profile_id: trace.profile_id.clone(),
+            grammar_version: trace.grammar_version.clone(),
+            parsed_object_digest: trace.proof_sha256.clone(),
+            operation_count: parsed_operation_count,
+        }
+    } else {
+        Interpretation::ParsedPrefixWithUnexaminedSuffix {
+            profile_id: trace.profile_id.clone(),
+            grammar_version: trace.grammar_version.clone(),
+            parsed_object_digest: trace.proof_sha256.clone(),
+            parsed_operation_count,
+            suffix_token_count: unexamined_suffix_token_count,
+        }
+    };
+    let derivation = Derivation::ValidPrefix {
+        operations_evaluated: parsed_operation_count,
+    };
+    let completion = Completion::TerminalEmptyClause {
+        operation_index: terminal_empty_clause_index,
+    };
+    let execution = Execution::Finished {
+        exit_code: 0,
+        duration_ms: started.elapsed().as_millis().min(u64::MAX as u128) as u64,
+    };
+    let adjudication = adjudicate(&interpretation, &derivation, &completion, &execution);
+
+    // Defense in depth: a suffix must never be promoted even if the state
+    // model is later changed incorrectly.
+    if unexamined_suffix_token_count > 0
+        && adjudication.outcome == ProofOutcome::ValidCompleteRefutation
+    {
+        return Err(DratError(
+            "unsafe adjudication: unexamined suffix was promoted as complete".into(),
+        ));
+    }
+
+    Ok(AdjudicatedDratReport {
+        checker_report,
+        trace,
+        adjudication,
     })
 }
 
@@ -538,5 +710,59 @@ mod tests {
 
         let result = verify_drat(cnf, proof, None).unwrap();
         assert_eq!(result.ignored_deletions, 1);
+    }
+}
+
+#[cfg(test)]
+mod adjudicated_suffix_tests {
+    use super::*;
+    use crate::drat_adjudication::ProofOutcome;
+
+    const UNSAT: &[u8] = b"p cnf 1 2\n1 0\n-1 0\n";
+
+    #[test]
+    fn strict_api_rejects_suffix_while_adjudicated_api_returns_inconclusive() {
+        let proof = b"0\n1 invalid 0\n";
+        let strict = verify_drat(UNSAT, proof, None).unwrap_err();
+        assert!(strict.0.contains("semantic record follows"));
+
+        let report = verify_drat_adjudicated(UNSAT, proof, None).unwrap();
+        assert_eq!(report.adjudication.outcome, ProofOutcome::Inconclusive);
+        assert_eq!(report.trace.terminal_empty_clause_index, 0);
+        assert_eq!(report.trace.unexamined_suffix_token_count, 3);
+        assert!(report
+            .adjudication
+            .diagnostics
+            .iter()
+            .any(|message| { message.contains("unexamined semantic suffix") }));
+    }
+
+    #[test]
+    fn malformed_suffix_is_counted_without_being_interpreted() {
+        let report = verify_drat_adjudicated(UNSAT, b"0\nnot-a-record", None).unwrap();
+        assert_eq!(report.adjudication.outcome, ProofOutcome::Inconclusive);
+        assert_eq!(report.trace.unexamined_suffix_token_count, 1);
+    }
+
+    #[test]
+    fn comments_and_whitespace_after_empty_clause_do_not_form_a_suffix() {
+        let proof = b"0\n\n c trailing comment\n  \t\n";
+        let report = verify_drat_adjudicated(UNSAT, proof, None).unwrap();
+        assert_eq!(
+            report.adjudication.outcome,
+            ProofOutcome::ValidCompleteRefutation
+        );
+        assert_eq!(report.trace.unexamined_suffix_token_count, 0);
+    }
+
+    #[test]
+    fn clean_terminal_empty_clause_is_promoted_only_by_adjudicated_api() {
+        let report = verify_drat_adjudicated(UNSAT, b"0\n", None).unwrap();
+        assert_eq!(
+            report.adjudication.outcome,
+            ProofOutcome::ValidCompleteRefutation
+        );
+        assert_eq!(report.trace.parsed_operation_count, 1);
+        assert_eq!(report.trace.terminal_empty_clause_index, 0);
     }
 }

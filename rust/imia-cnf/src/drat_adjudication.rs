@@ -12,6 +12,16 @@ pub enum Interpretation {
         parsed_object_digest: String,
         operation_count: usize,
     },
+    /// A valid parsed prefix ended at the terminal empty clause, but raw
+    /// semantic tokens remain after it and were deliberately not evaluated.
+    /// Such a trace cannot be promoted to a complete refutation.
+    ParsedPrefixWithUnexaminedSuffix {
+        profile_id: String,
+        grammar_version: String,
+        parsed_object_digest: String,
+        parsed_operation_count: usize,
+        suffix_token_count: usize,
+    },
     InvalidSyntax {
         diagnostic_code: String,
         byte_offset: Option<u64>,
@@ -119,6 +129,11 @@ pub fn adjudicate(
         Interpretation::NotEvaluated { reason } => {
             inconclusive(&format!("input interpretation not evaluated: {reason}"))
         }
+        Interpretation::ParsedPrefixWithUnexaminedSuffix {
+            suffix_token_count, ..
+        } => inconclusive(&format!(
+            "terminal empty clause has {suffix_token_count} unexamined semantic suffix token(s)"
+        )),
         Interpretation::Parsed {
             operation_count, ..
         } => {
