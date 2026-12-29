@@ -71,7 +71,7 @@
         "approval request digest matches all requested transition fields",
         "no duplicate intent exists"
       ],
-      "expected_behavior": "Append the authorization intent before consuming the approval.",
+      "expected_behavior": "Append the authorization intent before consuming the approval. If recovery later sees only this intent, treat consumption outcome as ambiguous and do not retry.",
       "required_response": "Persist approval ID, full request envelope, signed pre-consumption registry snapshot, state, evidence, and exact commit SHA.",
       "expected_state_transition": "No claim-state change; authorization pending",
       "evidence_requirements": [
@@ -85,9 +85,9 @@
         "candidate occurrence IDs"
       ],
       "failure_response": "If intent append fails, do not consume the approval; preserve a rejection if the event store remains writable.",
-      "recovery_path": "Resume only if the approval remains ISSUED and the exact request/snapshot still match.",
-      "terminal_disposition": "PENDING, RESUMABLE, or BLOCKED",
-      "applicable_test": "test_issued_authorization_intent_resumes_after_preconsumption_interruption",
+      "recovery_path": "Because ApprovalRegistry and ResearchEventStore do not share an atomic transaction, an intent-only journal cannot distinguish interruption before consume from interruption after consume but before the consumed snapshot is appended. Fail closed, manually reconcile, and require a newly issued independent approval; never automatically resume.",
+      "terminal_disposition": "PENDING / AMBIGUOUS / MANUAL_RECONCILIATION_REQUIRED",
+      "applicable_test": "test_issued_authorization_intent_resumes_after_preconsumption_interruption (updated to assert fail-closed behavior)",
       "governance_requirement": "Approval must be independently authorized and one-time."
     },
     {
