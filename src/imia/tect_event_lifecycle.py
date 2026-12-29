@@ -996,6 +996,13 @@ def record_durable_transition(
             "approval_id": safe_text(approval_id),
             "commit_sha": commit_sha if isinstance(commit_sha, str) else None,
         })
+        related_intents = [
+            item.get("payload", {})
+            for item in history
+            if item.get("event_type") == AUTHORIZATION_INTENT_EVENT
+            and item.get("payload", {}).get("approval_id") == approval_id
+        ]
+        supersedes = related_intents[-1].get("record_id") if related_intents else None
         approval_record = None
         approval_recovery_snapshot = None
         if isinstance(approval_registry, ApprovalRegistry) and isinstance(approval_id, str):
@@ -1022,6 +1029,7 @@ def record_durable_transition(
                     canonical_digest(approval_recovery_snapshot)
                     if approval_recovery_snapshot is not None else None
                 ),
+                "supersedes": supersedes,
                 "governance": "TRANSITION_REJECTED",
                 "governance_decision": "DEFER",
                 "verification_status": "FAILED",
