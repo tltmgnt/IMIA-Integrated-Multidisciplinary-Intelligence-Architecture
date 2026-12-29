@@ -246,9 +246,15 @@ def build_assurance_report(
             f"independent reproduction status is {independent_reproduction_status}",
         ))
     if approval_receipt_status != "AUTHENTICATED":
+        severity = "ERROR" if approval_receipt_status == "VERIFICATION_FAILED" else "WARNING"
         issues.append(AssuranceIssue(
-            "APPROVAL_RECEIPT_NOT_AUTHENTICATED", "WARNING", envelope.envelope_id,
+            "APPROVAL_RECEIPT_NOT_AUTHENTICATED", severity, envelope.envelope_id,
             f"approval receipt status is {approval_receipt_status}",
+        ))
+    elif approval_receipt_verification is not None:
+        issues.append(AssuranceIssue(
+            "APPROVAL_RECEIPT_AUTHENTICATED", "INFO", envelope.envelope_id,
+            "the Module 14.16 adapter reports successful verified_lookup using the configured host key",
         ))
     else:
         issues.append(AssuranceIssue(
