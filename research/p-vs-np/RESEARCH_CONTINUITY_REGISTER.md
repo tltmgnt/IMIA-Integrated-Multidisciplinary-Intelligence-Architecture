@@ -1487,7 +1487,7 @@ The local ALRSIG-001..013 inventory is scoped to this stateless signature verifi
 
 ### Final branch snapshot after curriculum/register updates
 
-The current PR branch head observed after the cumulative curriculum and continuity-register updates is
+The PR branch snapshot inspected immediately before the final continuity-register-only update was
 e3cf87541335b563585b01a8555c67582606721d. The PR remains open and draft. The
 branch comparison against its #1117 base is 23 commits ahead and one commit
 behind; the one intervening base commit changes only alr_evidence.rs, whose
@@ -1498,7 +1498,7 @@ At the observed final branch head, generic push workflow runs 52637751182
 (CI) and 52637752877 (curriculum evidence) both concluded failure while the
 workflow-job API returned no jobs for either run. Their cause is UNKNOWN /
 UNCLASSIFIED; there are no step logs from which to infer a source failure.
-No ALR-focused run or PR-event run is associated with this final head. The
+No ALR-focused run or PR-event run was associated with that inspected source/documentation head. The subsequent continuity-register-only commit is not a code change and has no associated verification run. The
 previous ALR-focused run 52636988093 was queued at an earlier head and is not
 valid evidence for this final branch state.
 
