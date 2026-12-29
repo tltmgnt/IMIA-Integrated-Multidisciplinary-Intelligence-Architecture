@@ -136,7 +136,7 @@ def validate_state_envelope(envelope: Any) -> list[str]:
                 errors.append(f"duplicate evidence reference: {ref}")
             else:
                 refs.add(ref)
-            if status not in _EVIDENCE_STATES:
+            if not isinstance(status, str) or status not in _EVIDENCE_STATES:
                 errors.append(f"evidence[{index}].status must be linked, unknown, or contradictory")
             digest = record.get("digest")
             if digest is not None and (not isinstance(digest, str) or not _SHA256.fullmatch(digest)):
