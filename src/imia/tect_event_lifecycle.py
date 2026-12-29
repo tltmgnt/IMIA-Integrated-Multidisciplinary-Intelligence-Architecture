@@ -388,17 +388,16 @@ def _replay_history(
                 claim_id, action, actor, rationale, evidence_ids, reproduction
             )
 
-    for failure_event in (
-        event for event in history
-        if event.get("event_type") == AUTHORIZATION_FAILED_EVENT
-    ):
+    for failure_index, failure_event in enumerate(history):
+        if failure_event.get("event_type") != AUTHORIZATION_FAILED_EVENT:
+            continue
         failure = failure_event.get("payload")
         if not isinstance(failure, dict):
             raise TypeError("TECT authorization failure payload must be an object")
         approval_id = failure.get("approval_id")
         prior_intents = [
             event.get("payload", {})
-            for event in history[:history.index(failure_event)]
+            for event in history[:failure_index]
             if event.get("event_type") == AUTHORIZATION_INTENT_EVENT
             and event.get("payload", {}).get("approval_id") == approval_id
         ]
