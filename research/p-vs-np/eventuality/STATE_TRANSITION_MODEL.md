@@ -65,3 +65,7 @@ A transition request follows this durable sequence:
 - If approval is CONSUMED but the final transition record is absent, replay enters RECOVERY_REQUIRED and blocks rather than inferring a transition.
 - A successful final transition records the exact approval, approver, request digest, signed approval-registry recovery snapshot, prior state, proposed state, evidence references, and exact commit SHA.
 - Rejected attempts remain in the event chain but never apply the requested state.
+
+### Scope boundary
+
+The Module 13 adapter governs the TECT claim lifecycle and durable authorization sub-state only. It is not the complete experiment execution lifecycle (CREATED, INPUT_VALIDATED, EXECUTING, OUTCOME_CAPTURED, INDEPENDENTLY_VERIFIED, INDEPENDENTLY_REPRODUCED, GOVERNED, CLOSED). Those experiment states and their cancellation/resource/timeout/interruption terminal paths remain separate integration work.
