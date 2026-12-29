@@ -32,3 +32,7 @@ A failed injection is retained as a counterexample. Do not update the correspond
 
 | FIM13-14 | Restart with a durable intent and still-ISSUED approval | Restore signed approval state from session and resume the exact request once | Test authored; exact-head workflow pending |
 | FIM13-15 | Restart with a durable intent and terminal/consumed approval | Refuse reuse; require manual review and new approval | Test authored; exact-head workflow pending |
+
+| FIM13-16 | Proposal references unknown/duplicate claim or invalid registry | Append TECT_X_CLAIM_PROPOSAL_REJECTED; do not create a claim projection | Negative proposal persistence test authored; exact-head CI pending |
+| FIM13-17 | Runtime event type is missing from local Module 13 event-ID map | Reject append; do not silently invent a scope ID | Mapping/catalog equality validator; exact-head CI pending |
+| FIM13-18 | Emitted event metadata violates EVENT_SCHEMA | Test fails; event record cannot be accepted as schema-conformant | Per-record schema validation authored; exact-head CI pending |
