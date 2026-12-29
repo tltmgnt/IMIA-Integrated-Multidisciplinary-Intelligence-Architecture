@@ -349,7 +349,7 @@ mod tests {
     }
 
     #[test]
-    fn rejects_zero_and_unrepresentable_resource_limits() {
+    fn rejects_zero_resource_limits() {
         let invalid = SolverResourceLimits {
             open_files: 0,
             ..limits()
