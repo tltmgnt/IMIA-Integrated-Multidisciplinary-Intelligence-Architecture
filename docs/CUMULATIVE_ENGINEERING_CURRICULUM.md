@@ -443,3 +443,8 @@ The independent `ReproductionArtifact.input_digest` must also equal the candidat
 - **Repair verification:** hosted workflows were observed queued/in progress for the updated head. No repaired-head pass is claimed yet. Independent clean-checkout reproduction and formal proof are not established.
 - **Reusable lesson:** test helpers must allow explicit override of every validated argument; bounded resource signals must map to their intended domain event, not merely a generic process failure; idempotency fingerprints must exclude non-semantic timing fields.
 - **Residual risks:** this process runner is not a hostile-code sandbox; caller-declared provenance is unauthenticated; full stdout/stderr artifacts are not retained by the event store; no CampaignEvidenceRegistry or TECT-X promotion is authorized.
+
+
+### Follow-up: output-cap boundary classification
+
+The first repair run exposed a second issue: POSIX `RLIMIT_FSIZE` can truncate a stream at exactly the configured cap and cause the Python child to exit with a runtime flush error (rather than `-SIGXFSZ`). The previous signal-only correction therefore missed a real output-limit event. The runner now classifies a stream that reaches the configured cap as `OUTPUT_LIMIT_EXCEEDED` (a deliberate fail-closed boundary policy), in addition to recognizing an explicit SIGXFSZ termination. The module's status table now documents this conservative boundary. The failed intermediate hosted run recorded 99 passed and 1 failed; this remains a historical failure, not a repaired-head result. The next exact-head CI run must validate this correction.
