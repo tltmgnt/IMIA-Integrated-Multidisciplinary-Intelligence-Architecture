@@ -75,7 +75,7 @@ theorem decodeWireLiteral_success_nonzero
     {decoded : Literal}
     (hdecode : decodeWireLiteral wireLiteral = some decoded) :
     wireLiteral ≠ 0 := by
-  by_contra hzero
+  intro hzero
   subst wireLiteral
   simp [decodeWireLiteral] at hdecode
 
