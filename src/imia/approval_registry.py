@@ -286,33 +286,15 @@ class ApprovalRegistry:
             )
             if not self.audit_is_valid():
                 status = "QUARANTINED_INVALID_SIGNED_AUDIT"
-            elif self._status.get(approval_id) == "CONSUMED" and consumption_event is not None:
-                signed_payload = consumption_event["payload"]
-                signed_consumer = signed_payload.get("consumer_id")
-                signed_consumed_at = signed_payload.get("consumed_at")
-                receipt_matches_audit = (
-                    isinstance(signed_consumer, str)
-                    and signed_consumer == receipt["consumer_id"]
-                    and not isinstance(signed_consumed_at, bool)
-                    and isinstance(signed_consumed_at, (int, float))
-                    and math.isfinite(signed_consumed_at)
-                    and float(signed_consumed_at) == float(receipt["consumed_at"])
-                )
-                status = (
-                    "CONSISTENT_DURABLE_CONSUMPTION"
-                    if receipt_matches_audit
-                    else "QUARANTINED_DURABLE_RECEIPT_AUDIT_CONFLICT"
-                )
+            elif self._status.get(approval_id) == "CONSUMED" or consumption_event is not None:
+                status = "QUARANTINED_DURABLE_RECEIPT_MISSING_FOR_SIGNED_CONSUMPTION"
             else:
-                status = "QUARANTINED_DURABLE_CONSUMPTION_AUDIT_GAP"
+                status = "NO_DURABLE_CONSUMPTION_OBSERVED"
             result = {
                 "approval_id": approval_id,
                 "status": status,
-                "receipt_present": True,
-                "receipt_matches": True,
-                "receipt_consumer_id": receipt["consumer_id"],
-                "receipt_consumed_at": float(receipt["consumed_at"]),
-                "receipt_request_digest": receipt["request_digest"],
+                "receipt_present": False,
+                "receipt_matches": False,
             }
             self._reconciliation[approval_id] = result
             return dict(result)
