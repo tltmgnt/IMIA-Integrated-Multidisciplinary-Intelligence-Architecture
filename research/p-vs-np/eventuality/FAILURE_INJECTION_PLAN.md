@@ -39,3 +39,5 @@ A failed injection is retained as a counterexample. Do not update the correspond
 
 | FIM13-19 | Tamper ApprovalRegistry audit chain before transition authorization | Reject before intent/consumption and append a TECT rejection record | Test authored; exact-head workflow pending |
 | FIM13-20 | Proposal omits or malforms exact commit SHA | Reject proposal and persist negative result with commit_sha=null | Test authored; exact-head workflow pending |
+
+| FIM13-21 | Campaign reproduction record is valid but references a different input digest | Reject REPRODUCED transition and retain rejection event; keep prior TECT state | Test authored; exact-head workflow pending |
