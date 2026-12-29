@@ -14,7 +14,9 @@ from uuid import uuid4
 
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.campaign_evidence_registry import CampaignEvidenceRegistry, canonical_digest
-from imia.research_event_store import ZERO_DIGEST, ResearchEventStore, event_digest
+from imia.research_event_store import (
+    ZERO_DIGEST, ResearchEventIntegrityError, ResearchEventStore, event_digest,
+)
 from imia.tect_controller import Controller
 
 PROPOSED_EVENT = "TECT_X_CLAIM_PROPOSED"
@@ -372,7 +374,7 @@ def _resolve_claim_evidence(
     return resolved
 
 
-def record_durable_transition(
+def _record_durable_transition(
     store: ResearchEventStore,
     session_id: str,
     registry: CampaignEvidenceRegistry,
@@ -539,3 +541,87 @@ def record_durable_transition(
         "commit_sha": commit_sha,
     }, timestamp, history)
     return event, replay_tect_controller(store, session_id, registry, approval_registry)
+
+
+def record_durable_transition(
+    store: ResearchEventStore,
+    session_id: str,
+    registry: CampaignEvidenceRegistry,
+    claim_id: str,
+    action: str,
+    *,
+    actor: str,
+    rationale: str,
+    evidence_ids: list[str] | tuple[str, ...] = (),
+    reproduction_record: str = "",
+    review_request_id: str | None = None,
+    occurred_at: str | None = None,
+    commit_sha: str | None = None,
+    approval_registry: ApprovalRegistry | None = None,
+    approval_id: str | None = None,
+) -> tuple[dict[str, Any], Controller]:
+    """Record failed transition attempts without mutating the TECT projection."""
+    if not isinstance(store, ResearchEventStore):
+        raise TypeError("store must be the existing ResearchEventStore")
+    if not isinstance(session_id, str) or not session_id.strip():
+        raise ValueError("session_id is required")
+    # Verify the journal before attempting work. If it is already corrupt or
+    # unavailable, no safe append location exists; propagate the integrity error.
+    store.read_events(session_id)
+    try:
+        return _record_durable_transition(
+            store, session_id, registry, claim_id, action,
+            actor=actor, rationale=rationale, evidence_ids=evidence_ids,
+            reproduction_record=reproduction_record,
+            review_request_id=review_request_id, occurred_at=occurred_at,
+            commit_sha=commit_sha, approval_registry=approval_registry,
+            approval_id=approval_id,
+        )
+    except (ValueError, TypeError, KeyError, PermissionError, ResearchEventIntegrityError) as exc:
+        # Use a fresh head so a concurrent writer is never overwritten. The
+        # failed attempt is a new append-only event, not a rewrite of history.
+        history = store.read_events(session_id)
+        safe_text = lambda value: value if isinstance(value, str) else type(value).__name__
+        selected = (
+            [item for item in evidence_ids if isinstance(item, str)]
+            if isinstance(evidence_ids, (list, tuple)) else []
+        )
+        request_digest = canonical_digest({
+            "session_id": session_id,
+            "claim_id": safe_text(claim_id),
+            "action": safe_text(action),
+            "actor": safe_text(actor),
+            "rationale_digest": canonical_digest(safe_text(rationale)),
+            "evidence_ids": selected,
+            "review_request_id": safe_text(review_request_id),
+            "approval_id": safe_text(approval_id),
+            "commit_sha": commit_sha if isinstance(commit_sha, str) else None,
+        })
+        try:
+            _append(store, session_id, "TECT_X_TRANSITION_REJECTED", {
+                "claim_id": safe_text(claim_id),
+                "attempted_action": safe_text(action),
+                "requested_by": safe_text(actor),
+                "request_digest": request_digest,
+                "rejection_type": type(exc).__name__,
+                "rejection_reason": str(exc)[:1000],
+                "approval_id": safe_text(approval_id),
+                "governance": "TRANSITION_REJECTED",
+                "governance_decision": "DEFER",
+                "verification_status": "FAILED",
+                "severity": "HIGH",
+                "previous_state": None,
+                "proposed_state": "BLOCKED",
+                "evidence_refs": selected,
+                "evidence_promotion": "NOT_AUTHORIZED",
+                "scientific_truth_established": False,
+                "commit_sha": commit_sha if isinstance(commit_sha, str)
+                    and re.fullmatch(r"[0-9a-f]{40}", commit_sha) else None,
+            }, _timestamp(None), history)
+        except Exception as persistence_error:
+            raise RuntimeError(
+                "transition failed and its rejection event could not be persisted"
+            ) from persistence_error
+        raise
+
+
