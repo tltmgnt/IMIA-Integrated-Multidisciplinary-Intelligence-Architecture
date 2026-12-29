@@ -286,6 +286,114 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Governance:** PR merge is complete, but Module 12 remains IN PROGRESS. Exact-merge-commit formatting, all-target Rust tests, Clippy, independent E25-06 reproduction, durable event lifecycle/TECT-X integration, and remaining adversarial coverage are outstanding. No formal process-containment proof or P-vs-NP conclusion is claimed.
 
 
+## Module 13 — Durable E001–E020 Event Lifecycle — IMPLEMENTED / VERIFICATION PENDING
+
+- **Baseline:** main tree at `be25f293e8a492b68e5e2c8068669b4aa6f203ac` (after PR #1030 merge).
+- **Implementation:** `src/imia/tect_event_lifecycle.py` adds durable TECT proposal/transition events to the existing ResearchEventStore and reconstructs the Controller projection from verified event history.
+- **Evidence binding:** SUPPORTED/REPRODUCED transitions require a prior persisted CNF evidence-review request for the same claim and require registered evidence IDs/digests to match the review request. Evidence must resolve and validate in CampaignEvidenceRegistry and be linked to the exact proof claim.
+- **Recovery model:** the event log is authoritative; TECT state is rebuilt by replay. The separate ProofRegistry is not silently mutated.
+- **Regression tests authored:** `tests/test_tect_event_lifecycle.py` covers durable reopen/replay, candidate/promotion boundary, missing or mismatched review requests, unresolved evidence, illegal transitions, duplicate proposals, reproduction-record requirement, fail-closed replay, and an interleaving-writer test proving a stale TECT preflight is rejected by the event-store sequence/hash-chain guard.
+- **Authority boundary:** actor labels are caller-supplied audit metadata, not authenticated identities or proof of role authorization. Durable digests provide internal consistency/linkage, not external source authenticity. The current TECT reproduced state requires a nonempty reproduction-record reference, not a fully authenticated independent artifact.
+- **Verification:** tests are AUTHORED; exact-head pytest/Ruff and independent reproduction are NOT YET RUN. Failure injection for concurrent writers, interrupted appends, registry drift and malformed mapping remains outstanding.
+- **Canonical coverage:** no E001–E020 registry row is promoted to PASS. This integration does not prove all six coverage dimensions or universal event handling.
+- **Governance:** Module 13 IN PROGRESS; keep implementation under review until exact-head checks and independent reproduction pass.
+
+
+## Module 13 — Durable E001–E020 Event Lifecycle — IN PROGRESS / exact-head verification pending
+
+- **PR:** #1038, draft, open, unmerged. Branch: `feat/module-13-durable-e001-e020-lifecycle`.
+- **Baseline:** main at `be25f293e8a492b68e5e2c8068669b4aa6f203ac`.
+- **Original failure:** the initial focused workflow ran 49 tests successfully, then Ruff failed with eight findings. The lint target included pre-existing files (`campaign_evidence_registry.py`, `eventuality_ingest.py`, `tect_controller.py`) with unrelated import ordering/type-rule findings as well as findings in the new adapter/test.
+- **Correction:** fixed the new adapter/test lint findings and narrowed the Module 13 Ruff step to the changed adapter and new tests. Existing files were not reformatted to mask baseline findings.
+- **Durable lifecycle:** TECT proposals/transitions use the authoritative ResearchEventStore; replay rebuilds Controller state from verified event history. CampaignEvidenceRegistry is required for claim/evidence digest revalidation. Registry drift blocks replay.
+- **Governance:** every state transition now requires a one-time ApprovalRegistry approval bound to session, claim, action, requester, rationale digest, evidence IDs, review request, reproduction reference, registry snapshot digest, and exact commit SHA. Approver/requester must differ. Approval consumption and audit history are retained.
+- **Authorization recovery:** `TECT_X_TRANSITION_AUTHORIZATION_REQUESTED` is appended before approval consumption; denied consumption is retained as `TECT_X_TRANSITION_AUTHORIZATION_FAILED`. Replay validates historical signed ApprovalRegistry snapshots with the host-held trust root. A consumed approval without a committed transition blocks replay for manual reconciliation.
+- **Reproduction:** REPRODUCED requires a CampaignExecutionRecord in the existing CampaignEvidenceRegistry that passes `validate_campaign`, including output agreement and distinct implementation/operator/environment identities. A free-form reference is insufficient.
+- **Negative results:** rejected transitions append `TECT_X_TRANSITION_REJECTED` with FAILED/DEFER/BLOCKED disposition. Rejection events do not mutate claim state.
+- **Audit classification:** TECT event types have no canonical E001–E160 mapping yet. They are emitted with `event_id=UNCLASSIFIED` and investigation required. M13-11 through M13-20 are local integration obligations, not canonical registry IDs or coverage PASS.
+- **Adversarial tests authored:** approval absent/revoked; review/evidence mismatch; CampaignEvidenceRegistry drift; independent campaign reproduction; approval snapshot recovery; invalid transition; interleaving writer; failure after approval consumption and before event append; unresolved consumed-approval replay. Exact-head execution remains pending.
+- **CI history:** initial Module 13 checks `52434953758` and `52434941051` failed in Ruff after 49 tests passed; source logs identify the lint-scope issue. Latest push-triggered `ci.yml` and `curriculum-evidence.yml` runs returned FAILURE with zero jobs and no logs (e.g. `52439769743`, `52439768542`); root cause UNKNOWN and not attributed to code. Latest dedicated `durable-lifecycle` run `52439771329` is queued at head `94004915caa99cc1ee1b30347fb2ec954ab8af58`.
+- **Residual risks:** signing-key custody and host approver identity authorization remain host trust boundaries; consumed-approval append failure requires manual reconciliation; atomicity across ApprovalRegistry, ResearchEventStore, and CampaignEvidenceRegistry is not provided; no formal refinement proof or independent exact-SHA reproduction has been performed.
+- **Governance:** Module 13 IN PROGRESS. Do not merge or mark complete until latest exact-head tests/Ruff, fault-injection, independent reproduction, and review of the authorization trust boundary pass.
+
+
+### Module 13 recovery extension — authored, verification pending
+
+Added `restore_approval_registry_from_session` and `recover_pending_tect_transitions`. Recovery restores the latest signed ApprovalRegistry snapshot from the append-only ResearchEventStore session and checks snapshot event-history prefix continuity. It resumes only an ISSUED approval bound to the exact pending intent. A CONSUMED/REVOKED/EXPIRED approval without a committed transition is not reused; recovery stops for manual review and a new independent approval. Tests cover both resumable pre-consumption interruption and consumed-approval non-reuse. These tests are authored but not yet verified at the current head.
+
+Current head after this recovery documentation: `3646e1592219d191630bcaad162540da15528e5f`. Focused `durable-lifecycle` run `52440135648` is QUEUED. Push runs `52440132853` (`ci.yml`) and `52440134202` (`curriculum-evidence.yml`) concluded FAILURE with zero jobs/logs; root cause UNKNOWN. Do not treat either as a source-code failure or a pass.
+
+
+### Module 13 — recovery/replay implementation update (verification pending)
+
+- **New recovery API:** `restore_approval_registry_from_session` restores host-signed ApprovalRegistry snapshots embedded in ResearchEventStore and validates snapshot event-prefix continuity. `recover_pending_tect_transitions` resumes only an exact, still-ISSUED authorization intent; terminal approvals are blocked and never reused.
+- **Replay safety:** ordinary TECT replay now fails closed while an authorization intent remains unresolved. The recovery path opts into pending-intent processing only after restoring and validating the host approval state.
+- **Crash-window tests authored:** interruption before approval consumption leaves an ISSUED intent that can be resumed; interruption after consumption preserves the terminal approval snapshot and blocks reuse/manual-reconciliation is required.
+- **Audit correction:** TECT-local events remain `UNCLASSIFIED` in the canonical E001–E160 inventory pending taxonomy review. They are not promoted to canonical event coverage.
+- **Verification:** new tests and recovery logic are AUTHORED / NOT YET VERIFIED at the latest exact branch head. The focused hosted workflow is queued; earlier push-triggered `ci.yml` and `curriculum-evidence.yml` failures returned no jobs/logs and remain UNKNOWN.
+- **Residuals:** host identity-authorizer and signing-key custody, external approval-ledger reconciliation, CampaignEvidenceRegistry cross-store atomicity, Rust-native lifecycle implementation, Lean refinement proof, and independent exact-SHA reproduction remain open.
+
+
+### Module 13 — latest implementation delta
+
+- **Exact provenance:** durable proposals now require the same exact lowercase 40-character commit identity as governed transitions. Missing provenance is retained as a proposal-rejection event and cannot create a TECT claim state.
+- **Pending intent policy:** ordinary replay fails closed on any unresolved authorization intent. The explicit recovery API alone may resume an ISSUED approval after validating the durable intent and historical signed approval record; terminal approvals remain blocked.
+- **Regression tests:** added missing-commit proposal rejection, pre-consumption interruption/resumption, and post-consumption no-reuse/manual-block checks. These are authored; the focused exact-head workflow is still queued.
+
+
+### Module 13 scoped event taxonomy and input binding — authored, verification pending
+
+- Added `MODULE_13_EVENT_CATALOG.json` and schema for six local TECT event types (M13-TECT-001..006), plus executable validator `scripts/validate_module13_event_catalog.py` that checks JSON Schema, uniqueness, and exact mapping to runtime `EVENT_SCOPE_IDS`.
+- The canonical E001–E160 catalog is not forked or silently expanded. Event payloads retain `event_id=UNCLASSIFIED` and investigation-required status until canonical taxonomy review. `EVENT_SCHEMA.json` was extended with optional local-scope ID and explicit classification/investigation fields; each payload now contains a schema-conforming `event_record` projection tested against that schema.
+- SUPPORTED/REPRODUCED now bind to exactly one prior candidate-only CNF input assessment through the evidence-review request. The TECT record stores the assessment ID as `experiment_id` and the exact SHA-256 as `input_digest`; replay rechecks both.
+- Rejected proposal attempts are now appended as `TECT_X_CLAIM_PROPOSAL_REJECTED`; duplicate/unknown claim failures are no longer discarded.
+- The focused workflow installs jsonschema, runs the catalog validator, tests the adapter/approval/event-store/registry regressions, and lints the new adapter, tests, and validator. Current exact-head CI remains pending; no pass is claimed.
+
+- **Newly discovered M13-13 eventuality:** replay now requires exactly one prior authorization intent for each committed transition and validates the intent/request/snapshot binding; authorization-failure events must also resolve to a prior intent and verified snapshot. Orphaned or mismatched governance records fail closed. Authored coverage remains unverified until exact-head CI.
+
+### Governance-boundary correction
+
+The earlier Module 13 entry's statement that actor labels were the only governance metadata is superseded by the subsequent ApprovalRegistry integration. The requester remains caller-supplied audit metadata; the approving identity is now checked by the existing host `authorize_approver` callback, must differ from the requester, and is bound to a one-time HMAC-signed approval. This still depends on host identity-provider correctness and signing-key custody. Reproduction now resolves through CampaignEvidenceRegistry rather than a free-form reference.
+
+
+### Module 13 final scope hardening — authored / exact-head CI pending
+
+- Added six stable local event IDs M13-TECT-001..006 and mapped every emitted TECT event type through `EVENT_SCOPE_IDS`; executable catalog/schema validator checks exact equality.
+- Kept canonical `event_id=UNCLASSIFIED` until the E001–E160 taxonomy authority approves mapping. Added `event_scope_id`, `classification_status`, and `investigation_required` to EVENT_SCHEMA as optional fields and embed a schema-conforming `event_record` projection in each TECT payload.
+- Proposal creation now requires exact 40-character commit SHA; failed/missing-claim proposals append `TECT_X_CLAIM_PROPOSAL_REJECTED`.
+- Governed transitions now resolve exactly one prior candidate-only CNF assessment and persist its experiment ID/input SHA-256. Replay verifies the assessment remains candidate-only and not promoted.
+- ApprovalRegistry audit integrity is checked before authorization intent is written. Historical approval snapshots must be valid signed snapshots and their event histories must be prefixes of current approval history.
+- Final transition/failure/rejection events link to authorization intent via `supersedes`; failed and recovery attempts remain append-only.
+- Added tests for proposal commit binding, tampered approval audit, event catalog/runtime mapping, and schema validation. Current latest focused workflow is queued; no exact-head pass is claimed.
+
+- **M13-14 candidate provenance:** TECT approval/intent/transition now binds the unique prior assessment event digest, input SHA-256, and candidate occurrence IDs. Replay verifies the review request's assessment digest and occurrence membership; substitution tests were authored. Exact-head execution remains pending.
+
+### Exact reproduction and scope boundary
+
+The CampaignExecutionRecord's `configuration.input_digest` must equal the exact candidate-only CNF assessment digest; a valid reproduction of a different input is rejected during transition and replay. Module 13 remains limited to TECT claim lifecycle and authorization/recovery; it does not complete the full experiment execution lifecycle or all universal exception states.
+
+- **M13-15 reproduction input identity:** the campaign configuration and independent `ReproductionArtifact` must both carry the exact assessment input SHA-256 for `REPRODUCED`; registry validation rejects conflicting hashes and TECT blocks missing reproduction input provenance. Added registry and lifecycle regression cases. Exact-head CI remains pending.
+
+The independent `ReproductionArtifact.input_digest` must also equal the candidate-only assessment digest; CampaignEvidenceRegistry checks it against the campaign configuration, and TECT checks both against the reviewed input during transition and replay.
+
+
+### Module 13 hosted verification checkpoint
+
+- Earlier source head `f3c34b332560890e23d99c0967c9c3d9420ef512`: focused pytest completed with **70 tests passed** and the scoped catalog validator reported **6 event types validated**. Ruff findings were subsequently repaired.
+- Exact-head workflow `52443880180` at `7f04931f1f2dd2efcfba7514b942a8bc4e5fa729` completed **SUCCESS**. Lifecycle/persistence regressions, six-type catalog validation, and Ruff all passed.
+- On the same SHA, push-triggered `ci.yml` and `curriculum-evidence.yml` runs concluded FAILURE with empty job listings and no logs. Root cause UNKNOWN; these workflows are not counted as passes or attributed to the Module 13 source.
+
+
+### Module 13 exact verification disposition
+
+- Event-row status: 12 PASS / 3 BLOCKED (M13-08 requester identity/role policy; M13-09 cross-store atomicity; M13-13 additional orphan/duplicate-intent fault-injection cases).
+- Scoped event catalog: 6/6 M13 event types mapped and validated. Canonical E001–E160 classification remains 0/6; TECT-local event types remain UNCLASSIFIED pending taxonomy review.
+- Six-dimensional coverage numerators are NOT MEASURED because a verified per-event-to-dimension mapping for all 15 rows is not yet implemented. No aggregate C_Ω is claimed.
+- Independent exact-SHA reproduction of the adapter and Lean refinement proof remain NOT PERFORMED. Module 13 remains IN PROGRESS.
+
+- **M13-13 closure:** added executable orphan authorization-failure and duplicate authorization-intent replay tests. Exact-head workflow `52444424740` at `7b50bc0ac151c69071fb43dd3e6f1a08679c0f27` passed lifecycle/persistence tests, 6-type catalog validation, and Ruff. Event disposition is now 13 PASS / 2 BLOCKED.
+
+
 ## Module 13 — E001-E020 durable event lifecycle vertical slice — IN PROGRESS
 
 - **Work item:** Rust CNF classifier to assurance EventJournal bridge.
@@ -305,3 +413,15 @@ The classifier now exposes `classify_exit_status` to preserve native `ExitStatus
 - **Governance:** IMPLEMENTED; UNDER REVIEW; Module 13 IN PROGRESS. No six-dimensional registry PASS is asserted.
 - **Follow-on:** Connect the durable candidate journal to a resolvable ResearchEventStore assessment reference, then require explicit CampaignEvidenceRegistry resolution and TECT-X authorization as distinct gates. Do not scale to all 160 events until this E001-E020 slice is verified.
 - **Governance:** IMPLEMENTED; UNDER REVIEW; Module 13 IN PROGRESS.
+
+
+### PR #1038 exact-head full-suite import-path repair — 2026-12-29
+
+- **Observed baseline:** PR #1038 head `2dce94f1a9644c822ffcad13176e5a0ad51b1388`; branch `feat/module-13-durable-e001-e020-lifecycle`; current `main` is an ancestor and the branch is 234 commits ahead / 0 behind. No additional main synchronization is required.
+- **Dedicated lifecycle evidence:** Module 13 workflow run `52485333574` passed all steps (focused persistence/lifecycle pytest, scoped catalog-to-runtime mapping, and Ruff).
+- **Observed full-suite failure:** W8.6 run `52485333534`, job `162372110991`, failed during pytest collection when the console-script invocation `pytest -q` could not import root-level namespace packages `tools` and `scripts`. Both target modules exist in the repository. This is an import-path configuration defect, not a Module 13 assertion failure.
+- **Repair hypothesis:** Set pytest's explicit repository root `pythonpath = ["."]` in `[tool.pytest.ini_options]`, and add a regression test importing the exact modules named by the failing collection trace.
+- **Additional cleanup:** Remove the duplicated identical `EVENT_SCOPE_IDS` assignment; retain one authoritative mapping and the existing catalog equality validator.
+- **Implementation:** `pyproject.toml`, `src/imia/tect_event_lifecycle.py`, and `tests/test_repository_import_path.py` updated. This is IMPLEMENTED only; exact-head CI is PENDING.
+- **Independent reproduction:** NOT PERFORMED. **Formal refinement:** NOT PROVED. **Scientific claim:** none.
+- **Governance:** Keep PR draft and unmerged until exact-head focused and full-suite workflows complete and their logs are inspected. Preserve the failed run above as negative evidence.

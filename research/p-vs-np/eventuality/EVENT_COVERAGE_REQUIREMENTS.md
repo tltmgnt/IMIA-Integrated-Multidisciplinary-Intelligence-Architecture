@@ -16,3 +16,24 @@ After each repair, recompute TGA-Ω structural, connectivity, evidence, transiti
 The Rust assurance module provides a typed coverage ledger with independent detection, classification, handling, evidence, recovery, and governance statuses. A PASS requires an implementation reference, test reference, and exact 40-character tested commit. A NOT_APPLICABLE event requires an exclusion reason and all six dimensions marked NOT_APPLICABLE. Applicable events cannot silently exclude individual dimensions. The aggregate product is reported only when all four core denominators are nonzero; every component fraction remains authoritative.
 
 The Rust API is a coverage-accounting primitive, not a populated 160-event coverage report. Until event-specific implementation/test references are recorded and exact-head checks pass, inventory entries remain NOT_TESTED or NOT_IMPLEMENTED.
+
+
+## Module 13 coverage disposition
+
+The M13-11 through M13-18 integration rows are tracked separately from the 160 canonical event catalog. A TECT event emitted as `UNCLASSIFIED` does not become canonical E001–E160 coverage. Count a dimension only after an exact-head test demonstrates detection, classification, handling, evidence persistence, recovery/terminal behavior, and governance for that row. At present all M13 dimensions are NOT_TESTED or NOT_IMPLEMENTED; no numerator is claimed.
+
+
+### Module 13 local-catalog coverage accounting
+
+Scope denominator: six local event types, M13-TECT-001 through M13-TECT-006. The latest exact-head focused workflow has not completed, so no executable coverage PASS is currently counted.
+
+| Dimension | PASS numerator / denominator | NOT_TESTED | Exclusion / reason |
+|---|---:|---:|---|
+| Detection | 0 / 6 | 6 / 6 | Event triggers are specified; exact-head tests pending |
+| Classification | 0 / 6 canonical | 6 / 6 | Six local scope IDs are mapped in code/catalog, but canonical E001–E160 mapping remains UNCLASSIFIED pending taxonomy review |
+| Handling | 0 / 6 | 6 / 6 | Handlers and rejection paths are implemented; exact-head tests pending |
+| Evidence persistence | 0 / 6 | 6 / 6 | Schema projections, digests, approvals and references are implemented; schema/test workflow pending |
+| Recovery | 0 / 6 | 6 / 6 | Issued-intent resume and terminal-approval block are implemented; exact-head failure-injection pending |
+| Governance | 0 / 6 | 6 / 6 | ApprovalRegistry and host trust boundary integrated; exact-head adversarial tests pending |
+
+These are test-backed coverage counts, not implementation counts. Do not calculate a positive `C_Ω` or claim full six-dimensional coverage until the exact-head workflow and independent reproduction gates pass. The canonical catalog remains E001–E160; local IDs are excluded from canonical coverage denominators.

@@ -7,3 +7,37 @@ Test families: (1) malformed/truncated CNF, count mismatches, invalid literals, 
 For each injected event assert correct ID/classification, no success on failed preconditions, durable raw diagnostics or explicit evidence-loss event, exact identity, idempotent recovery or linked new attempt, governance block on claim promotion and a regression test for each defect.
 
 Until an UNSAT certificate checker exists, missing or unsupported certificates must remain UNVERIFIED/BLOCKED, never VERIFIED_UNSAT. A test that passes unexpectedly may indicate an inadequate oracle and requires review.
+
+
+## Module 13 TECT lifecycle failure injection
+
+| Test ID | Injected condition | Expected behavior | Evidence/status |
+|---|---|---|---|
+| FIM13-01 | No ApprovalRegistry or approval ID | Reject; append TECT_X_TRANSITION_REJECTED; preserve prior state | Test authored; exact-head run pending |
+| FIM13-02 | Approval request digest does not bind exact session/claim/action/evidence/commit | Approval mismatch; reject and preserve attempt | ApprovalRegistry request binding covered in code; dedicated mutation test pending |
+| FIM13-03 | Approval already consumed, revoked, expired, or signature invalid | Reject; do not apply transition | Existing ApprovalRegistry unit tests cover lifecycle/recovery; integrated TECT cases pending |
+| FIM13-04 | Registry evidence content or claim statement changes after review | Reject transition or replay; preserve original event | Registry-drift test authored; exact-head run pending |
+| FIM13-05 | REPRODUCED references missing/invalid campaign or non-independent run | Reject; remain at prior state | Campaign registry fixture test authored; exact-head run pending |
+| FIM13-06 | Concurrent writer advances event-store head after preflight | Stale append fails; wrapper records rejection against fresh head if storage remains available | Interleaving-writer test authored; exact-head run pending |
+| FIM13-07 | Invalid lifecycle action | Reject before approval consumption; append rejection record | Test authored; exact-head run pending |
+| FIM13-08 | Crash after approval consumption but before event append | Approval remains consumed; no false TECT transition; require reconciliation | NOT TESTED |
+| FIM13-09 | Event store unavailable/corrupt while recording a rejection | Fail closed and return persistence error; do not claim durable rejection evidence | NOT TESTED |
+| FIM13-10 | Approval recovery snapshot HMAC/audit chain tampered | ApprovalRegistry recovery rejects snapshot | Existing ApprovalRegistry tests; exact-head workflow pending |
+
+A failed injection is retained as a counterexample. Do not update the corresponding row to PASS until the exact-head test and artifact are available.
+
+| FIM13-11 | Crash after authorization intent append, before approval consumption | Retry only if approval remains ISSUED and request plus snapshot are identical | Recovery/resume path pending |
+| FIM13-12 | Crash after approval consumption, before final transition append | Preserve consumed approval and rejection event; replay must block for manual reconciliation | Test authored; exact-head CI pending |
+| FIM13-13 | Historical ApprovalRegistry snapshot is altered or signed by an untrusted key | Host trust-root restoration rejects the snapshot | Existing ApprovalRegistry recovery validation plus Module 13 replay; exact-head CI pending |
+
+| FIM13-14 | Restart with a durable intent and still-ISSUED approval | Restore signed approval state from session and resume the exact request once | Test authored; exact-head workflow pending |
+| FIM13-15 | Restart with a durable intent and terminal/consumed approval | Refuse reuse; require manual review and new approval | Test authored; exact-head workflow pending |
+
+| FIM13-16 | Proposal references unknown/duplicate claim or invalid registry | Append TECT_X_CLAIM_PROPOSAL_REJECTED; do not create a claim projection | Negative proposal persistence test authored; exact-head CI pending |
+| FIM13-17 | Runtime event type is missing from local Module 13 event-ID map | Reject append; do not silently invent a scope ID | Mapping/catalog equality validator; exact-head CI pending |
+| FIM13-18 | Emitted event metadata violates EVENT_SCHEMA | Test fails; event record cannot be accepted as schema-conformant | Per-record schema validation authored; exact-head CI pending |
+
+| FIM13-19 | Tamper ApprovalRegistry audit chain before transition authorization | Reject before intent/consumption and append a TECT rejection record | Test authored; exact-head workflow pending |
+| FIM13-20 | Proposal omits or malforms exact commit SHA | Reject proposal and persist negative result with commit_sha=null | Test authored; exact-head workflow pending |
+
+| FIM13-21 | Campaign reproduction record is valid but references a different input digest | Reject REPRODUCED transition and retain rejection event; keep prior TECT state | Test authored; exact-head workflow pending |

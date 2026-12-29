@@ -164,6 +164,13 @@
         "string",
         "null"
       ]
+    },
+    "input_digest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^([a-f0-9]{64})?$"
     }
   }
 }

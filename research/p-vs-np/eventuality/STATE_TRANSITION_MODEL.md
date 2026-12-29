@@ -40,3 +40,32 @@ Audit each transition with event ID, from/to states, guard result, policy versio
 The Rust assurance crate exposes \`assurance::eventuality\` for typed event records, lifecycle guards, local append-only journal persistence, and six-dimension coverage accounting. The journal starts with a \`CREATED\` record, requires contiguous legal state transitions, rejects duplicate record IDs, serializes appenders with a create-new lock file, and fails closed on malformed/truncated history. A stale lock after process termination is a recovery-required condition; do not delete or rewrite historical records without an explicit recovery procedure.
 
 The journal is durable append-only storage at its API boundary, not a cryptographic hash chain or tamper-proof archive. The existing \`ResearchEventStore\` remains the durable research-session event store, \`CampaignEvidenceRegistry\` remains authoritative for independent reproduction, and TECT-X remains authoritative for claim governance. The Rust primitives do not yet implement all 160 event handlers or prove correspondence to this state model.
+
+
+## Module 13 TECT-X durable transition authority
+
+The TECT controller projection is reconstructed from the verified ResearchEventStore session history. A durable TECT transition is accepted only after a one-time approval from the existing ApprovalRegistry is consumed. The approval digest binds session, claim, action, requester, rationale digest, evidence IDs, review request, reproduction reference, CampaignEvidenceRegistry snapshot digest, and exact commit SHA. The approver is host-authorized by the ApprovalRegistry callback and must differ from the requester.
+
+For SUPPORTED and REPRODUCED, the session must also contain exactly one prior matching evidence-review request. The claim statement, current registry snapshot, and evidence record digests must match the persisted review. REPRODUCED additionally requires a CampaignExecutionRecord that passes CampaignEvidenceRegistry.validate_campaign, including distinct implementation/operator/environment identities and matching primary/reproduction outputs.
+
+A rejected transition attempt appends TECT_X_TRANSITION_REJECTED with FAILED verification and DEFER governance; it does not change the Controller projection. TECT event types without a canonical E001–E160 mapping are explicitly UNCLASSIFIED and require taxonomy investigation. Event persistence and approval consumption are separate transactions: a consumed approval with a failed event append requires reconciliation and must not be reused.
+
+The resulting TECT status is a governed lifecycle decision only. It does not mutate ProofRegistry claim status, authorize evidence promotion, establish source authenticity, or prove a mathematical statement.
+
+
+### Authorization intent sub-state
+
+A transition request follows this durable sequence:
+
+`VALIDATED → AUTHORIZATION_REQUESTED → APPROVAL_CONSUMED → TRANSITION_RECORDED`
+
+- `AUTHORIZATION_REQUESTED` is appended before the one-time approval is consumed.
+- If the process restarts while the approval remains ISSUED, the same request may resume only if the request digest and signed historical approval-registry snapshot still match.
+- If approval consumption is denied, append `AUTHORIZATION_FAILED`; the TECT claim projection remains unchanged.
+- If approval is CONSUMED but the final transition record is absent, replay enters RECOVERY_REQUIRED and blocks rather than inferring a transition.
+- A successful final transition records the exact approval, approver, request digest, signed approval-registry recovery snapshot, prior state, proposed state, evidence references, and exact commit SHA.
+- Rejected attempts remain in the event chain but never apply the requested state.
+
+### Scope boundary
+
+The Module 13 adapter governs the TECT claim lifecycle and durable authorization sub-state only. It is not the complete experiment execution lifecycle (CREATED, INPUT_VALIDATED, EXECUTING, OUTCOME_CAPTURED, INDEPENDENTLY_VERIFIED, INDEPENDENTLY_REPRODUCED, GOVERNED, CLOSED). Those experiment states and their cancellation/resource/timeout/interruption terminal paths remain separate integration work.

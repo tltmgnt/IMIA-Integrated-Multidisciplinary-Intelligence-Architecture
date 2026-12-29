@@ -60,3 +60,36 @@ The Rust lifecycle/event journal and coverage primitives are initial executable 
 - Check \`no_direct_created_acceptance\`: no direct CREATED-to-CLOSED_ACCEPTED transition exists in the declared relation.
 - Check \`exception_is_not_successful_terminal\`: exception states cannot be treated as successful terminal states.
 - Treat these as formal properties of the Lean specification only. Implementation correspondence with Rust, the event schema, and runtime governance remains a separate proof/validation obligation.
+
+
+## Gate H — Module 13 TECT lifecycle integration
+
+- Require the existing ApprovalRegistry for every durable TECT state transition; verify request digest, host authorization result, approver/requester separation, one-time consumption, signature and audit chain.
+- Bind approval to session, claim, action, requester, rationale digest, evidence IDs, review request, reproduction record, registry snapshot digest, and exact commit SHA.
+- Verify replay only succeeds with a valid restored ApprovalRegistry and matching CampaignEvidenceRegistry snapshot.
+- Reject evidence/claim/review mismatches, changed claim statements, changed evidence digests, and changed registry snapshots.
+- Require REPRODUCED to resolve to a valid CampaignExecutionRecord in CampaignEvidenceRegistry; verify independent implementation/operator/environment and matching output/evidence.
+- Verify every rejected semantic transition appends a durable rejection event without applying the requested state.
+- Verify concurrent writer conflict does not overwrite a newer event-store head.
+- Inject crash after approval consumption but before event append; demonstrate reconciliation and prohibit approval reuse.
+- Validate TECT event payload audit fields against EVENT_SCHEMA.json. TECT event types without canonical E001–E160 mappings must remain explicitly UNCLASSIFIED and trigger taxonomy investigation.
+- Keep exact-head pytest/Ruff and all existing registry/approval/event-store regressions required. Independent exact-SHA reproduction and formal refinement proof remain separate gates.
+
+- Verify a durable authorization-intent event exists before one-time approval consumption.
+- Verify restart with an ISSUED approval resumes only when the full request and historical registry snapshot match.
+- Verify a CONSUMED approval without a final TECT transition blocks replay and cannot be reused.
+- Verify historical ApprovalRegistry snapshots are restored and checked against the host-held signing key and approver authorization callback.
+- Inject append failure after approval consumption; preserve both the authorization intent and rejection event, and require manual recovery.
+
+- Validate `MODULE_13_EVENT_CATALOG.json` against its schema and assert one-to-one agreement with executable `EVENT_SCOPE_IDS`.
+- Validate each emitted TECT `event_record` projection against `EVENT_SCHEMA.json`, including timestamps, exact commit SHA/null policy, local scope ID, and explicit canonical UNCLASSIFIED disposition.
+- Verify rejected proposals and rejected transitions are persisted under their distinct local event IDs and do not mutate the TECT projection.
+
+- For governed transitions, verify the evidence-review request resolves exactly one prior candidate-only CNF input assessment; persist its assessment ID and exact input digest and revalidate them during replay.
+
+- Verify ApprovalRegistry audit-chain integrity before authorization intent creation; tampering must block authorization and preserve a rejection record.
+- Verify a proposal without an exact lowercase 40-character commit SHA is rejected and durably recorded rather than accepted with null provenance.
+
+- Verify independent campaign reproduction is bound to the same exact input SHA-256 as the candidate-only assessment, not merely the same claim and evidence IDs.
+
+- Verify the independent ReproductionArtifact itself carries the same input digest as its CampaignExecutionRecord configuration and the reviewed candidate-only assessment.

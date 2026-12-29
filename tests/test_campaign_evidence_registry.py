@@ -132,3 +132,18 @@ def test_non_json_output_rejected():
 
 def test_exactly_six_campaign_ids():
     assert len(CAMPAIGN_IDS) == 6 and len(set(CAMPAIGN_IDS)) == 6
+
+
+def test_reproduction_input_digest_must_match_campaign_input():
+    registry = make_registry()
+    record = make_record()
+    reproduction = ReproductionArtifact(**{
+        **record.reproduction.__dict__, "input_digest": "a" * 64,
+    })
+    mismatched = replace_record(
+        record,
+        configuration={"seed": 7, "input_digest": "b" * 64},
+        reproduction=reproduction,
+    )
+    with pytest.raises(ValueError, match="reproduction input digest mismatch"):
+        registry.register_campaign(mismatched)

@@ -267,6 +267,16 @@ class ApprovalRegistry:
         ).hexdigest()
         return {**payload, "snapshot_hmac": snapshot_hmac}
 
+    @_synchronized
+    def restore_verified_snapshot(self, snapshot: dict[str, Any]) -> ApprovalRegistry:
+        """Validate and restore a historical snapshot with this host-held trust root."""
+        return type(self).from_recovery_snapshot(
+            snapshot,
+            signing_key=self._signing_key,
+            authorize_approver=self._authorize_approver,
+            clock=self._clock,
+        )
+
     @classmethod
     def from_recovery_snapshot(
         cls,

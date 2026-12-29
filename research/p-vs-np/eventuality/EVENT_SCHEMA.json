@@ -132,7 +132,35 @@
         "string",
         "null"
       ]
+    },
+    "event_scope_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "classification_status": {
+      "enum": [
+        "CLASSIFIED",
+        "UNCLASSIFIED"
+      ]
+    },
+    "investigation_required": {
+      "type": "boolean"
+    },
+    "assessment_event_digest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "candidate_occurrence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
     }
   },
-  "$comment": "Schema validates event-record shape only; it does not prove event truth, artifact authenticity, verifier soundness or mathematical claims."
+  "$comment": "Schema validates event-record shape only; it does not prove event truth, artifact authenticity, verifier soundness or mathematical claims. Optional event_scope_id supports component-local taxonomies without changing the canonical E001-E160 event_id. classification_status and investigation_required make unresolved canonical mappings explicit. Optional assessment_event_digest and candidate_occurrence_ids bind TECT decisions to the exact persisted CNF assessment and its classified occurrences."
 }
