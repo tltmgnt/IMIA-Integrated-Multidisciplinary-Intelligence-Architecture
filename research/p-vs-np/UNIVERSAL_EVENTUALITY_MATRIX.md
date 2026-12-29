@@ -294,7 +294,7 @@ The following integration obligations describe the new TECT/event-store adapter.
 
 ### Module 13 focused verification snapshot
 
-- Focused workflow `52443545001` at exact source commit `f1ce81e2e5a61335e0c7584bcd89e3ca919e5288` completed SUCCESS: lifecycle/persistence regression tests, scoped event-catalog validation (6 local event types), and Ruff all passed.
+- Focused workflow `52443880180` at exact source commit `7f04931f1f2dd2efcfba7514b942a8bc4e5fa729` completed SUCCESS: lifecycle/persistence regression tests, scoped event-catalog validation (6 local event types), and Ruff all passed.
 - Event-row disposition: 12 PASS; 3 BLOCKED (M13-08 requester identity/role policy, M13-09 cross-store transactional consistency, M13-13 explicit orphan/duplicate intent failure-injection coverage).
 - The local catalog maps 6/6 Module 13 event types to stable M13 scope IDs. These remain `UNCLASSIFIED` against canonical E001–E160 until taxonomy review; canonical classification is 0/6.
 - Six-dimensional coverage numerators are NOT MEASURED: the repository does not yet provide a verified per-event-to-dimension mapping for all 15 rows. No aggregate `C_Ω` is reported; documentation and test success are not substituted for missing dimension-specific evidence.
