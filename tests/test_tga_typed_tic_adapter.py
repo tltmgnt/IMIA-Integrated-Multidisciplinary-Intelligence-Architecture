@@ -1,8 +1,12 @@
 import pytest
 
 from imia.contracts import Constraint, Edge, Node, ScientificSystem
-from imia.tga_adapters import analyze_tic_with_canonical_gaps, scientific_system_to_envelope
+from imia.tga_adapters import (
+    analyze_tic_with_canonical_gaps,
+    scientific_system_to_envelope,
+)
 from imia.tga_contracts import state_digest, validate_state_envelope
+
 
 def _systems():
     observed = ScientificSystem(
