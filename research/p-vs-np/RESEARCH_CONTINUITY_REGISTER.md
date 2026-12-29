@@ -1004,25 +1004,83 @@ A second review of the registry restore APIs found that `restore_verified_snapsh
 
 **Target:** [PR #1081](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1081)  
 **Branch:** research/r25-16-rust-lean-wire-contract  
-**Historical PR #978 continuity SHA:** 94c51577096e3a07c1ea9e6a74b6762c6874b9a0 (not substituted for PR #1081 live head).  
-**PR #1081 baseline inspected:** 59c699edc995b9bb0764c2d62c67c0b5d6aa0ff6.  
-**Implementation sequence:** aa1ad66332352e1094545bb7de9c46795e26cb5b → 23141896e4452aaadf386bbe656a789b34172ead → d916781b4c2b3317192371d75a0108834ac30879 → ca6c52a54776759e9740c20866ab05e16f5109a5 → dc8131a15dcd14d2a9903bc3a79ddac8c96c5599 → 4fb6446b2d6d7c0afee4b3df5c5a100a539b28b9.
+**Initial PR #1081 baseline inspected:** 59c699edc995b9bb0764c2d62c67c0b5d6aa0ff6.  
+**Final tested PR head:** 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90764424.  
+**Merge commit:** cfd84255f57a7b9a02ea0bf43883e286f90a8892 (GitHub reports PR #1081 merged; main now points to this merge commit).  
+**Implementation lineage:** aa1ad66332352e1094545bb7de9c46795e26cb5b → 23141896e4452aaadf386bbe656a789b34172ead → d916781b4c2b3317192371d75a0108834ac30879 → ca6c52a54776759e9740c20866ab05e16f5109a5 → dc8131a15dcd14d2a9903bc3a79ddac8c96c5599 → 4fb6446b2d6d7c0afee4b3df5c5a100a539b28b9 → 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90764424.
 
-### Failure diagnosis and correction
+### Failure diagnosis and repair
 
-- First retry corrected literal backslash-plus-n fixtures to actual newline bytes, but exact-head CI still found one remaining rustfmt difference in record_wire_output_preserves_literal_order_and_source_line.
-- The second repair applied the exact rustfmt layout without changing production DRAT parsing or literal-range validation.
-- Added explicit JSON Schema validation for the R25-16 typed-record wire schema, including valid Add/Delete/empty-clause examples and negative cases for zero literals, unknown kinds, missing fields, invalid line numbers, extra fields, and wrong literal types.
-- Hardened the DRAT assurance manifest: distinguish PR head SHA from GitHub's synthetic workflow SHA; record PR number, base SHA, branch, run/attempt, toolchain, relevant source/test/schema hashes, pinned reference identity, and per-step outcomes. The earlier manifest used GITHUB_SHA as the tested commit on pull_request events and could identify the synthetic merge commit rather than the PR head; do not reuse it as exact-head evidence.
-- Strict literal bounds remain unchanged. Positive and negative out-of-range cases remain rejected.
+- First retry corrected literal backslash-plus-n fixtures to actual newline bytes. Exact-head CI then exposed one additional rustfmt-only layout defect in record_wire_output_preserves_literal_order_and_source_line. The second repair corrected that line without changing production DRAT parsing or validation.
+- The original #978 distinction is preserved: the reported absent-clause deletion and multiline-record failures were caused by defective test fixtures; literal-range validation remained strict.
+- Added a JSON Schema validator for the typed-record wire schema. It validates the Draft 2020-12 schema, accepts valid Add/Delete/empty-clause examples, and rejects six malformed examples: zero literal, unknown operation, missing field, invalid line, extra field, and wrong literal type.
+- Hardened the DRAT assurance manifest to distinguish the exact PR head from GitHub's synthetic workflow event SHA. The final manifest records PR number, branch, base SHA, workflow run/attempt, toolchain versions, source/test/schema hashes, input and evidence-file hashes, reference identity, and individual step outcomes.
+- The first manifest-hardening attempt exposed an escaping error in GitHub expressions; dc8131a corrected it. The final exact-head manifest confirms tested_commit_sha=4e7fa84dc1c22b8b3b5dcc3ebb792b6f90764424 and separately records workflow_event_sha=6f447b292e6ea390f6547139c77d95ac342dbc01.
+- Positive and negative literal-range checks remain strict. No production validator was weakened.
 
-### Evidence and limitations
+### Final exact-head verification
 
-- On source head 23141896e4452aaadf386bbe656a789b34172ead, DRAT assurance run 52571631808 passed formatting, 154 Rust library tests, Clippy with warnings denied, pinned DRAT-trim build, unit-deletion/absent-deletion differential fixtures, and artifact upload (artifact 18166851233). Its manifest provenance defect is the reason for the follow-up manifest hardening; do not treat its manifest as a fully correct exact-head binding.
-- Rust CNF companion run 52571631989 passed formatting, 154 library tests, 4 typed-record integration tests, 4 semantic-property tests, remaining all-target tests, and Clippy.
-- Lean-to-Rust CNF fixture bridge run 52571631836 passed on 23141896; this is fixture bridge execution, not a Rust-byte-parser-to-Lean refinement theorem.
-- Fresh-hosted-runner reproduction run 52571631733 checked out exact target 23141896e4452aaadf386bbe656a789b34172ead, built Rust and C++17 checkers, verified pinned DRAT-trim commit 2e3b2dc0ecf938addbd779d42877b6ed69d9a985, and validated E17 (8), E18 (15), E22 (192), E23 (128), E24 (9), and four R25 probes with zero reported failures. Artifact 18165392492, digest sha256:3167aa960d51e7c39f2147983e499840f477a457ebaef34805b5f8b2430d648e. This is fresh-runner reproduction of finite corpora, not independent implementation review or formal proof.
-- The evidence-hardening and schema-validation commits advance the PR through dc8131a15dcd14d2a9903bc3a79ddac8c96c5599 to implementation head 4fb6446b2d6d7c0afee4b3df5c5a100a539b28b9. The first manifest-hardening run exposed an escaping error in the workflow expressions; dc8131a removed the unintended escape, and 4fb6446 records the actual jsonschema package version and hashes every generated evidence file. All earlier run evidence is stale for this implementation head. Exact-head workflows for the final revision must complete before promotion.
-- PR remains open and draft. No merge, DRAT soundness theorem, full Rust-to-Lean refinement, or P-vs-NP result is claimed.
+All listed results below are bound to PR head 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90764424 unless explicitly identified otherwise.
 
-**Curriculum lesson:** a fixture repair is not complete when only the bytes are corrected; the exact committed test file must also satisfy formatting, all-target integration tests must actually execute the new tests, and the evidence manifest must bind to the PR head rather than a synthetic merge SHA. Preserve formatting failures as test-harness defects; do not weaken production validation to hide them.
+- **DRAT assurance:** run 52573123787, job 162670678741 — SUCCESS. Schema validation, Rust formatting, 154 library tests, Clippy with warnings denied, pinned reference build, and deletion/absent-deletion differential fixtures all passed. Manifest final_status=PASS. Artifact 18166632004; SHA-256 digest sha256:88b448bdd74970bb62e23dfe7a21b47e2065bfe20accb091803137602b20f02d.
+- **Rust CNF companion:** run 52573123926, job 162670144883 — SUCCESS. Formatting, 154 library tests, 4 typed-record integration tests, 4 semantic-property tests, 5 CLI tests, report tests, and Clippy passed.
+- **Lean-to-Rust fixture bridge:** run 52573123742, job 162670143804 — SUCCESS. Pinned Lean fixture exporter built and Rust accepted the generated fixtures. This is a cross-language fixture test, not a parser-refinement theorem.
+- **C++17 independent DRAT checker:** run 52573124004 — both strict-build/differential job 162670145099 and sanitizer job 162670145610 SUCCESS. C++17 strict build, unit/adversarial fixtures, Rust differential, pinned DRAT-trim differential, deterministic profile corpus, AddressSanitizer/UBSan fixtures, and Rust regression suite passed. E17: 8 cases, zero failures. E18: 15 cases, zero failures. Pinned DRAT-trim source commit 2e3b2dc0ecf938addbd779d42877b6ed69d9a985; binary SHA-256 0d87ba41f2bbb8ab6901a7d8067e18d3e4cbd6dcaf49f4d3e52aa35464ca33f2. Artifact 18167212076; digest sha256:7c0c5e786ac599f90a63190a53b67eda251e206214315beaa9f42142a9fb7069.
+- **Fresh-hosted-runner E19 reproduction:** run 52573123757, job 162670143484 — SUCCESS. The runner checked out exact target 4e7fa84dc1c22b8b3b5dcc3ebb792b6f90764424, independently rebuilt Rust and C++17 checkers, fetched and verified the pinned DRAT-trim source, and reproduced E17 (8), E18 (15), E22 (192), E23 (128), E24 (9), and four R25 probes with zero failures. Artifact 18166881395; digest sha256:ad907ff2f02eab260d6071811ad72b76d63cb8a9cf4e8d7363d655561dfabed7.
+- **Universal eventuality registry:** run 52573123673 — both Rust assurance and registry-contract jobs SUCCESS.
+- **Additional exact-head workflows:** Rust/C++ SAT witness differential (52573123754), C++ CNF witness verifier (52573124044), E14 Lean kernel axiom fixture (52573123803), E14 dependency exporter smoke (52573123689), Lean identity obligation (52573123763), real Lean replay integration (52573123685), polynomial representation equivalence (52573123793), canonical polynomial coefficients (52573124302), M51 equivalence (52573123826), M51 ResearchOS assurance (52573123776), and independent SageMath reference (52573123823) all completed successfully.
+
+### Evidence boundary and curriculum
+
+- The final DRAT manifest and uploaded artifact were downloaded and inspected. It contains the exact tested head, base SHA, run ID, source/test/schema hashes, toolchain versions, input hashes, evidence-file hashes, step outcomes, and limitations. It records PASS.
+- DRAT-trim's two targeted deletion fixtures agreed with IMIA on acceptance. The absent unit deletion was counted as absent by IMIA and ignored by the pinned reference profile; the present unit deletion was ignored under the pinned profile. This is bounded fixture evidence, not proof of all deletion semantics.
+- The fresh-hosted-runner E19 result is independent environment reproduction of finite corpora, not independent implementation review or formal proof.
+- The Lean fixture bridge passed, but exact byte parsing, Rust data structures, database transitions, RUP/RAT acceptance, deletion transitions, and terminal-refutation behavior have not been proved to refine the Lean model. The existing typed-record semantic transition theorem is conditional on already-typed records.
+- DRAT-01 — Test Fixture Integrity and Literal-Range Validation: **PARTIAL / IN PROGRESS**. The two fixture defects, strict validator, corrected newline bytes, formatting regression, schema checks, and exact-head CI are recorded. Do not mark the broader module complete while parser refinement and full semantic assurance remain open.
+- DRAT-02 parser assurance, DRAT-03 RUP verification, DRAT-04 RAT verification, DRAT-05 deletion semantics, DRAT-06 Rust-to-Lean correspondence, DRAT-07 independent proof checking, and DRAT-08 adversarial/resource-boundary verification remain separate workstreams. The finite corpus does not complete them.
+- No complete DRAT soundness theorem, full Rust-to-Lean refinement, unrestricted DRAT conformance, or P-versus-NP result is claimed.
+
+**Governance:** PR #1081 is merged at cfd84255f57a7b9a02ea0bf43883e286f90a8892. The merge is recorded from GitHub PR metadata; this assistant did not invoke a merge action. The final PR-head checks passed. ResearchOS/TECT-X status for the scoped wire-contract increment is SUPPORTED and REPRODUCED on finite tests; it is not VALIDATED/STABLE/ASSURED as a general DRAT checker.
+
+## PR #1083 — R25-16 typed DRAT wire-record representation bridge
+
+**Target:** [PR #1083](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1083)  
+**Branch:** `research/r25-16-wire-record-decoder`  
+**Initial inspected head:** `09812ad107b375323078271bcd77c9775bb32d37`  
+**Latest implementation/documentation head before branch synchronization:** `c3a3562d083be52e8a9df86bd722e9be7cbbc4c0`  
+**Base at PR creation:** `cfd84255f57a7b9a02ea0bf43883e286f90a8892`  
+**Main advanced to:** `504f039d2182e481adfdf48fae6235adeba7109e`
+
+### Initial implementation and TGA findings
+
+- Added `DRATWireRecordBridge.lean`, mapping already-decoded wire fields (Add/Delete, signed literals, source line) to the existing `ConcreteDRATRecord`. It preserves order through `List.mapM`.
+- Added the module to `formal/lean/IMIA.lean`.
+- Tightened the JSON Schema to exclude zero and restrict literals to the signed-i64 values accepted by the Rust decoder.
+- Added positive and negative schema boundary fixtures.
+- TGA review found that the original Lean decoder rejected zero but accepted arbitrary Lean `Int` values, including `i64::MIN` and values outside the Rust signed-i64 wire domain. It also accepted source line zero despite the schema requiring a minimum of one.
+- Corrected the Lean decoder in `021e4044680b67c3aa46d254b00c5c16e4d942c5`: it now rejects zero, `i64::MIN`, signed values outside the accepted interval, and zero source lines. Added boundary and rejection theorem/example coverage.
+- Updated the byte/model bridge documentation and eventualities matrix to state the exact bound and retain the DIMACS variable-count check as a separate context-dependent obligation.
+
+### CI failure triage
+
+- Run `52575210940` (`.github/workflows/ci.yml`) and run `52575208622` (`.github/workflows/curriculum-evidence.yml`) failed on initial head `09812ad...`. Their jobs endpoints returned zero job records.
+- Follow-up runs `52575475637` / `52575477931` on `021e404...` also concluded failure with zero job records.
+- After the matrix conflict-resolution commit `c3a3562d083be52e8a9df86bd722e9be7cbbc4c0`, runs `52575673901` / `52575675980` again concluded failure and returned zero job records.
+- No job logs, job-level failure, Lean compile result, or workflow-step result are available from these runs. The cause of the workflow-level failure is **UNCLASSIFIED / BLOCKED**, not a source-level test failure. Do not mark Lean or schema CI as passed or failed at the code-step level based on zero-job runs.
+- The schema validator was independently executed in the available local Python environment against the PR schema: schema check passed; 4 positive fixtures were accepted and 8 negative fixtures were rejected. This does not substitute for the repository's exact-head workflow.
+- The environment did not have Lean/Lake installed, and a public Git clone attempt was blocked by DNS resolution. Lean compilation therefore remains unverified.
+
+### Merge conflict and branch synchronization
+
+- Main advanced from the PR's original base `cfd84255...` through `34d25e05...`, `dcfb90c1...`, and merge commit `504f039d...`. Those commits updated the R25-16 eventuality matrix and continuity register.
+- GitHub reported PR mergeability `dirty` with `mergeable=false`; the divergent compare showed the PR branch three commits behind main.
+- Resolved the matrix content conflict by carrying forward the current main matrix (including the completed PR #1081 evidence rows) and retaining the PR #1083 wire-representation section.
+- The branch continuity register must also retain current main's PR #1081 entries before a two-parent synchronization commit is created. Do not force-update the PR branch or discard either parent history.
+
+### Scope and assurance limits
+
+- The Lean bridge operates on already-decoded JSON fields. It does not parse JSON bytes, prove Rust serde/tokenizer correspondence, establish DIMACS decoding soundness, prove the variable-count bound from the CNF, or establish terminal-refutation correspondence.
+- The schema validator is representation validation, not DRAT semantic validation.
+- No independent reproduction, full Rust-to-Lean parser refinement, full DRAT soundness proof, or P-vs-NP mathematical conclusion is established by this PR.
+
+**Disposition:** source-boundary correction implemented; local schema fixtures PASS; Lean compilation and exact-head CI BLOCKED by workflow runs with zero job records; branch mergeability previously DIRTY and synchronization in progress. Keep PR open and draft until synchronized-head CI and formal checks are observed.
