@@ -216,4 +216,58 @@ example : decodeWireClauseWithin 2 [1, 3, -2] = none := by
 example : decodeWireClauseWithin 0 [] = some [] := by
   rfl
 
+
+/-- Record-level bounded decoding accepts the inclusive positive and
+negative DIMACS upper boundary while preserving operation and line. -/
+example :
+    decodeWireRecordWithin 2
+      { kind := .Add, clause := [2, -1], line := 8 } =
+    some
+      { kind := .add
+        clause := [ { varId := 1, positive := true }
+                  , { varId := 0, positive := false } ]
+        sourceLine := 8 } := by
+  rfl
+
+/-- A record with one literal above the header bound is rejected as a whole,
+even when an earlier literal in that same record is valid. -/
+example :
+    decodeWireRecordWithin 2
+      { kind := .Add, clause := [1, 3, -2], line := 8 } = none := by
+  decide
+
+/-- A later invalid record rejects the entire bounded record sequence; no
+decoded prefix is returned. -/
+example :
+    decodeWireRecordsWithin 2
+      [ { kind := .Add, clause := [1], line := 1 }
+      , { kind := .Delete, clause := [-3], line := 4 }
+      ] = none := by
+  decide
+
+/-- Zero-variable formulas admit empty clauses, but no nonzero literal. -/
+example :
+    decodeWireRecordsWithin 0
+      [ { kind := .Add, clause := [], line := 1 } ] =
+    some [ { kind := .add, clause := [], sourceLine := 1 } ] := by
+  rfl
+
+example :
+    decodeWireRecordsWithin 0
+      [ { kind := .Add, clause := [1], line := 1 } ] = none := by
+  decide
+
+/-- Every successful bounded record sequence has exactly the bounded
+ordered clause projection specified by its input records. -/
+example :
+    ∀ (variableCount : Nat) (records : List WireDRATRecord)
+      (decoded : List ConcreteDRATRecord),
+      decodeWireRecordsWithin variableCount records = some decoded →
+      records.mapM
+        (fun record =>
+          decodeWireClauseWithin variableCount record.clause) =
+        some (decoded.map ConcreteDRATRecord.clause) := by
+  intro variableCount records decoded hdecode
+  exact decodeWireRecordsWithin_clauses hdecode
+
 end IMIA.Complexity.DRAT
