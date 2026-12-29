@@ -317,4 +317,41 @@ theorem decodeWireLiteral_success_nonzero
   rw [decodeWireLiteral_rejects_zero] at hdecode
   contradiction
 
+
+/-- Refine the signed-i64 wire decoder with the DIMACS header's variable
+count. Rust's text parser rejects every nonzero literal whose absolute,
+one-based variable identifier exceeds this bound. -/
+def decodeWireLiteralWithin (variableCount : Nat) (literal : Int) :
+    Option Literal :=
+  match decodeWireLiteral literal with
+  | none => none
+  | some decoded =>
+      if decoded.varId < variableCount then some decoded else none
+
+/-- A successful variable-bounded decode proves that the zero-based variable
+identifier lies inside the declared DIMACS variable domain. -/
+theorem decodeWireLiteralWithin_success_in_range
+    {variableCount : Nat}
+    {wireLiteral : Int}
+    {decoded : Literal}
+    (hdecode :
+      decodeWireLiteralWithin variableCount wireLiteral = some decoded) :
+    decoded.varId < variableCount := by
+  unfold decodeWireLiteralWithin at hdecode
+  cases hraw : decodeWireLiteral wireLiteral with
+  | none =>
+      simp [hraw] at hdecode
+  | some raw =>
+      simp [hraw] at hdecode
+      split at hdecode
+      · cases hdecode
+        assumption
+      · contradiction
+
+/-- Decode a clause under the same declared-variable bound used by the Rust
+DRAT text parser. One out-of-range literal rejects the complete clause. -/
+def decodeWireClauseWithin (variableCount : Nat) (clause : List Int) :
+    Option (List Literal) :=
+  clause.mapM (decodeWireLiteralWithin variableCount)
+
 end IMIA.Complexity.DRAT
