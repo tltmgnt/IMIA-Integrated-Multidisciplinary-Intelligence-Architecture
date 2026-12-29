@@ -245,7 +245,8 @@ Report verify(std::string_view source, std::string_view proof) {
             if (lit == 0) { terminated = true; break; }
             const auto magnitude = static_cast<std::uint64_t>(lit < 0 ? -lit : lit);
             if (magnitude > formula.variables)
-                throw std::runtime_error("proof literal out of DIMACS range");
+                throw std::runtime_error("proof literal " + std::to_string(lit) +
+                    " out of DIMACS range 1.." + std::to_string(formula.variables));
             if (std::find(suffix_clause.begin(), suffix_clause.end(), lit) != suffix_clause.end())
                 throw std::runtime_error("duplicate proof literal");
             if (std::find(suffix_clause.begin(), suffix_clause.end(), -lit) != suffix_clause.end())
