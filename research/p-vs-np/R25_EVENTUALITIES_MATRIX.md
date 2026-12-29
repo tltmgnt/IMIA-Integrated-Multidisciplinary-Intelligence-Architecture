@@ -102,3 +102,11 @@ The fresh exact-head run exposed a defect in the Rust regression fixture, not in
 - Repair commit: `3c0a21033976730eae7806e40f891e81d81de2cc`. The witness now derives units `1` and `-1` after the deletion before adding the terminal empty clause. This tests the intended multiplicity property without weakening production acceptance rules.
 - Hosted job results at baseline: registry-contract passed; sanitizer, C++ unit/adversarial, C++/Rust differential, pinned-reference corpus, and several Lean/M51 checks passed; three Rust test jobs failed on the shared regression above. A passing earlier workflow does not supersede these exact-head failures.
 - Current status: repair committed; exact repair-head CI and the hardened R25-aware evidence validator remain pending. R25-11 is not complete, and no normative deletion semantics or mathematical claim is promoted.
+
+### R25-14 initial formal slice — deletion preservation
+
+- Added `formal/lean/IMIA/Complexity/DRATDeletionSoundness.lean` with a single-occurrence clause deletion operation and a theorem that deletion preserves satisfiability in the forward direction.
+- Added the module to the aggregate `formal/lean/IMIA.lean` import target.
+- The implementation is a partial formal-soundness component only. R25-14 remains PENDING until the pinned Lean build, theorem/assumption audit, and broader RUP/RAT/sequence obligations are verified.
+- R25-16 remains PENDING: no byte-parser-to-Lean or Rust-to-Lean refinement theorem is supplied by this change.
+- See `R25_14_DELETION_SOUNDNESS.md` for the bounded theorem contract and verification ledger.
