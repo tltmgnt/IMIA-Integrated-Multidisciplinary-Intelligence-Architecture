@@ -482,7 +482,7 @@ These are software/proof-script repair records, not new canonical E-codes. They 
 | Occurrence | Boundary / failure class | Implemented control | Required evidence | Current status |
 |---|---|---|---|---|
 | R25-23-01 | JSON syntax and top-level shape | Lean `Json.parse`; require an array | Actual shared fixture bytes plus malformed/top-level-negative corpus | Implemented; run pending |
-| R25-23-02 | Record field ambiguity | Exactly three fields; missing, extra, and duplicate keys rejected | 21 negative JSON cases | Implemented; run pending |
+| R25-23-02 | Record field ambiguity | Exactly three fields; missing, extra, and duplicate keys rejected | 23 negative JSON cases | Implemented; run pending |
 | R25-23-03 | Operation-tag drift | Only exact Rust Serde spellings Add/Delete accepted | Positive mixed Add/Delete fixture and unknown-tag rejection | Implemented; run pending |
 | R25-23-04 | Numeric coercion / precision loss | Integer-only JSON decoding; signed-i64 and source-line bounds | Fractional, exponent, i64-min, overflow, negative/zero/oversized cases | Implemented; run pending |
 | R25-23-05 | Formula-domain bypass | Parsed records pass through `decodeWireRecordsWithin` with explicit DIMACS bound | Out-of-range positive/negative and exact fixture comparison | Implemented; run pending |
