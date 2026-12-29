@@ -161,12 +161,34 @@ def validate_state_envelope(envelope: Any) -> list[str]:
     return errors
 
 
+def _canonical_state(envelope: Mapping[str, Any]) -> dict[str, Any]:
+    """Normalize unordered state collections before hashing."""
+    normalized = dict(envelope)
+    normalized["nodes"] = sorted(
+        (dict(item) for item in envelope["nodes"]), key=lambda item: item["id"]
+    )
+    normalized["edges"] = sorted(
+        (dict(item) for item in envelope["edges"]),
+        key=lambda item: (
+            item["source"], item["target"], item["relation"], item["directed"]
+        ),
+    )
+    normalized["evidence"] = sorted(
+        (dict(item) for item in envelope["evidence"]), key=lambda item: item["ref"]
+    )
+    normalized["unknowns"] = sorted(
+        (dict(item) for item in envelope["unknowns"]),
+        key=lambda item: (item["subject"], item["reason"]),
+    )
+    return normalized
+
+
 def state_digest(envelope: Mapping[str, Any]) -> str:
-    """Return SHA-256 over the complete validated envelope."""
+    """Hash the validated state independent of unordered collection order."""
     errors = validate_state_envelope(envelope)
     if errors:
         raise ValueError("invalid state envelope: " + "; ".join(errors))
-    return hashlib.sha256(_canonical_json(dict(envelope))).hexdigest()
+    return hashlib.sha256(_canonical_json(_canonical_state(envelope))).hexdigest()
 
 
 def canonical_gap_id(
