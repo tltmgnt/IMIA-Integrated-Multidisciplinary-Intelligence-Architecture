@@ -144,6 +144,116 @@ fn same_clause(left: &[i64], right: &[i64]) -> bool {
     left == right
 }
 
+/// A syntactically decoded DRAT record. This type represents parser output only;
+/// it does not certify that an addition is RUP/RAT or that a deletion is effective.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub enum DratRecordKind {
+    Add,
+    Delete,
+}
+
+/// One typed record from the bounded text-DRAT grammar, retaining its source line.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct DratRecord {
+    pub kind: DratRecordKind,
+    pub clause: Vec<i64>,
+    pub line: usize,
+}
+
+fn tokenize_drat(proof_text: &str) -> Vec<(&str, usize)> {
+    let mut tokens = Vec::new();
+    for (index, raw) in proof_text.lines().enumerate() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('c') {
+            continue;
+        }
+        for token in line.split_whitespace() {
+            tokens.push((token, index + 1));
+        }
+    }
+    tokens
+}
+
+/// Decode one record from a token stream, returning the next unconsumed index.
+/// This incremental boundary lets the checker stop at the terminal empty clause
+/// without parsing or interpreting an unexamined suffix.
+fn decode_next_record(
+    tokens: &[(&str, usize)],
+    start: usize,
+    vars: usize,
+) -> Result<(DratRecord, usize), DratError> {
+    let (first, line) = tokens
+        .get(start)
+        .copied()
+        .ok_or_else(|| DratError("missing DRAT record".into()))?;
+    let kind = if first == "d" {
+        DratRecordKind::Delete
+    } else {
+        DratRecordKind::Add
+    };
+    let mut cursor = start + usize::from(kind == DratRecordKind::Delete);
+    if cursor == tokens.len() && kind == DratRecordKind::Delete {
+        return Err(DratError(format!(
+            "line {line}: deletion record has no terminating zero"
+        )));
+    }
+
+    let mut clause = Vec::new();
+    let mut terminated = false;
+    while cursor < tokens.len() {
+        let (token, token_line) = tokens[cursor];
+        cursor += 1;
+        let literal = token
+            .parse::<i64>()
+            .map_err(|_| DratError(format!("line {token_line}: malformed literal {token}")))?;
+        if literal == 0 {
+            terminated = true;
+            break;
+        }
+        if literal.unsigned_abs() > vars as u64 {
+            return Err(DratError(format!(
+                "line {token_line}: literal outside DIMACS variable range"
+            )));
+        }
+        if clause.contains(&literal) {
+            return Err(DratError(format!(
+                "line {token_line}: duplicate literal {literal}"
+            )));
+        }
+        if literal.checked_neg().is_some_and(|opposite| clause.contains(&opposite)) {
+            return Err(DratError(format!("line {token_line}: tautological clause")));
+        }
+        clause.push(literal);
+    }
+    if !terminated {
+        return Err(DratError(format!(
+            "line {line}: missing zero terminator"
+        )));
+    }
+
+    Ok((DratRecord { kind, clause, line }, cursor))
+}
+
+/// Decode every record in a proof byte string under the bounded text-DRAT grammar.
+///
+/// This is a syntax/representation operation only. It does not check RUP/RAT,
+/// update a clause database, or establish a complete refutation. Records retain
+/// source line numbers and literal order. Whole-line comments and whitespace
+/// are skipped; records may span physical lines or share a line.
+pub fn decode_drat_records(proof: &[u8], vars: usize) -> Result<Vec<DratRecord>, DratError> {
+    let proof_text = std::str::from_utf8(proof)
+        .map_err(|error| DratError(format!("proof is not UTF-8: {error}")))?;
+    let tokens = tokenize_drat(proof_text);
+    let mut records = Vec::new();
+    let mut cursor = 0usize;
+    while cursor < tokens.len() {
+        let (record, next) = decode_next_record(&tokens, cursor, vars)?;
+        records.push(record);
+        cursor = next;
+    }
+    Ok(records)
+}
+
 /// Verify DRAT proof bytes against exact DIMACS source bytes. An optional expected
 /// digest prevents a proof from being replayed against a substituted source.
 fn verify_drat_internal(
@@ -200,22 +310,11 @@ fn verify_drat_internal(
     let mut ignored_unit_deletions = 0usize;
     let mut final_empty = false;
 
-    // DRAT records are whitespace-delimited, not physical-line-delimited.
-    // Preserve line numbers for diagnostics; comments occupy whole lines.
-    let mut tokens = Vec::new();
-    for (index, raw) in proof_text.lines().enumerate() {
-        let line = raw.trim();
-        if line.is_empty() || line.starts_with('c') {
-            continue;
-        }
-        for token in line.split_whitespace() {
-            tokens.push((token, index + 1));
-        }
-    }
-
+    // Decode one record at a time so terminal-empty suffix policy is unchanged.
+    let tokens = tokenize_drat(proof_text);
     let mut cursor = 0usize;
     while cursor < tokens.len() {
-        let (first, line_no) = tokens[cursor];
+        let line_no = tokens[cursor].1;
         if final_empty {
             if allow_unexamined_suffix {
                 break;
@@ -224,48 +323,10 @@ fn verify_drat_internal(
                 "line {line_no}: semantic record follows the terminal empty clause under the bounded text-DRAT profile"
             )));
         }
-        let deletion = first == "d";
-        if deletion {
-            cursor += 1;
-            if cursor == tokens.len() {
-                return Err(DratError(format!(
-                    "line {line_no}: deletion record has no terminating zero"
-                )));
-            }
-        }
-
-        let mut clause = Vec::new();
-        let mut terminated = false;
-        while cursor < tokens.len() {
-            let (token, token_line) = tokens[cursor];
-            cursor += 1;
-            let literal = token
-                .parse::<i64>()
-                .map_err(|_| DratError(format!("line {token_line}: malformed literal {token}")))?;
-            if literal == 0 {
-                terminated = true;
-                break;
-            }
-            if literal.unsigned_abs() > vars as u64 {
-                return Err(DratError(format!(
-                    "line {token_line}: literal outside DIMACS variable range"
-                )));
-            }
-            if clause.contains(&literal) {
-                return Err(DratError(format!(
-                    "line {token_line}: duplicate literal {literal}"
-                )));
-            }
-            if clause.contains(&-literal) {
-                return Err(DratError(format!("line {token_line}: tautological clause")));
-            }
-            clause.push(literal);
-        }
-        if !terminated {
-            return Err(DratError(format!(
-                "line {line_no}: missing zero terminator"
-            )));
-        }
+        let (record, next_cursor) = decode_next_record(&tokens, cursor, vars)?;
+        cursor = next_cursor;
+        let deletion = record.kind == DratRecordKind::Delete;
+        let clause = record.clause;
 
         if deletion {
             if let Some(position) = db
@@ -484,6 +545,45 @@ mod tests {
 
     const UNSAT: &[u8] = b"p cnf 1 2\n1 0\n-1 0\n";
     const PROOF: &[u8] = b"0\n";
+
+    #[test]
+    fn typed_decoder_preserves_record_order_literals_and_source_lines() {
+        let records = decode_drat_records(
+            b"c header comment\\r\\n1\\n2 0 d 2 1 0\\n0\\n",
+            2,
+        )
+        .unwrap();
+        assert_eq!(
+            records,
+            vec![
+                DratRecord { kind: DratRecordKind::Add, clause: vec![1, 2], line: 2 },
+                DratRecord { kind: DratRecordKind::Delete, clause: vec![2, 1], line: 3 },
+                DratRecord { kind: DratRecordKind::Add, clause: vec![], line: 4 },
+            ]
+        );
+    }
+
+    #[test]
+    fn typed_decoder_rejects_invalid_utf8_ranges_duplicates_tautologies_and_truncation() {
+        assert!(decode_drat_records(&[0xff], 2).unwrap_err().0.contains("not UTF-8"));
+        assert!(decode_drat_records(b"3 0", 2).unwrap_err().0.contains("variable range"));
+        assert!(decode_drat_records(b"1 1 0", 2).unwrap_err().0.contains("duplicate literal"));
+        assert!(decode_drat_records(b"1 -1 0", 2).unwrap_err().0.contains("tautological"));
+        assert!(decode_drat_records(b"d", 2).unwrap_err().0.contains("no terminating zero"));
+        assert!(decode_drat_records(b"1", 2).unwrap_err().0.contains("missing zero terminator"));
+    }
+
+    #[test]
+    fn typed_decoder_does_not_change_checker_terminal_suffix_policy() {
+        let proof = b"0\\nnot-a-record\\n";
+        assert!(decode_drat_records(proof, 1).is_err());
+        assert!(verify_drat(UNSAT, proof, None)
+            .unwrap_err()
+            .0
+            .contains("semantic record follows"));
+        let adjudicated = verify_drat_adjudicated(UNSAT, proof, None).unwrap();
+        assert_eq!(adjudicated.trace.unexamined_suffix_token_count, 1);
+    }
 
     #[test]
     fn accepts_rup_empty_clause_and_binds_source() {
