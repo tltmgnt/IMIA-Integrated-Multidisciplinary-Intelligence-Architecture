@@ -37,3 +37,21 @@ The Rust CNF eventuality classifier emits candidate observations only. Its exist
 5. Inspect artifact manifests, raw output, digests, target SHA, and workflow run/attempt identity.
 
 A successful finite test suite does not prove unrestricted DRAT soundness, a parser-to-Lean refinement theorem, or P = NP / P != NP.
+
+
+## Follow-up integration status
+
+The follow-up branch `feat/r25-12-integrated-drat-adjudication` adds an executable parser-boundary trace and routes it through the typed adjudicator. Implementation snapshot: `74aaffc0a153d04b43fedebbd3c03a1a796e94f2`.
+
+| Dimension | Follow-up status | Evidence boundary |
+|---|---|---|
+| Detection | IMPLEMENTED; tests authored | Counts non-comment tokens after the first accepted empty-clause boundary without evaluating them |
+| Classification | IMPLEMENTED; tests authored | Clean terminal boundary vs unexamined suffix is represented by distinct typed interpretation states |
+| Handling | IMPLEMENTED; tests authored | Suffix-bearing report is INCONCLUSIVE; defense-in-depth prevents complete-refutation promotion |
+| Evidence persistence | NOT IMPLEMENTED | Report is returned/serialized; no durable event-store write or append-only lifecycle is added |
+| Recovery | NOT IMPLEMENTED | No retry lineage, restart replay, or recovery controller is added |
+| Governance | PARTIAL / PENDING | Typed outcome is emitted; no CampaignEvidenceRegistry registration or TECT-X authorization is performed |
+
+The new API is additive: `verify_drat` retains its established low-level bounded semantics. The `verify-drat-adjudicated` CLI is the explicit assurance path. Its exit code 0 denotes `ValidCompleteRefutation`; exit code 2 denotes a checker-accepted result that is not eligible for complete-refutation promotion.
+
+Exact-head rustfmt, all-target tests, Clippy, CLI integration, full CI, and independent reproduction remain pending. No coverage dimension is marked PASS until its executable test and required evidence are inspected. This follow-up does not establish durable event lifecycle completion or Module 12 completion.
