@@ -87,10 +87,14 @@ def test_revalidation_requires_reference_to_attestation_record(tmp_path):
         store, "tga-session", _envelope(), actor="reviewer",
         rationale="Initial integrity check",
     )
+    revalidate_tga_attestation(
+        store, "tga-session", 0, _envelope(), actor="reviewer",
+        rationale="Create a later lifecycle event",
+    )
     with pytest.raises(ValueError, match="not a TGA attestation record"):
         revalidate_tga_attestation(
-            store, "tga-session", 0, _envelope(), actor="reviewer",
-            rationale="Cannot revalidate a non-attestation event",
+            store, "tga-session", 1, _envelope(), actor="reviewer",
+            rationale="Cannot revalidate a lifecycle event",
         )
     with pytest.raises(ValueError, match="does not identify"):
         revalidate_tga_attestation(
