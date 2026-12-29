@@ -44,8 +44,11 @@ def _append(store: ResearchEventStore, session_id: str, event_type: str,
     return event
 
 
-def _replay_history(history: list[dict[str, Any]]) -> Controller:
-    """Rebuild a TECT projection from one already verified history snapshot."""
+def _replay_history(
+    history: list[dict[str, Any]],
+    registry: CampaignEvidenceRegistry | None = None,
+) -> Controller:
+    """Rebuild TECT state and revalidate governed evidence against its authority."""
     controller = Controller()
     for index, envelope in enumerate(history):
         kind = envelope.get("event_type")
@@ -114,19 +117,63 @@ def _replay_history(history: list[dict[str, Any]]) -> Controller:
                 if any(reviewed.get(item["evidence_id"]) != item["record_digest"]
                        for item in evidence_digests):
                     raise ValueError("durable TECT evidence is outside the review request")
+                if registry is None:
+                    raise ValueError(
+                        "CampaignEvidenceRegistry is required to replay governed transitions"
+                    )
+                claims = [
+                    claim for claim in registry.proof_registry.claims
+                    if claim.id == claim_id
+                ]
+                if len(claims) != 1:
+                    raise ValueError("governed transition claim is absent from current registry")
+                if payload.get("claim_statement_digest") != canonical_digest(
+                    claims[0].statement
+                ):
+                    raise ValueError("claim statement changed since the review request")
+                for mapping in evidence_digests:
+                    record = registry.resolve_evidence(mapping["evidence_id"])
+                    if record.validate() or record.digest() != mapping["record_digest"]:
+                        raise ValueError(
+                            "registered evidence changed since the durable TECT decision"
+                        )
+                if payload.get("registry_state_digest") != canonical_digest(
+                    registry.to_dict()
+                ):
+                    raise ValueError("CampaignEvidenceRegistry snapshot changed")
+                if action == "reproduced":
+                    run_id = reproduction
+                    campaign = registry.campaigns.get(run_id)
+                    if campaign is None or campaign.claim_id != claim_id:
+                        raise ValueError(
+                            "reproduction must resolve to a campaign for this claim"
+                        )
+                    result = registry.validate_campaign(campaign)
+                    if not result.valid:
+                        raise ValueError(
+                            "campaign reproduction is invalid: " + "; ".join(result.errors)
+                        )
+                    if not set(evidence_ids).issubset(set(campaign.evidence_ids)):
+                        raise ValueError(
+                            "campaign reproduction does not cover transition evidence"
+                        )
             controller.transition(
                 claim_id, action, actor, rationale, evidence_ids, reproduction
             )
     return controller
 
 
-def replay_tect_controller(store: ResearchEventStore, session_id: str) -> Controller:
+def replay_tect_controller(
+    store: ResearchEventStore,
+    session_id: str,
+    registry: CampaignEvidenceRegistry | None = None,
+) -> Controller:
     """Rebuild TECT state exclusively from the verified durable session history."""
     if not isinstance(store, ResearchEventStore):
         raise TypeError("store must be the existing ResearchEventStore")
     if not isinstance(session_id, str) or not session_id.strip():
         raise ValueError("session_id is required")
-    return _replay_history(store.read_events(session_id))
+    return _replay_history(store.read_events(session_id), registry)
 
 
 def propose_durable_claim(
@@ -166,7 +213,7 @@ def propose_durable_claim(
         "evidence_promotion": "NOT_AUTHORIZED",
         "scientific_truth_established": False,
     }, timestamp, history)
-    return event, replay_tect_controller(store, session_id)
+    return event, replay_tect_controller(store, session_id, registry)
 
 
 def _resolve_claim_evidence(
@@ -233,9 +280,21 @@ def record_durable_transition(
     resolved = _resolve_claim_evidence(registry, claim_id, selected)
     if action in GOVERNED_ACTIONS and not selected:
         raise ValueError(f"{action} requires resolved evidence")
+    if action == "reproduced":
+        campaign = registry.campaigns.get(reproduction_record)
+        if campaign is None or campaign.claim_id != claim_id:
+            raise ValueError("reproduction_record must identify a registered campaign for this claim")
+        reproduction_validation = registry.validate_campaign(campaign)
+        if not reproduction_validation.valid:
+            raise ValueError(
+                "campaign reproduction is invalid: "
+                + "; ".join(reproduction_validation.errors)
+            )
+        if not set(selected).issubset(set(campaign.evidence_ids)):
+            raise ValueError("campaign reproduction does not cover transition evidence")
 
     history = store.read_events(session_id)
-    current = _replay_history(history)
+    current = _replay_history(history, registry)
     matching_reviews = []
     if action in GOVERNED_ACTIONS:
         if not isinstance(review_request_id, str) or not review_request_id.strip():
@@ -250,6 +309,13 @@ def record_durable_transition(
         review = matching_reviews[0]["payload"]
         if review.get("claim_id") != claim_id:
             raise ValueError("review request claim does not match transition claim")
+        claim = next(
+            item for item in registry.proof_registry.claims if item.id == claim_id
+        )
+        if review.get("claim_statement_digest") != canonical_digest(claim.statement):
+            raise ValueError("claim statement changed since the review request")
+        if review.get("registry_state_digest") != canonical_digest(registry.to_dict()):
+            raise ValueError("CampaignEvidenceRegistry snapshot changed since review")
         review_evidence = {
             item.get("evidence_id"): item.get("record_digest")
             for item in review.get("registered_evidence", [])
@@ -274,4 +340,4 @@ def record_durable_transition(
         "evidence_promotion": "NOT_AUTHORIZED",
         "scientific_truth_established": False,
     }, timestamp, history)
-    return event, replay_tect_controller(store, session_id)
+    return event, replay_tect_controller(store, session_id, registry)
