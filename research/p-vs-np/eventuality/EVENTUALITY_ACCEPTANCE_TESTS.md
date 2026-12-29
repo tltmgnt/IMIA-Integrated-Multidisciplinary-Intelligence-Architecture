@@ -80,3 +80,7 @@ The Rust lifecycle/event journal and coverage primitives are initial executable 
 - Verify a CONSUMED approval without a final TECT transition blocks replay and cannot be reused.
 - Verify historical ApprovalRegistry snapshots are restored and checked against the host-held signing key and approver authorization callback.
 - Inject append failure after approval consumption; preserve both the authorization intent and rejection event, and require manual recovery.
+
+- Validate `MODULE_13_EVENT_CATALOG.json` against its schema and assert one-to-one agreement with executable `EVENT_SCOPE_IDS`.
+- Validate each emitted TECT `event_record` projection against `EVENT_SCHEMA.json`, including timestamps, exact commit SHA/null policy, local scope ID, and explicit canonical UNCLASSIFIED disposition.
+- Verify rejected proposals and rejected transitions are persisted under their distinct local event IDs and do not mutate the TECT projection.
