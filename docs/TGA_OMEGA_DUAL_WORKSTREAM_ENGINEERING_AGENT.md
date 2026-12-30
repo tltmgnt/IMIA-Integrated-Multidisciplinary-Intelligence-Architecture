@@ -309,8 +309,20 @@ None implies the next.
 - Export exact evidence, failures, hypotheses, corrections, and lessons into curriculum.
 - Human-governed release gate for consequential actions.
 
-## Release decision
+## Implemented increment and remaining release decision
 
-The architecture is directionally correct, but the complete autonomous agent is not yet demonstrated. PR #1135's campaign schema and manifest are a first contract increment only. The next highest-value code increment is to integrate workstream-scoped campaign validation into `rust/independent_review` and then make the existing Rust supervisor consume those contracts.
+The current PR #1135 branch now contains an initial executable integration:
+
+- `rust/independent_review/src/campaign.rs`: typed workstream, evidence, gate, and decision contracts.
+- `rust/independent_review/src/lib.rs`: exports the campaign module.
+- `tools/imia-engineering-agent/src/campaign.rs`: adapts the JSON campaign manifest to the shared typed contracts.
+- `tools/imia-engineering-agent/src/main.rs`: exposes the `campaign-audit` CLI command.
+- `tools/imia-engineering-agent/Cargo.toml`: links the agent to the existing independent-review crate.
+
+The typed contract rejects cross-workstream evidence, stale exact-head evidence, historical baselines not marked merged, active PRs marked merged, duplicate references, and acceptance without explicit required gates. Unit tests were authored for these invariants.
+
+**Verification state:** these changes are committed, but no exact-head workflow run or combined status was returned for the latest inspected commit. No local build or test result is claimed. The command and typed contracts remain unverified until CI executes.
+
+The next highest-value increments are durable concurrent task scheduling and workspace isolation, followed by exact-head GitHub diagnostics and bounded failure extraction. The PR #1122 Lean fixture failure remains unresolved. PR #978 remains a merged historical baseline.
 
 Do not mark the system 10/10 until concurrent task isolation, crash recovery, exact-head diagnostics, sandboxed patch execution, independent reproduction, and per-workstream TECT-X decisions have all been exercised end-to-end.
