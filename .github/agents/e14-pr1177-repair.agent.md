@@ -81,6 +81,7 @@ For a clean checkout with the pinned Rust and Lean toolchains available, execute
 ```bash
 python3 tools/e14_agentic_controller.py \
   --run \
+  --expected-head "$(git rev-parse HEAD)" \
   --artifact-dir /tmp/e14-agentic-assurance \
   --receipt /tmp/e14-agentic-assurance/e14-agentic-assurance.json
 ```
