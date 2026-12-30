@@ -199,3 +199,33 @@ def test_fi019_approver_policy_callback_error_blocks_revocation():
             reason="policy outage fixture", issued_at=1.0, expires_at=20.0,
         )
     assert registry.events == []
+
+
+def test_fi016_failed_approval_recovery_preserves_source_and_escalates(tmp_path):
+    """A rejected recovery snapshot must not mutate the live approval authority."""
+    import copy
+
+    registry = _approval_registry()
+    record, digest = _issue(registry)
+    before = copy.deepcopy(registry.recovery_snapshot())
+    corrupted = copy.deepcopy(before)
+    corrupted["records"][0]["reason"] = "tampered during recovery"
+
+    with pytest.raises(ValueError, match="snapshot HMAC"):
+        registry.restore_verified_snapshot(corrupted)
+
+    # Failed restoration creates no replacement authority and does not mutate
+    # the original registry's signed history or approval lifecycle.
+    assert registry.recovery_snapshot() == before
+    assert registry.record_snapshot(record["approval_id"])["status"] == "ISSUED"
+    assert len(registry.events) == 1
+
+    # The recovery failure itself does not authorize consumption. A fresh,
+    # explicit policy-governed consume remains a separate operation.
+    assert not any(
+        event["event_type"] == "APPROVAL_CONSUMED"
+        for event in registry.events
+    )
+    assert registry.consume(
+        record["approval_id"], request_digest=digest, now=21.0,
+    )["decision"] == "APPROVAL_EXPIRED"
