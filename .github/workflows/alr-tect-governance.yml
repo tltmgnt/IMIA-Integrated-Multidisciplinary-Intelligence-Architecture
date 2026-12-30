@@ -41,6 +41,6 @@ jobs:
         run: |
           python -m json.tool docs/ALR_05_EVENTUALITY_CATALOG.json >/dev/null
           python -m json.tool schemas/alr_05_eventuality_catalog.schema.json >/dev/null
-          python -c 'import json, jsonschema; catalog=json.load(open("docs/ALR_05_EVENTUALITY_CATALOG.json", encoding="utf-8")); schema=json.load(open("schemas/alr_05_eventuality_catalog.schema.json", encoding="utf-8")); jsonschema.validate(catalog, schema)'
+          python -c 'import json, jsonschema; catalog=json.load(open("docs/ALR_05_EVENTUALITY_CATALOG.json", encoding="utf-8")); schema=json.load(open("schemas/alr_05_eventuality_catalog.schema.json", encoding="utf-8")); jsonschema.validate(catalog, schema); ids=[event["id"] for event in catalog["events"]]; assert len(ids)==len(set(ids)), "duplicate eventuality IDs"; assert len(ids)==18, "unexpected ALR-05 event count"'
       - name: Compile governance adapter
         run: python -m py_compile src/imia/alr_tect_governance.py
