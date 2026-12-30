@@ -1,5 +1,6 @@
 //! Commit-bound assurance state machine with cryptographically verified human governance.
 pub mod eventuality;
+pub mod alr_eventuality;
 pub mod unified;
 pub mod registry;
 pub mod uee_export;
