@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""Deterministic E14/E15 gate orchestrator.
+
+Runs the same bounded, non-destructive checks as the E14 workflow, binds every
+receipt to one Git HEAD, skips dependent gates after failure, and writes a
+machine-readable dossier. It does not repair source, authenticate agents,
+dispatch taxonomy handlers, or claim mathematical validity.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Sequence
+
+ROOT = Path(__file__).resolve().parents[1]
+LEAN_ROOT = ROOT / "formal" / "lean"
+
+
+@dataclass
+class GateResult:
+    gate_id: str
+    command: list[str]
+    cwd: str
+    status: str
+    exit_code: int | None
+    stdout_sha256: str
+    stderr_sha256: str
+    duration_ms: int
+    reason: str | None = None
+
+
+def git(root: Path, *args: str) -> str:
+    result = subprocess.run(["git", *args], cwd=root, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            check=False)
+    if result.returncode:
+        raise RuntimeError(f"git {' '.join(args)} failed: {result.stderr.strip()}")
+    return result.stdout.strip()
+
+
+def run_gate(gate_id: str, command: Sequence[str], cwd: Path,
+             env: dict[str, str] | None = None) -> GateResult:
+    start = time.monotonic()
+    proc = subprocess.run(list(command), cwd=cwd, env=env, text=True,
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           check=False)
+    return GateResult(
+        gate_id=gate_id, command=list(command), cwd=str(cwd.relative_to(ROOT)),
+        status="PASS" if proc.returncode == 0 else "FAIL",
+        exit_code=proc.returncode,
+        stdout_sha256=hashlib.sha256(proc.stdout.encode()).hexdigest(),
+        stderr_sha256=hashlib.sha256(proc.stderr.encode()).hexdigest(),
+        duration_ms=int((time.monotonic() - start) * 1000),
+        reason=None if proc.returncode == 0 else "command exited non-zero",
+    ), proc.stdout, proc.stderr
+
+
+def verify_scope(log_path: Path, report_path: Path) -> tuple[bool, str]:
+    records, summaries = [], []
+    for line in log_path.read_text(encoding="utf-8").splitlines():
+        if "IMIA_DEPS " in line:
+            records.append(json.loads(line.split("IMIA_DEPS ", 1)[1]))
+        if "IMIA_SCOPE " in line:
+            summaries.append(json.loads(line.split("IMIA_SCOPE ", 1)[1]))
+    if len(summaries) != 1:
+        raise ValueError(f"expected one scope summary, found {len(summaries)}")
+    summary = summaries[0]
+    if summary.get("schema") != "imia.lean.declaration-scope.v1":
+        raise ValueError("unsupported declaration-scope schema")
+    names = [row.get("declaration") for row in records]
+    if any(not isinstance(name, str) or not name for name in names):
+        raise ValueError("missing declaration identity")
+    if len(names) != len(set(names)):
+        raise ValueError("duplicate exported declaration")
+    modules = set(summary.get("modules", []))
+    observed = {row.get("module") for row in records}
+    skipped = summary.get("skipped_declarations")
+    if not isinstance(skipped, list):
+        raise ValueError("source-range exclusions must be an array")
+    skipped_modules = {row.get("module") for row in skipped if isinstance(row, dict)}
+    if observed | skipped_modules != modules:
+        raise ValueError("module coverage differs from exported plus excluded declarations")
+    root_imports = set()
+    import_text = (LEAN_ROOT / "IMIA.lean").read_text(encoding="utf-8")
+    import_text = import_text.replace("\\r\\n", "\\n")
+    import re
+    root_imports = set(re.findall(r"^import (IMIA(?:\\.[A-Za-z0-9_]+)+)\\s*$", import_text, re.M))
+    if root_imports - modules:
+        raise ValueError("aggregate root imports absent from declaration scope")
+    skipped_names = [row.get("declaration") for row in skipped if isinstance(row, dict)]
+    if len(skipped_names) != len(skipped) or any(not isinstance(name, str) or not name for name in skipped_names):
+        raise ValueError("malformed source-range exclusion identity")
+    if len(skipped_names) != len(set(skipped_names)):
+        raise ValueError("duplicate source-range exclusion")
+    if any(row.get("exclusion_reason") != "LEAN_SOURCE_RANGE_UNAVAILABLE" for row in skipped):
+        raise ValueError("source-range exclusion lacks explicit policy reason")
+    if any(row.get("module") not in modules for row in skipped):
+        raise ValueError("exclusion references module outside scope")
+    if set(names) & set(skipped_names):
+        raise ValueError("declaration both exported and excluded")
+    if summary.get("candidate_declarations") != len(records) + len(skipped):
+        raise ValueError("candidate accounting mismatch")
+    if summary.get("exported_declarations") != len(records):
+        raise ValueError("export count mismatch")
+    if any(row.get("unresolved_dependencies") for row in records):
+        raise ValueError("unresolved declaration dependency")
+    report = {
+        "schema": "imia.e14.repository-declaration-coverage.v1",
+        "source_head": git(ROOT, "rev-parse", "HEAD"),
+        "scope": summary["scope"],
+        "candidate_declarations": summary["candidate_declarations"],
+        "exported_declarations": len(records),
+        "modules": sorted(modules),
+        "root_import_modules": sorted(root_imports),
+        "coverage": "SOURCE_LOCATED_DECLARATIONS_WITH_EXPLICIT_SOURCE_RANGE_EXCLUSIONS",
+        "excluded_without_source_range": len(skipped),
+        "mathematical_validity": "NOT_ASSESSED",
+    }
+    report_path.write_text(json.dumps(report, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+    return True, json.dumps(report, sort_keys=True)
+
+
+def execute(artifact_dir: Path) -> dict:
+    head_before = git(ROOT, "rev-parse", "HEAD")
+    branch = git(ROOT, "branch", "--show-current")
+    if git(ROOT, "status", "--porcelain"):
+        raise RuntimeError("working tree must be clean before assurance run")
+    if (LEAN_ROOT / "lean-toolchain").read_text(encoding="utf-8").strip() != "leanprover/lean4:v4.37.1":
+        raise RuntimeError("Lean toolchain does not match pinned v4.37.1")
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    inventory = artifact_dir / "e14-source-inventory.json"
+    fixture_log = artifact_dir / "e14-dependency-export-smoke.log"
+    declarations_log = artifact_dir / "e14-repository-declarations.log"
+    scope_report = artifact_dir / "e14-declaration-scope.json"
+    results: list[GateResult] = []
+    outputs: dict[str, tuple[str, str]] = {}
+    failed: set[str] = set()
+
+    gates = [
+        ("python_registry", ["python3", "tools/validate_e14_agentic_event_registry.py"], ROOT, []),
+        ("python_registry_tests", ["python3", "-m", "unittest", "discover", "-s", "tests", "-p", "test_e14_agentic_event_registry.py", "-v"], ROOT, ["python_registry"]),
+        ("python_taxonomy", ["python3", "tools/validate_e14_master_eventuality_registry.py"], ROOT, ["python_registry_tests"]),
+        ("python_taxonomy_tests", ["python3", "-m", "unittest", "discover", "-s", "tests", "-p", "test_e14_master_eventuality_registry.py", "-v"], ROOT, ["python_taxonomy"]),
+        ("rust_fmt", ["cargo", "fmt", "--manifest-path", "tools/imia-engineering-agent/Cargo.toml", "--", "--check"], ROOT, []),
+        ("rust_tests", ["cargo", "test", "--manifest-path", "tools/imia-engineering-agent/Cargo.toml"], ROOT, ["rust_fmt"]),
+        ("rust_taxonomy_audit", ["cargo", "run", "--manifest-path", "tools/imia-engineering-agent/Cargo.toml", "--", "e14-taxonomy-audit", "."], ROOT, ["rust_tests"]),
+        ("lean_build", ["lake", "build", "IMIA.DependencyExport", "IMIA.Assurance.E14DependencyAuditFixture"], LEAN_ROOT, ["rust_taxonomy_audit"]),
+        ("lean_fixture_export", ["lake", "env", "lean", "IMIA/Assurance/E14DependencyExportSmoke.lean"], LEAN_ROOT, ["lean_build"]),
+        ("lean_aggregate_build", ["lake", "build", "IMIA"], LEAN_ROOT, ["lean_fixture_export"]),
+        ("lean_repository_export", ["lake", "env", "lean", "IMIA/E14RepositoryAudit.lean"], LEAN_ROOT, ["lean_aggregate_build"]),
+        ("inventory_generate", ["cargo", "run", "--manifest-path", "rust/independent_review/Cargo.toml", "--bin", "e14-source-inventory", "--", "formal/lean", str(inventory)], ROOT, ["lean_repository_export"]),
+        ("inventory_e15_verify", ["cargo", "run", "--manifest-path", "rust/independent_review/Cargo.toml", "--bin", "verify-e15-inventory", "--", str(inventory), "formal/lean"], ROOT, ["inventory_generate"]),
+        ("provenance_fixture", ["cargo", "run", "--manifest-path", "rust/independent_review/Cargo.toml", "--bin", "verify-e14-dependency-export", "--", str(fixture_log), str(inventory), "formal/lean"], ROOT, ["inventory_e15_verify"]),
+        ("provenance_repository", ["cargo", "run", "--manifest-path", "rust/independent_review/Cargo.toml", "--bin", "verify-e14-dependency-export", "--", str(declarations_log), str(inventory), "formal/lean"], ROOT, ["provenance_fixture"]),
+    ]
+
+    for gate_id, command, cwd, dependencies in gates:
+        blocked = [dep for dep in dependencies if dep in failed]
+        if blocked:
+            result = GateResult(gate_id, command, str(cwd.relative_to(ROOT)), "SKIPPED_DEPENDENCY", None, "", "", 0, "failed prerequisites: " + ", ".join(blocked))
+            results.append(result)
+            failed.add(gate_id)
+            continue
+        # Commands whose output is consumed downstream must be captured to their workflow-equivalent log.
+        if gate_id in {"lean_fixture_export", "lean_repository_export"}:
+            target = fixture_log if gate_id == "lean_fixture_export" else declarations_log
+            start = time.monotonic()
+            proc = subprocess.run(command, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+            combined = proc.stdout + proc.stderr
+            target.write_text(combined, encoding="utf-8")
+            result = GateResult(gate_id, command, str(cwd.relative_to(ROOT)), "PASS" if proc.returncode == 0 else "FAIL", proc.returncode, hashlib.sha256(proc.stdout.encode()).hexdigest(), hashlib.sha256(proc.stderr.encode()).hexdigest(), int((time.monotonic()-start)*1000), None if proc.returncode == 0 else "command exited non-zero")
+            out, err = proc.stdout, proc.stderr
+        else:
+            result, out, err = run_gate(gate_id, command, cwd)
+        results.append(result)
+        outputs[gate_id] = (out, err)
+        if result.status != "PASS":
+            failed.add(gate_id)
+        if gate_id == "lean_repository_export" and result.status == "PASS":
+            try:
+                verify_scope(declarations_log, scope_report)
+            except Exception as exc:
+                failed.add("lean_scope_coverage")
+                results.append(GateResult("lean_scope_coverage", [], str(LEAN_ROOT.relative_to(ROOT)), "FAIL", 1, "", "", 0, str(exc)))
+            else:
+                results.append(GateResult("lean_scope_coverage", [], str(LEAN_ROOT.relative_to(ROOT)), "PASS", 0, "", "", 0))
+
+    head_after = git(ROOT, "rev-parse", "HEAD")
+    if head_after != head_before:
+        failed.add("source_head_stability")
+        results.append(GateResult("source_head_stability", [], ".", "FAIL", 1, "", "", 0, "HEAD changed during assurance run"))
+    else:
+        results.append(GateResult("source_head_stability", [], ".", "PASS", 0, "", "", 0))
+
+    dossier = {
+        "schema": "imia.e14.agentic_assurance_dossier.v1",
+        "repository": git(ROOT, "remote", "get-url", "origin"),
+        "branch": branch,
+        "head_sha": head_before,
+        "head_unchanged": head_before == head_after,
+        "scope": "E14 aggregate IMIA Lean declaration export, E15 source inventory, and provenance checks only",
+        "mathematical_validity": "NOT_ASSESSED",
+        "independent_reproduction": "NOT_PERFORMED_BY_THIS_RUNNER",
+        "human_approval": "NOT_REQUESTED_OR_GRANTED",
+        "gates": [asdict(row) for row in results],
+        "disposition": "BLOCK" if any(row.status != "PASS" for row in results) else "REVALIDATE",
+        "acceptance_note": "A local gate run is not independent reproduction or human acceptance; PR CI must independently pass on this exact SHA.",
+    }
+    return dossier
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run", action="store_true", help="execute the bounded E14/E15 gate sequence")
+    parser.add_argument("--artifact-dir", type=Path, default=Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "e14-agentic-assurance")
+    parser.add_argument("--receipt", type=Path, help="write JSON dossier to this path; stdout if omitted")
+    args = parser.parse_args()
+    if not args.run:
+        parser.error("explicit --run is required; this controller never executes on import")
+    try:
+        dossier = execute(args.artifact_dir)
+    except Exception as exc:
+        print(json.dumps({"schema": "imia.e14.agentic_assurance_dossier.v1", "disposition": "BLOCK", "error": str(exc)}, indent=2), file=sys.stderr)
+        return 2
+    payload = json.dumps(dossier, sort_keys=True, indent=2) + "\\n"
+    if args.receipt:
+        args.receipt.parent.mkdir(parents=True, exist_ok=True)
+        args.receipt.write_text(payload, encoding="utf-8")
+    else:
+        sys.stdout.write(payload)
+    return 0 if dossier["disposition"] != "BLOCK" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
