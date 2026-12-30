@@ -15,7 +15,10 @@ pub enum Target {
 
 impl Target {
     pub fn pr_number(self) -> u32 {
-        match self { Self::Pr1122 => 1122, Self::Pr978Historical => 978 }
+        match self {
+            Self::Pr1122 => 1122,
+            Self::Pr978Historical => 978,
+        }
     }
 
     pub fn scope(self) -> &'static str {
@@ -25,7 +28,9 @@ impl Target {
         }
     }
 
-    pub fn is_mutable(self) -> bool { matches!(self, Self::Pr1122) }
+    pub fn is_mutable(self) -> bool {
+        matches!(self, Self::Pr1122)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -83,7 +88,9 @@ fn valid_sha(value: &str) -> bool {
 impl TargetPlan {
     pub fn new(target: Target, observed_head: impl Into<String>) -> Result<Self, AgentError> {
         let observed_head = observed_head.into();
-        if !valid_sha(&observed_head) { return Err(AgentError::InvalidSha); }
+        if !valid_sha(&observed_head) {
+            return Err(AgentError::InvalidSha);
+        }
         let gates = match target {
             Target::Pr1122 => vec![
                 Gate { name: "rust_wire_contract", state: EvidenceState::NotRun, exact_head: None, run_id: None, detail: "production Serde types and shared finite corpus" },
@@ -99,18 +106,32 @@ impl TargetPlan {
                 Gate { name: "formal_refinement_boundary", state: EvidenceState::NotRun, exact_head: None, run_id: None, detail: "Lean correspondence limits and unresolved proof obligations" },
             ],
         };
-        Ok(Self { target, observed_head, phase: Phase::Observe, gates, mutation_allowed: target.is_mutable() })
+        Ok(Self {
+            target,
+            observed_head,
+            phase: Phase::Observe,
+            gates,
+            mutation_allowed: target.is_mutable(),
+        })
     }
 
     pub fn record_gate(
         &mut self, name: &str, state: EvidenceState, tested_head: &str, run_id: Option<u64>,
     ) -> Result<(), AgentError> {
-        if !valid_sha(tested_head) { return Err(AgentError::InvalidSha); }
-        if tested_head != self.observed_head { return Err(AgentError::HeadMismatch); }
+        if !valid_sha(tested_head) {
+            return Err(AgentError::InvalidSha);
+        }
+        if tested_head != self.observed_head {
+            return Err(AgentError::HeadMismatch);
+        }
         if matches!(state, EvidenceState::Passed | EvidenceState::Failed) && run_id.is_none() {
             return Err(AgentError::MissingRunIdentity);
         }
-        let gate = self.gates.iter_mut().find(|gate| gate.name == name).ok_or(AgentError::GateNotPassed)?;
+        let gate = self
+            .gates
+            .iter_mut()
+            .find(|gate| gate.name == name)
+            .ok_or(AgentError::GateNotPassed)?;
         gate.state = state;
         gate.exact_head = Some(tested_head.to_owned());
         gate.run_id = run_id;
@@ -118,18 +139,27 @@ impl TargetPlan {
     }
 
     pub fn advance(&mut self, next: Phase) -> Result<(), AgentError> {
-        let allowed = matches!((self.phase, next),
-            (Phase::Observe, Phase::Diagnose) |
-            (Phase::Diagnose, Phase::Plan) |
-            (Phase::Plan, Phase::Repair) |
-            (Phase::Repair, Phase::Verify) |
-            (Phase::Verify, Phase::Govern) |
-            (Phase::Govern, Phase::Preserve));
-        if !allowed { return Err(AgentError::InvalidTransition); }
+        let allowed = matches!(
+            (self.phase, next),
+            (Phase::Observe, Phase::Diagnose)
+                | (Phase::Diagnose, Phase::Plan)
+                | (Phase::Plan, Phase::Repair)
+                | (Phase::Repair, Phase::Verify)
+                | (Phase::Verify, Phase::Govern)
+                | (Phase::Govern, Phase::Preserve)
+        );
+        if !allowed {
+            return Err(AgentError::InvalidTransition);
+        }
         if next == Phase::Repair && !self.mutation_allowed {
             return Err(AgentError::HistoricalTargetMutation);
         }
-        if next == Phase::Govern && self.gates.iter().any(|g| g.state != EvidenceState::Passed) {
+        if next == Phase::Govern
+            && self
+                .gates
+                .iter()
+                .any(|g| g.state != EvidenceState::Passed)
+        {
             return Err(AgentError::GateNotPassed);
         }
         self.phase = next;
@@ -137,13 +167,19 @@ impl TargetPlan {
     }
 
     pub fn report(&self) -> Value {
-        let gates: Vec<Value> = self.gates.iter().map(|g| json!({
-            "name": g.name,
-            "state": format!("{:?}", g.state).to_uppercase(),
-            "exact_head": g.exact_head,
-            "run_id": g.run_id,
-            "detail": g.detail
-        })).collect();
+        let gates: Vec<Value> = self
+            .gates
+            .iter()
+            .map(|g| {
+                json!({
+                    "name": g.name,
+                    "state": format!("{:?}", g.state).to_uppercase(),
+                    "exact_head": g.exact_head,
+                    "run_id": g.run_id,
+                    "detail": g.detail
+                })
+            })
+            .collect();
         json!({
             "schema": AGENT_SCHEMA,
             "target_pr": self.target.pr_number(),
@@ -191,19 +227,33 @@ mod tests {
         let mut plan = TargetPlan::new(Target::Pr978Historical, HEAD_B).unwrap();
         plan.advance(Phase::Diagnose).unwrap();
         plan.advance(Phase::Plan).unwrap();
-        assert_eq!(plan.advance(Phase::Repair), Err(AgentError::HistoricalTargetMutation));
+        assert_eq!(
+            plan.advance(Phase::Repair),
+            Err(AgentError::HistoricalTargetMutation)
+        );
     }
 
     #[test]
     fn stale_head_evidence_is_rejected() {
         let mut plan = TargetPlan::new(Target::Pr1122, HEAD_A).unwrap();
-        assert_eq!(plan.record_gate("rust_wire_contract", EvidenceState::Passed, HEAD_B, Some(123)), Err(AgentError::HeadMismatch));
+        assert_eq!(
+            plan.record_gate(
+                "rust_wire_contract",
+                EvidenceState::Passed,
+                HEAD_B,
+                Some(123)
+            ),
+            Err(AgentError::HeadMismatch)
+        );
     }
 
     #[test]
     fn passing_gate_requires_run_identity() {
         let mut plan = TargetPlan::new(Target::Pr1122, HEAD_A).unwrap();
-        assert_eq!(plan.record_gate("rust_wire_contract", EvidenceState::Passed, HEAD_A, None), Err(AgentError::MissingRunIdentity));
+        assert_eq!(
+            plan.record_gate("rust_wire_contract", EvidenceState::Passed, HEAD_A, None),
+            Err(AgentError::MissingRunIdentity)
+        );
     }
 
     #[test]
