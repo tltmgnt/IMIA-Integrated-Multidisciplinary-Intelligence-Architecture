@@ -1,6 +1,6 @@
 # IDVN signed-policy lifecycle — eventuality matrix
 
-Scope: W27.3 root-signed policy history, IDVN verifier-key resolution, and the SQLite/external-pin anti-rollback adapter. The existing W27.3 history and W27.2 policy schemas remain authoritative; this matrix does not create a competing trust registry.
+Scope: W27.3 root-signed policy history, IDVN verifier-key resolution, and the SQLite/external-pin anti-rollback adapter. IDVN-POL local IDs are a component overlay only and remain canonical_event_id=UNCLASSIFIED until reviewed mapping to E001-E160. The existing W27.3 history, W27.2 policy schemas, and canonical eventuality registry remain authoritative; this matrix does not create a competing trust registry.
 
 | Event ID | Trigger / precondition | Required behavior / transition | Evidence | Failure / recovery | Terminal disposition | Test / governance |
 |---|---|---|---|---|---|---|
