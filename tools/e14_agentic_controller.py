@@ -260,6 +260,70 @@ def execute(artifact_dir: Path) -> dict:
     return dossier
 
 
+
+REQUIRED_GATES = {
+    "python_registry", "python_registry_tests", "python_controller_tests",
+    "python_taxonomy", "python_taxonomy_tests", "rust_fmt", "rust_tests",
+    "rust_taxonomy_audit", "lean_build", "lean_fixture_export",
+    "lean_fixture_assertions", "lean_aggregate_build", "lean_repository_export",
+    "lean_scope_coverage", "inventory_generate", "inventory_e15_verify",
+    "provenance_fixture", "provenance_repository", "source_head_stability",
+}
+
+
+def validate_dossier(dossier: dict) -> None:
+    """Validate the dossier's own gate coverage, state semantics, and log digests."""
+    if dossier.get("schema") != "imia.e14.agentic_assurance_dossier.v1":
+        raise ValueError("unsupported assurance dossier schema")
+    head = dossier.get("head_sha")
+    if not isinstance(head, str) or len(head) != 40 or any(ch not in "0123456789abcdef" for ch in head):
+        raise ValueError("dossier must bind a lowercase full Git commit SHA")
+    if dossier.get("head_unchanged") is not True:
+        raise ValueError("assurance dossier cannot pass when HEAD changed")
+    if dossier.get("mathematical_validity") != "NOT_ASSESSED":
+        raise ValueError("this controller cannot make mathematical-validity claims")
+    if dossier.get("independent_reproduction") != "NOT_PERFORMED_BY_THIS_RUNNER":
+        raise ValueError("local controller cannot claim independent reproduction")
+    if dossier.get("human_approval") != "NOT_REQUESTED_OR_GRANTED":
+        raise ValueError("local controller cannot claim human approval")
+    rows = dossier.get("gates")
+    if not isinstance(rows, list):
+        raise ValueError("dossier gates must be an array")
+    by_id = {row.get("gate_id"): row for row in rows if isinstance(row, dict)}
+    if len(by_id) != len(rows):
+        raise ValueError("dossier contains malformed or duplicate gate IDs")
+    missing = REQUIRED_GATES - by_id.keys()
+    extra = by_id.keys() - REQUIRED_GATES
+    if missing or extra:
+        raise ValueError(f"gate coverage mismatch; missing={sorted(missing)}, extra={sorted(extra)}")
+    allowed = {"PASS", "FAIL", "TIMEOUT", "SKIPPED_DEPENDENCY"}
+    for gate_id, row in by_id.items():
+        status = row.get("status")
+        if status not in allowed:
+            raise ValueError(f"{gate_id}: unknown gate status {status!r}")
+        if status == "PASS" and row.get("exit_code") != 0:
+            raise ValueError(f"{gate_id}: PASS requires exit code zero")
+        if status == "FAIL" and row.get("exit_code") in (None, 0):
+            raise ValueError(f"{gate_id}: FAIL requires a non-zero exit code")
+        if status in {"TIMEOUT", "SKIPPED_DEPENDENCY"} and not row.get("reason"):
+            raise ValueError(f"{gate_id}: non-terminal gate state requires a reason")
+        for digest_key, artifact_key in (("stdout_sha256", "stdout_artifact"), ("stderr_sha256", "stderr_artifact")):
+            artifact = row.get(artifact_key)
+            if artifact:
+                path = Path(artifact)
+                if not path.is_file():
+                    raise ValueError(f"{gate_id}: referenced {artifact_key} is missing")
+                actual = hashlib.sha256(path.read_bytes()).hexdigest()
+                if actual != row.get(digest_key):
+                    raise ValueError(f"{gate_id}: {artifact_key} digest mismatch")
+    all_pass = all(row.get("status") == "PASS" for row in rows)
+    expected = "REVALIDATE" if all_pass else "BLOCK"
+    if dossier.get("disposition") != expected:
+        raise ValueError(f"TECT-X disposition must be {expected}, not {dossier.get('disposition')!r}")
+    if dossier.get("disposition") == "ACCEPT":
+        raise ValueError("local preflight is never sufficient for acceptance")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", action="store_true", help="execute the bounded E14/E15 gate sequence")
@@ -270,6 +334,7 @@ def main() -> int:
         parser.error("explicit --run is required; this controller never executes on import")
     try:
         dossier = execute(args.artifact_dir)
+        validate_dossier(dossier)
     except Exception as exc:
         blocked = {
             "schema": "imia.e14.agentic_assurance_dossier.v1",
