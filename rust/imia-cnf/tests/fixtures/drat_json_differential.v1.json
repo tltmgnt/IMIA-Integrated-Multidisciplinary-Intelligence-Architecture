@@ -1,0 +1,22 @@
+[
+  {"id":"empty-array","variable_count":0,"expected":"accept","input":"[]"},
+  {"id":"ordered-add-delete","variable_count":3,"expected":"accept","input":"[{\"kind\":\"Add\",\"clause\":[1,-2],\"line\":1},{\"kind\":\"Delete\",\"clause\":[3],\"line\":2}]"},
+  {"id":"inclusive-literal-and-line-boundaries","variable_count":3,"expected":"accept","input":"[{\"kind\":\"Add\",\"clause\":[-3],\"line\":18446744073709551615}]"},
+  {"id":"reject-zero-literal","variable_count":3,"expected":"reject","input":"[{\"kind\":\"Add\",\"clause\":[0],\"line\":1}]"},
+  {"id":"reject-literal-over-bound","variable_count":3,"expected":"reject","input":"[{\"kind\":\"Add\",\"clause\":[4],\"line\":1}]"},
+  {"id":"reject-i64-min","variable_count":3,"expected":"reject","input":"[{\"kind\":\"Add\",\"clause\":[-9223372036854775808],\"line\":1}]"},
+  {"id":"reject-i64-overflow","variable_count":3,"expected":"reject","input":"[{\"kind\":\"Add\",\"clause\":[9223372036854775808],\"line\":1}]"},
+  {"id":"reject-zero-line","variable_count":3,"expected":"reject","input":"[{\"kind\":\"Add\",\"clause\":[1],\"line\":0}]"},
+  {"id":"reject-negative-line","variable_count":3,"expected":"reject","input":"[{\"kind\":\"Add\",\"clause\":[1],\"line\":-1}]"},
+  {"id":"reject-u64-line-overflow","variable_count":3,"expected":"reject","input":"[{\"kind\":\"Add\",\"clause\":[1],\"line\":18446744073709551616}]"},
+  {"id":"reject-fractional-line","variable_count":3,"expected":"reject","input":"[{\"kind\":\"Add\",\"clause\":[1],\"line\":1.0}]"},
+  {"id":"reject-fractional-literal","variable_count":3,"expected":"reject","input":"[{\"kind\":\"Add\",\"clause\":[1.0],\"line\":1}]"},
+  {"id":"reject-exponent-literal","variable_count":3,"expected":"reject","input":"[{\"kind\":\"Add\",\"clause\":[1e0],\"line\":1}]"},
+  {"id":"reject-missing-field","variable_count":3,"expected":"reject","input":"[{\"kind\":\"Add\",\"clause\":[1]}]"},
+  {"id":"reject-extra-field","variable_count":3,"expected":"reject","input":"[{\"kind\":\"Add\",\"clause\":[1],\"line\":1,\"extra\":true}]"},
+  {"id":"reject-duplicate-field","variable_count":3,"expected":"reject","input":"[{\"kind\":\"Add\",\"kind\":\"Delete\",\"clause\":[1],\"line\":1}]"},
+  {"id":"reject-unknown-tag","variable_count":3,"expected":"reject","input":"[{\"kind\":\"Append\",\"clause\":[1],\"line\":1}]"},
+  {"id":"reject-wrong-clause-type","variable_count":3,"expected":"reject","input":"[{\"kind\":\"Add\",\"clause\":\"1\",\"line\":1}]"},
+  {"id":"reject-malformed-json","variable_count":3,"expected":"reject","input":"[{"},
+  {"id":"reject-non-array-root","variable_count":3,"expected":"reject","input":"{}"}
+]

@@ -1,4 +1,5 @@
 name: DRAT Rust Serde to Lean JSON-byte bridge
+# R25-24 repair gate: test production Serde records and duplicate-key rejection.
 
 on:
   pull_request:
@@ -6,6 +7,8 @@ on:
       - "rust/imia-cnf/src/drat.rs"
       - "rust/imia-cnf/tests/drat_record_wire_contract.rs"
       - "rust/imia-cnf/tests/fixtures/drat_records.v1.json"
+      - "rust/imia-cnf/tests/fixtures/drat_json_differential.v1.json"
+      - "rust/imia-cnf/tests/drat_json_differential.rs"
       - "formal/lean/IMIA/Complexity/DRATWireRecordBridge.lean"
       - "formal/lean/IMIA/Complexity/DRATWireJsonDecoder.lean"
       - "formal/lean/lean-toolchain"
@@ -15,12 +18,16 @@ on:
     branches:
       - main
       - research/r25-record-level-variable-bound-contract
+      - research/r25-24-rust-lean-differential-corpus
     paths:
       - "rust/imia-cnf/src/drat.rs"
       - "rust/imia-cnf/tests/drat_record_wire_contract.rs"
       - "rust/imia-cnf/tests/fixtures/drat_records.v1.json"
+      - "rust/imia-cnf/tests/fixtures/drat_json_differential.v1.json"
+      - "rust/imia-cnf/tests/drat_json_differential.rs"
       - "formal/lean/IMIA/Complexity/DRATWireRecordBridge.lean"
       - "formal/lean/IMIA/Complexity/DRATWireJsonDecoder.lean"
+      - "formal/lean/IMIA/Complexity/DRATWireDifferentialCorpus.lean"
       - "formal/lean/lean-toolchain"
       - "formal/lean/lakefile.lean"
       - ".github/workflows/drat-json-lean-bridge.yml"
@@ -39,6 +46,7 @@ jobs:
           components: rustfmt, clippy
       - run: cargo fmt --manifest-path rust/imia-cnf/Cargo.toml -- --check
       - run: cargo test --manifest-path rust/imia-cnf/Cargo.toml --test drat_record_wire_contract
+      - run: cargo test --manifest-path rust/imia-cnf/Cargo.toml --test drat_json_differential
 
   lean-json-byte-decoder:
     name: Lean JSON-byte decoder and adversarial fixtures
@@ -50,12 +58,50 @@ jobs:
         run: |
           curl --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 180 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Build Lean bridge dependencies
+      - name: Build Lean bridge dependencies (bounded diagnostics)
         working-directory: formal/lean
+        shell: bash
         run: |
-          lake update
-          lake build IMIA
-      - name: Parse the exact Rust/Python shared fixture bytes in Lean
+          set -euo pipefail
+          output="$(mktemp)"
+          trap 'rm -f "$output"' EXIT
+          if lake update >"$output" 2>&1 && lake build IMIA >>"$output" 2>&1; then
+            echo "Lean bridge dependency build passed."
+          else
+            status=$?
+            echo "::error title=Lean dependency build failed::exit $status"
+            tail -n 160 "$output"
+            exit "$status"
+          fi
+      - name: Parse R25-23 baseline fixture bytes in Lean
         working-directory: formal/lean
+        shell: bash
         run: |
-          lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < ../../rust/imia-cnf/tests/fixtures/drat_records.v1.json
+          set -euo pipefail
+          fixture="../../rust/imia-cnf/tests/fixtures/drat_records.v1.json"
+          output="$(mktemp)"
+          trap 'rm -f "$output"' EXIT
+          if timeout 180s lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < "$fixture" >"$output" 2>&1; then
+            cat "$output"
+          else
+            status=$?
+            echo "::error title=Lean R25-23 baseline fixture failed::exit $status"
+            tail -n 160 "$output"
+            exit "$status"
+          fi
+      - name: Execute R25-24 differential corpus in Lean
+        working-directory: formal/lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="../../rust/imia-cnf/tests/fixtures/drat_json_differential.v1.json"
+          output="$(mktemp)"
+          trap 'rm -f "$output"' EXIT
+          if timeout 180s lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < "$fixture" >"$output" 2>&1; then
+            cat "$output"
+          else
+            status=$?
+            echo "::error title=Lean R25-24 differential corpus failed::exit $status"
+            tail -n 160 "$output"
+            exit "$status"
+          fi
