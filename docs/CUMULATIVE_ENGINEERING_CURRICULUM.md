@@ -994,3 +994,11 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - **Verification:** earlier focused runs failed at lint, and the aggregate run failed the test oracle. Repair tests and lint have been authored but not yet confirmed passing on the final exact head. No independent clean-checkout reproduction and no formal proof are claimed.
 - **Residual risks:** the GTP-03..07 primitives remain stateless and do not provide durable event persistence, process restart/replay, timeout/cancellation/resource supervision, concurrency controls, authenticated lemma provenance, independent Lean-kernel replay, or TECT-X/CampaignEvidenceRegistry integration. GTP-06 remains a read-only consistency audit. GTP-04 remains finite. GTP-07 has no independent benchmark corpus. Canonical event taxonomy mapping remains pending.
 - **Disposition:** IN PROGRESS / VERIFICATION PENDING. PR remains draft and unmerged. Do not promote GTP-03..07 acceptance until final-head focused tests, lint, compilation, aggregate CI, event-catalog schema validation, and branch-stack review are evidenced.
+
+
+### M14.22 verification addendum — workflow queue and finalization boundary
+
+- **Implementation/CI-wiring head before this addendum:** `e530ca30fc98c010727ec425f57428fad09404bc`.
+- **Exact-head workflow observation before this addendum:** GTP focused runs `52649450041` and `52649452563` were queued; M51 aggregate run `52649452791` and ResearchOS integration run `52649452601` were also queued. No job-step result was available at that observation. Generic CI run `52649447079` and curriculum-evidence run `52649448507` completed with failure but exposed zero jobs; classify these as UNKNOWN/UNCLASSIFIED, not as code failures or passes.
+- **Acceptance state:** all authored regression cases and JSON schema/catalog validation remain NOT_TESTED until the final-head workflows complete. Do not update event catalog statuses to PASS based on authored tests.
+- **Next:** inspect the final head after this record update; poll the focused GTP workflow and aggregate checks; preserve exact logs and update event statuses only from observed outcomes.
