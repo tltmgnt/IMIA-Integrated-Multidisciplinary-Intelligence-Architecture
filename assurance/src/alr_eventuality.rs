@@ -38,7 +38,10 @@ impl AlrEventualityOccurrence {
             return Err("ALR event_type is required".into());
         }
         let mut evidence_refs = self.evidence_refs;
-        evidence_refs.push(format!("alr-local-event-id:{}", self.local_event_id));
+        let encoded_local_id = self.local_event_id.as_bytes().iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
+        evidence_refs.push(format!("alr-local-event-id-utf8-hex:{encoded_local_id}"));
         let record = EventRecord {
             record_id: self.record_id,
             event_id: "UNCLASSIFIED".into(),
@@ -108,7 +111,9 @@ mod tests {
         let record = occurrence(LifecycleState::Created).into_event_record().unwrap();
         assert_eq!(record.event_id, "UNCLASSIFIED");
         assert!(record.event_type.contains("ALR-EVT-001"));
-        assert!(record.evidence_refs.iter().any(|r| r == "alr-local-event-id:ALR-EVT-001"));
+        assert!(record.evidence_refs.iter().any(
+            |r| r == "alr-local-event-id-utf8-hex:414c522d4556542d303031"
+        ));
     }
 
     #[test]
@@ -117,6 +122,14 @@ mod tests {
         item.verification_status = VerificationStatus::Verified;
         item.previous_state = Some(LifecycleState::OutcomeCaptured);
         assert!(item.into_event_record().is_err());
+    }
+
+    #[test]
+    fn preserves_recovery_supersession_reference() {
+        let mut item = occurrence(LifecycleState::Created);
+        item.supersedes = Some("prior-alr-record".into());
+        let record = item.into_event_record().unwrap();
+        assert_eq!(record.supersedes.as_deref(), Some("prior-alr-record"));
     }
 
     #[test]
