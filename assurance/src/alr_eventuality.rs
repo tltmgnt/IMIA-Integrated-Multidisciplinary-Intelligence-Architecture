@@ -307,4 +307,37 @@ mod tests {
         let _ = std::fs::remove_file(path);
     }
 
+
+    #[test]
+    fn invalid_batch_is_rejected_before_any_journal_write() {
+        let path = std::env::temp_dir().join(format!(
+            "imia-alr-batch-invalid-{}-{}.log", std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let journal = EventJournal::new(&path);
+        let first = occurrence(LifecycleState::Created).into_event_record().unwrap();
+        let duplicate = first.clone();
+        assert!(journal.append_batch(&[first, duplicate]).is_err());
+        assert!(EventJournal::new(&path).read_all().unwrap().is_empty());
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn rejection_batch_is_contiguous_and_preserves_lifecycle_order() {
+        let path = std::env::temp_dir().join(format!(
+            "imia-alr-batch-valid-{}-{}.log", std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let journal = EventJournal::new(&path);
+        assert_eq!(append_alr_verifier_rejection(
+            &journal, rejection("batch-1", "ALR-EVT-003")
+        ).unwrap(), (0, 1));
+        let records = EventJournal::new(&path).read_all().unwrap();
+        assert_eq!(records.len(), 2);
+        assert_eq!(records[0].proposed_state, LifecycleState::Created);
+        assert_eq!(records[1].previous_state, Some(LifecycleState::Created));
+        assert_eq!(records[1].proposed_state, LifecycleState::Invalid);
+        let _ = std::fs::remove_file(path);
+    }
+
 }
