@@ -9,7 +9,7 @@ on:
       - "src/imia/research_event_store.py"
       - "src/imia/replay_execution.py"
       - "src/imia/recovery_evidence.py"
-      - "src/imia/eventuality_coverage.py"
+      - "src/imia/eventuality_coverage.py"\n      - "src/imia/eventuality_failure_injection.py"
       - "tests/test_eventuality_ingest.py"
       - "tests/test_research_event_store.py"
       - "tests/test_recovery_evidence.py"
@@ -22,7 +22,7 @@ on:
       - "tests/test_authoritative_approval_reconciliation.py"
       - "tests/test_durable_approval_guard.py"
       - "tests/test_durable_approval_registry_integration.py"
-      - "tests/test_universal_eventuality_coverage.py"
+      - "tests/test_universal_eventuality_coverage.py"\n      - "tests/test_universal_failure_injection.py"
       - "src/imia/independent_review_gateway.py"
       - "src/imia/tect_event_lifecycle.py"
       - "src/imia/approval_registry.py"
@@ -38,7 +38,7 @@ on:
       - "src/imia/proof_registry.py"
       - "research/p-vs-np/eventuality/**"
       - "scripts/validate_universal_eventuality_registry.py"
-      - "scripts/report_universal_eventuality_coverage.py"
+      - "scripts/report_universal_eventuality_coverage.py"\n      - "scripts/run_universal_failure_injection.py"
       - ".github/workflows/universal-eventuality-registry.yml"
   push:
     branches: [main]
