@@ -46,7 +46,7 @@ def git(root: Path, *args: str) -> str:
 
 
 def run_gate(gate_id: str, command: Sequence[str], cwd: Path,
-             env: dict[str, str] | None = None) -> GateResult:
+             env: dict[str, str] | None = None) -> tuple[GateResult, str, str]:
     start = time.monotonic()
     proc = subprocess.run(list(command), cwd=cwd, env=env, text=True,
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -146,7 +146,7 @@ def execute(artifact_dir: Path) -> dict:
     gates = [
         ("python_registry", ["python3", "tools/validate_e14_agentic_event_registry.py"], ROOT, []),
         ("python_registry_tests", ["python3", "-m", "unittest", "discover", "-s", "tests", "-p", "test_e14_agentic_event_registry.py", "-v"], ROOT, ["python_registry"]),
-        ("python_taxonomy", ["python3", "tools/validate_e14_master_eventuality_registry.py"], ROOT, ["python_registry_tests"]),
+        ("python_controller_tests", ["python3", "-m", "unittest", "discover", "-s", "tests", "-p", "test_e14_agentic_controller.py", "-v"], ROOT, ["python_registry_tests"]),\n        ("python_taxonomy", ["python3", "tools/validate_e14_master_eventuality_registry.py"], ROOT, ["python_controller_tests"]),
         ("python_taxonomy_tests", ["python3", "-m", "unittest", "discover", "-s", "tests", "-p", "test_e14_master_eventuality_registry.py", "-v"], ROOT, ["python_taxonomy"]),
         ("rust_fmt", ["cargo", "fmt", "--manifest-path", "tools/imia-engineering-agent/Cargo.toml", "--", "--check"], ROOT, []),
         ("rust_tests", ["cargo", "test", "--manifest-path", "tools/imia-engineering-agent/Cargo.toml"], ROOT, ["rust_fmt"]),
@@ -155,7 +155,7 @@ def execute(artifact_dir: Path) -> dict:
         ("lean_fixture_export", ["lake", "env", "lean", "IMIA/Assurance/E14DependencyExportSmoke.lean"], LEAN_ROOT, ["lean_build"]),
         ("lean_aggregate_build", ["lake", "build", "IMIA"], LEAN_ROOT, ["lean_fixture_export"]),
         ("lean_repository_export", ["lake", "env", "lean", "IMIA/E14RepositoryAudit.lean"], LEAN_ROOT, ["lean_aggregate_build"]),
-        ("inventory_generate", ["cargo", "run", "--manifest-path", "rust/independent_review/Cargo.toml", "--bin", "e14-source-inventory", "--", "formal/lean", str(inventory)], ROOT, ["lean_repository_export"]),
+        ("inventory_generate", ["cargo", "run", "--manifest-path", "rust/independent_review/Cargo.toml", "--bin", "e14-source-inventory", "--", "formal/lean", str(inventory)], ROOT, ["lean_repository_export", "lean_scope_coverage"]),
         ("inventory_e15_verify", ["cargo", "run", "--manifest-path", "rust/independent_review/Cargo.toml", "--bin", "verify-e15-inventory", "--", str(inventory), "formal/lean"], ROOT, ["inventory_generate"]),
         ("provenance_fixture", ["cargo", "run", "--manifest-path", "rust/independent_review/Cargo.toml", "--bin", "verify-e14-dependency-export", "--", str(fixture_log), str(inventory), "formal/lean"], ROOT, ["inventory_e15_verify"]),
         ("provenance_repository", ["cargo", "run", "--manifest-path", "rust/independent_review/Cargo.toml", "--bin", "verify-e14-dependency-export", "--", str(declarations_log), str(inventory), "formal/lean"], ROOT, ["provenance_fixture"]),
