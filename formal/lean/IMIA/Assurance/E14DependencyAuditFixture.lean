@@ -15,6 +15,9 @@ theorem fixtureIntermediate : True := fixtureAxiom
 
 theorem fixtureTheorem : True := fixtureIntermediate
 
+/-- A quantified proposition exercises binder/type pretty-print capture. -/
+theorem fixtureQuantified (n : Nat) : n = n := rfl
+
 /-- A noncomputable declaration is a separate classification from an axiom. -/
 noncomputable def fixtureNoncomputable : Nat := 1
 
