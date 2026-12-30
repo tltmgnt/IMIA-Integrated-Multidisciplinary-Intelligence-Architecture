@@ -1101,3 +1101,11 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - A follow-up repair was committed to the PR #1194 branch through head 51cf2c17084dba820ca7e96d880d732556f1305d: import ordering, context-manager structure, and a bwrap-only timeout mock. These edits were not revalidated by a new exact-head run.
 - PR #1194 was subsequently observed CLOSED and NOT MERGED (closed_at 2026-12-30T21:33:22Z). Its model-planner/sandbox implementation and follow-up fixes therefore remain branch artifacts, not accepted or integrated repository capabilities. Do not state that PR #1188 now contains or deploys that runtime.
 - Current handoff disposition: model-backed planning and sandbox execution remain NOT ACCEPTED / BLOCKED pending an authorized, open successor stack, exact-head Ruff and runtime tests, aggregate suite, and independent review. No live endpoint or production isolation is evidenced.
+
+
+### PR #1194 runtime review — response resource bound and isolation residuals (NOT IMPLEMENTED)
+
+- Review of the closed PR #1194 runtime at branch head 51cf2c17084dba820ca7e96d880d732556f1305d found that OpenAICompatibleTransport calls response.read() without a byte cap; ModelBackedRepairPlanner checks max_response_chars only after the full body is read and JSON-decoded. The advertised bounded-response property is therefore not enforced at the transport boundary, leaving a response-size memory-exhaustion path.
+- Required correction: stream/read in bounded chunks with a strict byte ceiling before JSON parsing; test exactly-at-limit acceptance, over-limit rejection, truncated bodies, and malformed JSON. No correction was applied because PR #1194 was already closed.
+- The runtime documentation explicitly leaves CPU, memory, and disk cgroup limits outside this increment; the host must provide those controls if resource exhaustion must be bounded beyond the subprocess wall-clock timeout. The executor also relies on a host-provisioned disposable worktree rather than creating one itself.
+- Disposition: response-byte cap NOT_IMPLEMENTED; cgroup/resource quota integration NOT_IMPLEMENTED; disposable-worktree provisioning host-owned and NOT independently verified. These are critical eventualities for a production deployment and block a production-safety claim.
