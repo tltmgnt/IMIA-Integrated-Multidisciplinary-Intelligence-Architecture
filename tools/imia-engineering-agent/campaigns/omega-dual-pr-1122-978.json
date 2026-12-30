@@ -82,20 +82,6 @@
           "evidence_ref": "PR #1122 merged by tltmgnt at 2026-12-30T11:06:45Z; final head 97c761f321c940a6aa4a6c5eead7951120bb5fa1; merge commit 44644dcab38e6d1ea16cfb5096bbdc0a6250bc53."
         },
         {
-          "gate_id": "lean_failure_root_cause",
-          "evidence_type": "failure_diagnostic",
-          "status": "PASS",
-          "acceptance_rule": "The failing Lean executable diagnostic is captured and its source-level root cause is identified.",
-          "evidence_ref": "Pre-repair run 52734649563, job 163212555902: Lean 4.37.1 reported unexpected token 'variables' at DRATWireJsonDecoder.lean:172:5; repair renamed it to variableCount."
-        },
-        {
-          "gate_id": "historical_merge_identity",
-          "evidence_type": "github_pr_metadata",
-          "status": "PASS",
-          "acceptance_rule": "PR #1122 is merged; preserve the exact final PR head and GitHub merge commit.",
-          "evidence_ref": "PR #1122 merged by tltmgnt at 2026-12-30T11:06:45Z; final head 97c761f321c940a6aa4a6c5eead7951120bb5fa1; merge commit 44644dcab38e6d1ea16cfb5096bbdc0a6250bc53."
-        },
-        {
           "gate_id": "cumulative_curriculum_record",
           "evidence_type": "curriculum_record",
           "status": "PASS",
@@ -155,11 +141,6 @@
       "gate_id": "dual_workstream_acceptance",
       "rule": "No campaign-wide acceptance until every required active-workstream gate passes and historical baseline limitations are explicit.",
       "status": "PENDING"
-    },
-    {
-      "gate_id": "pr_1122_merge_prerequisite",
-      "rule": "PR #1122 must be merged before PR #1135 acceptance; actual merged head 97c761f321c940a6aa4a6c5eead7951120bb5fa1 and merge commit 44644dcab38e6d1ea16cfb5096bbdc0a6250bc53 are recorded.",
-      "status": "PASS"
     },
     {
       "gate_id": "pr_1122_merge_prerequisite",
