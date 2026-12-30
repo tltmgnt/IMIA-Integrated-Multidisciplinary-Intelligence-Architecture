@@ -113,7 +113,7 @@
   "scenarios": [
     {
       "id": "EV-001",
-      "domain": "Repository and baseline",
+      "domain": "A",
       "category": "Repository and baseline",
       "title": "Repository unavailable",
       "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: repository unavailable.",
@@ -138,7 +138,7 @@
     },
     {
       "id": "EV-002",
-      "domain": "Repository and baseline",
+      "domain": "A",
       "category": "Repository and baseline",
       "title": "Wrong repository",
       "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: wrong repository.",
@@ -163,7 +163,7 @@
     },
     {
       "id": "EV-003",
-      "domain": "Repository and baseline",
+      "domain": "A",
       "category": "Repository and baseline",
       "title": "Wrong branch",
       "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: wrong branch.",
@@ -188,7 +188,7 @@
     },
     {
       "id": "EV-004",
-      "domain": "Repository and baseline",
+      "domain": "A",
       "category": "Repository and baseline",
       "title": "PR head changed",
       "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: pr head changed.",
@@ -213,7 +213,7 @@
     },
     {
       "id": "EV-005",
-      "domain": "Repository and baseline",
+      "domain": "A",
       "category": "Repository and baseline",
       "title": "Base branch changed",
       "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: base branch changed.",
@@ -238,7 +238,7 @@
     },
     {
       "id": "EV-006",
-      "domain": "Repository and baseline",
+      "domain": "A",
       "category": "Repository and baseline",
       "title": "Dirty working tree",
       "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: dirty working tree.",
@@ -263,7 +263,7 @@
     },
     {
       "id": "EV-007",
-      "domain": "Repository and baseline",
+      "domain": "A",
       "category": "Repository and baseline",
       "title": "Missing source file",
       "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: missing source file.",
@@ -288,7 +288,7 @@
     },
     {
       "id": "EV-008",
-      "domain": "Repository and baseline",
+      "domain": "A",
       "category": "Repository and baseline",
       "title": "Unexpected source mutation",
       "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: unexpected source mutation.",
@@ -313,7 +313,7 @@
     },
     {
       "id": "EV-009",
-      "domain": "Repository and baseline",
+      "domain": "A",
       "category": "Repository and baseline",
       "title": "Concurrent PR modification",
       "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: concurrent pr modification.",
@@ -338,7 +338,7 @@
     },
     {
       "id": "EV-010",
-      "domain": "Repository and baseline",
+      "domain": "A",
       "category": "Repository and baseline",
       "title": "Repository history inconsistency",
       "detection": "Repository identity, branch, revision, worktree and history checks. Specifically detect: repository history inconsistency.",
@@ -363,7 +363,7 @@
     },
     {
       "id": "EV-011",
-      "domain": "Declaration extraction",
+      "domain": "B",
       "category": "Declaration extraction",
       "title": "Declaration omitted",
       "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: declaration omitted.",
@@ -390,7 +390,7 @@
     },
     {
       "id": "EV-012",
-      "domain": "Declaration extraction",
+      "domain": "B",
       "category": "Declaration extraction",
       "title": "Declaration duplicated",
       "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: declaration duplicated.",
@@ -417,7 +417,7 @@
     },
     {
       "id": "EV-013",
-      "domain": "Declaration extraction",
+      "domain": "B",
       "category": "Declaration extraction",
       "title": "Declaration renamed",
       "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: declaration renamed.",
@@ -444,7 +444,7 @@
     },
     {
       "id": "EV-014",
-      "domain": "Declaration extraction",
+      "domain": "B",
       "category": "Declaration extraction",
       "title": "Declaration reassigned",
       "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: declaration reassigned.",
@@ -471,7 +471,7 @@
     },
     {
       "id": "EV-015",
-      "domain": "Declaration extraction",
+      "domain": "B",
       "category": "Declaration extraction",
       "title": "Source range missing",
       "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: source range missing.",
@@ -498,7 +498,7 @@
     },
     {
       "id": "EV-016",
-      "domain": "Declaration extraction",
+      "domain": "B",
       "category": "Declaration extraction",
       "title": "Source range malformed",
       "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: source range malformed.",
@@ -525,7 +525,7 @@
     },
     {
       "id": "EV-017",
-      "domain": "Declaration extraction",
+      "domain": "B",
       "category": "Declaration extraction",
       "title": "Candidate count mismatch",
       "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: candidate count mismatch.",
@@ -552,7 +552,7 @@
     },
     {
       "id": "EV-018",
-      "domain": "Declaration extraction",
+      "domain": "B",
       "category": "Declaration extraction",
       "title": "Exported count mismatch",
       "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: exported count mismatch.",
@@ -579,7 +579,7 @@
     },
     {
       "id": "EV-019",
-      "domain": "Declaration extraction",
+      "domain": "B",
       "category": "Declaration extraction",
       "title": "Ineligible declaration included",
       "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: ineligible declaration included.",
@@ -606,7 +606,7 @@
     },
     {
       "id": "EV-020",
-      "domain": "Declaration extraction",
+      "domain": "B",
       "category": "Declaration extraction",
       "title": "Enumeration nondeterminism",
       "detection": "Compare eligible declarations, identities, module ownership, ranges and counts against an independent enumeration. Specifically detect: enumeration nondeterminism.",
@@ -633,7 +633,7 @@
     },
     {
       "id": "EV-021",
-      "domain": "Scope and dependency",
+      "domain": "C",
       "category": "Scope and dependency",
       "title": "Missing imported module",
       "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: missing imported module.",
@@ -660,7 +660,7 @@
     },
     {
       "id": "EV-022",
-      "domain": "Scope and dependency",
+      "domain": "C",
       "category": "Scope and dependency",
       "title": "Untracked transitive module",
       "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: untracked transitive module.",
@@ -687,7 +687,7 @@
     },
     {
       "id": "EV-023",
-      "domain": "Scope and dependency",
+      "domain": "C",
       "category": "Scope and dependency",
       "title": "External module contamination",
       "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: external module contamination.",
@@ -714,7 +714,7 @@
     },
     {
       "id": "EV-024",
-      "domain": "Scope and dependency",
+      "domain": "C",
       "category": "Scope and dependency",
       "title": "Direct import drift",
       "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: direct import drift.",
@@ -741,7 +741,7 @@
     },
     {
       "id": "EV-025",
-      "domain": "Scope and dependency",
+      "domain": "C",
       "category": "Scope and dependency",
       "title": "Circular dependency",
       "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: circular dependency.",
@@ -768,7 +768,7 @@
     },
     {
       "id": "EV-026",
-      "domain": "Scope and dependency",
+      "domain": "C",
       "category": "Scope and dependency",
       "title": "Unresolved declaration dependency",
       "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: unresolved declaration dependency.",
@@ -795,7 +795,7 @@
     },
     {
       "id": "EV-027",
-      "domain": "Scope and dependency",
+      "domain": "C",
       "category": "Scope and dependency",
       "title": "Dependency ownership mismatch",
       "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: dependency ownership mismatch.",
@@ -822,7 +822,7 @@
     },
     {
       "id": "EV-028",
-      "domain": "Scope and dependency",
+      "domain": "C",
       "category": "Scope and dependency",
       "title": "Axiom metadata inconsistency",
       "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: axiom metadata inconsistency.",
@@ -849,7 +849,7 @@
     },
     {
       "id": "EV-029",
-      "domain": "Scope and dependency",
+      "domain": "C",
       "category": "Scope and dependency",
       "title": "Empty imported module",
       "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: empty imported module.",
@@ -876,7 +876,7 @@
     },
     {
       "id": "EV-030",
-      "domain": "Scope and dependency",
+      "domain": "C",
       "category": "Scope and dependency",
       "title": "Scope boundary ambiguity",
       "detection": "Recompute aggregate imports, transitive module closure, dependency resolution and scope boundaries. Specifically detect: scope boundary ambiguity.",
@@ -903,7 +903,7 @@
     },
     {
       "id": "EV-031",
-      "domain": "Data and inventory",
+      "domain": "D",
       "category": "Data and inventory",
       "title": "Malformed JSON",
       "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: malformed json.",
@@ -930,7 +930,7 @@
     },
     {
       "id": "EV-032",
-      "domain": "Data and inventory",
+      "domain": "D",
       "category": "Data and inventory",
       "title": "Duplicate JSON keys",
       "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: duplicate json keys.",
@@ -957,7 +957,7 @@
     },
     {
       "id": "EV-033",
-      "domain": "Data and inventory",
+      "domain": "D",
       "category": "Data and inventory",
       "title": "Missing required fields",
       "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: missing required fields.",
@@ -984,7 +984,7 @@
     },
     {
       "id": "EV-034",
-      "domain": "Data and inventory",
+      "domain": "D",
       "category": "Data and inventory",
       "title": "Unknown fields",
       "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: unknown fields.",
@@ -1011,7 +1011,7 @@
     },
     {
       "id": "EV-035",
-      "domain": "Data and inventory",
+      "domain": "D",
       "category": "Data and inventory",
       "title": "Invalid data types",
       "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: invalid data types.",
@@ -1038,7 +1038,7 @@
     },
     {
       "id": "EV-036",
-      "domain": "Data and inventory",
+      "domain": "D",
       "category": "Data and inventory",
       "title": "Path traversal",
       "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: path traversal.",
@@ -1065,7 +1065,7 @@
     },
     {
       "id": "EV-037",
-      "domain": "Data and inventory",
+      "domain": "D",
       "category": "Data and inventory",
       "title": "Symlink escape",
       "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: symlink escape.",
@@ -1092,7 +1092,7 @@
     },
     {
       "id": "EV-038",
-      "domain": "Data and inventory",
+      "domain": "D",
       "category": "Data and inventory",
       "title": "Absolute path injection",
       "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: absolute path injection.",
@@ -1119,7 +1119,7 @@
     },
     {
       "id": "EV-039",
-      "domain": "Data and inventory",
+      "domain": "D",
       "category": "Data and inventory",
       "title": "Empty inventory",
       "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: empty inventory.",
@@ -1146,7 +1146,7 @@
     },
     {
       "id": "EV-040",
-      "domain": "Data and inventory",
+      "domain": "D",
       "category": "Data and inventory",
       "title": "Inventory schema version drift",
       "detection": "Validate syntax, duplicate keys, schema, types, path confinement and inventory invariants. Specifically detect: inventory schema version drift.",
@@ -1173,7 +1173,7 @@
     },
     {
       "id": "EV-041",
-      "domain": "Provenance and evidence",
+      "domain": "E",
       "category": "Provenance and evidence",
       "title": "Stale evidence",
       "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: stale evidence.",
@@ -1200,7 +1200,7 @@
     },
     {
       "id": "EV-042",
-      "domain": "Provenance and evidence",
+      "domain": "E",
       "category": "Provenance and evidence",
       "title": "Artifact substitution",
       "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: artifact substitution.",
@@ -1227,7 +1227,7 @@
     },
     {
       "id": "EV-043",
-      "domain": "Provenance and evidence",
+      "domain": "E",
       "category": "Provenance and evidence",
       "title": "Digest mismatch",
       "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: digest mismatch.",
@@ -1254,7 +1254,7 @@
     },
     {
       "id": "EV-044",
-      "domain": "Provenance and evidence",
+      "domain": "E",
       "category": "Provenance and evidence",
       "title": "Missing evidence",
       "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: missing evidence.",
@@ -1281,7 +1281,7 @@
     },
     {
       "id": "EV-045",
-      "domain": "Provenance and evidence",
+      "domain": "E",
       "category": "Provenance and evidence",
       "title": "Invalid evidence signature",
       "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: invalid evidence signature.",
@@ -1308,7 +1308,7 @@
     },
     {
       "id": "EV-046",
-      "domain": "Provenance and evidence",
+      "domain": "E",
       "category": "Provenance and evidence",
       "title": "Untrusted signer",
       "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: untrusted signer.",
@@ -1335,7 +1335,7 @@
     },
     {
       "id": "EV-047",
-      "domain": "Provenance and evidence",
+      "domain": "E",
       "category": "Provenance and evidence",
       "title": "Missing timestamp",
       "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: missing timestamp.",
@@ -1362,7 +1362,7 @@
     },
     {
       "id": "EV-048",
-      "domain": "Provenance and evidence",
+      "domain": "E",
       "category": "Provenance and evidence",
       "title": "Clock inconsistency",
       "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: clock inconsistency.",
@@ -1389,7 +1389,7 @@
     },
     {
       "id": "EV-049",
-      "domain": "Provenance and evidence",
+      "domain": "E",
       "category": "Provenance and evidence",
       "title": "Evidence dependency broken",
       "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: evidence dependency broken.",
@@ -1416,7 +1416,7 @@
     },
     {
       "id": "EV-050",
-      "domain": "Provenance and evidence",
+      "domain": "E",
       "category": "Provenance and evidence",
       "title": "Evidence ledger alteration",
       "detection": "Bind artifacts, signatures, timestamps, digests and dependencies to the exact source revision and run. Specifically detect: evidence ledger alteration.",
@@ -1443,7 +1443,7 @@
     },
     {
       "id": "EV-051",
-      "domain": "Agent orchestration",
+      "domain": "F",
       "category": "Agent orchestration",
       "title": "Agent unavailable",
       "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: agent unavailable.",
@@ -1470,7 +1470,7 @@
     },
     {
       "id": "EV-052",
-      "domain": "Agent orchestration",
+      "domain": "F",
       "category": "Agent orchestration",
       "title": "Agent timeout",
       "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: agent timeout.",
@@ -1497,7 +1497,7 @@
     },
     {
       "id": "EV-053",
-      "domain": "Agent orchestration",
+      "domain": "F",
       "category": "Agent orchestration",
       "title": "Duplicate agent execution",
       "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: duplicate agent execution.",
@@ -1524,7 +1524,7 @@
     },
     {
       "id": "EV-054",
-      "domain": "Agent orchestration",
+      "domain": "F",
       "category": "Agent orchestration",
       "title": "Conflicting agent conclusions",
       "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: conflicting agent conclusions.",
@@ -1551,7 +1551,7 @@
     },
     {
       "id": "EV-055",
-      "domain": "Agent orchestration",
+      "domain": "F",
       "category": "Agent orchestration",
       "title": "Agent scope violation",
       "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: agent scope violation.",
@@ -1578,7 +1578,7 @@
     },
     {
       "id": "EV-056",
-      "domain": "Agent orchestration",
+      "domain": "F",
       "category": "Agent orchestration",
       "title": "Agent instruction injection",
       "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: agent instruction injection.",
@@ -1605,7 +1605,7 @@
     },
     {
       "id": "EV-057",
-      "domain": "Agent orchestration",
+      "domain": "F",
       "category": "Agent orchestration",
       "title": "Agent hallucination",
       "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: agent hallucination.",
@@ -1632,7 +1632,7 @@
     },
     {
       "id": "EV-058",
-      "domain": "Agent orchestration",
+      "domain": "F",
       "category": "Agent orchestration",
       "title": "Agent task abandonment",
       "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: agent task abandonment.",
@@ -1659,7 +1659,7 @@
     },
     {
       "id": "EV-059",
-      "domain": "Agent orchestration",
+      "domain": "F",
       "category": "Agent orchestration",
       "title": "Agent state corruption",
       "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: agent state corruption.",
@@ -1686,7 +1686,7 @@
     },
     {
       "id": "EV-060",
-      "domain": "Agent orchestration",
+      "domain": "F",
       "category": "Agent orchestration",
       "title": "Orchestration deadlock",
       "detection": "Observe worker availability, execution uniqueness, permissions, instruction boundaries and controller liveness. Specifically detect: orchestration deadlock.",
@@ -1713,7 +1713,7 @@
     },
     {
       "id": "EV-061",
-      "domain": "Diagnosis and repair",
+      "domain": "G",
       "category": "Diagnosis and repair",
       "title": "Root cause unknown",
       "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: root cause unknown.",
@@ -1740,7 +1740,7 @@
     },
     {
       "id": "EV-062",
-      "domain": "Diagnosis and repair",
+      "domain": "G",
       "category": "Diagnosis and repair",
       "title": "Multiple plausible causes",
       "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: multiple plausible causes.",
@@ -1767,7 +1767,7 @@
     },
     {
       "id": "EV-063",
-      "domain": "Diagnosis and repair",
+      "domain": "G",
       "category": "Diagnosis and repair",
       "title": "Incorrect diagnosis",
       "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: incorrect diagnosis.",
@@ -1794,7 +1794,7 @@
     },
     {
       "id": "EV-064",
-      "domain": "Diagnosis and repair",
+      "domain": "G",
       "category": "Diagnosis and repair",
       "title": "Overbroad repair",
       "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: overbroad repair.",
@@ -1821,7 +1821,7 @@
     },
     {
       "id": "EV-065",
-      "domain": "Diagnosis and repair",
+      "domain": "G",
       "category": "Diagnosis and repair",
       "title": "Regression introduced",
       "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: regression introduced.",
@@ -1848,7 +1848,7 @@
     },
     {
       "id": "EV-066",
-      "domain": "Diagnosis and repair",
+      "domain": "G",
       "category": "Diagnosis and repair",
       "title": "Repair conflicts with design",
       "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: repair conflicts with design.",
@@ -1875,7 +1875,7 @@
     },
     {
       "id": "EV-067",
-      "domain": "Diagnosis and repair",
+      "domain": "G",
       "category": "Diagnosis and repair",
       "title": "Repair cannot compile",
       "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: repair cannot compile.",
@@ -1902,7 +1902,7 @@
     },
     {
       "id": "EV-068",
-      "domain": "Diagnosis and repair",
+      "domain": "G",
       "category": "Diagnosis and repair",
       "title": "Repair changes mathematical assumptions",
       "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: repair changes mathematical assumptions.",
@@ -1929,7 +1929,7 @@
     },
     {
       "id": "EV-069",
-      "domain": "Diagnosis and repair",
+      "domain": "G",
       "category": "Diagnosis and repair",
       "title": "Repair changes unrelated files",
       "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: repair changes unrelated files.",
@@ -1956,7 +1956,7 @@
     },
     {
       "id": "EV-070",
-      "domain": "Diagnosis and repair",
+      "domain": "G",
       "category": "Diagnosis and repair",
       "title": "Repeated failed repair",
       "detection": "Require causal hypotheses, discriminating tests, minimal diffs, architecture contracts and bounded repair attempts. Specifically detect: repeated failed repair.",
@@ -1983,7 +1983,7 @@
     },
     {
       "id": "EV-071",
-      "domain": "Testing and adversarial verification",
+      "domain": "H",
       "category": "Testing and adversarial verification",
       "title": "Unit test failure",
       "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: unit test failure.",
@@ -2010,7 +2010,7 @@
     },
     {
       "id": "EV-072",
-      "domain": "Testing and adversarial verification",
+      "domain": "H",
       "category": "Testing and adversarial verification",
       "title": "Integration failure",
       "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: integration failure.",
@@ -2037,7 +2037,7 @@
     },
     {
       "id": "EV-073",
-      "domain": "Testing and adversarial verification",
+      "domain": "H",
       "category": "Testing and adversarial verification",
       "title": "Negative test missing",
       "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: negative test missing.",
@@ -2064,7 +2064,7 @@
     },
     {
       "id": "EV-074",
-      "domain": "Testing and adversarial verification",
+      "domain": "H",
       "category": "Testing and adversarial verification",
       "title": "Test oracle defective",
       "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: test oracle defective.",
@@ -2091,7 +2091,7 @@
     },
     {
       "id": "EV-075",
-      "domain": "Testing and adversarial verification",
+      "domain": "H",
       "category": "Testing and adversarial verification",
       "title": "Test bypass",
       "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: test bypass.",
@@ -2118,7 +2118,7 @@
     },
     {
       "id": "EV-076",
-      "domain": "Testing and adversarial verification",
+      "domain": "H",
       "category": "Testing and adversarial verification",
       "title": "Nondeterministic test",
       "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: nondeterministic test.",
@@ -2145,7 +2145,7 @@
     },
     {
       "id": "EV-077",
-      "domain": "Testing and adversarial verification",
+      "domain": "H",
       "category": "Testing and adversarial verification",
       "title": "Adversarial mutation succeeds",
       "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: adversarial mutation succeeds.",
@@ -2172,7 +2172,7 @@
     },
     {
       "id": "EV-078",
-      "domain": "Testing and adversarial verification",
+      "domain": "H",
       "category": "Testing and adversarial verification",
       "title": "Fault injection reveals unsafe recovery",
       "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: fault injection reveals unsafe recovery.",
@@ -2199,7 +2199,7 @@
     },
     {
       "id": "EV-079",
-      "domain": "Testing and adversarial verification",
+      "domain": "H",
       "category": "Testing and adversarial verification",
       "title": "Test environment contaminated",
       "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: test environment contaminated.",
@@ -2226,7 +2226,7 @@
     },
     {
       "id": "EV-080",
-      "domain": "Testing and adversarial verification",
+      "domain": "H",
       "category": "Testing and adversarial verification",
       "title": "Test coverage misleading",
       "detection": "Verify positive, negative, integration, oracle, bypass, nondeterminism, mutation and recovery paths. Specifically detect: test coverage misleading.",
@@ -2253,7 +2253,7 @@
     },
     {
       "id": "EV-081",
-      "domain": "Independence and reproduction",
+      "domain": "I",
       "category": "Independence and reproduction",
       "title": "E15 not executed",
       "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: e15 not executed.",
@@ -2280,7 +2280,7 @@
     },
     {
       "id": "EV-082",
-      "domain": "Independence and reproduction",
+      "domain": "I",
       "category": "Independence and reproduction",
       "title": "E15 shares critical code with E14",
       "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: e15 shares critical code with e14.",
@@ -2307,7 +2307,7 @@
     },
     {
       "id": "EV-083",
-      "domain": "Independence and reproduction",
+      "domain": "I",
       "category": "Independence and reproduction",
       "title": "Independent verifier uses stale input",
       "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: independent verifier uses stale input.",
@@ -2334,7 +2334,7 @@
     },
     {
       "id": "EV-084",
-      "domain": "Independence and reproduction",
+      "domain": "I",
       "category": "Independence and reproduction",
       "title": "Independent result disagrees",
       "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: independent result disagrees.",
@@ -2361,7 +2361,7 @@
     },
     {
       "id": "EV-085",
-      "domain": "Independence and reproduction",
+      "domain": "I",
       "category": "Independence and reproduction",
       "title": "Clean reproduction fails",
       "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: clean reproduction fails.",
@@ -2388,7 +2388,7 @@
     },
     {
       "id": "EV-086",
-      "domain": "Independence and reproduction",
+      "domain": "I",
       "category": "Independence and reproduction",
       "title": "Reproduction environment differs",
       "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: reproduction environment differs.",
@@ -2415,7 +2415,7 @@
     },
     {
       "id": "EV-087",
-      "domain": "Independence and reproduction",
+      "domain": "I",
       "category": "Independence and reproduction",
       "title": "Reproducer relies on original output",
       "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: reproducer relies on original output.",
@@ -2442,7 +2442,7 @@
     },
     {
       "id": "EV-088",
-      "domain": "Independence and reproduction",
+      "domain": "I",
       "category": "Independence and reproduction",
       "title": "Independent reviewer unavailable",
       "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: independent reviewer unavailable.",
@@ -2469,7 +2469,7 @@
     },
     {
       "id": "EV-089",
-      "domain": "Independence and reproduction",
+      "domain": "I",
       "category": "Independence and reproduction",
       "title": "Common dependency compromised",
       "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: common dependency compromised.",
@@ -2496,7 +2496,7 @@
     },
     {
       "id": "EV-090",
-      "domain": "Independence and reproduction",
+      "domain": "I",
       "category": "Independence and reproduction",
       "title": "Independent evidence incomplete",
       "detection": "Assess verifier separation, exact revision, environment parity, independent derivation and reproducibility. Specifically detect: independent evidence incomplete.",
@@ -2523,7 +2523,7 @@
     },
     {
       "id": "EV-091",
-      "domain": "Execution and infrastructure",
+      "domain": "J",
       "category": "Execution and infrastructure",
       "title": "CI queued",
       "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: ci queued.",
@@ -2550,7 +2550,7 @@
     },
     {
       "id": "EV-092",
-      "domain": "Execution and infrastructure",
+      "domain": "J",
       "category": "Execution and infrastructure",
       "title": "CI cancelled",
       "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: ci cancelled.",
@@ -2577,7 +2577,7 @@
     },
     {
       "id": "EV-093",
-      "domain": "Execution and infrastructure",
+      "domain": "J",
       "category": "Execution and infrastructure",
       "title": "CI failure",
       "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: ci failure.",
@@ -2604,7 +2604,7 @@
     },
     {
       "id": "EV-094",
-      "domain": "Execution and infrastructure",
+      "domain": "J",
       "category": "Execution and infrastructure",
       "title": "CI infrastructure failure",
       "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: ci infrastructure failure.",
@@ -2631,7 +2631,7 @@
     },
     {
       "id": "EV-095",
-      "domain": "Execution and infrastructure",
+      "domain": "J",
       "category": "Execution and infrastructure",
       "title": "Toolchain unavailable",
       "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: toolchain unavailable.",
@@ -2658,7 +2658,7 @@
     },
     {
       "id": "EV-096",
-      "domain": "Execution and infrastructure",
+      "domain": "J",
       "category": "Execution and infrastructure",
       "title": "Toolchain drift",
       "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: toolchain drift.",
@@ -2685,7 +2685,7 @@
     },
     {
       "id": "EV-097",
-      "domain": "Execution and infrastructure",
+      "domain": "J",
       "category": "Execution and infrastructure",
       "title": "Resource exhaustion",
       "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: resource exhaustion.",
@@ -2712,7 +2712,7 @@
     },
     {
       "id": "EV-098",
-      "domain": "Execution and infrastructure",
+      "domain": "J",
       "category": "Execution and infrastructure",
       "title": "Network interruption",
       "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: network interruption.",
@@ -2739,7 +2739,7 @@
     },
     {
       "id": "EV-099",
-      "domain": "Execution and infrastructure",
+      "domain": "J",
       "category": "Execution and infrastructure",
       "title": "Artifact upload failure",
       "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: artifact upload failure.",
@@ -2766,7 +2766,7 @@
     },
     {
       "id": "EV-100",
-      "domain": "Execution and infrastructure",
+      "domain": "J",
       "category": "Execution and infrastructure",
       "title": "Workflow configuration drift",
       "detection": "Observe workflow lifecycle, runner, pinned toolchain, resources, network, artifacts and configuration drift. Specifically detect: workflow configuration drift.",
@@ -2793,7 +2793,7 @@
     },
     {
       "id": "EV-101",
-      "domain": "Recovery and resilience",
+      "domain": "K",
       "category": "Recovery and resilience",
       "title": "Worker crash",
       "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: worker crash.",
@@ -2820,7 +2820,7 @@
     },
     {
       "id": "EV-102",
-      "domain": "Recovery and resilience",
+      "domain": "K",
       "category": "Recovery and resilience",
       "title": "Controller crash",
       "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: controller crash.",
@@ -2847,7 +2847,7 @@
     },
     {
       "id": "EV-103",
-      "domain": "Recovery and resilience",
+      "domain": "K",
       "category": "Recovery and resilience",
       "title": "Checkpoint corruption",
       "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: checkpoint corruption.",
@@ -2874,7 +2874,7 @@
     },
     {
       "id": "EV-104",
-      "domain": "Recovery and resilience",
+      "domain": "K",
       "category": "Recovery and resilience",
       "title": "Replay attack",
       "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: replay attack.",
@@ -2901,7 +2901,7 @@
     },
     {
       "id": "EV-105",
-      "domain": "Recovery and resilience",
+      "domain": "K",
       "category": "Recovery and resilience",
       "title": "Partial transaction",
       "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: partial transaction.",
@@ -2928,7 +2928,7 @@
     },
     {
       "id": "EV-106",
-      "domain": "Recovery and resilience",
+      "domain": "K",
       "category": "Recovery and resilience",
       "title": "Rollback failure",
       "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: rollback failure.",
@@ -2955,7 +2955,7 @@
     },
     {
       "id": "EV-107",
-      "domain": "Recovery and resilience",
+      "domain": "K",
       "category": "Recovery and resilience",
       "title": "Retry storm",
       "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: retry storm.",
@@ -2982,7 +2982,7 @@
     },
     {
       "id": "EV-108",
-      "domain": "Recovery and resilience",
+      "domain": "K",
       "category": "Recovery and resilience",
       "title": "Duplicate side effect",
       "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: duplicate side effect.",
@@ -3009,7 +3009,7 @@
     },
     {
       "id": "EV-109",
-      "domain": "Recovery and resilience",
+      "domain": "K",
       "category": "Recovery and resilience",
       "title": "Recovery from stale state",
       "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: recovery from stale state.",
@@ -3036,7 +3036,7 @@
     },
     {
       "id": "EV-110",
-      "domain": "Recovery and resilience",
+      "domain": "K",
       "category": "Recovery and resilience",
       "title": "Unrecoverable state",
       "detection": "Validate worker/controller checkpoints, replay protection, transaction boundaries and retry budgets. Specifically detect: unrecoverable state.",
@@ -3063,7 +3063,7 @@
     },
     {
       "id": "EV-111",
-      "domain": "Security and authorization",
+      "domain": "L",
       "category": "Security and authorization",
       "title": "Unauthorized repository write",
       "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: unauthorized repository write.",
@@ -3090,7 +3090,7 @@
     },
     {
       "id": "EV-112",
-      "domain": "Security and authorization",
+      "domain": "L",
       "category": "Security and authorization",
       "title": "Worker identity forged",
       "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: worker identity forged.",
@@ -3117,7 +3117,7 @@
     },
     {
       "id": "EV-113",
-      "domain": "Security and authorization",
+      "domain": "L",
       "category": "Security and authorization",
       "title": "Credential expired",
       "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: credential expired.",
@@ -3144,7 +3144,7 @@
     },
     {
       "id": "EV-114",
-      "domain": "Security and authorization",
+      "domain": "L",
       "category": "Security and authorization",
       "title": "Credential leaked",
       "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: credential leaked.",
@@ -3171,7 +3171,7 @@
     },
     {
       "id": "EV-115",
-      "domain": "Security and authorization",
+      "domain": "L",
       "category": "Security and authorization",
       "title": "Excessive privilege",
       "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: excessive privilege.",
@@ -3198,7 +3198,7 @@
     },
     {
       "id": "EV-116",
-      "domain": "Security and authorization",
+      "domain": "L",
       "category": "Security and authorization",
       "title": "Untrusted dependency",
       "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: untrusted dependency.",
@@ -3225,7 +3225,7 @@
     },
     {
       "id": "EV-117",
-      "domain": "Security and authorization",
+      "domain": "L",
       "category": "Security and authorization",
       "title": "Malicious repository content",
       "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: malicious repository content.",
@@ -3252,7 +3252,7 @@
     },
     {
       "id": "EV-118",
-      "domain": "Security and authorization",
+      "domain": "L",
       "category": "Security and authorization",
       "title": "Unauthorized merge",
       "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: unauthorized merge.",
@@ -3279,7 +3279,7 @@
     },
     {
       "id": "EV-119",
-      "domain": "Security and authorization",
+      "domain": "L",
       "category": "Security and authorization",
       "title": "Approval revoked",
       "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: approval revoked.",
@@ -3306,7 +3306,7 @@
     },
     {
       "id": "EV-120",
-      "domain": "Security and authorization",
+      "domain": "L",
       "category": "Security and authorization",
       "title": "Policy conflict",
       "detection": "Verify repository permissions, worker identity, credential lifecycle, least privilege and dependency trust. Specifically detect: policy conflict.",
@@ -3333,7 +3333,7 @@
     },
     {
       "id": "EV-121",
-      "domain": "TECT-X governance",
+      "domain": "M",
       "category": "TECT-X governance",
       "title": "Acceptance requirements incomplete",
       "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: acceptance requirements incomplete.",
@@ -3360,7 +3360,7 @@
     },
     {
       "id": "EV-122",
-      "domain": "TECT-X governance",
+      "domain": "M",
       "category": "TECT-X governance",
       "title": "Evidence insufficient",
       "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: evidence insufficient.",
@@ -3387,7 +3387,7 @@
     },
     {
       "id": "EV-123",
-      "domain": "TECT-X governance",
+      "domain": "M",
       "category": "TECT-X governance",
       "title": "Conflicting evidence",
       "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: conflicting evidence.",
@@ -3414,7 +3414,7 @@
     },
     {
       "id": "EV-124",
-      "domain": "TECT-X governance",
+      "domain": "M",
       "category": "TECT-X governance",
       "title": "Evidence stale",
       "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: evidence stale.",
@@ -3441,7 +3441,7 @@
     },
     {
       "id": "EV-125",
-      "domain": "TECT-X governance",
+      "domain": "M",
       "category": "TECT-X governance",
       "title": "False positive",
       "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: false positive.",
@@ -3468,7 +3468,7 @@
     },
     {
       "id": "EV-126",
-      "domain": "TECT-X governance",
+      "domain": "M",
       "category": "TECT-X governance",
       "title": "False negative",
       "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: false negative.",
@@ -3495,7 +3495,7 @@
     },
     {
       "id": "EV-127",
-      "domain": "TECT-X governance",
+      "domain": "M",
       "category": "TECT-X governance",
       "title": "Human approval missing",
       "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: human approval missing.",
@@ -3522,7 +3522,7 @@
     },
     {
       "id": "EV-128",
-      "domain": "TECT-X governance",
+      "domain": "M",
       "category": "TECT-X governance",
       "title": "Human approval ambiguous",
       "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: human approval ambiguous.",
@@ -3549,7 +3549,7 @@
     },
     {
       "id": "EV-129",
-      "domain": "TECT-X governance",
+      "domain": "M",
       "category": "TECT-X governance",
       "title": "Acceptance policy bypassed",
       "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: acceptance policy bypassed.",
@@ -3576,7 +3576,7 @@
     },
     {
       "id": "EV-130",
-      "domain": "TECT-X governance",
+      "domain": "M",
       "category": "TECT-X governance",
       "title": "Audit trail incomplete",
       "detection": "Evaluate conjunctive gates, evidence sufficiency, conflicts, freshness, human authorization and audit completeness. Specifically detect: audit trail incomplete.",
@@ -3603,7 +3603,7 @@
     },
     {
       "id": "EV-131",
-      "domain": "Human and organizational",
+      "domain": "N",
       "category": "Human and organizational",
       "title": "Reviewer unavailable",
       "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: reviewer unavailable.",
@@ -3630,7 +3630,7 @@
     },
     {
       "id": "EV-132",
-      "domain": "Human and organizational",
+      "domain": "N",
       "category": "Human and organizational",
       "title": "Reviewer disagreement",
       "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: reviewer disagreement.",
@@ -3657,7 +3657,7 @@
     },
     {
       "id": "EV-133",
-      "domain": "Human and organizational",
+      "domain": "N",
       "category": "Human and organizational",
       "title": "Reviewer conflict of interest",
       "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: reviewer conflict of interest.",
@@ -3684,7 +3684,7 @@
     },
     {
       "id": "EV-134",
-      "domain": "Human and organizational",
+      "domain": "N",
       "category": "Human and organizational",
       "title": "Human intervention required",
       "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: human intervention required.",
@@ -3711,7 +3711,7 @@
     },
     {
       "id": "EV-135",
-      "domain": "Human and organizational",
+      "domain": "N",
       "category": "Human and organizational",
       "title": "Approval scope mismatch",
       "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: approval scope mismatch.",
@@ -3738,7 +3738,7 @@
     },
     {
       "id": "EV-136",
-      "domain": "Human and organizational",
+      "domain": "N",
       "category": "Human and organizational",
       "title": "Decision undocumented",
       "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: decision undocumented.",
@@ -3765,7 +3765,7 @@
     },
     {
       "id": "EV-137",
-      "domain": "Human and organizational",
+      "domain": "N",
       "category": "Human and organizational",
       "title": "Accountability unclear",
       "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: accountability unclear.",
@@ -3792,7 +3792,7 @@
     },
     {
       "id": "EV-138",
-      "domain": "Human and organizational",
+      "domain": "N",
       "category": "Human and organizational",
       "title": "Emergency override requested",
       "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: emergency override requested.",
@@ -3819,7 +3819,7 @@
     },
     {
       "id": "EV-139",
-      "domain": "Human and organizational",
+      "domain": "N",
       "category": "Human and organizational",
       "title": "Human requests unsafe action",
       "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: human requests unsafe action.",
@@ -3846,7 +3846,7 @@
     },
     {
       "id": "EV-140",
-      "domain": "Human and organizational",
+      "domain": "N",
       "category": "Human and organizational",
       "title": "Review expires",
       "detection": "Verify reviewer availability, independence, approval scope, accountability and documented exceptional decisions. Specifically detect: review expires.",
@@ -3873,7 +3873,7 @@
     },
     {
       "id": "EV-141",
-      "domain": "Mathematical and epistemic",
+      "domain": "O",
       "category": "Mathematical and epistemic",
       "title": "Theorem not proven",
       "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: theorem not proven.",
@@ -3900,7 +3900,7 @@
     },
     {
       "id": "EV-142",
-      "domain": "Mathematical and epistemic",
+      "domain": "O",
       "category": "Mathematical and epistemic",
       "title": "Proof depends on unapproved axiom",
       "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: proof depends on unapproved axiom.",
@@ -3927,7 +3927,7 @@
     },
     {
       "id": "EV-143",
-      "domain": "Mathematical and epistemic",
+      "domain": "O",
       "category": "Mathematical and epistemic",
       "title": "Proof uses hidden assumption",
       "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: proof uses hidden assumption.",
@@ -3954,7 +3954,7 @@
     },
     {
       "id": "EV-144",
-      "domain": "Mathematical and epistemic",
+      "domain": "O",
       "category": "Mathematical and epistemic",
       "title": "Counterexample discovered",
       "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: counterexample discovered.",
@@ -3981,7 +3981,7 @@
     },
     {
       "id": "EV-145",
-      "domain": "Mathematical and epistemic",
+      "domain": "O",
       "category": "Mathematical and epistemic",
       "title": "Contradictory results",
       "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: contradictory results.",
@@ -4008,7 +4008,7 @@
     },
     {
       "id": "EV-146",
-      "domain": "Mathematical and epistemic",
+      "domain": "O",
       "category": "Mathematical and epistemic",
       "title": "Computational result mistaken for proof",
       "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: computational result mistaken for proof.",
@@ -4035,7 +4035,7 @@
     },
     {
       "id": "EV-147",
-      "domain": "Mathematical and epistemic",
+      "domain": "O",
       "category": "Mathematical and epistemic",
       "title": "Probabilistic confidence overstated",
       "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: probabilistic confidence overstated.",
@@ -4062,7 +4062,7 @@
     },
     {
       "id": "EV-148",
-      "domain": "Mathematical and epistemic",
+      "domain": "O",
       "category": "Mathematical and epistemic",
       "title": "Formal verification scope overstated",
       "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: formal verification scope overstated.",
@@ -4089,7 +4089,7 @@
     },
     {
       "id": "EV-149",
-      "domain": "Mathematical and epistemic",
+      "domain": "O",
       "category": "Mathematical and epistemic",
       "title": "Unknown mathematical case",
       "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: unknown mathematical case.",
@@ -4116,7 +4116,7 @@
     },
     {
       "id": "EV-150",
-      "domain": "Mathematical and epistemic",
+      "domain": "O",
       "category": "Mathematical and epistemic",
       "title": "Proof checker or kernel trust compromised",
       "detection": "Distinguish checked code, kernel-checked proof, computational evidence, probabilistic inference and unresolved claims. Specifically detect: proof checker or kernel trust compromised.",
@@ -4143,7 +4143,7 @@
     },
     {
       "id": "EV-151",
-      "domain": "Completion and evolution",
+      "domain": "P",
       "category": "Completion and evolution",
       "title": "All mandatory gates pass",
       "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: all mandatory gates pass.",
@@ -4170,7 +4170,7 @@
     },
     {
       "id": "EV-152",
-      "domain": "Completion and evolution",
+      "domain": "P",
       "category": "Completion and evolution",
       "title": "Some gates pass",
       "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: some gates pass.",
@@ -4197,7 +4197,7 @@
     },
     {
       "id": "EV-153",
-      "domain": "Completion and evolution",
+      "domain": "P",
       "category": "Completion and evolution",
       "title": "Post-acceptance source change",
       "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: post-acceptance source change.",
@@ -4224,7 +4224,7 @@
     },
     {
       "id": "EV-154",
-      "domain": "Completion and evolution",
+      "domain": "P",
       "category": "Completion and evolution",
       "title": "New event class discovered",
       "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: new event class discovered.",
@@ -4251,7 +4251,7 @@
     },
     {
       "id": "EV-155",
-      "domain": "Completion and evolution",
+      "domain": "P",
       "category": "Completion and evolution",
       "title": "Event handler regression",
       "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: event handler regression.",
@@ -4278,7 +4278,7 @@
     },
     {
       "id": "EV-156",
-      "domain": "Completion and evolution",
+      "domain": "P",
       "category": "Completion and evolution",
       "title": "Policy version changed",
       "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: policy version changed.",
@@ -4305,7 +4305,7 @@
     },
     {
       "id": "EV-157",
-      "domain": "Completion and evolution",
+      "domain": "P",
       "category": "Completion and evolution",
       "title": "Dependency vulnerability discovered",
       "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: dependency vulnerability discovered.",
@@ -4332,7 +4332,7 @@
     },
     {
       "id": "EV-158",
-      "domain": "Completion and evolution",
+      "domain": "P",
       "category": "Completion and evolution",
       "title": "Maintenance ownership lost",
       "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: maintenance ownership lost.",
@@ -4359,7 +4359,7 @@
     },
     {
       "id": "EV-159",
-      "domain": "Completion and evolution",
+      "domain": "P",
       "category": "Completion and evolution",
       "title": "Assurance claim withdrawn",
       "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: assurance claim withdrawn.",
@@ -4386,7 +4386,7 @@
     },
     {
       "id": "EV-160",
-      "domain": "Completion and evolution",
+      "domain": "P",
       "category": "Completion and evolution",
       "title": "System reaches verified operational closure",
       "detection": "Monitor gate completion, post-acceptance changes, new events, handler regressions, policy and dependency drift. Specifically detect: system reaches verified operational closure.",
