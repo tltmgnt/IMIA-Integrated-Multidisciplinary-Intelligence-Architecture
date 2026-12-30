@@ -60,6 +60,23 @@ def _connect(database: str | Path) -> sqlite3.Connection:
     connection.execute("PRAGMA journal_mode=WAL")
     connection.execute("PRAGMA synchronous=FULL")
     connection.execute(
+        """CREATE TABLE IF NOT EXISTS idvn_policy_store_metadata (
+            singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
+            schema_id TEXT NOT NULL
+        )"""
+    )
+    metadata = connection.execute(
+        "SELECT schema_id FROM idvn_policy_store_metadata WHERE singleton = 1"
+    ).fetchone()
+    if metadata is None:
+        connection.execute(
+            "INSERT INTO idvn_policy_store_metadata (singleton, schema_id) VALUES (1, ?)",
+            (STORE_SCHEMA,),
+        )
+    elif metadata[0] != STORE_SCHEMA:
+        connection.close()
+        raise IDVNPolicyStateError("unsupported IDVN policy store schema")
+    connection.execute(
         """CREATE TABLE IF NOT EXISTS idvn_policy_heads (
             root_fingerprint TEXT PRIMARY KEY,
             sequence INTEGER NOT NULL CHECK(sequence >= 1),
