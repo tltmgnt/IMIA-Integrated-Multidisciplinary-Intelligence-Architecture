@@ -1,0 +1,326 @@
+{
+  "schema": "imia.alr-eventuality-catalog.v1",
+  "scope": {
+    "component": "ALR-04",
+    "pull_request": 1127,
+    "repository": "tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture",
+    "note": "Identified component inventory, not an exhaustive claim about all future events."
+  },
+  "events": [
+    {
+      "id": "ALR04-001",
+      "category": "input-validation",
+      "trigger": "Checkpoint mapping is absent, non-mapping, or has missing/extra fields.",
+      "expected_behavior": "Reject before cryptographic or storage operations.",
+      "required_response": "Reject before cryptographic or storage operations.",
+      "expected_state": "MALFORMED_CHECKPOINT",
+      "evidence_requirements": [
+        "exact checkpoint bytes",
+        "checkpoint digest",
+        "anchor key identity reference",
+        "exact repository commit",
+        "verification result"
+      ],
+      "failure_response": "Fail closed; preserve checkpoint and diagnostic evidence; do not mutate the event store.",
+      "recovery_path": "Investigate and re-run with independently retained checkpoint and governed key material; no automatic repair.",
+      "terminal_disposition": "MALFORMED_CHECKPOINT",
+      "test": "tests/test_alr_recovery_anchor.py::test_malformed_checkpoint_fields_rejected",
+      "governance": "No evidence promotion; mismatch remains quarantined; key identity and retention assumptions require separate governance.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR04-002",
+      "category": "schema-version",
+      "trigger": "Checkpoint schema is unsupported.",
+      "expected_behavior": "Reject; do not infer compatibility.",
+      "required_response": "Reject; do not infer compatibility.",
+      "expected_state": "UNSUPPORTED_SCHEMA",
+      "evidence_requirements": [
+        "exact checkpoint bytes",
+        "checkpoint digest",
+        "anchor key identity reference",
+        "exact repository commit",
+        "verification result"
+      ],
+      "failure_response": "Fail closed; preserve checkpoint and diagnostic evidence; do not mutate the event store.",
+      "recovery_path": "Investigate and re-run with independently retained checkpoint and governed key material; no automatic repair.",
+      "terminal_disposition": "UNSUPPORTED_SCHEMA",
+      "test": "Checkpoint tampering and schema tests",
+      "governance": "No evidence promotion; mismatch remains quarantined; key identity and retention assumptions require separate governance.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR04-003",
+      "category": "key-identity",
+      "trigger": "Public key is wrong or not Ed25519; anchor ID/key association is not configured.",
+      "expected_behavior": "Reject signature; require external governed anchor-ID-to-key binding.",
+      "required_response": "Reject signature; require external governed anchor-ID-to-key binding.",
+      "expected_state": "INVALID_SIGNATURE_OR_UNBOUND_ANCHOR",
+      "evidence_requirements": [
+        "exact checkpoint bytes",
+        "checkpoint digest",
+        "anchor key identity reference",
+        "exact repository commit",
+        "verification result"
+      ],
+      "failure_response": "Fail closed; preserve checkpoint and diagnostic evidence; do not mutate the event store.",
+      "recovery_path": "Investigate and re-run with independently retained checkpoint and governed key material; no automatic repair.",
+      "terminal_disposition": "INVALID_SIGNATURE_OR_UNBOUND_ANCHOR",
+      "test": "tests/test_alr_recovery_anchor.py::test_wrong_anchor_key_rejected",
+      "governance": "No evidence promotion; mismatch remains quarantined; key identity and retention assumptions require separate governance.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR04-004",
+      "category": "signature-integrity",
+      "trigger": "Signature encoding is malformed, wrong length, or signature verification fails.",
+      "expected_behavior": "Reject checkpoint; preserve original bytes for audit.",
+      "required_response": "Reject checkpoint; preserve original bytes for audit.",
+      "expected_state": "INVALID_SIGNATURE",
+      "evidence_requirements": [
+        "exact checkpoint bytes",
+        "checkpoint digest",
+        "anchor key identity reference",
+        "exact repository commit",
+        "verification result"
+      ],
+      "failure_response": "Fail closed; preserve checkpoint and diagnostic evidence; do not mutate the event store.",
+      "recovery_path": "Investigate and re-run with independently retained checkpoint and governed key material; no automatic repair.",
+      "terminal_disposition": "INVALID_SIGNATURE",
+      "test": "tests/test_alr_recovery_anchor.py::test_malformed_checkpoint_fields_rejected",
+      "governance": "No evidence promotion; mismatch remains quarantined; key identity and retention assumptions require separate governance.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR04-005",
+      "category": "digest-integrity",
+      "trigger": "Checkpoint digest or anchored event digest is malformed or mismatched.",
+      "expected_behavior": "Reject checkpoint or quarantine local history.",
+      "required_response": "Reject checkpoint or quarantine local history.",
+      "expected_state": "DIGEST_MISMATCH_OR_DIVERGENCE",
+      "evidence_requirements": [
+        "exact checkpoint bytes",
+        "checkpoint digest",
+        "anchor key identity reference",
+        "exact repository commit",
+        "verification result"
+      ],
+      "failure_response": "Fail closed; preserve checkpoint and diagnostic evidence; do not mutate the event store.",
+      "recovery_path": "Investigate and re-run with independently retained checkpoint and governed key material; no automatic repair.",
+      "terminal_disposition": "DIGEST_MISMATCH_OR_DIVERGENCE",
+      "test": "tests/test_alr_recovery_anchor.py::test_tampered_checkpoint_rejected",
+      "governance": "No evidence promotion; mismatch remains quarantined; key identity and retention assumptions require separate governance.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR04-006",
+      "category": "sqlite-integrity",
+      "trigger": "SQLite quick check or ResearchEventStore verification fails.",
+      "expected_behavior": "Fail closed; do not classify as a clean recovery.",
+      "required_response": "Fail closed; do not classify as a clean recovery.",
+      "expected_state": "INTEGRITY_ERROR",
+      "evidence_requirements": [
+        "exact checkpoint bytes",
+        "checkpoint digest",
+        "anchor key identity reference",
+        "exact repository commit",
+        "verification result"
+      ],
+      "failure_response": "Fail closed; preserve checkpoint and diagnostic evidence; do not mutate the event store.",
+      "recovery_path": "Investigate and re-run with independently retained checkpoint and governed key material; no automatic repair.",
+      "terminal_disposition": "INTEGRITY_ERROR",
+      "test": "Existing ResearchEventStore integrity tests; ALR integration pending",
+      "governance": "No evidence promotion; mismatch remains quarantined; key identity and retention assumptions require separate governance.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR04-007",
+      "category": "normal-recovery",
+      "trigger": "Local count and anchored head match exactly.",
+      "expected_behavior": "Return MATCH without mutation.",
+      "required_response": "Return MATCH without mutation.",
+      "expected_state": "MATCH",
+      "evidence_requirements": [
+        "exact checkpoint bytes",
+        "checkpoint digest",
+        "anchor key identity reference",
+        "exact repository commit",
+        "verification result"
+      ],
+      "failure_response": "Fail closed; preserve checkpoint and diagnostic evidence; do not mutate the event store.",
+      "recovery_path": "Investigate and re-run with independently retained checkpoint and governed key material; no automatic repair.",
+      "terminal_disposition": "MATCH",
+      "test": "tests/test_alr_recovery_anchor.py::test_checkpoint_round_trip_and_match",
+      "governance": "No evidence promotion; mismatch remains quarantined; key identity and retention assumptions require separate governance.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR04-008",
+      "category": "append-only-continuation",
+      "trigger": "Local chain is longer and contains exact anchored prefix.",
+      "expected_behavior": "Return LOCAL_AHEAD_OF_ANCHOR and quarantine read-only.",
+      "required_response": "Return LOCAL_AHEAD_OF_ANCHOR and quarantine read-only.",
+      "expected_state": "QUARANTINED",
+      "evidence_requirements": [
+        "exact checkpoint bytes",
+        "checkpoint digest",
+        "anchor key identity reference",
+        "exact repository commit",
+        "verification result"
+      ],
+      "failure_response": "Fail closed; preserve checkpoint and diagnostic evidence; do not mutate the event store.",
+      "recovery_path": "Investigate and re-run with independently retained checkpoint and governed key material; no automatic repair.",
+      "terminal_disposition": "QUARANTINED",
+      "test": "tests/test_alr_recovery_anchor.py::test_local_ahead_with_exact_anchored_prefix",
+      "governance": "No evidence promotion; mismatch remains quarantined; key identity and retention assumptions require separate governance.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR04-009",
+      "category": "divergence",
+      "trigger": "Local chain differs at or before the anchored sequence, even if longer or equal length.",
+      "expected_behavior": "Return DIVERGED_AT_OR_BEFORE_ANCHOR and quarantine read-only.",
+      "required_response": "Return DIVERGED_AT_OR_BEFORE_ANCHOR and quarantine read-only.",
+      "expected_state": "QUARANTINED",
+      "evidence_requirements": [
+        "exact checkpoint bytes",
+        "checkpoint digest",
+        "anchor key identity reference",
+        "exact repository commit",
+        "verification result"
+      ],
+      "failure_response": "Fail closed; preserve checkpoint and diagnostic evidence; do not mutate the event store.",
+      "recovery_path": "Investigate and re-run with independently retained checkpoint and governed key material; no automatic repair.",
+      "terminal_disposition": "QUARANTINED",
+      "test": "tests/test_alr_recovery_anchor.py::test_local_ahead_with_divergent_prefix_is_not_misclassified; test_equal_length_divergence_is_quarantined",
+      "governance": "No evidence promotion; mismatch remains quarantined; key identity and retention assumptions require separate governance.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR04-010",
+      "category": "missing-history",
+      "trigger": "Local event count is smaller than anchored count.",
+      "expected_behavior": "Return LOCAL_BEHIND_ANCHOR and quarantine read-only.",
+      "required_response": "Return LOCAL_BEHIND_ANCHOR and quarantine read-only.",
+      "expected_state": "QUARANTINED",
+      "evidence_requirements": [
+        "exact checkpoint bytes",
+        "checkpoint digest",
+        "anchor key identity reference",
+        "exact repository commit",
+        "verification result"
+      ],
+      "failure_response": "Fail closed; preserve checkpoint and diagnostic evidence; do not mutate the event store.",
+      "recovery_path": "Investigate and re-run with independently retained checkpoint and governed key material; no automatic repair.",
+      "terminal_disposition": "QUARANTINED",
+      "test": "tests/test_alr_recovery_anchor.py::test_local_behind_anchor_is_quarantined",
+      "governance": "No evidence promotion; mismatch remains quarantined; key identity and retention assumptions require separate governance.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR04-011",
+      "category": "concurrency",
+      "trigger": "Local store changes between integrity verification and prefix read.",
+      "expected_behavior": "Fail closed; preserve storage and require a fresh assessment.",
+      "required_response": "Fail closed; preserve storage and require a fresh assessment.",
+      "expected_state": "RECOVERY_REQUIRED",
+      "evidence_requirements": [
+        "exact checkpoint bytes",
+        "checkpoint digest",
+        "anchor key identity reference",
+        "exact repository commit",
+        "verification result"
+      ],
+      "failure_response": "Fail closed; preserve checkpoint and diagnostic evidence; do not mutate the event store.",
+      "recovery_path": "Investigate and re-run with independently retained checkpoint and governed key material; no automatic repair.",
+      "terminal_disposition": "RECOVERY_REQUIRED",
+      "test": "Test injection pending",
+      "governance": "No evidence promotion; mismatch remains quarantined; key identity and retention assumptions require separate governance.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR04-012",
+      "category": "dependency-environment",
+      "trigger": "Cryptographic dependency or SQLite operation fails unexpectedly.",
+      "expected_behavior": "Propagate/fail closed; never report MATCH.",
+      "required_response": "Propagate/fail closed; never report MATCH.",
+      "expected_state": "ERROR",
+      "evidence_requirements": [
+        "exact checkpoint bytes",
+        "checkpoint digest",
+        "anchor key identity reference",
+        "exact repository commit",
+        "verification result"
+      ],
+      "failure_response": "Fail closed; preserve checkpoint and diagnostic evidence; do not mutate the event store.",
+      "recovery_path": "Investigate and re-run with independently retained checkpoint and governed key material; no automatic repair.",
+      "terminal_disposition": "ERROR",
+      "test": "Dependency fault injection pending",
+      "governance": "No evidence promotion; mismatch remains quarantined; key identity and retention assumptions require separate governance.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR04-013",
+      "category": "retention-rollback",
+      "trigger": "External checkpoint is unavailable, replaced, or rolled back with the local store.",
+      "expected_behavior": "Do not claim anti-rollback protection; require independently controlled retention/high-water mark.",
+      "required_response": "Do not claim anti-rollback protection; require independently controlled retention/high-water mark.",
+      "expected_state": "BLOCKED",
+      "evidence_requirements": [
+        "exact checkpoint bytes",
+        "checkpoint digest",
+        "anchor key identity reference",
+        "exact repository commit",
+        "verification result"
+      ],
+      "failure_response": "Fail closed; preserve checkpoint and diagnostic evidence; do not mutate the event store.",
+      "recovery_path": "Investigate and re-run with independently retained checkpoint and governed key material; no automatic repair.",
+      "terminal_disposition": "BLOCKED",
+      "test": "External archive integration out of scope",
+      "governance": "No evidence promotion; mismatch remains quarantined; key identity and retention assumptions require separate governance.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR04-014",
+      "category": "restore",
+      "trigger": "Operator requests automatic reconstruction from a checkpoint.",
+      "expected_behavior": "Do not mutate or reconstruct event history; use separately governed verified backup/restore.",
+      "required_response": "Do not mutate or reconstruct event history; use separately governed verified backup/restore.",
+      "expected_state": "BLOCKED",
+      "evidence_requirements": [
+        "exact checkpoint bytes",
+        "checkpoint digest",
+        "anchor key identity reference",
+        "exact repository commit",
+        "verification result"
+      ],
+      "failure_response": "Fail closed; preserve checkpoint and diagnostic evidence; do not mutate the event store.",
+      "recovery_path": "Investigate and re-run with independently retained checkpoint and governed key material; no automatic repair.",
+      "terminal_disposition": "BLOCKED",
+      "test": "Trusted restore workflow out of scope",
+      "governance": "No evidence promotion; mismatch remains quarantined; key identity and retention assumptions require separate governance.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR04-015",
+      "category": "evidence-lineage",
+      "trigger": "Source commit, dependency, key, or verifier changes after checkpoint verification.",
+      "expected_behavior": "Treat affected evidence as stale and revalidate against exact versions.",
+      "required_response": "Treat affected evidence as stale and revalidate against exact versions.",
+      "expected_state": "REVALIDATION_REQUIRED",
+      "evidence_requirements": [
+        "exact checkpoint bytes",
+        "checkpoint digest",
+        "anchor key identity reference",
+        "exact repository commit",
+        "verification result"
+      ],
+      "failure_response": "Fail closed; preserve checkpoint and diagnostic evidence; do not mutate the event store.",
+      "recovery_path": "Investigate and re-run with independently retained checkpoint and governed key material; no automatic repair.",
+      "terminal_disposition": "REVALIDATION_REQUIRED",
+      "test": "Exact-head evidence workflow pending",
+      "governance": "No evidence promotion; mismatch remains quarantined; key identity and retention assumptions require separate governance.",
+      "status": "NOT_TESTED"
+    }
+  ]
+}
