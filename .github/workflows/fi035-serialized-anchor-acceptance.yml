@@ -37,5 +37,8 @@ jobs:
         run: python -m pip install -e '.[dev,annotation-test]'
       - name: Verify serialized anchor acceptance and recovery regressions
         run: python -m pytest tests/test_fi035_serialized_anchor_acceptance.py tests/test_fi034_local_state_preflight.py tests/test_fi033_real_anchor_process_crash_recovery.py tests/test_fi032_real_anchor_retry_recovery.py tests/test_fi031_anchor_crash_recovery.py tests/test_fi030_nway_anchor_contention.py tests/test_fi029_concurrent_anchor_initialization.py tests/test_fi028_independent_process_reproduction.py tests/test_fi025_hosted_monotonic_anchor.py tests/test_fi024_approval_policy_anchor.py -q
+      - name: Diagnose Ruff import ordering without modifying the checkout
+        continue-on-error: true
+        run: python -m ruff check --diff src/imia/approval_policy_anchor.py tests/test_fi035_serialized_anchor_acceptance.py tests/test_fi034_local_state_preflight.py tests/test_fi033_real_anchor_process_crash_recovery.py tests/test_fi032_real_anchor_retry_recovery.py
       - name: Lint serialized anchor acceptance and regressions
         run: python -m ruff check src/imia/approval_policy_anchor.py tests/test_fi035_serialized_anchor_acceptance.py tests/test_fi034_local_state_preflight.py tests/test_fi033_real_anchor_process_crash_recovery.py tests/test_fi032_real_anchor_retry_recovery.py
