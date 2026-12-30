@@ -33,12 +33,9 @@ def verify(root, snapshot, *, sequence=1, previous=None):
 
 def test_signed_policy_binds_allowlist_revocations_and_active_key():
     root = Ed25519PrivateKey.generate()
-    snapshot = make(
-        root, allowed=["receipt-new", "receipt-old"], revoked=["receipt-old"],
-    )
     # A key cannot be simultaneously allowed and revoked.
     with pytest.raises(ApprovalPolicyError):
-        verify(root, snapshot)
+        make(root, allowed=["receipt-new", "receipt-old"], revoked=["receipt-old"])
 
 def test_valid_signed_policy_verifies_exact_pinned_successor():
     root = Ed25519PrivateKey.generate()
