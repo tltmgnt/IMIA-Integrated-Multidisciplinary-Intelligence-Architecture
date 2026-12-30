@@ -350,3 +350,41 @@ The first executable control slice is now committed alongside this process:
 | AG-12 | Machine-generated evidence dossier and human approval boundary | Requirements specified; implementation/review pending |
 
 This increment is a genuine improvement over prose-only specification, but it is not a basis for upgrading the overall process to 10/10 until the runtime, event handlers, independent reproduction, and governance enforcement are implemented and evidenced.
+
+
+## 14. Existing Rust controller integration
+
+The E14 taxonomy overlay is not a second event authority. The repository's
+`research/p-vs-np/eventuality/UNIVERSAL_EVENTUALITY_REGISTRY.json`,
+`assurance::registry`, `ResearchEventStore`, `CampaignEvidenceRegistry`,
+TECT-X, and `tools/imia-engineering-agent` remain authoritative in their
+respective domains.
+
+The Rust engineering-agent adds two bounded operations for this E14 slice:
+
+- `e14-taxonomy-audit`: structurally checks the 160 EV identifiers, the
+  non-authoritative overlay marker, canonical registry integrity, and graph
+  node/edge references. It does not map EV IDs to canonical E IDs or establish
+  runtime handler coverage.
+- `record-event`: appends an observed EV occurrence to the existing task
+  journal. The occurrence is bound to the current Git HEAD, run identifier,
+  trigger and input digest. A deterministic occurrence identity rejects exact
+  duplicate submissions under the journal append lock.
+
+The recorded actor field is explicitly `UNAUTHENTICATED_CALLER`; this command
+does not authenticate a worker, dispatch an event-specific handler, execute
+recovery, or authorize a TECT-X transition. Its handler result remains
+`NOT_RUN`. Detection observations are distinct from handler execution and
+from the canonical six-dimensional coverage statuses.
+
+Example after creating a task with `init-task`:
+
+```bash
+imia-engineering-agent e14-taxonomy-audit .
+imia-engineering-agent record-event . TASK_ID EV-001 RUN_ID "repository baseline observed" INPUT_SHA256 DETECTED
+```
+
+The event journal is the existing task evidence journal, not a new E14 store.
+Its local hash chain detects accidental inconsistency; it is not an external
+signature, authenticated identity, or tamper-proof archive against a
+privileged writer.
