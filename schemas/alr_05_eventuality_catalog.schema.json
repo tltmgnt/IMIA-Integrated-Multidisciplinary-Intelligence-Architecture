@@ -46,9 +46,9 @@
         "detection",
         "classification",
         "handling",
-        "evidence",
-        "recovery",
-        "governance"
+        "persistence",
+        "governance",
+        "verification"
       ],
       "properties": {
         "detection": {
