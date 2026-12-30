@@ -13,12 +13,14 @@ on:
       - "tests/drat17/**"
       - "cpp/drat17_checker.cpp"
       - "rust/imia-cnf/**"
+      - "docs/CUMULATIVE_ENGINEERING_CURRICULUM.md"
       - ".github/workflows/e19-independent-drat-reproduction.yml"
   pull_request:
     paths:
       - "tests/drat17/**"
       - "cpp/drat17_checker.cpp"
       - "rust/imia-cnf/**"
+      - "docs/CUMULATIVE_ENGINEERING_CURRICULUM.md"
       - ".github/workflows/e19-independent-drat-reproduction.yml"
 
 permissions:
