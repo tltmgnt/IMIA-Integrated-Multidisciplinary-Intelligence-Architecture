@@ -9,8 +9,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
-  # Omitting the workflows filter intentionally captures completions from every
-  # workflow. The job-level guard below excludes this workflow's own completion.
+  # Enumerate every workflow; the job-level guard excludes this workflow's own completion.
   workflow_run:
     workflows:
       - "IMIA Omega Assurance Orchestrator"
@@ -24,6 +23,7 @@ on:
       - "C++17 independent text-DRAT checker"
       - "Curriculum Evidence Intake"
       - "DRAT assurance"
+      - "DRAT Rust Serde to Lean JSON-byte bridge"
       - "E14 Lean dependency exporter smoke"
       - "E14 Lean kernel axiom fixture"
       - "E19 independent DRAT reproduction"
@@ -58,6 +58,7 @@ on:
       - "Standalone Agentic Engineering Agent"
       - "Symbolic identity assurance"
       - "IMIA three-language assurance"
+      - "TGA contract tests"
       - "TIC benchmark artifacts"
       - "Topological persistence assurance"
       - "UBGE-Omega Rust checks"

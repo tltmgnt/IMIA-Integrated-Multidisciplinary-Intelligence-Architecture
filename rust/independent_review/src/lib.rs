@@ -4,7 +4,6 @@
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
-#[rustfmt::skip]
 pub mod alr_evidence;
 pub mod assurance_manifest;
 pub mod certificate;

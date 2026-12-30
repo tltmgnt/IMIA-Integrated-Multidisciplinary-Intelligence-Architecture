@@ -6,6 +6,7 @@ use std::{
     process,
 };
 
+#[rustfmt::skip]
 fn main() {
     let args: Vec<String> = env::args().collect();
     let input = if args.len() == 2 {
