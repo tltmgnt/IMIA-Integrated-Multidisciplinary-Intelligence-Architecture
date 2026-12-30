@@ -6,6 +6,8 @@ on:
       - "research/p-vs-np/eventuality/**"
       - "research/general-theorem/**"
       - "src/imia/theorem_contract.py"
+      - "src/imia/gtp_lean_binding.py"
+      - "docs/GTP_02_REVIEWED_LEAN_BINDING.md"
       - "schemas/general_theorem.schema.json"
       - "scripts/validate_gtp_eventualities.py"
       - "tests/test_theorem_contract.py"
@@ -13,7 +15,7 @@ on:
       - ".github/workflows/eventuality-catalog-validation.yml"
       - ".github/workflows/ci.yml"
   push:
-    branches: [main, feat/general-purpose-theorem-contract-v1]
+    branches: [main, feat/general-purpose-theorem-contract-v1, feat/gtp-02-reviewed-lean-binding]
     paths:
       - "research/p-vs-np/eventuality/**"
       - "research/general-theorem/**"
@@ -107,7 +109,7 @@ jobs:
         run: |
           python -m json.tool schemas/general_theorem.schema.json > /dev/null
           python scripts/validate_gtp_eventualities.py
-          ruff check src/imia/theorem_contract.py tests/test_theorem_contract.py scripts/validate_gtp_eventualities.py tests/test_gtp_eventualities.py
-          python -m pytest -q tests/test_theorem_contract.py tests/test_gtp_eventualities.py
+          ruff check src/imia/theorem_contract.py tests/test_theorem_contract.py scripts/validate_gtp_eventualities.py tests/test_gtp_eventualities.py src/imia/gtp_lean_binding.py tests/test_gtp_lean_binding.py
+          python -m pytest -q tests/test_theorem_contract.py tests/test_gtp_eventualities.py tests/test_gtp_lean_binding.py
       - name: Check whitespace errors
         run: git diff --check

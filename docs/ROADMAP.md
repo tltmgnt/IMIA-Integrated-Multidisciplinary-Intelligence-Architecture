@@ -185,3 +185,13 @@ The initial W25–W27 engine slice merged in PR #687 (merge commit `cf3629f1e6e1
 - [ ] GTP-07 — Research interface and multi-domain evaluation benchmarks.
 
 GTP-01 is implemented in branch `feat/general-purpose-theorem-contract-v1`; verification is pending. It is a theorem representation/registration contract, not a general-purpose theorem prover.
+
+
+### GTP-02 — reviewed theorem-to-Lean binding (IMPLEMENTED; VERIFICATION PENDING)
+
+- [x] Add a review-gated adapter binding the GTP-01 theorem-contract digest, exact proposition, assumptions, dependencies, Lean source digest, and imports.
+- [x] Reuse the existing guarded Lean sublemma runner; do not create a parallel compiler runner or proof registry.
+- [x] Keep statement fidelity explicitly human-attested rather than machine-proved; keep claim promotion and registry mutation disabled.
+- [ ] Execute GTP-02 tests and Ruff on the exact PR head; inspect actual CI step results.
+- [ ] Perform adversarial review and independent reproduction of the binding contract.
+- [ ] Add reviewed-manifest JSON Schema and durable formal-check evidence integration only after exact contract and runner behavior are verified.
