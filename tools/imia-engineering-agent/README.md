@@ -81,3 +81,16 @@ These records are local working artifacts. They are not automatically committed,
 - A model proposal is not an implementation, test result, proof, or approval.
 
 See [the agentic engineering process](../../docs/AGENTIC_ENGINEERING_PROCESS.md) and [the architecture](../../docs/AGENTIC_ENGINEERING_AGENT_ARCHITECTURE.md).
+
+
+## Verify artifact bytes before recording evidence
+
+The controller includes a fail-closed local artifact byte verifier:
+
+```bash
+cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- verify-artifact . artifacts/result.json EXPECTED_LOWERCASE_SHA256
+```
+
+The command resolves the artifact path, rejects parent traversal and symlink escapes outside the repository, streams the file through SHA-256, and returns a machine-readable `BYTES_VERIFIED` record only when the actual bytes match the expected digest. A mismatch exits nonzero.
+
+This closes one narrow gap in artifact assurance: it verifies the bytes currently present at a repository-contained path. It does **not** authenticate the artifact producer, establish immutable storage, prove the artifact came from a particular workflow, authenticate operator identity, or establish scientific validity. Reverify immediately before consumption, and bind the resulting digest and exact commit to the evidence record. Do not interpret `BYTES_VERIFIED` as `REPRODUCED` or `ASSURED`.
