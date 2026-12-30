@@ -11,6 +11,7 @@ import hmac
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from threading import RLock
 from typing import Any
 
 from imia.approval_policy_anchor import (
@@ -42,6 +43,7 @@ class AnchorAuthorizationRegistry:
     """
 
     def __init__(self, credentials: Mapping[str, PrincipalCredential]) -> None:
+        self._lock = RLock()
         normalized: dict[str, PrincipalCredential] = {}
         for principal, record in credentials.items():
             if not isinstance(principal, str) or not principal.strip():
@@ -113,9 +115,26 @@ class AnchorAuthorizationRegistry:
 
     def revoke(self, principal: str) -> None:
         """Revoke a principal; all previously issued capabilities fail closed."""
-        self._credentials.pop(principal, None)
+        with self._lock:
+            self._credentials.pop(principal, None)
 
     def _require_digest(
+        self,
+        *,
+        principal: str,
+        token_sha256: str,
+        operation: str | None,
+        root_fingerprint: str,
+    ) -> None:
+        with self._lock:
+            self._require_digest_locked(
+                principal=principal,
+                token_sha256=token_sha256,
+                operation=operation,
+                root_fingerprint=root_fingerprint,
+            )
+
+    def _require_digest_locked(
         self,
         *,
         principal: str,
@@ -176,8 +195,9 @@ class AuthorizedMonotonicAnchor:
         )
 
     def read_head(self, *, root_fingerprint: str) -> Mapping[str, Any]:
-        self._check("read", root_fingerprint)
-        return self._anchor.read_head(root_fingerprint=root_fingerprint)
+        with self._registry._lock:
+            self._check("read", root_fingerprint)
+            return self._anchor.read_head(root_fingerprint=root_fingerprint)
 
     def compare_and_swap(
         self,
@@ -188,11 +208,12 @@ class AuthorizedMonotonicAnchor:
         new_sequence: int,
         new_snapshot_sha256: str,
     ) -> bool:
-        self._check("advance", root_fingerprint)
-        return self._anchor.compare_and_swap(
-            root_fingerprint=root_fingerprint,
-            expected_sequence=expected_sequence,
-            expected_snapshot_sha256=expected_snapshot_sha256,
-            new_sequence=new_sequence,
-            new_snapshot_sha256=new_snapshot_sha256,
-        )
+        with self._registry._lock:
+            self._check("advance", root_fingerprint)
+            return self._anchor.compare_and_swap(
+                root_fingerprint=root_fingerprint,
+                expected_sequence=expected_sequence,
+                expected_snapshot_sha256=expected_snapshot_sha256,
+                new_sequence=new_sequence,
+                new_snapshot_sha256=new_snapshot_sha256,
+            )
