@@ -68,7 +68,7 @@ def test_real_sqlite_anchor_recovers_exact_retry_after_local_commit_interruption
     assert anchor.read_head(root_fingerprint=root_fingerprint) == target
     assert read_approval_policy_head(
         database=database, trusted_root_public_key=root.public_key()
-    ) == {"sequence": 0, "snapshot_sha256": None}
+    ) == {"sequence": 0, "snapshot_sha256": None, "updated_at": None}
 
     result = accept()
     assert result["accepted"] is True
