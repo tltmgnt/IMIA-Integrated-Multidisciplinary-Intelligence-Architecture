@@ -109,6 +109,11 @@ def test_lemma_catalogue_is_immutable_and_retrievable():
     )[0]["lemma_id"] == "L1"
     with pytest.raises(ValueError):
         register_lemma(records, {**lemma, "statement": "changed"})
+    tampered = ({**records[0], "statement": "substituted"},)
+    with pytest.raises(ValueError, match="digest mismatch"):
+        retrieve_lemmas(tampered)
+    with pytest.raises(ValueError, match="duplicate lemma ID"):
+        register_lemma(records + records, {**lemma, "lemma_id": "L2"})
 
 
 def test_artifact_audit_checks_digest_and_axioms():
