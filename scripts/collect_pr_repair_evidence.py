@@ -97,8 +97,17 @@ def classify_run(
     return "INCONCLUSIVE"
 
 def collect(repo: str, number: int, reader: GitHubReader) -> dict[str, Any]:
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
-        raise ValueError("repository must be owner/name")
+    repository_parts = repo.split("/")
+    if (
+        len(repository_parts) != 2
+        or any(
+            part in {"", ".", ".."}
+            or part.endswith(".")
+            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", part)
+            for part in repository_parts
+        )
+    ):
+        raise ValueError("repository must be a safe owner/name pair")
     if number <= 0:
         raise ValueError("pull request number must be positive")
 
