@@ -171,7 +171,7 @@ class OpenAICompatibleRepairPlanner:
             "task": "Diagnose this exact-head CI failure and propose the smallest justified source patch.",
             "evidence": {**asdict(evidence), "log_excerpt": _redact_sensitive_text(evidence.log_excerpt)},
             "authorized_paths": list(authorized_paths),
-            "source_context": source_context or {},
+            "source_context": {path: _redact_sensitive_text(content) for path, content in (source_context or {}).items()},
             "output_contract": {
                 "diagnosis": "string",
                 "root_cause": "string",
@@ -314,7 +314,7 @@ class BubblewrapRepairExecutor:
 
     def _sandbox_argv(self, workspace: Path, command: Sequence[str]) -> list[str]:
         argv = [
-            self.bubblewrap, "--die-with-parent", "--new-session", "--unshare-net",
+            self.bubblewrap, "--die-with-parent", "--new-session", "--unshare-net", "--rlimit-cpu", "600", "--rlimit-nproc", "256", "--rlimit-fsize", str(self.max_output_bytes),
             "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
         ]
         for path in ("/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc", "/opt"):
@@ -414,7 +414,9 @@ class BubblewrapRepairExecutor:
             diff = _host_git(workspace, "diff", "--binary")
             if not diff:
                 raise RepairRuntimeError("sandbox patch produced no working-tree changes")
-            changed = tuple(_host_git(workspace, "diff", "--name-only").splitlines())
+            tracked = set(_host_git(workspace, "diff", "--name-only").splitlines())
+            untracked = set(_host_git(workspace, "ls-files", "--others", "--exclude-standard").splitlines())
+            changed = tuple(sorted(tracked | untracked))
             _validate_paths(changed, authorization.allowed_paths)
             numstat = _host_git(workspace, "diff", "--numstat")
             stats: dict[str, tuple[int, int]] = {}
@@ -425,13 +427,23 @@ class BubblewrapRepairExecutor:
                 stats[path] = (int(additions_text), int(deletions_text))
             patch_files = []
             for path in changed:
+                candidate = workspace / path
+                parts = PurePosixPath(path).parts
+                cursor = workspace
+                for part in parts:
+                    cursor = cursor / part
+                    if cursor.is_symlink():
+                        raise RepairRuntimeError(f"symlink patch targets are not accepted: {path}")
                 before = subprocess.run(
                     ["git", "show", f"{authorization.base_sha}:{path}"], cwd=workspace,
                     capture_output=True, check=False,
                 )
                 before_bytes = before.stdout if before.returncode == 0 else b""
-                after_bytes = (workspace / path).read_bytes()
-                additions, deletions = stats[path]
+                after_bytes = candidate.read_bytes() if candidate.is_file() else b""
+                if path in stats:
+                    additions, deletions = stats[path]
+                else:
+                    additions, deletions = len(after_bytes.splitlines()), len(before_bytes.splitlines())
                 patch_files.append(PatchFile(
                     path, hashlib.sha256(before_bytes).hexdigest(),
                     hashlib.sha256(after_bytes).hexdigest(), additions, deletions,
@@ -450,15 +462,15 @@ class BubblewrapRepairExecutor:
                 command_results.append(result)
                 if result.timed_out or result.exit_code != 0:
                     return SandboxResult(
-                        "TEST_FAILED", authorization.base_sha,
-                        hashlib.sha256(diff.encode()).hexdigest(), changed,
+                        "TIMEOUT" if result.timed_out else "TEST_FAILED", authorization.base_sha,
+                        hashlib.sha256(json.dumps(\n                            [(item.path, item.after_sha256) for item in patch_files],\n                            separators=(",", ":"),\n                        ).encode()).hexdigest(), changed,
                         "bubblewrap-networkless-v1", True, False,
                         tuple(command_results),
                         (f"host-selected test command failed: {list(command)}",),
                     )
             return SandboxResult(
                 "TESTS_PASSED", authorization.base_sha,
-                hashlib.sha256(diff.encode()).hexdigest(), changed,
+                hashlib.sha256(json.dumps(\n                    [(item.path, item.after_sha256) for item in patch_files],\n                    separators=(",", ":"),\n                ).encode()).hexdigest(), changed,
                 "bubblewrap-networkless-v1", True, False,
                 tuple(command_results), (),
             )
