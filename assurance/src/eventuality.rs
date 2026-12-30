@@ -207,33 +207,57 @@ impl EventJournal {
     }
 
     pub fn append(&self, record: &EventRecord) -> Result<usize, String> {
-        record.validate()?;
+        self.append_batch(std::slice::from_ref(record))
+    }
+
+    /// Validate and append a contiguous lifecycle batch under one journal lock.
+    ///
+    /// This reduces the interruption window for multi-record transitions and
+    /// prevents another writer from interleaving records. It is not a
+    /// filesystem transaction: a storage failure during write_all may still
+    /// leave a truncated final append, which read_all will reject.
+    pub fn append_batch(&self, batch: &[EventRecord]) -> Result<usize, String> {
+        if batch.is_empty() {
+            return Err("event journal batch must not be empty".into());
+        }
+        for record in batch {
+            record.validate()?;
+        }
         let lock_path = self.path.with_extension("lock");
         let _lock_file = OpenOptions::new().write(true).create_new(true).open(&lock_path)
             .map_err(|e| format!("event journal is locked or lock acquisition failed: {e}"))?;
         let _lock = JournalLock(lock_path);
         let prior = self.read_all()?;
-        if prior.iter().any(|r| r.record_id == record.record_id) {
-            return Err("duplicate record_id; event history is append-only".into());
-        }
-        let sequence = prior.len();
-        if sequence == 0 {
-            if record.previous_state.is_some() || record.proposed_state != LifecycleState::Created {
-                return Err("event journal must begin with a CREATED record and no previous state".into());
+        let first_sequence = prior.len();
+        let mut previous_state = prior.last().map(|r| r.proposed_state);
+        let mut known_ids: BTreeSet<String> = prior.iter().map(|r| r.record_id.clone()).collect();
+        let mut encoded = String::new();
+        for (offset, record) in batch.iter().enumerate() {
+            if !known_ids.insert(record.record_id.clone()) {
+                return Err("duplicate record_id; event history is append-only".into());
             }
-        } else {
-            let previous = prior.last().expect("nonzero sequence has a prior record");
-            if record.previous_state != Some(previous.proposed_state)
-                || !transition_allowed(previous.proposed_state, record.proposed_state) {
-                return Err("event does not continue the journal's lifecycle state".into());
+            match previous_state {
+                None => {
+                    if record.previous_state.is_some() || record.proposed_state != LifecycleState::Created {
+                        return Err("event journal must begin with a CREATED record and no previous state".into());
+                    }
+                }
+                Some(previous) => {
+                    if record.previous_state != Some(previous)
+                        || !transition_allowed(previous, record.proposed_state) {
+                        return Err(format!("event batch record {} does not continue the journal lifecycle", offset));
+                    }
+                }
             }
+            encoded.push_str(&encode_record(first_sequence + offset, record));
+            encoded.push('\n');
+            previous_state = Some(record.proposed_state);
         }
-        let line = encode_record(sequence, record);
         let mut file = OpenOptions::new().create(true).append(true).open(&self.path)
             .map_err(|e| format!("open event journal: {e}"))?;
-        file.write_all(line.as_bytes()).and_then(|_| file.write_all(b"\n"))
-            .and_then(|_| file.sync_all()).map_err(|e| format!("durably append event: {e}"))?;
-        Ok(sequence)
+        file.write_all(encoded.as_bytes()).and_then(|_| file.sync_all())
+            .map_err(|e| format!("durably append event batch: {e}"))?;
+        Ok(first_sequence)
     }
     pub fn read_all(&self) -> Result<Vec<EventRecord>, String> {
         if !self.path.exists() { return Ok(Vec::new()); }

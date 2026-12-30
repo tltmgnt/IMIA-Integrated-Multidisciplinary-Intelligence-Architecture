@@ -161,7 +161,6 @@ pub fn append_alr_verifier_rejection(
         curriculum_reference: None,
         supersedes: None,
     };
-    let first = append_alr_occurrence(journal, created)?;
     let rejected = AlrEventualityOccurrence {
         record_id: format!("{}:rejected", rejection.occurrence_id),
         local_event_id: local_id,
@@ -170,10 +169,10 @@ pub fn append_alr_verifier_rejection(
         } else {
             format!("UNKNOWN_EVENT:{}:REJECTED", rejection.local_event_id)
         },
-        occurred_at: rejection.occurred_at,
-        source_component: rejection.source_component,
-        input_digest: Some(rejection.input_digest),
-        artifact_digests: vec![rejection.diagnostic_digest],
+        occurred_at: rejection.occurred_at.clone(),
+        source_component: rejection.source_component.clone(),
+        input_digest: Some(rejection.input_digest.clone()),
+        artifact_digests: vec![rejection.diagnostic_digest.clone()],
         previous_state: Some(LifecycleState::Created),
         proposed_state: LifecycleState::Invalid,
         evidence_refs: common_refs,
@@ -181,11 +180,16 @@ pub fn append_alr_verifier_rejection(
         severity: Severity::High,
         recovery_action: "PRESERVE_ORIGINAL;INVESTIGATE;RETRY_AS_NEW_OCCURRENCE".into(),
         governance_decision: GovernanceDecision::Pending,
-        commit_sha: rejection.commit_sha,
+        commit_sha: rejection.commit_sha.clone(),
         curriculum_reference: None,
         supersedes: None,
     };
-    let second = append_alr_occurrence(journal, rejected)?;
+    let records = vec![
+        created.into_event_record()?,
+        rejected.into_event_record()?,
+    ];
+    let first = journal.append_batch(&records)?;
+    let second = first + 1;
     Ok((first, second))
 }
 
@@ -323,6 +327,39 @@ mod tests {
         item.input_digest = "not-a-digest".into();
         assert!(append_alr_verifier_rejection(&journal, item).is_err());
         assert!(EventJournal::new(&path).read_all().unwrap().is_empty());
+        let _ = std::fs::remove_file(path);
+    }
+
+
+    #[test]
+    fn invalid_batch_is_rejected_before_any_journal_write() {
+        let path = std::env::temp_dir().join(format!(
+            "imia-alr-batch-invalid-{}-{}.log", std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let journal = EventJournal::new(&path);
+        let first = occurrence(LifecycleState::Created).into_event_record().unwrap();
+        let duplicate = first.clone();
+        assert!(journal.append_batch(&[first, duplicate]).is_err());
+        assert!(EventJournal::new(&path).read_all().unwrap().is_empty());
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn rejection_batch_is_contiguous_and_preserves_lifecycle_order() {
+        let path = std::env::temp_dir().join(format!(
+            "imia-alr-batch-valid-{}-{}.log", std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let journal = EventJournal::new(&path);
+        assert_eq!(append_alr_verifier_rejection(
+            &journal, rejection("batch-1", "ALR-EVT-003")
+        ).unwrap(), (0, 1));
+        let records = EventJournal::new(&path).read_all().unwrap();
+        assert_eq!(records.len(), 2);
+        assert_eq!(records[0].proposed_state, LifecycleState::Created);
+        assert_eq!(records[1].previous_state, Some(LifecycleState::Created));
+        assert_eq!(records[1].proposed_state, LifecycleState::Invalid);
         let _ = std::fs::remove_file(path);
     }
 
