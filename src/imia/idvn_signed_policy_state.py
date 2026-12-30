@@ -7,6 +7,7 @@ database as its own rollback-resistant anchor.
 from __future__ import annotations
 
 import hashlib
+import os
 import sqlite3
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -52,8 +53,9 @@ def _connect(database: str | Path) -> sqlite3.Connection:
     if str(database) == ":memory:":
         raise IDVNPolicyStateError("anti-rollback state requires a filesystem database")
     path = Path(database)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     connection = sqlite3.connect(str(path), timeout=15, isolation_level=None)
+    os.chmod(path, 0o600)
     connection.execute("PRAGMA busy_timeout=15000")
     connection.execute("PRAGMA journal_mode=WAL")
     connection.execute("PRAGMA synchronous=FULL")
@@ -71,11 +73,14 @@ def _connect(database: str | Path) -> sqlite3.Connection:
 def read_idvn_policy_head(*, database: str | Path,
                           trusted_root_public_key: Any) -> dict[str, Any]:
     fingerprint = _root_fingerprint(trusted_root_public_key)
-    with _connect(database) as connection:
+    connection = _connect(database)
+    try:
         row = connection.execute(
             "SELECT sequence, snapshot_sha256, updated_at FROM idvn_policy_heads "
             "WHERE root_fingerprint = ?", (fingerprint,)
         ).fetchone()
+    finally:
+        connection.close()
     if row is None:
         return {"sequence": 0, "snapshot_sha256": None, "updated_at": None}
     return {"sequence": row[0], "snapshot_sha256": row[1], "updated_at": row[2]}
