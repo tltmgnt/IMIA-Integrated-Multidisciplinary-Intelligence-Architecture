@@ -69,6 +69,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install scenario-registry test dependency
+        run: python -m pip install pytest
       - name: Validate FI-034 scenario registry
         run: python tools/validate_fi034_scenario_registry.py
       - name: Test FI-034 scenario registry validator
