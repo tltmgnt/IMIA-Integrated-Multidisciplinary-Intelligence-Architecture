@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tltmgnt.github.io/imia/schemas/pr_repair_runtime_event.schema.json",
+  "title": "IMIA PR repair runtime eventuality catalog",
+  "type": "object",
+  "required": [
+    "schema",
+    "scope",
+    "generated_from",
+    "completeness_claim",
+    "events"
+  ],
+  "properties": {
+    "schema": {
+      "const": "imia.pr-repair-runtime-eventuality-catalog.v1"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generated_from": {
+      "type": "string",
+      "minLength": 1
+    },
+    "completeness_claim": {
+      "const": false
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "event_type",
+          "trigger",
+          "preconditions",
+          "expected_behavior",
+          "required_response",
+          "expected_state_transition",
+          "evidence_requirements",
+          "failure_response",
+          "recovery_path",
+          "terminal_disposition",
+          "applicable_test",
+          "governance_requirement",
+          "status",
+          "coverage"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9-]+$"
+          },
+          "event_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "trigger": {
+            "type": "string",
+            "minLength": 1
+          },
+          "preconditions": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expected_behavior": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required_response": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expected_state_transition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_requirements": {
+            "type": "string",
+            "minLength": 1
+          },
+          "failure_response": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recovery_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "terminal_disposition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "applicable_test": {
+            "type": "string",
+            "minLength": 1
+          },
+          "governance_requirement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "NOT_IMPLEMENTED",
+              "NOT_TESTED",
+              "PASS",
+              "FAIL",
+              "BLOCKED",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "coverage": {
+            "type": "object",
+            "required": [
+              "detection",
+              "classification",
+              "handling",
+              "evidence",
+              "recovery",
+              "governance"
+            ],
+            "properties": {
+              "detection": {
+                "enum": [
+                  "NOT_IMPLEMENTED",
+                  "NOT_TESTED",
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED",
+                  "NOT_APPLICABLE"
+                ]
+              },
+              "classification": {
+                "enum": [
+                  "NOT_IMPLEMENTED",
+                  "NOT_TESTED",
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED",
+                  "NOT_APPLICABLE"
+                ]
+              },
+              "handling": {
+                "enum": [
+                  "NOT_IMPLEMENTED",
+                  "NOT_TESTED",
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED",
+                  "NOT_APPLICABLE"
+                ]
+              },
+              "evidence": {
+                "enum": [
+                  "NOT_IMPLEMENTED",
+                  "NOT_TESTED",
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED",
+                  "NOT_APPLICABLE"
+                ]
+              },
+              "recovery": {
+                "enum": [
+                  "NOT_IMPLEMENTED",
+                  "NOT_TESTED",
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED",
+                  "NOT_APPLICABLE"
+                ]
+              },
+              "governance": {
+                "enum": [
+                  "NOT_IMPLEMENTED",
+                  "NOT_TESTED",
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED",
+                  "NOT_APPLICABLE"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
