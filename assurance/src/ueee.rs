@@ -121,6 +121,7 @@ impl IndependentReviewEvidence {
     /// Validates independence metadata and completeness; does not authorize acceptance.
     pub fn validate(&self, expected_commit: &str) -> Result<(), String> {
         ScenarioId::parse(&self.scenario_id)?;
+        validate_commit(expected_commit)?;
         validate_commit(&self.source_commit)?;
         if self.source_commit != expected_commit { return Err("independent review is bound to a stale source commit".into()); }
         for (name, value) in [
@@ -204,7 +205,8 @@ impl<'a> UniversalEventualityExecutionEngine<'a> {
                 recovery: RecoveryAction::ManualReconciliation,
             }));
         }
-        if !request.preconditions_satisfied || !request.authorization_granted || request.evidence_refs.is_empty() {
+        if !request.preconditions_satisfied || !request.authorization_granted || request.evidence_refs.is_empty()
+            || request.evidence_refs.iter().any(|reference| reference.trim().is_empty()) {
             return Ok(self.receipt(request, None, HandlerResult {
                 disposition: ExecutionDisposition::Blocked,
                 summary: "Precondition, authorization, or evidence gate is unsatisfied; handler was not invoked.".into(),
@@ -231,7 +233,7 @@ impl<'a> UniversalEventualityExecutionEngine<'a> {
         Ok(self.receipt(request, Some(handler_ref), result))
     }
 
-    pub fn recover(&self, request: &RecoveryRequest) -> Result<RecoveryAction, String> {
+    pub fn recover(&mut self, request: &RecoveryRequest) -> Result<RecoveryAction, String> {
         ScenarioId::parse(&request.scenario_id)?;
         if request.source_commit != self.expected_commit { return Err("recovery request is bound to a stale source commit".into()); }
         if request.original_occurrence_id.trim().is_empty() || request.recovery_occurrence_id.trim().is_empty() {
@@ -241,7 +243,9 @@ impl<'a> UniversalEventualityExecutionEngine<'a> {
             return Err("recovery must preserve the original occurrence and use a distinct recovery occurrence".into());
         }
         if !request.linked_to_original { return Err("recovery occurrence must link to the original occurrence".into()); }
-        if request.attempt == 0 { return Err("recovery attempt must be positive".into()); }
+        if request.attempt == 0 || request.original_attempt == 0 {
+            return Err("original and recovery attempt numbers must be positive".into());
+        }
         if !request.operation_idempotent && request.attempt < 2 {
             return Err("non-idempotent recovery requires a new linked attempt".into());
         }
@@ -254,6 +258,9 @@ impl<'a> UniversalEventualityExecutionEngine<'a> {
             }
         } else if request.attempt <= request.original_attempt {
             return Err("non-idempotent recovery must use a strictly newer linked attempt".into());
+        }
+        if !self.used_occurrences.insert(request.recovery_occurrence_id.clone()) {
+            return Err("duplicate recovery occurrence_id; recovery records are append-only".into());
         }
         let binding = self.handlers.get(&request.scenario_id)
             .ok_or_else(|| "no registered handler is available to recover this scenario".to_string())?;
@@ -384,6 +391,7 @@ mod tests {
         assert!(engine.recover(&bad).is_err());
         let good = RecoveryRequest { recovery_occurrence_id:"occ-I01-retry-2".into(), attempt:2, ..bad };
         assert_eq!(engine.recover(&good).unwrap(), RecoveryAction::CreateLinkedAttempt);
+        assert!(engine.recover(&good).is_err());
     }
 
     #[test]
