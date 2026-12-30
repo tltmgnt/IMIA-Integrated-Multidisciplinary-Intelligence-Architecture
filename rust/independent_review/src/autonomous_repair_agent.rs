@@ -93,17 +93,71 @@ impl TargetPlan {
         }
         let gates = match target {
             Target::Pr1122 => vec![
-                Gate { name: "rust_wire_contract", state: EvidenceState::NotRun, exact_head: None, run_id: None, detail: "production Serde types and shared finite corpus" },
-                Gate { name: "lean_json_decoder", state: EvidenceState::NotRun, exact_head: None, run_id: None, detail: "Lean byte decoder and duplicate-key rejection" },
-                Gate { name: "cross_language_semantics", state: EvidenceState::NotRun, exact_head: None, run_id: None, detail: "same input corpus and verdicts in Rust and Lean" },
-                Gate { name: "formal_scope_audit", state: EvidenceState::NotRun, exact_head: None, run_id: None, detail: "axiom and semantic boundary audit" },
-                Gate { name: "independent_reproduction", state: EvidenceState::NotRun, exact_head: None, run_id: None, detail: "clean checkout reproduction of this exact PR head" },
+                Gate {
+                    name: "rust_wire_contract",
+                    state: EvidenceState::NotRun,
+                    exact_head: None,
+                    run_id: None,
+                    detail: "production Serde types and shared finite corpus",
+                },
+                Gate {
+                    name: "lean_json_decoder",
+                    state: EvidenceState::NotRun,
+                    exact_head: None,
+                    run_id: None,
+                    detail: "Lean byte decoder and duplicate-key rejection",
+                },
+                Gate {
+                    name: "cross_language_semantics",
+                    state: EvidenceState::NotRun,
+                    exact_head: None,
+                    run_id: None,
+                    detail: "same input corpus and verdicts in Rust and Lean",
+                },
+                Gate {
+                    name: "formal_scope_audit",
+                    state: EvidenceState::NotRun,
+                    exact_head: None,
+                    run_id: None,
+                    detail: "axiom and semantic boundary audit",
+                },
+                Gate {
+                    name: "independent_reproduction",
+                    state: EvidenceState::NotRun,
+                    exact_head: None,
+                    run_id: None,
+                    detail: "clean checkout reproduction of this exact PR head",
+                },
             ],
             Target::Pr978Historical => vec![
-                Gate { name: "merged_head_provenance", state: EvidenceState::NotRun, exact_head: None, run_id: None, detail: "historical PR head and merge commit identity" },
-                Gate { name: "dimacs_and_drat_regression", state: EvidenceState::NotRun, exact_head: None, run_id: None, detail: "DIMACS bounds, RUP/RAT, deletion, malformed proof regressions" },
-                Gate { name: "independent_checker", state: EvidenceState::NotRun, exact_head: None, run_id: None, detail: "pinned independent checker comparison" },
-                Gate { name: "formal_refinement_boundary", state: EvidenceState::NotRun, exact_head: None, run_id: None, detail: "Lean correspondence limits and unresolved proof obligations" },
+                Gate {
+                    name: "merged_head_provenance",
+                    state: EvidenceState::NotRun,
+                    exact_head: None,
+                    run_id: None,
+                    detail: "historical PR head and merge commit identity",
+                },
+                Gate {
+                    name: "dimacs_and_drat_regression",
+                    state: EvidenceState::NotRun,
+                    exact_head: None,
+                    run_id: None,
+                    detail: "DIMACS bounds, RUP/RAT, deletion, malformed proof regressions",
+                },
+                Gate {
+                    name: "independent_checker",
+                    state: EvidenceState::NotRun,
+                    exact_head: None,
+                    run_id: None,
+                    detail: "pinned independent checker comparison",
+                },
+                Gate {
+                    name: "formal_refinement_boundary",
+                    state: EvidenceState::NotRun,
+                    exact_head: None,
+                    run_id: None,
+                    detail: "Lean correspondence limits and unresolved proof obligations",
+                },
             ],
         };
         Ok(Self {
@@ -116,7 +170,11 @@ impl TargetPlan {
     }
 
     pub fn record_gate(
-        &mut self, name: &str, state: EvidenceState, tested_head: &str, run_id: Option<u64>,
+        &mut self,
+        name: &str,
+        state: EvidenceState,
+        tested_head: &str,
+        run_id: Option<u64>,
     ) -> Result<(), AgentError> {
         if !valid_sha(tested_head) {
             return Err(AgentError::InvalidSha);
@@ -154,12 +212,7 @@ impl TargetPlan {
         if next == Phase::Repair && !self.mutation_allowed {
             return Err(AgentError::HistoricalTargetMutation);
         }
-        if next == Phase::Govern
-            && self
-                .gates
-                .iter()
-                .any(|g| g.state != EvidenceState::Passed)
-        {
+        if next == Phase::Govern && self.gates.iter().any(|g| g.state != EvidenceState::Passed) {
             return Err(AgentError::GateNotPassed);
         }
         self.phase = next;
