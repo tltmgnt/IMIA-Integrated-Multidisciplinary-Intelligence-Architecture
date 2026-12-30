@@ -98,9 +98,9 @@
         {
           "gate_id": "cumulative_curriculum_record",
           "evidence_type": "curriculum_record",
-          "status": "PENDING",
+          "status": "PASS",
           "acceptance_rule": "Preserve the E12 failure and repair lesson in the campaign PR branch before campaign acceptance.",
-          "evidence_ref": "Post-merge curriculum update exists on PR #1122 branch at commit 4fb42a3ef0414b647241abfb97d8c9b187cb5951; carry it into PR #1135."
+          "evidence_ref": "E12 curriculum module copied into PR #1135 at commit f7f65bdebfe39688a5e2d5e95e094572669bc42f; records exact Lean diagnostic, rejected hypotheses, minimal repair, first failed evidence-path attempt, successful clean-checkout reproduction artifact, and remaining formal limitations."
         }
       ],
       "merge_commit_sha": "44644dcab38e6d1ea16cfb5096bbdc0a6250bc53"
