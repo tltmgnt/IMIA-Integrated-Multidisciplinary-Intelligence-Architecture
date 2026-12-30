@@ -119,7 +119,14 @@ def reconcile_authoritative_approval(
             )
         intent_digest = intent_payload.get("approval_request_digest")
         terminal_digest = terminal_payload.get("approval_request_digest")
-        if not isinstance(intent_digest, str) or intent_digest != terminal_digest:
+        if (
+            not isinstance(intent_payload.get("record_id"), str)
+            or not intent_payload["record_id"].strip()
+            or not isinstance(intent_digest, str)
+            or len(intent_digest) != 64
+            or any(char not in "0123456789abcdef" for char in intent_digest)
+            or intent_digest != terminal_digest
+        ):
             return _quarantine(
                 approval_id, "AUTHORIZATION_DIGEST_CONFLICT",
                 intent_count=1, transition_count=1, failure_count=0,
@@ -140,8 +147,14 @@ def reconcile_authoritative_approval(
                 approval_id, "STALE_OR_UNMATCHED_FAILURE",
                 intent_count=1, transition_count=0, failure_count=1,
             )
-        if terminal_payload.get("approval_request_digest") != intent_payload.get(
-            "approval_request_digest"
+        intent_digest = intent_payload.get("approval_request_digest")
+        if (
+            not isinstance(intent_payload.get("record_id"), str)
+            or not intent_payload["record_id"].strip()
+            or not isinstance(intent_digest, str)
+            or len(intent_digest) != 64
+            or any(char not in "0123456789abcdef" for char in intent_digest)
+            or terminal_payload.get("approval_request_digest") != intent_digest
         ):
             return _quarantine(
                 approval_id, "AUTHORIZATION_DIGEST_CONFLICT",
