@@ -39,6 +39,8 @@ jobs:
           set -euo pipefail
           log="$RUNNER_TEMP/e14-dependency-export-smoke.log"
           lake env lean IMIA/Assurance/E14DependencyExportSmoke.lean 2>&1 | tee "$log"
+          grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureAxiom"' "$log"
+          grep -F '"declaration_is_axiom":true' "$log"
           grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureTheorem"' "$log"
           grep -F '"type":"True"' "$log"
           grep -F '"module":"IMIA.Assurance.E14DependencyAuditFixture"' "$log"
@@ -46,7 +48,10 @@ jobs:
           grep -F '"selection_start"' "$log"
           grep -F '"transitive_dependencies"' "$log"
           grep -F '"axioms":["IMIA.Assurance.E14Fixture.fixtureAxiom"]' "$log"
+          grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureQuantified"' "$log"
+          grep -F '"type":' "$log" | grep -F 'Nat'
           grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureNoncomputable"' "$log"
+          grep -F '"type":"Nat"' "$log"
           grep -F '"declaration_is_axiom":false' "$log"
           grep -F '"unresolved_dependencies":[]' "$log"
       - name: Generate and verify commit-bound Lean source inventory

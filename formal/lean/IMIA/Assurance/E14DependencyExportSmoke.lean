@@ -10,5 +10,7 @@ axiom through environment-level transitive traversal, and to distinguish a
 noncomputable definition from an axiom.
 -/
 
+#imia_deps IMIA.Assurance.E14Fixture.fixtureAxiom
 #imia_deps IMIA.Assurance.E14Fixture.fixtureTheorem
+#imia_deps IMIA.Assurance.E14Fixture.fixtureQuantified
 #imia_deps IMIA.Assurance.E14Fixture.fixtureNoncomputable
