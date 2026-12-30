@@ -17,7 +17,7 @@ fn rust_accepts(input: &str, variable_count: u64) -> bool {
     };
 
     records.iter().all(|record| {
-        let _operation_is_preserved = match record.kind {
+        let _operation_is_preserved = match &record.kind {
             DratRecordKind::Add | DratRecordKind::Delete => true,
         };
         record.line > 0
