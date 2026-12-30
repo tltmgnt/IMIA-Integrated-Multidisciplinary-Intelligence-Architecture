@@ -131,6 +131,8 @@ def verify_and_record_alr_signed_evidence(
     failure_class: str | None = input_error
     failure_detail: str | None = input_error
     verdict: dict[str, Any] | None = None
+    partial_stdout = b""
+    partial_stderr = b""
 
     if input_error is None:
         command = [str(item) for item in verifier_command]
@@ -170,16 +172,24 @@ def verify_and_record_alr_signed_evidence(
             ):
                 failure_class = "VERIFIER_PROTOCOL_ERROR"
                 failure_detail = "verifier did not return the required authenticated evidence verdict"
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as exc:
             failure_class = "VERIFIER_TIMEOUT"
             failure_detail = "signature verifier exceeded its execution timeout"
+            partial_stdout = (
+                exc.stdout.encode("utf-8") if isinstance(exc.stdout, str)
+                else exc.stdout or b""
+            )
+            partial_stderr = (
+                exc.stderr.encode("utf-8") if isinstance(exc.stderr, str)
+                else exc.stderr or b""
+            )
         except OSError as exc:
             failure_class = "VERIFIER_UNAVAILABLE"
             failure_detail = f"verifier launch failed: {type(exc).__name__}"
 
     accepted = failure_class is None
-    stdout_bytes = completed.stdout.encode("utf-8") if completed else b""
-    stderr_bytes = completed.stderr.encode("utf-8") if completed else b""
+    stdout_bytes = completed.stdout.encode("utf-8") if completed else partial_stdout
+    stderr_bytes = completed.stderr.encode("utf-8") if completed else partial_stderr
     payload = {
         "schema": "imia.alr-signed-verification-event/1.0",
         "outcome": "AUTHENTICATED_AND_BUNDLE_VALIDATED" if accepted else "REJECTED",
