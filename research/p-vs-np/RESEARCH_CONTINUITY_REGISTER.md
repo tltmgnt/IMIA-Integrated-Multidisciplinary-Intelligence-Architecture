@@ -1685,3 +1685,14 @@ Clippy failures remain preserved. Keep the PR draft and do not merge.
 - **Other workflow outcomes:** generic CI and curriculum-evidence runs at source head `0d60beb6aab90136c0d9fc7e608b10e79aafb087` completed FAILURE with zero job records exposed; root cause remains UNKNOWN / UNCLASSIFIED. They are not attributed to the ALR-05 source change.
 - **Branch state:** PR remains draft and unmerged. At the preceding head, compare reported 45 ahead / 0 behind; GitHub mergeability was true. Recheck ancestry and mergeability after the repair commit.
 - **Independent reproduction:** NOT PERFORMED. **Formal proof:** NOT CLAIMED.
+
+
+### Catalog-schema failure and UEE dimension repair (2026-12-30)
+
+- **Observed source head:** `e61ea98336a28c4558c683f3b2797e8ef217a193`.
+- **Evidence:** focused ALR-05 push run `52669168312`, job `162995955614`: Ruff PASS; governance receipt regression tests PASS; catalog validation FAILED; compilation skipped.
+- **Exact failure:** `jsonschema.exceptions.ValidationError: 'evidence' is a required property` under `coverage_dimensions`.
+- **Root cause:** the schema's coverage-dimension required-key list retained legacy `evidence` and `recovery` names while its properties and the catalog used the UEE-aligned `persistence` and `verification` dimensions. This was a schema/catalog contract mismatch.
+- **Repair:** updated the required list to exactly `detection`, `classification`, `handling`, `persistence`, `governance`, and `verification`. Recovery remains a cross-cutting response, consistent with the UEE integration mapping. Commit: `40f0b6ea803ecf59058d5caa701984af61ad70f2`.
+- **Verification:** rerun of Ruff, regression tests, schema/catalog validation and compilation at the repair head remains pending. The earlier lint and regression PASS results apply to head `e61ea983...`, not the schema-repair head.
+- **Scope:** no production adapter behavior changed. All 18 event statuses remain NOT_TESTED except the two explicitly NOT_IMPLEMENTED events; dimension status remains MAPPED, not VERIFIED.
