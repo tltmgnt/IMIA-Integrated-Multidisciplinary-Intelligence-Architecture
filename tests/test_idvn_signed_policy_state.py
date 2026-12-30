@@ -9,10 +9,13 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from imia.w27_2_key_trust_policy import TRUST_POLICY_SCHEMA
 from imia.w27_3_signed_policy_history import create_signed_policy_snapshot
+from concurrent.futures import ThreadPoolExecutor
+
 from imia.idvn_signed_policy_state import (
     IDVNPolicyStateError,
     accept_idvn_policy_successor,
     read_idvn_policy_head,
+    reconcile_external_pin,
     verify_idvn_policy_head_pin,
 )
 
@@ -100,3 +103,45 @@ def test_rejects_invalid_genesis_pin_and_in_memory_store(tmp_path):
         _accept(tmp_path / "state.sqlite3", root, [first], 0, "f" * 64)
     with pytest.raises(IDVNPolicyStateError, match="filesystem"):
         _accept(":memory:", root, [first], 0, None)
+
+
+
+def test_interrupted_external_anchor_update_is_reported_not_performed(tmp_path):
+    root = Ed25519PrivateKey.generate()
+    db = tmp_path / "idvn-policy.sqlite3"
+    first = _snapshot(root, 1)
+    _accept(db, root, [first], 0, None)
+    second = _snapshot(root, 2, first["snapshot_sha256"])
+    # Simulate local commit succeeded but the independent external anchor update did not.
+    accepted = _accept(db, root, [first, second], 1, first["snapshot_sha256"])
+    assert accepted["accepted"]
+    result = reconcile_external_pin(
+        database=db, snapshots=[first, second],
+        trusted_root_public_key=root.public_key(),
+        verification_time="2026-12-30T00:00:00Z",
+        pinned_sequence=1, pinned_snapshot_sha256=first["snapshot_sha256"],
+    )
+    assert result["status"] == "EXTERNAL_PIN_UPDATE_REQUIRED"
+    assert result["automatic_anchor_mutation"] is False
+    assert result["proposed_external_pin"]["sequence"] == 2
+
+
+def test_concurrent_duplicate_successor_acceptance_has_single_winner(tmp_path):
+    root = Ed25519PrivateKey.generate()
+    db = tmp_path / "idvn-policy.sqlite3"
+    first = _snapshot(root, 1)
+    _accept(db, root, [first], 0, None)
+    second = _snapshot(root, 2, first["snapshot_sha256"])
+
+    def attempt():
+        try:
+            return _accept(db, root, [first, second], 1, first["snapshot_sha256"])["accepted"]
+        except (IDVNPolicyStateError, OSError):
+            return False
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: attempt(), range(2)))
+    assert results.count(True) == 1
+    assert read_idvn_policy_head(
+        database=db, trusted_root_public_key=root.public_key()
+    )["sequence"] == 2
