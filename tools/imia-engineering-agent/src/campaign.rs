@@ -373,8 +373,7 @@ mod path_security_tests {
         fs::create_dir_all(&repository).expect("create repository");
         fs::create_dir_all(&outside).expect("create outside directory");
         fs::write(outside.join("campaign.json"), b"{}").expect("write outside manifest");
-        symlink(&outside, repository.join("linked"))
-            .expect("create directory symlink");
+        symlink(&outside, repository.join("linked")).expect("create directory symlink");
 
         let error = audit(&repository, "linked/campaign.json")
             .expect_err("parent directory symlink outside repository must fail closed");
