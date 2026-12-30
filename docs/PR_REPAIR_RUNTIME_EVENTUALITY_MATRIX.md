@@ -1,6 +1,6 @@
 # Agentic repair runtime — eventuality matrix
 
-This matrix scopes the model-planner and bubblewrap executor increment. It is a maintained inventory, not a claim that every future event is known. Event IDs are stable within this component. Status refers to implementation plus executable test evidence; CI results remain commit-specific.
+This matrix scopes the model-planner and bubblewrap executor increment. It is a maintained local overlay, not a claim that every future event is known. REPAIR IDs are not canonical E001-E160 IDs; canonical_event_id remains UNCLASSIFIED pending reviewed taxonomy mapping. Status refers to implementation plus executable test evidence; CI results remain commit-specific.
 
 | Event ID | Trigger / precondition | Expected handling and state | Evidence / failure response | Recovery / terminal disposition | Executable test / governance |
 |---|---|---|---|---|---|
