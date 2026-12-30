@@ -8,6 +8,7 @@ on:
       - "src/imia/idvn_signed_policy.py"
       - "src/imia/idvn_irrl_integration.py"
       - "src/imia/w27_3_signed_policy_history.py"
+      - "tests/test_w27_3_signed_policy_history.py"
       - "tests/test_idvn_signed_policy.py"
       - "src/imia/idvn_signed_policy_state.py"
       - "tests/test_idvn_signed_policy_state.py"
@@ -35,6 +36,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,annotation-test]"
       - name: Lint IDVN signed policy integration
-        run: ruff check src/imia/idvn_signed_policy.py src/imia/idvn_signed_policy_state.py tests/test_idvn_signed_policy.py tests/test_idvn_signed_policy_state.py
+        run: ruff check src/imia/idvn_signed_policy.py src/imia/idvn_signed_policy_state.py src/imia/w27_3_signed_policy_history.py tests/test_idvn_signed_policy.py tests/test_idvn_signed_policy_state.py tests/test_w27_3_signed_policy_history.py
       - name: Test IDVN signed policy and existing integration contracts
         run: pytest -q tests/test_idvn_signed_policy.py tests/test_idvn_signed_policy_state.py tests/test_w27_3_signed_policy_history.py tests/test_idvn_irrl_integration.py
