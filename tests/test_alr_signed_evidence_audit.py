@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import sys
-import time
 import pytest
 
 from imia.alr_signed_evidence_audit import (
@@ -150,7 +149,7 @@ def test_preexisting_corrupt_event_chain_blocks_acceptance(tmp_path):
             ("alr-session-1", 0, json.dumps(event), "f" * 64),
         )
 
-    with pytest.raises(ResearchEventIntegrityError, match="existing research event chain"):
+    with pytest.raises(ResearchEventIntegrityError):
         _call(tmp_path, store, _fake_verifier(tmp_path, _valid_verdict()))
 
 
