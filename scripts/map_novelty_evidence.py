@@ -8,10 +8,10 @@ import re
 from pathlib import Path
 from typing import Any
 
-HEADING = re.compile(r"^###\\s+(N-\\d{3})\\s+—\\s+(.+?)\\s*$", re.MULTILINE)
-PR_REF = re.compile(r"\\bPR\\s+#(\\d+)\\b", re.IGNORECASE)
+HEADING = re.compile(r"^###\s+(N-\d{3})\s+—\s+(.+?)\s*$", re.MULTILINE)
+PR_REF = re.compile(r"\bPR\s+#(\d+)\b", re.IGNORECASE)
 INLINE = re.compile(r"\x60([^\x60]+)\x60")
-EVIDENCE = re.compile(r"^\\*\\*Evidence:\\*\\*\\s*(.*)$", re.MULTILINE)
+EVIDENCE = re.compile(r"^\*\*Evidence:\*\*\s*(.*)$", re.MULTILINE)
 
 
 def _resolve_under_root(root: Path, path: Path, label: str) -> Path:
@@ -98,7 +98,7 @@ def main() -> int:
         parser.error(f"register not found: {register}")
     report = map_register(root, register)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"Mapped {report['cluster_count']} novelty clusters -> {output}")
     return 0
 
