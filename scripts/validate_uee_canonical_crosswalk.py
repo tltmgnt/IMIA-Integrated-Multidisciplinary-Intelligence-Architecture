@@ -18,7 +18,7 @@ CROSSWALK_PATH = ROOT / "research/p-vs-np/eventuality/UEE_CANONICAL_CROSSWALK.js
 
 
 def git_blob_sha(content: bytes) -> str:
-    return hashlib.sha1(b"blob " + str(len(content)).encode() + b"\\0" + content).hexdigest()
+    return hashlib.sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()
 
 
 def validate(matrix: dict, catalog: dict, crosswalk: dict) -> list[str]:
@@ -96,7 +96,7 @@ def main() -> int:
         raise SystemExit("canonical event catalog changed: regenerate crosswalk before review")
     errors = validate(matrix, catalog, crosswalk)
     if errors:
-        raise SystemExit("\\n".join(errors))
+        raise SystemExit("\n".join(errors))
     print(f"PASS: {len(crosswalk['rows'])} scenario rows; {crosswalk['counts']['candidate_links']} lexical candidates")
     print("PASS: all candidate references resolve to E001-E160; no coverage status is promoted")
     print(f"STATUS: approved_links={crosswalk['counts']['approved_links']} (human review required)")
