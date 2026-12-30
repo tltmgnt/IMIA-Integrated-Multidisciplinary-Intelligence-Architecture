@@ -275,7 +275,7 @@ def main() -> int:
         }
         if args.receipt:
             args.receipt.parent.mkdir(parents=True, exist_ok=True)
-            args.receipt.write_text(json.dumps(blocked, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+            args.receipt.write_text(json.dumps(blocked, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(blocked, sort_keys=True, indent=2), file=sys.stderr)
         return 2
     payload = json.dumps(dossier, sort_keys=True, indent=2) + "\n"
