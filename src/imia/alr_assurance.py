@@ -262,7 +262,7 @@ def evaluate_monitoring_reading(
     return {
         "status": "SAFE_TO_CONTINUE" if not faults else "STOP_REQUIRED",
         "faults": sorted(set(faults)),
-        "reading_age_seconds": age,
+        "reading_age_seconds": round(age, 3) if age is not None else None,
         "automatic_hardware_action": False,
         "required_response": "operator_or_independent_controller_must_enforce_stop" if faults else "continue_monitoring",
     }

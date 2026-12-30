@@ -1449,6 +1449,41 @@ Other exact-head successful workflows:
 **Disposition:** R25-20 implementation and its scoped formal obligations are verified at the merged commit; independent reproduction of the specific new cross-language bound contract remains NOT PERFORMED. Broader workflow-level push failures remain BLOCKED / UNKNOWN.
 
 
+## 2026-12-29 — IMIA-ALR strict lint repair and shared-journal bridge (PR #1116)
+
+**Branch:** `feat/imia-alr-rust-evidence-verifier-v2`. **Starting head:** `add87d7b2770b65e7d9bd62a8473322d8446433f`. **Latest authored head at this entry:** `8a3090c97e35247c13cba45df180f5f8b320855f` (recheck before relying on it; later commits invalidate earlier workflow evidence).
+
+### Observed failure and root cause
+
+The prior exact-head Actions run passed the ALR regression suite, Rust formatting, and the Rust verifier tests (57 passed, 0 failed), but Clippy failed in `rust/independent_review/src/alr_evidence.rs` on `unnecessary_map_or` and `collapsible_if`. The focused workflow skipped catalog/interoperability steps because the lint step failed first. The three-language Rust contract job had the same two Clippy diagnostics. The catalog validation workflow and multiple independent workflows passed; they did not override the Clippy failures.
+
+### Repair and architecture decision
+
+Replaced the flagged Option predicate with `is_none_or` and collapsed the nested eligibility condition without changing verifier policy. Then inspected the existing Rust assurance EventJournal, canonical event model, ResearchEventStore, CampaignEvidenceRegistry, and TECT-X boundaries. Rather than create a parallel ALR event store, added `assurance::alr_eventuality` as a typed adapter to the existing EventJournal. ALR-EVT-### remains local and is persisted as `UNCLASSIFIED` until a reviewed E001–E160 mapping exists. The local identifier is retained in event_type/evidence_refs; existing EventRecord validation blocks unclassified promotion.
+
+### Changed components
+
+- `rust/independent_review/src/alr_evidence.rs`: strict Clippy repair.
+- `assurance/src/alr_eventuality.rs`: local ALR occurrence adapter and focused tests.
+- `assurance/src/lib.rs`: export adapter.
+- `docs/ALR_EVENTUALITY_MASTER_MATRIX.md` and `docs/ALR_UEE_ASSURANCE_CROSSWALK.md`: persistence and authority boundary.
+- This continuity entry.
+
+### Verification and limits
+
+At the previous head, 57 Rust tests passed and formatting passed, but Clippy failed; those results are historical and do not verify the repair. New adapter tests cover local-ID retention, rejection of unclassified promotion, and append/read through the shared journal. Exact-head CI for the repair and adapter is pending; no test pass is claimed for the new code. Runtime invocation from the ALR verifier CLI, crash/restart and stale-lock recovery drills, independent reproduction, and formal correspondence are NOT RUN. The existing EventJournal is append-only at its API boundary, not a cryptographic hash chain. ResearchEventStore, CampaignEvidenceRegistry, and TECT-X remain distinct authorities.
+
+**Disposition:** IN PROGRESS / exact-head CI pending. Do not mark ALR event handling verified or merge PR #1116.
+
+
+### PR #1116 follow-up — cross-language digest mismatch and next verification gate
+
+At commit `955499244e1235bba759b3b8d38e04aeb67363e9`, the ALR workflow passed Python regression, Rust formatting, the independent Rust verifier tests/build, Clippy, and the catalog validator. The Python-to-Rust interoperability test failed with `bundle content digest mismatch`. The exact log shows the verifier rejected the bundle at the top-level digest check; it does not show a Rust/Python payload byte comparison.
+
+A plausible source is the volatile `reading_age_seconds` diagnostic, which is computed from adjacent wall-clock timestamps and can produce sub-millisecond floats whose Python/Rust JSON spellings differ. The value is not used for the stop decision; freshness logic uses the unrounded age. The report field is now rounded to milliseconds, and a deterministic unit test was added. This is a testable repair hypothesis, not a confirmed root cause until the exact-head interoperability test passes.
+
+The shared-journal adapter test was added to the ALR workflow, and the workflow was added to the central `workflow_run.workflows` inventory. The latest source head at the time of this follow-up is `50bd47306ae19f4f1b5023e191231cc7025c1f3b`; subsequent documentation/CI commits require another exact-head check. The later workflow runs returned failure with zero jobs and no downloadable logs, so their causes remain UNKNOWN / UNCLASSIFIED. No new exact-head pass is claimed.
+
 ## R25-21 — DIMACS-bounded typed DRAT record contract
 
 - **Base:** `main` at `01ed13158c1c32be2904d52833a1986b5f600e83`; follow-up branch `research/r25-record-level-variable-bound-contract`.

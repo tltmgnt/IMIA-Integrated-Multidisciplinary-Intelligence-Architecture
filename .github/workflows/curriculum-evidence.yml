@@ -13,6 +13,7 @@ on:
   workflow_run:
     workflows:
       - "IMIA Omega Assurance Orchestrator"
+      - "IMIA-ALR focused tests"
       - "Approval receipt assurance adapter"
       - "B11 quiver assurance dossier"
       - "Canonical polynomial coefficients"
@@ -57,7 +58,6 @@ on:
       - "Standalone Agentic Engineering Agent"
       - "Symbolic identity assurance"
       - "IMIA three-language assurance"
-      - "IMIA-ALR focused tests"
       - "TGA contract tests"
       - "TIC benchmark artifacts"
       - "Topological persistence assurance"

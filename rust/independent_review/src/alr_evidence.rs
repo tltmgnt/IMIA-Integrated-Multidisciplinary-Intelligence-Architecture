@@ -124,7 +124,7 @@ pub fn verify_alr_evidence_bundle(bundle: &Value) -> Result<Value, String> {
         if str_field(iteration, "disposition")? != "COMPLETED_SIMULATION" {
             return Err(format!("iteration {} did not complete", i+1));
         }
-        if !matches!(obj(iteration, "anomalies")?.as_array(), Some(anomalies) if anomalies.is_empty()) {
+        if obj(iteration,"anomalies")?.as_array().is_none_or(|a| !a.is_empty()) {
             return Err(format!("iteration {} contains anomalies", i+1));
         }
         let monitoring = obj(iteration,"monitoring")?.as_array().ok_or("monitoring must be an array")?;
