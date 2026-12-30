@@ -57,3 +57,19 @@ Repair commits have been authored, but exact-head CI for the repaired source and
 - **Latest branch head after this continuity update:** `9e819d79fec47bcd98f9bdbd051ce2ce0813311f`.
 - **Exact-head workflow runs:** none returned for `push` or `pull_request`; combined commit status contains no checks. This is NOT_TESTED.
 - **PR state:** open and draft; compare against base is ahead 20 / behind 0. GitHub mergeability is still being recalculated (null/unknown); no merge was attempted.
+
+
+## Merge-conflict repair and current-head reconciliation (2026-12-30)
+
+- **Requested repair:** resolve the merge conflict referenced by PR comment 8207688210.
+- **Conflict location:** `.github/workflows/alr-tests.yml`.
+- **Conflict-resolution commit observed:** `d5c2d6098f9db30c3c4cc4bbec2a1db887b1cc83`, a two-parent merge commit whose parents are the prior ALR-06 head `6fcc8898536655e93963ee17a16faaf53d6ab1f8` and base snapshot `c6b8b87931ea6834560be75b0daad64bf913761b`. Its commit message explicitly records the workflow conflict. The merged workflow retains the ALR-06 module and catalog tests and installs the `annotation-test` extra.
+- **Current PR snapshot:** head `57fdf9210f6bf673dfc45abc6aabca68f9711983`; base `feat/alr-assurance-contract` at `ba6e7c82f10f19f263a66149cb9b3b227305cb6e`; compare is 23 commits ahead / 0 behind; GitHub reports `mergeable=true`, PR remains OPEN and DRAFT.
+- **Status correction:** the PR summary previously said matching declared outputs produce `REPRODUCED`. This contradicts the implementation. Correct status is `RECORDED_UNVERIFIED`; declared output mismatch is `NOT_REPRODUCED`. The PR description is being reconciled to the implementation's actual bounded semantics.
+- **Exact-head Actions observation for `57fdf9210f6bf673dfc45abc6aabca68f9711983`:** pull-request focused ALR run `52665115677` concluded `action_required`; push focused ALR run `52665113332` concluded `action_required`. Job-list endpoints returned zero jobs for both. Related Lean, C++17, M51, polynomial-equivalence workflows also returned `action_required` with zero job records. Generic CI run `52665111434` and curriculum-evidence run `52665109777` concluded `failure`, but their job-list endpoints returned zero jobs. Causes are UNKNOWN / UNCLASSIFIED; do not infer test failures or passing results.
+- **Assurance status:** authored test coverage is not execution evidence. Exact-head tests are NOT_TESTED; independent clean-checkout reproduction NOT_PERFORMED; artifact retrieval/rehash, identity authentication, environment attestation, CampaignEvidenceRegistry/ResearchEventStore/TECT-X integration, durable persistence/recovery, and unknown-event intake remain NOT_IMPLEMENTED in this module.
+- **Disposition:** merge conflict resolved and branch/base ancestry reconciled; PR remains open/draft; no merge or verification promotion authorized.
+
+### Universal Eventuality Engineering alignment
+
+Use the six assurance dimensions—Detection, Classification, Handling, Evidence, Recovery, and Governance—as the assessment axes for each ALR-06 eventuality. The present scoped catalog has 17 eventualities, yielding 102 event-dimension obligations (17 × 6), not the broader 960-obligation UEE target (160 × 6). Do not invent the missing E001–E160 taxonomy or claim exhaustive coverage. Keep the canonical 160-event taxonomy under controlled definition, review, and versioning in the Universal-Eventuality-Engineering project; map ALR-specific events only after stable canonical identifiers and version compatibility are established.
