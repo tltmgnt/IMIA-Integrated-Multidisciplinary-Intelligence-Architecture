@@ -157,6 +157,19 @@ def assess_discovery_network_with_irrl(
     )
     assessment["irrl_review_bindings"] = bindings
     assessment["irrl_review_binding_valid"] = bool(evidence_sequence) and not errors and len(bindings) == len(evidence_sequence)
+    assessment["external_reproduction_packets_valid"] = (
+        not errors
+        and all(result.get("valid") is True for result in reproduction_results)
+        and all(
+            record.get("lane") != "external_reproduction"
+            or any(
+                result.get("valid") is True
+                for result in reproduction_results
+            )
+            for record in evidence_sequence
+            if isinstance(record, Mapping)
+        )
+    )
     if errors:
         assessment["errors"].extend(errors)
         if assessment.get("status") != "REJECTED":
@@ -251,15 +264,16 @@ def assess_discovery_network_with_trusted_authorities(
     gateway: Any,
     dossier_digest: str,
     trusted_public_keys: Mapping[str, bytes],
+    trusted_reproduction_verifier_keys: Mapping[str, Mapping[str, str]] | None = None,
+    trusted_reproduction_registry: Mapping[str, Mapping[str, Any]] | None = None,
     human_acceptance: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run IDVN with IRRL review binding and signed receipts for implementation evidence.
 
-    Every receipt in the independent_implementation lane must include a
-    signed_receipt object. Its signature must validate against the caller's
-    trusted key map and all run/claim/artifact/actor bindings must match.
-    Other lanes retain their lane-specific evidence requirements and are not
-    treated as satisfied by an implementation receipt.
+    Every independent_implementation record must include a signed_receipt.
+    Every external_reproduction record must include a signed reproduction
+    packet and both external trust registries. The two lanes are verified
+    separately; one cannot satisfy the other's requirements.
     """
     assessment = assess_discovery_network_with_irrl(
         claim,
@@ -270,6 +284,7 @@ def assess_discovery_network_with_trusted_authorities(
         human_acceptance=human_acceptance,
     )
     receipt_results: list[dict[str, Any]] = []
+    reproduction_results: list[dict[str, Any]] = []
     errors: list[str] = []
     if not isinstance(evidence_records, Sequence) or isinstance(evidence_records, (str, bytes)):
         evidence_sequence: Sequence[Mapping[str, Any]] = ()
@@ -277,7 +292,34 @@ def assess_discovery_network_with_trusted_authorities(
     else:
         evidence_sequence = evidence_records
     for record in evidence_sequence:
-        if not isinstance(record, Mapping) or record.get("lane") != "independent_implementation":
+        if not isinstance(record, Mapping):
+            continue
+        if record.get("lane") == "external_reproduction":
+            packet = record.get("reproduction_packet")
+            if not isinstance(packet, Mapping):
+                errors.append(f"{record.get('evidence_id', '<unknown>')}: missing reproduction_packet")
+                continue
+            if trusted_reproduction_verifier_keys is None or trusted_reproduction_registry is None:
+                errors.append("external reproduction requires caller-supplied verifier keys and reproduction registry")
+                continue
+            try:
+                reproduction_result = validate_external_reproduction_binding(
+                    claim,
+                    record,
+                    packet=packet,
+                    trusted_verifier_keys=trusted_reproduction_verifier_keys,
+                    trusted_reproduction_registry=trusted_reproduction_registry,
+                )
+            except (TypeError, ValueError) as exc:
+                reproduction_result = {"valid": False, "status": "BLOCKED", "errors": [str(exc)]}
+            reproduction_results.append(reproduction_result)
+            if reproduction_result.get("valid") is not True:
+                errors.extend(
+                    f"{record.get('evidence_id', '<unknown>')}: {error}"
+                    for error in reproduction_result.get("errors", ["external reproduction packet invalid"])
+                )
+            continue
+        if record.get("lane") != "independent_implementation":
             continue
         signed_receipt = record.get("signed_receipt")
         if not isinstance(signed_receipt, Mapping):
@@ -299,6 +341,7 @@ def assess_discovery_network_with_trusted_authorities(
                 for error in result.get("errors", ["signed implementation receipt invalid"])
             )
     assessment["signed_implementation_receipts"] = receipt_results
+    assessment["external_reproduction_packets"] = reproduction_results
     assessment["signed_implementation_receipts_valid"] = (
         not errors
         and all(
