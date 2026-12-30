@@ -221,3 +221,83 @@ def assess_discovery_network_with_signed_policy(
         "Verification time is caller-supplied and is not independently trusted.",
     ])
     return assessment
+
+
+
+def assess_discovery_network_with_persisted_signed_policy(
+    claim: Mapping[str, Any],
+    evidence_records: Sequence[Mapping[str, Any]],
+    *,
+    required_lanes: Sequence[str],
+    gateway: Any,
+    dossier_digest: str,
+    signed_policy_snapshots: Sequence[Mapping[str, Any]],
+    trusted_root_public_key: Any,
+    verification_time: str,
+    policy_state_database: str,
+    pinned_policy_sequence: int,
+    pinned_policy_snapshot_sha256: str | None,
+    trusted_reproduction_verifier_keys: Mapping[str, Mapping[str, str]] | None = None,
+    trusted_reproduction_registry: Mapping[str, Mapping[str, Any]] | None = None,
+    human_acceptance: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Assess IDVN only when the durable local policy head matches the external pin."""
+    from .idvn_signed_policy_state import (
+        IDVNPolicyStateError,
+        verify_idvn_policy_head_pin,
+    )
+
+    try:
+        pin = verify_idvn_policy_head_pin(
+            database=policy_state_database,
+            trusted_root_public_key=trusted_root_public_key,
+            pinned_sequence=pinned_policy_sequence,
+            pinned_snapshot_sha256=pinned_policy_snapshot_sha256,
+        )
+    except (IDVNPolicyStateError, OSError, ValueError) as exc:
+        return {
+            "status": "BLOCKED", "claim_accepted": False,
+            "durable_anti_rollback_verified": False,
+            "errors": [f"persistent policy-head verification failed: {exc}"],
+            "theorem_verified": False, "claim_promotion": False,
+        }
+    if not pin["valid"]:
+        return {
+            "status": "BLOCKED", "claim_accepted": False,
+            "durable_anti_rollback_verified": False,
+            "policy_head": pin,
+            "errors": ["local signed-policy head differs from independently retained external pin"],
+            "theorem_verified": False, "claim_promotion": False,
+        }
+    assessment = assess_discovery_network_with_signed_policy(
+        claim, evidence_records,
+        required_lanes=required_lanes,
+        gateway=gateway,
+        dossier_digest=dossier_digest,
+        signed_policy_snapshots=signed_policy_snapshots,
+        trusted_root_public_key=trusted_root_public_key,
+        verification_time=verification_time,
+        minimum_sequence=pinned_policy_sequence,
+        trusted_reproduction_verifier_keys=trusted_reproduction_verifier_keys,
+        trusted_reproduction_registry=trusted_reproduction_registry,
+        human_acceptance=human_acceptance,
+    )
+    if assessment.get("status") == "BLOCKED" or assessment.get("signed_policy_valid") is not True:
+        assessment["durable_anti_rollback_verified"] = False
+        return assessment
+    history = assessment.get("signed_policy", {}).get("policy_history", {})
+    if (history.get("latest_sequence"), history.get("latest_snapshot_sha256")) != (
+        pinned_policy_sequence, pinned_policy_snapshot_sha256
+    ):
+        return {
+            "status": "BLOCKED", "claim_accepted": False,
+            "durable_anti_rollback_verified": False,
+            "errors": ["verified policy history does not terminate at the externally pinned head"],
+            "theorem_verified": False, "claim_promotion": False,
+        }
+    assessment["durable_anti_rollback_verified"] = True
+    assessment["policy_head"] = pin
+    assessment.setdefault("limitations", []).append(
+        "The external anti-rollback pin is only as strong as its independent storage and update authorization."
+    )
+    return assessment
