@@ -112,7 +112,20 @@ def verify_scope(log_path: Path, report_path: Path) -> tuple[bool, str]:
         raise ValueError("missing declaration identity")
     if len(names) != len(set(names)):
         raise ValueError("duplicate exported declaration")
-    modules = set(summary.get("modules", []))
+    raw_modules = summary.get("modules")
+    imported_modules = summary.get("imported_modules")
+    if not isinstance(raw_modules, list) or any(not isinstance(item, str) or not item for item in raw_modules):
+        raise ValueError("declaration modules must be a string array")
+    if len(raw_modules) != len(set(raw_modules)):
+        raise ValueError("duplicate declaration module")
+    if not isinstance(imported_modules, list) or any(not isinstance(item, str) or not item for item in imported_modules):
+        raise ValueError("imported modules must be a string array")
+    if len(imported_modules) != len(set(imported_modules)):
+        raise ValueError("duplicate imported module")
+    modules = set(raw_modules)
+    imported = set(imported_modules)
+    if not modules <= imported:
+        raise ValueError("declaration module is absent from Lean imported-module graph")
     observed = {row.get("module") for row in records}
     skipped = summary.get("skipped_declarations")
     if not isinstance(skipped, list):
@@ -125,8 +138,9 @@ def verify_scope(log_path: Path, report_path: Path) -> tuple[bool, str]:
     import_text = import_text.replace("\r\n", "\n")
     import re
     root_imports = set(re.findall(r"^import (IMIA(?:\.[A-Za-z0-9_]+)+)\s*$", import_text, re.M))
-    if root_imports - modules:
-        raise ValueError("aggregate root imports absent from declaration scope")
+    if root_imports - imported:
+        missing = sorted(root_imports - imported)
+        raise ValueError("aggregate root imports absent from Lean imported-module graph: " + ", ".join(missing))
     skipped_names = [row.get("declaration") for row in skipped if isinstance(row, dict)]
     if len(skipped_names) != len(skipped) or any(not isinstance(name, str) or not name for name in skipped_names):
         raise ValueError("malformed source-range exclusion identity")
@@ -151,6 +165,7 @@ def verify_scope(log_path: Path, report_path: Path) -> tuple[bool, str]:
         "candidate_declarations": summary["candidate_declarations"],
         "exported_declarations": len(records),
         "modules": sorted(modules),
+        "imported_modules": sorted(imported),
         "root_import_modules": sorted(root_imports),
         "coverage": "SOURCE_LOCATED_DECLARATIONS_WITH_EXPLICIT_SOURCE_RANGE_EXCLUSIONS",
         "excluded_without_source_range": len(skipped),
