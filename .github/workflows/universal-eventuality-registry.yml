@@ -4,8 +4,14 @@ on:
   pull_request:
     paths:
       - "assurance/**"
+      - "docs/UEE_EVENTUALITY_MATRIX_V1.json"
+      - "docs/UEE_EVENTUALITY_MATRIX_V1.md"
+      - "tools/validate_eventuality_matrix.py"
+      - "tests/test_eventuality_matrix.py"
       - "rust/imia-cnf/**"
       - "src/imia/eventuality_ingest.py"
+      - "src/imia/ueee_receipts.py"
+      - "tests/test_ueee_receipts.py"
       - "src/imia/research_event_store.py"
       - "src/imia/replay_execution.py"
       - "src/imia/recovery_evidence.py"
@@ -82,6 +88,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Validate the 140-scenario UEE matrix
+        run: |
+          python tools/validate_eventuality_matrix.py
+          python -m unittest discover -s tests -p "test_eventuality_matrix.py" -v
       - name: Install JSON Schema validator
         run: python -m pip install "jsonschema>=4.20,<5"
       - name: Validate canonical catalog and universal registry
@@ -89,9 +99,9 @@ jobs:
       - name: Install Python package and test ResearchEventStore ingest bridge
         run: |
           python -m pip install -e ".[dev]"
-          python -m pytest tests/test_replay_execution.py tests/test_recovery_evidence.py tests/test_research_event_store.py tests/test_eventuality_ingest.py tests/test_eventuality_review_gateway.py tests/test_tect_event_lifecycle.py tests/test_approval_registry_recovery.py tests/test_durable_approval_guard.py tests/test_durable_approval_registry_integration.py tests/test_authoritative_approval_reconciliation.py tests/test_independent_review_gateway.py tests/test_campaign_evidence_registry.py tests/test_registry_snapshot_store.py tests/test_universal_eventuality_coverage.py tests/test_universal_failure_injection.py tests/test_eventuality_runtime_fault_adapters.py tests/test_independent_verifier_disagreement.py
+          python -m pytest tests/test_replay_execution.py tests/test_recovery_evidence.py tests/test_research_event_store.py tests/test_eventuality_ingest.py tests/test_eventuality_review_gateway.py tests/test_tect_event_lifecycle.py tests/test_approval_registry_recovery.py tests/test_durable_approval_guard.py tests/test_durable_approval_registry_integration.py tests/test_authoritative_approval_reconciliation.py tests/test_independent_review_gateway.py tests/test_campaign_evidence_registry.py tests/test_registry_snapshot_store.py tests/test_universal_eventuality_coverage.py tests/test_universal_failure_injection.py tests/test_eventuality_runtime_fault_adapters.py tests/test_independent_verifier_disagreement.py tests/test_ueee_receipts.py
           python scripts/run_universal_failure_injection.py --self-test
-          python -m ruff check src/imia/eventuality_failure_injection.py tests/test_universal_failure_injection.py tests/test_eventuality_runtime_fault_adapters.py src/imia/independent_verifier_disagreement.py tests/test_independent_verifier_disagreement.py src/imia/replay_execution.py tests/test_replay_execution.py src/imia/approval_registry.py src/imia/durable_approval_guard.py src/imia/authoritative_approval_reconciliation.py tests/test_durable_approval_guard.py tests/test_authoritative_approval_reconciliation.py tests/test_durable_approval_registry_integration.py
+          python -m ruff check src/imia/eventuality_failure_injection.py tests/test_universal_failure_injection.py tests/test_eventuality_runtime_fault_adapters.py src/imia/independent_verifier_disagreement.py tests/test_independent_verifier_disagreement.py src/imia/replay_execution.py tests/test_replay_execution.py src/imia/approval_registry.py src/imia/durable_approval_guard.py src/imia/authoritative_approval_reconciliation.py tests/test_durable_approval_guard.py tests/test_authoritative_approval_reconciliation.py tests/test_durable_approval_registry_integration.py src/imia/ueee_receipts.py tests/test_ueee_receipts.py
       - name: Publish six-dimensional coverage report
         run: python scripts/report_universal_eventuality_coverage.py --format markdown
 
@@ -105,7 +115,7 @@ jobs:
         with:
           components: rustfmt, clippy
       - name: Normalize registry module formatting
-        run: rustfmt --edition 2021 assurance/src/registry.rs rust/imia-cnf/src/eventuality.rs
+        run: rustfmt --edition 2021 assurance/src/registry.rs assurance/src/ueee.rs rust/imia-cnf/src/eventuality.rs
       - name: Check patch whitespace
         run: git diff --check
       - name: Compile

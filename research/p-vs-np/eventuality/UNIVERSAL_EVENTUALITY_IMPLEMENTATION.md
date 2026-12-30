@@ -159,3 +159,10 @@ The registry gate now:
 9. Requires VERIFIED mappings to satisfy all six coverage dimensions.
 
 Schema/metadata validation still does not execute handlers, prove evidence authenticity, or establish mathematical correctness.
+
+
+## Universal Eventuality Execution Engine v1 (implementation increment)
+
+The typed Rust execution kernel is documented in `docs/UNIVERSAL_EVENTUALITY_EXECUTION_ENGINE_V1.md` and implemented in `assurance/src/ueee.rs`. It recognizes both source identifier families (140 operational matrix IDs and 160 canonical E-codes), requires explicit handler registration, binds execution requests to an exact source commit, blocks missing preconditions/authorization/evidence, preserves original occurrences during recovery, and validates independent-review separation. Execution receipts are explicitly `NOT_AUTHORIZED` for promotion; ResearchEventStore, CampaignEvidenceRegistry, and TECT-X retain their existing authority boundaries.
+
+This increment does not provide 300 domain-specific handlers or claim per-event verification. The 140-row matrix is imported as a versioned source artifact; the 160-row canonical inventory and mapping registry remain unchanged. Event-specific domain handlers for the full inventories, per-scenario fault injection, independent reproduction, and TECT-X acceptance remain pending. The Python UEEE receipt adapter now appends execution and linked recovery receipts through ResearchEventStore, with exact-commit/inventory-digest binding and non-promotion semantics. See the UEEE v1 roadmap for exact milestone states.
