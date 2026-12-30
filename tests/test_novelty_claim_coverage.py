@@ -38,9 +38,15 @@ class NoveltyClaimCoverageTests(unittest.TestCase):
     def test_structurally_mapped_is_not_claim_verified(self):
         path_map = {"clusters": [{
             "id": "N-003", "title": "Mapped", "cited_paths": ["src/b.py"],
-            "existing_paths": ["src/b.py"], "missing_paths": [], "referenced_pr_numbers": [],
+            "existing_paths": ["src/b.py"], "missing_paths": [], "referenced_pr_numbers": [11],
         }]}
-        row = audit(path_map)["clusters"][0]
+        github = {"clusters": [{
+            "id": "N-003", "pull_requests": [{
+                "number": 11, "metadata_state": "AVAILABLE", "head_sha": "c" * 40,
+                "merged": False, "head_checks": {"state": "SUCCESS"},
+            }]
+        }]}
+        row = audit(path_map, github)["clusters"][0]
         self.assertEqual(row["coverage_state"], "STRUCTURALLY_MAPPED")
         self.assertEqual(row["implementation_correctness"], "NOT_ASSESSED")
         self.assertEqual(row["prior_art_novelty"], "NOT_ASSESSED")
