@@ -1092,3 +1092,12 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - Model/sandbox architecture handoff: PR #1191 contains the controller, PR #1192 the host authorization and execution-governance primitives, and PR #1194 the OpenAI-compatible model planner and bubblewrap sandbox runtime. PR #1194 is open and stacked on #1192; its exact-head CI was not observed during this inspection. These branches are not represented as merged or deployed. Reuse that stack rather than creating a competing model transport, authorization system, or sandbox executor.
 - Assurance boundary: the collector remains read-only; collector tests do not demonstrate model planning, patch application, sandbox isolation, independent review, or claim acceptance. Model/sandbox runtime tests and deployment verification remain separate gates.
 - Disposition: source corrections implemented in this branch; final exact-head focused and aggregate CI, independent clean-checkout reproduction, and TECT-X review remain pending. PR #1188 remains unmerged.
+
+
+### PR #1194 runtime-stack status correction — BLOCKED / UNMERGED
+
+- PR #1194 exact inspected head 1d2f68cc4c05633ada625598bb16f5981e232f05 failed its focused runtime workflow (run 52843694552, job 163583514534) at Ruff with five I001 import-order findings and two SIM117 context-manager findings; runtime tests were skipped.
+- Its aggregate M51 run 52843694470 passed the focused M51 file, then failed the full suite: 2,962 passed, 42 skipped, 39 subtests, one failure. The failing timeout test's global subprocess mock intercepted the git rev-parse preflight before bubblewrap was invoked.
+- A follow-up repair was committed to the PR #1194 branch through head 51cf2c17084dba820ca7e96d880d732556f1305d: import ordering, context-manager structure, and a bwrap-only timeout mock. These edits were not revalidated by a new exact-head run.
+- PR #1194 was subsequently observed CLOSED and NOT MERGED (closed_at 2026-12-30T21:33:22Z). Its model-planner/sandbox implementation and follow-up fixes therefore remain branch artifacts, not accepted or integrated repository capabilities. Do not state that PR #1188 now contains or deploys that runtime.
+- Current handoff disposition: model-backed planning and sandbox execution remain NOT ACCEPTED / BLOCKED pending an authorized, open successor stack, exact-head Ruff and runtime tests, aggregate suite, and independent review. No live endpoint or production isolation is evidenced.
