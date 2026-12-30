@@ -300,7 +300,12 @@ class BubblewrapSandboxExecutor:
             if runtime_root.exists():
                 binds.extend(["--ro-bind", str(runtime_root), str(runtime_root)])
         if not binds:
-            raise RepairRuntimeError("no host-approved runtime roots are available")
+            for target, original in reversed(original_contents):
+                if original is None:
+                    target.unlink(missing_ok=True)
+                else:
+                    target.write_bytes(original)
+            raise RepairRuntimeError("no host-approved runtime roots are available; workspace rolled back")
         command = [
             executable, "--die-with-parent", "--new-session", "--unshare-all",
             *binds,
