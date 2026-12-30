@@ -178,6 +178,10 @@ class TECTRepairOrchestrator:
             errors.append("one or more PASS reports lack evidence references")
             disposition = "BLOCKED"
 
+        # Normalize once, before hashing, so the digest covers the exact
+        # representation returned to callers (including failure duplicates).
+        normalized_missing = tuple(sorted(set(missing)))
+        normalized_errors = tuple(sorted(set(errors)))
         base = {
             "repository": task.repository,
             "pull_request": task.pull_request,
@@ -185,12 +189,12 @@ class TECTRepairOrchestrator:
             "head_sha": task.head_sha,
             "disposition": disposition,
             "reports": [asdict(report) for report in reports],
-            "missing_roles": list(missing),
-            "errors": sorted(errors),
+            "missing_roles": list(normalized_missing),
+            "errors": list(normalized_errors),
         }
         digest = hashlib.sha256(_canonical_dossier(base)).hexdigest()
         return RepairDossier(
             task.repository, task.pull_request, task.base_sha, task.head_sha,
-            disposition, tuple(reports), tuple(sorted(set(missing))),
-            tuple(sorted(errors)), digest,
+            disposition, tuple(reports), normalized_missing,
+            normalized_errors, digest,
         )
