@@ -65,3 +65,4 @@ jobs:
         working-directory: formal/lean
         run: |
           lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < ../../rust/imia-cnf/tests/fixtures/drat_records.v1.json
+          lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < ../../rust/imia-cnf/tests/fixtures/drat_json_differential.v1.json
