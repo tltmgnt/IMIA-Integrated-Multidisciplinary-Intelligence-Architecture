@@ -16,7 +16,7 @@ The existing authorities remain authoritative: `ResearchEventStore` for durable 
 |---|---|---|---|---|
 | ALR-SCHED-001 | Malformed or invalid scheduling request | high | NOT_TESTED | tests/test_alr_durable_scheduler.py::test_new_reservation_must_start_in_the_future |
 | ALR-SCHED-002 | Unknown or unrecognized scheduler event | critical | NOT_TESTED | tests/test_alr_durable_scheduler.py::test_unknown_event_type_in_verified_scheduler_stream_is_quarantined |
-| ALR-SCHED-003 | Broken event-store chain or inconsistent persisted history | critical | NOT_TESTED | tests/test_research_event_store.py |
+| ALR-SCHED-003 | Broken event-store chain or inconsistent persisted history | critical | NOT_TESTED | tests/test_alr_durable_scheduler.py::test_actual_persisted_event_tampering_is_quarantined_read_only |
 | ALR-SCHED-004 | Duplicate experiment identifier | high | NOT_TESTED | tests/test_alr_durable_scheduler.py::test_experiment_id_cannot_be_reserved_twice_with_new_key |
 | ALR-SCHED-005 | Retry with same idempotency key and same request | high | NOT_TESTED | tests/test_alr_durable_scheduler.py::test_idempotent_replay_returns_same_reservation_after_restart |
 | ALR-SCHED-006 | Idempotency key reused for different request | critical | NOT_TESTED | tests/test_alr_durable_scheduler.py::test_idempotency_key_cannot_be_reused_for_different_request |
