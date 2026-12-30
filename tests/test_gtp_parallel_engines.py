@@ -235,3 +235,15 @@ def test_counterexample_rejects_non_integer_limit():
 def test_benchmark_rejects_unhashable_outcome():
     with pytest.raises(ValueError, match="unsupported outcome"):
         evaluate_search_cases([{"case_id": "bad", "outcome": ["FOUND"]}])
+
+
+
+def test_search_records_iterator_construction_failure():
+    class BrokenIterable:
+        def __iter__(self):
+            raise RuntimeError("iterator unavailable")
+
+    result = bounded_proof_search(D, BrokenIterable(), lambda _candidate: {})
+    assert result["status"] == "ERROR"
+    assert result["candidate_count"] == 0
+    assert result["stream_error_type"] == "RuntimeError"
