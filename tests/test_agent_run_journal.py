@@ -69,7 +69,7 @@ class AgentRunJournalTests(unittest.TestCase):
     def test_rejects_invalid_utf8_as_journal_integrity_error(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "runs.jsonl"
-            path.write_bytes(b"\\xff\\xfe\n")
+            path.write_bytes(bytes((0xff, 0xfe, 0x0a)))
             journal = AgentRunJournal(path)
             with self.assertRaisesRegex(JournalIntegrityError, "invalid journal record"):
                 journal.read_all()
