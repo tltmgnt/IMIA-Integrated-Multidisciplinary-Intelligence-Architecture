@@ -165,13 +165,17 @@ class DurableApprovalConsumptionGuard:
         if version == 0:
             if key_id is not None or mac is not None:
                 raise sqlite3.DatabaseError("legacy approval receipt has unexpected authentication fields")
-            if self._receipt_signing_key is not None:
+            if self._receipt_signing_key is not None or self._receipt_verification_keys:
                 raise sqlite3.DatabaseError("unauthenticated legacy approval receipt rejected")
         elif version == 1:
             if key_id in self._revoked_receipt_key_ids:
                 raise RevokedReceiptKeyError(f"approval receipt key is revoked: {key_id}")
             verification_key = self._receipt_verification_keys.get(key_id)
             if verification_key is None or not isinstance(mac, str):
+                if self._receipt_signing_key is None and not self._receipt_verification_keys:
+                    raise sqlite3.DatabaseError(
+                        "authenticated approval receipt requires its verification key"
+                    )
                 raise sqlite3.DatabaseError("approval receipt key identity is unavailable or mismatched")
             payload = self._receipt_payload(
                 str(approval_id), str(request_digest), str(consumer_id),
