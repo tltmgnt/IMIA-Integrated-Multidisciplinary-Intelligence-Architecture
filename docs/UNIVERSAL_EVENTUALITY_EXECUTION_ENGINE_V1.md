@@ -28,7 +28,7 @@ The engine is an execution kernel, not a replacement for the authoritative store
 
 A handler registration is not itself a verified mapping. The engine refuses to infer handler availability from a catalogue row. Domain handlers must be implemented against their owning components and registered only after the mapping has a real source component, transition guard, test references, recovery procedure, and exact tested commit.
 
-The first increment supplies the typed handler/recovery interfaces, durable receipt adapter, and adversarially tested dispatch/persistence controls. It does **not** claim that 300 domain-specific handlers exist. Existing canonical registry coverage remains authoritative; the current registry reports 0/160 verified mappings and 0/960 passing six-dimensional cells. The 140 matrix scenarios remain SPECIFIED until their own scenario-level tests and evidence are attached.
+The first increment supplies the typed handler/recovery interfaces, durable receipt adapter, and adversarially tested dispatch/persistence controls. A subsequent CNF vertical slice adds 20 explicit E001-E020 event policies in src/imia/cnf_event_handlers.py, consuming classifier occurrences from rust/imia-cnf/src/eventuality.rs and persisting non-promoting receipts. This is an executable handler slice, not 20 verified six-dimensional mappings and not completion of the 300 domain-specific handlers. Existing canonical registry coverage remains authoritative; the current registry reports 0/160 verified mappings and 0/960 passing six-dimensional cells. The 140 matrix scenarios remain SPECIFIED until their own scenario-level tests and evidence are attached.
 
 ## Evidence and acceptance
 
