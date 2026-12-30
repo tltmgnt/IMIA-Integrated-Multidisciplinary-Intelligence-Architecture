@@ -3,12 +3,124 @@ use imia_independent_review::campaign::{
     Campaign, EvidenceRecord, Gate, GateState, PullRequestState, Workstream, WorkstreamKind,
     CAMPAIGN_SCHEMA,
 };
-use serde_json::Value;
+use serde::de::{MapAccess, SeqAccess, Visitor};
+use serde::{Deserialize, Deserializer};
+use serde_json::{Map, Number, Value};
+use std::collections::BTreeSet;
+use std::fmt;
 use std::fs;
 use std::path::{Component, Path};
 
+/// A JSON value visitor that rejects duplicate object keys before serde_json::Value
+/// can silently collapse them. JSON string keys are decoded by serde_json first,
+/// so escaped spellings such as "status" and "\\u0073tatus" collide here.
+#[derive(Debug)]
+enum UniqueJson {
+    Null,
+    Bool(bool),
+    Number(Number),
+    String(String),
+    Array(Vec<UniqueJson>),
+    Object(Map<String, Value>),
+}
+
+impl<'de> Deserialize<'de> for UniqueJson {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        struct UniqueVisitor;
+
+        impl<'de> Visitor<'de> for UniqueVisitor {
+            type Value = UniqueJson;
+
+            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+                formatter.write_str("a JSON value with unique object keys")
+            }
+
+            fn visit_unit<E>(self) -> Result<Self::Value, E> {
+                Ok(UniqueJson::Null)
+            }
+            fn visit_none<E>(self) -> Result<Self::Value, E> {
+                Ok(UniqueJson::Null)
+            }
+            fn visit_bool<E>(self, value: bool) -> Result<Self::Value, E> {
+                Ok(UniqueJson::Bool(value))
+            }
+            fn visit_i64<E>(self, value: i64) -> Result<Self::Value, E> {
+                Ok(UniqueJson::Number(value.into()))
+            }
+            fn visit_u64<E>(self, value: u64) -> Result<Self::Value, E> {
+                Ok(UniqueJson::Number(value.into()))
+            }
+            fn visit_f64<E: serde::de::Error>(self, value: f64) -> Result<Self::Value, E> {
+                Number::from_f64(value)
+                    .map(UniqueJson::Number)
+                    .ok_or_else(|| E::custom("non-finite JSON number"))
+            }
+            fn visit_str<E>(self, value: &str) -> Result<Self::Value, E> {
+                Ok(UniqueJson::String(value.to_owned()))
+            }
+            fn visit_string<E>(self, value: String) -> Result<Self::Value, E> {
+                Ok(UniqueJson::String(value))
+            }
+
+            fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
+            where
+                A: SeqAccess<'de>,
+            {
+                let mut values = Vec::new();
+                while let Some(value) = seq.next_element()? {
+                    values.push(value);
+                }
+                Ok(UniqueJson::Array(values))
+            }
+
+            fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
+            where
+                A: MapAccess<'de>,
+            {
+                let mut values = Map::new();
+                let mut seen = BTreeSet::new();
+                while let Some((key, value)) = map.next_entry::<String, UniqueJson>()? {
+                    if !seen.insert(key.clone()) {
+                        return Err(serde::de::Error::custom(format!(
+                            "duplicate JSON object key: {key}"
+                        )));
+                    }
+                    values.insert(key, value.into_value());
+                }
+                Ok(UniqueJson::Object(values))
+            }
+        }
+
+        deserializer.deserialize_any(UniqueVisitor)
+    }
+}
+
+impl UniqueJson {
+    fn into_value(self) -> Value {
+        match self {
+            Self::Null => Value::Null,
+            Self::Bool(value) => Value::Bool(value),
+            Self::Number(value) => Value::Number(value),
+            Self::String(value) => Value::String(value),
+            Self::Array(values) => Value::Array(values.into_iter().map(Self::into_value).collect()),
+            Self::Object(values) => Value::Object(values),
+        }
+    }
+}
+
+fn parse_unique_json(bytes: &[u8]) -> Result<Value, String> {
+    let parsed: UniqueJson =
+        serde_json::from_slice(bytes).map_err(|error| format!("invalid campaign JSON: {error}"))?;
+    Ok(parsed.into_value())
+}
+
 fn field<'a>(value: &'a Value, name: &str) -> Result<&'a Value, String> {
-    value.get(name).ok_or_else(|| format!("missing field: {name}"))
+    value
+        .get(name)
+        .ok_or_else(|| format!("missing field: {name}"))
 }
 
 fn string(value: &Value, name: &str) -> Result<String, String> {
@@ -44,17 +156,33 @@ fn map_gate_state(value: &str) -> Result<GateState, String> {
 pub fn audit(root: &Path, relative: &str) -> Result<String, String> {
     let rel = Path::new(relative);
     if rel.is_absolute()
-        || rel.components().any(|part| matches!(part, Component::ParentDir | Component::RootDir | Component::Prefix(_)))
+        || rel.components().any(|part| {
+            matches!(
+                part,
+                Component::ParentDir | Component::RootDir | Component::Prefix(_)
+            )
+        })
     {
         return Err("campaign path must be repository-relative without parent traversal".into());
     }
-    let path = root.join(rel);
-    let bytes = fs::read(&path).map_err(|e| format!("cannot read campaign manifest: {e}"))?;
-    let json: Value = serde_json::from_slice(&bytes)
-        .map_err(|e| format!("invalid campaign JSON: {e}"))?;
+    let canonical_root = root
+        .canonicalize()
+        .map_err(|error| format!("cannot resolve repository root: {error}"))?;
+    let path = canonical_root.join(rel);
+    let canonical_path = path
+        .canonicalize()
+        .map_err(|error| format!("cannot resolve campaign manifest path: {error}"))?;
+    if !canonical_path.starts_with(&canonical_root) {
+        return Err("campaign manifest path escapes repository root (including symlinks)".into());
+    }
+    let bytes = fs::read(&canonical_path)
+        .map_err(|error| format!("cannot read campaign manifest: {error}"))?;
+    let json = parse_unique_json(&bytes)?;
     let schema_version = string(&json, "schema_version")?;
     if schema_version != "imia.dual_pr_campaign.v1" {
-        return Err(format!("unsupported campaign schema version: {schema_version}"));
+        return Err(format!(
+            "unsupported campaign schema version: {schema_version}"
+        ));
     }
     let policy = field(&json, "policy")?;
     for (key, expected) in [
@@ -67,18 +195,21 @@ pub fn audit(root: &Path, relative: &str) -> Result<String, String> {
             return Err(format!("unsafe campaign policy: {key} must be {expected}"));
         }
     }
-    let global_rows = field(&json, "global_gates")?.as_array()
+    let global_rows = field(&json, "global_gates")?
+        .as_array()
         .ok_or("global_gates must be an array")?;
     if global_rows.is_empty() {
         return Err("campaign must define at least one global gate".into());
     }
     let global_gate_count = global_rows.len();
-    let global_blockers = global_rows.iter().filter(|gate| {
-        gate.get("status").and_then(Value::as_str) != Some("PASS")
-    }).count();
+    let global_blockers = global_rows
+        .iter()
+        .filter(|gate| gate.get("status").and_then(Value::as_str) != Some("PASS"))
+        .count();
 
     let id = string(&json, "campaign_id")?;
-    let rows = field(&json, "workstreams")?.as_array()
+    let rows = field(&json, "workstreams")?
+        .as_array()
         .ok_or("workstreams must be an array")?;
     if rows.is_empty() {
         return Err("campaign must contain at least one workstream".into());
@@ -97,13 +228,15 @@ pub fn audit(root: &Path, relative: &str) -> Result<String, String> {
         };
         let status = string(row, "status")?;
         let pr_state = map_pr_state(&status)?;
-        let pull_request = field(row, "pull_request")?.as_u64()
+        let pull_request = field(row, "pull_request")?
+            .as_u64()
             .ok_or("pull_request must be a positive integer")?;
         let head_sha = string(row, "head_sha")?;
         let merge_commit_sha = match row.get("merge_commit_sha") {
             None | Some(Value::Null) => None,
             Some(value) => Some(
-                value.as_str()
+                value
+                    .as_str()
                     .ok_or("merge_commit_sha must be a string")?
                     .to_owned(),
             ),
@@ -117,7 +250,8 @@ pub fn audit(root: &Path, relative: &str) -> Result<String, String> {
             merge_commit_sha,
         });
 
-        let gate_rows = field(row, "gates")?.as_array()
+        let gate_rows = field(row, "gates")?
+            .as_array()
             .ok_or("workstream gates must be an array")?;
         for gate_row in gate_rows {
             let gate_id = string(gate_row, "gate_id")?;
@@ -125,9 +259,7 @@ pub fn audit(root: &Path, relative: &str) -> Result<String, String> {
             let state = map_gate_state(&string(gate_row, "status")?)?;
             let required = match gate_row.get("required") {
                 None => true,
-                Some(value) => value
-                    .as_bool()
-                    .ok_or("gate required must be a boolean")?,
+                Some(value) => value.as_bool().ok_or("gate required must be a boolean")?,
             };
             evidence.push(EvidenceRecord {
                 id: gate_id.clone(),
@@ -178,5 +310,38 @@ pub fn audit(root: &Path, relative: &str) -> Result<String, String> {
                 Err(format!("campaign contract invalid: {error:?}"))
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod parser_tests {
+    use super::parse_unique_json;
+
+    #[test]
+    fn accepts_escaped_json_field_names_and_decodes_them() {
+        let value = parse_unique_json(br#"{"sta\u0074us":"PASS","nested":{"gate_id":"g1"}}"#)
+            .expect("escaped JSON field names are valid");
+        assert_eq!(value["status"], "PASS");
+    }
+
+    #[test]
+    fn rejects_duplicate_literal_object_keys() {
+        let error = parse_unique_json(br#"{"status":"PASS","status":"FAIL"}"#)
+            .expect_err("duplicate keys must fail closed");
+        assert!(error.contains("duplicate JSON object key: status"));
+    }
+
+    #[test]
+    fn rejects_duplicate_keys_after_json_escape_decoding() {
+        let error = parse_unique_json(br#"{"status":"PASS","sta\u0074us":"FAIL"}"#)
+            .expect_err("escaped duplicate keys must fail closed");
+        assert!(error.contains("duplicate JSON object key: status"));
+    }
+
+    #[test]
+    fn duplicate_detection_is_recursive() {
+        let error = parse_unique_json(br#"{"outer":{"gate":"a","gate":"b"}}"#)
+            .expect_err("nested duplicate keys must fail closed");
+        assert!(error.contains("duplicate JSON object key: gate"));
     }
 }
