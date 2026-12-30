@@ -41,6 +41,17 @@ class RepairEvidenceTests(unittest.TestCase):
             "WORKFLOW_SUCCEEDED_SCOPE_LIMITED",
         )
 
+    def test_stale_workflow_run_is_not_used_for_target_head(self):
+        self.assertEqual(
+            MODULE.classify_run(
+                {"status": "completed", "conclusion": "success", "head_sha": "b" * 40},
+                [],
+                None,
+                expected_sha="a" * 40,
+            ),
+            "STALE_RUN_NOT_FOR_TARGET_HEAD",
+        )
+
     def test_pending_workflow_is_not_a_pass(self):
         self.assertEqual(
             MODULE.classify_run({"status": "in_progress", "conclusion": None}, [], None),
