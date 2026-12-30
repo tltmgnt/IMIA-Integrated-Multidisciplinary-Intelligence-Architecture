@@ -90,8 +90,10 @@ def create_alr_key_entry(*, policy_id: str, key_id: str, signer_private_key: Ed2
         raise ALRTrustPolicyError("policy_id is required")
     if isinstance(scopes, (str, bytes)) or not isinstance(scopes, Sequence):
         raise ALRTrustPolicyError("scopes must be a sequence")
+    if any(not isinstance(x, str) or not x.strip() for x in scopes):
+        raise ALRTrustPolicyError("scopes must contain non-empty strings")
     normalized = sorted(set(scopes))
-    if not normalized or any(not isinstance(x, str) or not x.strip() for x in normalized):
+    if not normalized:
         raise ALRTrustPolicyError("scopes must contain non-empty strings")
     if _instant(not_before, "not_before") >= _instant(not_after, "not_after"):
         raise ALRTrustPolicyError("key validity interval must be increasing")
@@ -152,6 +154,12 @@ def verify_alr_trust_policy(*, policy: Mapping[str, Any],
             raise ALRTrustPolicyError("policy fields are missing or unexpected")
         if not isinstance(authority_public_key, Ed25519PublicKey):
             raise ALRTrustPolicyError("authority_public_key must be Ed25519")
+        if not isinstance(policy["policy_id"], str) or not policy["policy_id"].strip():
+            raise ALRTrustPolicyError("policy_id must be non-empty")
+        if not isinstance(policy["previous_digest"], str) or not _HEX.fullmatch(policy["previous_digest"]):
+            raise ALRTrustPolicyError("previous_digest must be a lowercase SHA-256 digest")
+        if type(minimum_generation) is not int or minimum_generation < 1:
+            raise ALRTrustPolicyError("minimum_generation must be a positive integer")
         generation = policy["generation"]
         if type(generation) is not int or generation < minimum_generation:
             raise ALRTrustPolicyError("policy generation is below the pinned minimum")
