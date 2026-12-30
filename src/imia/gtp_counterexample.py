@@ -27,6 +27,8 @@ def search_counterexample(
         int(theorem_digest, 16)
     except ValueError as exc:
         raise ValueError("theorem_digest must be a SHA-256 hex digest") from exc
+    if type(limit) is not int or limit < 1:
+        raise ValueError("limit must be a positive integer")
     result = check_finite(domains, hypothesis, conclusion, limit=limit)
     payload = {
         "schema": "imia.gtp.finite-counterexample.v1",
