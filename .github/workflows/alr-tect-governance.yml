@@ -10,6 +10,9 @@ on:
       - "docs/ALR_TECT_X_GOVERNANCE_INTEGRATION.md"
       - "docs/ALR_05_EVENTUALITY_CATALOG.json"
       - "schemas/alr_05_eventuality_catalog.schema.json"
+      - "docs/ALR_05_ENGINEERING_CONTINUITY.md"
+      - "docs/CUMULATIVE_ENGINEERING_CURRICULUM.md"
+      - "research/p-vs-np/RESEARCH_CONTINUITY_REGISTER.md"
       - ".github/workflows/alr-tect-governance.yml"
   push:
     branches: [feat/alr-05-tect-governance]
@@ -18,6 +21,12 @@ on:
       - "src/imia/alr_assurance_contract.py"
       - "src/imia/research_event_store.py"
       - "tests/test_alr_tect_governance.py"
+      - "docs/ALR_TECT_X_GOVERNANCE_INTEGRATION.md"
+      - "docs/ALR_05_EVENTUALITY_CATALOG.json"
+      - "schemas/alr_05_eventuality_catalog.schema.json"
+      - "docs/ALR_05_ENGINEERING_CONTINUITY.md"
+      - "docs/CUMULATIVE_ENGINEERING_CURRICULUM.md"
+      - "research/p-vs-np/RESEARCH_CONTINUITY_REGISTER.md"
       - ".github/workflows/alr-tect-governance.yml"
   workflow_dispatch:
 permissions:
