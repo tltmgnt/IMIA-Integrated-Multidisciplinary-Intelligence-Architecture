@@ -1,0 +1,65 @@
+import pytest
+
+from imia.gtp_proof_search import bounded_proof_search
+from imia.gtp_counterexample import search_counterexample
+from imia.gtp_lemma_library import register_lemma, retrieve_lemmas
+from imia.gtp_independent_verifier import audit_proof_artifact
+from imia.gtp_benchmark import evaluate_search_cases
+
+
+D = "a" * 64
+
+
+def test_search_requires_kernel_acceptance_and_exact_binding():
+    candidates = [
+        {"theorem_digest": "b" * 64, "artifact": "bad"},
+        {"theorem_digest": D, "artifact": "theorem x : True := by trivial"},
+    ]
+    result = bounded_proof_search(D, candidates, lambda c: {"status": "LEAN_ACCEPTED"})
+    assert result["status"] == "FOUND"
+    assert result["attempted"][0]["status"] == "THEOREM_BINDING_MISMATCH"
+    assert result["claim_promoted"] is False
+
+
+def test_search_limit_and_backend_exception_are_not_proofs():
+    result = bounded_proof_search(D, [{"theorem_digest": D, "artifact": "x"}],
+                                  lambda c: {"status": "REJECTED"}, max_candidates=1)
+    assert result["status"] == "LIMIT_REACHED"
+    assert bounded_proof_search(D, [], lambda c: {}).get("status") == "EXHAUSTED"
+
+
+def test_counterexample_is_finite_scoped():
+    result = search_counterexample(D, [range(3)], lambda x: True, lambda x: x > 0)
+    assert result["status"] == "COUNTEREXAMPLE"
+    assert result["counterexample"] == [0]
+    assert result["universal_proof"] is False
+
+
+def test_lemma_catalogue_is_immutable_and_retrievable():
+    lemma = {"lemma_id": "L1", "statement": "natural addition identity",
+             "domain": "number_theory", "source": "textbook",
+             "assumptions": "Nat", "formal_artifact": "lemma"}
+    records = register_lemma([], lemma)
+    assert retrieve_lemmas(records, domain="number_theory", query_terms=["addition"])[0]["lemma_id"] == "L1"
+    with pytest.raises(ValueError):
+        register_lemma(records, {**lemma, "statement": "changed"})
+
+
+def test_artifact_audit_checks_digest_and_axioms():
+    artifact = "theorem x : True := by trivial"
+    record = {"status": "LEAN_ACCEPTED",
+              "source_sha256": __import__("hashlib").sha256(artifact.encode()).hexdigest(),
+              "theorem_contract_sha256": D, "axioms": []}
+    assert audit_proof_artifact(D, artifact, record)["status"] == "AUDIT_PASS"
+    record["axioms"] = ["Classical.choice"]
+    assert audit_proof_artifact(D, artifact, record)["status"] == "AUDIT_REJECTED"
+
+
+def test_benchmark_keeps_limit_distinct_from_exhaustion():
+    result = evaluate_search_cases([
+        {"case_id": "1", "domain": "algebra", "outcome": "FOUND"},
+        {"case_id": "2", "domain": "algebra", "outcome": "LIMIT_REACHED"},
+    ])
+    assert result["outcomes"]["FOUND"] == 1
+    assert result["outcomes"]["LIMIT_REACHED"] == 1
+    assert result["found_rate"] == 0.5
