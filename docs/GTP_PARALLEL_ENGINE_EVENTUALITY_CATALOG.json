@@ -65,7 +65,9 @@
       "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
       "tests": [
         "test_search_records_verifier_and_stream_exceptions",
-        "test_search_rejects_malformed_candidates_and_unserializable_verifier_records"
+        "test_search_rejects_malformed_candidates_and_unserializable_verifier_records",
+        "test_search_records_iterator_construction_failure",
+        "test_search_records_failure_during_budget_lookahead"
       ],
       "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
       "status": "NOT_TESTED"
