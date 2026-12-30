@@ -8,9 +8,7 @@ from imia.gtp_independent_verifier import audit_proof_artifact
 from imia.gtp_lemma_library import register_lemma, retrieve_lemmas
 from imia.gtp_proof_search import bounded_proof_search
 
-
 D = "a" * 64
-
 
 def test_search_requires_kernel_acceptance_and_exact_binding():
     candidates = [
@@ -21,7 +19,6 @@ def test_search_requires_kernel_acceptance_and_exact_binding():
     assert result["status"] == "FOUND"
     assert result["attempted"][0]["status"] == "THEOREM_BINDING_MISMATCH"
     assert result["claim_promoted"] is False
-
 
 def test_search_distinguishes_exact_exhaustion_from_budget_limit():
     one_candidate = [{"theorem_digest": D, "artifact": "x"}]
@@ -42,7 +39,6 @@ def test_search_distinguishes_exact_exhaustion_from_budget_limit():
     assert over_budget["status"] == "LIMIT_REACHED"
     assert over_budget["candidate_count"] == 1
     assert over_budget["claim_promoted"] is False
-
 
 def test_search_records_verifier_and_stream_exceptions():
     def broken_verifier(_candidate):
@@ -68,7 +64,6 @@ def test_search_records_verifier_and_stream_exceptions():
     assert stream_result["status"] == "ERROR"
     assert stream_result["stream_error_type"] == "OSError"
 
-
 def test_search_rejects_malformed_candidates_and_unserializable_verifier_records():
     result = bounded_proof_search(
         D,
@@ -79,20 +74,17 @@ def test_search_rejects_malformed_candidates_and_unserializable_verifier_records
     assert result["attempted"][0]["status"] == "MALFORMED_CANDIDATE"
     assert result["attempted"][1]["status"] == "UNSERIALIZABLE_VERIFIER_RESULT"
 
-
 def test_search_rejects_invalid_limits_and_digest():
     with pytest.raises(ValueError):
         bounded_proof_search("not-a-digest", [], lambda _candidate: {})
     with pytest.raises(ValueError):
         bounded_proof_search(D, [], lambda _candidate: {}, max_candidates=0)
 
-
 def test_counterexample_is_finite_scoped():
     result = search_counterexample(D, [range(3)], lambda x: True, lambda x: x > 0)
     assert result["status"] == "COUNTEREXAMPLE"
     assert result["counterexample"] == [0]
     assert result["universal_proof"] is False
-
 
 def test_lemma_catalogue_is_immutable_and_retrievable():
     lemma = {
@@ -115,7 +107,6 @@ def test_lemma_catalogue_is_immutable_and_retrievable():
     with pytest.raises(ValueError, match="duplicate lemma ID"):
         register_lemma(records + records, {**lemma, "lemma_id": "L2"})
 
-
 def test_artifact_audit_checks_digest_and_axioms():
     artifact = "theorem x : True := by trivial"
     record = {
@@ -131,7 +122,6 @@ def test_artifact_audit_checks_digest_and_axioms():
     record["axioms"] = ["Classical.choice"]
     assert audit_proof_artifact(D, artifact, record)["status"] == "AUDIT_REJECTED"
 
-
 def test_benchmark_keeps_limit_distinct_from_exhaustion():
     result = evaluate_search_cases(
         [
@@ -143,8 +133,6 @@ def test_benchmark_keeps_limit_distinct_from_exhaustion():
     assert result["outcomes"]["LIMIT_REACHED"] == 1
     assert result["found_rate"] == 0.5
 
-
-
 def test_search_rejects_missing_artifact_even_when_verifier_accepts():
     result = bounded_proof_search(
         D,
@@ -154,7 +142,6 @@ def test_search_rejects_missing_artifact_even_when_verifier_accepts():
     assert result["status"] == "EXHAUSTED"
     assert result["attempted"][0]["status"] == "REJECTED"
     assert result["claim_promoted"] is False
-
 
 def test_finite_counterexample_adapter_preserves_limit_and_predicate_errors():
     limited = search_counterexample(
@@ -169,7 +156,6 @@ def test_finite_counterexample_adapter_preserves_limit_and_predicate_errors():
     with pytest.raises(RuntimeError, match="predicate failed"):
         search_counterexample(D, [[1]], broken_predicate, lambda _value: True)
 
-
 def test_lemma_catalogue_rejects_invalid_records_and_limits():
     with pytest.raises(TypeError):
         register_lemma([None], {
@@ -182,7 +168,6 @@ def test_lemma_catalogue_rejects_invalid_records_and_limits():
     })
     with pytest.raises(ValueError):
         retrieve_lemmas(records, limit=0)
-
 
 def test_artifact_audit_rejects_mismatched_theorem_status_and_malformed_axioms():
     artifact = "theorem x : True := by trivial"
@@ -201,7 +186,6 @@ def test_artifact_audit_rejects_mismatched_theorem_status_and_malformed_axioms()
     record["axioms"] = "not-an-array"
     assert audit_proof_artifact(D, artifact, record)["status"] == "AUDIT_REJECTED"
 
-
 def test_benchmark_rejects_duplicate_ids_and_unknown_outcomes():
     with pytest.raises(ValueError):
         evaluate_search_cases([
@@ -214,8 +198,6 @@ def test_benchmark_rejects_duplicate_ids_and_unknown_outcomes():
     assert empty["case_count"] == 0
     assert empty["found_rate"] == 0.0
 
-
-
 def test_eventuality_catalog_conforms_to_its_json_schema():
     root = Path(__file__).resolve().parents[1]
     schema = json.loads(
@@ -226,17 +208,13 @@ def test_eventuality_catalog_conforms_to_its_json_schema():
     )
     jsonschema.Draft202012Validator(schema).validate(catalog)
 
-
 def test_counterexample_rejects_non_integer_limit():
     with pytest.raises(ValueError, match="positive integer"):
         search_counterexample(D, [[1]], lambda _value: True, lambda _value: True, limit=1.5)
 
-
 def test_benchmark_rejects_unhashable_outcome():
     with pytest.raises(ValueError, match="unsupported outcome"):
         evaluate_search_cases([{"case_id": "bad", "outcome": ["FOUND"]}])
-
-
 
 def test_search_records_iterator_construction_failure():
     class BrokenIterable:
