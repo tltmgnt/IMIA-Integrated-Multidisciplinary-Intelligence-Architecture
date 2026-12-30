@@ -1080,3 +1080,14 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - **Preserved boundaries:** no theorem proof result was inferred; no ProofRegistry mutation or claim promotion; all 23 local eventualities remain `NOT_TESTED`. The canonical 160-event catalog pass is catalog integrity only, not runtime six-dimensional assurance.
 - **Remaining gates:** strict Ruff and pytest must run on the final exact head; aggregate CI and independent clean-checkout reproduction remain pending. The branch comparison currently reports 83 commits ahead and 8 behind `main`; ancestry synchronization and final exact-head validation remain pending. PR remains draft and unmerged.
 - **Disposition:** source repair implemented; acceptance BLOCKED/PENDING final-head strict CI and branch ancestry review.
+
+
+### PR #1194 — model-backed repair runtime exact-head CI repair (IMPLEMENTED; REVALIDATION PENDING)
+
+- Repository / branch: tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture, feat/model-backed-repair-sandbox-runtime.
+- Observed head: 1d2f68cc4c05633ada625598bb16f5981e232f05; PR #1194 is open/draft and stacked on the host-governance branch.
+- Focused runtime workflow: run 52843694552, job 163583514534, failed at Ruff before runtime tests. Diagnostics: I001 import ordering in pr_repair_orchestrator.py, pr_repair_runtime.py, test_pr_repair_agent.py, test_pr_repair_orchestrator.py, and test_pr_repair_runtime.py; SIM117 nested context managers in two runtime tests.
+- Aggregate M51 workflow: run 52843694470, job 163583513857, focused M51 test passed; full suite reported 2,962 passed, 42 skipped, 39 subtests, and one failure. The timeout test mocked subprocess.run globally, so the mock raised TimeoutExpired during preliminary git rev-parse instead of the intended bubblewrap invocation. This was a test-double scope defect, not observed sandbox timeout behavior.
+- Correction: apply import-order formatting; combine nested context managers; narrow the timeout mock to the /usr/bin/bwrap invocation while allowing real git preflight commands to execute. Production policy and sandbox behavior are unchanged.
+- Other exact-head workflows: M51 ResearchOS assurance and Lean identity obligation passed; canonical polynomial coefficients and polynomial representation equivalence were still running at observation. No complete stack acceptance follows from these results.
+- Disposition: repair edits committed on the PR branch; exact-head focused Ruff/runtime tests and aggregate M51 rerun remain pending. No live model endpoint, trusted authorization service, production bubblewrap deployment, independent review service, or mathematical proof is claimed.
