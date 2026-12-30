@@ -44,3 +44,21 @@ No percentage is assigned: the complete set of applicable tests has not yet been
 - Governance: claim promotion is disabled in these adapters; integration with TECT-X and CampaignEvidenceRegistry is NOT_IMPLEMENTED.
 
 A documented event is not executable coverage. An event becomes PASS only after its named test and exact-head workflow evidence pass. The canonical event taxonomy mapping remains UNCLASSIFIED until reviewed against the repository's governing matrix.
+
+
+## UEE assurance-model alignment (integration boundary)
+
+The companion [Universal-Eventuality-Engineering](https://github.com/tltmgnt/Universal-Eventuality-Engineering) repository provides a reusable six-dimension record model and evidence-binding primitives. Its current dimensions are detection, classification, handling, persistence, governance, and verification. This GTP component matrix uses local event IDs and local implementation/test statuses; it is not the canonical E001–E160 taxonomy and must not claim those IDs or the 960 assessment obligations have been instantiated.
+
+| UEE dimension | GTP component interpretation | Current boundary |
+|---|---|---|
+| Detection | Detect malformed inputs, stream/verifier failures, audit mismatches | Unit tests authored; exact-head CI pending |
+| Classification | Distinguish rejection, error, exhaustion, finite limit, audit rejection | Local return statuses only; no canonical taxonomy mapping |
+| Handling | Fail closed, preserve finite scope, reject tampered lemma records | Stateless handling; no durable event controller |
+| Persistence | Preserve event/evidence records and exact artifact digests | Digests exist for selected artifacts; append-only event persistence is not implemented here |
+| Governance | Prevent claim promotion and ProofRegistry mutation | Explicit false flags; no TECT-X authorization adapter |
+| Verification | Focused regression, schema checks, Lean/kernel verification boundary | Focused tests authored; GTP-06 is not independent Lean-kernel replay |
+
+**No false dimension equivalence:** UEE persistence is not interchangeable with the earlier IMIA evidence dimension, and UEE verification is not interchangeable with recovery. Recovery remains a separate lifecycle gap that must be represented in the eventuality event response and acceptance tests. Do not derive coverage percentages from documentation or authored tests; only exact-commit executed evidence may move a dimension to verified.
+
+The UEE starter repository currently supplies a record schema and Rust validation core, not an approved populated E001–E160 taxonomy. Canonical event definitions, ownership, applicability, versioning, and six assessments per event require a separate controlled taxonomy review. The target 160 × 6 = 960 assessment obligations are a planned inventory size, not current coverage or verified implementation.
