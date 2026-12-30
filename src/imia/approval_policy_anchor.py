@@ -19,6 +19,7 @@ from imia.approval_policy_state import (
     _connect,
     _root_fingerprint,
     _validate_external_pin,
+    accept_signed_approval_policy_snapshot,
 )
 
 
@@ -131,32 +132,15 @@ def accept_policy_with_monotonic_anchor(
             )
 
         if local_head == expected:
-            connection.execute(
-                """INSERT INTO approval_policy_heads
-                   (root_fingerprint, sequence, snapshot_sha256, updated_at)
-                   VALUES (?, ?, ?, ?)
-                   ON CONFLICT(root_fingerprint) DO UPDATE SET
-                     sequence=excluded.sequence,
-                     snapshot_sha256=excluded.snapshot_sha256,
-                     updated_at=excluded.updated_at""",
-                (root_fingerprint, target[0], target[1], verification_time),
+            local_result = accept_signed_approval_policy_snapshot(
+                database=database,
+                snapshot=snapshot,
+                trusted_root_public_key=trusted_root_public_key,
+                verification_time=verification_time,
+                pinned_head_sequence=expected[0],
+                pinned_head_sha256=expected[1],
+                _connection=connection,
             )
-            local_result = {
-                "accepted": True,
-                "root_fingerprint": root_fingerprint,
-                "sequence": target[0],
-                "snapshot_sha256": target[1],
-                "next_external_pin": {
-                    "sequence": target[0],
-                    "snapshot_sha256": target[1],
-                },
-                "local_state_durable": True,
-                "external_anti_rollback_anchor_verified": True,
-                "external_anchor_update_required": True,
-                "database_itself_rollback_proof": False,
-                "trusted_timestamp_established": False,
-                "root_owner_identity_authenticated": False,
-            }
         else:
             local_result = {
                 "accepted": True,
