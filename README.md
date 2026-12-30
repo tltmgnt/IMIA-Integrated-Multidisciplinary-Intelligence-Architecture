@@ -396,3 +396,8 @@ A separately implemented Rust verifier and CLI re-check evidence bundle digests,
 
 
 The Rust verifier is assessed against the six assurance dimensions (detection, classification, handling, persistence, governance, verification) used by Universal Eventuality Engineering. See [the ALR/UEE assurance crosswalk](docs/ALR_UEE_ASSURANCE_CROSSWALK.md). This is a control mapping, not a claim that a canonical eventuality taxonomy has been adopted.
+
+## Scientific World-Model and Simulation Engine
+
+The additive `imia.scientific_world_model` subsystem provides explicit affine state-transition models, same-dataset comparison of competing predictive models, model-conditional counterfactual action scenarios, and reproducible Monte Carlo simulation with declared process noise and between-model disagreement. It is separate from the optional JEPA-inspired latent predictor: this engine uses caller-declared interpretable equations and does not infer physical laws or causal effects. Predictive quantiles are conditional summaries, not calibrated confidence intervals. See [docs/SCIENTIFIC_WORLD_MODEL_ENGINE.md](docs/SCIENTIFIC_WORLD_MODEL_ENGINE.md) and [tests/test_scientific_world_model.py](tests/test_scientific_world_model.py).
+
