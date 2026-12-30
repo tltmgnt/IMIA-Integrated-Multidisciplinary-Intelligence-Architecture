@@ -204,3 +204,18 @@ def test_unknown_failure_escalates_without_model_or_sandbox_execution():
     assert result["status"] == "ESCALATE"
     assert result["model_invoked"] is False
     assert result["execution"] is None
+
+
+
+def test_eventuality_catalog_matches_schema_and_keeps_unknown_unaccepted():
+    import jsonschema
+
+    root = Path(__file__).resolve().parents[1]
+    catalog = json.loads((root / "docs/PR_REPAIR_RUNTIME_EVENTUALITY_CATALOG.json").read_text())
+    schema = json.loads((root / "schemas/pr_repair_runtime_event.schema.json").read_text())
+    jsonschema.validate(catalog, schema)
+    ids = [event["event_id"] for event in catalog["events"]]
+    assert len(ids) == len(set(ids))
+    unknown = next(event for event in catalog["events"] if event["event_id"] == "REPAIR-VERIFY-002")
+    assert unknown["status"] == "NOT_TESTED"
+    assert catalog["completeness_claim"] is False
