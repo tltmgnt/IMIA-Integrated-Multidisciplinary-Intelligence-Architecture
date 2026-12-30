@@ -53,3 +53,7 @@ The FI-034 agentic integration is eligible for a positive runtime assessment onl
 The normative execution protocol, logical role contracts, TECT-X state machine, evidence schema, FI-S01–FI-S48 register, adversarial test requirements, and stop conditions are maintained in [FI034_AGENTIC_REPAIR_CONTROLLER_SPEC.md](FI034_AGENTIC_REPAIR_CONTROLLER_SPEC.md). Keep this runbook operationally aligned with that specification.
 
 The 48 scenarios are specified coverage, not executed evidence. Record each executed scenario separately against the exact tested commit SHA. Any new commit invalidates earlier exact-head test and CI evidence.
+
+## 13. Executable scenario registry
+
+The FI-034 scenario register is now machine-readable at `docs/FI034_AGENTIC_SCENARIO_REGISTRY.json`. The focused workflow's `scenario-registry` job runs the validator and its regression tests. Candidate file mappings are not scenario-level proof; unmapped scenarios remain explicit, and no scenario is marked executed without evidence. See the controller specification for the coverage semantics and remaining gates.
