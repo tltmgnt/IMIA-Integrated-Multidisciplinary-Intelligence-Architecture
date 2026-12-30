@@ -13,7 +13,7 @@ on:
       - ".github/workflows/eventuality-catalog-validation.yml"
       - ".github/workflows/ci.yml"
   push:
-    branches: [main]
+    branches: [main, feat/general-purpose-theorem-contract-v1]
     paths:
       - "research/p-vs-np/eventuality/**"
       - "research/general-theorem/**"
@@ -24,6 +24,7 @@ on:
       - "tests/test_gtp_eventualities.py"
       - ".github/workflows/eventuality-catalog-validation.yml"
       - ".github/workflows/ci.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
