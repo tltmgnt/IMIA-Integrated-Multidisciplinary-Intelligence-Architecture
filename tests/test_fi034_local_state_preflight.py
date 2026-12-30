@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import pytest
 
-from imia.approval_policy import create_signed_approval_policy_snapshot
 from imia.approval_policy_anchor import (
     ApprovalPolicyAnchorError,
     accept_policy_with_monotonic_anchor,
 )
+from imia.approval_policy import create_signed_approval_policy_snapshot
 from imia.approval_policy_file_anchor import SQLiteHostMonotonicAnchor
 from imia.approval_policy_state import _root_fingerprint
 
