@@ -1474,3 +1474,12 @@ Replaced the flagged Option predicate with `is_none_or` and collapsed the nested
 At the previous head, 57 Rust tests passed and formatting passed, but Clippy failed; those results are historical and do not verify the repair. New adapter tests cover local-ID retention, rejection of unclassified promotion, and append/read through the shared journal. Exact-head CI for the repair and adapter is pending; no test pass is claimed for the new code. Runtime invocation from the ALR verifier CLI, crash/restart and stale-lock recovery drills, independent reproduction, and formal correspondence are NOT RUN. The existing EventJournal is append-only at its API boundary, not a cryptographic hash chain. ResearchEventStore, CampaignEvidenceRegistry, and TECT-X remain distinct authorities.
 
 **Disposition:** IN PROGRESS / exact-head CI pending. Do not mark ALR event handling verified or merge PR #1116.
+
+
+### PR #1116 follow-up — cross-language digest mismatch and next verification gate
+
+At commit `955499244e1235bba759b3b8d38e04aeb67363e9`, the ALR workflow passed Python regression, Rust formatting, the independent Rust verifier tests/build, Clippy, and the catalog validator. The Python-to-Rust interoperability test failed with `bundle content digest mismatch`. The exact log shows the verifier rejected the bundle at the top-level digest check; it does not show a Rust/Python payload byte comparison.
+
+A plausible source is the volatile `reading_age_seconds` diagnostic, which is computed from adjacent wall-clock timestamps and can produce sub-millisecond floats whose Python/Rust JSON spellings differ. The value is not used for the stop decision; freshness logic uses the unrounded age. The report field is now rounded to milliseconds, and a deterministic unit test was added. This is a testable repair hypothesis, not a confirmed root cause until the exact-head interoperability test passes.
+
+The shared-journal adapter test was added to the ALR workflow, and the workflow was added to the central `workflow_run.workflows` inventory. The latest source head at the time of this follow-up is `50bd47306ae19f4f1b5023e191231cc7025c1f3b`; subsequent documentation/CI commits require another exact-head check. The later workflow runs returned failure with zero jobs and no downloadable logs, so their causes remain UNKNOWN / UNCLASSIFIED. No new exact-head pass is claimed.
