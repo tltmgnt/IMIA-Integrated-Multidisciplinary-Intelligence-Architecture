@@ -131,3 +131,30 @@ def test_non_idempotent_same_attempt_and_unlinked_recovery_fail(tmp_path):
     with pytest.raises(UEEEReceiptError, match="must link"):
         persist_recovery_receipt(store, "session", recovery, inventory_digest=INVENTORY_DIGEST)
     assert store.read_events("session") == []
+
+
+def test_recovery_requires_existing_matching_original_occurrence(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite")
+    recovery = {
+        "scenario_id": "A01",
+        "original_occurrence_id": "missing",
+        "recovery_occurrence_id": "retry",
+        "source_commit": COMMIT,
+        "executor_id": "worker-b",
+        "attempt": 2,
+        "original_attempt": 1,
+        "operation_idempotent": False,
+        "linked_to_original": True,
+        "evidence_refs": ["artifact:recovery"],
+        "action": "CREATE_LINKED_ATTEMPT",
+    }
+    with pytest.raises(UEEEReceiptError, match="not present"):
+        persist_recovery_receipt(store, "session", recovery, inventory_digest=INVENTORY_DIGEST)
+    persist_execution_receipt(
+        store, "session", execution_receipt(), inventory_digest=INVENTORY_DIGEST
+    )
+    recovery["original_occurrence_id"] = "occ-1"
+    recovery["scenario_id"] = "E001"
+    with pytest.raises(UEEEReceiptError, match="original scenario"):
+        persist_recovery_receipt(store, "session", recovery, inventory_digest=INVENTORY_DIGEST)
+    assert len(store.read_events("session")) == 1
