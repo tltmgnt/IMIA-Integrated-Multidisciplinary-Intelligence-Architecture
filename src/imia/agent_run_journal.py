@@ -75,40 +75,44 @@ class AgentRunJournal:
     def read_all(self) -> tuple[dict, ...]:
         if not self.path.exists():
             return ()
+        try:
+            content = self.path.read_bytes().decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise JournalIntegrityError("invalid journal encoding") from exc
+
         records = []
         previous_hash = GENESIS
         seen_run_ids = set()
-        with self.path.open("r", encoding="utf-8") as stream:
-            for line_number, line in enumerate(stream, start=1):
-                try:
-                    record = json.loads(line)
-                    if not isinstance(record, dict) or set(record) != {
-                        "sequence", "previous_hash", "payload", "record_hash"
-                    }:
-                        raise ValueError("invalid record shape")
-                    sequence = len(records) + 1
-                    payload = record["payload"]
-                    if not isinstance(payload, dict):
-                        raise ValueError("payload must be an object")
-                    run_id = payload.get("run_id")
-                    if not isinstance(run_id, str) or not run_id.strip():
-                        raise ValueError("missing run_id")
-                    if run_id in seen_run_ids:
-                        raise ValueError("duplicate run_id")
-                    expected = _record_hash(sequence, previous_hash, payload)
-                    if type(record["sequence"]) is not int or record["sequence"] != sequence:
-                        raise ValueError("sequence mismatch")
-                    if not isinstance(record["previous_hash"], str) or record["previous_hash"] != previous_hash:
-                        raise ValueError("previous hash mismatch")
-                    if record["record_hash"] != expected:
-                        raise ValueError("record hash mismatch")
-                except (json.JSONDecodeError, TypeError, ValueError, UnicodeDecodeError) as exc:
-                    raise JournalIntegrityError(
-                        f"invalid journal record at line {line_number}: {type(exc).__name__}"
-                    ) from exc
-                records.append(record)
-                seen_run_ids.add(run_id)
-                previous_hash = expected
+        for line_number, line in enumerate(content.splitlines(), start=1):
+            try:
+                record = json.loads(line)
+                if not isinstance(record, dict) or set(record) != {
+                    "sequence", "previous_hash", "payload", "record_hash"
+                }:
+                    raise ValueError("invalid record shape")
+                sequence = len(records) + 1
+                payload = record["payload"]
+                if not isinstance(payload, dict):
+                    raise ValueError("payload must be an object")
+                run_id = payload.get("run_id")
+                if not isinstance(run_id, str) or not run_id.strip():
+                    raise ValueError("missing run_id")
+                if run_id in seen_run_ids:
+                    raise ValueError("duplicate run_id")
+                expected = _record_hash(sequence, previous_hash, payload)
+                if type(record["sequence"]) is not int or record["sequence"] != sequence:
+                    raise ValueError("sequence mismatch")
+                if not isinstance(record["previous_hash"], str) or record["previous_hash"] != previous_hash:
+                    raise ValueError("previous hash mismatch")
+                if not isinstance(record["record_hash"], str) or record["record_hash"] != expected:
+                    raise ValueError("record hash mismatch")
+            except (json.JSONDecodeError, TypeError, ValueError) as exc:
+                raise JournalIntegrityError(
+                    f"invalid journal record at line {line_number}: {type(exc).__name__}"
+                ) from exc
+            records.append(record)
+            seen_run_ids.add(run_id)
+            previous_hash = expected
         return tuple(records)
 
     def get(self, run_id: str) -> dict:
