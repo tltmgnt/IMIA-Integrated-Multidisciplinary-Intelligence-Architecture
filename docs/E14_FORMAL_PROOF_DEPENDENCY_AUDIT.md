@@ -146,3 +146,16 @@ proposition alongside dependency metadata for later statement-fidelity
 review. Pretty-printed types are review inputs, not a proof that the encoded
 statement matches an informal research claim; canonical formatting and
 reviewer sign-off remain separate requirements.
+
+
+## E14 declaration-kind and binder regression fixtures
+
+The controlled Lean fixture now exports the explicit axiom itself, the theorem
+whose transitive closure reaches that axiom, a quantified theorem with a
+natural-number binder, and a noncomputable definition. The pinned-toolchain
+workflow checks that the direct axiom is classified as an axiom, the
+quantified declaration's exported type retains its natural-number content,
+and the noncomputable definition's type is `Nat` while its declaration is
+not classified as an axiom. These are exporter regression checks over
+controlled declarations, not a complete classification of the repository's
+Lean declarations.
