@@ -137,7 +137,11 @@ impl Campaign {
             if let Some(merge_sha) = &stream.merge_commit_sha {
                 validate_commit(merge_sha)?;
             }
-            match (stream.kind, stream.pr_state, stream.merge_commit_sha.is_some()) {
+            match (
+                stream.kind,
+                stream.pr_state,
+                stream.merge_commit_sha.is_some(),
+            ) {
                 (WorkstreamKind::HistoricalBaseline, PullRequestState::Merged, true) => {}
                 (WorkstreamKind::HistoricalBaseline, PullRequestState::Merged, false) => {
                     return Err(CampaignError::MissingHistoricalMergeCommit)
@@ -164,7 +168,8 @@ impl Campaign {
             if !evidence_ids.insert(evidence.id.as_str()) {
                 return Err(CampaignError::DuplicateEvidence);
             }
-            let stream = self.workstream(&evidence.workstream_id)
+            let stream = self
+                .workstream(&evidence.workstream_id)
                 .ok_or(CampaignError::MissingWorkstream)?;
             if evidence.source_sha != stream.head_sha {
                 return Err(CampaignError::StaleEvidence);
@@ -188,13 +193,16 @@ impl Campaign {
                 if !refs.insert(evidence_id.as_str()) {
                     return Err(CampaignError::DuplicateEvidenceReference);
                 }
-                let evidence = self.evidence.iter()
+                let evidence = self
+                    .evidence
+                    .iter()
                     .find(|item| item.id == *evidence_id)
                     .ok_or(CampaignError::MissingEvidence)?;
                 if evidence.workstream_id != gate.workstream_id {
                     return Err(CampaignError::CrossWorkstreamEvidence);
                 }
-                let stream = self.workstream(&gate.workstream_id)
+                let stream = self
+                    .workstream(&gate.workstream_id)
                     .ok_or(CampaignError::MissingWorkstream)?;
                 if evidence.source_sha != stream.head_sha {
                     return Err(CampaignError::StaleEvidence);
@@ -205,7 +213,9 @@ impl Campaign {
                     return Err(CampaignError::MissingRequiredEvidence);
                 }
                 if gate.evidence_ids.iter().any(|id| {
-                    self.evidence.iter().find(|item| item.id == *id)
+                    self.evidence
+                        .iter()
+                        .find(|item| item.id == *id)
                         .is_none_or(|item| item.gate_state != GateState::Pass)
                 }) {
                     return Err(CampaignError::RequiredGateNotPassed);
@@ -238,18 +248,25 @@ impl Campaign {
     }
 
     pub fn required_gates_passed(&self, workstream_id: &str) -> bool {
-        let required_gates: Vec<&Gate> = self.gates.iter()
+        let required_gates: Vec<&Gate> = self
+            .gates
+            .iter()
             .filter(|gate| gate.workstream_id == workstream_id && gate.required)
             .collect();
         !required_gates.is_empty()
-            && required_gates.iter().all(|gate| !gate.evidence_ids.is_empty()
-                && gate.evidence_ids.iter().all(|id| {
-                    self.evidence.iter().any(|item| item.id == *id
-                        && item.workstream_id == workstream_id
-                        && item.gate_state == GateState::Pass
-                        && self.workstream(workstream_id)
-                            .is_some_and(|stream| item.source_sha == stream.head_sha))
-                }))
+            && required_gates.iter().all(|gate| {
+                !gate.evidence_ids.is_empty()
+                    && gate.evidence_ids.iter().all(|id| {
+                        self.evidence.iter().any(|item| {
+                            item.id == *id
+                                && item.workstream_id == workstream_id
+                                && item.gate_state == GateState::Pass
+                                && self
+                                    .workstream(workstream_id)
+                                    .is_some_and(|stream| item.source_sha == stream.head_sha)
+                        })
+                    })
+            })
     }
 }
 
@@ -262,7 +279,11 @@ fn required(value: &str, field: &'static str) -> Result<(), CampaignError> {
 }
 
 fn validate_commit(value: &str) -> Result<(), CampaignError> {
-    if value.len() != 40 || !value.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) {
+    if value.len() != 40
+        || !value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
         Err(CampaignError::InvalidCommitSha)
     } else {
         Ok(())
@@ -281,7 +302,9 @@ fn validate_digest(value: &str) -> Result<(), CampaignError> {
 mod tests {
     use super::*;
 
-    fn sha(ch: char) -> String { ch.to_string().repeat(40) }
+    fn sha(ch: char) -> String {
+        ch.to_string().repeat(40)
+    }
 
     fn campaign() -> Campaign {
         Campaign {
@@ -324,10 +347,18 @@ mod tests {
                 },
             ],
             gates: vec![
-                Gate { id: "a-gate".into(), workstream_id: "pr-1122".into(),
-                    required: true, evidence_ids: vec!["a-rust".into()] },
-                Gate { id: "b-gate".into(), workstream_id: "pr-978".into(),
-                    required: true, evidence_ids: vec!["b-drat".into()] },
+                Gate {
+                    id: "a-gate".into(),
+                    workstream_id: "pr-1122".into(),
+                    required: true,
+                    evidence_ids: vec!["a-rust".into()],
+                },
+                Gate {
+                    id: "b-gate".into(),
+                    workstream_id: "pr-978".into(),
+                    required: true,
+                    evidence_ids: vec!["b-drat".into()],
+                },
             ],
             decisions: vec![],
         }
@@ -356,14 +387,20 @@ mod tests {
     fn rejects_historical_pr_as_open_repair_target() {
         let mut c = campaign();
         c.workstreams[1].pr_state = PullRequestState::Open;
-        assert_eq!(c.validate(), Err(CampaignError::HistoricalTargetMustBeMerged));
+        assert_eq!(
+            c.validate(),
+            Err(CampaignError::HistoricalTargetMustBeMerged)
+        );
     }
 
     #[test]
     fn historical_baseline_requires_actual_merge_commit_identity() {
         let mut c = campaign();
         c.workstreams[1].merge_commit_sha = None;
-        assert_eq!(c.validate(), Err(CampaignError::MissingHistoricalMergeCommit));
+        assert_eq!(
+            c.validate(),
+            Err(CampaignError::MissingHistoricalMergeCommit)
+        );
     }
 
     #[test]
@@ -377,9 +414,11 @@ mod tests {
     fn active_workstream_cannot_claim_a_merge_commit() {
         let mut c = campaign();
         c.workstreams[0].merge_commit_sha = Some(sha('d'));
-        assert_eq!(c.validate(), Err(CampaignError::ActiveWorkstreamHasMergeCommit));
+        assert_eq!(
+            c.validate(),
+            Err(CampaignError::ActiveWorkstreamHasMergeCommit)
+        );
     }
-
 
     #[test]
     fn rejects_acceptance_when_required_gate_is_pending() {
