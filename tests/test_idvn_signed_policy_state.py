@@ -4,9 +4,8 @@ import copy
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from imia.idvn_signed_policy_state import (
     IDVNPolicyStateError,
