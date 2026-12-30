@@ -4,7 +4,7 @@
 
 The target is one shared IMIA Ω∞ engineering supervisor operating two concurrent but isolated workstreams:
 
-- **A — PR #1122:** active Rust–Lean JSON differential corpus, decoder behavior, wire-contract consistency, and formal correspondence.
+- **A — PR #1122:** completed and merged R25-24 Rust–Lean JSON differential-corpus repair; final PR head `97c761f321c940a6aa4a6c5eead7951120bb5fa1`, merge commit `44644dcab38e6d1ea16cfb5096bbdc0a6250bc53`. It is now an immutable historical baseline.
 - **B — PR #978:** historical merged DRAT checker baseline. PR #978 is closed and merged; never push to, reopen, rebase, or rewrite its historical branch. New defects must be handled in a new follow-on branch/PR.
 - **C — shared infrastructure:** supervisor, durable task/event persistence, TGA-Ω analysis, ResearchOS Ω planning, artifact and evidence contracts, curriculum, and TECT-X governance.
 - **D — independent auditor:** separate clean-checkout execution and adversarial challenge. A distinct role name is not sufficient to establish independence; execution identity, workspace, environment, and shared dependencies must be recorded.
@@ -70,44 +70,46 @@ TGA-Ω dimensions assessed:
 
 No numeric gap score is assigned without a calibrated metric and measured observations. Current gap severity is stated categorically.
 
-## Workstream A — PR #1122
+## Workstream A — PR #1122: completed historical baseline
 
-### Frozen baseline
+### Final merged identity
 
 - PR: `1122`
-- state: open, draft
-- inspected head: `2cecd529be5c8ec40e9237458b3a9994a176304a`
-- run `52677172416`: Rust job passed; Lean JSON-byte decoder/shared-fixture job failed.
-- run `52677172488`: Rust and Python jobs passed; Lean formal job failed.
-- Lean library compilation completed; the failure was in shared JSON fixture execution.
-- downstream RAT/DRAT sequence axiom audits were skipped after the earlier Lean step failed.
+- state: closed and merged
+- final PR head: `97c761f321c940a6aa4a6c5eead7951120bb5fa1`
+- merge commit: `44644dcab38e6d1ea16cfb5096bbdc0a6250bc53`
+- merge parents: mainline `efbd910970ec2b86a83b09d566a44c00ff2a1b26`; PR head `97c761f321c940a6aa4a6c5eead7951120bb5fa1`.
 
-### Scope and requirements
+The #1122 merge is an explicit prerequisite for PR #1135 and is now satisfied. Do not push to or rewrite the merged PR history. New defects must become follow-on work.
 
-- Shared JSON corpus case identity and expected outcomes.
-- Production Rust DRAT record deserialization.
-- Lean JSON-byte decoder semantics.
-- Duplicate-field handling before JSON object normalization.
-- Integer range, sign, type, tag, malformed-input, and root-shape behavior.
-- Rust–Lean wire-contract correspondence.
-- Explicit formal theorem and axiom/import audit for any all-input correspondence claim.
+### Observed failure and root cause
 
-### Required repair sequence
+Pre-repair run `52734649563`, job `163212555902`, reported at
+`DRATWireJsonDecoder.lean:172:5`: `unexpected token 'variables'` under Lean 4.37.1.
+The Lean library build passed because it did not compile the separate
+`lean --run` executable entry point. The minimal repair renamed the local
+binding to `variableCount` without changing decoder semantics or corpus
+expectations.
 
-1. Re-fetch PR state and confirm the head has not changed.
-2. The failing step is now precisely located: job `163022217519`, step 5, “Parse the exact Rust/Python shared fixture bytes in Lean”; the broad workflow also fails at job `163022217416`, step 6, “Execute shared DRAT JSON fixture in Lean”. Full decoded job logs are 682,571,885 bytes and exceed the connector's 67,108,864-byte response limit. The exact fixture identifier, expected/actual result, and runtime diagnostic remain unresolved.
-3. Improve workflow diagnostics to emit per-case structured output and bounded failure summaries; do not guess the failure.
-4. Identify the smallest failing fixture and compare the exact byte input and expected classification in Rust and Lean.
-5. Generate competing repair hypotheses with predicted observations.
-6. Implement the smallest repair in an isolated worktree/branch based on the confirmed PR head.
-7. Add a regression fixture for the root cause and run all corpus cases.
-8. Run Rust, Lean, and relevant broad checks at the new exact head.
-9. Independently reproduce from a clean checkout.
-10. Audit the actual Lean theorem statements, imports, and axioms before claiming formal correspondence.
+The workflow diagnostic instrumentation split the R25-23 baseline and R25-24
+corpus into distinct steps and bounded build output. A first clean-checkout
+reproduction then exposed an evidence-writer path error after the Rust tests
+and both Lean fixture commands had passed. The workflow was corrected to write
+through `$GITHUB_WORKSPACE`.
 
-### Acceptance boundary
+### Verified finite evidence at the merged head
 
-Finite corpus agreement is finite evidence. It is not an all-input parser refinement theorem, database-state simulation theorem, or general DRAT soundness proof.
+- Rust formatting, production wire-contract tests, and differential tests: PASS.
+- Lean library build, R25-23 baseline, and all 20 R25-24 differential cases: PASS.
+- Rust independent-review contract, formatting, and Clippy: PASS.
+- Python adapter lint and tests: PASS.
+- Lean formal build, RAT adversarial fixture compilation, and relevant axiom audits: PASS.
+- Separate clean-checkout R25-24 execution: PASS; artifact `18235670028`, archive digest `sha256:64c22f6977c8196666ed645e079fee9ad92003ed91af20d8bb4516c044b3a78a`. Its internal SHA256 manifest was verified.
+- Exact-head GitHub checks: 27/27 passed on `97c761f...`.
+
+### Formal and epistemic boundary
+
+The 20-case corpus and clean-checkout execution are finite differential/reproduction evidence only. They do not prove all-input Rust-to-Lean parser refinement, CNF-byte correspondence, DRAT database-state simulation, or general DRAT soundness. The refinement theorem remains NOT_ESTABLISHED. The clean-checkout run re-executes the same implementations; it is not a separate semantic implementation.
 
 ## Workstream B — PR #978
 
@@ -253,12 +255,12 @@ None implies the next.
 
 | Gap | Dimension | Severity | Closure evidence |
 |---|---|---|---|
-| Full Lean fixture diagnostic missing (#1122) | Causal / epistemic | Critical blocker | Exact failing case, complete step output, exit code |
-| Lean shared corpus execution fails (#1122) | Functional | Critical blocker | Regression repair and exact-head pass |
-| Full Rust–Lean correspondence not proved (#1122) | Epistemic / dependency | High | Explicit theorem and audited assumptions |
-| Independent R25-24 reproduction absent | Relational / epistemic | High | Separate clean-checkout reproduction |
-| PR #978 DRAT-specific independent audit not established | Functional / epistemic | High | Independent RUP/RAT/deletion/certificate checks |
-| General DRAT formal soundness absent | Epistemic | High | Machine-checked theorem and axiom audit |
+| Lean fixture root cause (#1122) | Causal / epistemic | Closed for finite repair scope | Exact diagnostic in run 52734649563/job 163212555902; reserved identifier renamed to variableCount |
+| Lean shared corpus execution (#1122) | Functional | Closed for finite corpus scope | Exact merged-head Lean fixture pass, run 52736261401/job 163218034332 |
+| Full Rust–Lean correspondence not proved (#1122) | Epistemic / dependency | Open research obligation, not a finite-merge blocker | Explicit theorem and audited assumptions |
+| Independent R25-24 reproduction (#1122) | Relational / epistemic | Closed for clean-checkout execution scope | Run 52736261553/job 163218034541 and hash-verified artifact 18235670028 |
+| PR #978 DRAT-specific independent audit not established | Functional / epistemic | Open research obligation | Independent RUP/RAT/deletion/certificate checks |
+| General DRAT formal soundness absent | Epistemic | Open research obligation | Machine-checked theorem and axiom audit |
 | Supervisor lacks dual-workstream orchestration | Structural / functional | Critical | Executable queue, concurrent workers, task isolation |
 | Existing independent-review integration incomplete | Relational / dependency | High | Supervisor calls shared crate contracts; no duplicate ledger |
 | GitHub adapter lacks demonstrated complete diagnostic retrieval | Functional / temporal | High | Exact-head PR/run/job/step adapter with bounded complete logs |
@@ -319,10 +321,10 @@ The current PR #1135 branch now contains an initial executable integration:
 - `tools/imia-engineering-agent/src/main.rs`: exposes the `campaign-audit` CLI command.
 - `tools/imia-engineering-agent/Cargo.toml`: links the agent to the existing independent-review crate.
 
-The typed contract rejects cross-workstream evidence, stale exact-head evidence, historical baselines not marked merged, active PRs marked merged, duplicate references, and acceptance without explicit required gates. Unit tests were authored for these invariants.
+The typed contract rejects cross-workstream evidence, stale exact-head evidence, historical baselines without an actual merge commit identity, active PRs marked merged, duplicate references, and acceptance without explicit required gates. The manifest schema and adapter now support explicit `required: false` research obligations so unclaimed refinement/soundness theorems remain visible without silently blocking finite engineering acceptance.
 
-**Verification state:** these changes are committed, but no exact-head workflow run or combined status was returned for the latest inspected commit. No local build or test result is claimed. The command and typed contracts remain unverified until CI executes.
+**Verification state:** these #1135 follow-up changes are committed but have not yet passed exact-head CI at the latest #1135 commit. No build/test success is claimed until the current PR checks complete. The campaign manifest records PR #1122's actual merged head and merge commit, exact CI evidence, root-cause diagnostic, and clean-checkout artifact. PR #978 remains a separate historical baseline.
 
-The next highest-value increments are durable concurrent task scheduling and workspace isolation, followed by exact-head GitHub diagnostics and bounded failure extraction. The PR #1122 Lean fixture failure remains unresolved. PR #978 remains a merged historical baseline.
+The next highest-value increments are full schema/CLI parity and artifact-reference verification, followed by durable concurrent task scheduling and workspace isolation. The #1122 fixture failure is resolved for the finite R25-24 scope; all-input refinement and general DRAT soundness remain unproved.
 
 Do not mark the system 10/10 until concurrent task isolation, crash recovery, exact-head diagnostics, sandboxed patch execution, independent reproduction, and per-workstream TECT-X decisions have all been exercised end-to-end.
