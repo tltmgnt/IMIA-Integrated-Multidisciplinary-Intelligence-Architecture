@@ -19,3 +19,5 @@ The executable references are in `tests/test_alr_durable_scheduler.py` and `test
 | Catalog schema and no false PASS | `test_durable_scheduler_eventuality_catalog_matches_schema_and_preserves_unverified_status` | Invalid promotion rejected | NOT_TESTED |
 
 Exact-head CI is unavailable as actionable evidence at the latest observed head; therefore none of these rows is promoted to PASS here.
+
+| CI observability | Run `52845914012` and successor run records | No false PASS when jobs/checks/logs are absent | BLOCKED |
