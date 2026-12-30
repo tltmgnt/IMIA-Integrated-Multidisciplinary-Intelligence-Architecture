@@ -69,7 +69,7 @@ class CommandResult:
 class SandboxResult:
     status: str
     base_sha: str
-    diff_sha256: str | None
+    candidate_manifest_sha256: str | None
     changed_paths: tuple[str, ...]
     sandbox_profile: str
     network_disabled: bool
@@ -318,7 +318,7 @@ class BubblewrapRepairExecutor:
 
     def _sandbox_argv(self, workspace: Path, command: Sequence[str]) -> list[str]:
         argv = [
-            self.bubblewrap, "--die-with-parent", "--new-session", "--unshare-net", "--rlimit-cpu", "600", "--rlimit-nproc", "256", "--rlimit-fsize", str(self.max_output_bytes),
+            self.bubblewrap, "--die-with-parent", "--new-session", "--unshare-net", "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--rlimit-cpu", "600", "--rlimit-nproc", "256", "--rlimit-fsize", str(self.max_output_bytes),
             "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
         ]
         for path in ("/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc", "/opt"):
@@ -460,6 +460,19 @@ class BubblewrapRepairExecutor:
                 validate_proposal(proposal, authorization, now=now)
             except RepairPolicyError as exc:
                 raise RepairRuntimeError(f"host authorization rejected applied patch: {exc}") from exc
+            if not patch_files:
+                raise RepairRuntimeError("sandbox patch produced no changed files")
+            candidate_manifest_sha256 = hashlib.sha256(json.dumps(
+                {
+                    "base_sha": authorization.base_sha,
+                    "plan_sha256": plan.plan_sha256,
+                    "files": [
+                        (item.path, item.before_sha256, item.after_sha256)
+                        for item in patch_files
+                    ],
+                },
+                sort_keys=True, separators=(",", ":"),
+            ).encode()).hexdigest()
             command_results: list[CommandResult] = []
             for command in host_selected_test_argv:
                 result = self._run(workspace, command)
@@ -467,20 +480,14 @@ class BubblewrapRepairExecutor:
                 if result.timed_out or result.exit_code != 0:
                     return SandboxResult(
                         "TIMEOUT" if result.timed_out else "TEST_FAILED", authorization.base_sha,
-                        hashlib.sha256(json.dumps(
-                            [(item.path, item.after_sha256) for item in patch_files],
-                            separators=(",", ":"),
-                        ).encode()).hexdigest(), changed,
+                        candidate_manifest_sha256, changed,
                         "bubblewrap-networkless-v1", True, False,
                         tuple(command_results),
                         (f"host-selected test command failed: {list(command)}",),
                     )
             return SandboxResult(
                 "TESTS_PASSED", authorization.base_sha,
-                hashlib.sha256(json.dumps(
-                    [(item.path, item.after_sha256) for item in patch_files],
-                    separators=(",", ":"),
-                ).encode()).hexdigest(), changed,
+                candidate_manifest_sha256, changed,
                 "bubblewrap-networkless-v1", True, False,
                 tuple(command_results), (),
             )
