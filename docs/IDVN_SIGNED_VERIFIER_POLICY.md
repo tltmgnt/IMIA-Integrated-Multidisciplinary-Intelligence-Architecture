@@ -36,3 +36,8 @@ and trusted time are not established. The caller must durably pin the latest
 policy sequence and digest to prevent replay of an older valid prefix; this
 adapter reports `anti_rollback_state_persisted=false`. A signed receipt still
 does not prove that execution occurred or that a scientific claim is true.
+
+
+## Continuous integration
+
+The focused `IDVN signed verifier policy` workflow runs the policy resolver adversarial tests and the existing IDVN/IRRL integration contract tests on relevant pull-request changes and pushes to this implementation branch.
