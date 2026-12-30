@@ -2,9 +2,17 @@ import unittest
 from dataclasses import replace
 
 from imia.pr_repair_orchestrator import (
-    assess_acceptance, CheckEvidence, ExecutionReceipt, HashChain, HostAuthorization,
-    IndependentReview, PatchFile, PatchProposal, RepairPolicyError,
-    validate_execution, validate_proposal,
+    CheckEvidence,
+    ExecutionReceipt,
+    HashChain,
+    HostAuthorization,
+    IndependentReview,
+    PatchFile,
+    PatchProposal,
+    RepairPolicyError,
+    assess_acceptance,
+    validate_execution,
+    validate_proposal,
 )
 
 SHA = "a" * 40
