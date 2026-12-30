@@ -1,0 +1,346 @@
+{
+  "schema": "imia.alr06-eventuality-catalog.v1",
+  "scope": "Two supplied laboratory run manifests; this catalog is bounded and evolving, not exhaustive.",
+  "events": [
+    {
+      "event_id": "ALR06-E001",
+      "trigger": "Malformed or incomplete run manifest",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "Implemented in _validate_run; tests cover missing and unexpected fields.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "UNVERIFIED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "event_id": "ALR06-E002",
+      "trigger": "Malformed digest or source commit",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "Implemented strict lowercase SHA-256 and full commit SHA validation.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "UNVERIFIED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "event_id": "ALR06-E003",
+      "trigger": "Run did not complete successfully",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "Implemented fail-closed completed-is-true check.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "UNVERIFIED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "event_id": "ALR06-E004",
+      "trigger": "Input or source identity differs from pinned target",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "Implemented exact input digest and source commit binding.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "UNVERIFIED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "event_id": "ALR06-E005",
+      "trigger": "Duplicate run identifier",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "Implemented distinct run-ID check.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "UNVERIFIED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "event_id": "ALR06-E006",
+      "trigger": "Same operator asserted for both runs",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "Implemented distinct operator-string check; identity authentication is not implemented.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "UNVERIFIED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "event_id": "ALR06-E007",
+      "trigger": "Same implementation asserted for both runs",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "Implemented distinct implementation-ID check; implementation attestation is not implemented.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "UNVERIFIED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "event_id": "ALR06-E008",
+      "trigger": "Same environment digest asserted for both runs",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "Implemented distinct environment-digest check; environment attestation is not implemented.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "UNVERIFIED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "event_id": "ALR06-E009",
+      "trigger": "Command or toolchain differs between runs",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "Implemented equality checks for command and toolchain digests.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "UNVERIFIED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "event_id": "ALR06-E010",
+      "trigger": "Declared output digests disagree",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "Implemented NOT_REPRODUCED negative disposition; no declared mismatch is erased.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "UNVERIFIED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "event_id": "ALR06-E011",
+      "trigger": "Declared output digests agree without artifact verification",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "Implemented RECORDED_UNVERIFIED; blocks claim transition and evidence promotion.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "UNVERIFIED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "event_id": "ALR06-E012",
+      "trigger": "Raw artifact missing, substituted, or changed",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "No artifact retrieval or byte-level rehash adapter exists in this component.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "BLOCKED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "event_id": "ALR06-E013",
+      "trigger": "Operator identity or environment independence is false",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "Manifest strings are assertions; external identity and environment attestation are absent.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "BLOCKED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "event_id": "ALR06-E014",
+      "trigger": "CampaignEvidenceRegistry validation fails or is unavailable",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "No adapter from this assessor to the authoritative CampaignEvidenceRegistry.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "BLOCKED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "event_id": "ALR06-E015",
+      "trigger": "TECT-X denies or has not authorized promotion",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "Assessor emits REVIEW_REQUIRED and NOT_AUTHORIZED; no TECT-X call is made.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "BLOCKED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "event_id": "ALR06-E016",
+      "trigger": "Persistence, duplicate submission, crash, or recovery failure",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "Assessor returns an in-memory result; durable append/replay is not implemented here.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "BLOCKED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "event_id": "ALR06-E017",
+      "trigger": "Unknown or newly discovered event",
+      "preconditions": "Two supplied run manifests are being assessed against pinned input and source identities.",
+      "expected_behavior": "Fail closed; preserve the declared outcome and its evidence boundary.",
+      "required_response": "No runtime unclassified-event intake or investigation queue is implemented.",
+      "state_transition": "No scientific-claim transition is authorized by this component.",
+      "evidence_requirements": [
+        "Both manifest digests",
+        "Pinned input SHA-256",
+        "Pinned full source commit SHA",
+        "Assessment digest"
+      ],
+      "failure_response": "Return a typed error or a bounded negative/unverified disposition; do not promote a claim.",
+      "recovery_path": "Correct the source manifest or submit independently validated artifacts to CampaignEvidenceRegistry and TECT-X.",
+      "terminal_disposition": "BLOCKED",
+      "test_reference": "tests/test_alr_independent_reproduction.py",
+      "governance_requirement": "CampaignEvidenceRegistry is the reproduction authority; TECT-X controls claim-state promotion.",
+      "status": "NOT_IMPLEMENTED"
+    }
+  ]
+}

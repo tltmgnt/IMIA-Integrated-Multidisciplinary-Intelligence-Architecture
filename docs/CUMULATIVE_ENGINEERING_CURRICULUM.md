@@ -890,7 +890,20 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Governance state:** UNDER REVIEW; exact-head CI, audit-adapter integration, and independent reproduction pending.
 
 
-### M14.24 — ALR-05 TECT-X governance receipt adapter (IMPLEMENTED; exact-head verification pending)
+### M14.24 — ALR-06 bounded independent reproduction assessor (IMPLEMENTED; exact-head verification pending)
+
+- **Work item:** PR #1129, branch `feat/alr-06-independent-reproduction`.
+- **Observed failure:** focused ALR run `52647440893`, job `162924137566`, failed during test collection because `cryptography` was not installed; two existing signed-evidence tests could not import. Package installation and module compilation passed; no ALR tests executed. The workflow used `.[dev]` despite those tests requiring `annotation-test`.
+- **Design flaw found:** original ALR-06 treated matching declared output digests as `REPRODUCED` without retrieving/re-hashing artifacts, authenticating identities, attesting environments, requiring distinct implementations, or matching command/toolchain identity.
+- **Correction:** matching declarations now yield `RECORDED_UNVERIFIED`; declared mismatches remain `NOT_REPRODUCED`. Both runs must bind exact input/source, complete successfully, use distinct run/operator/implementation/environment identifiers, and share command/toolchain digests. No claim transition or evidence promotion is authorized; TECT-X review is required.
+- **Tests authored:** matching-but-unverified outcome; negative output mismatch; duplicate run/operator/implementation/environment; malformed/missing/extra fields; invalid digest/source; incomplete run; input/source/command/toolchain mismatch; deterministic digest/tampering; no input mutation; 17-event catalog schema and uniqueness.
+- **CI repair:** ALR workflow now installs `.[dev,annotation-test]`, compiles the new module, runs both ALR-06 test files, and includes the feature PR base branch in PR path triggers.
+- **Authority boundary:** CampaignEvidenceRegistry remains the reproduction authority, ResearchEventStore the durable event authority, and TECT-X the governance authority. ALR-06 currently does not integrate with these systems.
+- **Residual gaps:** raw artifact retrieval/rehash, operator identity authentication, implementation/environment attestation, CampaignEvidenceRegistry adapter, TECT-X invocation, durable event persistence/recovery, and unknown-event intake are NOT_IMPLEMENTED.
+- **Verification:** exact-head CI PENDING; independent clean-checkout reproduction NOT PERFORMED; formal proof NOT PERFORMED. Do not mark module complete or promote reproduction claims.
+- **Disposition:** IMPLEMENTED; UNDER REVIEW pending exact-head CI and independent reproduction.
+
+### M14.25 — ALR-05 TECT-X governance receipt adapter (IMPLEMENTED; exact-head verification pending)
 
 - Work item: PR #1128, branch feat/alr-05-tect-governance, in tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture.
 - Observed initial source head: 1ed6dfb04de3d31f3f2ea95bc002b35d22100d59.
