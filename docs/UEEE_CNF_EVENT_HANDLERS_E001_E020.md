@@ -6,7 +6,7 @@ This increment adds explicit handling policies for the 20 CNF input-integrity ev
 
 ## Runtime contract
 
-Each event has a separately named handler reference and an explicit policy for execution disposition, recovery action, and terminal-disposition intent. Dispatch requires the exact canonical event definition, including source component, title, response, transition, and terminal disposition; the event-specific evidence keys emitted by the Rust classifier; content-addressed input/classifier artifact references; a full source commit, executor/environment identity, attempt number, and inventory digest; and durable receipt persistence through ResearchEventStore.
+Each event has a separately named handler reference and an explicit policy for execution disposition, recovery action, and terminal-disposition intent. Dispatch requires byte-pinned catalog and registry snapshots validated by the existing runtime snapshot validator, including source component, title, response, transition, and terminal disposition; the event-specific evidence keys emitted by the Rust classifier; content-addressed input/classifier artifact references; a full source commit, executor/environment identity, attempt number, and inventory digest; and durable receipt persistence through ResearchEventStore.
 
 Unknown IDs, catalog drift, missing evidence, mutable artifact references, stale/malformed commit identities, and duplicate occurrences fail closed. The original input is never rewritten. A canonical serialization or normalized representation remains a separate artifact.
 
@@ -29,4 +29,4 @@ This is an executable handler slice for E001-E020, not 20 verified six-dimension
 
 ## Tests
 
-The regression suite exercises all 20 explicit handler IDs, event-specific evidence requirements, catalog/source/transition drift, unknown IDs, mutable or malformed artifact references, source commit binding, duplicate occurrence rejection, hash-chain integrity, and the non-promotion invariant.
+The public snapshot-bound dispatch entrypoint hashes both canonical source files, validates catalog/registry consistency, and binds the receipt inventory digest to the exact registry bytes. The regression suite exercises all 20 explicit handler IDs, event-specific evidence requirements, catalog/source/transition drift, unknown IDs, mutable or malformed artifact references, source commit binding, duplicate occurrence rejection, hash-chain integrity, and the non-promotion invariant.
