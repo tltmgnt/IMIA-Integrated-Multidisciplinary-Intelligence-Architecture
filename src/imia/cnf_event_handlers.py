@@ -204,7 +204,7 @@ def dispatch_cnf_event_from_snapshots(
     artifact_refs: Sequence[str],
 ) -> dict[str, Any]:
     """Validate byte-pinned catalog/registry snapshots before event dispatch."""
-    catalog, registry, definitions = validate_uee_snapshots(
+    _, _, definitions = validate_uee_snapshots(
         catalog_bytes, registry_bytes,
         catalog_sha256=catalog_sha256,
         registry_sha256=registry_sha256,
