@@ -3,6 +3,8 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+
+import pytest
 from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
@@ -559,14 +561,14 @@ def test_revoked_approval_cannot_authorize_transition(tmp_path):
     )["status"] == "under_review"
 
 
-def test_authorization_intent_and_transition_commit_atomically(tmp_path, monkeypatch):
+def test_terminal_append_failure_keeps_intent_and_consumed_approval_blocked(tmp_path, monkeypatch):
     from imia.research_event_store import ResearchEventIntegrityError
 
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     registry, approvals = make_registry(), make_approvals()
     review = make_review(store, registry)
     start_reviewed_claim(store, registry, approvals)
-    rationale = "Simulate failure in atomic authorization commit."
+    rationale = "Simulate failure after durable authorization intent."
     approval_id = issue_transition_approval(
         approvals, registry, "claim-1", "supported",
         actor="requester", rationale=rationale, evidence_ids=["ev-1"],
@@ -576,43 +578,54 @@ def test_authorization_intent_and_transition_commit_atomically(tmp_path, monkeyp
     before = store.read_events(SESSION)
     original_append_events = store.append_events
 
-    def fail_atomic_commit(session_id, events):
+    def fail_terminal_append(session_id, events):
         if any(item.get("event_type") == TRANSITION_EVENT for item in events):
-            raise ResearchEventIntegrityError("injected atomic commit failure")
+            raise ResearchEventIntegrityError("injected terminal append failure")
         return original_append_events(session_id, events)
 
-    monkeypatch.setattr(store, "append_events", fail_atomic_commit)
-    try:
+    monkeypatch.setattr(store, "append_events", fail_terminal_append)
+    with pytest.raises(ResearchEventIntegrityError, match="terminal append failure"):
         record_durable_transition(
             store, SESSION, registry, "claim-1", "supported",
             actor="requester", rationale=rationale, evidence_ids=["ev-1"],
             review_request_id=review["payload"]["review_request_id"],
             commit_sha=COMMIT, approval_registry=approvals, approval_id=approval_id,
         )
-    except ResearchEventIntegrityError as exc:
-        assert "atomic commit failure" in str(exc)
-    else:
-        raise AssertionError("injected atomic authorization commit failure was not surfaced")
 
     after = store.read_events(SESSION)
     assert after[:len(before)] == before
     assert after[-1]["event_type"] == "TECT_X_TRANSITION_REJECTED"
     assert approvals.record_snapshot(approval_id)["status"] == "CONSUMED"
-    assert not any(
-        event["event_type"] in {AUTHORIZATION_INTENT_EVENT, TRANSITION_EVENT}
-        and event["payload"].get("approval_id") == approval_id
-        for event in store.read_events(SESSION)
-    )
+    intents = [
+        item for item in after
+        if item["event_type"] == AUTHORIZATION_INTENT_EVENT
+        and item["payload"].get("approval_id") == approval_id
+    ]
+    transitions = [
+        item for item in after
+        if item["event_type"] == TRANSITION_EVENT
+        and item["payload"].get("approval_id") == approval_id
+    ]
+    assert len(intents) == 1
+    assert transitions == []
+    with pytest.raises(PermissionError, match="ambiguous approval-consumption outcome"):
+        recover_pending_tect_transitions(
+            store, SESSION, registry, signing_key=KEY,
+            authorize_approver=lambda *_: True, clock=lambda: 101.0,
+        )
+    assert replay_tect_controller(store, SESSION, registry, approvals).claim(
+        "claim-1"
+    )["status"] == "under_review"
 
 
-def test_preconsumption_interruption_leaves_no_durable_intent_and_can_retry(
+def test_preconsumption_interruption_leaves_durable_intent_and_blocks_retry(
     tmp_path, monkeypatch
 ):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     registry, approvals = make_registry(), make_approvals()
     review = make_review(store, registry)
     start_reviewed_claim(store, registry, approvals)
-    rationale = "Retry after interruption before approval consumption."
+    rationale = "Interruption before one-time approval consumption."
     approval_id = issue_transition_approval(
         approvals, registry, "claim-1", "supported",
         actor="requester", rationale=rationale, evidence_ids=["ev-1"],
@@ -620,59 +633,41 @@ def test_preconsumption_interruption_leaves_no_durable_intent_and_can_retry(
         store=store,
     )
     original_consume = approvals.consume
-    fail_once = True
 
     def interrupted_consume(*args, **kwargs):
-        nonlocal fail_once
-        if fail_once:
-            fail_once = False
-            raise RuntimeError("injected interruption before approval consumption")
-        return original_consume(*args, **kwargs)
+        raise RuntimeError("injected interruption before approval consumption")
 
     monkeypatch.setattr(approvals, "consume", interrupted_consume)
-    try:
+    with pytest.raises(RuntimeError, match="injected interruption"):
         record_durable_transition(
             store, SESSION, registry, "claim-1", "supported",
             actor="requester", rationale=rationale, evidence_ids=["ev-1"],
             review_request_id=review["payload"]["review_request_id"],
             commit_sha=COMMIT, approval_registry=approvals, approval_id=approval_id,
         )
-    except RuntimeError as exc:
-        assert "injected interruption" in str(exc)
-    else:
-        raise AssertionError("injected approval-consumption interruption was not surfaced")
 
     assert approvals.record_snapshot(approval_id)["status"] == "ISSUED"
     history = store.read_events(SESSION)
-    assert not any(
-        item["event_type"] == AUTHORIZATION_INTENT_EVENT
+    intents = [
+        item for item in history
+        if item["event_type"] == AUTHORIZATION_INTENT_EVENT
         and item["payload"].get("approval_id") == approval_id
-        for item in history
-    )
-    assert not any(
-        item["event_type"] == TRANSITION_EVENT
+    ]
+    transitions = [
+        item for item in history
+        if item["event_type"] == TRANSITION_EVENT
         and item["payload"].get("approval_id") == approval_id
-        for item in history
-    )
-
-    monkeypatch.setattr(approvals, "consume", original_consume)
-    recovered = recover_pending_tect_transitions(
-        store, SESSION, registry, signing_key=KEY,
-        authorize_approver=lambda approver, digest: True,
-        clock=lambda: 100.0,
-    )
-    assert recovered == []
-    event, controller = record_durable_transition(
-        store, SESSION, registry, "claim-1", "supported",
-        actor="requester", rationale=rationale, evidence_ids=["ev-1"],
-        review_request_id=review["payload"]["review_request_id"],
-        commit_sha=COMMIT, approval_registry=approvals, approval_id=approval_id,
-    )
-    assert event["event_type"] == TRANSITION_EVENT
-    assert controller.claim("claim-1")["status"] == "supported"
-    history = store.read_events(SESSION)
-    assert history[-2]["event_type"] == AUTHORIZATION_INTENT_EVENT
-    assert history[-1]["event_type"] == TRANSITION_EVENT
+    ]
+    assert len(intents) == 1
+    assert transitions == []
+    with pytest.raises(PermissionError, match="ambiguous approval-consumption outcome"):
+        recover_pending_tect_transitions(
+            store, SESSION, registry, signing_key=KEY,
+            authorize_approver=lambda *_: True, clock=lambda: 100.0,
+        )
+    # Conservative recovery requires a new approval; it does not silently
+    # retry even though this injected failure happened before consume.
+    assert approvals.record_snapshot(approval_id)["status"] == "ISSUED"
 
 
 def test_scoped_event_catalog_matches_executable_event_ids():
