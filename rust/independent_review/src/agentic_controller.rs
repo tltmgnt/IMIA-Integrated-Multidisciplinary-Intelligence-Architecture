@@ -102,9 +102,11 @@ impl Gap {
             return Err("gap requirement and description are required");
         }
         let mut ids = BTreeSet::new();
-        if self.missing_evidence.iter().any(|item| {
-            item.trim().is_empty() || !ids.insert(item)
-        }) {
+        if self
+            .missing_evidence
+            .iter()
+            .any(|item| item.trim().is_empty() || !ids.insert(item))
+        {
             return Err("missing evidence references must be non-empty and unique");
         }
         Ok(())
@@ -205,7 +207,8 @@ mod tests {
     fn evidence(outcome: EvidenceOutcome, source_commit: &str) -> EvidenceRecord {
         EvidenceRecord {
             evidence_id: "lean-fixture".into(),
-            repository: "tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture".into(),
+            repository: "tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture"
+                .into(),
             work_item: "PR-1122".into(),
             source_commit: source_commit.into(),
             command: "lake env lean --run fixture.lean".into(),
@@ -245,7 +248,12 @@ mod tests {
 
     #[test]
     fn fail_and_not_run_never_satisfy_gate() {
-        for outcome in [EvidenceOutcome::Fail, EvidenceOutcome::NotRun, EvidenceOutcome::Inconclusive, EvidenceOutcome::Blocked] {
+        for outcome in [
+            EvidenceOutcome::Fail,
+            EvidenceOutcome::NotRun,
+            EvidenceOutcome::Inconclusive,
+            EvidenceOutcome::Blocked,
+        ] {
             let task = RepairTask {
                 work_item: "PR-1122".into(),
                 inspected_head: "a".repeat(40),
@@ -281,7 +289,10 @@ mod tests {
             evidence: vec![],
             human_authorization_for_consequential_action: false,
         };
-        assert_eq!(task.transition(AgentState::Patched), Err("invalid agent state transition"));
+        assert_eq!(
+            task.transition(AgentState::Patched),
+            Err("invalid agent state transition")
+        );
         assert_eq!(task.state, AgentState::Discovered);
     }
 
