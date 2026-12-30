@@ -41,3 +41,29 @@ def test_durable_scheduler_eventuality_catalog_matches_schema_and_preserves_unve
             ), f"{event['id']} cannot PASS without six evidence-backed dimensions"
         if event["status"] == "NOT_IMPLEMENTED":
             assert event["test_ref"] is None
+
+
+
+def test_scheduler_event_envelope_schema_requires_cancellation_provenance():
+    root = Path(__file__).resolve().parents[1]
+    schema = json.loads((root / "schemas/alr_scheduler_event.schema.json").read_text())
+    Draft202012Validator.check_schema(schema)
+    validator = Draft202012Validator(schema)
+    valid = {
+        "sequence": 1,
+        "event_type": "LAB_RESERVATION_CANCELLED",
+        "payload": {
+            "experiment_id": "exp-1",
+            "prior_reservation_digest": "a" * 64,
+            "reservation_digest": "b" * 64,
+            "reason": "operator cancellation",
+            "actor": "operator-1",
+            "cancelled_at": "2026-12-30T12:00:00Z",
+        },
+        "previous_digest": "c" * 64,
+        "event_digest": "d" * 64,
+    }
+    assert validator.is_valid(valid)
+    invalid = json.loads(json.dumps(valid))
+    del invalid["payload"]["actor"]
+    assert not validator.is_valid(invalid)
