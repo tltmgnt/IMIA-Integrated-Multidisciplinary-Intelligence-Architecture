@@ -92,7 +92,7 @@ elab "#imia_deps_all" : command => do
   let mut records : Array Json := #[]
   let mut skippedWithoutRange := 0
   let mut candidates := 0
-  env.constants.forM fun name info => do
+  for (name, info) in env.constants.toList do
     let moduleName := declarationModule env name
     let moduleText := moduleName.toString
     let inImiaScope := moduleText == "IMIA" || "IMIA.".isPrefixOf moduleText
