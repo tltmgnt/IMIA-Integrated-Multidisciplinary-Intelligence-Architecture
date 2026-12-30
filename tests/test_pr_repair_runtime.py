@@ -10,10 +10,10 @@ import pytest
 from imia.pr_repair_agent import RepairEvidence
 from imia.pr_repair_orchestrator import HostAuthorization
 from imia.pr_repair_runtime import (
+    _validate_paths,
     BubblewrapRepairExecutor,
     OpenAICompatibleRepairPlanner,
     RepairRuntimeError,
-    _validate_paths,
     plan_and_execute_repair,
 )
 
