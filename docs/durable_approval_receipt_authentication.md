@@ -26,10 +26,11 @@ The guard adds three columns to existing `consumed_approvals` tables: `receipt_v
 
 ## Key lifecycle
 
-- Keep the key outside the database and repository; restrict read access and maintain protected backups.
-- All cooperating processes must use the same active key and key ID.
-- This initial version supports one active verification key per guard instance. It does not implement overlapping-key rotation or automatic re-signing. Rotation requires a separately designed migration with old-key verification and explicit re-authentication.
-- Losing the key makes authenticated receipts unverifiable. Do not silently fall back to unsigned mode.
+- Keep all keys outside the database and repository; restrict read access and maintain protected backups.
+- Use `receipt_signing_key` and `receipt_key_id` for the active writer key. Supply overlapping historical keys in `receipt_verification_keys` during a planned rotation.
+- Supply `revoked_receipt_key_ids` to reject receipts whose key has been revoked. Revocation is a host-provided process policy; distribute it consistently to every reader and writer.
+- The guard does not re-sign existing receipts. Keep old verification keys available until all records signed by them are intentionally retired, or explicitly revoke them and accept quarantine of those receipts.
+- Unknown key IDs, revoked keys, wrong keys, and missing key material fail closed. Do not silently fall back to unsigned mode.
 
 ## Security boundaries
 
