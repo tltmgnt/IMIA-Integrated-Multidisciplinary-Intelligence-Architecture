@@ -23,7 +23,7 @@ def _evidence(lane, evidence_id, outcome):
         "lane": lane, "actor_id": f"reviewer-{evidence_id}",
         "organization_id": f"org-{evidence_id}", "implementation_id": f"impl-{evidence_id}",
         "environment_id": f"env-{evidence_id}", "method_id": f"method-{evidence_id}",
-        "scope": "Frozen bounded domain D.", "source_sha256": "b" * 64,
+        "scope": "Frozen bounded domain D.", "source_sha256": "a" * 64,
         "artifact_sha256": ("c" if evidence_id == "e1" else "d") * 64,
         "outcome": outcome, "executed_at": "2026-12-30T12:00:00Z",
         "conflict_reviewed": True, "conflict_found": False,
@@ -129,3 +129,20 @@ def test_external_reproduction_requires_control_and_method_separation():
     item["method_difference"] = item["method_id"]
     result = validate_network_evidence(item, claim=_claim())
     assert result["valid"] is False
+
+
+def test_evidence_bound_to_different_claim_source_is_rejected():
+    item = _evidence("independent_implementation", "e1", "MATCH")
+    item["source_sha256"] = "f" * 64
+    result = validate_network_evidence(item, claim=_claim())
+    assert result["valid"] is False
+    assert any("frozen claim source" in error for error in result["errors"])
+
+
+def test_non_mapping_evidence_is_blocked_without_exception():
+    result = assess_discovery_network(
+        _claim(), ["not-an-object"],
+        required_lanes=["independent_implementation"],
+    )
+    assert result["status"] == "BLOCKED"
+    assert result["claim_accepted"] is False
