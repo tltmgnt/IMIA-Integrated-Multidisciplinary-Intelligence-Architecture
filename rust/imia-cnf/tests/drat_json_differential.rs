@@ -22,9 +22,7 @@ fn rust_accepts(input: &str, variable_count: u64) -> bool {
         };
         record.line > 0
             && record.clause.iter().all(|literal| {
-                *literal != 0
-                    && *literal != i64::MIN
-                    && literal.unsigned_abs() <= variable_count
+                *literal != 0 && *literal != i64::MIN && literal.unsigned_abs() <= variable_count
             })
     })
 }
@@ -34,7 +32,10 @@ fn shared_adversarial_corpus_exercises_production_rust_records() {
     const CORPUS: &str = include_str!("fixtures/drat_json_differential.v1.json");
     let cases: Vec<CorpusCase> =
         serde_json::from_str(CORPUS).expect("shared differential corpus is valid JSON");
-    assert!(!cases.is_empty(), "the differential corpus must not be empty");
+    assert!(
+        !cases.is_empty(),
+        "the differential corpus must not be empty"
+    );
 
     for case in cases {
         assert!(
