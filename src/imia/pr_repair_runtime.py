@@ -299,7 +299,16 @@ def _validate_paths(paths: Sequence[str], authorized_paths: Sequence[str]) -> No
 
 
 def _host_git(root: Path, *args: str, timeout: float = 30) -> str:
-    result = subprocess.run(["git", *args], cwd=root, text=True, capture_output=True, timeout=timeout, check=False)
+    result = subprocess.run(
+        ["git", *args], cwd=root, text=True, capture_output=True, timeout=timeout,
+        check=False,
+        env={
+            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_TERMINAL_PROMPT": "0",
+        },
+    )
     if result.returncode:
         raise RepairRuntimeError(f"host git command failed ({result.returncode}): {result.stderr[-4000:]}")
     return result.stdout.strip()
@@ -407,13 +416,22 @@ class BubblewrapRepairExecutor:
             raise RepairRuntimeError("repository checkout does not match authorized base SHA")
         with tempfile.TemporaryDirectory(prefix="imia-repair-") as temporary:
             workspace = Path(temporary) / "worktree"
-            clone = subprocess.run(
-                ["git", "clone", "--quiet", "--no-hardlinks", "--no-checkout", str(root), str(workspace)],
-                text=True, capture_output=True, timeout=60, check=False,
+            initialized = subprocess.run(
+                ["git", "init", "--quiet", str(workspace)],
+                text=True, capture_output=True, timeout=30, check=False,
+                env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+                     "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull},
             )
-            if clone.returncode:
-                raise RepairRuntimeError(f"disposable worktree creation failed: {clone.stderr[-4000:]}")
-            _host_git(workspace, "checkout", "--quiet", "--detach", authorization.base_sha)
+            if initialized.returncode:
+                raise RepairRuntimeError(
+                    f"disposable worktree initialization failed: {initialized.stderr[-4000:]}"
+                )
+            _host_git(workspace, "remote", "add", "origin", str(root))
+            _host_git(
+                workspace, "fetch", "--quiet", "--depth=1", "--no-tags",
+                "origin", authorization.base_sha, timeout=60,
+            )
+            _host_git(workspace, "checkout", "--quiet", "--detach", "FETCH_HEAD")
             _host_git(workspace, "remote", "remove", "origin")
             check = self._run(workspace, ["git", "apply", "--check", "-"], input_text=plan.patch)
             if check.exit_code != 0 or check.timed_out:
