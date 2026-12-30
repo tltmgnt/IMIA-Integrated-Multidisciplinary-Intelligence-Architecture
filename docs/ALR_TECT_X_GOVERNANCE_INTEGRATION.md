@@ -46,18 +46,24 @@ NOT_TESTED is not PASS. Documentation presence does not establish executable cov
 
 ## Six-dimension coverage snapshot
 
-The catalog currently records 18 applicable local eventualities. At the latest authored revision, no exact-head workflow has completed, so each dimension has zero verified events; this is not a claim that no implementation exists.
+The coverage vocabulary aligns with the UEE core contract: detection, classification, handling, persistence, governance, and verification. Recovery is handled as a cross-cutting eventuality response, not substituted for one of the six UEE dimensions.
 
-| Dimension | Verified / applicable | Status |
-|---|---:|---|
-| Detection | 0 / 18 | NOT_TESTED |
-| Classification | 0 / 18 | NOT_TESTED |
-| Handling | 0 / 18 | NOT_TESTED |
-| Evidence persistence | 0 / 18 | NOT_TESTED |
-| Recovery | 0 / 18 | NOT_TESTED |
-| Governance | 0 / 18 | NOT_TESTED |
+At this catalog revision, requirement/control mappings exist for the 18 local eventualities, but no exact-head run has yet verified the current revision.
 
-ALR05-E014 and E015 are explicitly NOT_IMPLEMENTED. ALR05-E018 storage timeout/resource-exhaustion injection remains NOT_TESTED. E013 depends on the existing ResearchEventStore integrity contract and requires exact-head integration evidence. No multiplicative coverage score is reported while required dimensions are unverified.
+| UEE dimension | Mapped / applicable | Verified / applicable | Status |
+|---|---:|---:|---|
+| Detection | 18 / 18 | 0 / 18 | MAPPED |
+| Classification | 18 / 18 | 0 / 18 | MAPPED |
+| Handling | 18 / 18 | 0 / 18 | MAPPED |
+| Persistence | 18 / 18 | 0 / 18 | MAPPED |
+| Governance | 18 / 18 | 0 / 18 | MAPPED |
+| Verification | 18 / 18 | 0 / 18 | MAPPED |
+
+MAPPED means a requirement/control mapping exists; it is not proof that the control passed. ALR05-E014 and E015 remain NOT_IMPLEMENTED; E018 storage timeout/resource-exhaustion injection remains NOT_TESTED. E013 relies on the existing ResearchEventStore integrity contract and still requires exact-head integration evidence. No aggregate coverage score is reported while verification evidence is pending.
+
+## UEE integration boundary
+
+The ALR-05 catalog adopts UEE's six dimension names and separates mapping from verification. This PR does not add a runtime dependency on the UEE Rust crate or replace host authorities. ResearchEventStore remains the durable event store; TECT-X remains the transition authority; identity, source authenticity, and claim governance remain host responsibilities. A future versioned adapter should validate the UEE schema and preserve the host-specific local ALR05 identifiers without assigning canonical E001–E160 meanings prematurely.
 
 ## Verification boundaries
 
