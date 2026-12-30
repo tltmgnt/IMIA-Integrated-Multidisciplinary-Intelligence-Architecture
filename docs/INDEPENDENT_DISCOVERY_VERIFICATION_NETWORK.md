@@ -85,3 +85,16 @@ assessment = assess_discovery_network_with_irrl(
 ```
 
 The returned IRRL binding proves only that the review artifact passed the configured gateway workflow and is bound to the cited evidence. IRRL's current self-attested reviewer identity does not authenticate a real-world person or organization. `ACCEPTED_AS_REVIEW` is not scientific claim acceptance; the IDVN human acceptance gate remains separate, and claim promotion remains prohibited by the review gateway.
+
+
+## Signed independent-implementation receipts
+
+The IRRL adapter also exposes `validate_signed_implementation_receipt`. It reuses the repository's Ed25519 independent-verifier receipt contract and binds the signed receipt to:
+
+- The IDVN evidence ID and evidence actor.
+- The primary run ID and candidate digest declared on the evidence record.
+- The frozen claim source digest (`theorem_digest`).
+- The evidence artifact digest (`output_digest`).
+- The discovery origin's actor, implementation, and environment, which must differ from the verifier declarations.
+
+The caller must supply the trusted public-key map from an external trust authority. A successful result means the receipt signature and declared bindings validate; it does not mean the validator observed execution, authenticated the real-world key holder, proved organizational independence, or verified a theorem. The result explicitly keeps `theorem_verified=false` and `claim_promotion=false`.
