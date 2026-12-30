@@ -30,7 +30,6 @@ _MAX_CONTEXT_BYTES = 48_000
 _MAX_PATCH_BYTES = 128_000
 _MAX_OUTPUT_BYTES = 256_000
 _ALLOWED_TEST_PROGRAMS = {"python", "python3", "pytest", "cargo", "lake", "ruff", "git"}
-_PATH_HEADER = re.compile(r"^(?:---|\+\+\+) ([ab]/[^\t\n]+|/dev/null)$", re.MULTILINE)
 
 
 class RepairRuntimeError(RuntimeError):
@@ -252,18 +251,21 @@ class OpenAICompatibleRepairPlanner:
 def _patch_paths(patch: str) -> tuple[str, ...]:
     if not patch:
         return ()
-    if "\x00" in patch or "GIT binary patch" in patch:
+    if "\\x00" in patch or "GIT binary patch" in patch:
         raise RepairRuntimeError("binary or NUL-containing patches are not accepted")
     found: list[str] = []
-    for raw in _PATH_HEADER.findall(patch):
-        if raw == "/dev/null":
+    for line in patch.splitlines():
+        if not line.startswith("diff --git "):
             continue
-        path = raw[2:]
-        if path in {"", "/dev/null"}:
-            continue
-        found.append(path)
+        fields = line.split()
+        if len(fields) != 4 or not fields[2].startswith("a/") or not fields[3].startswith("b/"):
+            raise RepairRuntimeError("quoted or malformed git diff paths are not accepted")
+        old_path, new_path = fields[2][2:], fields[3][2:]
+        if old_path != new_path:
+            raise RepairRuntimeError("file renames are not accepted in repair patches")
+        found.append(new_path)
     if not found:
-        raise RepairRuntimeError("patch contains no recognized unified-diff file headers")
+        raise RepairRuntimeError("patch contains no recognized git diff file headers")
     if len(set(found)) != len(found):
         raise RepairRuntimeError("patch contains duplicate file headers")
     return tuple(sorted(found))
