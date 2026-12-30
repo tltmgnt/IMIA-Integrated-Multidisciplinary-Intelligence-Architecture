@@ -391,6 +391,7 @@ def main() -> int:
             "schema": "imia.e14.agentic_assurance_dossier.v1",
             "disposition": "BLOCK",
             "error": str(exc),
+            "expected_head_sha": args.expected_head,
             "independent_reproduction": "NOT_PERFORMED_BY_THIS_RUNNER",
             "human_approval": "NOT_REQUESTED_OR_GRANTED",
             "mathematical_validity": "NOT_ASSESSED",
