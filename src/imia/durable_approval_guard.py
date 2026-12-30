@@ -30,6 +30,14 @@ class RevokedReceiptKeyError(sqlite3.DatabaseError):
     """A receipt references a key explicitly revoked by host policy."""
 
 
+class ApprovalPolicyVersionError(PermissionError):
+    """The loaded approval-policy snapshot does not match the host requirement."""
+
+    def __init__(self, status: str) -> None:
+        self.status = status
+        super().__init__(status)
+
+
 @dataclass(frozen=True)
 class ReceiptLookupVerification:
     """Explicit result of the guard's authoritative receipt verification."""
@@ -39,6 +47,8 @@ class ReceiptLookupVerification:
     verification_method: str
     receipt_version: int | None = None
     key_id: str | None = None
+    policy_version: int | None = None
+    required_policy_version: int | None = None
 
 
 class DurableApprovalConsumptionGuard:
@@ -53,6 +63,7 @@ class DurableApprovalConsumptionGuard:
         receipt_key_id: str = "default",
         receipt_verification_keys: Mapping[str, bytes] | None = None,
         revoked_receipt_key_ids: Iterable[str] = (),
+        receipt_policy_version: int | None = None,
     ) -> None:
         if not isinstance(database, (str, Path)) or not str(database).strip():
             raise ValueError("database path is required")
@@ -87,6 +98,12 @@ class DurableApprovalConsumptionGuard:
             raise ValueError("revoked key IDs must be non-empty strings")
         if receipt_signing_key is not None and receipt_key_id in revoked:
             raise ValueError("active signing key cannot be revoked")
+        if (receipt_policy_version is not None and
+                (isinstance(receipt_policy_version, bool)
+                 or not isinstance(receipt_policy_version, int)
+                 or receipt_policy_version < 0)):
+            raise ValueError("receipt_policy_version must be a non-negative integer")
+        self._receipt_policy_version = receipt_policy_version
         self._receipt_signing_key = receipt_signing_key
         self._receipt_key_id = receipt_key_id
         self._receipt_verification_keys = verification_keys
@@ -200,10 +217,23 @@ class DurableApprovalConsumptionGuard:
         request_digest: str,
         consumer_id: str,
         consumed_at: float,
+        required_policy_version: int | None = None,
     ) -> dict[str, object]:
         """Atomically claim an approval ID once across independent instances."""
         if not isinstance(approval_id, str) or not approval_id.strip():
             raise ValueError("approval_id is required")
+        if (required_policy_version is not None and
+                (isinstance(required_policy_version, bool)
+                 or not isinstance(required_policy_version, int)
+                 or required_policy_version < 0)):
+            raise ValueError("required_policy_version must be a non-negative integer")
+        if required_policy_version is not None:
+            if self._receipt_policy_version is None:
+                raise ApprovalPolicyVersionError("POLICY_VERSION_UNAVAILABLE")
+            if self._receipt_policy_version < required_policy_version:
+                raise ApprovalPolicyVersionError("STALE_POLICY_SNAPSHOT")
+            if self._receipt_policy_version > required_policy_version:
+                raise ApprovalPolicyVersionError("POLICY_VERSION_MISMATCH")
         if self._receipt_verification_keys and self._receipt_signing_key is None:
             raise PermissionError("verification-only keyring cannot consume approvals")
         if (not isinstance(request_digest, str) or len(request_digest) != 64
@@ -286,7 +316,9 @@ class DurableApprovalConsumptionGuard:
             "consumer_id": row[2], "consumed_at": row[3],
         }
 
-    def verify_lookup(self, approval_id: str) -> ReceiptLookupVerification:
+    def verify_lookup(
+        self, approval_id: str, *, required_policy_version: int | None = None,
+    ) -> ReceiptLookupVerification:
         """Return an explicit, immutable outcome from the authoritative read path.
 
         A missing row is reported only after SQLite integrity_check and the
@@ -296,6 +328,34 @@ class DurableApprovalConsumptionGuard:
         """
         if not isinstance(approval_id, str) or not approval_id.strip():
             raise ValueError("approval_id is required")
+        if (required_policy_version is not None and
+                (isinstance(required_policy_version, bool)
+                 or not isinstance(required_policy_version, int)
+                 or required_policy_version < 0)):
+            raise ValueError("required_policy_version must be a non-negative integer")
+        if required_policy_version is not None:
+            policy_version = self._receipt_policy_version
+            if policy_version is None:
+                return ReceiptLookupVerification(
+                    status="POLICY_VERSION_UNAVAILABLE", receipt=None,
+                    verification_method="host_policy_version_check",
+                    policy_version=None,
+                    required_policy_version=required_policy_version,
+                )
+            if policy_version < required_policy_version:
+                return ReceiptLookupVerification(
+                    status="STALE_POLICY_SNAPSHOT", receipt=None,
+                    verification_method="host_policy_version_check",
+                    policy_version=policy_version,
+                    required_policy_version=required_policy_version,
+                )
+            if policy_version > required_policy_version:
+                return ReceiptLookupVerification(
+                    status="POLICY_VERSION_MISMATCH", receipt=None,
+                    verification_method="host_policy_version_check",
+                    policy_version=policy_version,
+                    required_policy_version=required_policy_version,
+                )
         with self._connection() as connection:
             connection.execute("BEGIN")
             integrity = connection.execute("PRAGMA integrity_check").fetchone()
@@ -311,6 +371,8 @@ class DurableApprovalConsumptionGuard:
             return ReceiptLookupVerification(
                 status="NOT_PRESENT", receipt=None,
                 verification_method="sqlite_integrity_check_and_authoritative_lookup",
+                policy_version=self._receipt_policy_version,
+                required_policy_version=required_policy_version,
             )
         try:
             receipt = self._decode_row(row)
@@ -328,6 +390,8 @@ class DurableApprovalConsumptionGuard:
             verification_method="HMAC-SHA256" if version == 1 else "legacy_integrity_only",
             receipt_version=version,
             key_id=row[5] if version == 1 else None,
+            policy_version=self._receipt_policy_version,
+            required_policy_version=required_policy_version,
         )
 
     def verified_lookup(self, approval_id: str) -> dict[str, object] | None:

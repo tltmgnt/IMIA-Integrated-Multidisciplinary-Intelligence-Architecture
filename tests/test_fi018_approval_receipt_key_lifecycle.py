@@ -182,3 +182,98 @@ def test_unsigned_reader_preserves_authenticated_receipt_error_contract(tmp_path
         sqlite3.DatabaseError, match="requires its verification key",
     ):
         unsigned_reader.verify_lookup("approval-authenticated")
+
+
+
+def test_policy_snapshot_requires_exact_host_expected_version(tmp_path):
+    guard = DurableApprovalConsumptionGuard(
+        tmp_path / "policy-exact.sqlite3",
+        receipt_signing_key=NEW_KEY,
+        receipt_key_id="key-new",
+        receipt_policy_version=12,
+    )
+    result = guard.verify_lookup(
+        "approval-not-present", required_policy_version=12,
+    )
+    assert result.status == "NOT_PRESENT"
+    assert result.policy_version == 12
+    assert result.required_policy_version == 12
+
+
+def test_missing_policy_version_fails_closed_when_version_is_required(tmp_path):
+    guard = DurableApprovalConsumptionGuard(
+        tmp_path / "policy-missing.sqlite3",
+        receipt_signing_key=NEW_KEY,
+        receipt_key_id="key-new",
+    )
+    result = guard.verify_lookup(
+        "approval-not-present", required_policy_version=12,
+    )
+    assert result.status == "POLICY_VERSION_UNAVAILABLE"
+    assert result.receipt is None
+    assert result.policy_version is None
+    assert result.required_policy_version == 12
+
+
+def test_stale_policy_snapshot_fails_closed(tmp_path):
+    guard = DurableApprovalConsumptionGuard(
+        tmp_path / "policy-stale.sqlite3",
+        receipt_signing_key=NEW_KEY,
+        receipt_key_id="key-new",
+        receipt_policy_version=11,
+    )
+    result = guard.verify_lookup(
+        "approval-not-present", required_policy_version=12,
+    )
+    assert result.status == "STALE_POLICY_SNAPSHOT"
+    assert result.receipt is None
+    assert result.policy_version == 11
+    assert result.required_policy_version == 12
+
+
+def test_newer_policy_snapshot_is_not_silently_accepted_as_expected_version(tmp_path):
+    guard = DurableApprovalConsumptionGuard(
+        tmp_path / "policy-mismatch.sqlite3",
+        receipt_signing_key=NEW_KEY,
+        receipt_key_id="key-new",
+        receipt_policy_version=13,
+    )
+    result = guard.verify_lookup(
+        "approval-not-present", required_policy_version=12,
+    )
+    assert result.status == "POLICY_VERSION_MISMATCH"
+    assert result.receipt is None
+    assert result.policy_version == 13
+    assert result.required_policy_version == 12
+
+
+def test_policy_versions_reject_bool_and_negative_values(tmp_path):
+    with pytest.raises(ValueError, match="receipt_policy_version"):
+        DurableApprovalConsumptionGuard(
+            tmp_path / "policy-invalid-snapshot.sqlite3",
+            receipt_policy_version=True,
+        )
+    guard = DurableApprovalConsumptionGuard(tmp_path / "policy-invalid-expected.sqlite3")
+    with pytest.raises(ValueError, match="required_policy_version"):
+        guard.verify_lookup("approval", required_policy_version=-1)
+
+
+
+def test_stale_policy_blocks_approval_consumption_without_database_mutation(tmp_path):
+    from imia.durable_approval_guard import ApprovalPolicyVersionError
+
+    database = tmp_path / "policy-consume.sqlite3"
+    guard = DurableApprovalConsumptionGuard(
+        database,
+        receipt_signing_key=NEW_KEY,
+        receipt_key_id="key-new",
+        receipt_policy_version=20,
+    )
+    with pytest.raises(ApprovalPolicyVersionError) as error:
+        guard.consume(
+            "approval-blocked", request_digest=DIGEST,
+            consumer_id="worker", consumed_at=10.0,
+            required_policy_version=21,
+        )
+    assert error.value.status == "STALE_POLICY_SNAPSHOT"
+    assert guard.verify_lookup("approval-blocked").status == "NOT_PRESENT"

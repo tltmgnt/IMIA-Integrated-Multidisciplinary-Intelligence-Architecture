@@ -268,3 +268,45 @@ def test_event_store_database_unavailable_is_not_treated_as_absence(tmp_path):
     assert result["retry_authorized"] is False
     assert result["evidence_promoted"] is False
     assert result["storage_mutated"] is False
+
+
+
+def test_stale_policy_snapshot_quarantines_before_any_event_store_read(tmp_path, monkeypatch):
+    guard = DurableApprovalConsumptionGuard(
+        tmp_path / "approvals.sqlite3",
+        receipt_signing_key=SIGNING_KEY,
+        receipt_key_id="fi020-test-key",
+        receipt_policy_version=4,
+    )
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+
+    def unexpected_read(_session_id):
+        raise AssertionError("event history must not be read under stale policy")
+
+    monkeypatch.setattr(store, "read_events", unexpected_read)
+    result = reconcile_authoritative_approval(
+        APPROVAL, guard=guard, event_store=store, session_id="session-1",
+        required_policy_version=5,
+    )
+    assert result["status"] == "AUTHORITATIVE_POLICY_SNAPSHOT_STALE"
+    assert result["failed_source"] == "approval_guard_policy"
+    assert result["policy_version"] == 4
+    assert result["required_policy_version"] == 5
+    assert result["snapshot_assurance"] == "AUTHORITATIVE_POLICY_NOT_VERIFIED"
+    assert result["retry_authorized"] is False
+    assert result["evidence_promoted"] is False
+    assert result["storage_mutated"] is False
+
+
+def test_required_policy_version_without_snapshot_quarantines(tmp_path):
+    guard = authenticated_guard(tmp_path)
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    result = reconcile_authoritative_approval(
+        APPROVAL, guard=guard, event_store=store, session_id="session-1",
+        required_policy_version=5,
+    )
+    assert result["status"] == "AUTHORITATIVE_POLICY_VERSION_UNAVAILABLE"
+    assert result["snapshot_assurance"] == "AUTHORITATIVE_POLICY_NOT_VERIFIED"
+    assert result["retry_authorized"] is False
+    assert result["evidence_promoted"] is False
+    assert result["storage_mutated"] is False
