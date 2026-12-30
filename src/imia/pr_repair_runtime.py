@@ -12,7 +12,6 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
-import resource
 import shutil
 import subprocess
 import tempfile
@@ -295,13 +294,6 @@ def _host_git(root: Path, *args: str, timeout: float = 30) -> str:
     return result.stdout.strip()
 
 
-def _bounded_preexec(max_output_bytes: int):
-    def apply_limits() -> None:
-        resource.setrlimit(resource.RLIMIT_FSIZE, (max_output_bytes, max_output_bytes))
-        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-    return apply_limits
-
-
 class BubblewrapRepairExecutor:
     """Apply a reviewed patch and run host-selected tests in a networkless bwrap sandbox."""
 
@@ -350,7 +342,6 @@ class BubblewrapRepairExecutor:
                 stdin=subprocess.PIPE if input_text is not None else subprocess.DEVNULL,
                 stdout=stdout_path, stderr=stderr_path,
                 env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
-                preexec_fn=_bounded_preexec(self.max_output_bytes),
             )
             try:
                 if input_text is None:
@@ -390,6 +381,13 @@ class BubblewrapRepairExecutor:
             raise RepairRuntimeError("model patch exceeds host-authorized file count")
         if not host_selected_test_argv:
             raise RepairRuntimeError("host must select at least one test command")
+        if len(host_selected_test_argv) > 16:
+            raise RepairRuntimeError("host-selected test command count exceeds 16")
+        if any(
+            len(command) > 64 or any(not isinstance(arg, str) or len(arg) > 4096 for arg in command)
+            for command in host_selected_test_argv
+        ):
+            raise RepairRuntimeError("host-selected test argv exceeds argument bounds")
         for command in host_selected_test_argv:
             if not command or Path(command[0]).name not in _ALLOWED_TEST_PROGRAMS:
                 raise RepairRuntimeError("host-selected test command is outside the reviewed allowlist")
