@@ -13,7 +13,7 @@ When a caller requires a version, missing, older, or newer snapshot versions fai
 - `POLICY_VERSION_MISMATCH`: the loaded snapshot version is above the required version; it is not silently treated as equivalent.
 - Reconciliation maps these to `AUTHORITATIVE_POLICY_VERSION_UNAVAILABLE`, `AUTHORITATIVE_POLICY_SNAPSHOT_STALE`, or `AUTHORITATIVE_POLICY_VERSION_MISMATCH`, with `snapshot_assurance=AUTHORITATIVE_POLICY_NOT_VERIFIED`.
 
-Versions are non-negative integers; booleans are rejected. A required version is optional for backward compatibility. A caller that needs freshness enforcement MUST pass `required_policy_version` to `reconcile_authoritative_approval`; omitting it preserves the earlier FI-018 process-local behavior and makes no freshness claim.
+Versions are non-negative integers; booleans are rejected. A required version is optional for backward compatibility. A caller that needs freshness enforcement MUST pass `required_policy_version` to both `DurableApprovalConsumptionGuard.consume` and `reconcile_authoritative_approval`; omitting it preserves the earlier FI-018 process-local behavior and makes no freshness claim. Consumption raises `ApprovalPolicyVersionError` with a stable status (`POLICY_VERSION_UNAVAILABLE`, `STALE_POLICY_SNAPSHOT`, or `POLICY_VERSION_MISMATCH`) before opening the database when the required version is not exact.
 
 ## Host integration contract
 
