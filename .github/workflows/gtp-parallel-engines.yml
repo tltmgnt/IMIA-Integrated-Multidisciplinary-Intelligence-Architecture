@@ -6,6 +6,9 @@ on:
       - "src/imia/gtp_*.py"
       - "tests/test_gtp_parallel_engines.py"
       - "docs/GENERAL_PURPOSE_THEOREM_PROVING.md"
+      - "docs/GTP_PARALLEL_ENGINE_EVENTUALITY_MATRIX.md"
+      - "docs/GTP_PARALLEL_ENGINE_EVENTUALITY_CATALOG.json"
+      - "schemas/gtp_parallel_eventuality_catalog.schema.json"
       - ".github/workflows/gtp-parallel-engines.yml"
   push:
     branches: [feat/gtp-03-07-parallel-engine-slice]
