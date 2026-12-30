@@ -366,6 +366,10 @@ class BubblewrapRepairExecutor:
         resolved = shutil.which(bubblewrap)
         if not resolved:
             raise RepairRuntimeError("bubblewrap executable is unavailable; refusing unsandboxed execution")
+        prlimit = shutil.which("prlimit")
+        if not prlimit:
+            raise RepairRuntimeError("prlimit executable is unavailable; refusing execution without resource limits")
+        self.prlimit = prlimit
         if not 1 <= timeout_seconds <= 3600:
             raise RepairRuntimeError("sandbox timeout must be between 1 and 3600 seconds")
         self.bubblewrap = resolved
@@ -390,25 +394,14 @@ class BubblewrapRepairExecutor:
             "--setenv", "PYTHONDONTWRITEBYTECODE", "1",
             "--", *command,
         ])
-        return argv
-
-    def _apply_resource_limits(self) -> None:
-        """Apply process limits before bubblewrap exec; supported across bwrap versions."""
-        import resource
-
-        limits = (
-            (resource.RLIMIT_CPU, 600),
-            (resource.RLIMIT_NPROC, 256),
-            (resource.RLIMIT_FSIZE, self.max_output_bytes),
-        )
-        for resource_id, requested in limits:
-            _, hard_limit = resource.getrlimit(resource_id)
-            bounded = (
-                requested
-                if hard_limit == resource.RLIM_INFINITY
-                else min(requested, hard_limit)
-            )
-            resource.setrlimit(resource_id, (bounded, bounded))
+        return [
+            self.prlimit,
+            "--cpu=600:600",
+            "--nproc=256:256",
+            f"--fsize={self.max_output_bytes}:{self.max_output_bytes}",
+            "--",
+            *argv,
+        ]
 
     def _run(self, workspace: Path, command: Sequence[str], *,
              input_text: str | None = None) -> CommandResult:
@@ -422,7 +415,6 @@ class BubblewrapRepairExecutor:
                     stdin=subprocess.PIPE if input_text is not None else subprocess.DEVNULL,
                     stdout=stdout_path, stderr=stderr_path,
                     env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
-                    preexec_fn=self._apply_resource_limits,
                 )
                 try:
                     if input_text is None:
