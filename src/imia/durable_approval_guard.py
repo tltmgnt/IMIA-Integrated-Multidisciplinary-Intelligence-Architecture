@@ -30,6 +30,14 @@ class RevokedReceiptKeyError(sqlite3.DatabaseError):
     """A receipt references a key explicitly revoked by host policy."""
 
 
+class ApprovalPolicyVersionError(PermissionError):
+    """The loaded approval-policy snapshot does not match the host requirement."""
+
+    def __init__(self, status: str) -> None:
+        self.status = status
+        super().__init__(status)
+
+
 @dataclass(frozen=True)
 class ReceiptLookupVerification:
     """Explicit result of the guard's authoritative receipt verification."""
@@ -209,10 +217,23 @@ class DurableApprovalConsumptionGuard:
         request_digest: str,
         consumer_id: str,
         consumed_at: float,
+        required_policy_version: int | None = None,
     ) -> dict[str, object]:
         """Atomically claim an approval ID once across independent instances."""
         if not isinstance(approval_id, str) or not approval_id.strip():
             raise ValueError("approval_id is required")
+        if (required_policy_version is not None and
+                (isinstance(required_policy_version, bool)
+                 or not isinstance(required_policy_version, int)
+                 or required_policy_version < 0)):
+            raise ValueError("required_policy_version must be a non-negative integer")
+        if required_policy_version is not None:
+            if self._receipt_policy_version is None:
+                raise ApprovalPolicyVersionError("POLICY_VERSION_UNAVAILABLE")
+            if self._receipt_policy_version < required_policy_version:
+                raise ApprovalPolicyVersionError("STALE_POLICY_SNAPSHOT")
+            if self._receipt_policy_version > required_policy_version:
+                raise ApprovalPolicyVersionError("POLICY_VERSION_MISMATCH")
         if self._receipt_verification_keys and self._receipt_signing_key is None:
             raise PermissionError("verification-only keyring cannot consume approvals")
         if (not isinstance(request_digest, str) or len(request_digest) != 64
