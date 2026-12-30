@@ -151,8 +151,7 @@ fn main() {
             if rest.len() < 2 {
                 Err("init-task requires task-id and title".into())
             } else {
-                assurance::init_task(&root, &rest[0], &rest[1..].join(" "))
-                    .map(|s| println!("{s}"))
+                assurance::init_task(&root, &rest[0], &rest[1..].join(" ")).map(|s| println!("{s}"))
             }
         }
         "record-evidence" => {
