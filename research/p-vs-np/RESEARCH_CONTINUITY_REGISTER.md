@@ -1650,3 +1650,15 @@ The shared-journal adapter test was added to the ALR workflow, and the workflow 
 - **Root cause:** the executable declaration was nested inside namespace `IMIA.Complexity.DRAT`, while `lean --run` resolves a root-level `main` entry point.
 - **Correction:** commit `817eb6a7f9bb0726270fb4d63009b9f01e6c7364` closes the namespace before declaring global `main` and uses fully qualified decoder/test references. No parser acceptance rule or formal decoder semantics changed.
 - **Disposition:** harness integration defect corrected in source; exact-head rerun is still required. The old run remains FAILED and is not overwritten or promoted. Independent reproduction remains NOT PERFORMED.
+
+
+## ALR-07 — durable structured verifier rejection journal (IMPLEMENTED; verification pending)
+
+- **PR / head:** PR #1131, exact head `17ca82ba7298605dddf815bbc3a199173a6a0677`.
+- **Foundation inspected:** main already contains `rust/independent_review/src/alr_evidence.rs`, `verify-alr-evidence`, Python `alr_evidence.py`, cross-language smoke tests, and the ALR EventJournal adapter. The new work extends the existing journal adapter only.
+- **Failure model:** structured rejection receipt binds occurrence ID, local event ID, rejection code, exact input digest, diagnostic digest, timestamp, source component, and optional commit. It appends CREATED then INVALID; final record is FAILED and governance pending.
+- **Unknown-event handling:** preserve raw local label in event type, normalize local catch-all to ALR-EVT-015, retain canonical event_id=UNCLASSIFIED. No automatic canonical taxonomy mapping or evidence promotion.
+- **Tests:** normal rejection, unknown local ID, and malformed digest rejected before write. Runtime verifier CLI invocation and interruption-between-appends recovery are not yet implemented.
+- **CI evidence:** focused ALR run 52648807645 and generic CI run 52648809182 both concluded FAILURE; both returned zero job records. Cause UNKNOWN / UNCLASSIFIED; no source root cause inferred. Exact-head PASS NOT EVIDENCED.
+- **Independent reproduction:** NOT PERFORMED.
+- **Disposition:** implementation present; verification and CLI wiring pending. The two appends are not atomic; a CREATED-only partial occurrence must be preserved and handled by linked recovery, never rewritten in place.
