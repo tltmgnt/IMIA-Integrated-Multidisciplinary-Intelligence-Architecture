@@ -356,7 +356,7 @@ class BubblewrapRepairExecutor:
 
     def _sandbox_argv(self, workspace: Path, command: Sequence[str]) -> list[str]:
         argv = [
-            self.bubblewrap, "--die-with-parent", "--new-session", "--unshare-net", "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--rlimit-cpu", "600", "--rlimit-nproc", "256", "--rlimit-fsize", str(self.max_output_bytes),
+            self.bubblewrap, "--die-with-parent", "--new-session", "--unshare-net", "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--rlimit", "RLIMIT_CPU", "600", "600", "--rlimit", "RLIMIT_NPROC", "256", "256", "--rlimit", "RLIMIT_FSIZE", str(self.max_output_bytes), str(self.max_output_bytes),
             "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
         ]
         for path in ("/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc", "/opt"):
