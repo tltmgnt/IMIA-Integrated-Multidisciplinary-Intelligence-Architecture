@@ -3,13 +3,12 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-
-import pytest
 from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
 
 import jsonschema
+import pytest
 
 from imia.approval_registry import ApprovalRegistry, approval_request_digest
 from imia.campaign_evidence_registry import (
@@ -632,8 +631,6 @@ def test_preconsumption_interruption_leaves_durable_intent_and_blocks_retry(
         review_request_id=review["payload"]["review_request_id"],
         store=store,
     )
-    original_consume = approvals.consume
-
     def interrupted_consume(*args, **kwargs):
         raise RuntimeError("injected interruption before approval consumption")
 
