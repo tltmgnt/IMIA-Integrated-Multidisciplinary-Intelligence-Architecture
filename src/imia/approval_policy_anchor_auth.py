@@ -111,7 +111,11 @@ class AuthorizedMonotonicAnchor:
     def __init__(
         self, *, registry: AnchorAuthorizationRegistry, principal: str,
         bearer_token: str, root_fingerprint: str,
+        anchor: ApprovalPolicyMonotonicAnchor,
     ) -> None:
+        if not isinstance(anchor, ApprovalPolicyMonotonicAnchor):
+            raise TypeError("anchor must implement read_head and compare_and_swap")
+        self._anchor = anchor
         self._registry = registry
         self._principal = principal
         self._bearer_token = bearer_token
@@ -131,7 +135,7 @@ class AuthorizedMonotonicAnchor:
 
     def read_head(self, *, root_fingerprint: str) -> Mapping[str, Any]:
         self._check("read", root_fingerprint)
-        raise NotImplementedError("bind this capability to an underlying anchor")
+        return self._anchor.read_head(root_fingerprint=root_fingerprint)
 
     def compare_and_swap(
         self, *, root_fingerprint: str, expected_sequence: int,
@@ -139,4 +143,10 @@ class AuthorizedMonotonicAnchor:
         new_snapshot_sha256: str,
     ) -> bool:
         self._check("advance", root_fingerprint)
-        raise NotImplementedError("bind this capability to an underlying anchor")
+        return self._anchor.compare_and_swap(
+            root_fingerprint=root_fingerprint,
+            expected_sequence=expected_sequence,
+            expected_snapshot_sha256=expected_snapshot_sha256,
+            new_sequence=new_sequence,
+            new_snapshot_sha256=new_snapshot_sha256,
+        )
