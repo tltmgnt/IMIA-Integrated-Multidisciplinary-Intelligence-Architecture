@@ -6,6 +6,7 @@ with an isolated namespace. This module never commits, pushes, or merges.
 """
 from __future__ import annotations
 
+
 import difflib
 import hashlib
 import json
