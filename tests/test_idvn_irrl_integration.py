@@ -9,6 +9,7 @@ from imia.campaign_evidence_registry import CampaignEvidenceRegistry
 from imia.evidence import EvidenceRecord
 from imia.idvn_irrl_integration import (
     assess_discovery_network_with_irrl,
+    assess_discovery_network_with_trusted_authorities,
     validate_signed_implementation_receipt,
 )
 from imia.independent_verifier_receipt import canonical_receipt_bytes
@@ -213,6 +214,53 @@ class IDVNIRRLIntegrationTests(unittest.TestCase):
         )
         self.assertFalse(result["valid"])
         self.assertTrue(any("output_digest" in error for error in result["errors"]))
+
+
+
+    def signed_receipt_fixture(self):
+        private_key = Ed25519PrivateKey.generate()
+        public_key = private_key.public_key().public_bytes_raw()
+        receipt = {
+            "schema": "imia.independent-verifier-receipt.v1",
+            "receipt_id": "evidence-1", "run_id": "run-1",
+            "candidate_digest": "b" * 64, "theorem_digest": "a" * 64,
+            "output_digest": "c" * 64, "verifier_id": "independent-implementer",
+            "verifier_key_id": "key-1", "implementation_id": "independent-impl",
+            "environment_id": "independent-env", "toolchain": "python-3.11",
+            "dependency_digest": "d" * 64, "command": ["python", "verify.py"],
+            "method": "independent-method", "method_difference": "separate implementation",
+            "started_at": "2026-12-30T12:00:00Z", "completed_at": "2026-12-30T12:01:00Z",
+            "exit_code": 0, "outcome": "SUCCESS",
+        }
+        receipt["signature"] = base64.b64encode(
+            private_key.sign(canonical_receipt_bytes(receipt))
+        ).decode("ascii")
+        return receipt, {"key-1": public_key}
+
+    def test_trusted_authority_assessment_requires_signed_implementation_receipt(self):
+        evidence = dict(self.receipt, run_id="run-1", candidate_digest="b" * 64)
+        signed, trusted_keys = self.signed_receipt_fixture()
+        evidence["signed_receipt"] = signed
+        result = assess_discovery_network_with_trusted_authorities(
+            self.claim, [evidence],
+            required_lanes=["independent_implementation"],
+            gateway=self.gateway, dossier_digest=self.dossier_digest,
+            trusted_public_keys=trusted_keys,
+        )
+        self.assertEqual(result["status"], "ELIGIBLE_FOR_HUMAN_ACCEPTANCE")
+        self.assertTrue(result["signed_implementation_receipts_valid"])
+        self.assertFalse(result["claim_accepted"])
+
+    def test_trusted_authority_assessment_blocks_unsigned_implementation(self):
+        result = assess_discovery_network_with_trusted_authorities(
+            self.claim, [self.receipt],
+            required_lanes=["independent_implementation"],
+            gateway=self.gateway, dossier_digest=self.dossier_digest,
+            trusted_public_keys={},
+        )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertFalse(result["signed_implementation_receipts_valid"])
+        self.assertFalse(result["claim_accepted"])
 
     def test_irrl_event_chain_tampering_blocks_binding(self):
         with self.gateway._connect() as db:
