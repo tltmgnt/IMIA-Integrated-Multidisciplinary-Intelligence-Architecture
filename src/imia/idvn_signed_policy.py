@@ -243,7 +243,6 @@ def assess_discovery_network_with_persisted_signed_policy(
 ) -> dict[str, Any]:
     """Assess IDVN only when the durable local policy head matches the external pin."""
     from .idvn_signed_policy_state import (
-        IDVNPolicyStateError,
         verify_idvn_policy_head_pin,
     )
 
