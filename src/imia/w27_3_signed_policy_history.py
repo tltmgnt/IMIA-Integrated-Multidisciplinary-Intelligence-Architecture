@@ -10,6 +10,8 @@ import base64
 import hashlib
 import json
 import re
+
+from cryptography.exceptions import InvalidSignature
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any
@@ -151,7 +153,7 @@ def verify_signed_policy_snapshot(
             raise SignedPolicyError("Ed25519 signature must be 64 bytes")
         trusted_root_public_key.verify(signature, _canonical(payload))
         signature_valid = True
-    except Exception as exc:
+    except (SignedPolicyError, InvalidSignature, ImportError) as exc:
         # Fail closed while preserving a compact, inspectable reason.
         errors.append(str(exc) or exc.__class__.__name__)
     return {
@@ -242,8 +244,8 @@ def verify_signed_policy_history(
                 if old_revoked is not None and new_revoked is None:
                     errors.append(f"snapshot[{index}]: revocation was cleared for {key_id}")
                     break
-                if old_revoked is not None and new_revoked is not None:
-                    if _instant(new_revoked, "revoked_at") > _instant(old_revoked, "revoked_at"):
+                if (old_revoked is not None and new_revoked is not None
+                        and _instant(new_revoked, "revoked_at") > _instant(old_revoked, "revoked_at")):
                         errors.append(f"snapshot[{index}]: revocation was moved later for {key_id}")
                         break
             if errors:
