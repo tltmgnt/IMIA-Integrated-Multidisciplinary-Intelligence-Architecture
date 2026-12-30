@@ -123,6 +123,12 @@ pub fn audit(root: &Path, relative: &str) -> Result<String, String> {
             let gate_id = string(gate_row, "gate_id")?;
             let evidence_type = string(gate_row, "evidence_type")?;
             let state = map_gate_state(&string(gate_row, "status")?)?;
+            let required = match gate_row.get("required") {
+                None => true,
+                Some(value) => value
+                    .as_bool()
+                    .ok_or("gate required must be a boolean")?,
+            };
             evidence.push(EvidenceRecord {
                 id: gate_id.clone(),
                 workstream_id: stream_id.clone(),
@@ -134,7 +140,7 @@ pub fn audit(root: &Path, relative: &str) -> Result<String, String> {
             gates.push(Gate {
                 id: gate_id.clone(),
                 workstream_id: stream_id.clone(),
-                required: true,
+                required,
                 evidence_ids: vec![gate_id],
             });
         }
