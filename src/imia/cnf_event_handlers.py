@@ -149,7 +149,7 @@ def dispatch_cnf_event(
     if not isinstance(artifact_refs, (list, tuple)) or not artifact_refs:
         raise CNFEventHandlerError("content-addressed classifier/input artifacts are required")
     if any(not isinstance(ref, str) or not _SHA256_REF.fullmatch(ref) for ref in artifact_refs):
-        raise CNFEventHandlerError("artifact references must be artifact:sha256:<64-hex> or sha256:<64-hex>")
+        raise CNFEventHandlerError("artifact references must be valid content-addressed artifact:sha256:<64-hex> or sha256:<64-hex> values")
 
     handler_ref = f"{SOURCE_COMPONENT}#{event_id}:v1"
     summary = (
