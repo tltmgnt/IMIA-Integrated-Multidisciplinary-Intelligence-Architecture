@@ -142,6 +142,7 @@ fn main() {
         "audit" => audit(&root).map(|s| print!("{s}")),
         "verify" => verify(&root).map(|s| print!("{s}")),
         "catalog-audit" => assurance::catalog_audit(&root).map(|s| print!("{s}")),
+        "e14-taxonomy-audit" => assurance::e14_taxonomy_audit(&root).map(|s| print!("{s}")),
         "campaign-audit" => {
             if rest.len() != 1 {
                 Err("campaign-audit requires one repository-relative campaign JSON path".into())
