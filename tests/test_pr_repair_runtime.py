@@ -27,12 +27,12 @@ class FakeTransport:
 
 
 def evidence(**changes):
-    values = dict(
-        repository="org/repo", pr_number=1189, pr_state="open",
-        pr_head_sha=SHA, observed_head_sha=SHA, workflow_run_id=42,
-        workflow_head_sha=SHA, workflow_conclusion="failure",
-        failed_job="unit", log_excerpt="assertionerror: expected contract",
-    )
+    values = {
+        "repository": "org/repo", "pr_number": 1189, "pr_state": "open",
+        "pr_head_sha": SHA, "observed_head_sha": SHA, "workflow_run_id": 42,
+        "workflow_head_sha": SHA, "workflow_conclusion": "failure",
+        "failed_job": "unit", "log_excerpt": "assertionerror: expected contract",
+    }
     values.update(changes)
     return RepairEvidence(**values)
 
@@ -45,12 +45,12 @@ def assessment():
 
 
 def authorization(**changes):
-    values = dict(
-        actor="human", repository="org/repo", pr_number=1189, base_sha=SHA,
-        allowed_paths=("src/repair.py",), max_files=1, max_additions=100,
-        max_deletions=100, issued_at="2026-12-30T11:00:00Z",
-        expires_at="2026-12-30T13:00:00Z", approval_id="approval-1",
-    )
+    values = {
+        "actor": "human", "repository": "org/repo", "pr_number": 1189, "base_sha": SHA,
+        "allowed_paths": ("src/repair.py",), "max_files": 1, "max_additions": 100,
+        "max_deletions": 100, "issued_at": "2026-12-30T11:00:00Z",
+        "expires_at": "2026-12-30T13:00:00Z", "approval_id": "approval-1",
+    }
     values.update(changes)
     return HostAuthorization(**values)
 
@@ -139,8 +139,9 @@ def test_sandbox_refuses_when_bubblewrap_missing_and_does_not_apply_patch(tmp_pa
                                   workflow_head_sha=base), assessment(), authorization(base_sha=base),
                          source_context="source")
     executor = BubblewrapSandboxExecutor(authorization_verifier=lambda _: True, target_head_verifier=lambda *_: True)
-    with patch("imia.pr_repair_runtime.shutil.which", return_value=None):
-        with pytest.raises(RepairRuntimeError, match="refusing unsandboxed"):
+    with patch("imia.pr_repair_runtime.shutil.which", return_value=None), pytest.raises(
+        RepairRuntimeError, match="refusing unsandboxed"
+    ):
             executor.execute(workspace=root, plan=plan, authorization=authorization(base_sha=base),
                              repository="org/repo", pr_number=1189, base_sha=base,
                              worker_id="worker", test_argv=("python", "-m", "pytest"), now=NOW)
@@ -221,8 +222,9 @@ def test_sandbox_rejects_dirty_or_wrong_head_checkout(tmp_path):
                                   workflow_head_sha=base), assessment(), authorization(base_sha=base),
                          source_context="source")
     executor = BubblewrapSandboxExecutor(authorization_verifier=lambda _: True, target_head_verifier=lambda *_: True)
-    with patch("imia.pr_repair_runtime.shutil.which", return_value="/usr/bin/bwrap"):
-        with pytest.raises(RepairRuntimeError, match="clean"):
+    with patch("imia.pr_repair_runtime.shutil.which", return_value="/usr/bin/bwrap"), pytest.raises(
+        RepairRuntimeError, match="clean"
+    ):
             executor.execute(workspace=root, plan=plan, authorization=authorization(base_sha=base),
                              repository="org/repo", pr_number=1189, base_sha=base,
                              worker_id="worker", test_argv=("python", "-m", "pytest"), now=NOW)
@@ -235,8 +237,9 @@ def test_sandbox_never_accepts_model_selected_test_commands(tmp_path):
                                   workflow_head_sha=base), assessment(), authorization(base_sha=base),
                          source_context="source")
     executor = BubblewrapSandboxExecutor(authorization_verifier=lambda _: True, target_head_verifier=lambda *_: True)
-    with patch("imia.pr_repair_runtime.shutil.which", return_value="/usr/bin/bwrap"):
-        with pytest.raises(RepairRuntimeError, match="host-selected"):
+    with patch("imia.pr_repair_runtime.shutil.which", return_value="/usr/bin/bwrap"), pytest.raises(
+        RepairRuntimeError, match="host-selected"
+    ):
             executor.execute(workspace=root, plan=plan, authorization=authorization(base_sha=base),
                              repository="org/repo", pr_number=1189, base_sha=base,
                              worker_id="worker", test_argv=(), now=NOW)
