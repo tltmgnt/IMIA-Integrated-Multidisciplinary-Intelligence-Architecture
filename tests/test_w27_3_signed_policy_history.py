@@ -3,15 +3,17 @@ from __future__ import annotations
 import base64
 import copy
 
-import pytest
-
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+import pytest
 
 from imia.w27_2_key_trust_policy import TRUST_POLICY_SCHEMA
 from imia.w27_3_signed_policy_history import (
     create_signed_policy_snapshot,
-    verify_signed_policy_history, verify_signed_policy_snapshot,
+    verify_signed_policy_history,
+    verify_signed_policy_snapshot,
 )
+
 
 def policy(revoked_at=None):
     return {"schema": TRUST_POLICY_SCHEMA, "policy_id": "policy-v1", "keys": [{
