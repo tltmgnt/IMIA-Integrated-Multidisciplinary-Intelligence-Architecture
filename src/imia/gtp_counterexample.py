@@ -36,7 +36,9 @@ def search_counterexample(
         "status": result.status,
         "checked": result.checked,
         "applicable": result.applicable,
-        "counterexample": list(result.counterexample) if result.counterexample is not None else None,
+        "counterexample": (
+            list(result.counterexample) if result.counterexample is not None else None
+        ),
         "scope": "EXPLICIT_FINITE_DOMAINS_ONLY",
         "universal_proof": False,
         "claim_promoted": False,
