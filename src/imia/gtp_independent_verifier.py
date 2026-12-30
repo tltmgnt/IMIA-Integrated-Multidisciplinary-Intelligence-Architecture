@@ -26,8 +26,8 @@ def audit_proof_artifact(
         errors.append("verifier record source digest does not match artifact")
     if verifier_record.get("status") != "LEAN_ACCEPTED":
         errors.append("verifier record is not LEAN_ACCEPTED")
-    if verifier_record.get("theorem_contract_sha256", theorem_digest) != theorem_digest:
-        errors.append("theorem digest mismatch")
+    if verifier_record.get("theorem_contract_sha256") != theorem_digest:
+        errors.append("missing or mismatched theorem digest binding")
     if "axioms" not in verifier_record:
         errors.append("verifier record must explicitly provide the axiom inventory")
     reported = verifier_record.get("axioms", [])
