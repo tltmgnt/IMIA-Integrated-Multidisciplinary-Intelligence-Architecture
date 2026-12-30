@@ -57,6 +57,19 @@ class TestE14MasterEventualityRegistry(unittest.TestCase):
         graph["edges"].append({"from": "EV-001", "to": "EV-999", "kind": "bad"})
         self.assertTrue(any("invalid endpoint" in x for x in MODULE.validate(registry, graph)))
 
+    def test_dependency_graph_rejects_cycles(self):
+        registry, graph = load()
+        graph["edges"].extend([
+            {"from": "EV-150", "to": "EV-151", "kind": "cycle-a"},
+            {"from": "EV-151", "to": "EV-150", "kind": "cycle-b"},
+        ])
+        self.assertTrue(any("contains a cycle" in x for x in MODULE.validate(registry, graph)))
+
+    def test_event_dependencies_reject_unknown_ids(self):
+        registry, graph = load()
+        registry["scenarios"][0]["dependencies"] = ["EV-999"]
+        self.assertTrue(any("unknown EV IDs" in x for x in MODULE.validate(registry, graph)))
+
     def test_dependency_graph_rejects_missing_nodes(self):
         registry, graph = load()
         graph["nodes"].pop()
