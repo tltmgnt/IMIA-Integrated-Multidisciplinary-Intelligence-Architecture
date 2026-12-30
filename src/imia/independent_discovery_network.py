@@ -68,9 +68,9 @@ def validate_network_evidence(record: Any, *, claim: Mapping[str, Any]) -> dict[
         if not isinstance(value, str) or not value.strip():
             errors.append(f"{field} must be a nonempty string")
     lane = item.get("lane")
-    if lane not in LANES:
+    if not isinstance(lane, str) or lane not in LANES:
         errors.append("lane is not a supported independent verification lane")
-    elif item.get("outcome") not in _LANE_OUTCOMES[lane]:
+    elif not isinstance(item.get("outcome"), str) or item.get("outcome") not in _LANE_OUTCOMES[lane]:
         errors.append(f"outcome is not valid for lane {lane}")
     if item.get("claim_id") != claim.get("claim_id"):
         errors.append("evidence claim_id does not match the frozen claim")
@@ -168,7 +168,11 @@ def assess_discovery_network(
         errors.append("required_lanes must be a sequence")
         required = set()
     else:
-        required = set(required_lanes)
+        if any(not isinstance(lane, str) for lane in required_lanes):
+            errors.append("every required lane must be a string")
+            required = set()
+        else:
+            required = set(required_lanes)
         if not required or not required.issubset(LANES):
             errors.append("required_lanes must be a nonempty subset of supported lanes")
     if not isinstance(evidence_records, Sequence) or isinstance(evidence_records, (str, bytes)):
