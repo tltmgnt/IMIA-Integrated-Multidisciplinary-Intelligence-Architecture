@@ -13,8 +13,8 @@ from imia.pr_repair_runtime import (
     BubblewrapRepairExecutor,
     OpenAICompatibleRepairPlanner,
     RepairRuntimeError,
-    plan_and_execute_repair,
     _validate_paths,
+    plan_and_execute_repair,
 )
 
 
@@ -158,7 +158,7 @@ def test_bubblewrap_applies_patch_and_runs_only_host_selected_tests(tmp_path, mo
         planner=planner, executor=executor,
         host_selected_test_argv=(("python", "-m", "pytest", "-q"), ("git", "rev-list", "--count", "HEAD")), now=NOW,
     )
-    assert result["status"] == "SANDBOX_TESTED_UNVERIFIED"
+    assert result["status"] == "SANDBOX_TESTED_UNVERIFIED", result.get("errors")
     execution = result["execution"]
     assert execution["status"] == "TESTS_PASSED"
     assert execution["network_disabled"] is True
@@ -182,6 +182,7 @@ def test_executor_rejects_model_controlled_or_unsafe_test_commands(monkeypatch):
                 evidence(), authorized_paths=("src/module.py",)
             ),
             host_selected_test_argv=(("sh", "-c", "echo unsafe"),),
+            now=NOW,
         )
 
 
