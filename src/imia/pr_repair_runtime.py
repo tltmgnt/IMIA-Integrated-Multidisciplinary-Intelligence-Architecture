@@ -23,8 +23,15 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .pr_repair_agent import RepairEvidence, assess_repair
 from .pr_repair_orchestrator import (
-    CheckEvidence, HostAuthorization, IndependentReview, PatchFile, PatchProposal,
-    RepairPolicyError, _utc, assess_acceptance, validate_proposal,
+    CheckEvidence,
+    HostAuthorization,
+    IndependentReview,
+    PatchFile,
+    PatchProposal,
+    RepairPolicyError,
+    _utc,
+    assess_acceptance,
+    validate_proposal,
 )
 
 _MAX_CONTEXT_BYTES = 48_000
