@@ -1080,3 +1080,19 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - **Preserved boundaries:** no theorem proof result was inferred; no ProofRegistry mutation or claim promotion; all 23 local eventualities remain `NOT_TESTED`. The canonical 160-event catalog pass is catalog integrity only, not runtime six-dimensional assurance.
 - **Remaining gates:** strict Ruff and pytest must run on the final exact head; aggregate CI and independent clean-checkout reproduction remain pending. The branch comparison currently reports 83 commits ahead and 8 behind `main`; ancestry synchronization and final exact-head validation remain pending. PR remains draft and unmerged.
 - **Disposition:** source repair implemented; acceptance BLOCKED/PENDING final-head strict CI and branch ancestry review.
+
+
+---
+
+## IDVN root-signed verifier policy and persistent anti-rollback (2026-12-30)
+
+- **Work item:** PR #1193, branch `feat/idvn-root-signed-verifier-policy`.
+- **Baseline:** PR #1184 merged; PR #1193 initially at `b0f25ff3a88ad3bb40ffcdfda2525360d867e4c3`.
+- **Observed failure sequence:** exact-head focused CI first failed Ruff import ordering; after correction, test collection failed because the focused workflow omitted the existing `annotation-test` extra that installs cryptography. Both causes were read from actual job logs and corrected in the workflow/source.
+- **Implementation:** resolve IDVN independent-implementation verifier keys only from W27.3 root-signed hash-linked history; enforce Ed25519, key ID uniqueness, lane scope, activation, expiry, revocation, and key length. Add SQLite WAL/FULL local policy head, versioned store schema, serialized exact-successor acceptance, independent external sequence/digest pin, database-loss/rollback detection, and explicit one-step reconciliation after a local commit but interrupted external anchor update.
+- **History semantics:** historical snapshots are signature-verified at their signed issuance time; the latest snapshot must be active at the supplied verification time. Issue times must be monotonic and not future-dated. This allows long-lived complete history verification after older snapshots expire.
+- **Adversarial coverage added:** wrong root/signature, policy tampering, scope mismatch, revoked/expired/not-yet-valid keys, stale pin, fork, database loss, interrupted anchor update, duplicate concurrent successor, unknown schema, malformed timestamps, and stale-pin assessment blocking.
+- **Eventualities:** `docs/IDVN_POLICY_STATE_EVENTUALITY_MATRIX.md` enumerates lifecycle cases and test mapping. All remain NOT_TESTED for acceptance pending final exact-head CI.
+- **Assurance boundary:** SQLite is durable local state, not rollback-resistant storage. The external pin must be retained and advanced by a separately protected host mechanism. Root-owner identity, trusted time, KMS/TPM custody, distributed consensus, and scientific truth are not established.
+- **Verification status:** CI initially exposed and drove two repairs; later exact-head focused CI is queued. No tests are marked PASS and PR is not merged until final exact-head results and logs are reviewed.
+- **Next:** inspect latest focused CI logs; fix any newly exposed root cause; run all required checks; independently review the policy-state code and external-pin update protocol.
