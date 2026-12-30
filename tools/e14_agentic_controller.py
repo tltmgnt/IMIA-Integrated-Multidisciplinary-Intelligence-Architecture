@@ -15,7 +15,7 @@ import os
 import subprocess
 import sys
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Sequence
 
@@ -36,7 +36,7 @@ class GateResult:
     reason: str | None = None
     stdout_artifact: str | None = None
     stderr_artifact: str | None = None
-    dependencies: list[str] | None = None
+    dependencies: list[str] = field(default_factory=list)
 
 
 def git(root: Path, *args: str) -> str:
