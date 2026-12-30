@@ -1,6 +1,5 @@
 import sqlite3
 
-
 from imia.authoritative_approval_reconciliation import reconcile_authoritative_approval
 from imia.durable_approval_guard import DurableApprovalConsumptionGuard
 from imia.research_event_store import ZERO_DIGEST, ResearchEventStore, event_digest
