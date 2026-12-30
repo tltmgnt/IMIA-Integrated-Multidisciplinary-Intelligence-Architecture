@@ -15,6 +15,7 @@ on:
       - "src/imia/alr_closed_loop.py"
       - "src/imia/alr_evidence.py"
       - "src/imia/alr_signed_evidence_audit.py"
+      - "src/imia/alr_trusted_key_policy.py"
       - "rust/independent_review/**"
       - "tests/test_alr.py"
       - "tests/test_alr_assurance.py"
@@ -22,6 +23,7 @@ on:
       - "tests/test_alr_evidence.py"
       - "tests/test_alr_rust_interop.py"
       - "tests/test_alr_signed_evidence_audit.py"
+      - "tests/test_alr_trusted_key_policy.py"
       - "pyproject.toml"
       - ".github/workflows/alr-tests.yml"
 
