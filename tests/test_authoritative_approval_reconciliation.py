@@ -96,12 +96,13 @@ def test_request_digest_disagreement_is_quarantined(tmp_path):
 
 
 
-def _journal_event(store, event_type, payload, sequence=0):
+def _journal_event(store, event_type, payload, sequence=None):
+    history = store.read_events("session-1")
     event = {
-        "sequence": sequence,
+        "sequence": len(history),
         "event_type": event_type,
         "payload": payload,
-        "previous_digest": ZERO_DIGEST,
+        "previous_digest": history[-1]["event_digest"] if history else ZERO_DIGEST,
     }
     event["event_digest"] = event_digest(event)
     store.append_event("session-1", event)
