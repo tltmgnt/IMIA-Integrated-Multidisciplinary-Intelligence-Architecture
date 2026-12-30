@@ -218,6 +218,10 @@ def test_eventuality_catalog_matches_schema_and_keeps_unknown_unaccepted():
     unknown = next(event for event in catalog["events"] if event["event_id"] == "REPAIR-VERIFY-002")
     assert unknown["status"] == "NOT_TESTED"
     assert catalog["completeness_claim"] is False
+    assert catalog["coverage_summary"]["event_count"] == len(ids)
+    assert catalog["coverage_summary"]["dimensions"]["detection"]["PASS"] == 0
+    assert catalog["coverage_summary"]["dimensions"]["detection"]["denominator"] == len(ids)
+    assert catalog["coverage_summary"]["C_omega"]["conservative_product"] == 0
 
 
 
