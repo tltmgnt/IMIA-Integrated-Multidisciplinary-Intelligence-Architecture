@@ -84,7 +84,7 @@ def persist_execution_receipt(
     """Persist a UEEE engine receipt; every receipt remains non-promoting."""
     if not isinstance(store, ResearchEventStore):
         raise TypeError("store must be a ResearchEventStore")
-    _required_text(session_id, "session_id")
+    session_id = _required_text(session_id, "session_id")
     if not isinstance(receipt, Mapping):
         raise TypeError("receipt must be a mapping")
     scenario, occurrence, commit, inventory = _validate_identity(
@@ -102,7 +102,11 @@ def persist_execution_receipt(
     ):
         raise UEEEReceiptError("evidence_refs must be a list of non-empty strings")
     disposition = _required_text(receipt.get("disposition"), "disposition")
+    if disposition not in {"HANDLED", "REJECTED", "REVALIDATE", "ESCALATED", "BLOCKED", "QUARANTINED", "HANDLER_FAILED"}:
+        raise UEEEReceiptError("unknown execution disposition")
     recovery = _required_text(receipt.get("recovery"), "recovery")
+    if recovery not in {"NONE", "RETRY_SAME_ATTEMPT", "CREATE_LINKED_ATTEMPT", "QUARANTINE", "ESCALATE", "MANUAL_RECONCILIATION"}:
+        raise UEEEReceiptError("unknown recovery action")
     summary = _required_text(receipt.get("summary"), "summary")
     if receipt.get("promotion") != "NOT_AUTHORIZED":
         raise UEEEReceiptError("execution receipts cannot authorize evidence or claim promotion")
@@ -144,7 +148,7 @@ def persist_recovery_receipt(
     """Persist a linked recovery occurrence without rewriting the original."""
     if not isinstance(store, ResearchEventStore):
         raise TypeError("store must be a ResearchEventStore")
-    _required_text(session_id, "session_id")
+    session_id = _required_text(session_id, "session_id")
     if not isinstance(receipt, Mapping):
         raise TypeError("receipt must be a mapping")
     scenario, recovery_id, commit, inventory = _validate_identity(
@@ -175,6 +179,15 @@ def persist_recovery_receipt(
     ):
         raise UEEEReceiptError("recovery requires non-empty evidence references")
     action = _required_text(receipt.get("action"), "action")
+    if action not in {"NONE", "RETRY_SAME_ATTEMPT", "CREATE_LINKED_ATTEMPT", "QUARANTINE", "ESCALATE", "MANUAL_RECONCILIATION"}:
+        raise UEEEReceiptError("unknown recovery action")
+    history = store.read_events(session_id)
+    original = next((item for item in history if item.get("payload", {}).get("occurrence_id") == original_id), None)
+    if original is None:
+        raise UEEEReceiptError("original occurrence is not present in the authoritative session history")
+    original_payload = original.get("payload", {})
+    if original_payload.get("scenario_id") != scenario or original_payload.get("source_commit") != commit:
+        raise UEEEReceiptError("recovery must preserve the original scenario and exact source commit")
     payload = {
         "schema": "imia.ueee.recovery_receipt.v1",
         "scenario_id": scenario,
