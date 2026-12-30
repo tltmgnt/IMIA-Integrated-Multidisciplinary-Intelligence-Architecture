@@ -68,8 +68,9 @@ class RepairEvidenceTests(unittest.TestCase):
         class NoCalls:
             def get(self, path):
                 raise AssertionError("API must not be called for invalid input")
-        with self.assertRaises(ValueError):
-            MODULE.collect("../bad", 1183, NoCalls())
+        for invalid_repo in ("../bad", "owner/../repo", "owner/repo/extra", "/repo", "owner/"):
+            with self.subTest(repository=invalid_repo), self.assertRaises(ValueError):
+                MODULE.collect(invalid_repo, 1183, NoCalls())
         with self.assertRaises(ValueError):
             MODULE.collect("owner/repo", 0, NoCalls())
 
