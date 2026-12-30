@@ -153,6 +153,27 @@ class IDVNIRRLIntegrationTests(unittest.TestCase):
         self.assertEqual(result["status"], "BLOCKED")
         self.assertFalse(result["irrl_review_binding_valid"])
 
+
+    def test_audit_row_identifier_mismatch_blocks_binding(self):
+        with self.gateway._connect() as db:
+            db.execute(
+                "UPDATE irrl_audits SET audit_id=? WHERE review_id=?",
+                ("tampered-audit-id", "review-idvn"),
+            )
+        result = self.assess()
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertFalse(result["irrl_review_binding_valid"])
+
+    def test_governance_row_identifier_mismatch_blocks_binding(self):
+        with self.gateway._connect() as db:
+            db.execute(
+                "UPDATE irrl_governance_decisions SET decision_id=? WHERE review_id=?",
+                ("tampered-decision-id", "review-idvn"),
+            )
+        result = self.assess()
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertFalse(result["irrl_review_binding_valid"])
+
     def test_signed_implementation_receipt_binds_exact_idvn_evidence(self):
         private_key = Ed25519PrivateKey.generate()
         public_key = private_key.public_key().public_bytes_raw()
