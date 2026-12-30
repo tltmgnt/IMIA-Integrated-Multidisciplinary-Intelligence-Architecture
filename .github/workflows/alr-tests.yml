@@ -12,7 +12,7 @@ on:
       - "src/imia/alr.py"
       - "src/imia/alr_assurance.py"
       - "src/imia/alr_closed_loop.py"
-      - "src/imia/alr_evidence.py"
+      - "src/imia/alr_evidence.py"\n      - "src/imia/alr_laboratory.py"
       - "rust/independent_review/**"
       - "assurance/Cargo.toml"
       - "assurance/Cargo.lock"
@@ -22,7 +22,7 @@ on:
       - "tests/test_alr.py"
       - "tests/test_alr_assurance.py"
       - "tests/test_alr_closed_loop.py"
-      - "tests/test_alr_evidence.py"
+      - "tests/test_alr_evidence.py"\n      - "tests/test_alr_laboratory_integration.py"\n      - "docs/ALR_LABORATORY_INTEGRATION.md"
       - "tests/test_alr_rust_interop.py"
       - "tests/test_alr_eventuality_catalog.py"
       - "schemas/alr_eventuality_catalog.json"
@@ -49,9 +49,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
       - name: Compile ALR modules
-        run: python -m compileall -q src/imia/alr.py src/imia/alr_assurance.py src/imia/alr_closed_loop.py src/imia/alr_evidence.py
+        run: python -m compileall -q src/imia/alr.py src/imia/alr_assurance.py src/imia/alr_closed_loop.py src/imia/alr_evidence.py src/imia/alr_laboratory.py
       - name: Run ALR regression suite
-        run: python -m pytest -q tests/test_alr.py tests/test_alr_assurance.py tests/test_alr_closed_loop.py tests/test_alr_evidence.py
+        run: python -m pytest -q tests/test_alr.py tests/test_alr_assurance.py tests/test_alr_closed_loop.py tests/test_alr_evidence.py tests/test_alr_laboratory_integration.py
       - name: Check Rust formatting
         run: cargo fmt --manifest-path rust/independent_review/Cargo.toml -- --check
       - name: Run separately implemented Rust verifier tests
