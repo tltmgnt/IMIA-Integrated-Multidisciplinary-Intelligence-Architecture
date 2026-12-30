@@ -319,3 +319,34 @@ The status snapshot below is historical at the time this process was authored. I
 | E10 — Acceptance dossier | Requirements specified; generator/review pending |
 
 **Initial TECT-X disposition: BLOCKED / REVALIDATE.** This file is a concrete PR-specific operating procedure, not evidence that the autonomous runtime described in the backlog already exists or that PR #1177 has passed.
+
+
+## Executable control increment — event registry v1
+
+The first executable control slice is now committed alongside this process:
+
+- `docs/E14_AGENTIC_EVENTUALITY_REGISTRY.json` defines 24 stable event contracts (INV-001…INV-024), each with trigger, responsible logical handler, expected response, recovery, severity, TECT-X disposition, implementation status, execution status, test mapping, and evidence requirements.
+- `tools/validate_e14_agentic_event_registry.py` validates exact registry membership, required fields, legal states/dispositions, repository-confined test mappings, and evidence requirements. A scenario cannot be marked PASS unless it is marked IMPLEMENTED and carries a full commit SHA, command, zero exit code, and evidence URI.
+- `tests/test_e14_agentic_event_registry.py` exercises registry completeness and fail-closed mutation cases.
+- The E14 workflow runs the validator and standard-library unittest suite before installing Lean or executing the exporter stages.
+
+**Important scope boundary:** this makes the event *contracts and registry integrity checks* executable. It does not yet implement 24 event-specific runtime handlers, autonomous worker spawning, isolated execution, authenticated worker identities, durable event storage, automatic GitHub repair, or independent reproduction. All 24 event contracts are deliberately marked `SPECIFIED_NOT_IMPLEMENTED` and `NOT_RUN`; registry validation is not event-handler coverage.
+
+### Updated implementation backlog
+
+| ID | Deliverable | Status |
+|---|---|---|
+| AG-01 | PR-specific agent role/task contracts | Specified |
+| AG-02 | Machine-readable 24-event registry | Implemented; validator/test evidence pending exact-head CI |
+| AG-03 | Event registry structural validation and CI gate | Implemented; exact-head CI pending |
+| AG-04 | Event-specific runtime handlers and test traceability | Pending |
+| AG-05 | Deterministic orchestration/state-machine runtime | Not demonstrated |
+| AG-06 | Least-privilege isolated worker execution | Not demonstrated |
+| AG-07 | Authenticated worker receipts and replay protection | Not demonstrated |
+| AG-08 | Append-only event/evidence ledger | Policy specified; runtime pending |
+| AG-09 | Evidence dependency graph and stale-evidence invalidation | Policy specified; runtime pending |
+| AG-10 | Safe conditional GitHub writes and crash recovery | Policy specified; end-to-end test pending |
+| AG-11 | Independent clean-checkout reproducer | Required; pending |
+| AG-12 | Machine-generated evidence dossier and human approval boundary | Requirements specified; implementation/review pending |
+
+This increment is a genuine improvement over prose-only specification, but it is not a basis for upgrading the overall process to 10/10 until the runtime, event handlers, independent reproduction, and governance enforcement are implemented and evidenced.
