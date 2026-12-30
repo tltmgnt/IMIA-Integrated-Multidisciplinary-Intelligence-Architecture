@@ -29,7 +29,7 @@ class IDVNIRRLIntegrationTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.proof = ProofRegistry(claims=[
             Claim("claim-idvn", "Frozen bounded claim P over domain D", "UNDER_REVIEW",
-                  evidence_ids=("evidence-1",))
+                  evidence_ids=("evidence-1", "external-evidence-1"))
         ])
         self.evidence_registry = CampaignEvidenceRegistry(self.proof)
         self.evidence_registry.register_evidence(EvidenceRecord.now(
