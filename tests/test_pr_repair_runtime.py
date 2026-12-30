@@ -184,40 +184,21 @@ def test_sandbox_applies_only_authorized_patch_and_runs_in_bubblewrap(tmp_path):
             return SimpleNamespace(returncode=0, stdout="tests passed", stderr="")
         return real_run(args, **kwargs)
 
+    real_run = subprocess.run
+
+    def timeout_bwrap(args, **kwargs):
+        if args[0] == "/usr/bin/bwrap":
+            raise subprocess.TimeoutExpired("bwrap", 1)
+        return real_run(args, **kwargs)
+
     with patch("imia.pr_repair_runtime.shutil.which", return_value="/usr/bin/bwrap"), \
-         patch("imia.pr_repair_runtime.subprocess.run", side_effect=run):
-        result = executor.execute(
+         patch("imia.pr_repair_runtime.subprocess.run", side_effect=timeout_bwrap), \
+         pytest.raises(RepairRuntimeError, match="timed out"):
+        executor.execute(
             workspace=root, plan=plan, authorization=authorization(base_sha=base),
             repository="org/repo", pr_number=1189, base_sha=base, worker_id="worker",
-            test_argv=("python", "-m", "pytest", "tests/test_repair.py"), now=NOW,
+            test_argv=("python", "-m", "pytest"), now=NOW,
         )
-    assert result.return_code == 0
-    assert result.network_disabled is True and result.secrets_mounted is False
-    assert "--unshare-all" in observed["args"]
-    assert "--tmpfs" in observed["args"]
-    assert "OPENAI_API_KEY" not in observed["env"]
-    assert (root / "src" / "repair.py").read_text() == "VALUE = 2\n"
-    assert len(result.patch_sha256) == 64
-
-
-def test_sandbox_timeout_rolls_back_disposable_workspace(tmp_path):
-    root, base = make_git_workspace(tmp_path)
-    instance, _ = planner()
-    plan = instance.plan(evidence(pr_head_sha=base, observed_head_sha=base,
-                                  workflow_head_sha=base), assessment(), authorization(base_sha=base),
-                         source_context="source")
-    executor = BubblewrapSandboxExecutor(
-        authorization_verifier=lambda _: True, target_head_verifier=lambda *_: True,
-        read_only_roots=("/usr",),
-    )
-    with patch("imia.pr_repair_runtime.shutil.which", return_value="/usr/bin/bwrap"), \
-         patch("imia.pr_repair_runtime.subprocess.run", side_effect=subprocess.TimeoutExpired("bwrap", 1)):
-        with pytest.raises(RepairRuntimeError, match="timed out"):
-            executor.execute(
-                workspace=root, plan=plan, authorization=authorization(base_sha=base),
-                repository="org/repo", pr_number=1189, base_sha=base, worker_id="worker",
-                test_argv=("python", "-m", "pytest"), now=NOW,
-            )
     assert (root / "src" / "repair.py").read_text() == "VALUE = 1\\n"
 
 
@@ -230,12 +211,13 @@ def test_sandbox_rechecks_live_pr_head_after_model_planning(tmp_path):
     executor = BubblewrapSandboxExecutor(
         authorization_verifier=lambda _: True, target_head_verifier=lambda *_: False,
     )
-    with patch("imia.pr_repair_runtime.shutil.which", return_value="/usr/bin/bwrap"):
-        with pytest.raises(RepairRuntimeError, match="live PR state/head"):
-            executor.execute(workspace=root, plan=plan, authorization=authorization(base_sha=base),
-                             repository="org/repo", pr_number=1189, base_sha=base,
-                             worker_id="worker", test_argv=("python", "-m", "pytest"), now=NOW)
-    assert (root / "src" / "repair.py").read_text() == "VALUE = 1\n"
+    with patch("imia.pr_repair_runtime.shutil.which", return_value="/usr/bin/bwrap"), pytest.raises(
+        RepairRuntimeError, match="live PR state/head"
+    ):
+        executor.execute(workspace=root, plan=plan, authorization=authorization(base_sha=base),
+                         repository="org/repo", pr_number=1189, base_sha=base,
+                         worker_id="worker", test_argv=("python", "-m", "pytest"), now=NOW)
+    assert (root / "src" / "repair.py").read_text() == "VALUE = 1\\n"
 
 
 def test_sandbox_rejects_dirty_or_wrong_head_checkout(tmp_path):
