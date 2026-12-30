@@ -116,12 +116,12 @@ def assess_discovery_network_with_irrl(
             "status": "BLOCKED", "claim_accepted": False,
             "errors": ["claim must be an object"], "irrl_review_bindings": [],
         }
+    errors: list[str] = []
     origin = claim.get("origin", {})
     origin_actor_id = origin.get("origin_actor_id") if isinstance(origin, Mapping) else None
     if not isinstance(origin_actor_id, str) or not origin_actor_id.strip():
         errors.append("claim origin_actor_id must be a nonempty string")
     bindings: list[dict[str, Any]] = []
-    errors: list[str] = []
     if not isinstance(evidence_records, Sequence) or isinstance(evidence_records, (str, bytes)):
         evidence_sequence: Sequence[Mapping[str, Any]] = ()
         errors.append("evidence_records must be a sequence of evidence objects")
