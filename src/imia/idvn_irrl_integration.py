@@ -101,7 +101,12 @@ def assess_discovery_network_with_irrl(
     origin_actor_id = origin.get("origin_actor_id", "") if isinstance(origin, Mapping) else ""
     bindings: list[dict[str, Any]] = []
     errors: list[str] = []
-    for record in evidence_records if isinstance(evidence_records, Sequence) else ():
+    if not isinstance(evidence_records, Sequence) or isinstance(evidence_records, (str, bytes)):
+        evidence_sequence: Sequence[Mapping[str, Any]] = ()
+        errors.append("evidence_records must be a sequence of evidence objects")
+    else:
+        evidence_sequence = evidence_records
+    for record in evidence_sequence:
         if not isinstance(record, Mapping):
             errors.append("evidence record must be an object before IRRL binding")
             continue
@@ -130,7 +135,7 @@ def assess_discovery_network_with_irrl(
         human_acceptance=human_acceptance,
     )
     assessment["irrl_review_bindings"] = bindings
-    assessment["irrl_review_binding_valid"] = not errors and len(bindings) == len(evidence_records)
+    assessment["irrl_review_binding_valid"] = not errors and len(bindings) == len(evidence_sequence)
     if errors:
         assessment["errors"].extend(errors)
         if assessment.get("status") != "REJECTED":
