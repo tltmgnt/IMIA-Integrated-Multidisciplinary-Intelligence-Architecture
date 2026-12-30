@@ -43,12 +43,23 @@ def resolve_idvn_verifier_keys(
     The full oldest-to-newest policy history is required. The caller remains
     responsible for pinning the latest sequence/digest in durable external state.
     """
+    if isinstance(minimum_sequence, bool) or not isinstance(minimum_sequence, int) or minimum_sequence < 1:
+        return {
+            "valid": False, "status": "BLOCKED", "trusted_public_keys": {},
+            "errors": ["minimum_sequence must be a positive integer"],
+            "policy_history": {"valid": False, "errors": ["invalid minimum_sequence"]},
+        }
     history = verify_signed_policy_history(
         snapshots=signed_policy_snapshots,
         trusted_root_public_key=trusted_root_public_key,
         verification_time=verification_time,
-        minimum_sequence=minimum_sequence,
+        minimum_sequence=1,
     )
+    if history.get("valid") is True and history.get("latest_sequence", 0) < minimum_sequence:
+        history = {
+            **history, "valid": False,
+            "errors": [f"latest policy sequence is below minimum_sequence {minimum_sequence}"],
+        }
     if history.get("valid") is not True:
         return {
             "valid": False, "status": "BLOCKED", "trusted_public_keys": {},
