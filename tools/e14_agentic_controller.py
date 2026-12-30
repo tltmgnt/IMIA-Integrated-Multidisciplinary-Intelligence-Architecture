@@ -175,7 +175,8 @@ def execute(artifact_dir: Path) -> dict:
     gates = [
         ("python_registry", ["python3", "tools/validate_e14_agentic_event_registry.py"], ROOT, []),
         ("python_registry_tests", ["python3", "-m", "unittest", "discover", "-s", "tests", "-p", "test_e14_agentic_event_registry.py", "-v"], ROOT, ["python_registry"]),
-        ("python_controller_tests", ["python3", "-m", "unittest", "discover", "-s", "tests", "-p", "test_e14_agentic_controller.py", "-v"], ROOT, ["python_registry_tests"]),\n        ("python_taxonomy", ["python3", "tools/validate_e14_master_eventuality_registry.py"], ROOT, ["python_controller_tests"]),
+        ("python_controller_tests", ["python3", "-m", "unittest", "discover", "-s", "tests", "-p", "test_e14_agentic_controller.py", "-v"], ROOT, ["python_registry_tests"]),
+        ("python_taxonomy", ["python3", "tools/validate_e14_master_eventuality_registry.py"], ROOT, ["python_controller_tests"]),
         ("python_taxonomy_tests", ["python3", "-m", "unittest", "discover", "-s", "tests", "-p", "test_e14_master_eventuality_registry.py", "-v"], ROOT, ["python_taxonomy"]),
         ("rust_fmt", ["cargo", "fmt", "--manifest-path", "tools/imia-engineering-agent/Cargo.toml", "--", "--check"], ROOT, []),
         ("rust_tests", ["cargo", "test", "--manifest-path", "tools/imia-engineering-agent/Cargo.toml"], ROOT, ["rust_fmt"]),
