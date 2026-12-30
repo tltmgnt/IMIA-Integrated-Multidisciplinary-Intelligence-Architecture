@@ -1,7 +1,7 @@
 //! Independent local artifact byte verification for evidence references.
 use sha2::{Digest, Sha256};
 use std::fs::File;
-use std::io::{self, Read};
+use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 
 fn digest_file(path: &Path) -> Result<(String, u64), String> {
