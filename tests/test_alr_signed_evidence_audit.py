@@ -7,13 +7,16 @@ import sqlite3
 import sys
 
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from imia.alr_signed_evidence_audit import (
     ACCEPTED_EVENT,
     REJECTED_EVENT,
     verify_and_record_alr_signed_evidence,
+    verify_and_record_alr_evidence_with_trust_policy,
 )
 from imia.research_event_store import ResearchEventIntegrityError, ResearchEventStore
+from imia.alr_trusted_key_policy import ZERO_DIGEST, create_alr_key_entry, create_alr_trust_policy
 
 
 def _fake_verifier(tmp_path: Path, output: dict, exit_code: int = 0) -> list[str]:
@@ -197,3 +200,60 @@ def test_unavailable_verifier_is_durably_recorded(tmp_path):
     assert result["accepted"] is False
     assert result["failure_class"] == "VERIFIER_UNAVAILABLE"
     assert store.read_events("alr-session-1")[0]["event_type"] == REJECTED_EVENT
+
+
+
+def _trusted_policy_fixture():
+    authority = Ed25519PrivateKey.generate()
+    signer = Ed25519PrivateKey.generate()
+    entry = create_alr_key_entry(
+        policy_id="audit-policy", key_id="alr-lab-key",
+        signer_private_key=signer, scopes=["alr:evidence:sign"],
+        not_before="2026-01-01T00:00:00Z", not_after="2028-01-01T00:00:00Z",
+    )
+    policy = create_alr_trust_policy(
+        policy_id="audit-policy", generation=3, previous_digest="a" * 64,
+        issued_at="2026-12-29T00:00:00Z", entries=[entry],
+        authority_private_key=authority,
+    )
+    return authority, policy
+
+
+def test_policy_authorized_verification_binds_snapshot_to_audit_event(tmp_path):
+    authority, policy = _trusted_policy_fixture()
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    bundle = tmp_path / "bundle.json"
+    bundle.write_text('{"schema":"test","evidence":1}', encoding="utf-8")
+    result = verify_and_record_alr_evidence_with_trust_policy(
+        bundle_path=bundle, signature_hex="22" * 64, trust_policy=policy,
+        authority_public_key=authority.public_key(), key_id="alr-lab-key",
+        required_scope="alr:evidence:sign", verification_time="2026-12-29T00:00:00Z",
+        minimum_policy_generation=3, expected_policy_predecessor_digest="a" * 64,
+        verifier_command=_fake_verifier(tmp_path, _valid_verdict()),
+        event_store=store, session_id="alr-policy-session", verifier_commit="b" * 40,
+    )
+    assert result["accepted"] is True
+    payload = store.read_events("alr-policy-session")[0]["payload"]
+    assert payload["trust_policy_binding"]["policy_generation"] == 3
+    assert payload["trust_policy_binding"]["policy_digest_sha256"] == policy["policy_digest_sha256"]
+    assert payload["trust_policy_binding"]["authorized"] is True
+
+
+def test_policy_denial_is_durably_recorded_without_running_verifier(tmp_path):
+    authority, policy = _trusted_policy_fixture()
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    bundle = tmp_path / "bundle.json"
+    bundle.write_text('{"schema":"test","evidence":1}', encoding="utf-8")
+    result = verify_and_record_alr_evidence_with_trust_policy(
+        bundle_path=bundle, signature_hex="22" * 64, trust_policy=policy,
+        authority_public_key=authority.public_key(), key_id="alr-lab-key",
+        required_scope="alr:policy:approve", verification_time="2026-12-29T00:00:00Z",
+        minimum_policy_generation=3, expected_policy_predecessor_digest="a" * 64,
+        verifier_command=[str(tmp_path / "verifier-must-not-run")],
+        event_store=store, session_id="alr-denied-session", verifier_commit="b" * 40,
+    )
+    assert result["accepted"] is False
+    assert result["failure_class"] == "TRUST_POLICY_DENIED"
+    payload = store.read_events("alr-denied-session")[0]["payload"]
+    assert payload["trust_policy_binding"]["authorized"] is False
+    assert payload["failure_class"] == "TRUST_POLICY_DENIED"

@@ -63,3 +63,8 @@ recorded when the event store remains writable.
 Implementation is proposed on the PR branch. Tests must pass at the exact
 head, and a clean-checkout reproduction remains required. This component does
 not establish independent external audit anchoring or key lifecycle governance.
+
+
+## ALR-03 policy-bound verification integration
+
+`verify_and_record_alr_evidence_with_trust_policy` now resolves the signer through the authority-signed ALR policy before invoking the Rust verifier. It binds policy ID, generation, immutable policy digest, key ID, required scope, caller-supplied evaluation time, key fingerprint when authorized, and authorization outcome into the existing ResearchEventStore event. A policy-denied attempt is durably recorded as `TRUST_POLICY_DENIED` without invoking the Rust verifier. The caller must retain the full policy snapshot in its governed archive and independently pin the authority key and anti-rollback high-water mark. The recorded digest identifies the exact snapshot; it does not make the local SQLite journal an external trust anchor.

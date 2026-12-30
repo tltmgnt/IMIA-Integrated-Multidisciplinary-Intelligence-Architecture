@@ -113,3 +113,8 @@ The adapter is an audit integration, not a key lifecycle manager. Key
 enrollment, role authorization, rotation, revocation, anti-rollback protection,
 external audit anchoring, TECT-X governance, and independent reproduction
 remain separate obligations.
+
+
+### ALR-03 trusted signer policy binding
+
+The host audit adapter now provides `verify_and_record_alr_evidence_with_trust_policy`, which evaluates the authority-signed signer policy and required scope before calling the Rust detached-signature verifier. Accepted and policy-denied attempts bind the policy generation and digest to the ResearchEventStore event. See [ALR trusted-key lifecycle](ALR_TRUSTED_KEY_LIFECYCLE.md). Exact-head CI and independent reproduction remain pending.

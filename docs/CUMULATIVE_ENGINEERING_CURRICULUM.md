@@ -875,3 +875,16 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Reusable lesson:** cryptographic verification and durable audit are separate acceptance gates. Authenticate with the established verifier, persist the outcome through the canonical event store, then return success only after the stored chain re-verifies. A failed audit write must not be converted into an authenticated success.
 - **Follow-on:** integrate a reviewed trusted-key lifecycle authority (enrollment, role scope, activation, rotation, retirement, revocation, rollback/fork handling) and bind its exact policy snapshot/version into each audit event; then add crash/recovery and independent reproduction.
 - **Governance state:** UNDER REVIEW; exact-head CI and independent reproduction pending.
+
+
+### M14.23 — ALR trusted signer policy and lifecycle (IMPLEMENTED; verification pending)
+
+- **Work item:** ALR-03, branch `feat/alr-trusted-key-lifecycle`, draft PR #1125.
+- **Objective:** move ALR detached-signature acceptance from caller-supplied key labels to a versioned authority-signed signer policy with explicit scopes and lifecycle semantics.
+- **Implementation:** added `src/imia/alr_trusted_key_policy.py` with domain-separated Ed25519 proof-of-possession, immutable key IDs, key fingerprints, scoped authorization, validity intervals, signed policy generations/predecessor digests, retirement/revocation transitions, successor-snapshot rotation, historical status evaluation, and detached content-digest signature verification.
+- **Tests added:** `tests/test_alr_trusted_key_policy.py` covers policy signature and PoP, authority separation, scope denial, tampering/predecessor mismatch, retirement, revocation, rotation, detached signature verification, and invalid lifecycle transitions.
+- **Failure hypotheses:** (1) treat a valid signature as sufficient trust; (2) resolve signer keys through a versioned authority-signed policy. The second is selected because cryptographic possession, role authorization, and policy freshness are distinct gates.
+- **Verification:** exact-head ALR workflow is queued/pending; tests have not yet been observed passing. Independent clean-checkout reproduction NOT PERFORMED.
+- **Limitations:** the caller must pin the authority key and protect the accepted policy high-water mark outside attacker-writable policy storage. Trusted time, dual-control approvals, external anti-rollback anchoring, and emergency recovery are not implemented. ALR-02 adapter integration now resolves the policy before verifier invocation and binds the policy ID/generation/digest, key ID, scope, evaluation time, and authorization outcome into the durable event. The full policy snapshot must remain available in the governed archive.
+- **Reusable lesson:** proof-of-possession is not admission; a new key cannot authorize itself. A detached signature proves key possession, while a separately verified policy establishes scope authorization under the selected snapshot.
+- **Governance state:** UNDER REVIEW; exact-head CI, audit-adapter integration, and independent reproduction pending.

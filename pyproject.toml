@@ -9,13 +9,13 @@ description = "Evidence-aware multidisciplinary scientific topology analysis"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
-dependencies = []
+dependencies = ["cryptography>=42,<47"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5", "jsonschema>=4.20,<5"]
 topology-test = ["gudhi>=3.10,<4", "numpy>=1.20"]
 sympy-test = ["sympy>=1.12,<2"]
-annotation-test = ["jsonschema>=4.20,<5", "cryptography>=42,<47"]
+annotation-test = ["jsonschema>=4.20,<5"]
 world-model = ["torch>=2.2,<3"]
 
 [project.scripts]
