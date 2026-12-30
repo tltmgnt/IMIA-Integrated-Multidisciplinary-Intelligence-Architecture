@@ -1012,3 +1012,11 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - **Exact-head workflow observation before this addendum:** GTP focused runs `52649450041` and `52649452563` were queued; M51 aggregate run `52649452791` and ResearchOS integration run `52649452601` were also queued. No job-step result was available at that observation. Generic CI run `52649447079` and curriculum-evidence run `52649448507` completed with failure but exposed zero jobs; classify these as UNKNOWN/UNCLASSIFIED, not as code failures or passes.
 - **Acceptance state:** all authored regression cases and JSON schema/catalog validation remain NOT_TESTED until the final-head workflows complete. Do not update event catalog statuses to PASS based on authored tests.
 - **Next:** inspect the final head after this record update; poll the focused GTP workflow and aggregate checks; preserve exact logs and update event statuses only from observed outcomes.
+
+
+### M14.22 branch ancestry addendum
+
+- **Observed PR branch head before this addendum:** `9d6f1f1fe0e5ce3770b8d629091962031f9ad455`.
+- **Current stacked base:** PR #1124 branch `feat/gtp-02-reviewed-lean-binding` at `2861cd7e42fe75c9dfaa1abd5d5f0b2e71445ed4`; comparison reported 46 commits ahead and 3 behind, with PR #1130 `mergeable=false`.
+- **Base changes inspected:** GTP-02 binding validator, its tests, and the cumulative curriculum. The current base's GTP-02 repair-cycle curriculum section was copied into this branch so the curriculum additions are retained. The GTP-02 source/test files are inherited base changes and are not part of the GTP-03–GTP-07 repair scope.
+- **Disposition:** content synchronization does not reconcile commit ancestry. Do not merge or mark PR #1130 ready while the base is ahead and GitHub reports mergeable=false. A proper branch update/rebase/merge operation and exact-head revalidation remain blocked.
