@@ -51,7 +51,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  e14-clean-room-reproduction:
+  e14-clean-runner-repeatability:
     needs: e14-exporter-smoke
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -94,7 +94,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 - "$RUNNER_TEMP/primary-assurance" "$RUNNER_TEMP/clean-room-assurance" "$RUNNER_TEMP/clean-room-assurance/clean-room-reproduction.json" <<'PY'
+          python3 - "$RUNNER_TEMP/primary-assurance" "$RUNNER_TEMP/clean-room-assurance" "$RUNNER_TEMP/clean-room-assurance/clean-runner-repeatability.json" <<'PY'
           import hashlib, json, sys
           from pathlib import Path
           primary, reproduction, output = map(Path, sys.argv[1:])
@@ -129,12 +129,12 @@ jobs:
               comparisons.append({"artifact": name, "status": "PASS" if same_head and both_revalidate else "FAIL", "same_exact_head": same_head, "both_gate_sets_revalidate": both_revalidate})
           passed = all(item["status"] == "PASS" for item in comparisons)
           dossier = {
-              "schema": "imia.e14.clean_runner_reproduction.v1",
+              "schema": "imia.e14.clean_runner_repeatability.v1",
               "source_head_sha": "${{ github.event.pull_request.head.sha || github.sha }}",
               "fresh_runner": True,
               "independent_implementation": False,
               "comparisons": comparisons,
-              "disposition": "REPRODUCED_SAME_IMPLEMENTATION" if passed else "BLOCK",
+              "disposition": "REPEATABLE_SAME_IMPLEMENTATION" if passed else "BLOCK",
               "limitation": "This verifies repeatability on a separate clean runner using the same repository implementation and pinned toolchain. It is not independent implementation reproduction or human acceptance.",
           }
           output.write_text(json.dumps(dossier, sort_keys=True, indent=2) + "\n", encoding="utf-8")
@@ -147,7 +147,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: e14-clean-room-reproduction-${{ github.event.pull_request.head.sha || github.sha }}
+          name: e14-clean-runner-repeatability-${{ github.event.pull_request.head.sha || github.sha }}
           path: ${{ runner.temp }}/clean-room-assurance/
           if-no-files-found: error
           retention-days: 30
