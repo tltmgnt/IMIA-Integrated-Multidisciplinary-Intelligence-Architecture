@@ -1,5 +1,5 @@
 import Lean
-open Lean Elab Command
+open Lean Elab Command Meta
 
 namespace IMIA.DependencyExport
 
@@ -61,9 +61,12 @@ elab "#imia_deps " n:ident : command => do
     ("end", toJson ranges.range.endPos),
     ("selection_start", toJson ranges.selectionRange.pos),
     ("selection_end", toJson ranges.selectionRange.endPos)]
+  let declarationType ← liftTermElabM do
+    ppExpr info.type
   let json := Json.mkObj [
     ("schema", toJson "imia.lean.dependency-closure.v2"),
     ("declaration", toJson name.toString),
+    ("type", toJson declarationType.pretty),
     ("module", toJson moduleName.toString),
     ("source_range", sourceRange),
     ("value_available", toJson (info.value? (allowOpaque := true)).isSome),

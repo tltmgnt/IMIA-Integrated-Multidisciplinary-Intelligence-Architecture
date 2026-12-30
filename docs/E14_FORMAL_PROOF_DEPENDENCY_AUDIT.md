@@ -134,3 +134,15 @@ full dependency completeness assurance, and independent clean-runner
 reproduction remain open.
 
 No audit implementation, dependency closure, independent reproduction, or theorem review is claimed by this planning document. The module may be promoted only after the acceptance criteria are evidenced at an exact commit.
+
+
+## E14 exact declaration statement capture
+
+The dependency exporter now emits the Lean pretty-printed type of each selected
+declaration as a required `type` field. The Rust validator rejects records
+without a non-empty type, and the pinned-toolchain smoke workflow asserts the
+controlled fixture's exported proposition. This preserves the encoded
+proposition alongside dependency metadata for later statement-fidelity
+review. Pretty-printed types are review inputs, not a proof that the encoded
+statement matches an informal research claim; canonical formatting and
+reviewer sign-off remain separate requirements.

@@ -84,6 +84,7 @@ pub fn validate_e14_dependency_record(record: &Value) -> Result<(), String> {
         return Err("unsupported E14 dependency record schema".into());
     }
     let root = nonempty(record, "declaration")?;
+    nonempty(record, "type")?;
     let module = nonempty(record, "module")?;
     if module
         .split('.')
@@ -157,6 +158,7 @@ mod tests {
         json!({
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.fixtureTheorem",
+            "type": "True",
             "module": "IMIA.Assurance.E14DependencyAuditFixture",
             "source_range": { "start": {"line": 1, "column": 0}, "end": {"line": 2, "column": 0}, "selection_start": {"line": 1, "column": 0}, "selection_end": {"line": 1, "column": 1} },
             "value_available": true,
@@ -174,6 +176,24 @@ mod tests {
     #[test]
     fn accepts_complete_transitive_axiom_record() {
         assert!(validate_e14_dependency_record(&valid()).is_ok());
+    }
+
+    #[test]
+    fn rejects_missing_declaration_type() {
+        let mut record = valid();
+        record.as_object_mut().unwrap().remove("type");
+        assert!(validate_e14_dependency_record(&record)
+            .unwrap_err()
+            .contains("type"));
+    }
+
+    #[test]
+    fn rejects_empty_declaration_type() {
+        let mut record = valid();
+        record["type"] = json!("  ");
+        assert!(validate_e14_dependency_record(&record)
+            .unwrap_err()
+            .contains("type"));
     }
 
     #[test]
@@ -220,6 +240,7 @@ mod tests {
         let record = json!({
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.fixtureNoncomputable",
+            "type": "True",
             "module": "IMIA.Assurance.E14DependencyAuditFixture",
             "source_range": { "start": {"line": 1, "column": 0}, "end": {"line": 2, "column": 0}, "selection_start": {"line": 1, "column": 0}, "selection_end": {"line": 1, "column": 1} },
             "value_available": true,
@@ -243,6 +264,7 @@ mod tests {
         let b = json!({
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.fixtureNoncomputable",
+            "type": "True",
             "module": "IMIA.Assurance.E14DependencyAuditFixture",
             "source_range": { "start": {"line": 1, "column": 0}, "end": {"line": 2, "column": 0}, "selection_start": {"line": 1, "column": 0}, "selection_end": {"line": 1, "column": 1} },
             "value_available": true,
@@ -329,6 +351,7 @@ mod provenance_tests {
         let record = json!({
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.E14Fixture.fixtureTheorem",
+            "type": "True",
             "module": "IMIA.Assurance.E14DependencyAuditFixture",
             "source_range": { "start": {"line": 1, "column": 0}, "end": {"line": 2, "column": 0}, "selection_start": {"line": 1, "column": 0}, "selection_end": {"line": 1, "column": 1} },
             "value_available": true,
@@ -359,6 +382,7 @@ mod provenance_tests {
         let record = json!({
             "schema": E14_SCHEMA,
             "declaration": "IMIA.Assurance.E14Fixture.fixtureTheorem",
+            "type": "True",
             "module": "IMIA.Assurance.NotInventoried",
             "source_range": { "start": {"line": 1, "column": 0}, "end": {"line": 2, "column": 0}, "selection_start": {"line": 1, "column": 0}, "selection_end": {"line": 1, "column": 1} },
             "value_available": true,
@@ -762,6 +786,7 @@ mod source_slice_tests {
         let record = json!({
             "schema": E14_SCHEMA,
             "declaration": "Demo.foo",
+            "type": "True",
             "module": "Demo",
             "source_range": {
                 "start": {"line": 2, "column": 0},
@@ -811,6 +836,7 @@ mod source_slice_tests {
         let record = json!({
             "schema": E14_SCHEMA,
             "declaration": "Demo.foo",
+            "type": "True",
             "module": "Demo",
             "source_range": {
                 "start": {"line": 2, "column": 0},
@@ -864,6 +890,7 @@ mod source_slice_tests {
         let record = json!({
             "schema": E14_SCHEMA,
             "declaration": "Demo.Sub.foo",
+            "type": "True",
             "module": "Demo.Sub",
             "source_range": {
                 "start": {"line": 3, "column": 0},
