@@ -11,7 +11,7 @@ Coverage is measured independently across detection, classification, handling, e
 - `BLOCKED`: validation cannot proceed because required infrastructure or evidence is unavailable.
 - `NOT_APPLICABLE`: only with an explicit scope justification.
 
-For each dimension, report numerator, denominator, excluded events, and exclusion rationale. The scheduler catalog currently records 0 accepted exact-head evidence items out of 18 eventualities for each dimension; this is not a statement that source code is absent.
+For each dimension, report numerator, denominator, excluded events, and exclusion rationale. The scheduler catalog currently records 0 accepted exact-head evidence items out of 19 eventualities for each dimension; this is not a statement that source code is absent.
 
 ## Critical event gate
 
