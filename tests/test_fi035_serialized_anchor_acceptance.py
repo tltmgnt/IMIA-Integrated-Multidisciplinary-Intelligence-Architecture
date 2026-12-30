@@ -4,6 +4,7 @@ import threading
 
 import pytest
 
+from imia import approval_policy_anchor as anchor_module
 from imia.approval_policy import create_signed_approval_policy_snapshot
 from imia.approval_policy_anchor import (
     ApprovalPolicyAnchorError,
@@ -15,6 +16,25 @@ from imia.approval_policy_state import _root_fingerprint
 Ed25519PrivateKey = pytest.importorskip(
     "cryptography.hazmat.primitives.asymmetric.ed25519"
 ).Ed25519PrivateKey
+
+
+class ObservedConnection:
+    def __init__(self, connection, *, competing_writer, attempted, acquired):
+        self._connection = connection
+        self._competing_writer = competing_writer
+        self._attempted = attempted
+        self._acquired = acquired
+
+    def execute(self, sql, *args, **kwargs):
+        if self._competing_writer and sql.strip().upper() == "BEGIN IMMEDIATE":
+            self._attempted.set()
+            result = self._connection.execute(sql, *args, **kwargs)
+            self._acquired.set()
+            return result
+        return self._connection.execute(sql, *args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._connection, name)
 
 
 class PausingAnchor:
@@ -59,7 +79,7 @@ def _accept(anchor, database, root, snapshot):
     )
 
 
-def test_concurrent_fork_is_rejected_without_advancing_anchor_again(tmp_path):
+def test_concurrent_fork_is_rejected_without_advancing_anchor_again(tmp_path, monkeypatch):
     root = Ed25519PrivateKey.generate()
     database = tmp_path / "policy.sqlite3"
     real_anchor = SQLiteHostMonotonicAnchor(tmp_path / "external.sqlite3")
@@ -67,26 +87,43 @@ def test_concurrent_fork_is_rejected_without_advancing_anchor_again(tmp_path):
     first = _snapshot(root, "receipt-first")
     competing = _snapshot(root, "receipt-competing")
     results = {}
-    second_started = threading.Event()
+    second_begin_attempted = threading.Event()
+    second_begin_acquired = threading.Event()
+    real_connect = anchor_module._connect
+
+    def observed_connect(path):
+        competing_writer = threading.current_thread().name == "fi035-competing-writer"
+        connection = real_connect(path)
+        return ObservedConnection(
+            connection,
+            competing_writer=competing_writer,
+            attempted=second_begin_attempted,
+            acquired=second_begin_acquired,
+        )
+
+    monkeypatch.setattr(anchor_module, "_connect", observed_connect)
 
     def accept_first():
         results["first"] = _accept(anchor, database, root, first)
 
     def accept_competing():
-        second_started.set()
         try:
             results["second"] = _accept(anchor, database, root, competing)
         except ApprovalPolicyAnchorError as exc:
             results["second_error"] = exc
 
-    first_thread = threading.Thread(target=accept_first)
-    second_thread = threading.Thread(target=accept_competing)
+    first_thread = threading.Thread(target=accept_first, name="fi035-first-writer")
+    second_thread = threading.Thread(target=accept_competing, name="fi035-competing-writer")
     first_thread.start()
     assert anchor.cas_entered.wait(timeout=10)
     second_thread.start()
-    assert second_started.wait(timeout=10)
-    # The first transaction holds BEGIN IMMEDIATE while paused inside external
-    # CAS. The competing writer must wait until the first local commit finishes.
+    assert second_begin_attempted.wait(timeout=10)
+    # Observe the competing thread immediately before its real SQLite
+    # BEGIN IMMEDIATE call. While the first writer is paused inside external
+    # CAS and retains its write reservation, the second BEGIN must not return.
+    assert not second_begin_acquired.wait(timeout=0.2)
+    assert second_thread.is_alive()
+    assert "second" not in results
     anchor.release_cas.set()
     first_thread.join(timeout=15)
     second_thread.join(timeout=15)
