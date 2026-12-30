@@ -115,8 +115,11 @@ class TestE14AgenticController(unittest.TestCase):
         by_id = {row["gate_id"]: row for row in dossier["gates"]}
         by_id["python_registry"]["dependencies"] = ["python_registry_tests"]
         by_id["python_registry_tests"]["dependencies"] = ["python_registry"]
-        with self.assertRaisesRegex(ValueError, "contains a cycle"):
-            MODULE.validate_dossier(dossier)
+        expected = dict(MODULE.REQUIRED_DEPENDENCIES)
+        expected["python_registry"] = ["python_registry_tests"]
+        with patch.object(MODULE, "REQUIRED_DEPENDENCIES", expected):
+            with self.assertRaisesRegex(ValueError, "contains a cycle"):
+                MODULE.validate_dossier(dossier)
 
     def test_dossier_rejects_missing_required_dependency_edge(self):
         dossier = self.valid_dossier()
