@@ -1626,3 +1626,11 @@ Other exact-head successful workflows:
 - **Verification status:** exact-head repair CI is pending; no independent reproduction or formal proof is claimed. Earlier failed runs remain preserved as failures.
 - **Residual TGA-Ω gaps:** durable event history, crash/restart recovery, cancellation/resource limits, concurrency, trusted provenance, independent Lean replay, TECT-X authorization, and canonical eventuality taxonomy mapping remain unimplemented or pending.
 - **Disposition:** IN PROGRESS; PR remains draft and unmerged until exact-head acceptance and stacked-base reconciliation.
+
+
+### PR #1130 verification addendum
+
+- **Implementation/CI-wiring head before this addendum:** `e530ca30fc98c010727ec425f57428fad09404bc`.
+- GTP focused runs `52649450041` and `52649452563`, M51 run `52649452791`, and ResearchOS integration run `52649452601` were queued at last observation; no completed job result was available. Generic CI `52649447079` and curriculum evidence `52649448507` failed with zero jobs exposed and remain UNKNOWN/UNCLASSIFIED.
+- The GTP eventuality catalog and schema were authored; all event test statuses remain NOT_TESTED pending a completed exact-head run. The single explicitly NOT_IMPLEMENTED lifecycle event remains outside this stateless component slice.
+- PR #1124 remains open/draft, so PR #1130 is a stacked dependent change. Do not merge #1130 until #1124 is resolved, the base is updated, and all exact-head checks are rerun.
