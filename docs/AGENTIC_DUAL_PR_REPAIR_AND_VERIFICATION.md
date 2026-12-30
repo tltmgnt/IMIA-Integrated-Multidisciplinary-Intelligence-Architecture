@@ -1,6 +1,6 @@
 # IMIA Ω — Agentic Dual-PR Repair and Verification Controller
 
-**Status:** implementation proposal committed to a dedicated branch; executable autonomous repair and provider-backed model execution are NOT IMPLEMENTED by this document.
+**Status:** process contract and first Rust state/evidence contracts implemented on a dedicated branch; tests and CI verification pending. Persistent autonomous repair and provider-backed model execution are NOT IMPLEMENTED.
 **Targets:** PR #1122 (active Rust/Lean differential corpus) and PR #978 (merged DRAT checker; regression/assurance baseline).
 **Control model:** TGA-Ω diagnosis → ResearchOS repair planning → bounded execution → exact-head verification → TECT-X decision.
 
@@ -93,16 +93,16 @@ The agent may read repository state, create isolated branches, author candidate 
 
 ## 7. Implementation boundary and next engineering increments
 
-This branch establishes the shared process contract only. It does not yet provide a persistent agent runtime, model/provider integration, GitHub event listener, sandbox executor, durable database, scheduler or autonomous patch generation. Those must be implemented and tested as separate increments:
+This branch establishes the shared process contract and A1 Rust state/evidence contracts. The A1 module has regression tests authored, but exact-head CI has not yet verified them. It does not yet provide a persistent agent runtime, model/provider integration, GitHub event listener, sandbox executor, durable database, scheduler or autonomous patch generation. Remaining increments:
 
-- **A1:** typed Rust task/evidence/state contracts and fail-closed transition tests.
-- **A2:** GitHub read-only observer with exact-head binding.
-- **A3:** TGA-Ω requirement-to-evidence graph and gap report.
-- **A4:** competing repair hypothesis schema and evidence-backed plan validator.
-- **A5:** isolated patch executor with explicit path/command allowlists.
-- **A6:** test runner and immutable evidence artifact writer.
-- **A7:** independent reproduction worker and discrepancy capture.
-- **A8:** TECT-X policy engine and human approval boundary.
-- **A9:** curriculum/continuity writer and end-to-end fault-injection campaign.
+- [x] **A1:** typed Rust task/evidence/state contracts and fail-closed transition tests authored; exact-head CI pending.
+- [ ] **A2:** GitHub read-only observer with exact-head binding.
+- [ ] **A3:** TGA-Ω requirement-to-evidence graph and gap report.
+- [ ] **A4:** competing repair hypothesis schema and evidence-backed plan validator.
+- [ ] **A5:** isolated patch executor with explicit path/command allowlists.
+- [ ] **A6:** test runner and immutable evidence artifact writer.
+- [ ] **A7:** independent reproduction worker and discrepancy capture.
+- [ ] **A8:** TECT-X policy engine and human approval boundary.
+- [ ] **A9:** curriculum/continuity writer and end-to-end fault-injection campaign.
 
 The first operational milestone is not “autonomous repair complete.” It is a read-only agent that can correctly discover both PR states, bind every check to exact commits, and emit an auditable TGA-Ω gap report without changing repository state.
