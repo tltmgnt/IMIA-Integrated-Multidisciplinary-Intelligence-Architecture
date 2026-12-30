@@ -20,7 +20,7 @@ from typing import Any
 
 API = "https://api.github.com"
 SECRET_PATTERNS = (
-    re.compile(r"(?i)(token|password|secret|authorization)(\s*[:=]\s*)[^\s,;]+"),
+    re.compile(r"(?i)(token|password|secret|authorization)(\s*[:=]\s*)(?:Bearer\s+)?[^\s,;]+"),
     re.compile(r"(?i)Bearer\s+[A-Za-z0-9._~+/=-]+"),
 )
 
@@ -156,7 +156,8 @@ def collect(repo: str, number: int, reader: GitHubReader) -> dict[str, Any]:
                 } for step in job.get("steps", []) if isinstance(step, dict)],
             } for job in jobs],
             "jobs_error": jobs_error,
-            "workflow_head_matches_target": run.get("head_sha") == sha,\n            "classification": classify_run(run, jobs, jobs_error, sha),
+            "workflow_head_matches_target": run.get("head_sha") == sha,
+            "classification": ("WORKFLOW_RUN_EVIDENCE_UNAVAILABLE" if run_error else classify_run(run, jobs, jobs_error, sha)),
             "linked_checks": linked_checks,
         })
 
