@@ -1080,3 +1080,18 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - **Preserved boundaries:** no theorem proof result was inferred; no ProofRegistry mutation or claim promotion; all 23 local eventualities remain `NOT_TESTED`. The canonical 160-event catalog pass is catalog integrity only, not runtime six-dimensional assurance.
 - **Remaining gates:** strict Ruff and pytest must run on the final exact head; aggregate CI and independent clean-checkout reproduction remain pending. The branch comparison currently reports 83 commits ahead and 8 behind `main`; ancestry synchronization and final exact-head validation remain pending. PR remains draft and unmerged.
 - **Disposition:** source repair implemented; acceptance BLOCKED/PENDING final-head strict CI and branch ancestry review.
+
+
+---
+
+## Agentic repair runtime — model planner and host-governed sandbox (2026-12-30)
+
+- **Work item:** stacked implementation branch `feat/model-planner-bubblewrap-repair-executor`, following PR #1191 and merged PR #1192.
+- **Baseline:** PR #1191 controller branch at `499e856cb076dd6a3e698ceef68214e10efaa26d`.
+- **Observed gap:** the controller could classify selected CI failures and the orchestrator could validate supplied authorizations/receipts, but there was no connected model-backed structured planner or actual isolated patch/test executor.
+- **Implementation:** add OpenAI-compatible HTTPS JSON planning with host-held API key, bounded request/response, redirect rejection, sensitive-log redaction, strict plan fields, and diff-derived path verification. Add bubblewrap executor that clones the exact authorized base into a disposable worktree, applies only allowlisted text diffs, disables network, clears environment, mounts no credentials, enforces host-selected command allowlists, applies output/time bounds, and records command results and diff digest.
+- **Authority boundary:** model supplies diagnosis and patch only. Host supplies authorized repository/PR/head/path budget, test argv, timeout, and sandbox policy. No model command selection, secrets, network, commit, push, or merge. Independent review is a separate TECT-X acceptance input.
+- **Eventualities:** added `docs/PR_REPAIR_RUNTIME_EVENTUALITY_MATRIX.md`; known pending cases are explicitly listed (redirect injection test, malformed/boundary fixtures, sandbox launch/apply failure injection, concurrency/restart and durable event receipt integration).
+- **Tests:** `tests/test_pr_repair_runtime.py` covers planner credential/HTTPS/strict-output/path constraints and a real bubblewrap apply-and-test integration when bwrap is present. CI installs bubblewrap and runs the integration test. Results are pending for the exact PR head; no pass is claimed.
+- **Residual risks:** bwrap isolation depends on Linux user namespace and host kernel configuration; the executor is not a hostile-kernel boundary. The local result is not remote exact-head CI, independent reproduction, or formal proof. Host must independently review resulting diff and create a new PR/commit under separate authorization.
+- **Next:** obtain exact-head CI evidence; add fault-injection tests for every pending event; connect immutable task-event receipts; then integrate the existing W27.3 policy state store with durable external anti-rollback anchors.
