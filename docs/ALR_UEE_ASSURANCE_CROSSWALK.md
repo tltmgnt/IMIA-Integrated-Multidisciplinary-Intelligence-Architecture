@@ -33,3 +33,10 @@ A passing local test establishes only the tested software invariant. A mapped co
 ## Pinned UEE source contract
 
 This mapping is pinned to Universal-Eventuality-Engineering commit `28d424b27227635913f6e250a7253e964f73462d`. Revalidate the schema and dimension/status mapping when the UEE contract changes; do not silently follow a moving default branch.
+
+
+## Durable event persistence bridge
+
+ALR occurrences now have a Rust adapter to the repository's existing assurance::eventuality::EventJournal. It deliberately records ALR-local IDs as UNCLASSIFIED until a canonical taxonomy mapping is explicitly reviewed. The local identifier is retained in the occurrence type and evidence references; unclassified records cannot transition to verified, reproduced, governed, or accepted states.
+
+This is a reuse adapter, not a new registry. The journal is append-only at the API boundary and fails closed on malformed/truncated history, but it is not a cryptographic hash chain. ResearchEventStore, CampaignEvidenceRegistry, and TECT-X retain their distinct authorities. The adapter is not yet called by the ALR CLI, and crash recovery, restart, and supersession fault-injection evidence remains pending.
