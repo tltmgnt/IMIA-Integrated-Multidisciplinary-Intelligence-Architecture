@@ -209,3 +209,18 @@ GTP-01 is implemented in branch `feat/general-purpose-theorem-contract-v1`; veri
 - [ ] Establish authenticated source provenance and reviewer-approved lemma dependency import.
 - [ ] Implement independent Lean replay/kernel verification and connect approved evidence to CampaignEvidenceRegistry/TECT-X without duplicating authority.
 - [ ] Build independently curated, multi-domain benchmark corpus and publish reproducible baseline results.
+
+
+### GTP-03–GTP-07 repair and eventuality hardening (IMPLEMENTED; EXACT-HEAD VERIFICATION PENDING)
+
+- [x] Correct the bounded-search regression oracle: distinguish exact stream exhaustion from a real over-budget stream; preserve the implementation's status semantics.
+- [x] Record candidate-stream exceptions, verifier exceptions, malformed candidates, and unserializable verifier records without promoting results.
+- [x] Validate immutable lemma record digests on registration and retrieval; reject duplicate IDs and tampered records.
+- [x] Add a component-scoped eventuality matrix, machine-readable catalog, and JSON Schema. Canonical taxonomy mapping and lifecycle ownership remain pending.
+- [x] Expand adversarial/boundary tests for finite-search limits, predicate failures, lemma tampering, audit mismatch, and benchmark invalid inputs.
+- [ ] Re-run focused GTP workflow, Ruff, GTP tests, and module compilation on the final exact head; inspect every step log.
+- [ ] Re-run aggregate CI and curriculum-evidence workflows; classify no-job/unknown outcomes separately from source failures.
+- [ ] Add dedicated missing-artifact, malformed-axiom, finite-no-counterexample, invalid catalogue limit, and benchmark domain tests.
+- [ ] Connect event records to existing durable event/evidence authorities and TECT-X; no parallel registry.
+- [ ] Implement independent Lean kernel replay, proof provenance authentication, resource/cancellation supervision, and restart/recovery only through approved existing architecture.
+- [ ] Reconcile PR #1130's stacked base with PR #1124 and revalidate downstream PRs before merge.
