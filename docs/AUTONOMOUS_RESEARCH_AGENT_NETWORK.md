@@ -63,13 +63,9 @@ Example:
 from imia.agent_run_journal import AgentRunJournal
 
 journal = AgentRunJournal("research-runs/agent-runs.jsonl")
-journal.append({
-    "run_id": result.run_id,
-    "completed": result.completed,
-    "governance_state": result.governance_state,
-    "proposals": [proposal.__dict__ for proposal in result.proposals],
-    "tect_events": [event.__dict__ for event in result.controller.history()],
-})
+result = run_agent_network(
+    provider, "Assess model X", "run-2026-001", journal=journal
+)
 records = journal.read_all()
 ```
 
