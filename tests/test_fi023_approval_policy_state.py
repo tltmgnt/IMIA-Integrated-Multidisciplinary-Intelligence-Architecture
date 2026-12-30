@@ -90,8 +90,9 @@ def test_stale_pin_fork_and_wrong_successor_are_rejected(tmp_path):
         accept(database, root, fork, sequence=1, digest=first["snapshot_sha256"])
     with pytest.raises(ApprovalPolicyStateError, match="differs"):
         accept(database, root, fork, sequence=0, digest=None)
+    future = make_snapshot(root, sequence=3, previous=first["snapshot_sha256"])
     with pytest.raises(ApprovalPolicyStateError, match="exactly"):
-        accept(database, root, fork, sequence=1, digest=first["snapshot_sha256"])
+        accept(database, root, future, sequence=1, digest=first["snapshot_sha256"])
 
 
 def test_deleted_or_rolled_back_local_state_fails_closed(tmp_path):
