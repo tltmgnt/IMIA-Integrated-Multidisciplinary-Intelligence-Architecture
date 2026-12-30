@@ -1,0 +1,36 @@
+name: GTP parallel engines
+on:
+  pull_request:
+    branches: [main, feat/gtp-02-reviewed-lean-binding]
+    paths:
+      - "src/imia/gtp_*.py"
+      - "tests/test_gtp_parallel_engines.py"
+      - "docs/GENERAL_PURPOSE_THEOREM_PROVING.md"
+      - ".github/workflows/gtp-parallel-engines.yml"
+  push:
+    branches: [feat/gtp-03-07-parallel-engine-slice]
+    paths:
+      - "src/imia/gtp_*.py"
+      - "tests/test_gtp_parallel_engines.py"
+      - "docs/GENERAL_PURPOSE_THEOREM_PROVING.md"
+      - ".github/workflows/gtp-parallel-engines.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gtp-parallel-engines:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Lint GTP engine modules and tests
+        run: ruff check src/imia/gtp_proof_search.py src/imia/gtp_counterexample.py src/imia/gtp_lemma_library.py src/imia/gtp_independent_verifier.py src/imia/gtp_benchmark.py tests/test_gtp_parallel_engines.py
+      - name: Run GTP parallel engine regression tests
+        run: python -m pytest -q tests/test_gtp_parallel_engines.py
+      - name: Compile all GTP Python modules
+        run: python -m compileall -q src/imia/gtp_*.py
