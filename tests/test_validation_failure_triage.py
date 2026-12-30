@@ -191,3 +191,62 @@ def test_repository_snapshot_flags_observed_failure_points():
     assert "BASE_BRANCH_MOVED" in categories
     assert "CAPABILITY_NOT_IN_TARGET_BRANCH" in categories
     assert result["acceptance"] == "BLOCKED"
+
+
+def test_fi012_missing_declared_required_job_fails_closed():
+    item = pr(40, workflow_runs=[{
+        "name": "CI",
+        "head_sha": SHA_HEAD,
+        "status": "completed",
+        "conclusion": "success",
+        "required_jobs": ["unit-tests", "clippy"],
+        "jobs": [{"name": "unit-tests", "conclusion": "success"}],
+    }])
+    result = evaluate_validation_failure_points(snapshot([item]))
+    finding = next(x for x in result["findings"] if x["category"] == "EXACT_HEAD_REQUIRED_JOB_NOT_SATISFIED")
+    assert "missing=clippy" in finding["evidence"]
+    assert result["acceptance"] == "BLOCKED"
+
+
+def test_fi012_skipped_declared_required_job_is_not_a_pass():
+    item = pr(41, workflow_runs=[{
+        "name": "CI",
+        "head_sha": SHA_HEAD,
+        "status": "completed",
+        "conclusion": "success",
+        "required_jobs": ["unit-tests", "lean-proof"],
+        "jobs": [
+            {"name": "unit-tests", "conclusion": "success"},
+            {"name": "lean-proof", "conclusion": "skipped"},
+        ],
+    }])
+    result = evaluate_validation_failure_points(snapshot([item]))
+    finding = next(x for x in result["findings"] if x["category"] == "EXACT_HEAD_REQUIRED_JOB_NOT_SATISFIED")
+    assert "skipped=lean-proof" in finding["evidence"]
+
+
+def test_fi012_missing_job_metadata_is_unverified_not_inferred_success():
+    item = pr(42, workflow_runs=[{
+        "name": "CI",
+        "head_sha": SHA_HEAD,
+        "status": "completed",
+        "conclusion": "success",
+        "required_jobs": ["unit-tests"],
+    }])
+    result = evaluate_validation_failure_points(snapshot([item]))
+    assert any(x["category"] == "EXACT_HEAD_REQUIRED_JOB_EVIDENCE_MISSING" for x in result["findings"])
+    assert result["acceptance"] == "BLOCKED"
+
+
+def test_fi012_non_success_declared_job_is_reported_even_if_workflow_summary_is_green():
+    item = pr(43, workflow_runs=[{
+        "name": "CI",
+        "head_sha": SHA_HEAD,
+        "status": "completed",
+        "conclusion": "success",
+        "required_jobs": ["unit-tests"],
+        "jobs": [{"name": "unit-tests", "conclusion": "failure"}],
+    }])
+    result = evaluate_validation_failure_points(snapshot([item]))
+    finding = next(x for x in result["findings"] if x["category"] == "EXACT_HEAD_REQUIRED_JOB_NOT_SATISFIED")
+    assert "non-success=unit-tests" in finding["evidence"]
