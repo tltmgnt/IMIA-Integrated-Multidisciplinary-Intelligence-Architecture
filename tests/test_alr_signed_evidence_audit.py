@@ -156,7 +156,7 @@ def test_preexisting_corrupt_event_chain_blocks_acceptance(tmp_path):
 def test_timeout_is_durably_recorded(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     script = tmp_path / "slow_verifier.py"
-    script.write_text("import time; time.sleep(2)\\n", encoding="utf-8")
+    script.write_text("import time; time.sleep(2)\n", encoding="utf-8")
     result = _call(
         tmp_path, store, [sys.executable, str(script)], timeout_seconds=0.05
     )
