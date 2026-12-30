@@ -55,28 +55,37 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "mapped_events",
             "verified_events",
             "applicable_events",
             "status",
             "note"
           ],
           "properties": {
+            "mapped_events": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18
+            },
             "verified_events": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 18
             },
             "applicable_events": {
               "type": "integer",
-              "minimum": 1
+              "const": 18
             },
             "status": {
               "enum": [
-                "NOT_TESTED",
-                "PASS",
-                "FAIL",
+                "NOT_ASSESSED",
+                "UNMAPPED",
+                "PARTIALLY_MAPPED",
+                "MAPPED",
+                "VERIFIED",
+                "REGRESSION_DETECTED",
                 "BLOCKED",
-                "NOT_IMPLEMENTED",
-                "NOT_APPLICABLE"
+                "INCONCLUSIVE"
               ]
             },
             "note": {
@@ -89,28 +98,37 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "mapped_events",
             "verified_events",
             "applicable_events",
             "status",
             "note"
           ],
           "properties": {
+            "mapped_events": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18
+            },
             "verified_events": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 18
             },
             "applicable_events": {
               "type": "integer",
-              "minimum": 1
+              "const": 18
             },
             "status": {
               "enum": [
-                "NOT_TESTED",
-                "PASS",
-                "FAIL",
+                "NOT_ASSESSED",
+                "UNMAPPED",
+                "PARTIALLY_MAPPED",
+                "MAPPED",
+                "VERIFIED",
+                "REGRESSION_DETECTED",
                 "BLOCKED",
-                "NOT_IMPLEMENTED",
-                "NOT_APPLICABLE"
+                "INCONCLUSIVE"
               ]
             },
             "note": {
@@ -123,28 +141,37 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "mapped_events",
             "verified_events",
             "applicable_events",
             "status",
             "note"
           ],
           "properties": {
+            "mapped_events": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18
+            },
             "verified_events": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 18
             },
             "applicable_events": {
               "type": "integer",
-              "minimum": 1
+              "const": 18
             },
             "status": {
               "enum": [
-                "NOT_TESTED",
-                "PASS",
-                "FAIL",
+                "NOT_ASSESSED",
+                "UNMAPPED",
+                "PARTIALLY_MAPPED",
+                "MAPPED",
+                "VERIFIED",
+                "REGRESSION_DETECTED",
                 "BLOCKED",
-                "NOT_IMPLEMENTED",
-                "NOT_APPLICABLE"
+                "INCONCLUSIVE"
               ]
             },
             "note": {
@@ -153,66 +180,41 @@
             }
           }
         },
-        "evidence": {
+        "persistence": {
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "mapped_events",
             "verified_events",
             "applicable_events",
             "status",
             "note"
           ],
           "properties": {
+            "mapped_events": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18
+            },
             "verified_events": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 18
             },
             "applicable_events": {
               "type": "integer",
-              "minimum": 1
+              "const": 18
             },
             "status": {
               "enum": [
-                "NOT_TESTED",
-                "PASS",
-                "FAIL",
+                "NOT_ASSESSED",
+                "UNMAPPED",
+                "PARTIALLY_MAPPED",
+                "MAPPED",
+                "VERIFIED",
+                "REGRESSION_DETECTED",
                 "BLOCKED",
-                "NOT_IMPLEMENTED",
-                "NOT_APPLICABLE"
-              ]
-            },
-            "note": {
-              "type": "string",
-              "minLength": 1
-            }
-          }
-        },
-        "recovery": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "verified_events",
-            "applicable_events",
-            "status",
-            "note"
-          ],
-          "properties": {
-            "verified_events": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "applicable_events": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "status": {
-              "enum": [
-                "NOT_TESTED",
-                "PASS",
-                "FAIL",
-                "BLOCKED",
-                "NOT_IMPLEMENTED",
-                "NOT_APPLICABLE"
+                "INCONCLUSIVE"
               ]
             },
             "note": {
@@ -225,28 +227,80 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "mapped_events",
             "verified_events",
             "applicable_events",
             "status",
             "note"
           ],
           "properties": {
+            "mapped_events": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18
+            },
             "verified_events": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 18
             },
             "applicable_events": {
               "type": "integer",
-              "minimum": 1
+              "const": 18
             },
             "status": {
               "enum": [
-                "NOT_TESTED",
-                "PASS",
-                "FAIL",
+                "NOT_ASSESSED",
+                "UNMAPPED",
+                "PARTIALLY_MAPPED",
+                "MAPPED",
+                "VERIFIED",
+                "REGRESSION_DETECTED",
                 "BLOCKED",
-                "NOT_IMPLEMENTED",
-                "NOT_APPLICABLE"
+                "INCONCLUSIVE"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "verification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mapped_events",
+            "verified_events",
+            "applicable_events",
+            "status",
+            "note"
+          ],
+          "properties": {
+            "mapped_events": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18
+            },
+            "verified_events": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18
+            },
+            "applicable_events": {
+              "type": "integer",
+              "const": 18
+            },
+            "status": {
+              "enum": [
+                "NOT_ASSESSED",
+                "UNMAPPED",
+                "PARTIALLY_MAPPED",
+                "MAPPED",
+                "VERIFIED",
+                "REGRESSION_DETECTED",
+                "BLOCKED",
+                "INCONCLUSIVE"
               ]
             },
             "note": {
