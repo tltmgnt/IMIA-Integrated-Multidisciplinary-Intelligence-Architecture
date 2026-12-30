@@ -46,9 +46,9 @@ def evidence_for(event_id):
         "E017": ["captured_sha256", "current_sha256"],
         "E018": ["input_sha256", "equivalent_encoding_sha256"],
         "E019": ["input_sha256", "canonical_sha256"],
-        "E020": ["profile", "input_sha256"],
+        "E020": ["profile_message", "input_sha256"],
     }
-    return [f"{key}=fixture" for key in keys[event_id]]
+    return [("DIMACS profile requires ASCII input bytes" if key == "profile_message" else f"{key}=fixture") for key in keys[event_id]]
 
 
 def catalog_definition(event_id):
@@ -181,3 +181,19 @@ def test_snapshot_entrypoint_rejects_modified_registry_bytes(tmp_path):
             source_commit=COMMIT, executor_id="worker", environment_id="sandbox",
             attempt=1, artifact_refs=[ARTIFACT],
         )
+
+
+
+def test_all_twenty_handler_contracts_match_the_canonical_registry():
+    root = Path(__file__).resolve().parents[1]
+    registry = json.loads(
+        (root / "research/p-vs-np/eventuality/UNIVERSAL_EVENTUALITY_REGISTRY.json").read_text()
+    )
+    definitions = {item["event_id"]: item for item in registry["events"]}
+    for event_id, contract in CNF_EVENT_CONTRACTS.items():
+        actual = definitions[event_id]
+        assert actual["eventuality"] == contract.eventuality
+        assert actual["required_response"] == contract.required_response
+        assert actual["proposed_transition"] == contract.proposed_transition
+        assert actual["terminal_disposition"] == contract.terminal_disposition
+        assert actual["source_component"] == SOURCE_COMPONENT
