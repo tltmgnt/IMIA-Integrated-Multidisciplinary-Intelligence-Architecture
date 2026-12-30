@@ -1615,3 +1615,14 @@ Other exact-head successful workflows:
 - **Root cause:** the executable declaration was nested inside namespace `IMIA.Complexity.DRAT`, while `lean --run` resolves a root-level `main` entry point.
 - **Correction:** commit `817eb6a7f9bb0726270fb4d63009b9f01e6c7364` closes the namespace before declaring global `main` and uses fully qualified decoder/test references. No parser acceptance rule or formal decoder semantics changed.
 - **Disposition:** harness integration defect corrected in source; exact-head rerun is still required. The old run remains FAILED and is not overwritten or promoted. Independent reproduction remains NOT PERFORMED.
+
+
+## PR #1130 — GTP-03–GTP-07 eventuality-aware repair (IN PROGRESS)
+
+- **Branch / initial head:** `feat/gtp-03-07-parallel-engine-slice`, initially inspected at `4351f5608571dcfe91e5873b274f1cf085d022b5`; consult the live PR for the final head.
+- **Observed failures:** focused GTP workflow runs `52647841810` and `52647843670` stopped at Ruff (TRY004, BLE001, I001). Aggregate run `52647843515` executed the Python suite and exposed a single GTP test-oracle failure: a one-candidate stream was expected to be LIMIT_REACHED even though it was exhausted exactly at a one-candidate budget (2,667 passed, 41 skipped, 35 subtests passed, 1 failed).
+- **Repair:** retain correct stream-aware EXHAUSTED/LIMIT_REACHED semantics; correct the test with distinct exact-exhaustion and over-budget fixtures. Record stream and verifier exceptions; reject malformed/unserializable verifier evidence; verify lemma digests on retrieval and reject duplicate/tampered records. Add boundary/adversarial tests and a component-scoped eventuality matrix/catalog/schema.
+- **Governance boundary:** no ProofRegistry mutation or claim promotion. GTP-06 is not an independent Lean kernel; finite GTP-04 results do not establish universal claims; durable event, reproduction, and claim governance remain with existing authoritative services.
+- **Verification status:** exact-head repair CI is pending; no independent reproduction or formal proof is claimed. Earlier failed runs remain preserved as failures.
+- **Residual TGA-Ω gaps:** durable event history, crash/restart recovery, cancellation/resource limits, concurrency, trusted provenance, independent Lean replay, TECT-X authorization, and canonical eventuality taxonomy mapping remain unimplemented or pending.
+- **Disposition:** IN PROGRESS; PR remains draft and unmerged until exact-head acceptance and stacked-base reconciliation.
