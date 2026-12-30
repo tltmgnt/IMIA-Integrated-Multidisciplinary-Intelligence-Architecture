@@ -1,0 +1,566 @@
+{
+  "schema_version": "imia.e14.agentic_event_registry.v1",
+  "scope": "PR #1177 E14 aggregate declaration export, source inventory, E15 verification, provenance, and evidence governance",
+  "policy": {
+    "unknown_never_pass": true,
+    "specification_is_not_execution": true,
+    "implementation_status_must_be_explicit": true,
+    "evidence_must_bind_exact_head": true,
+    "stale_evidence_invalidates_dependents": true,
+    "human_approval_required_for_acceptance": true
+  },
+  "scenarios": [
+    {
+      "id": "INV-001",
+      "title": "Declaration identity mutation",
+      "severity": "BLOCKING",
+      "trigger": "An exported declaration name is renamed or replaced while preserving record count.",
+      "handler": "scope-verifier",
+      "expected_result": "Reject identity mismatch against independently enumerated declaration set.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-002",
+      "title": "Declaration omission",
+      "severity": "BLOCKING",
+      "trigger": "An eligible declaration record is removed from the export.",
+      "handler": "scope-verifier",
+      "expected_result": "Reject missing declaration coverage.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-003",
+      "title": "Duplicate declaration",
+      "severity": "BLOCKING",
+      "trigger": "A declaration record is duplicated.",
+      "handler": "scope-verifier",
+      "expected_result": "Reject duplicate declaration identities.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-004",
+      "title": "Module reassignment",
+      "severity": "BLOCKING",
+      "trigger": "A declaration is assigned to a different module.",
+      "handler": "provenance-verifier",
+      "expected_result": "Reject module/source inventory mismatch.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-005",
+      "title": "Source range mutation",
+      "severity": "BLOCKING",
+      "trigger": "A source range is removed, reversed, or altered.",
+      "handler": "provenance-verifier",
+      "expected_result": "Reject invalid or source-inconsistent coordinates.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-006",
+      "title": "Candidate count inflation",
+      "severity": "BLOCKING",
+      "trigger": "Candidate count is increased without adding an eligible declaration.",
+      "handler": "scope-verifier",
+      "expected_result": "Reject candidate/exported count inconsistency.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-007",
+      "title": "Coordinated omission",
+      "severity": "HIGH",
+      "trigger": "A declaration is omitted and the summary count is adjusted to conceal it.",
+      "handler": "independent-scope-reviewer",
+      "expected_result": "Compare against an independently derived declaration set; reject unexplained omission.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "ESCALATE",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-008",
+      "title": "Source-less declaration",
+      "severity": "BLOCKING",
+      "trigger": "An eligible declaration lacks source-range metadata.",
+      "handler": "scope-policy-controller",
+      "expected_result": "Apply explicit exclusion policy; never silently count as exported.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-009",
+      "title": "Stale inventory",
+      "severity": "BLOCKING",
+      "trigger": "An inventory from another commit is substituted.",
+      "handler": "inventory-verifier",
+      "expected_result": "Reject commit/source-tree binding mismatch.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-010",
+      "title": "Post-inventory source mutation",
+      "severity": "BLOCKING",
+      "trigger": "Source bytes change after inventory generation.",
+      "handler": "inventory-verifier",
+      "expected_result": "Recompute digest and reject mismatch.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-011",
+      "title": "Cross-run artifact substitution",
+      "severity": "BLOCKING",
+      "trigger": "An artifact from another workflow run is supplied.",
+      "handler": "evidence-controller",
+      "expected_result": "Reject run/head provenance mismatch.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-012",
+      "title": "Malformed JSON",
+      "severity": "BLOCKING",
+      "trigger": "Truncated, malformed, or trailing JSON content is supplied.",
+      "handler": "schema-validator",
+      "expected_result": "Reject parse failure or trailing content.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-013",
+      "title": "Duplicate JSON key",
+      "severity": "BLOCKING",
+      "trigger": "A JSON object contains duplicate keys.",
+      "handler": "schema-validator",
+      "expected_result": "Reject ambiguous duplicate-key input.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-014",
+      "title": "Path traversal",
+      "severity": "BLOCKING",
+      "trigger": "An inventory path escapes the approved Lean source root.",
+      "handler": "path-validator",
+      "expected_result": "Reject traversal, unsafe symlink escape, or absolute path outside root.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-015",
+      "title": "Unresolved dependency",
+      "severity": "BLOCKING",
+      "trigger": "A declaration closure contains unresolved dependencies.",
+      "handler": "closure-verifier",
+      "expected_result": "Reject unresolved dependency references.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-016",
+      "title": "Axiom/closure inconsistency",
+      "severity": "BLOCKING",
+      "trigger": "Axiom metadata is altered independently of dependency closure.",
+      "handler": "closure-verifier",
+      "expected_result": "Reject inconsistent axiom and dependency records.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-017",
+      "title": "Required artifact absent",
+      "severity": "BLOCKING",
+      "trigger": "A required inventory or exporter artifact is missing or empty.",
+      "handler": "artifact-controller",
+      "expected_result": "Fail the evidence-producing workflow step; warning-only upload is insufficient.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-018",
+      "title": "Required stage skipped",
+      "severity": "BLOCKING",
+      "trigger": "E15 or provenance validation is skipped.",
+      "handler": "tect-controller",
+      "expected_result": "Keep acceptance blocked until required stage executes successfully.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-019",
+      "title": "Stale successful check",
+      "severity": "BLOCKING",
+      "trigger": "A successful check belongs to a previous PR head.",
+      "handler": "evidence-controller",
+      "expected_result": "Invalidate prior-head evidence and rerun on exact current head.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "REVALIDATE",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-020",
+      "title": "Inventory/upload timeout",
+      "severity": "BLOCKING",
+      "trigger": "A timeout occurs during inventory or artifact publication.",
+      "handler": "recovery-controller",
+      "expected_result": "Record inconclusive state, reconcile remote state, then retry safely.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "REVALIDATE",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-021",
+      "title": "Nondeterministic export",
+      "severity": "BLOCKING",
+      "trigger": "Repeated export differs under identical source and toolchain.",
+      "handler": "reproducibility-reviewer",
+      "expected_result": "Preserve both outputs and investigate nondeterminism; do not accept silently.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "ESCALATE",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-022",
+      "title": "Verifier common-mode defect",
+      "severity": "HIGH",
+      "trigger": "E14 and E15 share a faulty critical implementation.",
+      "handler": "independence-reviewer",
+      "expected_result": "Identify shared failure modes and block independence claim until mitigated.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "ESCALATE",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-023",
+      "title": "Aggregate import drift",
+      "severity": "BLOCKING",
+      "trigger": "The root IMIA aggregate imports change without corresponding scope validation.",
+      "handler": "scope-verifier",
+      "expected_result": "Recompute expected scope and fail on unexplained drift.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "BLOCK",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    },
+    {
+      "id": "INV-024",
+      "title": "Zero-declaration module",
+      "severity": "BLOCKING",
+      "trigger": "An imported module has no eligible source-located declaration.",
+      "handler": "scope-policy-controller",
+      "expected_result": "Apply explicit module/declaration semantics; do not infer missing coverage solely from an empty module.",
+      "recovery": "Preserve the failed observation, invalidate dependent evidence, and resume only from a verified checkpoint.",
+      "expected_tect_x": "REVALIDATE",
+      "implementation_status": "SPECIFIED_NOT_IMPLEMENTED",
+      "execution_status": "NOT_RUN",
+      "test_mapping": {
+        "path": "tests/test_e14_agentic_event_registry.py",
+        "test": "test_registry_contract_and_eventuality_completeness"
+      },
+      "evidence_requirements": [
+        "exact_head_sha",
+        "test_command_and_exit_code",
+        "workflow_run_and_job_if_ci",
+        "artifact_or_log_reference"
+      ],
+      "evidence_refs": []
+    }
+  ]
+}
