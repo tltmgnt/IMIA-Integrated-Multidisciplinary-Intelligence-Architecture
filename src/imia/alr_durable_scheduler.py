@@ -9,12 +9,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import hashlib
-import json
 import time
 from typing import Any
 
-from imia.alr_laboratory import ScheduleRequest, _canonical, _digest, _utc
+from imia.alr_laboratory import ScheduleRequest, _digest, _utc
 from imia.research_event_store import (
     ZERO_DIGEST,
     ResearchEventIntegrityError,
@@ -123,7 +121,10 @@ class DurableExperimentScheduler:
                     raise SchedulerHistoryError("cancellation prior digest does not match reservation")
                 if not isinstance(cancellation_digest, str) or len(cancellation_digest) != 64:
                     raise SchedulerHistoryError("cancellation digest is invalid")
+                current.pop("reservation_digest", None)
                 current["status"] = "CANCELLED"
+                if _digest(current) != cancellation_digest:
+                    raise SchedulerHistoryError("cancellation digest does not match replayed state")
                 current["reservation_digest"] = cancellation_digest
             else:
                 raise SchedulerHistoryError(f"unknown event type in scheduler stream: {event_type!r}")
