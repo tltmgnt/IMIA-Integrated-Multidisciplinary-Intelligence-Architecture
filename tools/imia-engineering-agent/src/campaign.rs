@@ -80,7 +80,14 @@ impl<'de> Deserialize<'de> for UniqueJson {
             where
                 A: MapAccess<'de>,
             {
-                let mut values = Map::new();
+                // The shared independent-review crate enables serde_json's
+                // arbitrary_precision feature. In that mode serde_json presents
+                // number tokens to custom visitors as a singleton map using this
+                // private key. Decode that representation back into Number rather
+                // than misclassifying fractions/exponents as ordinary JSON objects.
+                const ARBITRARY_PRECISION_NUMBER: &str = "$serde_json::private::Number";
+
+                let mut entries = Vec::new();
                 let mut seen = BTreeSet::new();
                 while let Some((key, value)) = map.next_entry::<String, UniqueJson>()? {
                     if !seen.insert(key.clone()) {
@@ -88,6 +95,23 @@ impl<'de> Deserialize<'de> for UniqueJson {
                             "duplicate JSON object key: {key}"
                         )));
                     }
+                    entries.push((key, value));
+                }
+
+                if entries.len() == 1 && entries[0].0 == ARBITRARY_PRECISION_NUMBER {
+                    if let UniqueJson::String(raw_number) = entries.pop().expect("one entry").1 {
+                        return raw_number
+                            .parse::<Number>()
+                            .map(UniqueJson::Number)
+                            .map_err(serde::de::Error::custom);
+                    }
+                    return Err(serde::de::Error::custom(
+                        "invalid arbitrary-precision JSON number representation",
+                    ));
+                }
+
+                let mut values = Map::new();
+                for (key, value) in entries {
                     values.insert(key, value.into_value());
                 }
                 Ok(UniqueJson::Object(values))
