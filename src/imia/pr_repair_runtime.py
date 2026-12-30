@@ -165,6 +165,9 @@ class OpenAICompatibleRepairPlanner:
         api_key = os.environ.get(self.api_key_env)
         if not api_key:
             raise RepairRuntimeError(f"host credential environment variable {self.api_key_env} is unavailable")
+        _validate_paths(authorized_paths, authorized_paths)
+        if source_context is not None:
+            _validate_paths(tuple(source_context), authorized_paths)
         context = {
             "task": "Diagnose this exact-head CI failure and propose the smallest justified source patch.",
             "evidence": {**asdict(evidence), "log_excerpt": _redact_sensitive_text(evidence.log_excerpt)},
@@ -225,8 +228,8 @@ class OpenAICompatibleRepairPlanner:
         if set(result) != required:
             raise RepairRuntimeError("model plan fields do not match the strict repair-plan contract")
         for key in ("diagnosis", "root_cause", "patch"):
-            if not isinstance(result[key], str):
-                raise RepairRuntimeError(f"model plan {key} must be a string")
+            if not isinstance(result[key], str) or not result[key].strip():
+                raise RepairRuntimeError(f"model plan {key} must be a non-empty string")
         for key in ("hypotheses", "rejected_hypotheses", "changed_paths"):
             if not isinstance(result[key], list) or any(not isinstance(item, str) for item in result[key]):
                 raise RepairRuntimeError(f"model plan {key} must be a list of strings")
