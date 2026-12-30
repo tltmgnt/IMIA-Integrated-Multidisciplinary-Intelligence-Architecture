@@ -1673,3 +1673,15 @@ Clippy failures remain preserved. Keep the PR draft and do not merge.
 - Catalog distinguishes MAPPED (requirement/control mapping exists) from VERIFIED (requires passing evidence bound to exact source commit). Current catalog has 18/18 mapped and 0/18 verified per dimension; no exact-head pass is inferred.
 - UEE remains a reference contract only in this PR: no runtime dependency on the UEE crate is introduced, and no E001–E160 meanings are invented. Existing ResearchEventStore and TECT-X authorities remain unchanged.
 - Compatibility note: ALR adapter currently accepts 40- or 64-hex Git commit identifiers; UEE v0 schema currently specifies 40-hex identifiers. A versioned adapter compatibility decision remains pending.
+
+
+### Observed exact-head Ruff failure and minimal repair (2026-12-30)
+
+- **Observed source head:** `0d60beb6aab90136c0d9fc7e608b10e79aafb087` (PR merge test checkout: `454ac6b579d50bba3a75c3ee5f09de5b1fb1855e`).
+- **Evidence:** ALR-05 focused PR run `52668411322`, job `162994274603`, and focused push run `52668408282`, job `162994279171`, both failed at the lint step. The decoded logs identify one Ruff `I001` import-order violation in `tests/test_alr_tect_governance.py`; regression tests, catalog validation, and compilation were skipped.
+- **Root cause:** test-file imports were not formatted according to the repository Ruff/isort configuration. This is a test hygiene defect, not evidence of a governance-adapter semantic failure.
+- **Repair:** reordered/formatted imports and normalized surrounding test formatting without changing assertions or production behavior. Repair commit: `2593163884f7b2d053f56e57f812cd6ef20ebf95`.
+- **Verification:** exact-head reruns for the repair commit have not yet been observed. Do not mark lint, tests, catalog validation, or compilation PASS until their new exact-head job logs are inspected.
+- **Other workflow outcomes:** generic CI and curriculum-evidence runs at source head `0d60beb6aab90136c0d9fc7e608b10e79aafb087` completed FAILURE with zero job records exposed; root cause remains UNKNOWN / UNCLASSIFIED. They are not attributed to the ALR-05 source change.
+- **Branch state:** PR remains draft and unmerged. At the preceding head, compare reported 45 ahead / 0 behind; GitHub mergeability was true. Recheck ancestry and mergeability after the repair commit.
+- **Independent reproduction:** NOT PERFORMED. **Formal proof:** NOT CLAIMED.
