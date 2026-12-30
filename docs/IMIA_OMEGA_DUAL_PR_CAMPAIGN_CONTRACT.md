@@ -4,7 +4,7 @@
 
 This campaign keeps two related but non-interchangeable engineering workstreams under one coordinator:
 
-- **PR #1122 — active repair:** the R25-24 shared Rust/Lean adversarial JSON differential corpus.
+- **PR #1122 — completed historical baseline:** the R25-24 shared Rust/Lean adversarial JSON differential corpus; merged at head `97c761f321c940a6aa4a6c5eead7951120bb5fa1` with merge commit `44644dcab38e6d1ea16cfb5096bbdc0a6250bc53`.
 - **PR #978 — historical baseline:** the merged Rust DRAT certificate checker. It is closed and merged; it is not an open repair target.
 
 The machine-readable campaign instance is
@@ -46,23 +46,39 @@ DISCOVER
 
 A coordinator may schedule both workstreams concurrently, but may not share their evidence or skip a gate. Each transition is bound to the exact commit being evaluated. Any new commit invalidates prior exact-head acceptance evidence until rerun.
 
-## PR #1122 acceptance gates
+## PR #1122 — completed merge prerequisite
 
-The inspected head recorded in the campaign instance is
-`2cecd529be5c8ec40e9237458b3a9994a176304a`.
+PR #1122 is closed and merged. Its final PR head is
+`97c761f321c940a6aa4a6c5eead7951120bb5fa1`; GitHub merge commit is
+`44644dcab38e6d1ea16cfb5096bbdc0a6250bc53`. The merge commit has parents
+`efbd910970ec2b86a83b09d566a44c00ff2a1b26` (the mainline head at merge) and
+`97c761f321c940a6aa4a6c5eead7951120bb5fa1` (the PR head). This satisfies the
+explicit prerequisite that #1122 be repaired and merged before #1135 acceptance.
 
-Known evidence at that head:
+### Root cause and repair
 
-- Rust production wire-contract and differential corpus job: PASS.
-- Broad Rust formatting, tests, and Clippy job: PASS.
-- Broad Python lint and tests job: PASS.
-- Lean project build: completed successfully in the retained build log.
-- Lean shared-corpus execution: FAIL. A successful Lean build does not erase this failure.
-- Independent clean-checkout reproduction of this exact R25-24 corpus: not established.
-- Full Rust-to-Lean parser refinement theorem: not established.
-- Branch reconciliation: pending; do not rewrite the branch to address divergence without authorization.
+The exact fixture diagnostic was recovered from pre-repair run `52734649563`,
+job `163212555902`: Lean 4.37.1 rejected the reserved identifier
+`variables` at `DRATWireJsonDecoder.lean:172:5` with `unexpected token 'variables'`.
+The library build had passed because it did not compile the separate
+`lean --run` entry point. The minimal source repair renamed the local binding
+to `variableCount`; decoder semantics and corpus expectations were unchanged.
 
-**Blocking rule:** obtain the complete failing Lean fixture output and identify the earliest failing assertion before changing decoder or corpus source. If logs are inaccessible, record the failure as unresolved and improve diagnostics/retrieval; do not infer a root cause.
+### Exact-head evidence at merged PR head
+
+- Rust production wire contract and differential tests: PASS, run `52736261401`, job `163218033902`.
+- Lean JSON-byte decoder: PASS, run `52736261401`, job `163218034332`; R25-23 baseline passed and all 20 R25-24 cases passed.
+- Rust independent-review contract, formatting, and Clippy: PASS, run `52736261480`, job `163218035038`.
+- Python adapter lint and tests: PASS, run `52736261480`, job `163218035052`.
+- Lean formal build, fixture execution, RAT adversarial fixture compilation, and theorem/sequence axiom audits: PASS, run `52736261480`, job `163218034587`.
+- Independent clean-checkout R25-24 reproduction: PASS, run `52736261553`, job `163218034541`; artifact `18235670028`, archive digest `sha256:64c22f6977c8196666ed645e079fee9ad92003ed91af20d8bb4516c044b3a78a`. The internal SHA256 manifest was downloaded and verified.
+- Exact-head check inventory at `97c761f...`: 27/27 checks passed.
+
+### Assurance boundary and residual obligations
+
+The 20-case corpus is finite differential evidence, not an all-input Rust-to-Lean parser refinement theorem. The formal refinement gate therefore remains `NOT_ESTABLISHED`. The clean-checkout reproduction reruns the same implementations in a separate hosted runner; it is not an independently implemented semantic oracle. PR #978's DRAT semantic audit and general soundness proof remain separate, non-blocking research obligations unless the campaign makes those claims.
+
+The original Lean failure, rejected hypotheses, minimal repair, evidence-path failure in the first reproduction attempt, and corrected clean-checkout evidence are preserved in curriculum module E12. A post-merge curriculum update commit on the old #1122 branch was not part of the merge commit; it is carried forward in this campaign PR's curriculum update.
 
 ## PR #978 acceptance gates
 
@@ -98,9 +114,9 @@ The merged PR description explicitly limits the result: it does not establish ge
 
 ## What this increment does—and does not—implement
 
-This increment adds a versioned JSON Schema and a campaign instance containing the two workstreams, their known exact-head state, evidence references, and fail-closed global gates. It makes the campaign state explicit and machine-readable.
+This increment adds a versioned JSON Schema and a campaign instance containing the two workstreams, their exact PR head and merge-commit identities, evidence references, and fail-closed global gates. The typed Rust contract now requires a valid merge commit SHA for every historical merged baseline and supports explicit non-required research gates so finite engineering acceptance is not conflated with unclaimed formal theorems.
 
-It does **not** yet implement schema validation in the Rust CLI, GitHub polling, worker scheduling, diagnostic extraction, sandboxed patch application, independent execution, or automatic TECT-X evidence verification. Those are implementation gates, not capabilities to assume from this document.
+It does **not** yet perform full JSON Schema validation in the Rust CLI, retrieve and authenticate evidence artifacts, poll GitHub, schedule durable concurrent workers, extract all diagnostics automatically, apply sandboxed patches, or make automated TECT-X decisions. Those remain implementation gates, not capabilities to assume from this document.
 
 ## Release criteria for a genuinely production-grade agent
 
