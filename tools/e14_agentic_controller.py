@@ -161,8 +161,10 @@ def verify_scope(log_path: Path, report_path: Path) -> tuple[bool, str]:
 
 
 def execute(artifact_dir: Path, expected_head: str | None = None) -> dict:
+    if not isinstance(expected_head, str) or len(expected_head) != 40 or any(ch not in "0123456789abcdef" for ch in expected_head):
+        raise RuntimeError("--expected-head must be a full lowercase 40-character commit SHA")
     head_before = git(ROOT, "rev-parse", "HEAD")
-    if expected_head and head_before != expected_head:
+    if head_before != expected_head:
         raise RuntimeError(f"checkout SHA mismatch: expected {expected_head}, found {head_before}")
     branch = git(ROOT, "branch", "--show-current")
     if git(ROOT, "status", "--porcelain"):
@@ -278,6 +280,29 @@ def execute(artifact_dir: Path, expected_head: str | None = None) -> dict:
 
 
 
+REQUIRED_DEPENDENCIES = {
+    "python_registry": [],
+    "python_registry_tests": ["python_registry"],
+    "python_controller_tests": ["python_registry_tests"],
+    "python_taxonomy": ["python_controller_tests"],
+    "python_taxonomy_tests": ["python_taxonomy"],
+    "rust_fmt": [],
+    "rust_tests": ["rust_fmt"],
+    "rust_taxonomy_audit": ["rust_tests"],
+    "lean_build": ["rust_taxonomy_audit"],
+    "lean_fixture_export": ["lean_build"],
+    "lean_fixture_assertions": ["lean_fixture_export"],
+    "lean_aggregate_build": ["lean_fixture_export", "lean_fixture_assertions"],
+    "lean_repository_export": ["lean_aggregate_build"],
+    "lean_scope_coverage": ["lean_repository_export"],
+    "inventory_generate": ["lean_repository_export", "lean_scope_coverage"],
+    "inventory_e15_verify": ["inventory_generate"],
+    "provenance_fixture": ["inventory_e15_verify"],
+    "provenance_repository": ["provenance_fixture"],
+    "source_head_stability": [],
+}
+
+
 REQUIRED_GATES = {
     "python_registry", "python_registry_tests", "python_controller_tests",
     "python_taxonomy", "python_taxonomy_tests", "rust_fmt", "rust_tests",
@@ -328,6 +353,8 @@ def validate_dossier(dossier: dict) -> None:
             raise ValueError(f"{gate_id}: dependencies must be an array of gate IDs")
         if any(dep not in by_id for dep in dependencies):
             raise ValueError(f"{gate_id}: dependency references an unknown gate")
+        if dependencies != REQUIRED_DEPENDENCIES[gate_id]:
+            raise ValueError(f"{gate_id}: dependency edges differ from the required assurance DAG")
         status = row.get("status")
         if status not in allowed:
             raise ValueError(f"{gate_id}: unknown gate status {status!r}")
@@ -379,7 +406,7 @@ def main() -> int:
     parser.add_argument("--run", action="store_true", help="execute the bounded E14/E15 gate sequence")
     parser.add_argument("--artifact-dir", type=Path, default=Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "e14-agentic-assurance")
     parser.add_argument("--receipt", type=Path, help="write JSON dossier to this path; stdout if omitted")
-    parser.add_argument("--expected-head", help="required exact source commit SHA to bind this run to")
+    parser.add_argument("--expected-head", required=True, help="required exact source commit SHA to bind this run to")
     args = parser.parse_args()
     if not args.run:
         parser.error("explicit --run is required; this controller never executes on import")
