@@ -90,7 +90,8 @@ versioned DRAT wire profile must instead reject duplicate occurrences before
 that information is lost. This conservative lexical guard is safe for this
 schema: accepted record values contain no field-name string tokens. -/
 def hasDuplicateKnownWireField (input : String) (field : String) : Bool :=
-  (input.splitOn ("\"" ++ field ++ "\"")).length > 2
+  (input.splitOn "}").any fun objectText =>
+    (objectText.splitOn ("\"" ++ field ++ "\"")).length > 2
 
 def hasDuplicateWireFieldKeys (input : String) : Bool :=
   hasDuplicateKnownWireField input "kind" ||
