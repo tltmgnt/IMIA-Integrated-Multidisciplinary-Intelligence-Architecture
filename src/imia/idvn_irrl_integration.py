@@ -157,19 +157,6 @@ def assess_discovery_network_with_irrl(
     )
     assessment["irrl_review_bindings"] = bindings
     assessment["irrl_review_binding_valid"] = bool(evidence_sequence) and not errors and len(bindings) == len(evidence_sequence)
-    assessment["external_reproduction_packets_valid"] = (
-        not errors
-        and all(result.get("valid") is True for result in reproduction_results)
-        and all(
-            record.get("lane") != "external_reproduction"
-            or any(
-                result.get("valid") is True
-                for result in reproduction_results
-            )
-            for record in evidence_sequence
-            if isinstance(record, Mapping)
-        )
-    )
     if errors:
         assessment["errors"].extend(errors)
         if assessment.get("status") != "REJECTED":
@@ -312,6 +299,7 @@ def assess_discovery_network_with_trusted_authorities(
                 )
             except (TypeError, ValueError) as exc:
                 reproduction_result = {"valid": False, "status": "BLOCKED", "errors": [str(exc)]}
+            reproduction_result["evidence_id"] = record.get("evidence_id")
             reproduction_results.append(reproduction_result)
             if reproduction_result.get("valid") is not True:
                 errors.extend(
@@ -342,14 +330,35 @@ def assess_discovery_network_with_trusted_authorities(
             )
     assessment["signed_implementation_receipts"] = receipt_results
     assessment["external_reproduction_packets"] = reproduction_results
+    implementation_errors = [
+        error for error in errors
+        if "signed_receipt" in error or "implementation receipt" in error
+    ]
+    reproduction_errors = [
+        error for error in errors
+        if "reproduction" in error or "reproduction_packet" in error
+    ]
     assessment["signed_implementation_receipts_valid"] = (
-        not errors
+        not implementation_errors
         and all(
             record.get("lane") != "independent_implementation"
             or any(
                 result.get("valid") is True
                 and result.get("receipt_id") == record.get("evidence_id")
                 for result in receipt_results
+            )
+            for record in evidence_sequence
+            if isinstance(record, Mapping)
+        )
+    )
+    assessment["external_reproduction_packets_valid"] = (
+        not reproduction_errors
+        and all(
+            record.get("lane") != "external_reproduction"
+            or any(
+                result.get("valid") is True
+                and result.get("evidence_id") == record.get("evidence_id")
+                for result in reproduction_results
             )
             for record in evidence_sequence
             if isinstance(record, Mapping)
