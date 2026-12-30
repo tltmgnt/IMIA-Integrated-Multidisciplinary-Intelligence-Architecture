@@ -195,6 +195,8 @@ def execute(artifact_dir: Path, expected_head: str | None = None) -> dict:
     results: list[GateResult] = []
     outputs: dict[str, tuple[str, str]] = {}
     failed: set[str] = set()
+    gate_env = os.environ.copy()
+    gate_env["CARGO_TARGET_DIR"] = str(artifact_dir / "cargo-target")
 
     gates = [
         ("python_registry", ["python3", "tools/validate_e14_agentic_event_registry.py"], ROOT, []),
@@ -222,7 +224,7 @@ def execute(artifact_dir: Path, expected_head: str | None = None) -> dict:
             results.append(result)
             failed.add(gate_id)
             continue
-        result, out, err = run_gate(gate_id, command, cwd)
+        result, out, err = run_gate(gate_id, command, cwd, gate_env)
         result.dependencies = list(dependencies)
         if gate_id == "lean_fixture_export":
             fixture_log.write_text(out + err, encoding="utf-8")
@@ -269,11 +271,12 @@ def execute(artifact_dir: Path, expected_head: str | None = None) -> dict:
         failed.add("lean_scope_coverage")
 
     head_after = git(ROOT, "rev-parse", "HEAD")
-    dirty_after = git(ROOT, "status", "--porcelain")
+    dirty_after = git(ROOT, "status", "--porcelain", "--untracked-files=all").splitlines()
     head_stable = head_after == head_before and not dirty_after
     if not head_stable:
         failed.add("source_head_stability")
-        results.append(GateResult("source_head_stability", [], ".", "FAIL", 1, "", "", 0, "HEAD or working tree changed during assurance run"))
+        detail = "HEAD changed during assurance run" if head_after != head_before else "working tree changed during assurance run: " + "; ".join(dirty_after)
+        results.append(GateResult("source_head_stability", [], ".", "FAIL", 1, "", "", 0, detail))
     else:
         results.append(GateResult("source_head_stability", [], ".", "PASS", 0, "", "", 0))
 
