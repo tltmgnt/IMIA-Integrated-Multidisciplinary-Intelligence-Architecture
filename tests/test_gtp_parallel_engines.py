@@ -225,3 +225,18 @@ def test_search_records_iterator_construction_failure():
     assert result["status"] == "ERROR"
     assert result["candidate_count"] == 0
     assert result["stream_error_type"] == "RuntimeError"
+
+def test_search_records_failure_during_budget_lookahead():
+    def broken_after_budget():
+        yield {"theorem_digest": D, "artifact": "x"}
+        raise OSError("look-ahead failed")
+
+    result = bounded_proof_search(
+        D,
+        broken_after_budget(),
+        lambda _candidate: {"status": "REJECTED"},
+        max_candidates=1,
+    )
+    assert result["status"] == "ERROR"
+    assert result["candidate_count"] == 1
+    assert result["stream_error_type"] == "OSError"
