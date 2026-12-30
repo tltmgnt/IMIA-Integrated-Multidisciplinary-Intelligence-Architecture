@@ -67,6 +67,17 @@ class TestE14MasterEventualityRegistry(unittest.TestCase):
         registry["scenarios"][0]["test_mapping"]["path"] = "../../outside.py"
         self.assertTrue(any("escapes repository" in x for x in MODULE.validate(registry, graph)))
 
+    def test_taxonomy_does_not_invent_canonical_event_equivalence(self):
+        registry, graph = load()
+        row = registry["scenarios"][0]
+        row["canonical_event_id"] = "E001"
+        self.assertTrue(any("cannot claim canonical linkage" in x for x in MODULE.validate(registry, graph)))
+
+    def test_taxonomy_overlay_must_not_claim_authority(self):
+        registry, graph = load()
+        registry["registry_role"] = "AUTHORITATIVE"
+        self.assertTrue(any("non-authoritative overlay" in x for x in MODULE.validate(registry, graph)))
+
     def test_policy_is_fail_closed(self):
         registry, graph = load()
         registry["policy"]["unknown_never_pass"] = False
