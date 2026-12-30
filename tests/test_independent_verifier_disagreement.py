@@ -75,3 +75,21 @@ def test_fi011_missing_or_invalid_provenance_fails_closed():
     assert report["disposition"] == "BLOCKED"
     assert report["verifier_records"][0]["record"] is not None
     assert report["verifier_records"][1]["record"] is not None
+
+
+def test_fi011_malformed_verdict_and_non_json_record_fail_closed():
+    malformed_verdict = record("checker-b", "impl-b")
+    malformed_verdict["verdict"] = ["ACCEPT"]
+    report = compare_independent_verifier_results(
+        record("checker-a", "impl-a"), malformed_verdict,
+    )
+    assert report["classification"] == "INVALID_EVIDENCE_RECORD"
+    assert report["disposition"] == "BLOCKED"
+
+    non_json_extra = record("checker-c", "impl-c")
+    non_json_extra["unexpected"] = object()
+    report = compare_independent_verifier_results(
+        record("checker-a", "impl-a"), non_json_extra,
+    )
+    assert report["classification"] == "INVALID_EVIDENCE_RECORD"
+    assert report["disposition"] == "BLOCKED"
