@@ -91,7 +91,7 @@ elab "#imia_deps_all" : command => do
   let mut modules : Array String := #[]
   let mut records : Array Json := #[]
   let mut skippedWithoutRange := 0
-  let mut candidates := 0
+  let mut candidateCount := 0
   for (name, info) in env.constants.toList do
     let moduleName := declarationModule env name
     let moduleText := moduleName.toString
@@ -99,7 +99,7 @@ elab "#imia_deps_all" : command => do
     let isExporter := moduleText == "IMIA.DependencyExport"
     let isAuditDriver := moduleText == "IMIA.E14RepositoryAudit"
     if inImiaScope && !isExporter && !isAuditDriver then
-      candidates := candidates + 1
+      candidateCount := candidateCount + 1
       if !modules.contains moduleText then
         modules := modules.push moduleText
       match ← Lean.findDeclarationRanges? name with
@@ -113,7 +113,7 @@ elab "#imia_deps_all" : command => do
   let summary := Json.mkObj [
     ("schema", toJson "imia.lean.declaration-scope.v1"),
     ("scope", toJson "IMIA aggregate import graph"),
-    ("candidate_declarations", toJson candidates),
+    ("candidate_declarations", toJson candidateCount),
     ("exported_declarations", toJson records.size),
     ("skipped_without_source_range", toJson skippedWithoutRange),
     ("modules", toJson sortedModules)]
