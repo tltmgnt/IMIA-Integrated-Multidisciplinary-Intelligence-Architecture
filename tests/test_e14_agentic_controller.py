@@ -74,6 +74,7 @@ class TestE14AgenticController(unittest.TestCase):
 
 
     def valid_dossier(self):
+        dependencies = MODULE.REQUIRED_DEPENDENCIES
         return {
             "schema": "imia.e14.agentic_assurance_dossier.v1",
             "head_sha": "a" * 40,
@@ -85,7 +86,8 @@ class TestE14AgenticController(unittest.TestCase):
             "disposition": "REVALIDATE",
             "gates": [
                 {"gate_id": gate, "status": "PASS", "exit_code": 0,
-                 "stdout_sha256": "", "stderr_sha256": "", "dependencies": []}
+                 "stdout_sha256": "", "stderr_sha256": "",
+                 "dependencies": dependencies[gate]}
                 for gate in MODULE.REQUIRED_GATES
             ],
         }
@@ -114,6 +116,20 @@ class TestE14AgenticController(unittest.TestCase):
         by_id["python_registry"]["dependencies"] = ["python_registry_tests"]
         by_id["python_registry_tests"]["dependencies"] = ["python_registry"]
         with self.assertRaisesRegex(ValueError, "contains a cycle"):
+            MODULE.validate_dossier(dossier)
+
+    def test_dossier_rejects_missing_required_dependency_edge(self):
+        dossier = self.valid_dossier()
+        by_id = {row["gate_id"]: row for row in dossier["gates"]}
+        by_id["inventory_generate"]["dependencies"] = ["lean_repository_export"]
+        with self.assertRaisesRegex(ValueError, "required assurance DAG"):
+            MODULE.validate_dossier(dossier)
+
+    def test_dossier_rejects_unknown_expected_head_format(self):
+        dossier = self.valid_dossier()
+        dossier["head_sha"] = "A" * 40
+        dossier["expected_head_sha"] = "A" * 40
+        with self.assertRaisesRegex(ValueError, "lowercase full Git commit SHA"):
             MODULE.validate_dossier(dossier)
 
     def test_dependent_gate_cannot_pass_when_prerequisite_failed(self):
