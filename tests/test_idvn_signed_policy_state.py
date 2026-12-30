@@ -7,9 +7,6 @@ import pytest
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from imia.w27_2_key_trust_policy import TRUST_POLICY_SCHEMA
-from imia.w27_3_signed_policy_history import create_signed_policy_snapshot
-
 from imia.idvn_signed_policy_state import (
     IDVNPolicyStateError,
     accept_idvn_policy_successor,
@@ -17,6 +14,8 @@ from imia.idvn_signed_policy_state import (
     reconcile_external_pin,
     verify_idvn_policy_head_pin,
 )
+from imia.w27_2_key_trust_policy import TRUST_POLICY_SCHEMA
+from imia.w27_3_signed_policy_history import create_signed_policy_snapshot
 
 
 def _policy():
