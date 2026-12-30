@@ -48,3 +48,36 @@ pytest -q tests/test_agent_network.py tests/test_agent_runtime.py
 ```
 
 A passing test suite validates software behavior only; it does not establish scientific correctness or agent capability.
+
+## Durable run journal (next increment)
+
+`imia.agent_run_journal.AgentRunJournal` persists caller-supplied run snapshots as
+append-only JSONL records. Each record binds its sequence number, previous
+record hash, and payload into a SHA-256 chain. Reads replay and validate the
+entire chain before returning records; malformed, reordered, duplicated, or
+modified records fail closed. Duplicate run IDs are rejected.
+
+Example:
+
+```python
+from imia.agent_run_journal import AgentRunJournal
+
+journal = AgentRunJournal("research-runs/agent-runs.jsonl")
+journal.append({
+    "run_id": result.run_id,
+    "completed": result.completed,
+    "governance_state": result.governance_state,
+    "proposals": [proposal.__dict__ for proposal in result.proposals],
+    "tect_events": [event.__dict__ for event in result.controller.history()],
+})
+records = journal.read_all()
+```
+
+The journal is deliberately a persistence primitive rather than an implicit
+network side effect: the caller chooses when and where to persist the complete
+result, including partial failures. Use one writer per journal path. The hash
+chain detects changes relative to the recorded chain but does not authenticate
+writers, provide trusted timestamps, prevent a privileged actor from rewriting
+the entire file, encrypt data, or replace backups/access controls. Never store
+credentials or secrets in run payloads. Journal integrity is not scientific
+verification or claim acceptance.
