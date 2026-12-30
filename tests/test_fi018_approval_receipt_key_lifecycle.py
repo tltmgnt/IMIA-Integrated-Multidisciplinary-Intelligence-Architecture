@@ -105,3 +105,46 @@ def test_keyring_rejects_short_or_conflicting_verification_keys(tmp_path):
             receipt_key_id="key-new",
             receipt_verification_keys={"key-new": OLD_KEY},
         )
+
+
+def test_verification_only_keyring_can_verify_without_signing(tmp_path):
+    database = tmp_path / "verify-only.sqlite3"
+    writer = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=OLD_KEY, receipt_key_id="key-old",
+    )
+    writer.consume(
+        "approval-read-only", request_digest=DIGEST,
+        consumer_id="worker", consumed_at=5.0,
+    )
+    reader = DurableApprovalConsumptionGuard(
+        database, receipt_verification_keys={"key-old": OLD_KEY},
+    )
+
+    result = reader.verify_lookup("approval-read-only")
+    assert result.status == "AUTHENTICATED"
+    assert result.key_id == "key-old"
+    with pytest.raises(PermissionError, match="verification-only"):
+        reader.consume(
+            "approval-must-not-downgrade", request_digest=DIGEST,
+            consumer_id="worker", consumed_at=6.0,
+        )
+
+
+def test_verify_only_reader_still_reports_revoked_key(tmp_path):
+    database = tmp_path / "verify-only-revoked.sqlite3"
+    writer = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=OLD_KEY, receipt_key_id="key-old",
+    )
+    writer.consume(
+        "approval-read-only-revoked", request_digest=DIGEST,
+        consumer_id="worker", consumed_at=7.0,
+    )
+    reader = DurableApprovalConsumptionGuard(
+        database,
+        receipt_verification_keys={"key-old": OLD_KEY},
+        revoked_receipt_key_ids={"key-old"},
+    )
+
+    result = reader.verify_lookup("approval-read-only-revoked")
+    assert result.status == "REVOKED_KEY"
+    assert result.receipt is None
