@@ -47,7 +47,7 @@ def test_stale_predecessor_and_rollback_are_rejected(tmp_path):
         anchor.compare_and_swap(
             root_fingerprint=ROOT, expected_sequence=1,
             expected_snapshot_sha256=DIGEST_1, new_sequence=0,
-            new_snapshot_sha256=DIGEST_2,
+            new_snapshot_sha256=None,
         )
 
 
