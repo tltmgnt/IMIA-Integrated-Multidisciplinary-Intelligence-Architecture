@@ -7,6 +7,9 @@ on:
       - "src/imia/alr_assurance_contract.py"
       - "src/imia/research_event_store.py"
       - "tests/test_alr_tect_governance.py"
+      - "docs/ALR_TECT_X_GOVERNANCE_INTEGRATION.md"
+      - "docs/ALR_05_EVENTUALITY_CATALOG.json"
+      - "schemas/alr_05_eventuality_catalog.schema.json"
       - ".github/workflows/alr-tect-governance.yml"
   push:
     branches: [feat/alr-05-tect-governance]
@@ -34,5 +37,10 @@ jobs:
         run: ruff check src/imia/alr_tect_governance.py tests/test_alr_tect_governance.py
       - name: Run governance receipt regression tests
         run: python -m pytest -q tests/test_alr_tect_governance.py
+      - name: Validate ALR-05 eventuality catalog
+        run: |
+          python -m json.tool docs/ALR_05_EVENTUALITY_CATALOG.json >/dev/null
+          python -m json.tool schemas/alr_05_eventuality_catalog.schema.json >/dev/null
+          python -c 'import json, jsonschema; catalog=json.load(open("docs/ALR_05_EVENTUALITY_CATALOG.json", encoding="utf-8")); schema=json.load(open("schemas/alr_05_eventuality_catalog.schema.json", encoding="utf-8")); jsonschema.validate(catalog, schema)'
       - name: Compile governance adapter
         run: python -m py_compile src/imia/alr_tect_governance.py
