@@ -148,3 +148,37 @@ def test_verify_only_reader_still_reports_revoked_key(tmp_path):
     result = reader.verify_lookup("approval-read-only-revoked")
     assert result.status == "REVOKED_KEY"
     assert result.receipt is None
+
+
+def test_verification_only_keyring_rejects_legacy_unsigned_receipts(tmp_path):
+    database = tmp_path / "verify-only-legacy.sqlite3"
+    legacy_writer = DurableApprovalConsumptionGuard(database)
+    legacy_writer.consume(
+        "approval-legacy", request_digest=DIGEST,
+        consumer_id="legacy-worker", consumed_at=8.0,
+    )
+    reader = DurableApprovalConsumptionGuard(
+        database, receipt_verification_keys={"key-old": OLD_KEY},
+    )
+
+    with pytest.raises(
+        sqlite3.DatabaseError, match="unauthenticated legacy approval receipt rejected",
+    ):
+        reader.verify_lookup("approval-legacy")
+
+
+def test_unsigned_reader_preserves_authenticated_receipt_error_contract(tmp_path):
+    database = tmp_path / "unsigned-reader.sqlite3"
+    writer = DurableApprovalConsumptionGuard(
+        database, receipt_signing_key=OLD_KEY, receipt_key_id="key-old",
+    )
+    writer.consume(
+        "approval-authenticated", request_digest=DIGEST,
+        consumer_id="worker", consumed_at=9.0,
+    )
+    unsigned_reader = DurableApprovalConsumptionGuard(database)
+
+    with pytest.raises(
+        sqlite3.DatabaseError, match="requires its verification key",
+    ):
+        unsigned_reader.verify_lookup("approval-authenticated")
