@@ -286,3 +286,22 @@ def verify_alr_digest_signature(*, bundle_content_digest: str, signature_base64:
     except (ALRTrustPolicyError, KeyError, TypeError, ValueError, binascii.Error, InvalidSignature) as exc:
         return {"valid": False, "errors": [str(exc)], "scientific_truth_established": False,
                 "physical_reproducibility_established": False}
+
+
+def transition_alr_key_entry(entry: Mapping[str, Any], *, new_status: str,
+                             effective_at: str, reason: str) -> dict[str, Any]:
+    """Create a successor-snapshot lifecycle record; never mutate prior history."""
+    if not isinstance(entry, Mapping) or set(entry) != _ENTRY_FIELDS:
+        raise ALRTrustPolicyError("existing key entry has an invalid shape")
+    if entry.get("status") != "ACTIVE":
+        raise ALRTrustPolicyError("only an active key can be retired or revoked")
+    if new_status not in {"RETIRED", "REVOKED"}:
+        raise ALRTrustPolicyError("new_status must be RETIRED or REVOKED")
+    _instant(effective_at, "effective_at")
+    if not isinstance(reason, str) or not reason.strip():
+        raise ALRTrustPolicyError("lifecycle reason is required")
+    updated = dict(entry)
+    updated["status"] = new_status
+    updated["effective_at"] = effective_at
+    updated["lifecycle_reason"] = reason.strip()
+    return updated
