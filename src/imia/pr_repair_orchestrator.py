@@ -10,11 +10,11 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Iterable
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
+from collections.abc import Iterable
 
 
 _SHA = re.compile(r"^[0-9a-f]{40}$")
