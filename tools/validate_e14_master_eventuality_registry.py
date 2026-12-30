@@ -148,7 +148,7 @@ def validate(registry: Any, graph: Any, root: Path = ROOT) -> list[str]:
         errors.append("unsupported dependency graph schema")
     nodes = graph.get("nodes")
     edges = graph.get("edges")
-    if not isinstance(nodes, list) or set(nodes) != EXPECTED or len(nodes) != 160:
+    if not isinstance(nodes, list) or len(nodes) != 160 or not all(isinstance(node, str) for node in nodes) or set(nodes) != EXPECTED:
         errors.append("dependency graph nodes must equal the 160 master event IDs")
         nodes = []
     if not isinstance(edges, list):
@@ -162,7 +162,7 @@ def validate(registry: Any, graph: Any, root: Path = ROOT) -> list[str]:
             errors.append(f"edge[{index}] must be an object")
             continue
         source, target, kind = edge.get("from"), edge.get("to"), edge.get("kind")
-        if source not in EXPECTED or target not in EXPECTED or not isinstance(kind, str) or not kind.strip():
+        if not isinstance(source, str) or not isinstance(target, str) or source not in EXPECTED or target not in EXPECTED or not isinstance(kind, str) or not kind.strip():
             errors.append(f"edge[{index}] has invalid endpoint or kind")
             continue
         key = (source, target, kind)
