@@ -23,10 +23,11 @@ from urllib.request import Request, urlopen
 
 from imia.pr_repair_agent import RepairAssessment, RepairEvidence, assess_repair
 from imia.pr_repair_orchestrator import (
-    HostAuthorization, PatchFile, PatchProposal,
+    HostAuthorization,
+    PatchFile,
+    PatchProposal,
     validate_proposal,
 )
-
 
 class RepairRuntimeError(RuntimeError):
     """A model, policy, checkout, or sandbox operation failed closed."""
