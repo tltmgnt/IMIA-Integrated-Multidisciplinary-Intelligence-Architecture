@@ -1,0 +1,41 @@
+name: FI-015 TECT authorization reconciliation
+
+on:
+  pull_request:
+    paths:
+      - 'src/imia/authoritative_approval_reconciliation.py'
+      - 'tests/test_authoritative_approval_reconciliation.py'
+      - 'src/imia/approval_outcome_reconciliation.py'
+      - 'tests/test_approval_outcome_reconciliation.py'
+      - '.github/workflows/fi015-tect-authorization-reconciliation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/imia/authoritative_approval_reconciliation.py'
+      - 'tests/test_authoritative_approval_reconciliation.py'
+      - 'src/imia/approval_outcome_reconciliation.py'
+      - 'tests/test_approval_outcome_reconciliation.py'
+
+permissions:
+  contents: read
+
+jobs:
+  reconciliation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install package and test tools
+        run: python -m pip install -e '.[dev]'
+      - name: Run authoritative reconciliation regressions
+        run: >-
+          python -m pytest
+          tests/test_authoritative_approval_reconciliation.py
+          tests/test_approval_outcome_reconciliation.py -q
+      - name: Lint reconciliation implementation and tests
+        run: >-
+          python -m ruff check
+          src/imia/authoritative_approval_reconciliation.py
+          tests/test_authoritative_approval_reconciliation.py
