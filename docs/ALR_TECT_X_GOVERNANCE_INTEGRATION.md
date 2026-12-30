@@ -19,23 +19,30 @@ TECT-X remains the sole transition authority. ALR does not approve, reject, exec
 
 ## Eventuality matrix
 
-| Event | Handling | Test |
-|---|---|---|
-| Valid approved transition | Append receipt, verify chain | approved receipt |
-| Missing/unexpected fields | Reject before write | malformed field tests |
-| Unknown/non-string states | Reject before write | state boundary tests |
-| Invalid commit/digest | Reject before write | digest and commit tests |
-| Unapproved decision | Reject before write | unapproved test |
-| Self-approval | Reject before write | self-approval test |
-| Approval binds different transition | Reject before write | binding test |
-| Exact retry | Return ALREADY_RECORDED | retry test |
-| Same ID, changed transition or approval | Reject collision | collision test |
-| Different transition ID | Append a distinct event | distinct receipt test |
-| Concurrent identical append | Re-read; accept only exact stored receipt | concurrent stress coverage pending |
-| SQLite/storage interruption | Propagate failure; retain append-only history | store-level fault injection pending |
-| Invalid pre-existing hash chain | read_events rejects; no mutation | inherited ResearchEventStore tests |
-| Identity spoofing / forged approval | Not authenticated by this adapter; upstream trust boundary | upstream authentication required |
-| Unknown event types / schema evolution | Fail closed on local contract; version migration not implemented | pending |
+The IDs below are local to ALR-05 and are not mappings to the canonical E001–E160 taxonomy.
+
+| ID | Event / trigger | Expected handling and disposition | Executable evidence | Status at current head |
+|---|---|---|---|---|
+| ALR05-E001 | Valid approved transition | Append one receipt and verify chain; RECORDED | approved receipt test | NOT_TESTED |
+| ALR05-E002 | Missing or unexpected transition/approval fields | Reject before write; INVALID | malformed-shape tests | NOT_TESTED |
+| ALR05-E003 | Unknown, non-string, or no-op state | Reject before write; INVALID | state boundary tests | NOT_TESTED |
+| ALR05-E004 | Invalid commit SHA or digest | Reject before write; INVALID | digest/commit tests | NOT_TESTED |
+| ALR05-E005 | Missing or non-APPROVED decision | Reject before write; BLOCKED | unapproved decision test | NOT_TESTED |
+| ALR05-E006 | Approver equals reviewer | Reject before write; BLOCKED | self-approval test | NOT_TESTED |
+| ALR05-E007 | Approval digest does not bind exact transition | Reject before write; DISPUTED | transition binding test | NOT_TESTED |
+| ALR05-E008 | Exact retry | Return ALREADY_RECORDED; no second append | retry test | NOT_TESTED |
+| ALR05-E009 | Reused transition ID with changed binding | Reject collision; DISPUTED | changed approval/transition tests | NOT_TESTED |
+| ALR05-E010 | Concurrent identical append wins between read and write | Re-read verified chain; return ALREADY_RECORDED only for exact single receipt | simulated concurrent append test | NOT_TESTED |
+| ALR05-E011 | Durable append fails | Propagate failure; no success receipt; retry only after store health is restored | append failure injection | NOT_TESTED |
+| ALR05-E012 | Append commits but post-append verification is interrupted | Preserve committed event; retry resolves to ALREADY_RECORDED | post-append verification interruption test | NOT_TESTED |
+| ALR05-E013 | Existing event chain is corrupt | Refuse read/append; operator-led read-only reconciliation | inherited ResearchEventStore integrity tests | NOT_TESTED in this PR |
+| ALR05-E014 | Forged identity or untrusted source digest | Upstream identity/provenance authority required | no local test establishes identity authenticity | NOT_IMPLEMENTED |
+| ALR05-E015 | Unknown schema version / migration | Fail closed; migration requires separately versioned review | no migration implementation | NOT_IMPLEMENTED |
+| ALR05-E016 | Multiple receipts share one transition ID | Reject duplicate-history integrity conflict | duplicate-receipt helper test | NOT_TESTED |
+| ALR05-E017 | Non-canonical JSON, NaN/Infinity, unsupported nested values | Reject during canonical digest; no write | canonical finite JSON contract | NOT_TESTED |
+| ALR05-E018 | SQLite busy/timeout, interruption, resource exhaustion | Propagate storage error; preserve prior committed chain | store-level timeout/fault injection pending | NOT_TESTED |
+
+NOT_TESTED is not PASS. Documentation presence does not establish executable coverage. The adapter records a transition only after upstream TECT-X authorization; it does not define TECT-X state transitions.
 
 ## Verification boundaries
 
