@@ -155,6 +155,14 @@ fn append(root: &Path, id: &str, kind: &str, payload: Value) -> Result<String, S
     let _guard = lock(&path)?;
     let rows = read_log(&path)?;
     // Recheck uniqueness and governance preconditions while holding the append lock.
+    if kind == "eventuality_observed" {
+        let occurrence_id = payload.get("occurrence_id").and_then(Value::as_str)
+            .ok_or("eventuality event has no occurrence_id")?;
+        if rows.iter().any(|row| row.body.event_type == "eventuality_observed"
+            && row.body.payload.get("occurrence_id").and_then(Value::as_str) == Some(occurrence_id)) {
+            return Err(format!("duplicate eventuality occurrence: {occurrence_id}"));
+        }
+    }
     if kind == "evidence_recorded" {
         let evidence_id = payload
             .get("evidence_id")
@@ -546,9 +554,12 @@ pub fn record_event(
         .and_then(|rows| rows.iter().find(|row| row.get("id").and_then(Value::as_str) == Some(event_id)))
         .ok_or_else(|| format!("event {event_id} is not registered in the E14 taxonomy overlay"))?;
     let source_sha = git_head(root)?;
+    let occurrence_id = hash(format!("{event_id}|{run_id}|{source_sha}|{input_digest}|{trigger}").as_bytes());
     let payload = json!({
+        "occurrence_id": occurrence_id,
         "event_id": event_id,
-        "event_class": row.get("domain").and_then(Value::as_str).unwrap_or("UNKNOWN"),
+        "domain_code": row.get("domain").and_then(Value::as_str).unwrap_or("UNKNOWN"),
+        "event_class": row.get("category").and_then(Value::as_str).unwrap_or("UNKNOWN"),
         "event_title": row.get("title").and_then(Value::as_str).unwrap_or("UNKNOWN"),
         "source_sha": source_sha,
         "run_id": run_id,
@@ -762,6 +773,7 @@ mod tests {
         assert_eq!(event.body.payload["agent_identity"], "UNAUTHENTICATED_CALLER");
         assert_eq!(event.body.payload["action"], "RECORDED_ONLY_NO_HANDLER_DISPATCH");
         assert_eq!(event.body.payload["observation_status"], "DETECTED");
+        assert!(record_event(&root, &task_id, "EV-001", "test-run", "test trigger", &"a".repeat(64), "DETECTED").is_err());
         assert!(record_event(&root, &task_id, "EV-999", "test-run", "bad event", &"a".repeat(64), "DETECTED").is_err());
         assert!(record_event(&root, &task_id, "EV-001", "test-run", "bad digest", "bad", "DETECTED").is_err());
         fs::remove_dir_all(task_dir(&root, &task_id).unwrap()).unwrap();
