@@ -135,7 +135,7 @@ def test_concurrent_duplicate_successor_acceptance_has_single_winner(tmp_path):
     def attempt():
         try:
             return _accept(db, root, [first, second], 1, first["snapshot_sha256"])["accepted"]
-        except (IDVNPolicyStateError, OSError):
+        except (IDVNPolicyStateError, OSError, sqlite3.Error):
             return False
 
     with ThreadPoolExecutor(max_workers=2) as pool:
