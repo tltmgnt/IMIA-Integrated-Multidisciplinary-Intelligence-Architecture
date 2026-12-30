@@ -12,8 +12,8 @@ from imia.pr_repair_orchestrator import HostAuthorization
 from imia.pr_repair_runtime import (
     BubblewrapRepairExecutor,
     OpenAICompatibleRepairPlanner,
-    RepairRuntimeError,
     plan_and_execute_repair,
+    RepairRuntimeError,
 )
 
 NOW = "2026-12-30T12:00:00Z"
