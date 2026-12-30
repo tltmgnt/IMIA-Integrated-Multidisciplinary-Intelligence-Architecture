@@ -57,3 +57,20 @@ These are software tests. They do not establish hardware safety, instrument accu
 4. Add isolated hardware-in-the-loop tests with independent physical interlocks and emergency-stop verification.
 5. Map new lab event families into the canonical eventuality taxonomy only through reviewed classification; otherwise persist them as UNCLASSIFIED through the existing event journal.
 6. Obtain independent laboratory replication and human domain review before promoting any scientific claim.
+
+
+## Durable scheduler increment
+
+The follow-on durable scheduler is implemented in `imia.alr_durable_scheduler`
+and documented in [ALR Durable Scheduler](ALR_DURABLE_SCHEDULER.md). It reuses
+the existing SQLite-backed `ResearchEventStore` and its atomic hash-chained
+append rather than introducing another reservation database. Reservations
+survive process restart through event replay; optimistic sequence/head checks
+and bounded reload/retry prevent conflicting concurrent reservations from
+both committing. Idempotency keys protect repeated submissions, and
+cancellation is represented as a verifiable append-only event.
+
+The scheduler remains a planning service. It does not dispatch instruments,
+reserve vendor-side hardware, consume human authorization receipts, or stop
+physical equipment. Event-chain integrity is not external authentication or
+scientific truth.
