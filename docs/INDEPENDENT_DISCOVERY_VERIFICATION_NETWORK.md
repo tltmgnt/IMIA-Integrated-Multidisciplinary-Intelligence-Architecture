@@ -57,3 +57,31 @@ Use claim-specific required lanes. For an empirical claim, formal proof review m
 ## Verification boundary
 
 Unit tests validate schema, separation declarations, lane requirements, evidence-bundle binding, and counterexample rejection. They do not constitute an external reproduction, qualified proof review, scientific validation, or real-world identity verification. All receipts remain declarations until validated by the corresponding external trust and execution authorities.
+
+
+## IRRL-Ω review binding integration
+
+The follow-on adapter `imia.idvn_irrl_integration` binds each IDVN lane receipt to a completed IRRL-Ω workflow:
+
+1. The report digest must match the stored report payload and its assigned reviewer, dossier revision, and dossier digest.
+2. An independent audit must exist, be bound to the exact report digest, and have outcome `COMPLETE`.
+3. A separate governance actor must record `ACCEPTED_AS_REVIEW`; reviewer, auditor, and governance actors must be distinct.
+4. The IRRL append-only event chain must verify.
+5. The report must bind the exact claim and dossier digest, cover the receipt's lane, and cite the exact evidence ID.
+6. Reviewer, auditor, and governance actors must differ from the discovery origin and evidence submitter.
+
+Example:
+
+```python
+from imia.idvn_irrl_integration import assess_discovery_network_with_irrl
+
+assessment = assess_discovery_network_with_irrl(
+    frozen_claim,
+    lane_receipts,  # each receipt includes irrl_review_id
+    required_lanes=["independent_implementation"],
+    gateway=irrl_gateway,
+    dossier_digest=frozen_dossier_sha256,
+)
+```
+
+The returned IRRL binding proves only that the review artifact passed the configured gateway workflow and is bound to the cited evidence. IRRL's current self-attested reviewer identity does not authenticate a real-world person or organization. `ACCEPTED_AS_REVIEW` is not scientific claim acceptance; the IDVN human acceptance gate remains separate, and claim promotion remains prohibited by the review gateway.
