@@ -1,3 +1,4 @@
+# ruff: noqa: I001
 import unittest
 
 from imia.pr_repair_agent import RepairEvidence, assess_repair
