@@ -169,8 +169,10 @@ fn main() {
             if rest.len() != 6 {
                 Err("record-event requires task-id, event-id, run-id, trigger, input-sha256, and observation status".into())
             } else {
-                assurance::record_event(&root, &rest[0], &rest[1], &rest[2], &rest[3], &rest[4], &rest[5])
-                    .map(|s| println!("{s}"))
+                assurance::record_event(
+                    &root, &rest[0], &rest[1], &rest[2], &rest[3], &rest[4], &rest[5],
+                )
+                .map(|s| println!("{s}"))
             }
         }
         "record-evidence" => {
