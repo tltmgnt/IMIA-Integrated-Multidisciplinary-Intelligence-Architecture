@@ -12,7 +12,6 @@ from imia.approval_policy_anchor import (
 from imia.approval_policy_file_anchor import SQLiteHostMonotonicAnchor
 from imia.approval_policy_state import _root_fingerprint
 
-
 Ed25519PrivateKey = pytest.importorskip(
     "cryptography.hazmat.primitives.asymmetric.ed25519"
 ).Ed25519PrivateKey
