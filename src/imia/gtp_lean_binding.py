@@ -8,9 +8,10 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from imia.lean_sublemma_runner import SPEC_SCHEMA, verify_sublemma
 from imia.theorem_contract import canonical_theorem_json, validate_theorem_spec
