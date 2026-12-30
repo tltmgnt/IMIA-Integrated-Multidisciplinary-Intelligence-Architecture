@@ -15,37 +15,37 @@
     "detection": {
       "implemented": 0,
       "tested": 0,
-      "total": 18,
+      "total": 19,
       "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
     },
     "classification": {
       "implemented": 0,
       "tested": 0,
-      "total": 18,
+      "total": 19,
       "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
     },
     "handling": {
       "implemented": 0,
       "tested": 0,
-      "total": 18,
+      "total": 19,
       "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
     },
     "evidence": {
       "implemented": 0,
       "tested": 0,
-      "total": 18,
+      "total": 19,
       "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
     },
     "recovery": {
       "implemented": 0,
       "tested": 0,
-      "total": 18,
+      "total": 19,
       "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
     },
     "governance": {
       "implemented": 0,
       "tested": 0,
-      "total": 18,
+      "total": 19,
       "measurement": "These are accepted exact-head evidence counts; 0 means no accepted evidence has been attached, not that no code exists."
     }
   },
@@ -1036,6 +1036,63 @@
         {
           "dimension": "governance",
           "status": "not_assessed",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "ALR-SCHED-019",
+      "trigger": "CI workflow reports failure but exposes no jobs, checks, or actionable logs for the exact commit",
+      "preconditions": [
+        "A workflow run exists for the scheduler PR head and reports a terminal conclusion."
+      ],
+      "expected_behavior": "Collect the exact workflow run, attempt, head SHA, job listing, check runs, and logs; distinguish missing observability from a test assertion failure.",
+      "required_response": "Preserve the workflow failure and run identifiers; classify the missing job/check/log evidence as an observability failure with unknown root cause.",
+      "state_transition": "VALIDATION_PENDING -> BLOCKED_NO_ACTIONABLE_JOB_EVIDENCE; never transition to PASS.",
+      "evidence_requirements": [
+        "Exact 40-character head SHA",
+        "Workflow run ID and attempt",
+        "Workflow conclusion and run URL",
+        "Job-listing response and count",
+        "Check-run response and count",
+        "Log retrieval result or explicit retrieval error"
+      ],
+      "failure_response": "Do not infer tests passed, failed at assertion level, or were not run. Do not discard the negative workflow conclusion.",
+      "recovery_path": "Restore workflow execution/observability or obtain an inspectable rerun for the same source revision; retain the original failed run and link any retry as a successor evidence record.",
+      "terminal_disposition": "BLOCKED_PENDING_ACTIONABLE_EXACT_HEAD_WORKFLOW_EVIDENCE",
+      "test_ref": null,
+      "governance": "TECT-X must not accept CI evidence or promote scheduler eventuality coverage while the workflow result is uninspectable; human review required before any exceptional override.",
+      "severity": "critical",
+      "status": "BLOCKED",
+      "assessments": [
+        {
+          "dimension": "detection",
+          "status": "blocked",
+          "evidence": []
+        },
+        {
+          "dimension": "classification",
+          "status": "blocked",
+          "evidence": []
+        },
+        {
+          "dimension": "handling",
+          "status": "blocked",
+          "evidence": []
+        },
+        {
+          "dimension": "evidence",
+          "status": "blocked",
+          "evidence": []
+        },
+        {
+          "dimension": "recovery",
+          "status": "blocked",
+          "evidence": []
+        },
+        {
+          "dimension": "governance",
+          "status": "blocked",
           "evidence": []
         }
       ]
