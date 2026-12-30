@@ -179,6 +179,24 @@ mod tests {
     }
 
     #[test]
+    fn rejects_missing_declaration_type() {
+        let mut record = valid();
+        record.as_object_mut().unwrap().remove("type");
+        assert!(validate_e14_dependency_record(&record)
+            .unwrap_err()
+            .contains("type"));
+    }
+
+    #[test]
+    fn rejects_empty_declaration_type() {
+        let mut record = valid();
+        record["type"] = json!("  ");
+        assert!(validate_e14_dependency_record(&record)
+            .unwrap_err()
+            .contains("type"));
+    }
+
+    #[test]
     fn rejects_unresolved_dependency_even_if_closure_is_present() {
         let mut record = valid();
         record["unresolved_dependencies"] = json!(["IMIA.Missing.constant"]);
