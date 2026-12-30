@@ -31,6 +31,7 @@ on:
       - "Eventuality catalog validation"
       - "Pinned external proof-artifact replay"
       - "Full IMIA research cycle"
+      - "GTP parallel engines"
       - "Independent review receipt Rust verifier"
       - "IRRL-Ω independent review contracts"
       - "Lean identity obligation"
