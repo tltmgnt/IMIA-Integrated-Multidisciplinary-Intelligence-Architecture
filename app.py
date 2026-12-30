@@ -14,7 +14,7 @@ from typing import Any
 import streamlit as st
 
 from imia.alr import SimulatedLabAdapter, build_experiment_spec, execute_experiment
-from imia.bura import BURAPlan, BoundedFoundation, ResearchFrontierItem, assess_frontier
+from imia.bura import BoundedFoundation, BURAPlan, ResearchFrontierItem, assess_frontier
 from imia.contracts import ScientificSystem
 from imia.engine import run_analysis
 from imia.examples import biology_pair
@@ -63,7 +63,7 @@ def json_panel(value: Any, label: str = "Machine-readable result") -> None:
 def parse_system(raw: str) -> ScientificSystem:
     value = json.loads(raw)
     if not isinstance(value, dict):
-        raise ValueError("A scientific-system JSON object is required.")
+        raise TypeError("A scientific-system JSON object is required.")
     return ScientificSystem.from_dict(value)
 
 if page == "Command Center":
