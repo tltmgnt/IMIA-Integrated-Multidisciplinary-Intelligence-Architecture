@@ -65,7 +65,8 @@ class AnchorAuthorizationRegistry:
         return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
     def authorize(
-        self, *, principal: str, bearer_token: str, root_fingerprint: str
+        self, *, principal: str, bearer_token: str, root_fingerprint: str,
+        anchor: ApprovalPolicyMonotonicAnchor,
     ) -> "AuthorizedMonotonicAnchor":
         self._require(
             principal=principal,
@@ -78,6 +79,7 @@ class AnchorAuthorizationRegistry:
             principal=principal,
             bearer_token=bearer_token,
             root_fingerprint=root_fingerprint,
+            anchor=anchor,
         )
 
     def _require(
