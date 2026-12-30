@@ -34,6 +34,8 @@ class GateResult:
     stderr_sha256: str
     duration_ms: int
     reason: str | None = None
+    stdout_artifact: str | None = None
+    stderr_artifact: str | None = None
 
 
 def git(root: Path, *args: str) -> str:
