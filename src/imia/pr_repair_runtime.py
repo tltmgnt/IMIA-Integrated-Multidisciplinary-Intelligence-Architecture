@@ -6,7 +6,7 @@ with an isolated namespace. This module never commits, pushes, or merges.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timezone
 import difflib
 import hashlib
@@ -23,7 +23,7 @@ from urllib.request import Request, urlopen
 
 from imia.pr_repair_agent import RepairAssessment, RepairEvidence
 from imia.pr_repair_orchestrator import (
-    HostAuthorization, PatchFile, PatchProposal, RepairPolicyError,
+    HostAuthorization, PatchFile, PatchProposal,
     validate_proposal,
 )
 
