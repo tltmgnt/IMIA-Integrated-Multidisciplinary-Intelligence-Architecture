@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "rust/imia-cnf/**"
+      - "src/imia/dependency_lock_integrity.py"
+      - "tests/test_dependency_lock_integrity.py"
       - "research/p-vs-np/DRAT_*.md"
       - ".github/workflows/drat-assurance.yml"
   push:
@@ -46,6 +48,9 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check jsonschema==4.25.1
           python tests/drat17/validate_typed_record_schema.py
+
+      - name: Verify dependency lock archive contract
+        run: PYTHONPATH=src python -m unittest discover -s tests -p test_dependency_lock_integrity.py
 
       - name: Rust formatting
         id: rustfmt
@@ -145,8 +150,10 @@ jobs:
           DIFFERENTIAL_OUTCOME: ${{ steps.differential.outcome }}
         run: |
           python - <<'PY'
-          import hashlib, json, os, pathlib, subprocess
+          import hashlib, json, os, pathlib, subprocess, sys
           root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          sys.path.insert(0, str(root / "src"))
+          from imia.dependency_lock_integrity import verify_dependency_lock_artifact
           evidence = pathlib.Path(os.environ["RUNNER_TEMP"]) / "drat-evidence"
           reference = pathlib.Path(os.environ["RUNNER_TEMP"]) / "drat-trim"
           def sha(path):
@@ -178,6 +185,8 @@ jobs:
               "assurance/Cargo.toml",
               "research/p-vs-np/R25_16_TYPED_RECORD_WIRE_SCHEMA.json",
               "tests/drat17/validate_typed_record_schema.py",
+              "src/imia/dependency_lock_integrity.py",
+              "tests/test_dependency_lock_integrity.py",
           ]
           for relative_root in source_roots:
               directory = root / relative_root
@@ -196,6 +205,12 @@ jobs:
               archived_lock = evidence / "build-inputs" / "Cargo.lock"
               archived_lock.parent.mkdir(parents=True, exist_ok=True)
               archived_lock.write_bytes(optional_lock.read_bytes())
+          source_lock_bytes = optional_lock.read_bytes() if optional_lock.is_file() else None
+          archived_lock_bytes = archived_lock.read_bytes() if archived_lock else None
+          dependency_lock_integrity = verify_dependency_lock_artifact(
+              source_lock_bytes, archived_lock_bytes
+          )
+          complete = complete and dependency_lock_integrity["valid"]
           manifest = {
               "schema_version": "1.1.0",
               "repository": os.environ["GITHUB_REPOSITORY"],
@@ -223,6 +238,7 @@ jobs:
                   "tests/drat17/validate_typed_record_schema.py",
               ],
               "source_files": {path: sha(root / path) for path in source_paths},
+              "dependency_lock_integrity": dependency_lock_integrity,
               "dependency_lock": {
                   "source_path": str(optional_lock.relative_to(root)) if optional_lock.is_file() else None,
                   "sha256": sha(optional_lock) if optional_lock.is_file() else None,
