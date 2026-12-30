@@ -142,12 +142,12 @@ def test_bubblewrap_applies_patch_and_runs_only_host_selected_tests(tmp_path, mo
     auth = authorization(base, ("src/module.py", "src/extra.py"))
     patch = (
         "diff --git a/src/module.py b/src/module.py\n"
-        "--- a/src/module.py\\n+++ b/src/module.py\\n"
-        "@@ -1 +1 @@\\n-return 1\\n+return 2\\n"
-        "diff --git a/src/extra.py b/src/extra.py\\n"
-        "new file mode 100644\\n"
-        "--- /dev/null\\n+++ b/src/extra.py\\n"
-        "@@ -0,0 +1 @@\\n+VALUE = 2\\n"
+        "--- a/src/module.py\n+++ b/src/module.py\n"
+        "@@ -1 +1 @@\n-return 1\n+return 2\n"
+        "diff --git a/src/extra.py b/src/extra.py\n"
+        "new file mode 100644\n"
+        "--- /dev/null\n+++ b/src/extra.py\n"
+        "@@ -0,0 +1 @@\n+VALUE = 2\n"
     )
     planner = planner_for(model_payload(
         patch=patch, changed_paths=["src/module.py", "src/extra.py"]
@@ -170,9 +170,10 @@ def test_bubblewrap_applies_patch_and_runs_only_host_selected_tests(tmp_path, mo
     assert result["independent_review_required"] is True
 
 
-def test_executor_rejects_model_controlled_or_unsafe_test_commands():
+def test_executor_rejects_model_controlled_or_unsafe_test_commands(monkeypatch):
     if shutil.which("bwrap") is None:
         pytest.skip("bubblewrap is unavailable")
+    monkeypatch.setenv("IMIA_MODEL_API_KEY", "host-secret")
     executor = BubblewrapRepairExecutor()
     with pytest.raises(RepairRuntimeError, match="allowlist"):
         executor.execute(
@@ -250,11 +251,11 @@ def test_patch_parser_rejects_executable_and_mode_only_changes():
 
     with pytest.raises(RepairRuntimeError, match="mode changes"):
         _patch_paths(
-            "diff --git a/src/module.py b/src/module.py\\n"
-            "old mode 100644\\nnew mode 100755\\n"
+            "diff --git a/src/module.py b/src/module.py\n"
+            "old mode 100644\nnew mode 100755\n"
         )
     with pytest.raises(RepairRuntimeError, match="100644"):
         _patch_paths(
-            "diff --git a/src/new.py b/src/new.py\\n"
-            "new file mode 100755\\n"
+            "diff --git a/src/new.py b/src/new.py\n"
+            "new file mode 100755\n"
         )
