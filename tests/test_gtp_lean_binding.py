@@ -9,7 +9,6 @@ from imia.gtp_lean_binding import (
 )
 from imia.theorem_contract import create_theorem_spec
 
-
 SOURCE = """import Mathlib
 namespace Candidate
 theorem add_zero (n : Nat) : n + 0 = n := by simp
