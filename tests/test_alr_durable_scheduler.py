@@ -124,7 +124,10 @@ def test_cancellation_is_durable_and_only_before_start(tmp_path):
         "exp-1", at=NOW, reason="operator cancelled", actor="reviewer-1"
     )
     assert cancelled["status"] == "CANCELLED"
-    assert scheduler(database).list_reservations()[0]["status"] == "CANCELLED"
+    assert cancelled["cancellation"]["actor"] == "reviewer-1"
+    replayed = scheduler(database).list_reservations()[0]
+    assert replayed["status"] == "CANCELLED"
+    assert replayed["cancellation"]["reason"] == "operator cancelled"
     with pytest.raises(ValueError, match="only RESERVED"):
         scheduler(database).cancel(
             "exp-1", at=NOW, reason="repeat", actor="reviewer-1"
@@ -133,7 +136,7 @@ def test_cancellation_is_durable_and_only_before_start(tmp_path):
 
 def test_cannot_cancel_at_or_after_reservation_start(tmp_path):
     engine = scheduler(tmp_path / "lab.sqlite3")
-    engine.schedule(request(), idempotency_key="one", at=NOW)
+    engine.schedule(request(start=1, end=2), idempotency_key="one", at=NOW)
     with pytest.raises(ValueError, match="at or after its start"):
         engine.cancel(
             "exp-1", at=NOW + timedelta(hours=1),
@@ -274,3 +277,34 @@ def test_lab_sessions_are_isolated_by_lab_id(tmp_path):
     assert len(lab_a.list_reservations()) == 1
     assert len(lab_b.list_reservations()) == 1
     assert lab_a.session_id != lab_b.session_id
+
+
+def test_replay_quarantines_cancellation_missing_required_provenance(tmp_path):
+    from imia.alr_durable_scheduler import _digest
+    from imia.research_event_store import event_digest
+
+    engine = scheduler(tmp_path / "forged-cancellation.sqlite3")
+    created = engine.schedule(request(), idempotency_key="one", at=NOW)
+    cancelled_state = dict(created)
+    cancelled_state.pop("reservation_digest")
+    cancelled_state["status"] = "CANCELLED"
+    cancellation_digest = _digest(cancelled_state)
+    events = engine.event_store.read_events(engine.session_id)
+    event = {
+        "sequence": len(events),
+        "event_type": "LAB_RESERVATION_CANCELLED",
+        "payload": {
+            "experiment_id": "exp-1",
+            "prior_reservation_digest": created["reservation_digest"],
+            "reservation_digest": cancellation_digest,
+            "reason": "operator cancellation",
+            "cancelled_at": NOW.isoformat(),
+        },
+        "previous_digest": events[-1]["event_digest"],
+    }
+    event["event_digest"] = event_digest(event)
+    engine.event_store.append_event(engine.session_id, event)
+
+    with pytest.raises(SchedulerHistoryError, match="cancellation actor is missing"):
+        engine.list_reservations()
+    assert engine.verify()["valid"] is False
