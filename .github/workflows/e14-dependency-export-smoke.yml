@@ -106,8 +106,9 @@ jobs:
               raise SystemExit("duplicate declaration records")
           modules = set(summary.get("modules", []))
           observed_modules = {r.get("module") for r in records}
-          if observed_modules != modules:
-              raise SystemExit("scope module list does not match exported declaration modules")
+          skipped_modules = {item.get("module") for item in summary.get("skipped_declarations", []) if isinstance(item, dict)}
+          if observed_modules | skipped_modules != modules:
+              raise SystemExit("scope module list does not match exported plus explicitly excluded declaration modules")
           expected = set(re.findall(r"^import (IMIA(?:\.[A-Za-z0-9_]+)+)\s*$", root_path.read_text(), re.M))
           missing = sorted(expected - modules)
           if missing:
