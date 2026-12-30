@@ -105,8 +105,11 @@ candidate stream and verifier under a hard candidate-count budget. Candidate
 theorem digests must match the pinned theorem digest. A candidate is accepted
 only when the verifier reports LEAN_ACCEPTED and the candidate contains a
 non-empty proof artifact. Backend exceptions and malformed results are
-recorded as rejected attempts. EXHAUSTED and LIMIT_REACHED are not proof
-success. This is orchestration, not an autonomous tactic generator or a
+recorded as rejected attempts; candidate-stream exceptions return ERROR.
+EXHAUSTED means the stream ended at or before the budget; LIMIT_REACHED means
+a further candidate existed after the budget. The one-item look-ahead used to
+distinguish exact exhaustion is consumed. EXHAUSTED and LIMIT_REACHED are not
+proof success. This is orchestration, not an autonomous tactic generator or a
 complete search strategy; the backend and verifier are supplied by callers.
 
 ## GTP-04 — Finite counterexample adapter
@@ -124,9 +127,10 @@ scope. A finite pass establishes no unrestricted theorem.
 imia.gtp_lemma_library provides immutable, digest-addressed lemma records
 and deterministic lexical retrieval by domain and query terms. Duplicate IDs
 with changed content are rejected. Retrieval is discovery assistance only:
-records are not automatically imported into a theorem dependency graph,
-trusted, or accepted as proof premises. Source and assumptions remain explicit
-record fields and require independent review.
+records are digest-checked on registration and retrieval; duplicate IDs and
+tampered records are rejected. Records are not automatically imported into a
+theorem dependency graph, trusted, or accepted as proof premises. Source and
+assumptions remain explicit record fields and require independent review.
 
 ## GTP-06 — Proof-artifact audit
 
@@ -154,3 +158,13 @@ digest and GTP-02 reviewed Lean binding. They do not generate Lean tactics,
 prove semantic fidelity, execute untrusted code safely, authenticate lemma
 sources, independently replay proof artifacts, or promote ProofRegistry claims.
 All acceptance and governance transitions remain outside these modules.
+
+
+## Component eventuality inventory
+
+The scoped event inventory, JSON Schema, test mapping, and explicit unimplemented
+lifecycle boundaries are recorded in
+[GTP parallel engine eventuality matrix](GTP_PARALLEL_ENGINE_EVENTUALITY_MATRIX.md)
+and [machine-readable catalog](GTP_PARALLEL_ENGINE_EVENTUALITY_CATALOG.json).
+The catalog is not the canonical repository-wide event taxonomy and does not
+replace ResearchEventStore, CampaignEvidenceRegistry, or TECT-X.
