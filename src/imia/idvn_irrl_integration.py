@@ -31,13 +31,18 @@ def validate_irrl_review_binding(
         return {"valid": False, "review_id": review_id, "errors": [str(exc)]}
 
     report = disposition.get("report", {})
+    if disposition.get("event_chain_valid") is not True:
+        errors.append("IRRL append-only event chain is not verified")
+    if disposition.get("claim_promotion") != "NOT_PERMITTED":
+        errors.append("IRRL disposition must prohibit claim promotion")
     if disposition.get("review_accepted") is not True:
         errors.append("IRRL report has not passed independent audit and governance acceptance")
     if disposition.get("claim_id") != claim_id:
         errors.append("IRRL report claim_id does not match the frozen claim")
     if disposition.get("dossier_digest") != dossier_digest:
         errors.append("IRRL report is bound to a different dossier digest")
-    if lane not in report.get("scope", []):
+    report_scope = report.get("scope", [])
+    if not isinstance(report_scope, list) or lane not in report_scope:
         errors.append("IRRL report scope does not cover the evidence lane")
     cited_ids = {
         evidence
@@ -135,7 +140,7 @@ def assess_discovery_network_with_irrl(
         human_acceptance=human_acceptance,
     )
     assessment["irrl_review_bindings"] = bindings
-    assessment["irrl_review_binding_valid"] = not errors and len(bindings) == len(evidence_sequence)
+    assessment["irrl_review_binding_valid"] = bool(evidence_sequence) and not errors and len(bindings) == len(evidence_sequence)
     if errors:
         assessment["errors"].extend(errors)
         if assessment.get("status") != "REJECTED":
