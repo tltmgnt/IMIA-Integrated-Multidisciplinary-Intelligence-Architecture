@@ -4,11 +4,12 @@ import copy
 
 import pytest
 
-from imia.approval_policy import create_signed_approval_policy_snapshot
+from imia.approval_policy import ApprovalPolicyError, create_signed_approval_policy_snapshot
 from imia.approval_policy_anchor import (
     ApprovalPolicyAnchorError,
     accept_policy_with_monotonic_anchor,
 )
+from imia.approval_policy_state import _root_fingerprint
 
 Ed25519PrivateKey = pytest.importorskip(
     "cryptography.hazmat.primitives.asymmetric.ed25519"
@@ -115,14 +116,20 @@ def test_divergent_anchor_and_wrong_snapshot_fail_closed(tmp_path):
     first = make_snapshot(root)
     accept(anchor, database, root, first)
     fork = make_snapshot(root, sequence=2, previous="a" * 64)
-    with pytest.raises(Exception):
+    with pytest.raises(ApprovalPolicyError, match="predecessor"):
         accept(
             anchor, database, root, fork,
             sequence=1, digest=first["snapshot_sha256"],
         )
-    other = Ed25519PrivateKey.generate()
+    anchor.heads[_root_fingerprint(root.public_key())] = {
+        "sequence": 1, "snapshot_sha256": "f" * 64
+    }
     with pytest.raises(ApprovalPolicyAnchorError, match="external anchor"):
-        accept(anchor, database, other, make_snapshot(other))
+        accept(
+            anchor, database, root,
+            make_snapshot(root, sequence=2, previous=first["snapshot_sha256"]),
+            sequence=1, digest=first["snapshot_sha256"],
+        )
 
 
 def test_compare_and_swap_race_is_accepted_only_if_exact_target_won(tmp_path):
@@ -160,6 +167,6 @@ def test_snapshot_tampering_never_advances_external_anchor(tmp_path):
     snapshot = make_snapshot(root)
     tampered = copy.deepcopy(snapshot)
     tampered["active_receipt_key_id"] = "attacker-key"
-    with pytest.raises(Exception):
+    with pytest.raises(ApprovalPolicyError):
         accept(anchor, tmp_path / "state.sqlite3", root, tampered)
     assert anchor.heads == {}
