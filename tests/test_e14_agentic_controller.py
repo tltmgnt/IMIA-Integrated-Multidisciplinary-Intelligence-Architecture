@@ -17,6 +17,10 @@ SPEC.loader.exec_module(MODULE)
 
 
 class TestE14AgenticController(unittest.TestCase):
+    def test_gate_receipts_default_to_an_empty_dependency_array(self):
+        result = MODULE.GateResult("source_head_stability", [], ".", "PASS", 0, "", "", 0)
+        self.assertEqual(result.dependencies, [])
+
     def test_import_is_inert_and_does_not_execute_commands(self):
         self.assertTrue(callable(MODULE.execute))
         self.assertEqual(MODULE.ROOT, ROOT)
