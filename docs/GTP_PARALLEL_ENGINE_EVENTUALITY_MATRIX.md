@@ -14,7 +14,7 @@ GTP-03 reports a verifier-supplied `LEAN_ACCEPTED` result, not an independently 
 |---|---|---|---|
 | GTP03-E001 | Invalid theorem digest or candidate budget → reject before iteration | NOT_TESTED | invalid digest/budget test |
 | GTP03-E002 | Malformed candidate or theorem mismatch → record and continue | NOT_TESTED | mismatch and malformed-candidate tests |
-| GTP03-E003 | Verifier exception/malformed result/unserializable record → preserve error classification | NOT_TESTED | verifier/stream exception and unserializable-result tests |
+| GTP03-E003 | Iterator construction/iteration/look-ahead failure, verifier exception, malformed result, or unserializable record → preserve error classification | NOT_TESTED | verifier/stream exception, iterator construction, look-ahead failure, and unserializable-result tests |
 | GTP03-E004 | Stream ends before or exactly at budget → EXHAUSTED | NOT_TESTED | exact-exhaustion test |
 | GTP03-E005 | More candidates remain after budget → LIMIT_REACHED | NOT_TESTED | over-budget test |
 | GTP03-E006 | LEAN_ACCEPTED with missing/empty artifact → reject | NOT_TESTED | MISSING: dedicated test |
