@@ -24,7 +24,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from .pr_repair_agent import RepairEvidence
 from .pr_repair_orchestrator import (
     CheckEvidence, HostAuthorization, IndependentReview, PatchFile, PatchProposal,
-    RepairPolicyError, _utc, assess_acceptance, validate_proposal,
+    RepairPolicyError, assess_acceptance, validate_proposal,
 )
 
 _MAX_CONTEXT_BYTES = 48_000
@@ -87,13 +87,13 @@ class SandboxResult:
 
 def _redact_sensitive_text(value: str) -> str:
     patterns = (
-        r"(?i)(authorization\\s*[:=]\\s*bearer\\s+)\\S+",
-        r"(?i)((?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)\\s*[:=]\\s*)\\S+",
-        r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]*PRIVATE KEY-----",
+        r"(?i)(authorization\s*[:=]\s*bearer\s+)\S+",
+        r"(?i)((?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)\s*[:=]\s*)\S+",
+        r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----",
     )
     redacted = value
     for pattern in patterns:
-        redacted = re.sub(pattern, r"\\1[REDACTED]" if "PRIVATE KEY" not in pattern else "[REDACTED PRIVATE KEY]", redacted)
+        redacted = re.sub(pattern, r"\1[REDACTED]" if "PRIVATE KEY" not in pattern else "[REDACTED PRIVATE KEY]", redacted)
     return redacted[:16_000]
 
 
