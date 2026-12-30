@@ -88,6 +88,18 @@ def accept_policy_with_monotonic_anchor(
     target = (verified.sequence, verified.snapshot_sha256)
     expected = (expected_anchor_sequence, expected_anchor_sha256)
     try:
+        # Validate local state before mutating the independent anchor. A stale,
+        # deleted, or restored local database must never cause the anchor to
+        # advance to a successor that this local store cannot commit.
+        local = read_approval_policy_head(
+            database=database, trusted_root_public_key=trusted_root_public_key
+        )
+        local_head = (local["sequence"], local["snapshot_sha256"])
+        if local_head not in (expected, target):
+            raise ApprovalPolicyAnchorError(
+                "local SQLite head is neither predecessor nor exact retry target"
+            )
+
         observed = _head(
             anchor.read_head(root_fingerprint=root_fingerprint),
             "anchor.read_head",
@@ -114,10 +126,6 @@ def accept_policy_with_monotonic_anchor(
                 "external anchor does not match expected predecessor or exact retry target"
             )
 
-        local = read_approval_policy_head(
-            database=database, trusted_root_public_key=trusted_root_public_key
-        )
-        local_head = (local["sequence"], local["snapshot_sha256"])
         if local_head == expected:
             local_result = accept_signed_approval_policy_snapshot(
                 database=database,

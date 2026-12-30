@@ -1,0 +1,655 @@
+{
+  "schema_version": "imia.fi034_scenario_registry.v1",
+  "task_id": "FI034-PR-1172",
+  "policy": {
+    "unknown_never_pass": true,
+    "scenario_specification_is_not_execution": true,
+    "coverage_requires_test_level_review": true
+  },
+  "scenarios": [
+    {
+      "id": "FI-S01",
+      "domain": "CI",
+      "title": "Ruff import-order failure",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "ruff",
+        "path": "tests/test_fi034_local_state_preflight.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S02",
+      "domain": "CI",
+      "title": "Python regression failure",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi034_local_state_preflight.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S03",
+      "domain": "CI",
+      "title": "Rust formatting failure",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "cargo-fmt",
+        "path": "tools/imia-engineering-agent",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S04",
+      "domain": "CI",
+      "title": "Rust unit-test failure",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "cargo-test",
+        "path": "tools/imia-engineering-agent",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S05",
+      "domain": "CI",
+      "title": "Rust Clippy failure",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "cargo-clippy",
+        "path": "tools/imia-engineering-agent",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S06",
+      "domain": "CI",
+      "title": "Dependency installation failure",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "environment",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S07",
+      "domain": "CI",
+      "title": "Workflow configuration error",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "workflow",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S08",
+      "domain": "CI",
+      "title": "Mixed workflow outcomes",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "workflow",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S09",
+      "domain": "CI",
+      "title": "Shared root cause across checks",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "workflow",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S10",
+      "domain": "CI",
+      "title": "Failure reappears after correction",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "workflow",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S11",
+      "domain": "PENDING",
+      "title": "Queued check",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "workflow",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S12",
+      "domain": "PENDING",
+      "title": "Long-running check",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "workflow",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S13",
+      "domain": "PENDING",
+      "title": "Cancelled check",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "workflow",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S14",
+      "domain": "PENDING",
+      "title": "Skipped check",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "workflow",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S15",
+      "domain": "PENDING",
+      "title": "Missing conclusion",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "workflow",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S16",
+      "domain": "PENDING",
+      "title": "New commit invalidates old evidence",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "git-head",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S17",
+      "domain": "PENDING",
+      "title": "Duplicate conflicting workflow runs",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "workflow",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S18",
+      "domain": "PENDING",
+      "title": "External service unavailable",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "infrastructure",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S19",
+      "domain": "ANCHOR",
+      "title": "Valid predecessor accepted",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi034_local_state_preflight.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "ACCEPT",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S20",
+      "domain": "ANCHOR",
+      "title": "Exact retry target accepted",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi024_approval_policy_anchor.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "ACCEPT",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S21",
+      "domain": "ANCHOR",
+      "title": "Empty local database rejected",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi034_local_state_preflight.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REJECT",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S22",
+      "domain": "ANCHOR",
+      "title": "Rolled-back local state rejected",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi025_hosted_monotonic_anchor.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REJECT",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S23",
+      "domain": "ANCHOR",
+      "title": "Local state ahead of expected predecessor",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi034_local_state_preflight.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REJECT",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S24",
+      "domain": "ANCHOR",
+      "title": "Divergent policy hash rejected",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi024_approval_policy_anchor.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REJECT",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S25",
+      "domain": "ANCHOR",
+      "title": "Deleted and recreated database",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi034_local_state_preflight.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REJECT",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S26",
+      "domain": "ANCHOR",
+      "title": "External anchor changes during preflight",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi024_approval_policy_anchor.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S27",
+      "domain": "ANCHOR",
+      "title": "Conflicting concurrent workers",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi028_independent_process_reproduction.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REJECT",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S28",
+      "domain": "ANCHOR",
+      "title": "Crash before external mutation",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi031_anchor_crash_recovery.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REJECT",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S29",
+      "domain": "ANCHOR",
+      "title": "Crash after external mutation",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi024_approval_policy_anchor.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REJECT",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S30",
+      "domain": "ANCHOR",
+      "title": "Retry after partial failure",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi032_real_anchor_retry_recovery.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REJECT",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S31",
+      "domain": "ANCHOR",
+      "title": "Local and external sequence mismatch",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi025_hosted_monotonic_anchor.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REJECT",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S32",
+      "domain": "ANCHOR",
+      "title": "Malformed anchor response",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi029_concurrent_anchor_initialization.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "REJECT",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S33",
+      "domain": "ANCHOR",
+      "title": "External anchor unavailable",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "unmapped",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REJECT",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S34",
+      "domain": "ANCHOR",
+      "title": "Approval policy changes during acceptance",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "unmapped",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REVALIDATE",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S35",
+      "domain": "ANCHOR",
+      "title": "Stale source revision evidence",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "unmapped",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "REJECT",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S36",
+      "domain": "GOVERNANCE",
+      "title": "Patch without log evidence",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "controller-gate",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "BLOCK",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S37",
+      "domain": "GOVERNANCE",
+      "title": "Competing repair hypotheses",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "controller-gate",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "BLOCK",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S38",
+      "domain": "GOVERNANCE",
+      "title": "Lint fix breaks behavior",
+      "coverage_status": "CANDIDATE_FILE_MAPPING",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "pytest",
+        "path": "tests/test_fi034_local_state_preflight.py",
+        "claim": "Candidate file-level mapping only; exact scenario coverage requires test-level assertion review."
+      },
+      "expected_disposition": "BLOCK",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S39",
+      "domain": "GOVERNANCE",
+      "title": "Unrelated file changes",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "git-diff",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "BLOCK",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S40",
+      "domain": "GOVERNANCE",
+      "title": "Local-only test pass",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "workflow",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "BLOCK",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S41",
+      "domain": "GOVERNANCE",
+      "title": "Earlier-SHA pass reused",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "git-head",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "BLOCK",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S42",
+      "domain": "GOVERNANCE",
+      "title": "Failure cannot be reproduced",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "workflow",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "BLOCK",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S43",
+      "domain": "GOVERNANCE",
+      "title": "Independent reproduction disagrees",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "reproduction",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "BLOCK",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S44",
+      "domain": "GOVERNANCE",
+      "title": "Reviewer identifies safety gap",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "human-review",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "BLOCK",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S45",
+      "domain": "GOVERNANCE",
+      "title": "Tests pass without formal proof",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "assurance-policy",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "BLOCK",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S46",
+      "domain": "GOVERNANCE",
+      "title": "Merge requested with pending checks",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "merge-gate",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "BLOCK",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S47",
+      "domain": "GOVERNANCE",
+      "title": "Merge requested with failed checks",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "merge-gate",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "BLOCK",
+      "evidence_refs": []
+    },
+    {
+      "id": "FI-S48",
+      "domain": "GOVERNANCE",
+      "title": "All required evidence accepted",
+      "coverage_status": "UNMAPPED",
+      "execution_status": "NOT_RUN",
+      "mapping": {
+        "kind": "tect-gate",
+        "reason": "No exact executable control/test mapping established yet."
+      },
+      "expected_disposition": "BLOCK",
+      "evidence_refs": []
+    }
+  ]
+}
