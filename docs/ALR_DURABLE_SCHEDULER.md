@@ -30,7 +30,7 @@ The scheduler uses optimistic concurrency over the event store's atomic sequence
 
 This ensures two concurrent schedulers cannot both commit conflicting reservations against the same event head. A losing writer replays the winner's reservation and returns a resource conflict. Repeated append races are bounded and surface `SchedulerConcurrencyError`.
 
-Every submission requires an idempotency key. Repeating the same key and identical normalized request returns the existing reservation. Reusing a key for different request content is rejected. A different key cannot reserve an already-reserved experiment ID.
+Every submission requires an idempotency key. Repeating the same key and identical normalized request returns the existing reservation. Reusing a key for different request content is rejected. A different key cannot reserve an already-reserved experiment ID. During replay, the scheduler recomputes the request digest from the normalized reservation fields and quarantines a history whose stored digest does not match those fields.
 
 Intervals are UTC-normalized and half-open: adjacent reservations can share an instrument; overlapping intervals cannot. New reservations must begin strictly after the supplied scheduling time.
 
@@ -57,7 +57,7 @@ Focused suite:
 
 `python -m pytest -q tests/test_alr_durable_scheduler.py tests/test_research_event_store.py`
 
-Tests cover restart/replay, reservation conflicts, non-overlap, idempotent retries, key misuse, duplicate experiment IDs, durable cancellation, cancellation timing, future-start constraints, unknown-event quarantine, concurrent conflicting submissions, and lab isolation.
+Tests cover restart/replay, reservation conflicts, non-overlap, idempotent retries, key misuse, duplicate experiment IDs, durable cancellation, cancellation timing, future-start constraints, semantic request-digest mismatch quarantine, unknown-event quarantine, concurrent conflicting submissions, and lab isolation.
 
 The workflow extends the existing ALR CI gate to compile the durable scheduler and run both scheduler and event-store tests. Exact-head CI results are the acceptance criterion for this software increment; green tests do not certify a physical laboratory.
 
