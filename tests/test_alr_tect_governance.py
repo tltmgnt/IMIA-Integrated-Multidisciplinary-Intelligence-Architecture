@@ -158,3 +158,35 @@ def test_invalid_session_and_reviewer_are_rejected_before_append(tmp_path):
             approval=approval, reviewer_id=" ",
         )
     assert store.read_events("s1") == []
+
+def test_duplicate_transition_receipts_are_rejected():
+    from imia.alr_tect_governance import _receipt_for_transition
+
+    history = [
+        {
+            "payload": {
+                "transition_id": "tr-1",
+                "transition_digest": "a" * 64,
+                "approval_digest": "b" * 64,
+                "reviewer_id": "reviewer-2",
+            },
+            "event_digest": "c" * 64,
+        },
+        {
+            "payload": {
+                "transition_id": "tr-1",
+                "transition_digest": "a" * 64,
+                "approval_digest": "b" * 64,
+                "reviewer_id": "reviewer-2",
+            },
+            "event_digest": "d" * 64,
+        },
+    ]
+    with pytest.raises(ALRTECTGovernanceError, match="duplicate receipts"):
+        _receipt_for_transition(
+            history,
+            transition_id="tr-1",
+            transition_digest="a" * 64,
+            approval_digest="b" * 64,
+            reviewer_id="reviewer-2",
+        )
