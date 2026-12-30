@@ -45,6 +45,8 @@ pub struct Workstream {
     pub kind: WorkstreamKind,
     pub pr_state: PullRequestState,
     pub head_sha: String,
+    /// Actual GitHub merge commit for an immutable historical baseline.
+    pub merge_commit_sha: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -98,7 +100,9 @@ pub enum CampaignError {
     CrossWorkstreamEvidence,
     StaleEvidence,
     HistoricalTargetMustBeMerged,
+    MissingHistoricalMergeCommit,
     ActiveTargetCannotBeMerged,
+    ActiveWorkstreamHasMergeCommit,
     MissingRequiredEvidence,
     RequiredGateNotPassed,
     DuplicateEvidenceReference,
@@ -130,15 +134,24 @@ impl Campaign {
             if !pr_numbers.insert(stream.pull_request) {
                 return Err(CampaignError::DuplicateWorkstream);
             }
-            match (stream.kind, stream.pr_state) {
-                (WorkstreamKind::HistoricalBaseline, PullRequestState::Merged) => {}
-                (WorkstreamKind::HistoricalBaseline, _) => {
+            if let Some(merge_sha) = &stream.merge_commit_sha {
+                validate_commit(merge_sha)?;
+            }
+            match (stream.kind, stream.pr_state, stream.merge_commit_sha.is_some()) {
+                (WorkstreamKind::HistoricalBaseline, PullRequestState::Merged, true) => {}
+                (WorkstreamKind::HistoricalBaseline, PullRequestState::Merged, false) => {
+                    return Err(CampaignError::MissingHistoricalMergeCommit)
+                }
+                (WorkstreamKind::HistoricalBaseline, _, _) => {
                     return Err(CampaignError::HistoricalTargetMustBeMerged)
                 }
-                (WorkstreamKind::ActivePullRequest, PullRequestState::Merged) => {
+                (WorkstreamKind::ActivePullRequest, PullRequestState::Merged, _) => {
                     return Err(CampaignError::ActiveTargetCannotBeMerged)
                 }
-                (WorkstreamKind::ActivePullRequest, _) => {}
+                (WorkstreamKind::ActivePullRequest, _, true) => {
+                    return Err(CampaignError::ActiveWorkstreamHasMergeCommit)
+                }
+                (WorkstreamKind::ActivePullRequest, _, false) => {}
             }
         }
 
@@ -249,7 +262,7 @@ fn required(value: &str, field: &'static str) -> Result<(), CampaignError> {
 }
 
 fn validate_commit(value: &str) -> Result<(), CampaignError> {
-    if value.len() != 40 || !value.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+    if value.len() != 40 || !value.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) {
         Err(CampaignError::InvalidCommitSha)
     } else {
         Ok(())
@@ -281,6 +294,7 @@ mod tests {
                     kind: WorkstreamKind::ActivePullRequest,
                     pr_state: PullRequestState::Draft,
                     head_sha: sha('a'),
+                    merge_commit_sha: None,
                 },
                 Workstream {
                     id: "pr-978".into(),
@@ -288,6 +302,7 @@ mod tests {
                     kind: WorkstreamKind::HistoricalBaseline,
                     pr_state: PullRequestState::Merged,
                     head_sha: sha('b'),
+                    merge_commit_sha: Some(sha('c')),
                 },
             ],
             evidence: vec![
@@ -343,6 +358,28 @@ mod tests {
         c.workstreams[1].pr_state = PullRequestState::Open;
         assert_eq!(c.validate(), Err(CampaignError::HistoricalTargetMustBeMerged));
     }
+
+    #[test]
+    fn historical_baseline_requires_actual_merge_commit_identity() {
+        let mut c = campaign();
+        c.workstreams[1].merge_commit_sha = None;
+        assert_eq!(c.validate(), Err(CampaignError::MissingHistoricalMergeCommit));
+    }
+
+    #[test]
+    fn rejects_malformed_historical_merge_commit_sha() {
+        let mut c = campaign();
+        c.workstreams[1].merge_commit_sha = Some("A".repeat(40));
+        assert_eq!(c.validate(), Err(CampaignError::InvalidCommitSha));
+    }
+
+    #[test]
+    fn active_workstream_cannot_claim_a_merge_commit() {
+        let mut c = campaign();
+        c.workstreams[0].merge_commit_sha = Some(sha('d'));
+        assert_eq!(c.validate(), Err(CampaignError::ActiveWorkstreamHasMergeCommit));
+    }
+
 
     #[test]
     fn rejects_acceptance_when_required_gate_is_pending() {
