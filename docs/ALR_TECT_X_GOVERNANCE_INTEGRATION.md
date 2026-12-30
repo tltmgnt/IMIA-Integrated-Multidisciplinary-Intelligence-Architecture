@@ -44,6 +44,21 @@ The IDs below are local to ALR-05 and are not mappings to the canonical E001–E
 
 NOT_TESTED is not PASS. Documentation presence does not establish executable coverage. The adapter records a transition only after upstream TECT-X authorization; it does not define TECT-X state transitions.
 
+## Six-dimension coverage snapshot
+
+The catalog currently records 18 applicable local eventualities. At the latest authored revision, no exact-head workflow has completed, so each dimension has zero verified events; this is not a claim that no implementation exists.
+
+| Dimension | Verified / applicable | Status |
+|---|---:|---|
+| Detection | 0 / 18 | NOT_TESTED |
+| Classification | 0 / 18 | NOT_TESTED |
+| Handling | 0 / 18 | NOT_TESTED |
+| Evidence persistence | 0 / 18 | NOT_TESTED |
+| Recovery | 0 / 18 | NOT_TESTED |
+| Governance | 0 / 18 | NOT_TESTED |
+
+ALR05-E014 and E015 are explicitly NOT_IMPLEMENTED. ALR05-E018 storage timeout/resource-exhaustion injection remains NOT_TESTED. E013 depends on the existing ResearchEventStore integrity contract and requires exact-head integration evidence. No multiplicative coverage score is reported while required dimensions are unverified.
+
 ## Verification boundaries
 
 - The approval object must be authenticated by the existing governed approval process before it is passed here. This adapter validates its binding fields but does not cryptographically authenticate an approver or reviewer.
