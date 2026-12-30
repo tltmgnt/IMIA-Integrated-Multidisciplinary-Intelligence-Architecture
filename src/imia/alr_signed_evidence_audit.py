@@ -99,9 +99,17 @@ def verify_and_record_alr_signed_evidence(
         raise ValueError("trusted_key_id is required")
     if not isinstance(verifier_commit, str) or re.fullmatch(r"[0-9a-f]{40}", verifier_commit) is None:
         raise ValueError("verifier_commit must be a full lowercase 40-character Git SHA")
-    if not isinstance(verifier_command, Sequence) or isinstance(verifier_command, (str, bytes)) or not verifier_command:
+    if (
+        not isinstance(verifier_command, Sequence)
+        or isinstance(verifier_command, (str, bytes))
+        or not verifier_command
+    ):
         raise ValueError("verifier_command must be a non-empty argument sequence")
-    if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)) or timeout_seconds <= 0:
+    if (
+        isinstance(timeout_seconds, bool)
+        or not isinstance(timeout_seconds, (int, float))
+        or timeout_seconds <= 0
+    ):
         raise ValueError("timeout_seconds must be positive")
 
     path = Path(bundle_path)
