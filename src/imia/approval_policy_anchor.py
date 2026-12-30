@@ -16,10 +16,10 @@ from imia.approval_policy import (
 )
 from imia.approval_policy_state import (
     ApprovalPolicyStateError,
+    _connect,
     _root_fingerprint,
     _validate_external_pin,
     accept_signed_approval_policy_snapshot,
-    read_approval_policy_head,
 )
 
 
@@ -87,14 +87,19 @@ def accept_policy_with_monotonic_anchor(
     root_fingerprint = _root_fingerprint(trusted_root_public_key)
     target = (verified.sequence, verified.snapshot_sha256)
     expected = (expected_anchor_sequence, expected_anchor_sha256)
+    connection = _connect(database)
     try:
-        # Validate local state before mutating the independent anchor. A stale,
-        # deleted, or restored local database must never cause the anchor to
-        # advance to a successor that this local store cannot commit.
-        local = read_approval_policy_head(
-            database=database, trusted_root_public_key=trusted_root_public_key
-        )
-        local_head = (local["sequence"], local["snapshot_sha256"])
+        # Hold a SQLite write reservation across the external CAS and local
+        # commit. This closes the preflight TOCTOU window between checking the
+        # predecessor and committing the target. Other local writers serialize
+        # behind this transaction and must re-read the resulting head.
+        connection.execute("BEGIN IMMEDIATE")
+        row = connection.execute(
+            """SELECT sequence, snapshot_sha256 FROM approval_policy_heads
+               WHERE root_fingerprint = ?""",
+            (root_fingerprint,),
+        ).fetchone()
+        local_head = (0, None) if row is None else (row[0], row[1])
         if local_head not in (expected, target):
             raise ApprovalPolicyAnchorError(
                 "local SQLite head is neither predecessor nor exact retry target"
@@ -134,26 +139,29 @@ def accept_policy_with_monotonic_anchor(
                 verification_time=verification_time,
                 pinned_head_sequence=expected[0],
                 pinned_head_sha256=expected[1],
+                _connection=connection,
             )
-        elif local_head == target:
+        else:
             local_result = {
                 "accepted": True,
                 "already_current": True,
                 "sequence": target[0],
                 "snapshot_sha256": target[1],
             }
-        else:
-            raise ApprovalPolicyAnchorError(
-                "local SQLite head is neither predecessor nor exact retry target"
-            )
+        connection.commit()
     except ApprovalPolicyAnchorError:
+        connection.rollback()
         raise
     except (ApprovalPolicyError, ApprovalPolicyStateError):
+        connection.rollback()
         raise
     except Exception as exc:
+        connection.rollback()
         raise ApprovalPolicyAnchorError(
             f"external anchor or local commit failed: {exc}"
         ) from exc
+    finally:
+        connection.close()
 
     return {
         "accepted": True,

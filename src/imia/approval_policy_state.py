@@ -110,6 +110,7 @@ def accept_signed_approval_policy_snapshot(
     verification_time: str,
     pinned_head_sequence: int,
     pinned_head_sha256: str | None,
+    _connection: sqlite3.Connection | None = None,
 ) -> dict[str, Any]:
     """Verify and atomically advance the local head against an external pin.
 
@@ -118,9 +119,11 @@ def accept_signed_approval_policy_snapshot(
     """
     _validate_external_pin(pinned_head_sequence, pinned_head_sha256)
     fingerprint = _root_fingerprint(trusted_root_public_key)
-    connection = _connect(database)
+    owns_connection = _connection is None
+    connection = _connect(database) if owns_connection else _connection
     try:
-        connection.execute("BEGIN IMMEDIATE")
+        if owns_connection:
+            connection.execute("BEGIN IMMEDIATE")
         row = connection.execute(
             """SELECT sequence, snapshot_sha256 FROM approval_policy_heads
                WHERE root_fingerprint = ?""",
@@ -164,7 +167,8 @@ def accept_signed_approval_policy_snapshot(
                 verification_time,
             ),
         )
-        connection.commit()
+        if owns_connection:
+            connection.commit()
         next_pin = {
             "sequence": verified.sequence,
             "snapshot_sha256": verified.snapshot_sha256,
@@ -183,10 +187,12 @@ def accept_signed_approval_policy_snapshot(
             "root_owner_identity_authenticated": False,
         }
     except Exception:
-        connection.rollback()
+        if owns_connection:
+            connection.rollback()
         raise
     finally:
-        connection.close()
+        if owns_connection:
+            connection.close()
 
 
 def verify_approval_policy_store_matches_pin(
