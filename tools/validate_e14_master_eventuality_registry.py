@@ -51,6 +51,16 @@ def validate(registry: Any, graph: Any, root: Path = ROOT) -> list[str]:
         if policy.get(key) is not True:
             errors.append(f"policy.{key} must be true")
 
+    canonical_path = root / "research/p-vs-np/eventuality/UNIVERSAL_EVENTUALITY_REGISTRY.json"
+    try:
+        canonical = json.loads(canonical_path.read_text(encoding="utf-8"))
+        canonical_ids = {row.get("event_id") for row in canonical.get("events", []) if isinstance(row, dict)}
+    except (OSError, json.JSONDecodeError) as exc:
+        errors.append(f"cannot load canonical universal registry: {exc}")
+        canonical_ids = set()
+    if len(canonical_ids) != 160:
+        errors.append("canonical universal registry must expose 160 event IDs")
+
     rows = registry.get("scenarios")
     if not isinstance(rows, list):
         return errors + ["scenarios must be an array"]
@@ -78,8 +88,8 @@ def validate(registry: Any, graph: Any, root: Path = ROOT) -> list[str]:
         if row["canonical_mapping_status"] == "UNMAPPED" and (row["canonical_event_id"] is not None or row["canonical_mapping_evidence"] is not None):
             errors.append(f"{event_id}: unmapped taxonomy event cannot claim canonical linkage")
         if row["canonical_mapping_status"] == "PROPOSED":
-            if not isinstance(row["canonical_event_id"], str) or not re.fullmatch(r"E(?:00[1-9]|0[1-9][0-9]|1[0-5][0-9]|160)", row["canonical_event_id"]):
-                errors.append(f"{event_id}: proposed mapping requires a canonical E001..E160 ID")
+            if not isinstance(row["canonical_event_id"], str) or row["canonical_event_id"] not in canonical_ids:
+                errors.append(f"{event_id}: proposed mapping must reference an existing canonical E001..E160 ID")
             if not isinstance(row["canonical_mapping_evidence"], str) or not row["canonical_mapping_evidence"].strip():
                 errors.append(f"{event_id}: proposed mapping requires review evidence")
         if row["canonical_mapping_status"] == "REVIEWED":
@@ -100,6 +110,8 @@ def validate(registry: Any, graph: Any, root: Path = ROOT) -> list[str]:
         deps = row["dependencies"]
         if not isinstance(deps, list) or not all(isinstance(x, str) for x in deps):
             errors.append(f"{event_id}: dependencies must be an array of event IDs")
+        elif len(deps) != len(set(deps)) or event_id in deps or any(x not in EXPECTED for x in deps):
+            errors.append(f"{event_id}: dependencies contain duplicates, self-links, or unknown EV IDs")
         mapping = row["test_mapping"]
         if not isinstance(mapping, dict) or not isinstance(mapping.get("path"), str) or not isinstance(mapping.get("test"), str):
             errors.append(f"{event_id}: invalid test_mapping")
@@ -117,6 +129,14 @@ def validate(registry: Any, graph: Any, root: Path = ROOT) -> list[str]:
                     errors.append(f"{event_id}: mapped test symbol not found")
     if len(ids) != len(set(ids)):
         errors.append("duplicate master event IDs")
+    groups = registry.get("groups")
+    if not isinstance(groups, list) or len(groups) != 16:
+        errors.append("master taxonomy must define exactly 16 domains")
+    else:
+        for index, group in enumerate(groups):
+            expected = (f"EV-{index * 10 + 1:03d}", f"EV-{index * 10 + 10:03d}")
+            if not isinstance(group, dict) or group.get("id") != chr(65 + index) or group.get("range") != f"{expected[0]}–{expected[1]}":
+                errors.append(f"domain group {index + 1} has an invalid identity or range")
     if set(ids) != EXPECTED:
         errors.append("master event IDs must be exactly EV-001 through EV-160")
 
@@ -135,6 +155,8 @@ def validate(registry: Any, graph: Any, root: Path = ROOT) -> list[str]:
         errors.append("dependency graph edges must be an array")
         edges = []
     seen_edges: set[tuple[str, str, str]] = set()
+    adjacency = {node: set() for node in nodes}
+    indegree = {node: 0 for node in nodes}
     for index, edge in enumerate(edges):
         if not isinstance(edge, dict):
             errors.append(f"edge[{index}] must be an object")
@@ -147,6 +169,21 @@ def validate(registry: Any, graph: Any, root: Path = ROOT) -> list[str]:
         if key in seen_edges:
             errors.append(f"duplicate dependency edge: {key}")
         seen_edges.add(key)
+        if target not in adjacency[source]:
+            adjacency[source].add(target)
+            indegree[target] += 1
+    if nodes:
+        ready = [node for node, degree in indegree.items() if degree == 0]
+        visited = 0
+        while ready:
+            node = ready.pop()
+            visited += 1
+            for target in adjacency[node]:
+                indegree[target] -= 1
+                if indegree[target] == 0:
+                    ready.append(target)
+        if visited != len(nodes):
+            errors.append("taxonomy dependency graph contains a cycle")
     invariants = graph.get("invariants")
     if not isinstance(invariants, list) or not invariants or not all(isinstance(x, str) and x for x in invariants):
         errors.append("dependency graph invariants must be non-empty strings")
