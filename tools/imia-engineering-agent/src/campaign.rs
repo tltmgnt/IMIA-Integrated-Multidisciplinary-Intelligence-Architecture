@@ -313,6 +313,75 @@ pub fn audit(root: &Path, relative: &str) -> Result<String, String> {
     }
 }
 
+#[cfg(all(test, unix))]
+mod path_security_tests {
+    use super::audit;
+    use std::fs;
+    use std::os::unix::fs::symlink;
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    struct TestTree(PathBuf);
+
+    impl TestTree {
+        fn new() -> Self {
+            let nonce = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .expect("system clock must be after epoch")
+                .as_nanos();
+            let root = std::env::temp_dir().join(format!(
+                "imia-campaign-path-test-{}-{nonce}",
+                std::process::id()
+            ));
+            fs::create_dir_all(&root).expect("create test tree");
+            Self(root)
+        }
+
+        fn path(&self) -> &std::path::Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TestTree {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn rejects_manifest_file_symlink_that_escapes_repository() {
+        let tree = TestTree::new();
+        let repository = tree.path().join("repository");
+        let outside = tree.path().join("outside");
+        fs::create_dir_all(&repository).expect("create repository");
+        fs::create_dir_all(&outside).expect("create outside directory");
+        let outside_manifest = outside.join("campaign.json");
+        fs::write(&outside_manifest, b"{}").expect("write outside manifest");
+        symlink(&outside_manifest, repository.join("campaign.json"))
+            .expect("create manifest symlink");
+
+        let error = audit(&repository, "campaign.json")
+            .expect_err("manifest symlink outside repository must fail closed");
+        assert!(error.contains("escapes repository root"));
+    }
+
+    #[test]
+    fn rejects_parent_directory_symlink_that_escapes_repository() {
+        let tree = TestTree::new();
+        let repository = tree.path().join("repository");
+        let outside = tree.path().join("outside");
+        fs::create_dir_all(&repository).expect("create repository");
+        fs::create_dir_all(&outside).expect("create outside directory");
+        fs::write(outside.join("campaign.json"), b"{}").expect("write outside manifest");
+        symlink(&outside, repository.join("linked"))
+            .expect("create directory symlink");
+
+        let error = audit(&repository, "linked/campaign.json")
+            .expect_err("parent directory symlink outside repository must fail closed");
+        assert!(error.contains("escapes repository root"));
+    }
+}
+
 #[cfg(test)]
 mod parser_tests {
     use super::parse_unique_json;
