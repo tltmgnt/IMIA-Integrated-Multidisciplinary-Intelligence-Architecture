@@ -7,6 +7,7 @@ evidence ID. It does not authenticate real-world identities or accept claims.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+import sqlite3
 from typing import Any
 
 from .independent_discovery_network import assess_discovery_network
@@ -27,10 +28,14 @@ def validate_irrl_review_binding(
     errors: list[str] = []
     try:
         disposition = gateway.get_review_disposition(review_id)
-    except (KeyError, ValueError, TypeError) as exc:
+    except (KeyError, ValueError, TypeError, sqlite3.Error) as exc:
         return {"valid": False, "review_id": review_id, "errors": [str(exc)]}
 
+    if not isinstance(disposition, Mapping):
+        return {"valid": False, "review_id": review_id, "errors": ["IRRL disposition must be an object"]}
     report = disposition.get("report", {})
+    if not isinstance(report, Mapping):
+        return {"valid": False, "review_id": review_id, "errors": ["IRRL report must be an object"]}
     if disposition.get("event_chain_valid") is not True:
         errors.append("IRRL append-only event chain is not verified")
     if disposition.get("claim_promotion") != "NOT_PERMITTED":
@@ -44,25 +49,34 @@ def validate_irrl_review_binding(
     report_scope = report.get("scope", [])
     if not isinstance(report_scope, list) or lane not in report_scope:
         errors.append("IRRL report scope does not cover the evidence lane")
-    cited_ids = {
-        evidence
-        for finding in report.get("findings", [])
-        if isinstance(finding, Mapping)
-        for evidence in finding.get("evidence_ids", [])
-        if isinstance(evidence, str)
-    }
+    findings = report.get("findings", [])
+    if not isinstance(findings, list):
+        findings = []
+        errors.append("IRRL report findings must be a list")
+    cited_ids: set[str] = set()
+    for finding in findings:
+        if not isinstance(finding, Mapping):
+            errors.append("IRRL report finding must be an object")
+            continue
+        evidence_ids = finding.get("evidence_ids", [])
+        if not isinstance(evidence_ids, list):
+            errors.append("IRRL finding evidence_ids must be a list")
+            continue
+        cited_ids.update(value for value in evidence_ids if isinstance(value, str))
     if evidence_id not in cited_ids:
         errors.append("IRRL report findings do not cite this evidence_id")
-    reviewers = {
+    reviewer_ids = (
         disposition.get("reviewer_id"),
         disposition.get("auditor_id"),
         disposition.get("governance_actor"),
-    }
-    if None in reviewers or len(reviewers) != 3:
+    )
+    if any(not isinstance(actor, str) or not actor.strip() for actor in reviewer_ids):
+        errors.append("IRRL reviewer, auditor, and governance actors must be nonempty strings")
+    elif len(set(reviewer_ids)) != 3:
         errors.append("IRRL reviewer, auditor, and governance actors must be distinct")
-    if origin_actor_id in reviewers:
+    if isinstance(origin_actor_id, str) and origin_actor_id in reviewer_ids:
         errors.append("IRRL reviewer, auditor, or governance actor is the discovery origin")
-    if evidence_actor_id in reviewers:
+    if isinstance(evidence_actor_id, str) and evidence_actor_id in reviewer_ids:
         errors.append("IRRL reviewer, auditor, or governance actor submitted the evidence")
 
     return {
@@ -103,7 +117,9 @@ def assess_discovery_network_with_irrl(
             "errors": ["claim must be an object"], "irrl_review_bindings": [],
         }
     origin = claim.get("origin", {})
-    origin_actor_id = origin.get("origin_actor_id", "") if isinstance(origin, Mapping) else ""
+    origin_actor_id = origin.get("origin_actor_id") if isinstance(origin, Mapping) else None
+    if not isinstance(origin_actor_id, str) or not origin_actor_id.strip():
+        errors.append("claim origin_actor_id must be a nonempty string")
     bindings: list[dict[str, Any]] = []
     errors: list[str] = []
     if not isinstance(evidence_records, Sequence) or isinstance(evidence_records, (str, bytes)):
@@ -122,12 +138,12 @@ def assess_discovery_network_with_irrl(
         binding = validate_irrl_review_binding(
             gateway,
             review_id=review_id,
-            claim_id=str(claim.get("claim_id", "")),
+            claim_id=claim.get("claim_id") if isinstance(claim.get("claim_id"), str) else "",
             dossier_digest=dossier_digest,
-            evidence_id=str(record.get("evidence_id", "")),
-            lane=str(record.get("lane", "")),
-            origin_actor_id=str(origin_actor_id),
-            evidence_actor_id=str(record.get("actor_id", "")),
+            evidence_id=record.get("evidence_id") if isinstance(record.get("evidence_id"), str) else "",
+            lane=record.get("lane") if isinstance(record.get("lane"), str) else "",
+            origin_actor_id=origin_actor_id if isinstance(origin_actor_id, str) else "",
+            evidence_actor_id=record.get("actor_id") if isinstance(record.get("actor_id"), str) else "",
         )
         bindings.append(binding)
         if not binding["valid"]:
