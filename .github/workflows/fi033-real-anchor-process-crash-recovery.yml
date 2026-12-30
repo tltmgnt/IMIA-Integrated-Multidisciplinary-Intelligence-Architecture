@@ -1,5 +1,17 @@
 name: FI-033 real-anchor process-crash recovery
 on:
+  push:
+    branches:
+      - 'feat/fi033-real-anchor-process-crash-recovery'
+    paths:
+      - 'tests/test_fi033_real_anchor_process_crash_recovery.py'
+      - 'tests/test_fi032_real_anchor_retry_recovery.py'
+      - 'tests/test_fi031_anchor_crash_recovery.py'
+      - 'src/imia/approval_policy_anchor.py'
+      - 'src/imia/approval_policy_file_anchor.py'
+      - 'src/imia/approval_policy_state.py'
+      - 'docs/FI033_REAL_ANCHOR_PROCESS_CRASH_RECOVERY.md'
+      - '.github/workflows/fi033-real-anchor-process-crash-recovery.yml'
   pull_request:
     paths:
       - 'tests/test_fi033_real_anchor_process_crash_recovery.py'
