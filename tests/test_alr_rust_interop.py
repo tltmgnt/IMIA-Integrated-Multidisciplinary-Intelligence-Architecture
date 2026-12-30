@@ -15,13 +15,13 @@ def test_python_bundle_is_accepted_by_rust_verifier():
         pytest.skip("Rust verifier binary is built by the dedicated CI step")
     spec = build_experiment_spec(
         experiment_id="python-rust-interop",
-        title="Cross-language evidence fixture",
-        objective="Check Python evidence serialization against Rust verification.",
+        title="Cross-language Ω evidence fixture",
+        objective="Check Python UTF-8 evidence serialization against Rust verification.",
         sample_ids=["sample-interop"], instruments=["sim-instrument"],
         protocol=[{"step": 1, "action": "simulate"}],
-        measurements=[{"name": "response", "unit": "arb"}],
+        measurements=[{"name": "response Ω", "unit": "arb"}],
         constraints={"simulation": {"parameter_name": "dose", "parameters": {"dose": 2.0},
-            "models": {"response": {"base": 1.0, "slope": 2.0, "noise": 0.0}}}},
+            "models": {"response Ω": {"base": 1.0, "slope": 2.0, "noise": 1e-7}}}},
     )
     result = ClosedLoopResearchEngine().run([
         CandidateExperiment(spec, expected_information_gain=1.0)

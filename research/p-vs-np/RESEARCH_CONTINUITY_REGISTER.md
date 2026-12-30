@@ -1506,3 +1506,101 @@ Therefore the final branch's Rust tests, strict Clippy, Python-to-Rust
 interoperability, and focused ALR workflow are NOT_TESTED at this exact head.
 The old-head passing Rust tests are historical only; the old-head interop and
 Clippy failures remain preserved. Keep the PR draft and do not merge.
+
+## R25-21 — DIMACS-bounded typed DRAT record contract
+
+- **Base:** `main` at `01ed13158c1c32be2904d52833a1986b5f600e83`; follow-up branch `research/r25-record-level-variable-bound-contract`.
+- **Pre-change finding:** R25-20 introduced `decodeWireLiteralWithin` and `decodeWireClauseWithin`, but the existing `decodeWireRecord` / `decodeWireRecords` entry points remained unbounded. A downstream consumer could therefore select the legacy collection adapter and bypass the newly introduced DIMACS variable-count constraint.
+- **Implementation:** added `decodeWireRecordWithin(variableCount, record)` and `decodeWireRecordsWithin(variableCount, records)`. Both preserve operation kind, literal order, and source-line provenance while rejecting zero-line records and any literal outside the declared variable domain. Collection decoding is all-or-nothing.
+- **Formal obligations:** added a record-level clause projection theorem and a collection-level theorem showing successful bounded sequence decoding equals the ordered `mapM` of bounded input clauses. Added Lean fixtures for inclusive positive/negative bounds, an out-of-range literal after an in-range literal, later-record rejection, zero-variable empty-clause acceptance, and zero-variable literal rejection.
+- **Rust regression coverage:** tests cover Add and Delete records, positive/negative inclusive bounds, later invalid Add/Delete records, whole-sequence rejection, zero-variable empty clauses versus nonzero literals, and physical source-line preservation.
+- **Architecture boundary:** the unbounded legacy decoder remains available for compatibility; callers requiring DIMACS validity must use the explicit `Within` APIs. This increment does not silently change old call sites. A follow-up audit should identify and migrate any security-sensitive consumer still calling the unbounded adapter.
+- **Verification status:** implementation committed on branch; exact-head Rust/Lean workflows and independent cross-language reproduction are PENDING. No test or theorem is marked passed until the hosted run is inspected.
+- **Limitations:** no JSON-byte parser refinement, Serde/Lean byte-level equivalence, DRAT soundness proof, or P-vs-NP conclusion is claimed.
+- **Disposition:** IN PROGRESS; keep PR draft until exact-head builds, tests, axiom audits, and relevant adversarial checks pass.
+
+
+### R25-21 exact-head failure and correction — Rust formatting
+
+- **Observed head:** `f54698ef8c1f5e492008fe201fc28affc6a3c0d1`; PR merge-checkout `a2eb89d3c5f2dddf207d0a1de1eea6b555748ae2`.
+- **Failure:** Rust CNF workflow `52624682065`, job `162847676664`, failed at `cargo fmt --manifest-path rust/imia-cnf/Cargo.toml -- --check`; tests and Clippy were skipped.
+- **Root cause:** formatting-only differences in the newly appended integration tests (extra blank line and line wrapping). No compiler or semantic test failure was observed because those steps did not run.
+- **Correction:** adjusted whitespace and rustfmt line wrapping in `rust/imia-cnf/tests/drat_record_wire_contract.rs`; repair commit `d2b424adf0b08b284cc0c936dec3c16afe42ef84`.
+- **Status:** original failure retained. Corrected-head formatting, Rust tests, Clippy, and Lean build remain pending until rerun logs are inspected.
+
+
+### R25-21 Rust exact-head verification
+
+- Workflow `52624844372` tested PR head `ab707253624616f41c425a94588cfc0a37af64ff` and completed **PASS**. Rust CNF formatting, all-target tests, and Clippy with warnings denied all passed.
+- This run includes the R25-21 Rust record-boundary regressions and the corrected formatting from `d2b424adf0b08b284cc0c936dec3c16afe42ef84`.
+- The initial formatting failure remains recorded above. This passing rerun supersedes it for the Rust CNF gate only.
+- Lean aggregate build and formal axioms/adversarial checks are still in progress at the time of this entry; independent reproduction of the new record-level contract remains NOT PERFORMED.
+
+
+
+## R25-22 — bounded-only Lean record API and consumer migration
+
+- **Branch / parent work:** `research/r25-record-level-variable-bound-contract`, extending draft PR #1110 after R25-21.
+- **Audit method:** repository-wide GitHub code search for `decodeWireRecord`, `decodeWireRecords`, and the associated projection theorems, followed by inspection of the live bridge and fixture sources.
+- **Finding:** the unbounded Lean record and collection adapters had no production/module consumers outside `DRATWireRecordBridgeFixtures.lean`; the only active call sites were the bridge's own fixtures. Rust's `decode_drat_records(proof, vars)` already requires the DIMACS variable count and rejects out-of-range literals.
+- **Change:** removed the unbounded `decodeWireRecord(record)` and `decodeWireRecords(records)` entry points. Migrated the legacy fixture cases to `decodeWireRecordsWithin 3`; R25-21 bounded entry points are now the only record/collection adapters in the bridge.
+- **Formal preservation:** added bounded record theorems for source-line and operation-kind preservation; added bounded collection theorems for cardinality, ordered source lines, and ordered operation kinds. The existing bounded ordered-clause theorem remains.
+- **API consequence:** this is a deliberate compile-time breaking change for any out-of-repository Lean consumer that used the unbounded names. Such callers must provide the formula's declared variable count. No external consumer migration is claimed because none is represented in this repository's code search.
+- **Verification:** new exact-head Lean aggregate build and axiom audits are pending; no proof is marked passed from source inspection alone. Rust parser remains unchanged in this increment. Independent cross-language reproduction and JSON-byte-to-Lean parsing remain open.
+- **Disposition:** IMPLEMENTED / VERIFICATION PENDING. Draft PR remains unready to merge until exact-head Lean and relevant assurance workflows pass.
+
+
+
+### R25-22 exact-head workflow intake
+
+- **Code head:** `2bde72b26f45c633ef5375e1253f0ec33854fa77` contains the bounded-only Lean API migration and fixture changes. Documentation-only commits subsequently advanced the branch to `fc9e25d51542180e4f405cf7d98399b4e23707d6`; no Lean/Rust source changed after the code head.
+- **Queued PR checks:** IMIA three-language assurance `52625810020`; Rust CNF `52625810286`; real Lean replay `52625810440`; C++17 DRAT `52625810142`; Universal Eventuality Registry `52625810122`; E14 axiom fixture `52625810035`; eventuality catalog `52625810005`; Lean-to-Rust CNF bridge `52625810162`. These runs were still queued at last inspection; no pass is claimed.
+- **Independent reproduction:** E19 workflow `52625809952` completed successfully, but its recorded scope is the E17/E18 corpora. It is not independent reproduction of the R25-21/22 bounded Lean record API.
+- **Generic push failures:** `ci.yml` run `52625802284` and `curriculum-evidence.yml` run `52625803723` failed with no jobs exposed by the GitHub job API. Cause remains UNKNOWN / UNCLASSIFIED.
+- **Disposition:** R25-22 source changes are committed; formal and dependent verification is PENDING. Keep PR #1110 draft.
+
+### R25-22 exact-head Lean failure and repair — verification pending
+
+- **Observed source head:** workflow 52625810020 (IMIA three-language assurance), Lean job 162851498337; aggregate Lean build failed in IMIA.Complexity.DRATWireRecordBridgeFixtures.
+- **Root causes:** (1) the fixture module still referenced decodeWireLiteral_positive, decodeWireLiteral_varId, and decodeWireLiteral_success_nonzero, but the bridge module no longer declared those projection theorems; (2) the finite cardinality fixture used a simplifier proof that did not close its concrete Option.map goal.
+- **Repair commits:** acab0a93c46466c92b265899c49826a992ac4fa4 restores the three projection theorems with explicit successful-decode hypotheses; 7b0a0df47c1e25a759a676a46b9fd8be58f08748 changes the finite cardinality fixture to kernel-reducible decide.
+- **Preserved scope:** theorem projections describe the existing signed-i64 typed decoder only. They do not prove JSON-byte parsing, Rust Serde refinement, DIMACS-bounded semantic correctness beyond the existing bounded theorem, or DRAT soundness.
+- **Verification:** corrected-head three-language Lean, aggregate build, axiom audits, and dependent workflows are queued as of this entry. Earlier R25-22 passes for Rust CNF, real Lean replay, registry validation, and catalog validation were at the prior head and are not promoted as exact-head verification of these two repairs.
+- **Independent reproduction:** NOT PERFORMED for R25-22.
+- **Disposition:** IMPLEMENTED; verification pending. Keep PR #1110 draft until the corrected head passes all required checks.
+
+- **Proof-script hardening:** commit 3961b54bcb3e1a81fb60879a67dc45e476ba5b15 rewrites the nonzero theorem as an explicit contradiction introduction and substitution, avoiding reliance on tactic-generated negation shape. This is a proof-script robustness adjustment; it does not change the theorem statement or decoder behavior.
+- **E19 scope check:** fresh-hosted-runner E19 run 52628143787 completed successfully, reproducing its E17/E18 DRAT reference/profile corpus and E22/E23/E24 fuzz, metamorphic, and adversarial suites. It uses reference commit 2e3b2dc0ecf938addbd779d42877b6ed69d9a985. It is not independent reproduction of the R25-22 Lean bounded record API or its newly restored projection lemmas.
+
+## M14.21 — IMIA-ALR Rust evidence verifier cross-language repair (PR #1117)
+
+- **Work item:** PR #1117, branch `fix/imia-alr-rust-format-ci`; latest inspected branch head `25df6cef305b9bf3c3e5d1093f39df5cfa519315` (code/CI implementation commits precede the final documentation-only commit).
+- **Objective:** make the independently implemented Rust verifier accept only Python-produced ALR evidence bundles whose canonical digest, replay digests, ledger, synthetic markers, sample bindings and claim gate satisfy the shared contract.
+- **Observed failures:** exact-head focused ALR run `52634754398` at code head `e4742d8857d34662390c8b40023a450e83d68219` passed Python ALR regressions and Rust tests/build, then failed `test_python_bundle_is_accepted_by_rust_verifier` with `bundle content digest mismatch`. Earlier pre-repair run `52632377063` failed Clippy on `unnecessary_map_or` and `collapsible_if`; those lint defects were repaired in `e4742d8857d34662390c8b40023a450e83d68219`, whose later three-language and IRRL runs passed.
+- **Confirmed secondary mismatch:** `src/imia/alr_closed_loop.py` still used Python's default ASCII escaping for replay digests while the Rust verifier's digest path emitted UTF-8. The interop fixture now includes Unicode in the experiment title/objective and measurement name; replay canonicalization now uses `ensure_ascii=False`.
+- **Numeric compatibility hypothesis:** the single prior `2.0`/Unicode known vector did not exercise Python's exponent-token and negative-zero serialization. Rust `serde_json` is now built with `arbitrary_precision` to retain original JSON number lexemes, and tests pin `1e-06`, `1e-07`, `1e+20`, `-0.0`, and Unicode. The end-to-end fixture now includes a `1e-7` uncertainty. This is a hypothesis-driven repair; it is NOT confirmed until the exact-head workflow passes.
+- **Implementation commits:** `f31ff2c1ce0bbc5cc980b2b377aa477bcaff3ab3` (arbitrary-precision JSON numbers); `4d259fc8b9bdd0b877d2af8dbcc96cdd4781d9f4` (UTF-8 replay digest); `3cfdf2b46a3582aadbf8dc19e9544c10911bb0d8` (numeric adversarial vector); `9ce0739d5ed534facdf6662849dccaf9bf15dae4` (Unicode interop fixture); `1387b0830dec53aad0a250347aad314bb0e301e6` (exponent-form uncertainty fixture); `7c07d8a63dcac8c427ab5f0c5922e5c319d7a05d` (focused workflow branch trigger); `25df6cef305b9bf3c3e5d1093f39df5cfa519315` (scoped eventuality documentation).
+- **Eventuality inventory:** `docs/ALR_RUST_EVIDENCE_VERIFIER.md` records local ALR-JSON conditions, test oracles, and explicit NOT_IMPLEMENTED boundaries. Local labels are not E001-E160 assignments; canonical taxonomy mapping remains UNCLASSIFIED pending review. ResearchEventStore, CampaignEvidenceRegistry, and TECT-X remain the authoritative event, reproduction, and governance components.
+- **Verification:** at the time of the last poll, focused ALR run `52639811356` and the aggregate three-language, IRRL, receipt-verifier and other PR checks were queued at source head `7c07d8a63dcac8c427ab5f0c5922e5c319d7a05d`. The subsequent `25df6cef...` commit changes documentation only and has no verified run yet. No final-head test/Clippy/interoperability pass is claimed.
+- **Independent reproduction:** NOT PERFORMED. **Formal proof:** NOT CLAIMED; a serializer test suite is not a proof of cross-language implementation refinement.
+- **Residual risks:** PR branch is 21 commits ahead and 34 behind current main at last comparison; reconcile ancestry before merge. Stateless verifier does not own durable event persistence, crash/resource recovery, origin authentication, TECT-X authorization, or independent reproduction. Generic push CI and curriculum-evidence runs previously failed with no jobs exposed; classify UNKNOWN/UNCLASSIFIED, not as code failures or passes.
+- **Disposition:** IN PROGRESS / BLOCKED on exact-head focused ALR, Rust format/tests/Clippy, applicable aggregate checks, and branch-base reconciliation. Do not merge or mark this module complete until those gates are evidenced.
+
+## R25-23 — executable Rust Serde JSON-byte to bounded Lean decoder (IMPLEMENTED; exact-head verification pending)
+
+- **New Lean executable:** `formal/lean/IMIA/Complexity/DRATWireJsonDecoder.lean` parses actual JSON text using Lean 4.37.1 `Json.parse`, requires a top-level array and exact record keys `kind`, `clause`, and `line`, maps only the Rust Serde enum spellings `Add`/`Delete`, and rejects missing/extra fields, duplicate object keys, wrong types, non-integral numbers, and unknown tags.
+- **Bounded semantic handoff:** parsed integer fields are converted to the existing `WireDRATRecord` and passed to `decodeWireRecordsWithin 3`; this reuses the signed-i64, nonzero-literal, and DIMACS-variable-bound checks rather than creating a parallel decoder.
+- **Positive fixture:** reads the exact shared bytes at `rust/imia-cnf/tests/fixtures/drat_records.v1.json`; runtime assertions pin all six records, Add/Delete identity, ordered literal clauses, and source lines 2–7.
+- **Negative fixture corpus:** 23 JSON inputs cover malformed JSON, wrong top-level shape, missing/extra/duplicate keys, wrong types, unsupported tags, decimal/exponent integers, zero/out-of-bound literals, signed-i64 minimum/overflow, zero/negative/nonintegral/oversized source lines.
+- **Workflow integration:** `three-language-assurance.yml` runs the Lean JSON-byte executable after aggregate `lake build IMIA`; `rust-cnf.yml` is triggered by the Lean decoder change and runs the Rust serializer fixture test. A focused `drat-json-lean-bridge.yml` is also included.
+- **Implementation commits on the mainline-based follow-up branch:** Lean decoder `629288751ba2402d1f29df5317ed3e70909aa1f3`; focused workflow `da0c7f5e505d748b1df9a2f8484062bb7c79b61f`; three-language integration `da45b39f40a2f469b0af7ff8512af9efa9e598ec`; Rust CNF trigger `0f3c76d6f28a0419414e398e4763e29d8012a6ad`; specification `1e2d95c9edeac8b7a95282482db365796ffa9be6`.
+- **Verification:** the earlier three-language run `52631760876` was still in progress at last inspection; its Lean aggregate build had not completed and its JSON-byte execution step had not run. It is on the now-merged PR #1110 head lineage, not the mainline-based follow-up branch. The new PR's exact-head checks are pending.
+- **Limit:** this establishes executable conformance on the pinned positive shared fixture and a negative Lean JSON parser corpus once the workflow passes. It does not prove all-input Rust parser/tokenizer/Serde refinement, CNF byte correspondence, database simulation, completion correspondence, general DRAT soundness, or P-vs-NP.
+- **Independent reproduction:** NOT PERFORMED for R25-23.
+
+### R25-23 observed executable-entry failure and correction
+
+- **Observed run:** three-language assurance run `52631760876`, Lean job `162871628870`, step `Execute Rust shared DRAT JSON fixture in Lean`, failed with `(interpreter) unknown declaration 'main'`. The aggregate `lake build IMIA` step had already passed; subsequent axiom and adversarial steps were skipped because the script invocation failed.
+- **Root cause:** the executable declaration was nested inside namespace `IMIA.Complexity.DRAT`, while `lean --run` resolves a root-level `main` entry point.
+- **Correction:** commit `817eb6a7f9bb0726270fb4d63009b9f01e6c7364` closes the namespace before declaring global `main` and uses fully qualified decoder/test references. No parser acceptance rule or formal decoder semantics changed.
+- **Disposition:** harness integration defect corrected in source; exact-head rerun is still required. The old run remains FAILED and is not overwritten or promoted. Independent reproduction remains NOT PERFORMED.
