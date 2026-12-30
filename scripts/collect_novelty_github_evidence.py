@@ -4,15 +4,16 @@ from __future__ import annotations
 import argparse, json, os, re, urllib.error, urllib.request
 from pathlib import Path
 from typing import Any, Callable
-HEADING=re.compile(r"^###\\s+(N-\\d{3})\\s+—\\s+(.+?)\\s*$",re.MULTILINE)
-PR_REF=re.compile(r"\\bPR\\s+#(\\d+)\\b",re.IGNORECASE)
-INLINE=re.compile(r"\\x60([^\\x60]+)\\x60")
+
+HEADING=re.compile(r"^###\s+(N-\d{3})\s+—\s+(.+?)\s*$",re.MULTILINE)
+PR_REF=re.compile(r"\bPR\s+#(\d+)\b",re.IGNORECASE)
+INLINE=re.compile(r"\x60([^\x60]+)\x60")
 
 def parse_clusters(text:str)->list[dict[str,Any]]:
     ms=list(HEADING.finditer(text)); out=[]
     for i,m in enumerate(ms):
         section=text[m.start():ms[i+1].start() if i+1<len(ms) else len(text)]
-        ev=re.search(r"^\\*\\*Evidence:\\*\\*\\s*(.*)$",section,re.MULTILINE)
+        ev=re.search(r"^\*\*Evidence:\*\*\s*(.*)$",section,re.MULTILINE)
         paths=[]
         if ev:
             for raw in INLINE.findall(ev.group(1)):
@@ -79,7 +80,7 @@ def main()->int:
     if not a.register.is_file(): p.error(f"register not found: {a.register}")
     report=collect(a.repo,a.register.read_text(encoding="utf-8"),token)
     a.output.parent.mkdir(parents=True,exist_ok=True)
-    a.output.write_text(json.dumps(report,indent=2,sort_keys=True)+"\\n",encoding="utf-8")
+    a.output.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n",encoding="utf-8")
     print(f"Collected GitHub evidence for {len(report['clusters'])} novelty clusters -> {a.output}")
     return 0
 if __name__=="__main__": raise SystemExit(main())
