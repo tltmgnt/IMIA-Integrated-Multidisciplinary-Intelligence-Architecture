@@ -46,7 +46,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "pattern": "^GTP(03|04|05|06|07|\\-ALL)-E[0-9]{3}$"
+          "pattern": "^(GTP(03|04|05|06|07)-E[0-9]{3}|GTP-ALL-E[0-9]{3})$"
         },
         "trigger": {
           "type": "string",
