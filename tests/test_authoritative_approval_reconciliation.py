@@ -82,16 +82,13 @@ def test_request_digest_disagreement_is_quarantined(tmp_path):
         APPROVAL, request_digest=DIGEST, consumer_id="tect", consumed_at=10.0
     )
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    event = {
-        "sequence": 0,
-        "event_type": "TECT_X_TRANSITION_RECORDED",
-        "payload": {"approval_id": APPROVAL, "approval_request_digest": "f" * 64},
-        "previous_digest": ZERO_DIGEST,
-    }
-    event["event_digest"] = event_digest(event)
-    store.append_event("session-1", event)
+    _journal_event(store, "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED", _intent())
+    _journal_event(
+        store, "TECT_X_TRANSITION_RECORDED",
+        _terminal(digest="f" * 64), sequence=1,
+    )
     result = reconcile(guard, store)
-    assert result["status"] == "REQUEST_DIGEST_CONFLICT"
+    assert result["status"] == "AUTHORIZATION_DIGEST_CONFLICT"
     assert result["recommended_action"] == "QUARANTINE_READ_ONLY"
 
 
