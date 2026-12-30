@@ -26,7 +26,9 @@
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
         "governance": "NOT_TESTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     },
     {
       "event_id": "REPAIR-PLAN-002",
@@ -50,7 +52,9 @@
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
         "governance": "NOT_TESTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     },
     {
       "event_id": "REPAIR-PLAN-003",
@@ -74,7 +78,9 @@
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
         "governance": "NOT_TESTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     },
     {
       "event_id": "REPAIR-PLAN-004",
@@ -98,7 +104,9 @@
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
         "governance": "NOT_TESTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     },
     {
       "event_id": "REPAIR-PLAN-005",
@@ -122,7 +130,9 @@
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
         "governance": "NOT_TESTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     },
     {
       "event_id": "REPAIR-SBX-001",
@@ -146,7 +156,9 @@
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
         "governance": "NOT_TESTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     },
     {
       "event_id": "REPAIR-SBX-002",
@@ -170,7 +182,9 @@
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
         "governance": "NOT_TESTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     },
     {
       "event_id": "REPAIR-SBX-003",
@@ -194,7 +208,9 @@
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
         "governance": "NOT_TESTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     },
     {
       "event_id": "REPAIR-SBX-004",
@@ -218,7 +234,9 @@
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
         "governance": "NOT_TESTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     },
     {
       "event_id": "REPAIR-SBX-005",
@@ -242,7 +260,9 @@
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
         "governance": "NOT_TESTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     },
     {
       "event_id": "REPAIR-SBX-006",
@@ -266,7 +286,9 @@
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
         "governance": "NOT_TESTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     },
     {
       "event_id": "REPAIR-SBX-007",
@@ -290,7 +312,9 @@
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
         "governance": "NOT_TESTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     },
     {
       "event_id": "REPAIR-VERIFY-001",
@@ -314,7 +338,9 @@
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
         "governance": "NOT_TESTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     },
     {
       "event_id": "REPAIR-VERIFY-002",
@@ -338,7 +364,9 @@
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
         "governance": "NOT_TESTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     },
     {
       "event_id": "REPAIR-RECOVERY-001",
@@ -362,7 +390,9 @@
         "evidence": "NOT_IMPLEMENTED",
         "recovery": "NOT_IMPLEMENTED",
         "governance": "NOT_IMPLEMENTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     },
     {
       "event_id": "REPAIR-RECOVERY-002",
@@ -386,7 +416,9 @@
         "evidence": "NOT_TESTED",
         "recovery": "NOT_TESTED",
         "governance": "NOT_TESTED"
-      }
+      },
+      "canonical_event_id": "UNCLASSIFIED",
+      "investigation_required": true
     }
   ],
   "coverage_summary": {
@@ -452,5 +484,7 @@
       "conservative_product": 0,
       "interpretation": "Zero event-level PASS records are currently accepted; this is not a reliability score. The catalog remains NOT_TESTED until exact-head executable evidence is reviewed."
     }
-  }
+  },
+  "canonical_catalog": "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json",
+  "classification_note": "REPAIR local IDs are a component overlay only; canonical_event_id remains UNCLASSIFIED until reviewed taxonomy mapping assigns an E001-E160 identifier."
 }
