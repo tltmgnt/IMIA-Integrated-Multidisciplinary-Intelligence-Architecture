@@ -344,4 +344,29 @@ mod parser_tests {
             .expect_err("nested duplicate keys must fail closed");
         assert!(error.contains("duplicate JSON object key: gate"));
     }
+
+    #[test]
+    fn rejects_malformed_and_trailing_json() {
+        for bytes in [
+            br#"{"status":"PASS""#.as_slice(),
+            br#"{"status":"\\x"}"#.as_slice(),
+            br#"{"status":"PASS"} trailing"#.as_slice(),
+        ] {
+            assert!(
+                parse_unique_json(bytes).is_err(),
+                "malformed or trailing JSON must fail closed"
+            );
+        }
+    }
+
+    #[test]
+    fn preserves_integer_fraction_and_exponent_number_forms() {
+        let value = parse_unique_json(
+            br#"{"max_u64":18446744073709551615,"fraction":1.25,"exponent":1e3}"#,
+        )
+        .expect("valid JSON numeric forms should parse");
+        assert_eq!(value["max_u64"].as_u64(), Some(u64::MAX));
+        assert_eq!(value["fraction"].as_f64(), Some(1.25));
+        assert_eq!(value["exponent"].as_f64(), Some(1000.0));
+    }
 }
