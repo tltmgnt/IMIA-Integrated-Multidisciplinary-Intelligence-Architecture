@@ -68,3 +68,12 @@ PR #1116: exact head before these corrections was `2d3a1f8d72f2f68dad99b46afd1f9
 4. Implement durable structured rejection records and unknown-event persistence without duplicating CampaignEvidenceRegistry.
 5. Add timeout/resource, restart, and recovery fault injection.
 6. Link every verified UEE dimension to passing exact-commit evidence; do not promote mapped assessments automatically.
+
+
+## Durable occurrence bridge (implementation status)
+
+The Rust assurance crate already owns the append-only EventJournal; ALR does not create a second event store. The new assurance::alr_eventuality adapter converts ALR-local occurrence records into the existing EventRecord contract and appends them through that journal. Because ALR-EVT-### identifiers are not reviewed canonical E001–E160 mappings, the adapter persists them as event_id=UNCLASSIFIED and retains the local ID in the event type and evidence references. This prevents an unreviewed local label from acquiring canonical authority or being promoted to verified/reproduced/governed/accepted states.
+
+The shared journal provides append-only API semantics, contiguous lifecycle checks, duplicate-ID rejection, a create-new writer lock, durable flush, and fail-closed read behavior for malformed/truncated records. It is not a cryptographic hash chain or tamper-proof archive. The separate Python ResearchEventStore remains the durable research-session event store; CampaignEvidenceRegistry remains the independent-reproduction authority; TECT-X remains the governance authority.
+
+Adapter tests cover local-ID preservation, unclassified promotion rejection, and append/read through the existing journal. These tests are implementation evidence only until the exact-head assurance workflow passes. No ALR event dimension or event-level status is promoted by the existence of this adapter. Runtime invocation from the ALR verifier CLI, crash/restart fault injection, and linked recovery/supersession drills remain pending.
