@@ -260,4 +260,70 @@ mod tests {
         assert!(records[0].event_type.contains("ALR-EVT-001"));
         let _ = std::fs::remove_file(path);
     }
+
+    fn rejection(id: &str, local_event_id: &str) -> AlrVerifierRejection {
+        AlrVerifierRejection {
+            occurrence_id: id.into(),
+            local_event_id: local_event_id.into(),
+            rejection_code: "DIGEST_MISMATCH".into(),
+            occurred_at: "2026-12-29T00:00:00Z".into(),
+            input_digest: "a".repeat(64),
+            diagnostic_digest: "b".repeat(64),
+            source_component: "imia-alr-rust-verifier".into(),
+            commit_sha: Some("c".repeat(40)),
+        }
+    }
+
+    #[test]
+    fn structured_rejection_is_durably_persisted_as_created_then_invalid() {
+        let path = std::env::temp_dir().join(format!(
+            "imia-alr-rejection-{}-{}.log", std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let journal = EventJournal::new(&path);
+        assert_eq!(append_alr_verifier_rejection(
+            &journal, rejection("reject-1", "ALR-EVT-003")
+        ).unwrap(), (0, 1));
+        let records = EventJournal::new(&path).read_all().unwrap();
+        assert_eq!(records.len(), 2);
+        assert_eq!(records[0].proposed_state, LifecycleState::Created);
+        assert_eq!(records[1].previous_state, Some(LifecycleState::Created));
+        assert_eq!(records[1].proposed_state, LifecycleState::Invalid);
+        assert_eq!(records[1].verification_status, VerificationStatus::Failed);
+        assert_eq!(records[1].event_id, "UNCLASSIFIED");
+        assert!(records[1].event_type.contains("ALR-EVT-003"));
+        assert!(records[1].evidence_refs.iter().any(|r| r == &format!("input:sha256:{}", "a".repeat(64))));
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn unknown_local_event_is_retained_as_unclassified_and_never_promoted() {
+        let path = std::env::temp_dir().join(format!(
+            "imia-alr-unknown-{}-{}.log", std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let journal = EventJournal::new(&path);
+        append_alr_verifier_rejection(&journal, rejection("unknown-1", "ALR-EVT-999")).unwrap();
+        let records = EventJournal::new(&path).read_all().unwrap();
+        assert_eq!(records[1].event_id, "UNCLASSIFIED");
+        assert!(records[1].event_type.contains("UNKNOWN_EVENT:ALR-EVT-999"));
+        assert_eq!(records[1].proposed_state, LifecycleState::Invalid);
+        assert_ne!(records[1].proposed_state, LifecycleState::IndependentlyVerified);
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn malformed_rejection_digest_is_rejected_before_journal_write() {
+        let path = std::env::temp_dir().join(format!(
+            "imia-alr-invalid-rejection-{}-{}.log", std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let journal = EventJournal::new(&path);
+        let mut item = rejection("reject-bad", "ALR-EVT-003");
+        item.input_digest = "not-a-digest".into();
+        assert!(append_alr_verifier_rejection(&journal, item).is_err());
+        assert!(EventJournal::new(&path).read_all().unwrap().is_empty());
+        let _ = std::fs::remove_file(path);
+    }
+
 }
