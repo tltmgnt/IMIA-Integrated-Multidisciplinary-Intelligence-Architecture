@@ -34,10 +34,10 @@ def evidence(**changes):
     return RepairEvidence(**values)
 
 
-def authorization(base=BASE):
+def authorization(base=BASE, allowed_paths=("src/module.py",)):
     return HostAuthorization(
         actor="human-operator", repository="example/repo", pr_number=17,
-        base_sha=base, allowed_paths=("src/module.py",), max_files=1,
+        base_sha=base, allowed_paths=allowed_paths, max_files=len(allowed_paths),
         max_additions=20, max_deletions=20,
         issued_at="2026-12-30T11:00:00Z", expires_at="2026-12-30T13:00:00Z",
         approval_id="approval-17",
@@ -139,8 +139,19 @@ def test_bubblewrap_applies_patch_and_runs_only_host_selected_tests(tmp_path, mo
     _git(repo, "commit", "-m", "baseline")
     base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
     ev = evidence(pr_head_sha=base, observed_head_sha=base, workflow_head_sha=base)
-    auth = authorization(base)
-    plan = planner_for(model_payload(), {}).plan(ev, authorized_paths=auth.allowed_paths)
+    auth = authorization(base, ("src/module.py", "src/extra.py"))
+    patch = (
+        "diff --git a/src/module.py b/src/module.py\\n"
+        "--- a/src/module.py\\n+++ b/src/module.py\\n"
+        "@@ -1 +1 @@\\n-return 1\\n+return 2\\n"
+        "diff --git a/src/extra.py b/src/extra.py\\n"
+        "new file mode 100644\\n"
+        "--- /dev/null\\n+++ b/src/extra.py\\n"
+        "@@ -0,0 +1 @@\\n+VALUE = 2\\n"
+    )
+    plan = planner_for(model_payload(
+        patch=patch, changed_paths=["src/module.py", "src/extra.py"]
+    ), {}).plan(ev, authorized_paths=auth.allowed_paths)
     executor = BubblewrapRepairExecutor(timeout_seconds=120)
     result = executor.execute(
         repository_root=repo, evidence=ev, authorization=auth, plan=plan,
@@ -149,7 +160,7 @@ def test_bubblewrap_applies_patch_and_runs_only_host_selected_tests(tmp_path, mo
     assert result.status == "TESTS_PASSED"
     assert result.network_disabled is True
     assert result.secrets_mounted is False
-    assert result.changed_paths == ("src/module.py",)
+    assert result.changed_paths == ("src/extra.py", "src/module.py")
     assert result.diff_sha256
     assert result.command_results[0].exit_code == 0
 
