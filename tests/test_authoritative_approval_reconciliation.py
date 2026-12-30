@@ -12,13 +12,14 @@ SIGNING_KEY = b"FI-017 test key material with 32+ bytes!!"
 def authenticated_guard(tmp_path):
     return DurableApprovalConsumptionGuard(
         tmp_path / "approvals.sqlite3", receipt_signing_key=SIGNING_KEY,
-        receipt_key_id="fi017-test-key",
+        receipt_key_id="fi017-test-key", receipt_policy_version=1,
     )
 
 
 def reconcile(guard, store):
     return reconcile_authoritative_approval(
-        APPROVAL, guard=guard, event_store=store, session_id="session-1"
+        APPROVAL, guard=guard, event_store=store, session_id="session-1",
+        required_policy_version=1,
     )
 
 
@@ -216,7 +217,9 @@ def test_conflicting_transition_and_failure_terminals_are_quarantined(tmp_path):
 
 
 def test_legacy_unauthed_consumption_receipt_is_not_treated_as_verified(tmp_path):
-    legacy_guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    legacy_guard = DurableApprovalConsumptionGuard(
+        tmp_path / "approvals.sqlite3", receipt_policy_version=1,
+    )
     legacy_guard.consume(
         APPROVAL, request_digest=DIGEST, consumer_id="tect", consumed_at=10.0
     )
