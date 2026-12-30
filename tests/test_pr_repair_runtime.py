@@ -218,3 +218,20 @@ def test_eventuality_catalog_matches_schema_and_keeps_unknown_unaccepted():
     unknown = next(event for event in catalog["events"] if event["event_id"] == "REPAIR-VERIFY-002")
     assert unknown["status"] == "NOT_TESTED"
     assert catalog["completeness_claim"] is False
+
+
+
+def test_planner_redacts_secret_like_log_and_source_context(monkeypatch):
+    monkeypatch.setenv("IMIA_MODEL_API_KEY", "host-only-provider-key")
+    captured = {}
+    planner = planner_for(model_payload(), captured)
+    planner.plan(
+        evidence(log_excerpt="Authorization: Bearer log-secret api_key=inline-secret"),
+        authorized_paths=("src/module.py",),
+        source_context={"src/module.py": "PASSWORD=source-secret"},
+    )
+    request_text = captured["body"].decode()
+    assert "log-secret" not in request_text
+    assert "inline-secret" not in request_text
+    assert "source-secret" not in request_text
+    assert "host-only-provider-key" not in request_text
