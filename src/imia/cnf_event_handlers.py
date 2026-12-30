@@ -11,8 +11,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .ueee_receipts import persist_execution_receipt
 from .uee_imia_runtime import validate_uee_snapshots
+from .ueee_receipts import persist_execution_receipt
 
 SOURCE_COMPONENT = "rust/imia-cnf/src/eventuality.rs"
 _SHA256_REF = re.compile(r"^(?:artifact:)?sha256:[0-9a-f]{64}$")
@@ -150,7 +150,7 @@ def dispatch_cnf_event(
     if not isinstance(artifact_refs, (list, tuple)) or not artifact_refs:
         raise CNFEventHandlerError("content-addressed classifier/input artifacts are required")
     if any(not isinstance(ref, str) or not _SHA256_REF.fullmatch(ref) for ref in artifact_refs):
-        raise CNFEventHandlerError("artifact references must be artifact:sha256:<64-hex> or sha256:<64-hex>")
+        raise CNFEventHandlerError("artifact references must be valid content-addressed artifact:sha256:<64-hex> or sha256:<64-hex> values")
 
     occurrence_id = _field(occurrence, "occurrence_id")
     if not isinstance(occurrence_id, str) or not occurrence_id.strip():
