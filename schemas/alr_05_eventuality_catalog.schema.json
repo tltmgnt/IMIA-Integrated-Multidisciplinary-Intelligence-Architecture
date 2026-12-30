@@ -10,7 +10,8 @@
     "scope",
     "taxonomy_mapping",
     "source_head",
-    "events"
+    "events",
+    "coverage_dimensions"
   ],
   "properties": {
     "catalog_id": {
@@ -36,6 +37,224 @@
       "minItems": 1,
       "items": {
         "$ref": "#/$defs/event"
+      }
+    },
+    "coverage_dimensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "detection",
+        "classification",
+        "handling",
+        "evidence",
+        "recovery",
+        "governance"
+      ],
+      "properties": {
+        "detection": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verified_events",
+            "applicable_events",
+            "status",
+            "note"
+          ],
+          "properties": {
+            "verified_events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "applicable_events": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "status": {
+              "enum": [
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "classification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verified_events",
+            "applicable_events",
+            "status",
+            "note"
+          ],
+          "properties": {
+            "verified_events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "applicable_events": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "status": {
+              "enum": [
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "handling": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verified_events",
+            "applicable_events",
+            "status",
+            "note"
+          ],
+          "properties": {
+            "verified_events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "applicable_events": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "status": {
+              "enum": [
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verified_events",
+            "applicable_events",
+            "status",
+            "note"
+          ],
+          "properties": {
+            "verified_events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "applicable_events": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "status": {
+              "enum": [
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "recovery": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verified_events",
+            "applicable_events",
+            "status",
+            "note"
+          ],
+          "properties": {
+            "verified_events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "applicable_events": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "status": {
+              "enum": [
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "governance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verified_events",
+            "applicable_events",
+            "status",
+            "note"
+          ],
+          "properties": {
+            "verified_events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "applicable_events": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "status": {
+              "enum": [
+                "NOT_TESTED",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
       }
     }
   },
