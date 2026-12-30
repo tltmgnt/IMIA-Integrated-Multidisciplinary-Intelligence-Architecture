@@ -1631,6 +1631,22 @@ Clippy failures remain preserved. Keep the PR draft and do not merge.
 - **Disposition:** IMPLEMENTED IN ISOLATION; UNDER REVIEW pending audit binding, exact-head CI, and independent reproduction.
 
 
+## M14.24 — ALR-06 independent reproduction assessor repair (PR #1129)
+
+- **Branch:** `feat/alr-06-independent-reproduction`.
+- **Starting head:** `9cdc08a695d907a4609ab99401beb3d620385045`.
+- **Observed CI failure:** run `52647440893`, job `162924137566`; focused ALR test collection stopped because `cryptography` was missing. Existing signed-evidence and trusted-key tests import it. The workflow installed `.[dev]` rather than `.[dev,annotation-test]`. No tests ran; later steps were skipped.
+- **Root cause:** workflow dependency extra omitted, not a failure in the new assessor.
+- **Independent design flaw:** the original comparator elevated matching caller-declared output digests to `REPRODUCED` despite no artifact retrieval/rehash or identity/environment attestation. It also did not require distinct implementation IDs or equal command/toolchain digests.
+- **Repair:** manifest comparator now uses `RECORDED_UNVERIFIED` for matching declarations; requires exact input/source, completed runs, distinct run/operator/implementation/environment identifiers, and equal command/toolchain digests. It explicitly disclaims raw artifact verification, authenticated identity, environment attestation, registry validation, scientific truth, claim transition, and evidence promotion.
+- **Regression coverage authored:** malformed/missing/extra manifest fields; malformed SHA and commit; incomplete run; input/source/method mismatch; duplicate run, operator, implementation, environment; matching and mismatching output declarations; deterministic digest; tamper detection; non-mutation.
+- **Catalog:** 17 component-scoped eventualities, schema, and validator test added. 11 entries have implementation paths but remain NOT_TESTED until exact-head CI; six are NOT_IMPLEMENTED/BLOCKED. No PASS is assigned.
+- **Workflow repair:** install `annotation-test`, compile ALR-06 module, run ALR-06 tests, and include the feature base branch in PR triggers.
+- **Authority boundaries:** CampaignEvidenceRegistry remains the authoritative reproduction validator; ResearchEventStore remains durable event authority; TECT-X governs claim transitions. The assessor is not integrated with those authorities.
+- **Remaining gaps:** artifact retrieval/rehash, identity and environment attestation, registry/TECT-X integration, durable persistence/recovery, unknown-event intake. Independent clean-checkout reproduction NOT PERFORMED; formal proof NOT PERFORMED.
+- **Disposition:** IMPLEMENTED; exact-head CI PENDING; do not merge or mark complete.
+
+
 ## M14.24 — ALR-05 TECT-X governance receipt adapter (PR #1128)
 
 - ALR-05 records receipts for upstream-authorized TECT-X transitions in the existing ResearchEventStore. It does not authorize transitions or promote claims.
