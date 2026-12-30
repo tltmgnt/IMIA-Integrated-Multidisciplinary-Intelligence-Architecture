@@ -4,7 +4,7 @@
 use crate::drat_adjudication::{
     adjudicate, Adjudication, Completion, Derivation, Execution, Interpretation, ProofOutcome,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::time::Instant;
@@ -146,14 +146,16 @@ fn same_clause(left: &[i64], right: &[i64]) -> bool {
 
 /// A syntactically decoded DRAT record. This type represents parser output only;
 /// it does not certify that an addition is RUP/RAT or that a deletion is effective.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "PascalCase")]
 pub enum DratRecordKind {
     Add,
     Delete,
 }
 
 /// One typed record from the bounded text-DRAT grammar, retaining its source line.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct DratRecord {
     pub kind: DratRecordKind,
     pub clause: Vec<i64>,
