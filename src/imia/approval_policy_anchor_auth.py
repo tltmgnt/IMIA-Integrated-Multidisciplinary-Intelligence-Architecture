@@ -82,6 +82,10 @@ class AnchorAuthorizationRegistry:
             anchor=anchor,
         )
 
+    def revoke(self, principal: str) -> None:
+        """Revoke a principal; all previously issued capabilities fail closed."""
+        self._credentials.pop(principal, None)
+
     def _require(
         self, *, principal: str, bearer_token: str, operation: str,
         root_fingerprint: str,
