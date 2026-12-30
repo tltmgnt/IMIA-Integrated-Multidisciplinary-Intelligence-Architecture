@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -16,6 +17,7 @@ from imia.theorem_contract import canonical_theorem_json, validate_theorem_spec
 
 GTP_BINDING_SCHEMA = "imia.gtp.reviewed-lean-binding.v1"
 _IMPORT = re.compile(r"^\s*import\s+(.+?)\s*$", re.MULTILINE)
+_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_'.]*$")
 
 
 def _digest(value: Any) -> str:
@@ -38,6 +40,44 @@ def _assumptions(specification: Mapping[str, Any]) -> list[dict[str, str]]:
         }
         for item in specification.get("assumptions", [])
     ]
+
+
+def _review_errors(binding: Mapping[str, Any]) -> list[str]:
+    errors: list[str] = []
+    for field in ("specification_id", "reviewer", "reviewed_at", "review_attestation"):
+        value = binding.get(field)
+        if not isinstance(value, str) or not value.strip():
+            errors.append(f"{field} must be a non-empty string")
+    if isinstance(binding.get("review_attestation"), str) and len(
+        binding["review_attestation"].strip()
+    ) < 20:
+        errors.append("review_attestation must attest statement/source correspondence")
+    if isinstance(binding.get("reviewed_at"), str):
+        try:
+            datetime.fromisoformat(binding["reviewed_at"].replace("Z", "+00:00"))
+        except ValueError:
+            errors.append("reviewed_at must be ISO-8601")
+    if not isinstance(binding.get("theorem_name"), str) or not _IDENT.fullmatch(
+        binding.get("theorem_name", "")
+    ):
+        errors.append("theorem_name is not a valid Lean identifier")
+    source_path = binding.get("source_path")
+    if not isinstance(source_path, str) or not source_path.strip():
+        errors.append("source_path must be a non-empty project-relative path")
+    elif (
+        Path(source_path).is_absolute()
+        or ".." in Path(source_path).parts
+        or Path(source_path).as_posix() != source_path
+    ):
+        errors.append("source_path must be a normalized safe project-relative path")
+    imports = binding.get("imports")
+    if not isinstance(imports, list) or any(
+        not isinstance(item, str) or not item.strip() for item in imports
+    ):
+        errors.append("imports must be an array of non-empty module names")
+    elif len(imports) != len(set(imports)) or imports != sorted(imports):
+        errors.append("imports must be unique and sorted")
+    return errors
 
 
 def build_reviewed_lean_binding(
@@ -71,10 +111,14 @@ def build_reviewed_lean_binding(
             raise ValueError(f"{field} must be a non-empty string")
     if source_path.startswith("/") or ".." in Path(source_path).parts:
         raise ValueError("source_path must be a safe project-relative path")
-    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_'.]*", theorem_name):
+    if not _IDENT.fullmatch(theorem_name):
         raise ValueError("theorem_name is not a valid Lean identifier")
     if len(review_attestation.strip()) < 20:
         raise ValueError("review_attestation must explicitly attest statement/source correspondence")
+    try:
+        datetime.fromisoformat(reviewed_at.strip().replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError("reviewed_at must be ISO-8601") from None
     if not isinstance(imports, list) or any(
         not isinstance(item, str) or not item.strip() for item in imports
     ):
@@ -96,7 +140,7 @@ def build_reviewed_lean_binding(
     return {
         "schema": SPEC_SCHEMA,
         "gtp_binding_schema": GTP_BINDING_SCHEMA,
-        "specification_id": specification_id,
+        "specification_id": specification_id.strip(),
         "target_claim_id": theorem_specification["theorem_id"],
         "theorem_name": theorem_name,
         "source_path": Path(source_path).as_posix(),
@@ -125,7 +169,7 @@ def validate_reviewed_lean_binding(
     *,
     source_text: str,
 ) -> list[str]:
-    """Check contract, assumptions, dependencies, source, and import bindings."""
+    """Check contract, review metadata, assumptions, dependencies, source, and imports."""
     errors = validate_theorem_spec(theorem_specification)
     if errors:
         return ["theorem specification invalid: " + "; ".join(errors)]
@@ -133,6 +177,9 @@ def validate_reviewed_lean_binding(
         return ["reviewed Lean binding must be an object"]
     if binding.get("schema") != SPEC_SCHEMA or binding.get("gtp_binding_schema") != GTP_BINDING_SCHEMA:
         return ["unsupported reviewed Lean binding schema"]
+    if theorem_specification["statement"].get("formalization_status") not in {"REVIEWED", "FORMALIZED"}:
+        errors.append("theorem statement must remain REVIEWED or FORMALIZED")
+    errors.extend(_review_errors(binding))
     expected_contract = hashlib.sha256(
         canonical_theorem_json(theorem_specification).encode("utf-8")
     ).hexdigest()
@@ -156,6 +203,10 @@ def validate_reviewed_lean_binding(
         errors.append("statement fidelity requires explicit human review")
     if binding.get("claim_promotion") is not False or binding.get("proof_registry_mutated") is not False:
         errors.append("Lean binding cannot promote claims or mutate the proof registry")
+    if not isinstance(source_text, str) or not source_text.strip():
+        errors.append("Lean source must be non-empty text")
+    elif len(source_text.encode("utf-8")) > 512000:
+        errors.append("Lean source exceeds 512000 bytes")
     return sorted(set(errors))
 
 
@@ -172,6 +223,13 @@ def verify_reviewed_theorem_binding(
     errors = validate_reviewed_lean_binding(theorem_specification, binding, source_text=source)
     if errors:
         raise ValueError("reviewed Lean binding rejected: " + "; ".join(errors))
+    project = Path(project_dir).resolve(strict=True)
+    actual_source = Path(source_path).resolve(strict=True)
+    if not actual_source.is_relative_to(project):
+        raise ValueError("Lean source must be inside the declared project")
+    actual_relative_path = actual_source.relative_to(project).as_posix()
+    if binding["source_path"] != actual_relative_path:
+        raise ValueError("Lean source path does not match reviewed binding")
     record = verify_sublemma(
         source_path,
         project_dir=project_dir,

@@ -1,4 +1,5 @@
 import hashlib
+
 import pytest
 
 from imia.gtp_lean_binding import (
@@ -71,7 +72,8 @@ def test_imports_must_match_source_exactly():
 
 
 def test_empty_import_list_is_valid_when_source_has_no_imports():
-    source = "theorem nat_zero : 0 = 0 := by rfl\\n"
+    source = """theorem nat_zero : 0 = 0 := by rfl
+"""
     manifest = binding(source=source, imports=[])
     assert manifest["imports"] == []
     assert validate_reviewed_lean_binding(theorem_spec(), manifest, source_text=source) == []
@@ -80,6 +82,11 @@ def test_empty_import_list_is_valid_when_source_has_no_imports():
 def test_review_attestation_is_required():
     with pytest.raises(ValueError, match="review_attestation"):
         binding(review_attestation="reviewed")
+
+
+def test_invalid_review_timestamp_is_rejected():
+    with pytest.raises(ValueError, match="ISO-8601"):
+        binding(reviewed_at="yesterday")
 
 
 def test_tampered_contract_digest_is_rejected():
@@ -107,6 +114,52 @@ def test_source_tampering_is_rejected():
     assert any("source digest mismatch" in e for e in validate_reviewed_lean_binding(
         spec, manifest, source_text=changed
     ))
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("reviewer", "", "reviewer"),
+        ("review_attestation", "", "review_attestation"),
+        ("reviewed_at", "not-a-date", "ISO-8601"),
+        ("theorem_name", "not valid", "theorem_name"),
+        ("source_path", "../Candidate.lean", "source_path"),
+        ("specification_id", "", "specification_id"),
+    ],
+)
+def test_tampered_review_metadata_is_rejected(field, value, message):
+    spec = theorem_spec()
+    manifest = binding(spec)
+    manifest[field] = value
+    assert any(message in error for error in validate_reviewed_lean_binding(
+        spec, manifest, source_text=SOURCE
+    ))
+
+
+def test_downgraded_theorem_review_state_is_rejected():
+    spec = theorem_spec()
+    manifest = binding(spec)
+    spec["statement"]["formalization_status"] = "DRAFT"
+    assert any("REVIEWED or FORMALIZED" in error for error in validate_reviewed_lean_binding(
+        spec, manifest, source_text=SOURCE
+    ))
+
+
+def test_source_path_must_match_project_relative_file(tmp_path, monkeypatch):
+    import imia.gtp_lean_binding as module
+
+    project = tmp_path / "lean"
+    project.mkdir()
+    (project / "lakefile.lean").write_text("import Lake\n", encoding="utf-8")
+    source = project / "Other.lean"
+    source.write_text(SOURCE, encoding="utf-8")
+    spec = theorem_spec()
+    manifest = binding(spec)
+    monkeypatch.setattr(module, "verify_sublemma", lambda *a, **k: pytest.fail("runner called"))
+    with pytest.raises(ValueError, match="source path"):
+        verify_reviewed_theorem_binding(
+            spec, manifest, source_path=source, project_dir=project
+        )
 
 
 def test_verification_delegates_to_guarded_runner_and_never_promotes(tmp_path, monkeypatch):
