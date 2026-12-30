@@ -56,6 +56,27 @@ pub fn audit(root: &Path, relative: &str) -> Result<String, String> {
     if schema_version != "imia.dual_pr_campaign.v1" {
         return Err(format!("unsupported campaign schema version: {schema_version}"));
     }
+    let policy = field(&json, "policy")?;
+    for (key, expected) in [
+        ("cross_workstream_evidence", "forbidden"),
+        ("historical_pr_mutation", "forbidden"),
+        ("merge_authority", "human_only"),
+        ("unknown_result", "never_pass"),
+    ] {
+        if string(policy, key)? != expected {
+            return Err(format!("unsafe campaign policy: {key} must be {expected}"));
+        }
+    }
+    let global_rows = field(&json, "global_gates")?.as_array()
+        .ok_or("global_gates must be an array")?;
+    if global_rows.is_empty() {
+        return Err("campaign must define at least one global gate".into());
+    }
+    let global_gate_count = global_rows.len();
+    let global_blockers = global_rows.iter().filter(|gate| {
+        gate.get("status").and_then(Value::as_str) != Some("PASS")
+    }).count();
+
     let id = string(&json, "campaign_id")?;
     let rows = field(&json, "workstreams")?.as_array()
         .ok_or("workstreams must be an array")?;
@@ -119,9 +140,13 @@ pub fn audit(root: &Path, relative: &str) -> Result<String, String> {
         decisions: Vec::new(),
     };
     match campaign.validate() {
+        Ok(()) if global_blockers == 0 => Ok(format!(
+            "CAMPAIGN_VALID\nworkstreams={}\nevidence_records={}\nrequired_gates={}\nglobal_gates={}\nacceptance=NOT_DECIDED\n",
+            campaign.workstreams.len(), campaign.evidence.len(), campaign.gates.len(), global_gate_count
+        )),
         Ok(()) => Ok(format!(
-            "CAMPAIGN_VALID\nworkstreams={}\nevidence_records={}\nrequired_gates={}\nacceptance=NOT_DECIDED\n",
-            campaign.workstreams.len(), campaign.evidence.len(), campaign.gates.len()
+            "CAMPAIGN_BLOCKED\nreason=global_gates_not_passed\nglobal_blockers={}\nworkstreams={}\nevidence_records={}\nrequired_gates={}\nacceptance=NOT_DECIDED\n",
+            global_blockers, campaign.workstreams.len(), campaign.evidence.len(), campaign.gates.len()
         )),
         Err(error) => {
             let blocked = matches!(
@@ -131,8 +156,8 @@ pub fn audit(root: &Path, relative: &str) -> Result<String, String> {
             );
             if blocked {
                 Ok(format!(
-                    "CAMPAIGN_BLOCKED\nreason={error:?}\nworkstreams={}\nevidence_records={}\nrequired_gates={}\nacceptance=NOT_DECIDED\n",
-                    campaign.workstreams.len(), campaign.evidence.len(), campaign.gates.len()
+                    "CAMPAIGN_BLOCKED\nreason={error:?}\nglobal_blockers={}\nworkstreams={}\nevidence_records={}\nrequired_gates={}\nacceptance=NOT_DECIDED\n",
+                    global_blockers, campaign.workstreams.len(), campaign.evidence.len(), campaign.gates.len()
                 ))
             } else {
                 Err(format!("campaign contract invalid: {error:?}"))
