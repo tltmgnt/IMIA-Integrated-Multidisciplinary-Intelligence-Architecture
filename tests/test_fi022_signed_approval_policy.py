@@ -4,8 +4,9 @@ import copy
 
 import pytest
 
-pytest.importorskip("cryptography")
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+Ed25519PrivateKey = pytest.importorskip(
+    "cryptography.hazmat.primitives.asymmetric.ed25519"
+).Ed25519PrivateKey
 
 from imia.approval_policy import (
     ApprovalPolicyError,
@@ -13,6 +14,7 @@ from imia.approval_policy import (
     verify_signed_approval_policy_snapshot,
 )
 from imia.durable_approval_guard import DurableApprovalConsumptionGuard
+
 
 def make(root, *, sequence=1, previous=None, active="receipt-new",
          allowed=None, revoked=None, expires="2027-12-31T00:00:00Z"):
