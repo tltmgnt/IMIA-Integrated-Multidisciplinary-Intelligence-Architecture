@@ -95,8 +95,8 @@ No numeric gap score is assigned without a calibrated metric and measured observ
 ### Required repair sequence
 
 1. Re-fetch PR state and confirm the head has not changed.
-2. Recover full failing job output, including step, fixture identifier, expected/actual result, and exit code.
-3. If logs remain inaccessible, improve workflow diagnostics to emit per-case structured output; do not guess the failure.
+2. The failing step is now precisely located: job `163022217519`, step 5, “Parse the exact Rust/Python shared fixture bytes in Lean”; the broad workflow also fails at job `163022217416`, step 6, “Execute shared DRAT JSON fixture in Lean”. Full decoded job logs are 682,571,885 bytes and exceed the connector's 67,108,864-byte response limit. The exact fixture identifier, expected/actual result, and runtime diagnostic remain unresolved.
+3. Improve workflow diagnostics to emit per-case structured output and bounded failure summaries; do not guess the failure.
 4. Identify the smallest failing fixture and compare the exact byte input and expected classification in Rust and Lean.
 5. Generate competing repair hypotheses with predicted observations.
 6. Implement the smallest repair in an isolated worktree/branch based on the confirmed PR head.
