@@ -19,10 +19,13 @@ import tempfile
 from typing import Any, Callable, Sequence
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .pr_repair_agent import RepairEvidence
-from .pr_repair_orchestrator import HostAuthorization, RepairPolicyError, _utc
+from .pr_repair_orchestrator import (
+    CheckEvidence, HostAuthorization, IndependentReview, PatchFile, PatchProposal,
+    RepairPolicyError, _utc, assess_acceptance, validate_proposal,
+)
 
 _MAX_CONTEXT_BYTES = 48_000
 _MAX_PATCH_BYTES = 128_000
@@ -82,6 +85,18 @@ class SandboxResult:
         return value
 
 
+def _redact_sensitive_text(value: str) -> str:
+    patterns = (
+        r"(?i)(authorization\\s*[:=]\\s*bearer\\s+)\\S+",
+        r"(?i)((?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)\\s*[:=]\\s*)\\S+",
+        r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]*PRIVATE KEY-----",
+    )
+    redacted = value
+    for pattern in patterns:
+        redacted = re.sub(pattern, r"\\1[REDACTED]" if "PRIVATE KEY" not in pattern else "[REDACTED PRIVATE KEY]", redacted)
+    return redacted[:16_000]
+
+
 def _bounded_json_response(raw: bytes, limit: int) -> dict[str, Any]:
     if len(raw) > limit:
         raise RepairRuntimeError("model response exceeded configured byte limit")
@@ -128,9 +143,14 @@ class OpenAICompatibleRepairPlanner:
     @staticmethod
     def _https_transport(*, endpoint: str, headers: dict[str, str],
                          body: bytes, timeout: float, max_bytes: int) -> bytes:
+        class RejectRedirects(HTTPRedirectHandler):
+            def redirect_request(self, request, fp, code, msg, response_headers, new_url):
+                return None
+
         request = Request(endpoint, data=body, headers=headers, method="POST")
         try:
-            with urlopen(request, timeout=timeout) as response:
+            opener = build_opener(RejectRedirects())
+            with opener.open(request, timeout=timeout) as response:
                 if response.status < 200 or response.status >= 300:
                     raise RepairRuntimeError(f"model endpoint returned HTTP {response.status}")
                 raw = response.read(max_bytes + 1)
@@ -142,14 +162,16 @@ class OpenAICompatibleRepairPlanner:
             raise RepairRuntimeError("model response exceeded configured byte limit")
         return raw
 
-    def plan(self, evidence: RepairEvidence, *, authorized_paths: Sequence[str]) -> ModelRepairPlan:
+    def plan(self, evidence: RepairEvidence, *, authorized_paths: Sequence[str],
+             source_context: dict[str, str] | None = None) -> ModelRepairPlan:
         api_key = os.environ.get(self.api_key_env)
         if not api_key:
             raise RepairRuntimeError(f"host credential environment variable {self.api_key_env} is unavailable")
         context = {
             "task": "Diagnose this exact-head CI failure and propose the smallest justified source patch.",
-            "evidence": asdict(evidence),
+            "evidence": {**asdict(evidence), "log_excerpt": _redact_sensitive_text(evidence.log_excerpt)},
             "authorized_paths": list(authorized_paths),
+            "source_context": source_context or {},
             "output_contract": {
                 "diagnosis": "string",
                 "root_cause": "string",
@@ -165,6 +187,11 @@ class OpenAICompatibleRepairPlanner:
                 "Use only authorized paths. Escalate when evidence is ambiguous.",
             ],
         }
+        if source_context is not None:
+            if set(source_context) - set(authorized_paths):
+                raise RepairRuntimeError("source context contains a path outside host authorization")
+            if any(not isinstance(value, str) for value in source_context.values()):
+                raise RepairRuntimeError("source context values must be text")
         encoded_context = json.dumps(context, sort_keys=True, separators=(",", ":")).encode()
         if len(encoded_context) > _MAX_CONTEXT_BYTES:
             raise RepairRuntimeError("repair context exceeds configured byte limit")
@@ -345,7 +372,7 @@ class BubblewrapRepairExecutor:
     def execute(
         self, *, repository_root: str | Path, evidence: RepairEvidence,
         authorization: HostAuthorization, plan: ModelRepairPlan,
-        host_selected_test_argv: Sequence[Sequence[str]],
+        host_selected_test_argv: Sequence[Sequence[str]], now: str,
     ) -> SandboxResult:
         root = Path(repository_root).resolve()
         if evidence.pr_state != "open" or evidence.pr_head_sha != evidence.observed_head_sha:
@@ -389,6 +416,34 @@ class BubblewrapRepairExecutor:
                 raise RepairRuntimeError("sandbox patch produced no working-tree changes")
             changed = tuple(_host_git(workspace, "diff", "--name-only").splitlines())
             _validate_paths(changed, authorization.allowed_paths)
+            numstat = _host_git(workspace, "diff", "--numstat")
+            stats: dict[str, tuple[int, int]] = {}
+            for line in numstat.splitlines():
+                additions_text, deletions_text, path = line.split("\\t", 2)
+                if additions_text == "-" or deletions_text == "-":
+                    raise RepairRuntimeError("binary patch statistics are not accepted")
+                stats[path] = (int(additions_text), int(deletions_text))
+            patch_files = []
+            for path in changed:
+                before = subprocess.run(
+                    ["git", "show", f"{authorization.base_sha}:{path}"], cwd=workspace,
+                    capture_output=True, check=False,
+                )
+                before_bytes = before.stdout if before.returncode == 0 else b""
+                after_bytes = (workspace / path).read_bytes()
+                additions, deletions = stats[path]
+                patch_files.append(PatchFile(
+                    path, hashlib.sha256(before_bytes).hexdigest(),
+                    hashlib.sha256(after_bytes).hexdigest(), additions, deletions,
+                ))
+            proposal = PatchProposal(
+                authorization.repository, authorization.pr_number, authorization.base_sha,
+                "model-repair-planner", tuple(patch_files), plan.plan_sha256,
+            )
+            try:
+                validate_proposal(proposal, authorization, now=now)
+            except RepairPolicyError as exc:
+                raise RepairRuntimeError(f"host authorization rejected applied patch: {exc}") from exc
             command_results: list[CommandResult] = []
             for command in host_selected_test_argv:
                 result = self._run(workspace, command)
@@ -407,3 +462,21 @@ class BubblewrapRepairExecutor:
                 "bubblewrap-networkless-v1", True, False,
                 tuple(command_results), (),
             )
+
+
+
+def evaluate_independent_repair_acceptance(
+    *, expected_resulting_head_sha: str,
+    check_evidence: Sequence[CheckEvidence],
+    required_checks: Sequence[str],
+    independent_review: IndependentReview,
+    implementation_worker_id: str,
+) -> str:
+    """Delegate exact-head and non-self-review acceptance to existing TECT-X policy."""
+    return assess_acceptance(
+        expected_head_sha=expected_resulting_head_sha,
+        checks=check_evidence,
+        required_checks=required_checks,
+        review=independent_review,
+        implementation_worker_id=implementation_worker_id,
+    )
