@@ -46,3 +46,10 @@ These limitations are hard gates, not wording details. E3 isolated multi-agent d
 ## 11. Updated completion gate
 
 The FI-034 agentic integration is eligible for a positive runtime assessment only after both the `local-state-preflight` and `agent-runtime` jobs pass at the final exact head, the complete required PR check set is green, and the clean-checkout reproduction is recorded. The agent-platform 10/10 designation additionally requires implementation and independent evidence for isolated worker dispatch, authenticated provenance, bounded execution/recovery, and adversarial benchmark coverage. FI-034's focused workflow alone cannot award that designation.
+
+ 
+## 12. Agentic execution specification
+
+The normative execution protocol, logical role contracts, TECT-X state machine, evidence schema, FI-S01–FI-S48 register, adversarial test requirements, and stop conditions are maintained in [FI034_AGENTIC_REPAIR_CONTROLLER_SPEC.md](FI034_AGENTIC_REPAIR_CONTROLLER_SPEC.md). Keep this runbook operationally aligned with that specification.
+
+The 48 scenarios are specified coverage, not executed evidence. Record each executed scenario separately against the exact tested commit SHA. Any new commit invalidates earlier exact-head test and CI evidence.
