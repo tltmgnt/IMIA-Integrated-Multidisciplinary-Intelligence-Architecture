@@ -36,6 +36,7 @@ class GateResult:
     reason: str | None = None
     stdout_artifact: str | None = None
     stderr_artifact: str | None = None
+    dependencies: list[str] | None = None
 
 
 def git(root: Path, *args: str) -> str:
@@ -197,11 +198,12 @@ def execute(artifact_dir: Path) -> dict:
     for gate_id, command, cwd, dependencies in gates:
         blocked = [dep for dep in dependencies if dep in failed]
         if blocked:
-            result = GateResult(gate_id, command, str(cwd.relative_to(ROOT)), "SKIPPED_DEPENDENCY", None, "", "", 0, "failed prerequisites: " + ", ".join(blocked))
+            result = GateResult(gate_id, command, str(cwd.relative_to(ROOT)), "SKIPPED_DEPENDENCY", None, "", "", 0, "failed prerequisites: " + ", ".join(blocked), dependencies=list(dependencies))
             results.append(result)
             failed.add(gate_id)
             continue
         result, out, err = run_gate(gate_id, command, cwd)
+        result.dependencies = list(dependencies)
         if gate_id == "lean_fixture_export":
             fixture_log.write_text(out + err, encoding="utf-8")
         elif gate_id == "lean_repository_export":
@@ -223,27 +225,27 @@ def execute(artifact_dir: Path) -> dict:
             except Exception as exc:
                 failed.add("lean_fixture_assertions")
                 digest = hashlib.sha256(fixture_log.read_bytes()).hexdigest()
-                results.append(GateResult("lean_fixture_assertions", [], str(LEAN_ROOT.relative_to(ROOT)), "FAIL", 1, digest, "", 0, str(exc), str(fixture_log), None))
+                results.append(GateResult("lean_fixture_assertions", [], str(LEAN_ROOT.relative_to(ROOT)), "FAIL", 1, digest, "", 0, str(exc), str(fixture_log), None, ["lean_fixture_export"]))
             else:
                 digest = hashlib.sha256(fixture_log.read_bytes()).hexdigest()
-                results.append(GateResult("lean_fixture_assertions", [], str(LEAN_ROOT.relative_to(ROOT)), "PASS", 0, digest, "", 0, None, str(fixture_log), None))
+                results.append(GateResult("lean_fixture_assertions", [], str(LEAN_ROOT.relative_to(ROOT)), "PASS", 0, digest, "", 0, None, str(fixture_log), None, ["lean_fixture_export"]))
         if gate_id == "lean_repository_export" and result.status == "PASS":
             try:
                 verify_scope(declarations_log, scope_report)
             except Exception as exc:
                 failed.add("lean_scope_coverage")
                 digest = hashlib.sha256(declarations_log.read_bytes()).hexdigest()
-                results.append(GateResult("lean_scope_coverage", [], str(LEAN_ROOT.relative_to(ROOT)), "FAIL", 1, digest, "", 0, str(exc), str(declarations_log), None))
+                results.append(GateResult("lean_scope_coverage", [], str(LEAN_ROOT.relative_to(ROOT)), "FAIL", 1, digest, "", 0, str(exc), str(declarations_log), None, ["lean_repository_export"]))
             else:
                 digest = hashlib.sha256(scope_report.read_bytes()).hexdigest()
-                results.append(GateResult("lean_scope_coverage", [], str(LEAN_ROOT.relative_to(ROOT)), "PASS", 0, digest, "", 0, None, str(scope_report), None))
+                results.append(GateResult("lean_scope_coverage", [], str(LEAN_ROOT.relative_to(ROOT)), "PASS", 0, digest, "", 0, None, str(scope_report), None, ["lean_repository_export"]))
 
     present = {row.gate_id for row in results}
     if "lean_fixture_assertions" not in present:
-        results.append(GateResult("lean_fixture_assertions", [], str(LEAN_ROOT.relative_to(ROOT)), "SKIPPED_DEPENDENCY", None, "", "", 0, "fixture export did not complete"))
+        results.append(GateResult("lean_fixture_assertions", [], str(LEAN_ROOT.relative_to(ROOT)), "SKIPPED_DEPENDENCY", None, "", "", 0, "fixture export did not complete", dependencies=["lean_fixture_export"]))
         failed.add("lean_fixture_assertions")
     if "lean_scope_coverage" not in present:
-        results.append(GateResult("lean_scope_coverage", [], str(LEAN_ROOT.relative_to(ROOT)), "SKIPPED_DEPENDENCY", None, "", "", 0, "repository export did not complete"))
+        results.append(GateResult("lean_scope_coverage", [], str(LEAN_ROOT.relative_to(ROOT)), "SKIPPED_DEPENDENCY", None, "", "", 0, "repository export did not complete", dependencies=["lean_repository_export"]))
         failed.add("lean_scope_coverage")
 
     head_after = git(ROOT, "rev-parse", "HEAD")
@@ -316,6 +318,11 @@ def validate_dossier(dossier: dict) -> None:
     if not head_unchanged and source_gate_status == "PASS":
         raise ValueError("unstable source cannot have a passing source_head_stability gate")
     for gate_id, row in by_id.items():
+        dependencies = row.get("dependencies", [])
+        if not isinstance(dependencies, list) or not all(isinstance(dep, str) for dep in dependencies):
+            raise ValueError(f"{gate_id}: dependencies must be an array of gate IDs")
+        if any(dep not in by_id for dep in dependencies):
+            raise ValueError(f"{gate_id}: dependency references an unknown gate")
         status = row.get("status")
         if status not in allowed:
             raise ValueError(f"{gate_id}: unknown gate status {status!r}")
@@ -334,6 +341,26 @@ def validate_dossier(dossier: dict) -> None:
                 actual = hashlib.sha256(path.read_bytes()).hexdigest()
                 if actual != row.get(digest_key):
                     raise ValueError(f"{gate_id}: {artifact_key} digest mismatch")
+    visiting: set[str] = set()
+    visited: set[str] = set()
+    def visit(gate_id: str) -> None:
+        if gate_id in visiting:
+            raise ValueError("gate dependency graph contains a cycle")
+        if gate_id in visited:
+            return
+        visiting.add(gate_id)
+        for dependency in by_id[gate_id].get("dependencies", []):
+            visit(dependency)
+        visiting.remove(gate_id)
+        visited.add(gate_id)
+    for gate_id in by_id:
+        visit(gate_id)
+    for gate_id, row in by_id.items():
+        dependency_states = [by_id[dep].get("status") for dep in row.get("dependencies", [])]
+        if row.get("status") == "PASS" and any(state != "PASS" for state in dependency_states):
+            raise ValueError(f"{gate_id}: cannot PASS while a prerequisite is not PASS")
+        if row.get("status") == "SKIPPED_DEPENDENCY" and all(state == "PASS" for state in dependency_states):
+            raise ValueError(f"{gate_id}: cannot be skipped when all prerequisites passed")
     all_pass = all(row.get("status") == "PASS" for row in rows)
     expected = "REVALIDATE" if all_pass else "BLOCK"
     if dossier.get("disposition") != expected:
