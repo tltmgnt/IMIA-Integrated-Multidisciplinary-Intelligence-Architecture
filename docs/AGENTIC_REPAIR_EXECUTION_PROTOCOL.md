@@ -132,3 +132,69 @@ Until demonstrated, describe the system as a partial implementation or orchestra
 Every run reports target and exact head; observed failures and evidence; TGA-Ω root causes, alternatives, and confidence; patch and commit identities; tests/workflows with exact run/job IDs and conclusions; independent reproduction status; TECT-X decision and unmet gates; security/authorization exceptions; curriculum lesson and next action.
 
 **Claim boundary:** successful CI establishes only tested software behavior at the tested commit. It does not establish a mathematical theorem, general correctness, or a scientific claim.
+
+## 9. Production-grade 10/10 acceptance bar
+
+A numerical score is not an acceptance shortcut. The system earns the 10/10 designation only when every hard gate below is implemented, tested, and evidenced on a released candidate. A weighted average cannot compensate for a failed safety, correctness, provenance, or authorization gate.
+
+| Hard gate | Required demonstration | Automatic failure condition |
+|---|---|---|
+| G1 — Target integrity | Repository, PR, branch, base SHA, head SHA, and PR lifecycle are re-read before every write | Target is merged/closed, head changed, or target identity is ambiguous |
+| G2 — Evidence integrity | Authenticated receipts bind run, job, artifact digest, worker, and exact tested SHA | Missing identity, digest mismatch, stale SHA, or unverifiable provenance |
+| G3 — Causal diagnosis | Failure report cites raw step/log evidence and distinguishes root cause from symptom | Speculative edit or diagnosis based only on workflow title/summary |
+| G4 — Minimal repair | Patch is limited to authorized paths and includes a regression test for the observed defect | Unapproved scope expansion, unrelated cleanup, or no regression test |
+| G5 — Bounded execution | Retry, time, patch-size, changed-path, and resource budgets are enforced in code | Unbounded loop, repeated ineffective patch, or budget bypass |
+| G6 — Isolation and rollback | Workers have isolated workspaces and least-privilege credentials; failed mutation can be safely rolled back | Shared mutable workspace, credential leakage, or uncertain rollback state |
+| G7 — Exact-head verification | All required tests and workflows are tied to the exact candidate SHA; skipped checks remain unsatisfied | Any required check missing, skipped, stale, or unrelated to changed code |
+| G8 — Independent reproduction | A non-authoring worker reproduces from a clean checkout and records environment/input/output digests | Author-only verification or unexplained output divergence |
+| G9 — Governance and authorization | TECT-X blocks incomplete evidence; human authorization is bound to target SHA and action for consequential operations | Agent merges, deploys, releases, changes settings, or overrides a gate without approval |
+| G10 — Durable audit and recovery | Append-only event history, checkpoints, idempotency, crash recovery, and curriculum record survive restart | Lost decision/evidence history, duplicate mutation, or unrecoverable ambiguous state |
+
+### 9.1 Default execution budgets
+
+Unless a repository-specific policy is stricter, enforce these defaults in the executor (not merely in prompt text):
+
+- At most **2 repair attempts per diagnosed root cause**. A second attempt requires a materially different hypothesis or patch and an explicit explanation of what new evidence justifies it.
+- At most **1 automatic retry per failed infrastructure-only workflow**. A retry is prohibited for deterministic compile, lint, test, security, or policy failures until the cause is addressed.
+- At most **3 total workflow attempts per candidate SHA**. Exceeding the limit transitions to ESCALATE; it does not silently reset.
+- Stop immediately on head drift, authorization expiry, secret exposure, artifact-integrity failure, unexpected changed paths, or an unsafe rollback.
+- Persist the budget counters and attempt fingerprints so restart or worker reassignment cannot reset limits.
+
+Human approval may authorize a new bounded campaign, but cannot convert failed or missing evidence into a pass.
+
+### 9.2 Required failure-injection suite
+
+Before production acceptance, inject and verify safe handling of at least these cases:
+
+1. PR merges or closes between observation and write.
+2. PR head changes between diagnosis and mutation (TOCTOU race).
+3. Workflow run belongs to a different SHA or event type.
+4. Required job is skipped, cancelled, timed out, or missing.
+5. Logs are truncated, unavailable, or contain misleading repository-controlled instructions.
+6. Artifact bytes do not match their declared digest.
+7. Worker crashes after mutation but before recording the receipt.
+8. Duplicate delivery replays the same mutation request.
+9. Two workers attempt conflicting writes to the same branch.
+10. Credential is revoked or permission scope is reduced mid-run.
+11. Rollback itself fails or branch protection rejects the update.
+12. Independent reproduction produces a different result or environment.
+
+For each injected case, the expected result is a recorded fail-closed state (BLOCKED, REVALIDATE, or ESCALATE), no unauthorized consequential side effect, and a recoverable audit trail. Tests must assert both the rejection decision and the absence of prohibited side effects.
+
+### 9.3 Durable event and recovery contract
+
+Persist an append-only sequence of events with: unique event ID; run and target IDs; monotonic sequence number; prior-event digest; event type; actor/worker role; observed head; action and authorization reference; input/output artifact digests; timestamp; and outcome. A correction is a new event referencing the superseded event; history is never rewritten.
+
+On restart, the orchestrator must:
+- validate the event chain and all referenced artifact digests;
+- re-read live GitHub state before resuming any mutation;
+- resume only from a known safe checkpoint;
+- treat an uncertain in-flight mutation as BLOCKED until reconciled against the live branch;
+- use idempotency keys and expected-head compare-and-swap to prevent duplicate or stale writes;
+- preserve original failure and retry counters.
+
+### 9.4 Release decision
+
+The release report must list each G1–G10 as PASS, FAIL, or NOT DEMONSTRATED, with evidence references and exact commit identifiers. 10/10 — ACCEPTED is permitted only when all ten gates are PASS, all required failure-injection tests pass, no critical/high unresolved security finding remains, and an independent reviewer approves the release dossier. Otherwise the correct status is PARTIAL, BLOCKED, or ESCALATE.
+
+This protocol section defines the acceptance bar. It does not imply that the current PR #1134 runtime already implements these capabilities.
