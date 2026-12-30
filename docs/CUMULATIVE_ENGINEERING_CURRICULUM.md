@@ -888,3 +888,20 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Limitations:** the caller must pin the authority key and protect the accepted policy high-water mark outside attacker-writable policy storage. Trusted time, dual-control approvals, external anti-rollback anchoring, and emergency recovery are not implemented. ALR-02 adapter integration now resolves the policy before verifier invocation and binds the policy ID/generation/digest, key ID, scope, evaluation time, and authorization outcome into the durable event. The full policy snapshot must remain available in the governed archive.
 - **Reusable lesson:** proof-of-possession is not admission; a new key cannot authorize itself. A detached signature proves key possession, while a separately verified policy establishes scope authorization under the selected snapshot.
 - **Governance state:** UNDER REVIEW; exact-head CI, audit-adapter integration, and independent reproduction pending.
+
+
+### M14.24 — ALR-05 TECT-X governance receipt adapter (IMPLEMENTED; exact-head verification pending)
+
+- Work item: PR #1128, branch feat/alr-05-tect-governance, in tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture.
+- Observed initial source head: 1ed6dfb04de3d31f3f2ea95bc002b35d22100d59.
+- Objective: append approval-bound receipts for TECT-X transitions already authorized upstream, reusing ResearchEventStore without introducing another transition or evidence authority.
+- Initial implementation: exact transition/approval shapes, canonical transition digest binding, state and Git SHA validation, self-approval rejection, idempotent retry, hash-chained receipt append, and a focused workflow.
+- Observed workflow evidence: focused ALR-05 workflow 52649326624, job 162930430111, passed Ruff, 9 initial tests, and Python compilation at the initial head. Separate full ALR run 52649324544, job 162930423503, failed during collection because existing tests test_alr_signed_evidence_audit.py and test_alr_trusted_key_policy.py could not import cryptography. Root cause is the workflow installed .[dev] but the existing optional annotation-test extra declares cryptography.
+- Repair: .github/workflows/alr-tests.yml now installs .[dev,annotation-test]; ALR-05 focused workflow includes JSON catalog/schema validation. These changes require a new exact-head workflow run.
+- Additional hardening: duplicate receipts under a single transition ID now raise an integrity conflict. Added tests for simulated concurrent identical append, append failure, interruption after append but before verification, invalid session/reviewer, and duplicate receipt history.
+- Eventuality inventory: local catalog docs/ALR_05_EVENTUALITY_CATALOG.json, schema schemas/alr_05_eventuality_catalog.schema.json, and matrix in docs/ALR_TECT_X_GOVERNANCE_INTEGRATION.md cover 18 component-scoped events. IDs are not assigned to canonical E001–E160.
+- Latest source head recorded before this curriculum update: d23a3c2d0411d5d236536c1a129fe62e7e659e68. Exact-head tests for added regressions and catalog validation are NOT_TESTED. The earlier 9-test pass does not cover these later additions.
+- Limitations: approver/reviewer identity and source-event origin are not authenticated by this adapter; schema migration is not implemented; SQLite busy/timeout/resource-exhaustion fault injection is pending; no formal proof or independent reproduction is claimed.
+- Branch state: PR #1128 remains draft. Base branch comparison reports 17 ahead / 24 behind and mergeable=false; content changes do not reconcile Git ancestry.
+- Reusable lesson: an append-only receipt adapter must distinguish exact retries from duplicate or changed-binding history, and must test both the pre-append failure and the post-commit/pre-verification interruption window. CI dependencies must include extras required by all tests in the declared suite.
+- Disposition: IMPLEMENTED; initial focused subset TESTED at initial head; current exact-head verification PENDING; independent reproduction NOT PERFORMED.
