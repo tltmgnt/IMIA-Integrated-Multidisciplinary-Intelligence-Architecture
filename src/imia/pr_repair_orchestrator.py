@@ -7,17 +7,18 @@ adapters and attestations.
 """
 from __future__ import annotations
 
+from copy import deepcopy
+from dataclasses import dataclass
+from datetime import datetime, timezone
 import hashlib
 import json
 import re
-from collections.abc import Iterable
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Iterable
 
 
 _SHA = re.compile(r"^[0-9a-f]{40}$")
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
+_WINDOWS_DRIVE = re.compile(r"^[a-zA-Z]:")
 _FORBIDDEN_PARTS = {".git", ".github", "secrets", "credentials", ".env", "vendor"}
 _FORBIDDEN_SUFFIXES = {".pem", ".key", ".p12", ".pfx"}
 
@@ -27,12 +28,23 @@ class RepairPolicyError(ValueError):
 
 
 def _canonical(value: Any) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    try:
+        return json.dumps(
+            value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise RepairPolicyError("event payload must be finite, JSON-serializable data") from exc
 
 
 def _utc(value: str) -> datetime:
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None:
+    if not isinstance(value, str) or not value:
+        raise RepairPolicyError("timestamp must be a non-empty ISO-8601 string")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise RepairPolicyError("timestamp must be valid ISO-8601") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise RepairPolicyError("timestamps must include a timezone")
     return parsed.astimezone(timezone.utc)
 
@@ -102,27 +114,57 @@ class IndependentReview:
     reviewed_at: str
 
 
-def validate_proposal(proposal: PatchProposal, authorization: HostAuthorization,
-                      *, now: str) -> None:
+def validate_proposal(
+    proposal: PatchProposal, authorization: HostAuthorization, *, now: str
+) -> None:
     """Fail closed unless proposal is within a current, exact-scope approval."""
     if not _SHA.fullmatch(proposal.base_sha) or proposal.base_sha != authorization.base_sha:
         raise RepairPolicyError("proposal base SHA does not match authorized exact head")
     if proposal.repository != authorization.repository or proposal.pr_number != authorization.pr_number:
         raise RepairPolicyError("proposal target differs from host authorization")
+    if proposal.pr_number <= 0:
+        raise RepairPolicyError("pull request number must be positive")
     if not proposal.worker_id or not proposal.proposal_id or not authorization.actor:
         raise RepairPolicyError("worker, proposal, and authorizing actor identities are required")
-    instant, issued, expires = _utc(now), _utc(authorization.issued_at), _utc(authorization.expires_at)
-    if not issued <= instant < expires:
+    if not authorization.approval_id:
+        raise RepairPolicyError("host authorization requires an approval identifier")
+    if (
+        authorization.max_files <= 0
+        or authorization.max_additions < 0
+        or authorization.max_deletions < 0
+    ):
+        raise RepairPolicyError("authorization limits must be positive or zero as appropriate")
+    if not authorization.allowed_paths or len(set(authorization.allowed_paths)) != len(
+        authorization.allowed_paths
+    ):
+        raise RepairPolicyError("authorization paths must be non-empty and unique")
+
+    instant = _utc(now)
+    issued = _utc(authorization.issued_at)
+    expires = _utc(authorization.expires_at)
+    if issued >= expires or not issued <= instant < expires:
         raise RepairPolicyError("authorization is not currently valid")
+
     if len(proposal.files) == 0 or len(proposal.files) > authorization.max_files:
         raise RepairPolicyError("patch file count exceeds authorization")
-    if len({f.path for f in proposal.files}) != len(proposal.files):
+    if len({item.path for item in proposal.files}) != len(proposal.files):
         raise RepairPolicyError("duplicate patch paths are forbidden")
+
     additions = deletions = 0
     for item in proposal.files:
         path = item.path
-        parts = path.replace("\\", "/").split("/")
-        if not path or path.startswith("/") or any(part in {"", ".", ".."} for part in parts):
+        if (
+            not isinstance(path, str)
+            or not path
+            or "\x00" in path
+            or any(ord(char) < 32 for char in path)
+            or "\\" in path
+            or path.startswith("/")
+            or _WINDOWS_DRIVE.match(path)
+        ):
+            raise RepairPolicyError(f"unsafe patch path: {path!r}")
+        parts = path.split("/")
+        if any(part in {"", ".", ".."} for part in parts):
             raise RepairPolicyError(f"unsafe patch path: {path!r}")
         if any(part.lower() in _FORBIDDEN_PARTS for part in parts):
             raise RepairPolicyError(f"protected path cannot be modified: {path}")
@@ -132,8 +174,15 @@ def validate_proposal(proposal: PatchProposal, authorization: HostAuthorization,
             raise RepairPolicyError(f"path is outside authorized scope: {path}")
         if not _HEX64.fullmatch(item.before_sha256) or not _HEX64.fullmatch(item.after_sha256):
             raise RepairPolicyError(f"invalid content digest for {path}")
-        if item.additions < 0 or item.deletions < 0:
-            raise RepairPolicyError("negative patch statistics are invalid")
+        if (
+            not isinstance(item.additions, int)
+            or isinstance(item.additions, bool)
+            or not isinstance(item.deletions, int)
+            or isinstance(item.deletions, bool)
+            or item.additions < 0
+            or item.deletions < 0
+        ):
+            raise RepairPolicyError("patch statistics must be non-negative integers")
         additions += item.additions
         deletions += item.deletions
     if additions > authorization.max_additions or deletions > authorization.max_deletions:
@@ -141,6 +190,7 @@ def validate_proposal(proposal: PatchProposal, authorization: HostAuthorization,
 
 
 def validate_execution(proposal: PatchProposal, receipt: ExecutionReceipt) -> None:
+    """Validate receipt binding; attestations still require independent host verification."""
     if receipt.proposal_id != proposal.proposal_id or receipt.base_sha != proposal.base_sha:
         raise RepairPolicyError("execution receipt is not bound to the authorized proposal and base")
     if receipt.worker_id != proposal.worker_id:
@@ -154,56 +204,91 @@ def validate_execution(proposal: PatchProposal, receipt: ExecutionReceipt) -> No
     _utc(receipt.completed_at)
 
 
-def assess_acceptance(*, expected_head_sha: str, checks: Iterable[CheckEvidence],
-                      required_checks: Iterable[str], review: IndependentReview,
-                      implementation_worker_id: str) -> str:
+def assess_acceptance(
+    *, expected_head_sha: str, checks: Iterable[CheckEvidence],
+    required_checks: Iterable[str], review: IndependentReview,
+    implementation_worker_id: str,
+) -> str:
     """Return a TECT-X disposition; software acceptance is not merge approval."""
-    if not _SHA.fullmatch(expected_head_sha):
+    if not isinstance(expected_head_sha, str) or not _SHA.fullmatch(expected_head_sha):
         return "BLOCK"
     check_list = list(checks)
-    by_name = {item.name: item for item in check_list}
     required = tuple(required_checks)
-    if not required or len(by_name) != len(check_list):
+    if (
+        not required
+        or any(not isinstance(name, str) or not name for name in required)
+        or len(set(required)) != len(required)
+        or len({item.name for item in check_list}) != len(check_list)
+        or any(
+            not item.name or not item.run_id or not _SHA.fullmatch(item.head_sha)
+            for item in check_list
+        )
+    ):
         return "BLOCK"
+    by_name = {item.name: item for item in check_list}
     if any(name not in by_name for name in required):
         return "REVALIDATE"
     if any(by_name[name].head_sha != expected_head_sha for name in required):
         return "REVALIDATE"
     if any(by_name[name].conclusion != "success" for name in required):
         return "REJECT"
+    if not implementation_worker_id or not review.reviewer_id:
+        return "BLOCK"
     if review.reviewer_id == implementation_worker_id:
         return "BLOCK"
     if review.reviewed_head_sha != expected_head_sha or not review.reviewed_patch_id:
         return "REVALIDATE"
     if review.decision != "APPROVE" or review.findings:
         return "REJECT"
-    _utc(review.reviewed_at)
+    try:
+        _utc(review.reviewed_at)
+    except RepairPolicyError:
+        return "BLOCK"
     return "ACCEPT_SOFTWARE_REPAIR_ONLY"
 
 
 class HashChain:
-    """Append-only, tamper-evident event chain suitable for durable persistence."""
+    """Tamper-evident event chain with defensive copies at its public boundary."""
 
     def __init__(self, events: list[dict[str, Any]] | None = None):
-        self.events = list(events or [])
+        self._events = deepcopy(events or [])
         self.verify()
 
-    def append(self, event_type: str, payload: dict[str, Any], *, occurred_at: str) -> dict[str, Any]:
-        if not event_type:
+    @property
+    def events(self) -> list[dict[str, Any]]:
+        return deepcopy(self._events)
+
+    def append(
+        self, event_type: str, payload: dict[str, Any], *, occurred_at: str
+    ) -> dict[str, Any]:
+        if not isinstance(event_type, str) or not event_type:
             raise RepairPolicyError("event type is required")
         _utc(occurred_at)
-        previous = self.events[-1]["event_hash"] if self.events else "0" * 64
-        body = {"sequence": len(self.events), "previous_hash": previous,
-                "event_type": event_type, "occurred_at": occurred_at, "payload": payload}
+        safe_payload = deepcopy(payload)
+        previous = self._events[-1]["event_hash"] if self._events else "0" * 64
+        body = {
+            "sequence": len(self._events),
+            "previous_hash": previous,
+            "event_type": event_type,
+            "occurred_at": occurred_at,
+            "payload": safe_payload,
+        }
         record = {**body, "event_hash": hashlib.sha256(_canonical(body)).hexdigest()}
-        self.events.append(record)
-        return dict(record)
+        self._events.append(record)
+        return deepcopy(record)
 
     def verify(self) -> bool:
         previous = "0" * 64
-        for index, record in enumerate(self.events):
-            body = {key: record[key] for key in
-                    ("sequence", "previous_hash", "event_type", "occurred_at", "payload")}
+        for index, record in enumerate(self._events):
+            try:
+                body = {
+                    key: record[key]
+                    for key in (
+                        "sequence", "previous_hash", "event_type", "occurred_at", "payload"
+                    )
+                }
+            except (KeyError, TypeError) as exc:
+                raise RepairPolicyError("repair event record is incomplete") from exc
             expected = hashlib.sha256(_canonical(body)).hexdigest()
             if body["sequence"] != index or body["previous_hash"] != previous:
                 raise RepairPolicyError("repair event chain sequence or predecessor mismatch")
