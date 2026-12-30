@@ -4,6 +4,21 @@ IMIA Ω is an evidence-aware software architecture for representing scientific s
 
 **Release scope:** executable reference implementation (v0.1.0). This is not a general scientific-intelligence system and does not automatically establish scientific truth.
 
+## IMIA Ω Research Application
+
+A Streamlit interface over the existing research engine is available in `app.py`.
+It includes command center, TGA/TIC gap analysis, BURA-Ω frontier assessment,
+simulated ALR experiments, Millennium research tracks, and read-only ResearchOS/TECT
+assurance snapshot inspection.
+
+```bash
+pip install -e ".[app]"
+streamlit run app.py
+```
+
+See [docs/RESEARCH_APPLICATION.md](docs/RESEARCH_APPLICATION.md) for scope,
+safety boundaries, and deployment limitations.
+
 
 ## Repository-wide capability architecture
 

@@ -17,6 +17,7 @@ topology-test = ["gudhi>=3.10,<4", "numpy>=1.20"]
 sympy-test = ["sympy>=1.12,<2"]
 annotation-test = ["jsonschema>=4.20,<5", "cryptography>=42,<47"]
 world-model = ["torch>=2.2,<3"]
+app = ["streamlit>=1.40,<2"]
 
 [project.scripts]
 imia = "imia.cli:main"
