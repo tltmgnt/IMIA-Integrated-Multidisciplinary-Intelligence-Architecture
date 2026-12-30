@@ -1,0 +1,32 @@
+name: UEE Canonical Cross-Matrix
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/UEE_EVENTUALITY_MATRIX_V1.json"
+      - "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json"
+      - "research/p-vs-np/eventuality/UEE_CANONICAL_CROSSWALK.json"
+      - "research/p-vs-np/eventuality/UEE_CANONICAL_CROSSWALK.schema.json"
+      - "scripts/validate_uee_canonical_crosswalk.py"
+      - "tests/test_uee_canonical_crosswalk.py"
+      - ".github/workflows/uee-canonical-cross-matrix.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cross-matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate cross-matrix referential integrity
+        run: python scripts/validate_uee_canonical_crosswalk.py
+      - name: Test cross-matrix governance invariants
+        run: python -m unittest discover -s tests -p 'test_uee_canonical_crosswalk.py'
