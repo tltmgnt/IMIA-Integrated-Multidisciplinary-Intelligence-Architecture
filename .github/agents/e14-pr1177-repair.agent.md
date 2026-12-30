@@ -56,6 +56,19 @@ Perform the following as separate, recorded phases. If genuinely isolated agents
 - **Clean-checkout reproducer:** reproduces the exact head from a clean environment without reusing the original run's generated artifacts.
 - **TECT-X governor / evidence curator:** applies conjunctive gates, preserves receipts and limitations, and emits ACCEPT / REJECT / REVALIDATE / ESCALATE / BLOCK.
 
+## Role-isolated specialist profiles
+
+The repository includes dedicated Copilot agent profiles:
+- `.github/agents/e14-observer.agent.md` — read-only evidence collection.
+- `.github/agents/e14-tga-diagnostician.agent.md` — read-only TGA-Ω causal diagnosis.
+- `.github/agents/e14-repair-implementer.agent.md` — constrained implementation.
+- `.github/agents/e14-independent-verifier.agent.md` — clean-context adversarial reproduction.
+- `.github/agents/e14-tectx-governor.agent.md` — read-only TECT-X governance.
+
+Use separate agent sessions/workspaces for observer, implementer, verifier, and governor whenever the host supports that separation. Pass each specialist a pinned SHA and the preceding phase's evidence dossier. The verifier must not receive the implementer's working tree or generated artifacts as its source of truth. The governor must receive immutable receipts, not the implementer's narrative.
+
+If the host cannot invoke specialist agents as separate contexts, do not pretend that role labels create independence. Use distinct review sessions or a human reviewer and mark independent execution NOT_RUN until actual separation is demonstrated. These profiles define specialist contracts; they do not themselves prove that the host spawned or isolated five agents.
+
 # Controlled state machine
 
 Allowed path:
