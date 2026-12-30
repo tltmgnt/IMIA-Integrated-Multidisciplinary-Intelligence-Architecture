@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import copy
 import importlib.util
 import json
 from pathlib import Path
@@ -81,10 +80,13 @@ def test_unmapped_scenario_requires_explanation():
 
 def test_mapping_path_cannot_escape_repository(tmp_path):
     data = load_registry()
+    repository_root = tmp_path / "repository"
+    repository_root.mkdir()
     outside = tmp_path / "outside.py"
-    outside.write_text("# outside", encoding="utf-8")
-    data["scenarios"][0]["mapping"]["path"] = "../" + outside.name
-    assert any("escapes repository" in error for error in MODULE.validate(data, ROOT / "tests"))
+    outside.write_text("# existing file outside repository", encoding="utf-8")
+    data["scenarios"][0]["mapping"]["path"] = "../outside.py"
+    errors = MODULE.validate(data, repository_root)
+    assert any("escapes repository" in error for error in errors)
 
 
 def test_invalid_disposition_is_rejected():
