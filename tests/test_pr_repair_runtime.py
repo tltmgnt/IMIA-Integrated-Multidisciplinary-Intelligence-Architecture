@@ -86,6 +86,21 @@ def test_planner_uses_host_credential_and_strict_json_plan(monkeypatch):
     assert request["model"] == "test-model"
 
 
+def test_planner_json_parser_rejects_duplicate_and_escaped_duplicate_keys():
+    from imia.pr_repair_runtime import _bounded_json_response
+
+    for raw in (
+        b'{"model":"first","model":"second"}',
+        b'{"model":"first","\\u006dodel":"second"}',
+        b'{"outer":{"field":1,"\\u0066ield":2}}',
+    ):
+        with pytest.raises(RepairRuntimeError, match="duplicate object key"):
+            _bounded_json_response(raw, 4096)
+
+    with pytest.raises(RepairRuntimeError, match="non-standard numeric constant"):
+        _bounded_json_response(b'{"score":NaN}', 4096)
+
+
 def test_planner_fails_closed_on_missing_credentials_and_non_https(monkeypatch):
     monkeypatch.delenv("IMIA_MODEL_API_KEY", raising=False)
     planner = planner_for(model_payload(), {})
