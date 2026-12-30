@@ -94,3 +94,25 @@ cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- verify-arti
 The command resolves the artifact path, rejects parent traversal and symlink escapes outside the repository, streams the file through SHA-256, and returns a machine-readable `BYTES_VERIFIED` record only when the actual bytes match the expected digest. A mismatch exits nonzero.
 
 This closes one narrow gap in artifact assurance: it verifies the bytes currently present at a repository-contained path. It does **not** authenticate the artifact producer, establish immutable storage, prove the artifact came from a particular workflow, authenticate operator identity, or establish scientific validity. Reverify immediately before consumption, and bind the resulting digest and exact commit to the evidence record. Do not interpret `BYTES_VERIFIED` as `REPRODUCED` or `ASSURED`.
+
+## Dual-workstream assurance contracts
+
+The `imia-independent-review` library now exposes `campaign` contracts for a shared supervisor coordinating multiple PR workstreams:
+
+- Each workstream has an independent ID, PR number, state, and exact 40-character source SHA.
+- Historical baselines must be marked merged; active repair targets cannot be marked merged.
+- Evidence is bound to exactly one workstream and its current pinned SHA.
+- Gates may reference only evidence belonging to the same workstream.
+- Required gates fail closed when evidence is missing, stale, pending, failed, or not established.
+- A TECT-X `Accept` decision is rejected unless that workstream's required gates pass.
+
+The contracts are in `rust/independent_review/src/campaign.rs` and are exported as `imia_independent_review::campaign`. Unit tests cover cross-workstream evidence substitution, stale evidence, historical PR state, pending required evidence, independent workstream acceptance, and duplicate references.
+
+Example invocation of the crate test suite:
+
+```bash
+cargo test --manifest-path rust/independent_review/Cargo.toml --all-targets
+cargo clippy --manifest-path rust/independent_review/Cargo.toml --all-targets -- -D warnings
+```
+
+These are contract-level invariants, not yet a durable concurrent scheduler. The module does not parse the campaign JSON file, create isolated worktrees, execute GitHub diagnostics, launch patch workers, authenticate evidence writers, or perform independent reproduction. Those remain explicit release gates.
