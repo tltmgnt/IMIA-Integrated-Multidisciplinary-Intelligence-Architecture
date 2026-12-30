@@ -103,7 +103,7 @@ pub fn verify_alr_evidence_bundle(bundle: &Value) -> Result<Value, String> {
         if str_field(iteration, "disposition")? != "COMPLETED_SIMULATION" {
             return Err(format!("iteration {} did not complete", i+1));
         }
-        if obj(iteration,"anomalies")?.as_array().map_or(true, |a| !a.is_empty()) {
+        if obj(iteration,"anomalies")?.as_array().is_none_or(|a| !a.is_empty()) {
             return Err(format!("iteration {} contains anomalies", i+1));
         }
         let monitoring = obj(iteration,"monitoring")?.as_array().ok_or("monitoring must be an array")?;
@@ -139,11 +139,13 @@ pub fn verify_alr_evidence_bundle(bundle: &Value) -> Result<Value, String> {
     if obj(result,"ledger_verification")?.get("valid").and_then(Value::as_bool) != Some(true) {
         return Err("declared ledger verification is not valid".into());
     }
-    if status == "ELIGIBLE_FOR_HUMAN_REVIEW" {
-        if ledger_state != "COMPLETED" || str_field(gate,"status")? != "ELIGIBLE_FOR_HUMAN_REVIEW" ||
-            !is_true(result,"reproduction_passed") || !is_true(result,"anomaly_free") {
-            return Err("human-review eligibility gates are inconsistent".into());
-        }
+    if status == "ELIGIBLE_FOR_HUMAN_REVIEW"
+        && (ledger_state != "COMPLETED"
+            || str_field(gate, "status")? != "ELIGIBLE_FOR_HUMAN_REVIEW"
+            || !is_true(result, "reproduction_passed")
+            || !is_true(result, "anomaly_free"))
+    {
+        return Err("human-review eligibility gates are inconsistent".into());
     }
     Ok(serde_json::json!({
         "valid": true,
