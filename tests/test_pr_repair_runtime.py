@@ -195,7 +195,7 @@ def test_sandbox_rechecks_live_pr_head_after_model_planning(tmp_path):
             executor.execute(workspace=root, plan=plan, authorization=authorization(base_sha=base),
                              repository="org/repo", pr_number=1189, base_sha=base,
                              worker_id="worker", test_argv=("python", "-m", "pytest"), now=NOW)
-    assert (root / "src" / "repair.py").read_text() == "VALUE = 1\\n"
+    assert (root / "src" / "repair.py").read_text() == "VALUE = 1\n"
 
 
 def test_sandbox_rejects_dirty_or_wrong_head_checkout(tmp_path):
