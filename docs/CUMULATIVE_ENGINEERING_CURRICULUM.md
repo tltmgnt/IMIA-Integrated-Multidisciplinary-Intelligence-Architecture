@@ -860,3 +860,18 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Root cause:** the executable declaration was nested inside namespace `IMIA.Complexity.DRAT`, while `lean --run` resolves a root-level `main` entry point.
 - **Correction:** commit `817eb6a7f9bb0726270fb4d63009b9f01e6c7364` closes the namespace before declaring global `main` and uses fully qualified decoder/test references. No parser acceptance rule or formal decoder semantics changed.
 - **Disposition:** harness integration defect corrected in source; exact-head rerun is still required. The old run remains FAILED and is not overwritten or promoted. Independent reproduction remains NOT PERFORMED.
+
+
+### M14.22 — ALR durable signed-evidence audit integration (IMPLEMENTED; verification pending)
+
+- **Work item:** ALR-02, branch `feat/alr-signed-evidence-durable-audit`; draft PR pending.
+- **Objective:** connect the detached Ed25519 ALR verifier to the existing durable `ResearchEventStore`, recording both accepted and rejected verification attempts without creating a parallel event or key registry.
+- **Implementation:** added `src/imia/alr_signed_evidence_audit.py`. It invokes the Rust CLI without a shell and with a bounded timeout, requires the exact authenticated-and-semantically-valid JSON verdict, records bundle-byte/key/signature/output digests and exact verifier commit, verifies the event chain before and after append, and refuses to return success if durable append fails.
+- **Tests added:** accepted event survives store reopen; rejected signature is recorded; multiple attempts extend the same hash chain; malformed key/signature text is not persisted raw; missing bundle is recorded; timeout and unavailable verifier are recorded; corrupt prior chain blocks append; injected event-store failure prevents successful return.
+- **Authority boundaries:** `trusted_key_id` is an audit label supplied by the caller, not proof of identity or authorization. The adapter does not implement key enrollment, role authorization, rotation, revocation, anti-rollback policy, external audit anchoring, TECT-X transitions, CampaignEvidenceRegistry registration, or scientific claim promotion.
+- **Failure hypotheses:** (1) reuse the ResearchEventStore as the existing durable authority; (2) add a dedicated ALR event database. The first is selected to avoid a competing journal and preserve existing hash-chain/recovery semantics. Event-store write failure is fail-closed; no success report is returned without the audit append.
+- **Verification:** exact-head focused ALR CI and independent clean-checkout reproduction are NOT RUN / PENDING. No test pass, security certification, or external audit-anchor claim is made at authoring time.
+- **Scope limitation:** local SQLite hash-chain integrity does not prevent a privileged administrator from rewriting the database and recomputing the chain. The current adapter records a caller-resolved trusted key; it does not verify trust-policy freshness or revocation at a protected linearization point.
+- **Reusable lesson:** cryptographic verification and durable audit are separate acceptance gates. Authenticate with the established verifier, persist the outcome through the canonical event store, then return success only after the stored chain re-verifies. A failed audit write must not be converted into an authenticated success.
+- **Follow-on:** integrate a reviewed trusted-key lifecycle authority (enrollment, role scope, activation, rotation, retirement, revocation, rollback/fork handling) and bind its exact policy snapshot/version into each audit event; then add crash/recovery and independent reproduction.
+- **Governance state:** UNDER REVIEW; exact-head CI and independent reproduction pending.

@@ -1604,3 +1604,16 @@ Clippy failures remain preserved. Keep the PR draft and do not merge.
 - **Root cause:** the executable declaration was nested inside namespace `IMIA.Complexity.DRAT`, while `lean --run` resolves a root-level `main` entry point.
 - **Correction:** commit `817eb6a7f9bb0726270fb4d63009b9f01e6c7364` closes the namespace before declaring global `main` and uses fully qualified decoder/test references. No parser acceptance rule or formal decoder semantics changed.
 - **Disposition:** harness integration defect corrected in source; exact-head rerun is still required. The old run remains FAILED and is not overwritten or promoted. Independent reproduction remains NOT PERFORMED.
+
+
+## M14.22 — ALR durable signed-evidence audit integration (PR pending)
+
+- **Objective:** add a durable host-side audit boundary after detached Ed25519 authentication, reusing ResearchEventStore rather than creating a parallel journal.
+- **Implementation:** new `src/imia/alr_signed_evidence_audit.py` invokes the existing Rust signature verifier with no shell and a timeout; validates its success JSON contract; records accepted/rejected outcomes, bundle/key/signature/output digests, trusted-key label, exact verifier commit, exit status and failure classification in ResearchEventStore; checks the hash chain before and after append.
+- **Regression tests:** `tests/test_alr_signed_evidence_audit.py` covers successful persistence/reopen, rejected signature, repeated attempts, malformed key/signature handling, missing bundle, timeout, unavailable verifier, corrupt prior chain and injected append failure.
+- **CI:** `.github/workflows/alr-tests.yml` includes the new module and regression suite. Exact workflow job outcomes are pending.
+- **Security boundary:** no raw private key, raw signature, or raw public-key string is persisted. Caller-supplied key ID is only a label. The adapter does not implement key enrollment/authorization/rotation/revocation, anti-rollback protection, external audit anchoring, TECT-X state transitions, CampaignEvidenceRegistry registration, or claim promotion.
+- **Verification:** NOT RUN at final source head. Independent clean-checkout reproduction NOT PERFORMED. No PASS or security assurance claim.
+- **Failure handling:** if the existing event chain is corrupt, append is blocked; if event persistence fails, the adapter raises and does not return successful authentication. Timeout and verifier rejection are classified and durably recorded when the store is writable.
+- **Next:** bind the adapter to an approved key lifecycle authority and record an immutable trust-policy snapshot/version with each verification event; then exercise rotation/revocation races, crash windows, recovery, and external audit anchoring.
+- **Disposition:** IMPLEMENTED; UNDER REVIEW pending exact-head focused CI and independent reproduction.

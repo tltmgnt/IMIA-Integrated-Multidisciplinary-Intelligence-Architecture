@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "feat/imia-alr-*"
+      - "feat/alr-*"
       - "fix/imia-alr-*"
   workflow_dispatch:
   pull_request:
@@ -13,12 +14,14 @@ on:
       - "src/imia/alr_assurance.py"
       - "src/imia/alr_closed_loop.py"
       - "src/imia/alr_evidence.py"
+      - "src/imia/alr_signed_evidence_audit.py"
       - "rust/independent_review/**"
       - "tests/test_alr.py"
       - "tests/test_alr_assurance.py"
       - "tests/test_alr_closed_loop.py"
       - "tests/test_alr_evidence.py"
       - "tests/test_alr_rust_interop.py"
+      - "tests/test_alr_signed_evidence_audit.py"
       - "pyproject.toml"
       - ".github/workflows/alr-tests.yml"
 
@@ -39,9 +42,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
       - name: Compile ALR modules
-        run: python -m compileall -q src/imia/alr.py src/imia/alr_assurance.py src/imia/alr_closed_loop.py src/imia/alr_evidence.py
+        run: python -m compileall -q src/imia/alr.py src/imia/alr_assurance.py src/imia/alr_closed_loop.py src/imia/alr_evidence.py src/imia/alr_signed_evidence_audit.py
       - name: Run ALR regression suite
-        run: python -m pytest -q tests/test_alr.py tests/test_alr_assurance.py tests/test_alr_closed_loop.py tests/test_alr_evidence.py
+        run: python -m pytest -q tests/test_alr.py tests/test_alr_assurance.py tests/test_alr_closed_loop.py tests/test_alr_evidence.py tests/test_alr_signed_evidence_audit.py
       - name: Run separately implemented Rust verifier tests
         run: |
           cargo test --manifest-path rust/independent_review/Cargo.toml
