@@ -228,6 +228,7 @@ def test_policy_authorized_verification_binds_snapshot_to_audit_event(tmp_path):
         bundle_path=bundle, signature_hex="22" * 64, trust_policy=policy,
         authority_public_key=authority.public_key(), key_id="alr-lab-key",
         required_scope="alr:evidence:sign", verification_time="2026-12-29T00:00:00Z",
+        minimum_policy_generation=3, expected_policy_predecessor_digest="a" * 64,
         verifier_command=_fake_verifier(tmp_path, _valid_verdict()),
         event_store=store, session_id="alr-policy-session", verifier_commit="b" * 40,
     )
@@ -247,6 +248,7 @@ def test_policy_denial_is_durably_recorded_without_running_verifier(tmp_path):
         bundle_path=bundle, signature_hex="22" * 64, trust_policy=policy,
         authority_public_key=authority.public_key(), key_id="alr-lab-key",
         required_scope="alr:policy:approve", verification_time="2026-12-29T00:00:00Z",
+        minimum_policy_generation=3, expected_policy_predecessor_digest="a" * 64,
         verifier_command=[str(tmp_path / "verifier-must-not-run")],
         event_store=store, session_id="alr-denied-session", verifier_commit="b" * 40,
     )
