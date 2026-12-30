@@ -1,4 +1,4 @@
-"""Small immutable, digest-addressed reusable lemma catalogue (GTP-05)."""
+"""Immutable, digest-addressed reusable lemma catalogue (GTP-05)."""
 from __future__ import annotations
 
 import hashlib
@@ -8,22 +8,51 @@ from typing import Any
 
 
 def _canonical(value: Mapping[str, Any]) -> str:
-    return json.dumps(dict(value), sort_keys=True, separators=(",", ":"), ensure_ascii=False,
-                      allow_nan=False)
+    return json.dumps(
+        dict(value), sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+    )
 
 
-def register_lemma(records: Iterable[Mapping[str, Any]], lemma: Mapping[str, Any]) -> tuple[dict[str, Any], ...]:
-    """Return a sorted catalogue snapshot; duplicate IDs with changed content fail."""
+def _validate_record(record: Mapping[str, Any]) -> dict[str, Any]:
+    if not isinstance(record, Mapping):
+        raise TypeError("catalogue records must be objects")
+    lemma_id = record.get("lemma_id")
+    digest = record.get("record_sha256")
+    if not isinstance(lemma_id, str) or not lemma_id.strip():
+        raise ValueError("catalogue record requires a non-empty lemma_id")
+    if not isinstance(digest, str):
+        raise ValueError("catalogue record requires record_sha256")
+    payload = {key: value for key, value in record.items() if key != "record_sha256"}
+    expected = hashlib.sha256(_canonical(payload).encode("utf-8")).hexdigest()
+    if digest != expected:
+        raise ValueError(f"catalogue record digest mismatch: {lemma_id}")
+    return dict(record)
+
+
+def register_lemma(
+    records: Iterable[Mapping[str, Any]], lemma: Mapping[str, Any]
+) -> tuple[dict[str, Any], ...]:
+    """Return a sorted snapshot; reject malformed, tampered, or duplicate records."""
+    if not isinstance(lemma, Mapping):
+        raise TypeError("lemma must be an object")
     required = ("lemma_id", "statement", "domain", "source", "assumptions", "formal_artifact")
-    if any(not isinstance(lemma.get(k), str) or not lemma[k].strip() for k in required):
-        raise ValueError("lemma requires non-empty identity, statement, domain, source, assumptions, and formal_artifact")
+    if any(not isinstance(lemma.get(key), str) or not lemma[key].strip() for key in required):
+        raise ValueError(
+            "lemma requires non-empty identity, statement, domain, source, assumptions, and formal_artifact"
+        )
+    if "record_sha256" in lemma:
+        raise ValueError("record_sha256 is reserved for catalogue integrity metadata")
+
     digest = hashlib.sha256(_canonical(lemma).encode("utf-8")).hexdigest()
     item = {**dict(lemma), "record_sha256": digest}
     by_id: dict[str, dict[str, Any]] = {}
     for old in records:
-        if not isinstance(old, Mapping) or not isinstance(old.get("lemma_id"), str):
-            raise ValueError("catalogue contains malformed record")
-        by_id[old["lemma_id"]] = dict(old)
+        validated = _validate_record(old)
+        old_id = validated["lemma_id"]
+        if old_id in by_id:
+            raise ValueError(f"duplicate lemma ID in catalogue: {old_id}")
+        by_id[old_id] = validated
+
     existing = by_id.get(lemma["lemma_id"])
     if existing is not None and existing != item:
         raise ValueError("lemma ID collision: immutable record differs")
@@ -32,21 +61,30 @@ def register_lemma(records: Iterable[Mapping[str, Any]], lemma: Mapping[str, Any
 
 
 def retrieve_lemmas(
-    records: Iterable[Mapping[str, Any]], *, domain: str | None = None,
-    query_terms: Iterable[str] = (), limit: int = 20,
+    records: Iterable[Mapping[str, Any]],
+    *,
+    domain: str | None = None,
+    query_terms: Iterable[str] = (),
+    limit: int = 20,
 ) -> tuple[dict[str, Any], ...]:
-    """Deterministic lexical retrieval; results are leads, not proof dependencies."""
+    """Deterministic lexical retrieval; validate record digests before ranking."""
     if type(limit) is not int or not 1 <= limit <= 1000:
         raise ValueError("limit must be in 1..1000")
     terms = tuple(term.casefold() for term in query_terms if isinstance(term, str) and term.strip())
     ranked = []
+    seen_ids: set[str] = set()
     for record in records:
-        if not isinstance(record, Mapping):
+        validated = _validate_record(record)
+        lemma_id = validated["lemma_id"]
+        if lemma_id in seen_ids:
+            raise ValueError(f"duplicate lemma ID in catalogue: {lemma_id}")
+        seen_ids.add(lemma_id)
+        if domain is not None and validated.get("domain") != domain:
             continue
-        if domain is not None and record.get("domain") != domain:
-            continue
-        haystack = " ".join(str(record.get(k, "")) for k in ("statement", "assumptions", "source")).casefold()
+        haystack = " ".join(
+            str(validated.get(key, "")) for key in ("statement", "assumptions", "source")
+        ).casefold()
         score = sum(haystack.count(term) for term in terms)
         if not terms or score:
-            ranked.append((-score, str(record.get("lemma_id", "")), dict(record)))
+            ranked.append((-score, lemma_id, validated))
     return tuple(item for _, _, item in sorted(ranked)[:limit])
