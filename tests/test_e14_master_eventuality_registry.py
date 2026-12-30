@@ -57,6 +57,18 @@ class TestE14MasterEventualityRegistry(unittest.TestCase):
         graph["edges"].append({"from": "EV-001", "to": "EV-999", "kind": "bad"})
         self.assertTrue(any("invalid endpoint" in x for x in MODULE.validate(registry, graph)))
 
+    def test_dependency_graph_rejects_non_string_nodes_without_crashing(self):
+        registry, graph = load()
+        graph["nodes"][0] = {"not": "an id"}
+        errors = MODULE.validate(registry, graph)
+        self.assertTrue(any("nodes must equal" in x for x in errors))
+
+    def test_dependency_graph_rejects_non_string_edge_endpoints_without_crashing(self):
+        registry, graph = load()
+        graph["edges"].append({"from": {}, "to": "EV-002", "kind": "malformed"})
+        errors = MODULE.validate(registry, graph)
+        self.assertTrue(any("invalid endpoint" in x for x in errors))
+
     def test_dependency_graph_rejects_cycles(self):
         registry, graph = load()
         graph["edges"].extend([
