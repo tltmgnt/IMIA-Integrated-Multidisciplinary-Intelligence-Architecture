@@ -112,6 +112,9 @@ elab "#imia_deps_all" : command => do
           let declarationType ← liftTermElabM do ppExpr info.type
           records := records.push (makeRecord env name info moduleName ranges declarationType.pretty)
   let sortedModules := modules.toList.mergeSort (· ≤ ·)
+  let importedModules := env.allImportedModuleNames.toList.map Name.toString
+    |>.filter (fun moduleText => moduleText == "IMIA" || "IMIA.".isPrefixOf moduleText)
+    |>.mergeSort (· ≤ ·)
   for record in records do
     logInfo m!"IMIA_DEPS {record.compress}"
   let summary := Json.mkObj [
@@ -121,7 +124,8 @@ elab "#imia_deps_all" : command => do
     ("exported_declarations", toJson records.size),
     ("skipped_without_source_range", toJson skippedDeclarations.size),
     ("skipped_declarations", toJson skippedDeclarations),
-    ("modules", toJson sortedModules)]
+    ("modules", toJson sortedModules),
+    ("imported_modules", toJson importedModules)]
   logInfo m!"IMIA_SCOPE {summary.compress}"
 
 end IMIA.DependencyExport
