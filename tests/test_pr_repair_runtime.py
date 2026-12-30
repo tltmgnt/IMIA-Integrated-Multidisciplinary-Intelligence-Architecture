@@ -102,6 +102,14 @@ def test_model_planner_rejects_invalid_json():
         instance.plan(evidence(), assessment(), authorization(), source_context="source")
 
 
+def test_model_planner_rejects_wrong_field_types():
+    instance, _ = planner(json.dumps({
+        "summary": 7, "hypotheses": [], "files": [], "risks": [],
+    }))
+    with pytest.raises(RepairRuntimeError, match="schema"):
+        instance.plan(evidence(), assessment(), authorization(), source_context="source")
+
+
 def test_model_planner_requires_controller_patch_plan():
     instance, _ = planner()
     blocked = RepairAssessment("BLOCK", "EVIDENCE_GATE", None, None, (), (), ("stale",))
