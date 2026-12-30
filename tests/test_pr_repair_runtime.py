@@ -8,7 +8,7 @@ import pytest
 from imia.pr_repair_agent import RepairAssessment, RepairEvidence
 from imia.pr_repair_orchestrator import HostAuthorization
 from imia.pr_repair_runtime import (
-    BubblewrapSandboxExecutor, ModelBackedRepairPlanner, RepairRuntimeError,
+    AgenticRepairRuntime, BubblewrapSandboxExecutor, ModelBackedRepairPlanner, RepairRuntimeError,
 )
 
 
@@ -100,6 +100,21 @@ def test_model_planner_rejects_invalid_json():
     instance, _ = planner("not-json")
     with pytest.raises(RepairRuntimeError, match="schema"):
         instance.plan(evidence(), assessment(), authorization(), source_context="source")
+
+
+def test_agentic_runtime_uses_controller_and_blocks_unknown_failure_before_model():
+    instance, transport = planner()
+    class NeverExecute:
+        def execute(self, **kwargs):
+            raise AssertionError("executor must not run for an escalated diagnosis")
+    runtime = AgenticRepairRuntime(instance, NeverExecute())
+    with pytest.raises(RepairRuntimeError, match="controller disposition ESCALATE"):
+        runtime.repair(
+            evidence=evidence(log_excerpt="unknown failure signature"),
+            authorization=authorization(), source_context="source", workspace=".",
+            test_argv=("python", "-m", "pytest"), worker_id="worker", now=NOW,
+        )
+    assert transport.messages is None
 
 
 def test_model_planner_rejects_wrong_field_types():
