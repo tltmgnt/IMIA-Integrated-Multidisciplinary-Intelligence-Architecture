@@ -389,3 +389,7 @@ ProofRegistry without promoting them. This is the GTP-01 foundation, not yet an
 AI theorem prover or automatic Lean formalizer. See
 [docs/GENERAL_PURPOSE_THEOREM_PROVING.md](docs/GENERAL_PURPOSE_THEOREM_PROVING.md)
 and [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## IMIA-ALR Ω Rust Evidence Verification
+
+A separately implemented Rust verifier and CLI re-check evidence bundle digests, synthetic-only execution, measurement/sample bindings, replay digests, execution-ledger transitions, and the no-claim-promotion gate. CI tests the Rust implementation and passes a Python-produced evidence bundle to the Rust CLI. This is cross-language implementation diversity, not proof of scientific truth, authenticated provenance, or physical reproducibility. See [docs/ALR_RUST_EVIDENCE_VERIFIER.md](docs/ALR_RUST_EVIDENCE_VERIFIER.md) and [tests/test_alr_rust_interop.py](tests/test_alr_rust_interop.py).
