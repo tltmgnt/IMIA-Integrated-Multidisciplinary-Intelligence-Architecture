@@ -101,3 +101,10 @@ The caller must supply the trusted public-key map from an external trust authori
 
 
 For integrated assessment, use `assess_discovery_network_with_trusted_authorities`. This composes the IRRL binding with a mandatory Ed25519 signed verifier receipt for every independent-implementation evidence record. The caller supplies the externally governed public-key map. Unsigned or digest-mismatched implementation records are blocked. This signed-receipt requirement applies to the implementation lane only; it does not substitute for external reproduction, formal proof review, or scientific falsification receipts.
+
+
+## Signed external-reproduction packets
+
+The trusted-authority assessment also requires a signed independent-reproduction packet for every `external_reproduction` lane record. It reuses `validate_independent_reproduction_packet` and caller-supplied verifier-key and reproduction-organization registries. The adapter cross-binds the packet to the frozen claim ID/source digest, candidate organization, verifier organization/actor, method, dependency lock, environment, execution log, and IRRL review reference.
+
+A packet that passes is only `ELIGIBLE_FOR_EXTERNAL_REVIEW`; the adapter does not mark independent reproduction verified. A valid signature plus registry enrollment authenticates the signed packet to an enrolled key and declared scope, not the truth of execution or organizational independence. Implementation and external-reproduction lanes have separate mandatory evidence requirements and cannot satisfy each other.
