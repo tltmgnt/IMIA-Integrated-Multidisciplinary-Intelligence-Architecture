@@ -12,11 +12,15 @@ print(result.to_json())
 
 Providers implement generate(role, context) and return a JSON string with exactly statement and evidence_ids. The runtime rejects malformed outputs and unknown or duplicate evidence references. It stops on provider errors and returns partial results. A completed run means the sequence completed, not that any claim is true. All proposals remain PROPOSED. Evidence ID membership does not verify evidence content, authenticity or support.
 
+## Multidisciplinary network
+
+The eight-role network is implemented in `imia.agent_network.run_agent_network`. It specializes mathematics, physics, biology, chemistry, engineering, formal verification, experimentation and adversarial auditing, then registers proposals through the existing TECT-X `Controller`. See [Autonomous Research Agent Network](AUTONOMOUS_RESEARCH_AGENT_NETWORK.md) for the orchestration contract and limitations.
+
 ## Maturity and limitations
 
 - Implemented: provider interface, fixed role orchestration, structured parsing, reference membership checks, partial failure reporting and JSON serialization.
-- Test coverage: deterministic success, invalid responses, known references, provider failure and invalid questions.
-- Not implemented: live model integration, scientific verification of generated claims, persistent memory, full TECT-X transitions, independent reproduction or external benchmarking.
+- Implemented in the network increment: eight specialist contexts, sequential coordination, adversarial review input, and TECT-X proposal-only registration.
+- Not implemented: scientific verification of generated claims, persistent network-level memory, authenticated agent identities, isolated workers, independent reproduction or external benchmarking.
 - No network calls or model credentials are required for the mock provider.
 
 Run `pytest` from the repository root. Passing tests do not establish scientific validity. Integrate the existing verification engine and add independently evaluated benchmarks before treating outputs as supported findings.
