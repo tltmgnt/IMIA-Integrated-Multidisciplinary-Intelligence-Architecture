@@ -40,6 +40,7 @@ jobs:
           log="$RUNNER_TEMP/e14-dependency-export-smoke.log"
           lake env lean IMIA/Assurance/E14DependencyExportSmoke.lean 2>&1 | tee "$log"
           grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureTheorem"' "$log"
+          grep -F '"type":"True"' "$log"
           grep -F '"module":"IMIA.Assurance.E14DependencyAuditFixture"' "$log"
           grep -F '"source_range"' "$log"
           grep -F '"selection_start"' "$log"
