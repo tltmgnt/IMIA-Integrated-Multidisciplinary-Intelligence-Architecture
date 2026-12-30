@@ -136,6 +136,16 @@ class IDVNIRRLIntegrationTests(unittest.TestCase):
         self.assertEqual(result["status"], "BLOCKED")
         self.assertTrue(any("submitted the evidence" in error for error in result["errors"]))
 
+    def test_audit_row_tampering_without_event_update_blocks_binding(self):
+        with self.gateway._connect() as db:
+            db.execute(
+                "UPDATE irrl_audits SET payload_json='{}' WHERE review_id=?",
+                ("review-idvn",),
+            )
+        result = self.assess()
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertFalse(result["irrl_review_binding_valid"])
+
     def test_irrl_event_chain_tampering_blocks_binding(self):
         with self.gateway._connect() as db:
             db.execute("DROP TRIGGER irrl_events_no_update")
