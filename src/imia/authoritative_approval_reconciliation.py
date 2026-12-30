@@ -43,11 +43,13 @@ def reconcile_authoritative_approval(
     guard: DurableApprovalConsumptionGuard,
     event_store: ResearchEventStore,
     session_id: str,
-    required_policy_version: int | None = None,
+    required_policy_version: int,
 ) -> dict[str, Any]:
     """Read both stores and reconcile exactly one intent/terminal journal chain.
 
     Duplicate, missing, stale, and contradictory journal records fail closed.
+    The host's expected policy version is mandatory; omission is rejected by
+    the function signature rather than silently disabling freshness checks.
     Read/integrity failures propagate; they are never converted into absence.
     """
     if not isinstance(guard, DurableApprovalConsumptionGuard):
