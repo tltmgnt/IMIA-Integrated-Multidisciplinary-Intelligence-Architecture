@@ -58,7 +58,7 @@ below are local to this verifier document and are not E001-E160 assignments.
 | ALRSIG-009 | Weak/non-canonical Ed25519 key/signature encodings | Strict verifier rejects | weak-key regression test; broader corpus pending | NOT_TESTED at latest head |
 | ALRSIG-010 | Trust-store key revoked, unknown, or identity mismatch | Caller must reject before trusting key | NOT IMPLEMENTED here; external governance | NOT_IMPLEMENTED |
 | ALRSIG-011 | Key rotation/revocation during verification | Bind key snapshot/version to verification record | NOT IMPLEMENTED | NOT_IMPLEMENTED |
-| ALRSIG-012 | Verifier timeout/unavailability or event-store persistence failure | Record classified rejection when storage is writable; if storage fails, raise and do not return success | `tests/test_alr_signed_evidence_audit.py` | IMPLEMENTED in host adapter; exact-head verification pending |
+| ALRSIG-012 | Verifier timeout/unavailability or event-store persistence failure | Record classified rejection when storage is writable; if storage fails, raise and do not return success | `tests/test_alr_signed_evidence_audit.py` | PARTIALLY IMPLEMENTED; crash/resource recovery remains open |
 | ALRSIG-013 | Cross-language digest disagreement | Preserve both digests and reject | golden Unicode vector; generated differential corpus pending | NOT_TESTED at latest head |
 
 ### Lifecycle and evidence boundary
@@ -76,18 +76,19 @@ records and claim dependencies.
 
 ### Coverage status
 
-Latest-head execution is pending. Ten of thirteen local events have executable
-test cases or a pinned test oracle, but none is marked PASS until the latest
-head's focused workflow completes successfully. Three events (key lifecycle,
-durable interruption/recovery, and external governance) are NOT_IMPLEMENTED in
-this stateless component.
+Latest-head execution is pending. The host adapter adds executable tests for
+durable accepted/rejected event recording, timeout, unavailable verifier, and
+persistence failure. Key enrollment/authorization/rotation/revocation and
+external governance remain NOT_IMPLEMENTED; crash/resource recovery and
+independent external audit anchoring remain incomplete. No event is marked PASS
+until the latest head's focused workflow completes successfully.
 
 | Dimension | Latest-head PASS | Applicable local events | Status |
 |---|---:|---:|---|
 | Detection | 0 | 13 | NOT_TESTED / NOT_IMPLEMENTED |
 | Classification | 0 | 13 | NOT_TESTED / NOT_IMPLEMENTED |
 | Handling | 0 | 13 | NOT_TESTED / NOT_IMPLEMENTED |
-| Evidence persistence | 0 | 13 | NOT_IMPLEMENTED in this component |
+| Evidence persistence | 0 | 13 | IMPLEMENTED in host adapter; NOT_TESTED at latest head |
 | Recovery | 0 | 13 | NOT_IMPLEMENTED in this component |
 | Governance | 0 | 13 | NOT_IMPLEMENTED in this component |
 
