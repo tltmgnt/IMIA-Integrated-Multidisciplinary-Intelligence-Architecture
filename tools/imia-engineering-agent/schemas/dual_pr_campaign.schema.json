@@ -34,6 +34,7 @@
           "role": { "enum": ["active_repair", "historical_baseline"] },
           "scope": { "type": "string", "minLength": 1 },
           "head_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+          "merge_commit_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
           "status": { "enum": ["OPEN", "DRAFT", "MERGED", "BLOCKED", "IN_PROGRESS", "NOT_STARTED"] },
           "gates": {
             "type": "array",
@@ -50,7 +51,19 @@
               }
             }
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "role": { "const": "historical_baseline" },
+                "status": { "const": "MERGED" }
+              },
+              "required": ["role", "status"]
+            },
+            "then": { "required": ["merge_commit_sha"] }
+          }
+        ]
       }
     },
     "global_gates": {
