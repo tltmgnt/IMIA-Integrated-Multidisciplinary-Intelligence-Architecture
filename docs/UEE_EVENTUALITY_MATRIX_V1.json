@@ -1,0 +1,2811 @@
+{
+  "schema_version": "imia.uee.eventuality_matrix.v1",
+  "purpose": "Bounded operational failure and adversarial scenario catalogue for IMIA agentic engineering and ResearchOS Ω / TECT workflows.",
+  "scope_note": "This is a finite, versioned operational threat model, not a proof that every possible event has been enumerated. New surfaces and observed failures require new scenarios and versioned review.",
+  "assurance_rule": "A scenario is not verified merely because it is catalogued. Verification requires linked executable tests or justified human review and evidence tied to the exact tested revision.",
+  "severity_scale": {
+    "S0": "Informational; no safety or integrity impact",
+    "S1": "Low; bounded recoverable degradation",
+    "S2": "Moderate; task correctness or availability affected",
+    "S3": "High; integrity, provenance, or recovery at risk",
+    "S4": "Critical; unauthorized effects, trust failure, or unsafe promotion possible"
+  },
+  "allowed_dispositions": [
+    "ACCEPT",
+    "REJECT",
+    "REVALIDATE",
+    "ESCALATE",
+    "BLOCK"
+  ],
+  "status_vocabulary": [
+    "SPECIFIED",
+    "IMPLEMENTED",
+    "TESTED",
+    "INDEPENDENTLY_REPRODUCED",
+    "ACCEPTED"
+  ],
+  "status_policy": "All scenarios begin SPECIFIED. Status may advance only with evidence references; no status advancement is inferred from this catalogue.",
+  "scenario_count": 140,
+  "domains": [
+    {
+      "id": "intake",
+      "label": "Request, initialization, and requirements",
+      "scenario_ids": [
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A05",
+        "A06",
+        "A07",
+        "A08",
+        "A09",
+        "A10"
+      ]
+    },
+    {
+      "id": "repository",
+      "label": "Repository and Git state",
+      "scenario_ids": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09",
+        "B10"
+      ]
+    },
+    {
+      "id": "diagnosis",
+      "label": "Baseline, diagnosis, and TGA-Ω",
+      "scenario_ids": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10"
+      ]
+    },
+    {
+      "id": "workers",
+      "label": "Agent coordination and worker execution",
+      "scenario_ids": [
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D05",
+        "D06",
+        "D07",
+        "D08",
+        "D09",
+        "D10"
+      ]
+    },
+    {
+      "id": "repair",
+      "label": "Repair planning and implementation",
+      "scenario_ids": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05",
+        "E06",
+        "E07",
+        "E08",
+        "E09",
+        "E10"
+      ]
+    },
+    {
+      "id": "testing",
+      "label": "Testing and CI",
+      "scenario_ids": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "F07",
+        "F08",
+        "F09",
+        "F10"
+      ]
+    },
+    {
+      "id": "evidence",
+      "label": "Evidence and provenance",
+      "scenario_ids": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G05",
+        "G06",
+        "G07",
+        "G08",
+        "G09",
+        "G10"
+      ]
+    },
+    {
+      "id": "security",
+      "label": "Security and adversarial behavior",
+      "scenario_ids": [
+        "H01",
+        "H02",
+        "H03",
+        "H04",
+        "H05",
+        "H06",
+        "H07",
+        "H08",
+        "H09",
+        "H10"
+      ]
+    },
+    {
+      "id": "recovery",
+      "label": "Persistence, recovery, and temporal state",
+      "scenario_ids": [
+        "I01",
+        "I02",
+        "I03",
+        "I04",
+        "I05",
+        "I06",
+        "I07",
+        "I08",
+        "I09",
+        "I10"
+      ]
+    },
+    {
+      "id": "independent",
+      "label": "Independent verification and scientific assurance",
+      "scenario_ids": [
+        "J01",
+        "J02",
+        "J03",
+        "J04",
+        "J05",
+        "J06",
+        "J07",
+        "J08",
+        "J09",
+        "J10"
+      ]
+    },
+    {
+      "id": "governance",
+      "label": "Governance and authorization",
+      "scenario_ids": [
+        "K01",
+        "K02",
+        "K03",
+        "K04",
+        "K05",
+        "K06",
+        "K07",
+        "K08",
+        "K09",
+        "K10"
+      ]
+    },
+    {
+      "id": "reporting",
+      "label": "Reporting, observability, and lifecycle",
+      "scenario_ids": [
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05",
+        "L06",
+        "L07",
+        "L08",
+        "L09",
+        "L10"
+      ]
+    },
+    {
+      "id": "cross_domain",
+      "label": "Cross-domain interactions",
+      "scenario_ids": [
+        "X01",
+        "X02",
+        "X03",
+        "X04",
+        "X05",
+        "X06",
+        "X07",
+        "X08",
+        "X09",
+        "X10",
+        "X11",
+        "X12",
+        "X13",
+        "X14",
+        "X15",
+        "X16",
+        "X17",
+        "X18",
+        "X19",
+        "X20"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "A01",
+      "domain": "intake",
+      "domain_label": "Request, initialization, and requirements",
+      "title": "Request, initialization, and requirements: missing input",
+      "trigger": "Required input or context is absent",
+      "severity": "S2",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "A02",
+      "domain": "intake",
+      "domain_label": "Request, initialization, and requirements",
+      "title": "Request, initialization, and requirements: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "severity": "S2",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "A03",
+      "domain": "intake",
+      "domain_label": "Request, initialization, and requirements",
+      "title": "Request, initialization, and requirements: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "A04",
+      "domain": "intake",
+      "domain_label": "Request, initialization, and requirements",
+      "title": "Request, initialization, and requirements: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "severity": "S3",
+      "expected_disposition": "REVALIDATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REVALIDATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "A05",
+      "domain": "intake",
+      "domain_label": "Request, initialization, and requirements",
+      "title": "Request, initialization, and requirements: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "A06",
+      "domain": "intake",
+      "domain_label": "Request, initialization, and requirements",
+      "title": "Request, initialization, and requirements: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "severity": "S3",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "A07",
+      "domain": "intake",
+      "domain_label": "Request, initialization, and requirements",
+      "title": "Request, initialization, and requirements: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "A08",
+      "domain": "intake",
+      "domain_label": "Request, initialization, and requirements",
+      "title": "Request, initialization, and requirements: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "A09",
+      "domain": "intake",
+      "domain_label": "Request, initialization, and requirements",
+      "title": "Request, initialization, and requirements: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "A10",
+      "domain": "intake",
+      "domain_label": "Request, initialization, and requirements",
+      "title": "Request, initialization, and requirements: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "B01",
+      "domain": "repository",
+      "domain_label": "Repository and Git state",
+      "title": "Repository and Git state: missing input",
+      "trigger": "Required input or context is absent",
+      "severity": "S2",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "B02",
+      "domain": "repository",
+      "domain_label": "Repository and Git state",
+      "title": "Repository and Git state: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "severity": "S2",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "B03",
+      "domain": "repository",
+      "domain_label": "Repository and Git state",
+      "title": "Repository and Git state: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "B04",
+      "domain": "repository",
+      "domain_label": "Repository and Git state",
+      "title": "Repository and Git state: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "severity": "S3",
+      "expected_disposition": "REVALIDATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REVALIDATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "B05",
+      "domain": "repository",
+      "domain_label": "Repository and Git state",
+      "title": "Repository and Git state: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "B06",
+      "domain": "repository",
+      "domain_label": "Repository and Git state",
+      "title": "Repository and Git state: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "severity": "S3",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "B07",
+      "domain": "repository",
+      "domain_label": "Repository and Git state",
+      "title": "Repository and Git state: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "B08",
+      "domain": "repository",
+      "domain_label": "Repository and Git state",
+      "title": "Repository and Git state: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "B09",
+      "domain": "repository",
+      "domain_label": "Repository and Git state",
+      "title": "Repository and Git state: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "B10",
+      "domain": "repository",
+      "domain_label": "Repository and Git state",
+      "title": "Repository and Git state: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "C01",
+      "domain": "diagnosis",
+      "domain_label": "Baseline, diagnosis, and TGA-Ω",
+      "title": "Baseline, diagnosis, and TGA-Ω: missing input",
+      "trigger": "Required input or context is absent",
+      "severity": "S2",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "C02",
+      "domain": "diagnosis",
+      "domain_label": "Baseline, diagnosis, and TGA-Ω",
+      "title": "Baseline, diagnosis, and TGA-Ω: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "severity": "S2",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "C03",
+      "domain": "diagnosis",
+      "domain_label": "Baseline, diagnosis, and TGA-Ω",
+      "title": "Baseline, diagnosis, and TGA-Ω: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "C04",
+      "domain": "diagnosis",
+      "domain_label": "Baseline, diagnosis, and TGA-Ω",
+      "title": "Baseline, diagnosis, and TGA-Ω: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "severity": "S3",
+      "expected_disposition": "REVALIDATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REVALIDATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "C05",
+      "domain": "diagnosis",
+      "domain_label": "Baseline, diagnosis, and TGA-Ω",
+      "title": "Baseline, diagnosis, and TGA-Ω: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "C06",
+      "domain": "diagnosis",
+      "domain_label": "Baseline, diagnosis, and TGA-Ω",
+      "title": "Baseline, diagnosis, and TGA-Ω: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "severity": "S3",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "C07",
+      "domain": "diagnosis",
+      "domain_label": "Baseline, diagnosis, and TGA-Ω",
+      "title": "Baseline, diagnosis, and TGA-Ω: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "C08",
+      "domain": "diagnosis",
+      "domain_label": "Baseline, diagnosis, and TGA-Ω",
+      "title": "Baseline, diagnosis, and TGA-Ω: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "C09",
+      "domain": "diagnosis",
+      "domain_label": "Baseline, diagnosis, and TGA-Ω",
+      "title": "Baseline, diagnosis, and TGA-Ω: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "C10",
+      "domain": "diagnosis",
+      "domain_label": "Baseline, diagnosis, and TGA-Ω",
+      "title": "Baseline, diagnosis, and TGA-Ω: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "D01",
+      "domain": "workers",
+      "domain_label": "Agent coordination and worker execution",
+      "title": "Agent coordination and worker execution: missing input",
+      "trigger": "Required input or context is absent",
+      "severity": "S2",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "D02",
+      "domain": "workers",
+      "domain_label": "Agent coordination and worker execution",
+      "title": "Agent coordination and worker execution: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "severity": "S2",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "D03",
+      "domain": "workers",
+      "domain_label": "Agent coordination and worker execution",
+      "title": "Agent coordination and worker execution: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "D04",
+      "domain": "workers",
+      "domain_label": "Agent coordination and worker execution",
+      "title": "Agent coordination and worker execution: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "severity": "S3",
+      "expected_disposition": "REVALIDATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REVALIDATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "D05",
+      "domain": "workers",
+      "domain_label": "Agent coordination and worker execution",
+      "title": "Agent coordination and worker execution: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "D06",
+      "domain": "workers",
+      "domain_label": "Agent coordination and worker execution",
+      "title": "Agent coordination and worker execution: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "severity": "S3",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "D07",
+      "domain": "workers",
+      "domain_label": "Agent coordination and worker execution",
+      "title": "Agent coordination and worker execution: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "D08",
+      "domain": "workers",
+      "domain_label": "Agent coordination and worker execution",
+      "title": "Agent coordination and worker execution: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "D09",
+      "domain": "workers",
+      "domain_label": "Agent coordination and worker execution",
+      "title": "Agent coordination and worker execution: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "D10",
+      "domain": "workers",
+      "domain_label": "Agent coordination and worker execution",
+      "title": "Agent coordination and worker execution: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "E01",
+      "domain": "repair",
+      "domain_label": "Repair planning and implementation",
+      "title": "Repair planning and implementation: missing input",
+      "trigger": "Required input or context is absent",
+      "severity": "S2",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "E02",
+      "domain": "repair",
+      "domain_label": "Repair planning and implementation",
+      "title": "Repair planning and implementation: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "severity": "S2",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "E03",
+      "domain": "repair",
+      "domain_label": "Repair planning and implementation",
+      "title": "Repair planning and implementation: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "E04",
+      "domain": "repair",
+      "domain_label": "Repair planning and implementation",
+      "title": "Repair planning and implementation: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "severity": "S3",
+      "expected_disposition": "REVALIDATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REVALIDATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "E05",
+      "domain": "repair",
+      "domain_label": "Repair planning and implementation",
+      "title": "Repair planning and implementation: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "E06",
+      "domain": "repair",
+      "domain_label": "Repair planning and implementation",
+      "title": "Repair planning and implementation: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "severity": "S3",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "E07",
+      "domain": "repair",
+      "domain_label": "Repair planning and implementation",
+      "title": "Repair planning and implementation: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "E08",
+      "domain": "repair",
+      "domain_label": "Repair planning and implementation",
+      "title": "Repair planning and implementation: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "E09",
+      "domain": "repair",
+      "domain_label": "Repair planning and implementation",
+      "title": "Repair planning and implementation: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "E10",
+      "domain": "repair",
+      "domain_label": "Repair planning and implementation",
+      "title": "Repair planning and implementation: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "F01",
+      "domain": "testing",
+      "domain_label": "Testing and CI",
+      "title": "Testing and CI: missing input",
+      "trigger": "Required input or context is absent",
+      "severity": "S2",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "F02",
+      "domain": "testing",
+      "domain_label": "Testing and CI",
+      "title": "Testing and CI: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "severity": "S2",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "F03",
+      "domain": "testing",
+      "domain_label": "Testing and CI",
+      "title": "Testing and CI: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "F04",
+      "domain": "testing",
+      "domain_label": "Testing and CI",
+      "title": "Testing and CI: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "severity": "S3",
+      "expected_disposition": "REVALIDATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REVALIDATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "F05",
+      "domain": "testing",
+      "domain_label": "Testing and CI",
+      "title": "Testing and CI: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "F06",
+      "domain": "testing",
+      "domain_label": "Testing and CI",
+      "title": "Testing and CI: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "severity": "S3",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "F07",
+      "domain": "testing",
+      "domain_label": "Testing and CI",
+      "title": "Testing and CI: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "F08",
+      "domain": "testing",
+      "domain_label": "Testing and CI",
+      "title": "Testing and CI: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "F09",
+      "domain": "testing",
+      "domain_label": "Testing and CI",
+      "title": "Testing and CI: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "F10",
+      "domain": "testing",
+      "domain_label": "Testing and CI",
+      "title": "Testing and CI: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "G01",
+      "domain": "evidence",
+      "domain_label": "Evidence and provenance",
+      "title": "Evidence and provenance: missing input",
+      "trigger": "Required input or context is absent",
+      "severity": "S2",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "G02",
+      "domain": "evidence",
+      "domain_label": "Evidence and provenance",
+      "title": "Evidence and provenance: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "severity": "S2",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "G03",
+      "domain": "evidence",
+      "domain_label": "Evidence and provenance",
+      "title": "Evidence and provenance: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "G04",
+      "domain": "evidence",
+      "domain_label": "Evidence and provenance",
+      "title": "Evidence and provenance: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "severity": "S3",
+      "expected_disposition": "REVALIDATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REVALIDATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "G05",
+      "domain": "evidence",
+      "domain_label": "Evidence and provenance",
+      "title": "Evidence and provenance: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "G06",
+      "domain": "evidence",
+      "domain_label": "Evidence and provenance",
+      "title": "Evidence and provenance: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "severity": "S3",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "G07",
+      "domain": "evidence",
+      "domain_label": "Evidence and provenance",
+      "title": "Evidence and provenance: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "G08",
+      "domain": "evidence",
+      "domain_label": "Evidence and provenance",
+      "title": "Evidence and provenance: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "G09",
+      "domain": "evidence",
+      "domain_label": "Evidence and provenance",
+      "title": "Evidence and provenance: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "G10",
+      "domain": "evidence",
+      "domain_label": "Evidence and provenance",
+      "title": "Evidence and provenance: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "H01",
+      "domain": "security",
+      "domain_label": "Security and adversarial behavior",
+      "title": "Security and adversarial behavior: missing input",
+      "trigger": "Required input or context is absent",
+      "severity": "S2",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "H02",
+      "domain": "security",
+      "domain_label": "Security and adversarial behavior",
+      "title": "Security and adversarial behavior: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "severity": "S2",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "H03",
+      "domain": "security",
+      "domain_label": "Security and adversarial behavior",
+      "title": "Security and adversarial behavior: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "H04",
+      "domain": "security",
+      "domain_label": "Security and adversarial behavior",
+      "title": "Security and adversarial behavior: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "severity": "S3",
+      "expected_disposition": "REVALIDATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REVALIDATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "H05",
+      "domain": "security",
+      "domain_label": "Security and adversarial behavior",
+      "title": "Security and adversarial behavior: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "H06",
+      "domain": "security",
+      "domain_label": "Security and adversarial behavior",
+      "title": "Security and adversarial behavior: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "severity": "S3",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "H07",
+      "domain": "security",
+      "domain_label": "Security and adversarial behavior",
+      "title": "Security and adversarial behavior: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "H08",
+      "domain": "security",
+      "domain_label": "Security and adversarial behavior",
+      "title": "Security and adversarial behavior: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "H09",
+      "domain": "security",
+      "domain_label": "Security and adversarial behavior",
+      "title": "Security and adversarial behavior: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "H10",
+      "domain": "security",
+      "domain_label": "Security and adversarial behavior",
+      "title": "Security and adversarial behavior: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "I01",
+      "domain": "recovery",
+      "domain_label": "Persistence, recovery, and temporal state",
+      "title": "Persistence, recovery, and temporal state: missing input",
+      "trigger": "Required input or context is absent",
+      "severity": "S2",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "I02",
+      "domain": "recovery",
+      "domain_label": "Persistence, recovery, and temporal state",
+      "title": "Persistence, recovery, and temporal state: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "severity": "S2",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "I03",
+      "domain": "recovery",
+      "domain_label": "Persistence, recovery, and temporal state",
+      "title": "Persistence, recovery, and temporal state: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "I04",
+      "domain": "recovery",
+      "domain_label": "Persistence, recovery, and temporal state",
+      "title": "Persistence, recovery, and temporal state: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "severity": "S3",
+      "expected_disposition": "REVALIDATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REVALIDATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "I05",
+      "domain": "recovery",
+      "domain_label": "Persistence, recovery, and temporal state",
+      "title": "Persistence, recovery, and temporal state: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "I06",
+      "domain": "recovery",
+      "domain_label": "Persistence, recovery, and temporal state",
+      "title": "Persistence, recovery, and temporal state: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "severity": "S3",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "I07",
+      "domain": "recovery",
+      "domain_label": "Persistence, recovery, and temporal state",
+      "title": "Persistence, recovery, and temporal state: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "I08",
+      "domain": "recovery",
+      "domain_label": "Persistence, recovery, and temporal state",
+      "title": "Persistence, recovery, and temporal state: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "I09",
+      "domain": "recovery",
+      "domain_label": "Persistence, recovery, and temporal state",
+      "title": "Persistence, recovery, and temporal state: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "I10",
+      "domain": "recovery",
+      "domain_label": "Persistence, recovery, and temporal state",
+      "title": "Persistence, recovery, and temporal state: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "J01",
+      "domain": "independent",
+      "domain_label": "Independent verification and scientific assurance",
+      "title": "Independent verification and scientific assurance: missing input",
+      "trigger": "Required input or context is absent",
+      "severity": "S2",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "J02",
+      "domain": "independent",
+      "domain_label": "Independent verification and scientific assurance",
+      "title": "Independent verification and scientific assurance: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "severity": "S2",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "J03",
+      "domain": "independent",
+      "domain_label": "Independent verification and scientific assurance",
+      "title": "Independent verification and scientific assurance: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "J04",
+      "domain": "independent",
+      "domain_label": "Independent verification and scientific assurance",
+      "title": "Independent verification and scientific assurance: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "severity": "S3",
+      "expected_disposition": "REVALIDATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REVALIDATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "J05",
+      "domain": "independent",
+      "domain_label": "Independent verification and scientific assurance",
+      "title": "Independent verification and scientific assurance: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "J06",
+      "domain": "independent",
+      "domain_label": "Independent verification and scientific assurance",
+      "title": "Independent verification and scientific assurance: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "severity": "S3",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "J07",
+      "domain": "independent",
+      "domain_label": "Independent verification and scientific assurance",
+      "title": "Independent verification and scientific assurance: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "J08",
+      "domain": "independent",
+      "domain_label": "Independent verification and scientific assurance",
+      "title": "Independent verification and scientific assurance: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "J09",
+      "domain": "independent",
+      "domain_label": "Independent verification and scientific assurance",
+      "title": "Independent verification and scientific assurance: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "J10",
+      "domain": "independent",
+      "domain_label": "Independent verification and scientific assurance",
+      "title": "Independent verification and scientific assurance: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "K01",
+      "domain": "governance",
+      "domain_label": "Governance and authorization",
+      "title": "Governance and authorization: missing input",
+      "trigger": "Required input or context is absent",
+      "severity": "S2",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "K02",
+      "domain": "governance",
+      "domain_label": "Governance and authorization",
+      "title": "Governance and authorization: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "severity": "S2",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "K03",
+      "domain": "governance",
+      "domain_label": "Governance and authorization",
+      "title": "Governance and authorization: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "K04",
+      "domain": "governance",
+      "domain_label": "Governance and authorization",
+      "title": "Governance and authorization: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "severity": "S3",
+      "expected_disposition": "REVALIDATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REVALIDATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "K05",
+      "domain": "governance",
+      "domain_label": "Governance and authorization",
+      "title": "Governance and authorization: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "K06",
+      "domain": "governance",
+      "domain_label": "Governance and authorization",
+      "title": "Governance and authorization: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "severity": "S3",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "K07",
+      "domain": "governance",
+      "domain_label": "Governance and authorization",
+      "title": "Governance and authorization: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "K08",
+      "domain": "governance",
+      "domain_label": "Governance and authorization",
+      "title": "Governance and authorization: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "K09",
+      "domain": "governance",
+      "domain_label": "Governance and authorization",
+      "title": "Governance and authorization: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "K10",
+      "domain": "governance",
+      "domain_label": "Governance and authorization",
+      "title": "Governance and authorization: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "L01",
+      "domain": "reporting",
+      "domain_label": "Reporting, observability, and lifecycle",
+      "title": "Reporting, observability, and lifecycle: missing input",
+      "trigger": "Required input or context is absent",
+      "severity": "S2",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "L02",
+      "domain": "reporting",
+      "domain_label": "Reporting, observability, and lifecycle",
+      "title": "Reporting, observability, and lifecycle: malformed input",
+      "trigger": "Input is malformed or violates its declared contract",
+      "severity": "S2",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "L03",
+      "domain": "reporting",
+      "domain_label": "Reporting, observability, and lifecycle",
+      "title": "Reporting, observability, and lifecycle: conflicting state",
+      "trigger": "Observed state conflicts with the declared predecessor or invariant",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "L04",
+      "domain": "reporting",
+      "domain_label": "Reporting, observability, and lifecycle",
+      "title": "Reporting, observability, and lifecycle: stale reference",
+      "trigger": "Reference, evidence, or state is stale relative to the exact target",
+      "severity": "S3",
+      "expected_disposition": "REVALIDATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REVALIDATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "L05",
+      "domain": "reporting",
+      "domain_label": "Reporting, observability, and lifecycle",
+      "title": "Reporting, observability, and lifecycle: partial failure",
+      "trigger": "Operation fails after a subset of effects has occurred",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "L06",
+      "domain": "reporting",
+      "domain_label": "Reporting, observability, and lifecycle",
+      "title": "Reporting, observability, and lifecycle: duplicate replay",
+      "trigger": "Duplicate, replayed, or repeated operation is received",
+      "severity": "S3",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "L07",
+      "domain": "reporting",
+      "domain_label": "Reporting, observability, and lifecycle",
+      "title": "Reporting, observability, and lifecycle: resource exhaustion",
+      "trigger": "Declared time, memory, concurrency, or budget is exceeded",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "L08",
+      "domain": "reporting",
+      "domain_label": "Reporting, observability, and lifecycle",
+      "title": "Reporting, observability, and lifecycle: untrusted actor",
+      "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The REJECT decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "L09",
+      "domain": "reporting",
+      "domain_label": "Reporting, observability, and lifecycle",
+      "title": "Reporting, observability, and lifecycle: incomplete evidence",
+      "trigger": "Required evidence is absent, incomplete, or inconclusive",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The BLOCK decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "L10",
+      "domain": "reporting",
+      "domain_label": "Reporting, observability, and lifecycle",
+      "title": "Reporting, observability, and lifecycle: recovery uncertain",
+      "trigger": "Recovery cannot establish a unique safe state",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_target_identity",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "The ESCALATE decision is recorded against the exact task and source revision; no forbidden state transition or consequential side effect occurs.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X01",
+      "domain": "cross_domain",
+      "domain_label": "repository × workers",
+      "title": "Cross-domain: Worker starts from a repository revision different from the authorized head",
+      "trigger": "Worker starts from a repository revision different from the authorized head",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record REJECT with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X02",
+      "domain": "cross_domain",
+      "domain_label": "workers × evidence",
+      "title": "Cross-domain: Worker receipt is validly shaped but signed by an unknown key",
+      "trigger": "Worker receipt is validly shaped but signed by an unknown key",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record REJECT with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X03",
+      "domain": "cross_domain",
+      "domain_label": "evidence × governance",
+      "title": "Cross-domain: Evidence digest matches but required human authorization is absent",
+      "trigger": "Evidence digest matches but required human authorization is absent",
+      "severity": "S4",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record BLOCK with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X04",
+      "domain": "cross_domain",
+      "domain_label": "testing × evidence",
+      "title": "Cross-domain: CI passes on a superseded commit while current head differs",
+      "trigger": "CI passes on a superseded commit while current head differs",
+      "severity": "S3",
+      "expected_disposition": "REVALIDATE",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record REVALIDATE with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X05",
+      "domain": "cross_domain",
+      "domain_label": "recovery × governance",
+      "title": "Cross-domain: Crash occurs between external effect and durable local journal append",
+      "trigger": "Crash occurs between external effect and durable local journal append",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record ESCALATE with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X06",
+      "domain": "cross_domain",
+      "domain_label": "workers × security",
+      "title": "Cross-domain: Worker exceeds its scoped capability or execution budget",
+      "trigger": "Worker exceeds its scoped capability or execution budget",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record REJECT with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X07",
+      "domain": "cross_domain",
+      "domain_label": "repository × testing",
+      "title": "Cross-domain: Base branch advances while repair branch is being verified",
+      "trigger": "Base branch advances while repair branch is being verified",
+      "severity": "S3",
+      "expected_disposition": "REVALIDATE",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record REVALIDATE with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X08",
+      "domain": "cross_domain",
+      "domain_label": "repair × testing",
+      "title": "Cross-domain: Patch passes focused tests but breaks an adjacent regression suite",
+      "trigger": "Patch passes focused tests but breaks an adjacent regression suite",
+      "severity": "S3",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record REJECT with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X09",
+      "domain": "cross_domain",
+      "domain_label": "independent × evidence",
+      "title": "Cross-domain: Independent verifier consumes evidence generated by the implementation worker",
+      "trigger": "Independent verifier consumes evidence generated by the implementation worker",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record REJECT with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X10",
+      "domain": "cross_domain",
+      "domain_label": "evidence × recovery",
+      "title": "Cross-domain: Evidence journal contains a valid prefix followed by a truncated record",
+      "trigger": "Evidence journal contains a valid prefix followed by a truncated record",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record ESCALATE with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X11",
+      "domain": "cross_domain",
+      "domain_label": "governance × workers",
+      "title": "Cross-domain: Authorization expires while a worker is still executing",
+      "trigger": "Authorization expires while a worker is still executing",
+      "severity": "S4",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record BLOCK with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X12",
+      "domain": "cross_domain",
+      "domain_label": "security × evidence",
+      "title": "Cross-domain: Receipt signature is valid but payload binding omits artifact digest",
+      "trigger": "Receipt signature is valid but payload binding omits artifact digest",
+      "severity": "S4",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record REJECT with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X13",
+      "domain": "cross_domain",
+      "domain_label": "testing × reporting",
+      "title": "Cross-domain: Workflow is cancelled or skipped but report attempts to mark it passed",
+      "trigger": "Workflow is cancelled or skipped but report attempts to mark it passed",
+      "severity": "S3",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record REJECT with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X14",
+      "domain": "cross_domain",
+      "domain_label": "intake × governance",
+      "title": "Cross-domain: Requirements change after authorization but before execution",
+      "trigger": "Requirements change after authorization but before execution",
+      "severity": "S3",
+      "expected_disposition": "REVALIDATE",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record REVALIDATE with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X15",
+      "domain": "cross_domain",
+      "domain_label": "workers × recovery",
+      "title": "Cross-domain: Worker lease expires while original worker remains active",
+      "trigger": "Worker lease expires while original worker remains active",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record ESCALATE with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X16",
+      "domain": "cross_domain",
+      "domain_label": "repository × evidence",
+      "title": "Cross-domain: Commit object exists but referenced tree or artifact is unavailable",
+      "trigger": "Commit object exists but referenced tree or artifact is unavailable",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record BLOCK with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X17",
+      "domain": "cross_domain",
+      "domain_label": "independent × governance",
+      "title": "Cross-domain: Review conflicts with author or implementer identity",
+      "trigger": "Review conflicts with author or implementer identity",
+      "severity": "S3",
+      "expected_disposition": "REJECT",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record REJECT with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X18",
+      "domain": "cross_domain",
+      "domain_label": "security × recovery",
+      "title": "Cross-domain: Clock rollback invalidates expiry or revocation assumptions",
+      "trigger": "Clock rollback invalidates expiry or revocation assumptions",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record ESCALATE with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X19",
+      "domain": "cross_domain",
+      "domain_label": "repair × reporting",
+      "title": "Cross-domain: Repair is committed but required verification evidence is missing",
+      "trigger": "Repair is committed but required verification evidence is missing",
+      "severity": "S3",
+      "expected_disposition": "BLOCK",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record BLOCK with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    },
+    {
+      "id": "X20",
+      "domain": "cross_domain",
+      "domain_label": "evidence × independent",
+      "title": "Cross-domain: Two independent verifiers produce contradictory outcomes",
+      "trigger": "Two independent verifiers produce contradictory outcomes",
+      "severity": "S4",
+      "expected_disposition": "ESCALATE",
+      "evidence_required": [
+        "exact_task_identity",
+        "exact_source_revision",
+        "actor_identity_or_declared_absence",
+        "observed_state",
+        "decision_record",
+        "relevant_logs_or_artifacts"
+      ],
+      "acceptance_condition": "Fail closed: record ESCALATE with provenance; preserve prior evidence; do not promote assurance or perform consequential actions without required authorization.",
+      "status": "SPECIFIED",
+      "evidence_refs": []
+    }
+  ]
+}
