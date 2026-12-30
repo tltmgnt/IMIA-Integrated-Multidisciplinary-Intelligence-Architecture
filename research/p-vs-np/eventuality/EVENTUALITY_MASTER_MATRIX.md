@@ -477,6 +477,50 @@ These are software/proof-script repair records, not new canonical E-codes. They 
 - **R25-22 proof hardening:** commit 3961b54bcb3e1a81fb60879a67dc45e476ba5b15 makes the nonzero theorem's contradiction proof explicit. This is a proof-script change; corrected-head Lean verification remains pending.
 - **E19 reproduction boundary:** run 52628143787 PASS covers the established E17/E18 DRAT reference/profile corpus and E22/E23/E24 fuzz, metamorphic, and adversarial tests against reference commit 2e3b2dc0ecf938addbd779d42877b6ed69d9a985. It does not reproduce the R25-22 Lean API migration or new projection lemmas.
 
+
+
+## GTP-01 component-specific eventuality overlay
+
+GTP-01 adds a local overlay at `research/general-theorem/EVENTUALITY_CATALOG.json`
+with schema `EVENTUALITY_CATALOG.schema.json`. It identifies 23 theorem-contract
+event classes, including malformed inputs, identity collisions, digest failures,
+dependency cycles, challenged assumptions, stale evidence, timeout/cancellation,
+resource exhaustion, partial persistence, replay, migration, concurrency,
+cross-language disagreement, stale CI, and an explicit unknown-event route.
+
+These are component-local `event_scope_id` values. They are deliberately NOT
+mapped to canonical E001–E160: each retains `canonical_event_id=UNCLASSIFIED`,
+`classification_status=UNCLASSIFIED`, and `investigation_required=true` until
+the canonical taxonomy authority reviews the mapping. This prevents local
+catalog presence from inflating canonical event coverage.
+
+The validator `scripts/validate_gtp_eventualities.py` checks the Draft 2020-12
+schema, uniqueness, required operational fields, test-reference existence,
+unknown-event handling, and the prohibition on PASS without implementation
+reference and exact tested commit. CI invokes this validator and pytest covers
+its negative cases.
+
+All six coverage dimensions for all 23 local events remain NOT_TESTED. The
+catalog validator tests inventory integrity; it does not prove that individual
+runtime handlers, event persistence, recovery, or governance paths work.
+The Rust `assurance::eventuality::EventJournal` remains the existing lifecycle
+and append-only journal primitive. A direct GTP Python-to-Rust event-emission
+adapter and exact-head fault-injection/replay tests remain open work.
+
+
+## Rust EventJournal scoped GTP append adapter
+
+Commit `1a595eba820a7a7c8bc109a7807614571e049ba4` adds
+`EventJournal::append_gtp_scoped`. It accepts only GTP-01-001 through
+GTP-01-023, stores the local scope identifier in the event type, and forces the
+canonical event ID to remain `UNCLASSIFIED`. The existing EventRecord validation
+continues to prohibit unclassified-event evidence promotion. Rust regression
+tests cover a valid local append and rejection of an out-of-range local ID.
+
+This is a Rust-side scoped append adapter into the existing journal, not yet a
+Python-to-Rust bridge or a complete per-event lifecycle integration. The tests
+must pass on the exact PR head before this control is counted as verified.
+
 ### R25-23 — JSON-byte decoder obligations (implementation; verification pending)
 
 | Occurrence | Boundary / failure class | Implemented control | Required evidence | Current status |

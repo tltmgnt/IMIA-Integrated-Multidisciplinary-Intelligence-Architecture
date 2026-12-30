@@ -1514,6 +1514,75 @@ Other exact-head successful workflows:
 - **Proof-script hardening:** commit 3961b54bcb3e1a81fb60879a67dc45e476ba5b15 rewrites the nonzero theorem as an explicit contradiction introduction and substitution, avoiding reliance on tactic-generated negation shape. This is a proof-script robustness adjustment; it does not change the theorem statement or decoder behavior.
 - **E19 scope check:** fresh-hosted-runner E19 run 52628143787 completed successfully, reproducing its E17/E18 DRAT reference/profile corpus and E22/E23/E24 fuzz, metamorphic, and adversarial suites. It uses reference commit 2e3b2dc0ecf938addbd779d42877b6ed69d9a985. It is not independent reproduction of the R25-22 Lean bounded record API or its newly restored projection lemmas.
 
+
+
+## PR #1121 — GTP-01 universal theorem contract Ω∞ repair
+
+- **Repository:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`
+- **PR:** [#1121](https://github.com/tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture/pull/1121)
+- **Branch:** `feat/general-purpose-theorem-contract-v1`
+- **Repair baseline:** `2987dc27f7383c151fec06ab8174afdf0e491058`
+- **Latest exact-head inspected at this entry:** `6f294923c98db1b98173403230edbd73e1b6b9a1`
+- **Initial failures:** permissive Python contract validation, missing field/schema parity, no exact statement/conclusion binding, no explicit self-dependency guard, and no GTP-local eventuality overlay with executable catalog validation.
+- **Correction:** strict contract validation; added boundary tests; 23-event component overlay; strict schema and validator; CI hook; updates to existing eventuality matrix, coverage, state, recovery, failure injection, and acceptance records.
+- **Architecture:** canonical E001–E160 remains unchanged. GTP-local event scope IDs remain UNCLASSIFIED pending canonical taxonomy approval. Existing Rust EventJournal and ProofRegistry are reused; no duplicate authority created.
+- **Event coverage:** 23 local entries; each of detection, classification, handling, evidence, recovery, and governance is 0/23 PASS, 23/23 NOT_TESTED. Catalog validation does not count as runtime coverage.
+- **Exact-head CI:** workflows observed queued at the last poll; no passing result established.
+- **Independent reproduction:** NOT PERFORMED.
+- **Formal proof/refinement:** NOT IMPLEMENTED for this component overlay.
+- **Residual TGA-Ω gaps:** direct GTP-to-Rust event-emission adapter; per-event fault injection/recovery; exact-head CI/log inspection; independent reproduction; canonical event mapping review.
+- **Curriculum:** cycle recorded in `docs/CUMULATIVE_ENGINEERING_CURRICULUM.md`; UNDER REVIEW.
+- **Disposition:** keep PR #1121 open and draft. Do not merge or promote claims until exact-head acceptance gates and independent reproduction are satisfied.
+
+
+### PR #1121 GTP-01 repair — latest implementation addendum
+
+- Latest GTP implementation/documentation commit before this continuity update: `e1ef56a60870eeffc6eb36aac47a539fa2e14508`.
+- Curriculum addendum commit: `4ba8ac25733f16aeeaf9fbb1efb61c74ac4662fd`.
+- Local GTP eventuality inventory: 23 identified entries; all canonical mappings UNCLASSIFIED pending taxonomy authority review.
+- Coverage: detection 0/23 PASS; classification 0/23 PASS; handling 0/23 PASS; evidence 0/23 PASS; recovery 0/23 PASS; governance 0/23 PASS. All statuses NOT_TESTED.
+- Exact-head CI: two push-triggered workflow runs (CI and curriculum evidence) completed FAILURE with zero jobs returned by the GitHub Jobs API; root cause UNKNOWN. Fifteen PR check runs were queued at the latest check-run inspection. No successful exact-head gate established.
+- Direct GTP-to-Rust EventJournal emission, per-event fault injection/recovery tests, independent reproduction, and Lean/Rust refinement remain pending.
+- PR remains OPEN and DRAFT. No merge, claim promotion, or completion assertion authorized.
+
+
+### GTP-01 Rust scoped event append increment
+
+- **Rust code commit:** `1a595eba820a7a7c8bc109a7807614571e049ba4`.
+- Added Rust EventJournal scoped append for GTP-local IDs 001–023; canonical event_id is forced to UNCLASSIFIED and local scope is retained in event_type.
+- Added two Rust regression tests. Exact-head execution pending.
+- Python-to-Rust invocation bridge and complete event-specific state transitions/recovery remain NOT IMPLEMENTED.
+- All 23 event coverage dimensions remain NOT_TESTED; no coverage PASS is inferred from these tests before they execute.
+
+
+### GTP-01 schema/runtime parity addendum
+
+- **Latest implementation commit before curriculum update:** `8e5a874b578ad86cd6c644efca77c3b8839561cd`.
+- **Curriculum record commit:** `e44732c0c625e336b7e427952ace9c4838f37827`.
+- Corrected JSON Schema proof-obligation contract to accept either non-empty statement or text; Python validator now checks optional artifact fields and assumption dependency references.
+- Added schema/runtime parity tests and removed an unused import.
+- Exact-head CI remains pending; no test PASS claimed.
+
+
+### GTP-01 focused validation workflow
+
+- **Workflow code commit:** `01d2764ee979f6da28acaa8d035159c32ea996e6`.
+- **Curriculum update commit:** `6330cd009ca96829b909edf25c6a22809eab6d8a`.
+- Existing Eventuality catalog validation workflow now triggers for GTP contract/schema/catalog/test paths and runs schema parsing, catalog validator, Ruff, and GTP theorem/event regression tests.
+- Exact-head focused run observed queued; no test result yet.
+- CI and curriculum-evidence push workflows still fail at workflow level with zero jobs available through the Jobs API; root cause UNKNOWN and logs unavailable.
+- No independent reproduction or formal refinement proof. Keep PR open and draft.
+
+
+### PR #1121 — theorem-contract adversarial boundary follow-up
+
+- **Latest implementation head recorded:** `b56daab1918364e9f27a215a7ec7449497d1a105`.
+- Corrected Ruff findings and two Python test-fixture defects in earlier commits; added fail-closed handling for non-string enum values in theorem formalization status, scope kind, variable quantifier, and obligation status.
+- Added parameterized malformed-array/object regression cases.
+- CI remains unverified at the newest head. The observed CI and curriculum-evidence runs at `3ac4342ed86726b13ccc4713c5282ad772d24b19` failed with zero jobs returned; root cause UNKNOWN. No latest-head passing check is claimed.
+- Local GTP event coverage remains 0/23 PASS across detection, classification, handling, evidence, recovery, and governance. Independent reproduction and Lean refinement remain NOT PERFORMED / NOT IMPLEMENTED.
+- PR #1121 remains open and draft; no merge or claim promotion.
+
 ## M14.21 — IMIA-ALR Rust evidence verifier cross-language repair (PR #1117)
 
 - **Work item:** PR #1117, branch `fix/imia-alr-rust-format-ci`; latest inspected branch head `25df6cef305b9bf3c3e5d1093f39df5cfa519315` (code/CI implementation commits precede the final documentation-only commit).

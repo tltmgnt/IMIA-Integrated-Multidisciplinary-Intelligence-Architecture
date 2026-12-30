@@ -190,6 +190,22 @@ impl Drop for JournalLock {
 }
 impl EventJournal {
     pub fn new(path: impl AsRef<Path>) -> Self { Self { path: path.as_ref().to_path_buf() } }
+    /// Append a component-local GTP event without claiming canonical E001-E160 classification.
+    /// The local scope ID is retained in event_type and canonical event_id remains UNCLASSIFIED.
+    pub fn append_gtp_scoped(&self, event_scope_id: &str, mut record: EventRecord) -> Result<usize, String> {
+        let suffix = event_scope_id.strip_prefix("GTP-01-").unwrap_or("");
+        if suffix.len() != 3 || !suffix.bytes().all(|byte| byte.is_ascii_digit())
+            || suffix == "000" || suffix > "023" {
+            return Err("GTP event scope ID must be GTP-01-001 through GTP-01-023".into());
+        }
+        if record.event_type.trim().is_empty() || record.event_type.contains(':') {
+            return Err("GTP event type must be non-empty and must not contain ':'".into());
+        }
+        record.event_id = "UNCLASSIFIED".into();
+        record.event_type = format!("{event_scope_id}:{}", record.event_type);
+        self.append(&record)
+    }
+
     pub fn append(&self, record: &EventRecord) -> Result<usize, String> {
         record.validate()?;
         let lock_path = self.path.with_extension("lock");
@@ -386,6 +402,24 @@ mod tests {
             verification_status: VerificationStatus::Pending, severity: Severity::Medium, recovery_action: "retry-with-new-attempt".into(),
             governance_decision: GovernanceDecision::Pending, commit_sha: Some("b".repeat(40)),
             curriculum_reference: Some("PR-983".into()), supersedes: None }
+    }
+    #[test] fn gtp_scoped_append_preserves_local_id_and_unclassified_canonical_id() {
+        let path = std::env::temp_dir().join(format!("imia-gtp-event-{}.log", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let journal = EventJournal::new(&path);
+        assert_eq!(journal.append_gtp_scoped("GTP-01-004", record(LifecycleState::Created)).unwrap(), 0);
+        let stored = journal.read_all().unwrap();
+        assert_eq!(stored[0].event_id, "UNCLASSIFIED");
+        assert_eq!(stored[0].event_type, "GTP-01-004:input_validated");
+        let _ = std::fs::remove_file(path);
+    }
+    #[test] fn gtp_scoped_append_rejects_unknown_local_ids() {
+        let path = std::env::temp_dir().join(format!("imia-gtp-invalid-event-{}.log", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let journal = EventJournal::new(&path);
+        assert!(journal.append_gtp_scoped("GTP-01-024", record(LifecycleState::Created)).unwrap_err().contains("scope ID"));
+        assert!(journal.append_gtp_scoped("GTP-01-001", record(LifecycleState::Created)).is_ok());
+        let _ = std::fs::remove_file(path);
     }
     #[test] fn rejects_illegal_lifecycle_transition() {
         let r = record(LifecycleState::ClosedAccepted);

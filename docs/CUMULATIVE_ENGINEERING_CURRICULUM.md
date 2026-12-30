@@ -815,6 +815,127 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Proof robustness follow-up:** commit 3961b54bcb3e1a81fb60879a67dc45e476ba5b15 makes the nonzero projection proof use an explicit equality hypothesis and substitution. The theorem statement and decoder semantics are unchanged.
 - **Independent reproduction boundary:** E19 run 52628143787 PASS independently exercised E17/E18 DRAT reference/profile corpora plus E22/E23/E24 fuzz, metamorphic, and adversarial suites. It does not cover the R25-22 Lean bounded record API or restored projection theorems; do not mark this work item independently reproduced.
 
+
+
+## GTP-01 — Universal theorem representation (IMPLEMENTED; VERIFICATION PENDING)
+
+See [GTP-01 curriculum module](curriculum/GTP_01_UNIVERSAL_THEOREM_REPRESENTATION.md).
+The repository already had a Lean formal-check adapter, ProofRegistry,
+theorem-to-claim traceability, and prerequisite audit. GTP-01 adds the common
+theorem input contract and reuses ProofRegistry rather than introducing a
+parallel claim authority. Unit tests, schema validation, exact-head CI,
+adversarial review, and independent reproduction remain pending. Structural
+contract validity is not mathematical proof or claim acceptance.
+
+
+## Engineering cycle — PR #1121 GTP-01 Ω∞ eventuality repair
+
+**Status: IMPLEMENTED IN BRANCH; EXACT-HEAD VERIFICATION PENDING**  
+**Branch:** `feat/general-purpose-theorem-contract-v1`  
+**Repair baseline:** `2987dc27f7383c151fec06ab8174afdf0e491058`  
+**Latest inspected repair commit at curriculum entry:** `6f294923c98db1b98173403230edbd73e1b6b9a1`
+
+### Original gaps and diagnosis
+
+- Python theorem validation accepted missing required arrays and omitted formalization status because it used permissive defaults.
+- Unknown fields were not rejected consistently with the JSON Schema.
+- A separate conclusion could disagree with the submitted proposition.
+- Self-dependency was not explicitly rejected.
+- The GTP-01 component had no bounded local eventuality inventory linked to executable catalog validation.
+- Existing global E001–E160 taxonomy and Rust EventJournal were already present. A parallel event registry or new journal would have duplicated authorities and risked false canonical coverage.
+
+### Corrected implementation
+
+- Hardened theorem contract validation for required/unknown fields, exact statement/conclusion fidelity, and self-dependency.
+- Added four boundary regression tests.
+- Added a 23-event GTP-local overlay and Draft 2020-12 schema.
+- Kept all local events explicitly UNCLASSIFIED with investigation_required=true until canonical taxonomy review.
+- Added a fail-closed Python catalog validator and five validator tests.
+- Added Ruff, JSON schema syntax, and catalog validation steps to the existing CI workflow.
+- Updated the existing global eventuality matrix, coverage requirements, failure-injection, recovery/replay, state-transition, and acceptance documents instead of creating competing global files.
+
+### Failed hypotheses / avoided changes
+
+- Do not allocate new canonical E001–E160 IDs locally; the canonical inventory is controlled centrally.
+- Do not infer runtime event coverage from catalog/schema presence.
+- Do not claim Python-to-Rust event emission: the Rust EventJournal exists, but a direct GTP adapter remains unimplemented.
+- Do not mark any of the 23 local event coverage dimensions PASS before exact-head behavior tests and evidence exist.
+
+### Verification and residual risk
+
+- Unit tests and schema validation: PENDING exact-head CI.
+- Rust eventuality journal tests: PENDING exact-head workflow.
+- Independent reproduction: NOT PERFORMED.
+- Formal Lean state-transition proof/refinement: NOT IMPLEMENTED for this GTP overlay.
+- Event coverage: 23/23 entries present; 0/23 PASS in each of six dimensions (all NOT_TESTED).
+- Remaining risks: no durable GTP event-emission adapter; no per-event fault injection/recovery integration; no canonical taxonomy mappings; theorem schema/validator differential edge cases remain subject to CI and adversarial review.
+
+### Reusable lessons
+
+- Treat JSON Schema and runtime validation as one contract and test both directions.
+- Preserve exact proposition text; do not silently reinterpret conclusion fields.
+- Component-local event IDs must not inflate canonical taxonomy coverage.
+- Inventory validation and runtime event coverage are separate evidence classes.
+- Reuse the existing Rust EventJournal, ProofRegistry, TECT-X, and CampaignEvidenceRegistry; never create competing authorities.
+
+### Next action
+
+Run exact-head CI, inspect job logs, fix all observed failures, add per-event executable tests and the GTP-to-Rust event adapter, then request independent reproduction. This cycle remains UNDER REVIEW until those gates pass.
+
+
+### GTP-01 curriculum addendum — strict contract and component eventuality overlay
+
+- **Implementation commit before curriculum update:** `e1ef56a60870eeffc6eb36aac47a539fa2e14508`.
+- Added GTP-01 component eventuality inventory (23 local events), schema, validator, and negative tests.
+- Hardened theorem boundary validation for mandatory fields, unknown keys, formalization status, exact statement/conclusion equality, and self-dependencies.
+- CI workflow now runs Ruff on the new Python files, parses the theorem schema, and invokes the local event catalog validator.
+- Existing eventuality master matrix, coverage, failure injection, recovery/replay, transition model, and acceptance test documents now link the GTP overlay.
+- Coverage remains 0/23 PASS in each of six dimensions; all 23 are NOT_TESTED. This is deliberate and evidence-conservative.
+- Exact-head CI has not yet produced a passing result. The CI and curriculum-evidence push runs on the latest inspected commit completed FAILURE with zero jobs returned by the GitHub Jobs API; cause UNKNOWN. Separate PR workflows remained queued at last poll.
+- Independent reproduction NOT PERFORMED; Lean/Rust refinement NOT IMPLEMENTED; direct GTP-to-Rust journal adapter NOT IMPLEMENTED.
+- **Disposition:** UNDER REVIEW; keep PR draft and open.
+
+
+### GTP-01 Rust journal adapter increment
+
+- **Code commit:** `1a595eba820a7a7c8bc109a7807614571e049ba4`.
+- Added `EventJournal::append_gtp_scoped` to the existing Rust journal.
+- Enforces GTP-local IDs 001–023, preserves the local ID in event_type, and forces canonical event_id to UNCLASSIFIED.
+- Added Rust tests for accepted local scope append and invalid local ID rejection.
+- **Status:** IMPLEMENTED; Rust test execution pending exact-head CI. This does not complete Python-to-Rust integration or per-event recovery coverage.
+
+
+### GTP-01 schema/runtime parity repair
+
+- **Implementation commit before this curriculum update:** `8e5a874b578ad86cd6c644efca77c3b8839561cd`.
+- Reviewed the JSON Schema and Python validator as one boundary contract.
+- Corrected proof-obligation schema so either non-empty `statement` or `text` is accepted consistently; corrected stable schema identifier.
+- Expanded Python validation to check optional artifact names, text fields, source-reference arrays, dependency arrays, variable domains, and assumption dependency edges.
+- Added parity and malformed-reference tests; removed an unused import from the new eventuality test module.
+- Tests are authored but not yet observed passing on exact PR head. The new schema/validator changes must pass exact-head CI before acceptance.
+
+
+### GTP-01 focused workflow integration repair
+
+- **Workflow implementation commit:** `01d2764ee979f6da28acaa8d035159c32ea996e6`.
+- The existing eventuality-catalog validation workflow previously validated the canonical catalog only and did not trigger on GTP-local contract files.
+- Expanded PR and main-push path filters to include the GTP overlay, theorem contract, schema, validator, and tests.
+- The focused workflow now installs the project `[dev]` dependencies, validates the theorem schema, runs the GTP event catalog validator, runs Ruff on changed Python files, and executes both GTP regression test modules.
+- This uses the existing registered workflow; no new workflow name or competing CI intake was introduced.
+- The exact-head focused run was queued at inspection; no pass result is claimed.
+- The general CI and curriculum-evidence push runs continue to report workflow-level FAILURE with zero jobs exposed; cause UNKNOWN. The focused PR workflow is the executable validation path while that infrastructure issue is investigated.
+
+
+### GTP-01 malformed-enum fail-closed hardening
+
+- **Validator commit:** `a2112a868a504831e07223aba27120ae0daa9c5f`.
+- **Regression-test commit:** `b56daab1918364e9f27a215a7ec7449497d1a105`.
+- Hardened enum validation for theorem formalization status, scope kind, variable quantifier, and proof-obligation status. Non-string JSON values (including arrays and objects) now produce validation errors rather than reaching set membership and raising `TypeError`.
+- Added parameterized adversarial tests for these malformed values.
+- Exact-head CI is still not established: the latest inspected push-triggered CI and curriculum-evidence runs were workflow-level failures with zero jobs returned by the GitHub Jobs API; no check-runs/statuses were exposed on the prior exact head. Cause remains UNKNOWN. The newest commits have not yet produced observable check runs.
+- This is input-boundary hardening only. It does not prove theorem validity, discharge obligations, implement Lean refinement, or establish the 23-event runtime coverage.
+- **Disposition:** UNDER REVIEW; PR remains draft and unmerged.
+
 ### M14.21 — IMIA-ALR Rust evidence verifier cross-language repair (IN PROGRESS)
 
 - **Work item:** PR #1117, branch `fix/imia-alr-rust-format-ci`; latest inspected branch head `25df6cef305b9bf3c3e5d1093f39df5cfa519315` (code/CI implementation commits precede the final documentation-only commit).
