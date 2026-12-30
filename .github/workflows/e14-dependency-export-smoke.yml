@@ -12,23 +12,10 @@ permissions:
 jobs:
   e14-exporter-smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: Validate E14 agentic eventuality registry and contract tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 tools/validate_e14_agentic_event_registry.py
-          python3 -m unittest discover -s tests -p 'test_e14_agentic_event_registry.py' -v
-          python3 tools/validate_e14_master_eventuality_registry.py
-          python3 -m unittest discover -s tests -p 'test_e14_master_eventuality_registry.py' -v
-      - name: Verify E14 overlay through the Rust assurance controller
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo fmt --manifest-path tools/imia-engineering-agent/Cargo.toml -- --check
-          cargo test --manifest-path tools/imia-engineering-agent/Cargo.toml
-          cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- e14-taxonomy-audit .
+
       - name: Install pinned Lean toolchain
         shell: bash
         run: |
@@ -40,146 +27,21 @@ jobs:
             --output "$installer"
           sh "$installer" -y --default-toolchain leanprover/lean4:v4.37.1
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Build imported IMIA modules
-        working-directory: formal/lean
+
+      - name: Execute deterministic E14/E15 assurance controller
         shell: bash
         run: |
           set -euo pipefail
-          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.37.1"
-          lake build IMIA.DependencyExport IMIA.Assurance.E14DependencyAuditFixture
-      - name: Run exporter closure regression test
-        working-directory: formal/lean
-        shell: bash
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/e14-dependency-export-smoke.log"
-          lake env lean IMIA/Assurance/E14DependencyExportSmoke.lean 2>&1 | tee "$log"
-          grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureAxiom"' "$log"
-          grep -F '"declaration_is_axiom":true' "$log"
-          grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureTheorem"' "$log"
-          grep -F '"type":"True"' "$log"
-          grep -F '"module":"IMIA.Assurance.E14DependencyAuditFixture"' "$log"
-          grep -F '"source_range"' "$log"
-          grep -F '"selection_start"' "$log"
-          grep -F '"transitive_dependencies"' "$log"
-          grep -F '"axioms":["IMIA.Assurance.E14Fixture.fixtureAxiom"]' "$log"
-          grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureQuantified"' "$log"
-          grep -F '"type":' "$log" | grep -F 'Nat'
-          grep -F '"declaration":"IMIA.Assurance.E14Fixture.fixtureNoncomputable"' "$log"
-          grep -F '"type":"Nat"' "$log"
-          grep -F '"declaration_is_axiom":false' "$log"
-          grep -F '"unresolved_dependencies":[]' "$log"
-      - name: Export all source-located declarations in the IMIA aggregate graph
-        working-directory: formal/lean
-        shell: bash
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/e14-repository-declarations.log"
-          lake build IMIA
-          lake env lean IMIA/E14RepositoryAudit.lean 2>&1 | tee "$log"
-          test "$(grep -c '^info: IMIA_DEPS ' "$log")" -gt 0
-          grep -F 'IMIA_SCOPE ' "$log"
-      - name: Verify declaration scope coverage and uniqueness
-        working-directory: formal/lean
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - "$RUNNER_TEMP/e14-repository-declarations.log" IMIA.lean "$RUNNER_TEMP/e14-declaration-scope.json" <<'PY'
-          import json, re, sys
-          from pathlib import Path
-          log_path, root_path, report_path = map(Path, sys.argv[1:])
-          records, summaries = [], []
-          for line in log_path.read_text(encoding="utf-8").splitlines():
-              if "IMIA_DEPS " in line:
-                  records.append(json.loads(line.split("IMIA_DEPS ", 1)[1]))
-              if "IMIA_SCOPE " in line:
-                  summaries.append(json.loads(line.split("IMIA_SCOPE ", 1)[1]))
-          if len(summaries) != 1:
-              raise SystemExit(f"expected exactly one scope summary, found {len(summaries)}")
-          summary = summaries[0]
-          if summary.get("schema") != "imia.lean.declaration-scope.v1":
-              raise SystemExit("unsupported declaration-scope schema")
-          names = [r.get("declaration") for r in records]
-          if any(not isinstance(n, str) or not n for n in names):
-              raise SystemExit("record with missing declaration name")
-          if len(names) != len(set(names)):
-              raise SystemExit("duplicate declaration records")
-          modules = set(summary.get("modules", []))
-          observed_modules = {r.get("module") for r in records}
-          skipped_modules = {item.get("module") for item in summary.get("skipped_declarations", []) if isinstance(item, dict)}
-          if observed_modules | skipped_modules != modules:
-              raise SystemExit("scope module list does not match exported plus explicitly excluded declaration modules")
-          expected = set(re.findall(r"^import (IMIA(?:\.[A-Za-z0-9_]+)+)\s*$", root_path.read_text(), re.M))
-          missing = sorted(expected - modules)
-          if missing:
-              raise SystemExit("aggregate imports absent from declaration scope: " + ", ".join(missing))
-          skipped = summary.get("skipped_declarations")
-          if not isinstance(skipped, list) or summary.get("skipped_without_source_range") != len(skipped):
-              raise SystemExit("source-range exclusions are not explicitly enumerated")
-          skipped_names = [item.get("declaration") for item in skipped if isinstance(item, dict)]
-          if len(skipped_names) != len(skipped) or any(not isinstance(name, str) or not name for name in skipped_names):
-              raise SystemExit("malformed source-range exclusion record")
-          if len(skipped_names) != len(set(skipped_names)):
-              raise SystemExit("duplicate source-range exclusion identity")
-          if any(item.get("exclusion_reason") != "LEAN_SOURCE_RANGE_UNAVAILABLE" for item in skipped):
-              raise SystemExit("source-range exclusion lacks an explicit policy reason")
-          if any(item.get("module") not in modules for item in skipped):
-              raise SystemExit("source-range exclusion references a module outside the declared scope")
-          if set(names) & set(skipped_names):
-              raise SystemExit("a declaration is both exported and excluded")
-          if summary.get("candidate_declarations") != len(records) + len(skipped):
-              raise SystemExit("candidate count does not equal exported plus explicitly excluded declarations")
-          if summary.get("exported_declarations") != len(records):
-              raise SystemExit("exported declaration count does not match emitted records")
-          if any(r.get("unresolved_dependencies") for r in records):
-              raise SystemExit("one or more declaration closures contain unresolved dependencies")
-          report = {
-              "schema": "imia.e14.repository-declaration-coverage.v1",
-              "scope": summary["scope"],
-              "candidate_declarations": summary["candidate_declarations"],
-              "exported_declarations": len(records),
-              "modules": sorted(modules),
-              "root_import_modules": sorted(expected),
-              "coverage": "SOURCE_LOCATED_DECLARATIONS_COMPLETE_WITH_EXPLICIT_SOURCE_RANGE_EXCLUSIONS",
-              "excluded_without_source_range": len(skipped),
-              "exclusion_policy": "Every candidate without Lean source-range metadata is enumerated by declaration and module with reason LEAN_SOURCE_RANGE_UNAVAILABLE; exclusions are visible and are not claimed as source-located records.",
-              "mathematical_validity": "NOT_ASSESSED",
-          }
-          report_path.write_text(json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-          print(json.dumps(report, sort_keys=True))
-          PY
-      - name: Generate and verify commit-bound Lean source inventory
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo run --manifest-path rust/independent_review/Cargo.toml --bin e14-source-inventory -- formal/lean "$RUNNER_TEMP/e14-source-inventory.json"
-      - name: Independently verify E14 source inventory (E15)
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-e15-inventory -- "$RUNNER_TEMP/e14-source-inventory.json" formal/lean
-      - name: Validate declaration provenance against source inventory
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-e14-dependency-export -- "$RUNNER_TEMP/e14-dependency-export-smoke.log" "$RUNNER_TEMP/e14-source-inventory.json" formal/lean
-          cargo run --manifest-path rust/independent_review/Cargo.toml --bin verify-e14-dependency-export -- "$RUNNER_TEMP/e14-repository-declarations.log" "$RUNNER_TEMP/e14-source-inventory.json" formal/lean
-      - name: Upload source inventory
+          python3 tools/e14_agentic_controller.py \
+            --run \
+            --artifact-dir "$RUNNER_TEMP/e14-agentic-assurance" \
+            --receipt "$RUNNER_TEMP/e14-agentic-assurance/e14-agentic-assurance.json"
+
+      - name: Upload commit-bound assurance dossier and gate logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: e14-lean-source-inventory
-          path: ${{ runner.temp }}/e14-source-inventory.json
-          if-no-files-found: error
-          retention-days: 30
-      - name: Upload exporter output
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e14-dependency-export-smoke
-          path: |
-            ${{ runner.temp }}/e14-dependency-export-smoke.log
-            ${{ runner.temp }}/e14-repository-declarations.log
-            ${{ runner.temp }}/e14-declaration-scope.json
+          name: e14-agentic-assurance-${{ github.sha }}
+          path: ${{ runner.temp }}/e14-agentic-assurance/
           if-no-files-found: error
           retention-days: 30
