@@ -648,11 +648,24 @@ class IndependentReviewGateway:
         report_digest = rows["report_digest"]
         if _digest(report) != report_digest:
             raise ReviewGatewayError("stored report digest mismatch")
+        if (
+            report.get("review_id") != review_id
+            or report.get("reviewer_id") != rows["reviewer_id"]
+            or report.get("dossier_revision") != rows["dossier_revision"]
+            or report.get("dossier_digest") != rows["dossier_digest"]
+        ):
+            raise ReviewGatewayError("stored report does not match its assigned review and frozen dossier")
         if audit.get("report_digest") != report_digest or audit.get("review_id") != review_id:
             raise ReviewGatewayError("independent audit is not bound to the stored report")
         if audit.get("auditor_id") != rows["auditor_id"] or audit.get("outcome") != rows["audit_outcome"]:
             raise ReviewGatewayError("independent audit row and payload disagree")
-        if decision.get("review_id") != review_id or decision.get("decision") != rows["decision"]:
+        if (
+            decision.get("review_id") != review_id
+            or decision.get("decision") != rows["decision"]
+            or not isinstance(decision.get("governance_actor"), str)
+            or not decision.get("governance_actor", "").strip()
+            or decision.get("claim_promotion") != "NOT_PERMITTED"
+        ):
             raise ReviewGatewayError("governance decision row and payload disagree")
         if decision.get("governance_actor") in {rows["reviewer_id"], rows["auditor_id"]}:
             raise ReviewGatewayError("reviewer, auditor, and governance actor must be distinct")
