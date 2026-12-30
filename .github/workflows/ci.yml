@@ -20,7 +20,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,annotation-test]"
       - name: Lint
-        run: ruff check src/imia/uee_imia_runtime.py tests/test_uee_imia_runtime.py src/imia/workflow.py src/imia/experiment.py src/imia/cli.py src/imia/official_ingestion.py src/imia/point_cloud_uncertainty.py src/imia/tic_uncertainty.py src/imia/tic_bootstrap_validation.py scripts/ingest_millennium_official_statements.py tests/test_workflow.py tests/test_experiment_replay.py tests/test_millennium_official_ingestion.py tests/test_point_cloud_uncertainty.py tests/test_tic_uncertainty.py tests/test_tic_bootstrap_validation.py src/imia/theorem_contract.py tests/test_theorem_contract.py scripts/validate_gtp_eventualities.py tests/test_gtp_eventualities.py
+        run: ruff check src/imia/uee_imia_runtime.py tests/test_uee_imia_runtime.py src/imia/workflow.py src/imia/experiment.py src/imia/cli.py src/imia/official_ingestion.py src/imia/point_cloud_uncertainty.py src/imia/tic_uncertainty.py src/imia/tic_bootstrap_validation.py scripts/ingest_millennium_official_statements.py tests/test_workflow.py tests/test_experiment_replay.py tests/test_millennium_official_ingestion.py tests/test_point_cloud_uncertainty.py tests/test_tic_uncertainty.py tests/test_tic_bootstrap_validation.py src/imia/theorem_contract.py tests/test_theorem_contract.py scripts/validate_gtp_eventualities.py tests/test_gtp_eventualities.py src/imia/gtp_lean_binding.py tests/test_gtp_lean_binding.py
       - name: Lint quiver-variety B0 benchmark
         run: ruff check src/imia/quiver_varieties.py tests/test_quiver_varieties_b0.py
       - name: Lint quiver-variety B1 benchmark
