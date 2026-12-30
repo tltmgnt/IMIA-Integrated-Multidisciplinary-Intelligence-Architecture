@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import sys
+
 import pytest
 
 from imia.alr_signed_evidence_audit import (
@@ -47,7 +48,10 @@ def _valid_verdict() -> dict:
         "valid": True,
         "authentication": "ED25519_SIGNATURE_VERIFIED",
         "content_digest": "c" * 64,
-        "evidence_verdict": {"valid": True, "evidence_status": "SOFTWARE_EVIDENCE_VALIDATED_BY_RUST"},
+        "evidence_verdict": {
+            "valid": True,
+            "evidence_status": "SOFTWARE_EVIDENCE_VALIDATED_BY_RUST",
+        },
     }
 
 
@@ -73,7 +77,11 @@ def test_valid_signature_result_is_durably_recorded_and_survives_reopen(tmp_path
 
 def test_invalid_signature_attempt_is_durably_recorded(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    rejected = {"valid": False, "authentication": "REJECTED", "error": "evidence signature verification failed"}
+    rejected = {
+        "valid": False,
+        "authentication": "REJECTED",
+        "error": "evidence signature verification failed",
+    }
     result = _call(tmp_path, store, _fake_verifier(tmp_path, rejected, exit_code=2))
 
     assert result["accepted"] is False
@@ -99,7 +107,11 @@ def test_multiple_attempts_extend_existing_hash_chain(tmp_path):
 
 def test_invalid_key_and_signature_hex_are_not_persisted_as_raw_secrets(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
-    rejected = {"valid": False, "authentication": "REJECTED", "error": "invalid public key"}
+    rejected = {
+        "valid": False,
+        "authentication": "REJECTED",
+        "error": "invalid public key",
+    }
     result = _call(
         tmp_path,
         store,
@@ -139,6 +151,7 @@ def test_preexisting_corrupt_event_chain_blocks_acceptance(tmp_path):
     }
     # Deliberately insert through SQLite to simulate an untrusted/corrupt store.
     import sqlite3
+
     with sqlite3.connect(store.database) as connection:
         connection.execute(
             "INSERT INTO session_heads(session_id, event_count, head_digest) VALUES (?, ?, ?)",
@@ -173,3 +186,14 @@ def test_event_store_append_failure_never_returns_success(tmp_path):
     store = FailingStore(tmp_path / "events.sqlite3")
     with pytest.raises(OSError, match="injected persistence failure"):
         _call(tmp_path, store, _fake_verifier(tmp_path, _valid_verdict()))
+
+def test_unavailable_verifier_is_durably_recorded(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    result = _call(
+        tmp_path,
+        store,
+        [str(tmp_path / "missing-verifier")],
+    )
+    assert result["accepted"] is False
+    assert result["failure_class"] == "VERIFIER_UNAVAILABLE"
+    assert store.read_events("alr-session-1")[0]["event_type"] == REJECTED_EVENT
