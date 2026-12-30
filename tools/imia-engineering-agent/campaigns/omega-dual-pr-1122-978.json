@@ -1,0 +1,115 @@
+{
+  "schema_version": "imia.dual_pr_campaign.v1",
+  "campaign_id": "omega-dual-pr-1122-978",
+  "repository": "tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture",
+  "policy": {
+    "cross_workstream_evidence": "forbidden",
+    "historical_pr_mutation": "forbidden",
+    "merge_authority": "human_only",
+    "unknown_result": "never_pass"
+  },
+  "workstreams": [
+    {
+      "workstream_id": "r25-24-rust-lean-wire-corpus",
+      "pull_request": 1122,
+      "role": "active_repair",
+      "scope": "Repair and verify the shared Rust/Lean adversarial JSON differential corpus. Do not broaden this workstream into the full DRAT soundness task.",
+      "head_sha": "2cecd529be5c8ec40e9237458b3a9994a176304a",
+      "status": "DRAFT",
+      "gates": [
+        {
+          "gate_id": "rust-production-wire-contract",
+          "evidence_type": "exact_head_ci",
+          "status": "PASS",
+          "acceptance_rule": "Production Rust record deserialization and differential corpus tests pass at the recorded exact head.",
+          "evidence_ref": "workflow run 52677172416; Rust job 163022218687"
+        },
+        {
+          "gate_id": "rust-broad-assurance",
+          "evidence_type": "exact_head_ci",
+          "status": "PASS",
+          "acceptance_rule": "Rust formatting, all-target tests, and Clippy pass at the recorded exact head.",
+          "evidence_ref": "workflow run 52677172488; Rust job 163022217113"
+        },
+        {
+          "gate_id": "python-broad-assurance",
+          "evidence_type": "exact_head_ci",
+          "status": "PASS",
+          "acceptance_rule": "Python lint and test checks pass at the recorded exact head.",
+          "evidence_ref": "workflow run 52677172488; Python job 163022217397"
+        },
+        {
+          "gate_id": "lean-shared-corpus-execution",
+          "evidence_type": "exact_head_ci",
+          "status": "FAIL",
+          "acceptance_rule": "Lean project build and shared corpus execution both complete successfully; build success alone is insufficient.",
+          "evidence_ref": "workflow runs 52677172416 and 52677172488; Lean jobs 163022217519 and 163022217416"
+        },
+        {
+          "gate_id": "independent_corpus_reproduction",
+          "evidence_type": "independent_reproduction",
+          "status": "NOT_ESTABLISHED",
+          "acceptance_rule": "A separately operated clean-checkout reproduction of this exact R25-24 corpus is retained and bound to this exact head."
+        },
+        {
+          "gate_id": "rust_lean_refinement",
+          "evidence_type": "formal_proof",
+          "status": "NOT_ESTABLISHED",
+          "acceptance_rule": "Do not claim full parser refinement without an explicit formal theorem and audited assumptions."
+        },
+        {
+          "gate_id": "branch_reconciliation",
+          "evidence_type": "integration",
+          "status": "PENDING",
+          "acceptance_rule": "Resolve branch divergence through reviewed, non-destructive integration; do not rebase or rewrite history without authorization."
+        }
+      ]
+    },
+    {
+      "workstream_id": "drat-checker-historical-baseline",
+      "pull_request": 978,
+      "role": "historical_baseline",
+      "scope": "Audit the merged DRAT checker implementation and preserve its finite-certificate assurance boundary. Any newly discovered defect must become a separate follow-on work item.",
+      "head_sha": "94c51577096e3a07c1ea9e6a74b6762c6874b9a0",
+      "status": "MERGED",
+      "gates": [
+        {
+          "gate_id": "historical_merge_identity",
+          "evidence_type": "github_pr_metadata",
+          "status": "PASS",
+          "acceptance_rule": "PR #978 is closed and merged; its historical head must not be mutated.",
+          "evidence_ref": "merge commit c2b97f73db20e300e04af3cb2b33ba82c271edea"
+        },
+        {
+          "gate_id": "drat_semantics_independent_audit",
+          "evidence_type": "independent_reproduction",
+          "status": "NOT_ESTABLISHED",
+          "acceptance_rule": "Independently audit RUP/RAT additions, deletion semantics, DIMACS bounds, and checker behavior against a distinct implementation or formal specification."
+        },
+        {
+          "gate_id": "formal_soundness",
+          "evidence_type": "formal_proof",
+          "status": "NOT_ESTABLISHED",
+          "acceptance_rule": "No general DRAT soundness claim without a completed formal proof and explicit assumption audit."
+        }
+      ]
+    }
+  ],
+  "global_gates": [
+    {
+      "gate_id": "evidence_isolation",
+      "rule": "Every result is scoped to one workstream, exact commit, command, environment, and artifact. Evidence cannot satisfy another workstream.",
+      "status": "PASS"
+    },
+    {
+      "gate_id": "lean_root_cause",
+      "rule": "The PR #1122 Lean fixture failure must be diagnosed from complete failing output before proposing a source-level repair.",
+      "status": "BLOCKED"
+    },
+    {
+      "gate_id": "dual_workstream_acceptance",
+      "rule": "No campaign-wide acceptance until every required active-workstream gate passes and historical baseline limitations are explicit.",
+      "status": "PENDING"
+    }
+  ]
+}
