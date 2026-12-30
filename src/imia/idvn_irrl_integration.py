@@ -318,3 +318,69 @@ def assess_discovery_network_with_trusted_authorities(
             assessment["status"] = "BLOCKED"
         assessment["claim_accepted"] = False
     return assessment
+
+
+def validate_external_reproduction_binding(
+    claim: Mapping[str, Any],
+    evidence: Mapping[str, Any],
+    *,
+    packet: Mapping[str, Any],
+    trusted_verifier_keys: Mapping[str, Mapping[str, str]],
+    trusted_reproduction_registry: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Validate a signed external reproduction packet against one IDVN receipt."""
+    from .independent_reproduction import validate_independent_reproduction_packet
+
+    errors: list[str] = []
+    origin = claim.get("origin", {})
+    if not isinstance(origin, Mapping):
+        origin = {}
+    if evidence.get("lane") != "external_reproduction":
+        errors.append("external reproduction packet is only valid for the external_reproduction lane")
+    bindings = {
+        "problem_id": claim.get("claim_id"),
+        "method_id": evidence.get("method_id"),
+        "candidate_organization_id": origin.get("origin_organization_id"),
+        "verifier_organization_id": evidence.get("organization_id"),
+        "candidate_source_sha256": claim.get("source_sha256"),
+        "verifier_source_sha256": evidence.get("implementation_source_sha256"),
+        "dependency_lock_sha256": evidence.get("dependency_lock_sha256"),
+        "execution_environment_sha256": evidence.get("environment_sha256"),
+        "execution_log_sha256": evidence.get("artifact_sha256"),
+        "external_review_reference": evidence.get("irrl_review_id"),
+    }
+    for field, expected_value in bindings.items():
+        if not isinstance(expected_value, str) or not expected_value.strip():
+            errors.append(f"IDVN evidence is missing binding source for {field}")
+        elif packet.get(field) != expected_value:
+            errors.append(f"external reproduction {field} does not match IDVN claim/evidence")
+    if packet.get("verifier_identity") != evidence.get("actor_id"):
+        errors.append("external reproduction verifier_identity does not match evidence actor_id")
+    if packet.get("candidate_author_identity") != origin.get("origin_actor_id"):
+        errors.append("external reproduction candidate author does not match discovery origin")
+    try:
+        result = validate_independent_reproduction_packet(
+            dict(packet),
+            trusted_verifier_keys=dict(trusted_verifier_keys),
+            trusted_reproduction_registry=dict(trusted_reproduction_registry),
+        )
+    except (TypeError, ValueError) as exc:
+        return {"valid": False, "status": "BLOCKED", "errors": [str(exc)]}
+    if result.get("valid") is not True:
+        errors.extend(result.get("errors", ["external reproduction packet is not eligible"]))
+    if errors:
+        return {
+            "valid": False, "status": "BLOCKED", "errors": errors,
+            "signature_verified": result.get("signature_verified", False),
+            "independent_reproduction_verified": False,
+            "claim_promotion": False,
+        }
+    return {
+        "valid": True,
+        "status": "ELIGIBLE_FOR_EXTERNAL_REVIEW",
+        "signature_verified": result.get("signature_verified") is True,
+        "trusted_verifier_enrollment_verified": result.get("trusted_verifier_enrollment_verified") is True,
+        "independent_reproduction_verified": False,
+        "claim_promotion": False,
+        "limitations": result.get("limitations", []),
+    }
