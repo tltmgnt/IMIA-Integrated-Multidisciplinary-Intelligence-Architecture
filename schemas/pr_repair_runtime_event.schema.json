@@ -9,7 +9,9 @@
     "generated_from",
     "completeness_claim",
     "events",
-    "coverage_summary"
+    "coverage_summary",
+    "canonical_catalog",
+    "classification_note"
   ],
   "properties": {
     "schema": {
@@ -46,7 +48,9 @@
           "applicable_test",
           "governance_requirement",
           "status",
-          "coverage"
+          "coverage",
+          "canonical_event_id",
+          "investigation_required"
         ],
         "properties": {
           "event_id": {
@@ -184,6 +188,12 @@
               }
             },
             "additionalProperties": false
+          },
+          "canonical_event_id": {
+            "const": "UNCLASSIFIED"
+          },
+          "investigation_required": {
+            "const": true
           }
         },
         "additionalProperties": false
@@ -497,6 +507,14 @@
         }
       },
       "additionalProperties": false
+    },
+    "canonical_catalog": {
+      "type": "string",
+      "const": "research/p-vs-np/eventuality/EVENTUALITY_CATALOG.json"
+    },
+    "classification_note": {
+      "type": "string",
+      "minLength": 1
     }
   },
   "additionalProperties": false
