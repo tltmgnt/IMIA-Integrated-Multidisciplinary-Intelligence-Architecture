@@ -1641,3 +1641,13 @@ Other exact-head successful workflows:
 - At the latest ancestry inspection, PR #1130 branch head was `9d6f1f1fe0e5ce3770b8d629091962031f9ad455`; stacked base PR #1124 had advanced to `2861cd7e42fe75c9dfaa1abd5d5f0b2e71445ed4`.
 - GitHub comparison reported 46 commits ahead, 3 behind, and `mergeable=false`. The base changes touch GTP-02 binding implementation/tests and the cumulative curriculum. The base's GTP-02 repair-cycle curriculum entry was synchronized into PR #1130's curriculum; this does not create the required merge ancestry.
 - No available repository operation in this workflow completed a rebase or merge of the base branch into PR #1130. Keep the PR draft and unmerged until the branch ancestry is reconciled and all exact-head checks are rerun.
+
+
+### PR #1130 — GTP-03–GTP-07 repair evidence update
+
+- Latest inspected PR head: `76ed1f7dc64ea89b59052cf8c300e9eebe890d1a`.
+- Exact failed workflow evidence: GTP focused run `52651026570` failed Ruff on TRY004 and missing Path/json/jsonschema imports. Aggregate M51 run `52651026523` had 2,689 passed, 41 skipped, 35 subtests passed, and one failure in the GTP catalog/schema test due to missing Path import.
+- Repair commits `24ec613276dcae5f1a44d40cbe967307320fe36d`, `d4ff5b3c192a543c3b42a94e0ad40a31a1711b49`, `c53d053581334497709d33e22465cc750ec7be2b`, and `76ed1f7dc64ea89b59052cf8c300e9eebe890d1a` address the exception classification, missing imports, regression coverage, and UEE six-dimension crosswalk.
+- Nine exact-head checks were queued at the last poll. No repaired-head pass claimed. Independent reproduction NOT PERFORMED; formal proof / independent Lean kernel NOT IMPLEMENTED.
+- UEE six-dimension mapping documented; no E001–E160 taxonomy or 960 obligations claimed. Canonical event registry, durable event store, recovery, and governance integration remain pending.
+- GitHub reported PR #1130 mergeable=true at the latest inspection; it remains stacked on PR #1124 and draft. Do not merge before the base PR's acceptance and all dependent exact-head checks are satisfied.
