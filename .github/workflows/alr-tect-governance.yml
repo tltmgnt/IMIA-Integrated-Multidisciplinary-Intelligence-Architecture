@@ -1,0 +1,55 @@
+name: ALR TECT-X governance receipt
+on:
+  pull_request:
+    branches: [main, feat/alr-assurance-contract]
+    paths:
+      - "src/imia/alr_tect_governance.py"
+      - "src/imia/alr_assurance_contract.py"
+      - "src/imia/research_event_store.py"
+      - "tests/test_alr_tect_governance.py"
+      - "docs/ALR_TECT_X_GOVERNANCE_INTEGRATION.md"
+      - "docs/ALR_05_EVENTUALITY_CATALOG.json"
+      - "schemas/alr_05_eventuality_catalog.schema.json"
+      - "docs/ALR_05_ENGINEERING_CONTINUITY.md"
+      - "docs/CUMULATIVE_ENGINEERING_CURRICULUM.md"
+      - "research/p-vs-np/RESEARCH_CONTINUITY_REGISTER.md"
+      - ".github/workflows/alr-tect-governance.yml"
+  push:
+    branches: [feat/alr-05-tect-governance]
+    paths:
+      - "src/imia/alr_tect_governance.py"
+      - "src/imia/alr_assurance_contract.py"
+      - "src/imia/research_event_store.py"
+      - "tests/test_alr_tect_governance.py"
+      - "docs/ALR_TECT_X_GOVERNANCE_INTEGRATION.md"
+      - "docs/ALR_05_EVENTUALITY_CATALOG.json"
+      - "schemas/alr_05_eventuality_catalog.schema.json"
+      - "docs/ALR_05_ENGINEERING_CONTINUITY.md"
+      - "docs/CUMULATIVE_ENGINEERING_CURRICULUM.md"
+      - "research/p-vs-np/RESEARCH_CONTINUITY_REGISTER.md"
+      - ".github/workflows/alr-tect-governance.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  alr-tect-governance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Lint governance adapter and tests
+        run: ruff check src/imia/alr_tect_governance.py tests/test_alr_tect_governance.py
+      - name: Run governance receipt regression tests
+        run: python -m pytest -q tests/test_alr_tect_governance.py
+      - name: Validate ALR-05 eventuality catalog
+        run: |
+          python -m json.tool docs/ALR_05_EVENTUALITY_CATALOG.json >/dev/null
+          python -m json.tool schemas/alr_05_eventuality_catalog.schema.json >/dev/null
+          python -c 'import json, jsonschema; catalog=json.load(open("docs/ALR_05_EVENTUALITY_CATALOG.json", encoding="utf-8")); schema=json.load(open("schemas/alr_05_eventuality_catalog.schema.json", encoding="utf-8")); jsonschema.validate(catalog, schema); ids=[event["id"] for event in catalog["events"]]; assert len(ids)==len(set(ids)), "duplicate eventuality IDs"; assert len(ids)==18, "unexpected ALR-05 event count"'
+      - name: Compile governance adapter
+        run: python -m py_compile src/imia/alr_tect_governance.py

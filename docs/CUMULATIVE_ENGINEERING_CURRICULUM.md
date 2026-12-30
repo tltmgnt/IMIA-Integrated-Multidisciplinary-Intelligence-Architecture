@@ -902,3 +902,61 @@ These modules extend DRAT-01. They are separate acceptance units; a passing pars
 - **Residual gaps:** raw artifact retrieval/rehash, operator identity authentication, implementation/environment attestation, CampaignEvidenceRegistry adapter, TECT-X invocation, durable event persistence/recovery, and unknown-event intake are NOT_IMPLEMENTED.
 - **Verification:** exact-head CI PENDING; independent clean-checkout reproduction NOT PERFORMED; formal proof NOT PERFORMED. Do not mark module complete or promote reproduction claims.
 - **Disposition:** IMPLEMENTED; UNDER REVIEW pending exact-head CI and independent reproduction.
+
+### M14.25 — ALR-05 TECT-X governance receipt adapter (IMPLEMENTED; exact-head verification pending)
+
+- Work item: PR #1128, branch feat/alr-05-tect-governance, in tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture.
+- Observed initial source head: 1ed6dfb04de3d31f3f2ea95bc002b35d22100d59.
+- Objective: append approval-bound receipts for TECT-X transitions already authorized upstream, reusing ResearchEventStore without introducing another transition or evidence authority.
+- Initial implementation: exact transition/approval shapes, canonical transition digest binding, state and Git SHA validation, self-approval rejection, idempotent retry, hash-chained receipt append, and a focused workflow.
+- Observed workflow evidence: focused ALR-05 workflow 52649326624, job 162930430111, passed Ruff, 9 initial tests, and Python compilation at the initial head. Separate full ALR run 52649324544, job 162930423503, failed during collection because existing tests test_alr_signed_evidence_audit.py and test_alr_trusted_key_policy.py could not import cryptography. Root cause is the workflow installed .[dev] but the existing optional annotation-test extra declares cryptography.
+- Repair: .github/workflows/alr-tests.yml now installs .[dev,annotation-test]; ALR-05 focused workflow includes JSON catalog/schema validation. These changes require a new exact-head workflow run.
+- Additional hardening: duplicate receipts under a single transition ID now raise an integrity conflict. Added tests for simulated concurrent identical append, append failure, interruption after append but before verification, invalid session/reviewer, and duplicate receipt history.
+- Eventuality inventory: local catalog docs/ALR_05_EVENTUALITY_CATALOG.json, schema schemas/alr_05_eventuality_catalog.schema.json, and matrix in docs/ALR_TECT_X_GOVERNANCE_INTEGRATION.md cover 18 component-scoped events. IDs are not assigned to canonical E001–E160.
+- Latest source head recorded before this curriculum update: d23a3c2d0411d5d236536c1a129fe62e7e659e68. Exact-head tests for added regressions and catalog validation are NOT_TESTED. The earlier 9-test pass does not cover these later additions.
+- Limitations: approver/reviewer identity and source-event origin are not authenticated by this adapter; schema migration is not implemented; SQLite busy/timeout/resource-exhaustion fault injection is pending; no formal proof or independent reproduction is claimed.
+- Branch state: PR #1128 remains draft. Base branch comparison reports 17 ahead / 24 behind and mergeable=false; content changes do not reconcile Git ancestry.
+- Reusable lesson: an append-only receipt adapter must distinguish exact retries from duplicate or changed-binding history, and must test both the pre-append failure and the post-commit/pre-verification interruption window. CI dependencies must include extras required by all tests in the declared suite.
+- Disposition: IMPLEMENTED; initial focused subset TESTED at initial head; current exact-head verification PENDING; independent reproduction NOT PERFORMED.
+\n\n### Base reconciliation and exact-head workflow intake\n\n- A two-parent merge commit 86a86db89053fba9d7503caba4e93c30f43b7193 was created with the PR branch as first parent and latest base feat/alr-assurance-contract at e132cb08b2f5bac8582e3e2e7bc11016880a252c as second parent. The ALR-tests workflow was reconciled with the base's ALR-04 additions, then extended to include ALR-05. The compare now reports 26 ahead / 0 behind; ancestry is reconciled.\n- Exact source head after catalog coverage documentation: 4afa1f035f2b63d4543d6b40589a97ae7ec75b9f. Focused ALR-05 PR run 52665585662, full ALR PR run 52665585754, full ALR push run 52665582931, M51 run 52665585765, and ResearchOS integration run 52665585826 were queued when inspected. No pass is claimed.\n- Generic CI run 52665581304 and curriculum-evidence run 52665580091 failed with zero jobs exposed; classify UNKNOWN/UNCLASSIFIED, not as source failures.\n- The catalog now records six separate dimensions with 0/18 verified at this snapshot; event statuses remain NOT_TESTED except explicitly NOT_IMPLEMENTED items.\n- This is a workflow intake snapshot, not final acceptance. Reinspect the exact head and jobs after completion.\n
+
+### Latest exact-head gate snapshot
+
+- Source head inspected: 6482bee62ba0fd569912a490cc2a6a2bc4db34dc.
+- Exact-head ALR-05 focused PR run 52665706858 and full ALR PR run 52665706789 were QUEUED; full ALR push run 52665703943 and ALR-05 push run 52665703800 were QUEUED. Aggregate M51, ResearchOS, C++17, Lean identity, polynomial equivalence and canonical coefficient checks were also QUEUED.
+- Generic CI run 52665701007 and curriculum-evidence run 52665702287 completed as FAILURE but exposed zero job records. Cause UNKNOWN / UNCLASSIFIED; do not attribute to this source change.
+- GitHub PR metadata reports mergeable=true. Compare reports 26 ahead / 0 behind after merge commit 86a86db89053fba9d7503caba4e93c30f43b7193.
+- Exact-head regression and catalog/schema validation remain pending. The initial focused pass at 1ed6dfb... covers only the original 9 tests and is stale for current acceptance.
+- Keep PR draft. Inspect completed run jobs and logs before promoting any catalog status.
+
+
+### UEE contract alignment
+
+- Inspected UEE reference repository at commit 28d424b27227635913f6e250a7253e964f73462d: Rust core, JSON Schema, integration contract, architecture, roadmap, and Lean scaffold.
+- Aligned ALR-05 coverage dimension names with UEE: detection, classification, handling, persistence, governance, verification. Recovery remains a cross-cutting handling/recovery eventuality, not a replacement dimension.
+- Catalog distinguishes MAPPED (requirement/control mapping exists) from VERIFIED (requires passing evidence bound to exact source commit). Current catalog has 18/18 mapped and 0/18 verified per dimension; no exact-head pass is inferred.
+- UEE remains a reference contract only in this PR: no runtime dependency on the UEE crate is introduced, and no E001–E160 meanings are invented. Existing ResearchEventStore and TECT-X authorities remain unchanged.
+- Compatibility note: ALR adapter currently accepts 40- or 64-hex Git commit identifiers; UEE v0 schema currently specifies 40-hex identifiers. A versioned adapter compatibility decision remains pending.
+
+
+### Observed exact-head Ruff failure and minimal repair (2026-12-30)
+
+- **Observed source head:** `0d60beb6aab90136c0d9fc7e608b10e79aafb087` (PR merge test checkout: `454ac6b579d50bba3a75c3ee5f09de5b1fb1855e`).
+- **Evidence:** ALR-05 focused PR run `52668411322`, job `162994274603`, and focused push run `52668408282`, job `162994279171`, both failed at the lint step. The decoded logs identify one Ruff `I001` import-order violation in `tests/test_alr_tect_governance.py`; regression tests, catalog validation, and compilation were skipped.
+- **Root cause:** test-file imports were not formatted according to the repository Ruff/isort configuration. This is a test hygiene defect, not evidence of a governance-adapter semantic failure.
+- **Repair:** reordered/formatted imports and normalized surrounding test formatting without changing assertions or production behavior. Repair commit: `2593163884f7b2d053f56e57f812cd6ef20ebf95`.
+- **Verification:** exact-head reruns for the repair commit have not yet been observed. Do not mark lint, tests, catalog validation, or compilation PASS until their new exact-head job logs are inspected.
+- **Other workflow outcomes:** generic CI and curriculum-evidence runs at source head `0d60beb6aab90136c0d9fc7e608b10e79aafb087` completed FAILURE with zero job records exposed; root cause remains UNKNOWN / UNCLASSIFIED. They are not attributed to the ALR-05 source change.
+- **Branch state:** PR remains draft and unmerged. At the preceding head, compare reported 45 ahead / 0 behind; GitHub mergeability was true. Recheck ancestry and mergeability after the repair commit.
+- **Independent reproduction:** NOT PERFORMED. **Formal proof:** NOT CLAIMED.
+
+
+### Catalog-schema failure and UEE dimension repair (2026-12-30)
+
+- **Observed source head:** `e61ea98336a28c4558c683f3b2797e8ef217a193`.
+- **Evidence:** focused ALR-05 push run `52669168312`, job `162995955614`: Ruff PASS; governance receipt regression tests PASS; catalog validation FAILED; compilation skipped.
+- **Exact failure:** `jsonschema.exceptions.ValidationError: 'evidence' is a required property` under `coverage_dimensions`.
+- **Root cause:** the schema's coverage-dimension required-key list retained legacy `evidence` and `recovery` names while its properties and the catalog used the UEE-aligned `persistence` and `verification` dimensions. This was a schema/catalog contract mismatch.
+- **Repair:** updated the required list to exactly `detection`, `classification`, `handling`, `persistence`, `governance`, and `verification`. Recovery remains a cross-cutting response, consistent with the UEE integration mapping. Commit: `40f0b6ea803ecf59058d5caa701984af61ad70f2`.
+- **Verification:** rerun of Ruff, regression tests, schema/catalog validation and compilation at the repair head remains pending. The earlier lint and regression PASS results apply to head `e61ea983...`, not the schema-repair head.
+- **Scope:** no production adapter behavior changed. All 18 event statuses remain NOT_TESTED except the two explicitly NOT_IMPLEMENTED events; dimension status remains MAPPED, not VERIFIED.

@@ -1,0 +1,413 @@
+{
+  "catalog_id": "IMIA-ALR05-TECT-GOVERNANCE",
+  "version": 1,
+  "scope": "Approval-bound append-only receipts for upstream-authorized TECT-X transitions",
+  "taxonomy_mapping": "LOCAL_IDS_ONLY; no E001-E160 assignment",
+  "source_head": "1ed6dfb04de3d31f3f2ea95bc002b35d22100d59",
+  "events": [
+    {
+      "id": "ALR05-E001",
+      "name": "valid approved receipt",
+      "trigger": "valid approved receipt",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "PASS only after durable append and chain verification",
+      "required_response": "PASS only after durable append and chain verification",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "test_records_approved_transition_receipt_and_preserves_authority",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR05-E002",
+      "name": "malformed transition or approval shape",
+      "trigger": "malformed transition or approval shape",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "reject before write",
+      "required_response": "reject before write",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "test_rejects_malformed_transition_fields",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR05-E003",
+      "name": "unknown, non-string, or no-op state",
+      "trigger": "unknown, non-string, or no-op state",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "reject before write",
+      "required_response": "reject before write",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "test_rejects_malformed_transition_fields",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR05-E004",
+      "name": "invalid digest or commit SHA",
+      "trigger": "invalid digest or commit SHA",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "reject before write",
+      "required_response": "reject before write",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "test_rejects_malformed_transition_fields",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR05-E005",
+      "name": "missing or unapproved decision",
+      "trigger": "missing or unapproved decision",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "reject before write",
+      "required_response": "reject before write",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "test_denies_unapproved_and_self_approved",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR05-E006",
+      "name": "approver and reviewer are same identity",
+      "trigger": "approver and reviewer are same identity",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "reject before write",
+      "required_response": "reject before write",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "test_denies_unapproved_and_self_approved",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR05-E007",
+      "name": "approval does not bind exact transition",
+      "trigger": "approval does not bind exact transition",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "reject before write",
+      "required_response": "reject before write",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "test_approval_must_bind_exact_transition_and_rationale_digest",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR05-E008",
+      "name": "exact retry",
+      "trigger": "exact retry",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "return ALREADY_RECORDED without append",
+      "required_response": "return ALREADY_RECORDED without append",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "test_exact_retry_is_idempotent_but_changed_approval_is_collision",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR05-E009",
+      "name": "reused transition ID with changed binding",
+      "trigger": "reused transition ID with changed binding",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "reject collision; preserve existing receipt",
+      "required_response": "reject collision; preserve existing receipt",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "test_exact_retry_is_idempotent_but_changed_approval_is_collision",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR05-E010",
+      "name": "concurrent identical append",
+      "trigger": "concurrent identical append",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "re-read verified chain and accept exact single receipt only",
+      "required_response": "re-read verified chain and accept exact single receipt only",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "test_concurrent_identical_append_is_idempotent",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR05-E011",
+      "name": "durable append failure",
+      "trigger": "durable append failure",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "propagate failure; never report success",
+      "required_response": "propagate failure; never report success",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "test_append_failure_does_not_report_receipt_success",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR05-E012",
+      "name": "post-append verification interruption",
+      "trigger": "post-append verification interruption",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "retain committed event; retry resolves idempotently",
+      "required_response": "retain committed event; retry resolves idempotently",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "test_post_append_verification_failure_preserves_receipt_for_retry",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR05-E013",
+      "name": "corrupt prior event chain",
+      "trigger": "corrupt prior event chain",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "fail closed; read-only operator reconciliation",
+      "required_response": "fail closed; read-only operator reconciliation",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "inherited ResearchEventStore integrity tests",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR05-E014",
+      "name": "forged approver identity or untrusted source digest",
+      "trigger": "forged approver identity or untrusted source digest",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "upstream identity and provenance authority required",
+      "required_response": "upstream identity and provenance authority required",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "NOT_IMPLEMENTED",
+      "applicable_test": "none; authentication is outside adapter scope",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "id": "ALR05-E015",
+      "name": "unknown schema version or migration",
+      "trigger": "unknown schema version or migration",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "fail closed; reviewed versioned migration required",
+      "required_response": "fail closed; reviewed versioned migration required",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "NOT_IMPLEMENTED",
+      "applicable_test": "none; migration is outside adapter scope",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "id": "ALR05-E016",
+      "name": "duplicate receipts for one transition ID",
+      "trigger": "duplicate receipts for one transition ID",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "reject duplicate-history integrity conflict",
+      "required_response": "reject duplicate-history integrity conflict",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "test_duplicate_transition_receipts_are_rejected",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR05-E017",
+      "name": "non-canonical JSON or non-finite nested value",
+      "trigger": "non-canonical JSON or non-finite nested value",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "reject during canonical digest before write",
+      "required_response": "reject during canonical digest before write",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "shared canonical finite JSON contract",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "ALR05-E018",
+      "name": "SQLite timeout, interruption, or resource exhaustion",
+      "trigger": "SQLite timeout, interruption, or resource exhaustion",
+      "preconditions": "ALR-05 receipt adapter invoked; exact transition and approval objects available where applicable",
+      "expected_behavior": "propagate storage failure; preserve prior committed history",
+      "required_response": "propagate storage failure; preserve prior committed history",
+      "expected_state_transition": "No TECT-X state transition is performed by ALR; receipt disposition is recorded or request fails closed",
+      "evidence_requirements": [
+        "exact source commit SHA",
+        "transition digest and approval digest where applicable",
+        "ResearchEventStore event-chain verification result"
+      ],
+      "failure_response": "Preserve existing history; propagate or classify failure; never promote evidence or claim success without durable verification",
+      "recovery_path": "Retry only after storage/verification health is restored; exact retries must be idempotent; conflicting history requires operator review",
+      "terminal_disposition": "RECORDED, REJECTED, or RECOVERY_REQUIRED according to observed outcome",
+      "applicable_test": "store-level timeout/fault injection pending",
+      "governance_requirement": "TECT-X remains sole transition authority; ALR receipt is not approval, claim promotion, or scientific truth",
+      "status": "NOT_TESTED"
+    }
+  ],
+  "coverage_dimensions": {
+    "detection": {
+      "mapped_events": 18,
+      "verified_events": 0,
+      "applicable_events": 18,
+      "status": "MAPPED",
+      "note": "Requirement and control mapping exists; no exact-head passing evidence is recorded for this catalog revision."
+    },
+    "classification": {
+      "mapped_events": 18,
+      "verified_events": 0,
+      "applicable_events": 18,
+      "status": "MAPPED",
+      "note": "Requirement and control mapping exists; no exact-head passing evidence is recorded for this catalog revision."
+    },
+    "handling": {
+      "mapped_events": 18,
+      "verified_events": 0,
+      "applicable_events": 18,
+      "status": "MAPPED",
+      "note": "Requirement and control mapping exists; no exact-head passing evidence is recorded for this catalog revision."
+    },
+    "persistence": {
+      "mapped_events": 18,
+      "verified_events": 0,
+      "applicable_events": 18,
+      "status": "MAPPED",
+      "note": "Requirement and control mapping exists; no exact-head passing evidence is recorded for this catalog revision."
+    },
+    "governance": {
+      "mapped_events": 18,
+      "verified_events": 0,
+      "applicable_events": 18,
+      "status": "MAPPED",
+      "note": "Requirement and control mapping exists; no exact-head passing evidence is recorded for this catalog revision."
+    },
+    "verification": {
+      "mapped_events": 18,
+      "verified_events": 0,
+      "applicable_events": 18,
+      "status": "MAPPED",
+      "note": "Requirement and control mapping exists; no exact-head passing evidence is recorded for this catalog revision."
+    }
+  }
+}
