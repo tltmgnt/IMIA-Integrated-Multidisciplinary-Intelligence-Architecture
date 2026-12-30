@@ -1,0 +1,37 @@
+name: PR Repair Model Sandbox Runtime
+
+on:
+  pull_request:
+    branches:
+      - feat/repair-agent-execution-governance
+    paths:
+      - "src/imia/pr_repair_agent.py"
+      - "src/imia/pr_repair_orchestrator.py"
+      - "src/imia/pr_repair_runtime.py"
+      - "tests/test_pr_repair_agent.py"
+      - "tests/test_pr_repair_orchestrator.py"
+      - "tests/test_pr_repair_runtime.py"
+      - "docs/AGENTIC_PR_REPAIR_MODEL_SANDBOX_RUNTIME.md"
+      - ".github/workflows/pr-repair-runtime.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repair-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Lint repair lifecycle
+        run: ruff check src/imia/pr_repair_agent.py src/imia/pr_repair_orchestrator.py src/imia/pr_repair_runtime.py tests/test_pr_repair_agent.py tests/test_pr_repair_orchestrator.py tests/test_pr_repair_runtime.py
+      - name: Test controller, governance, and model sandbox runtime
+        run: python -m pytest tests/test_pr_repair_agent.py tests/test_pr_repair_orchestrator.py tests/test_pr_repair_runtime.py -q
