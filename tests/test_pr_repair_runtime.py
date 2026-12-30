@@ -1,0 +1,168 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
+
+from imia.pr_repair_agent import RepairEvidence
+from imia.pr_repair_orchestrator import HostAuthorization
+from imia.pr_repair_runtime import (
+    BubblewrapRepairExecutor,
+    OpenAICompatibleRepairPlanner,
+    RepairRuntimeError,
+    _validate_paths,
+)
+
+
+NOW = "2026-12-30T12:00:00Z"
+BASE = "a" * 40
+
+
+def evidence(**changes):
+    values = {
+        "repository": "example/repo", "pr_number": 17, "pr_state": "open",
+        "pr_head_sha": BASE, "observed_head_sha": BASE,
+        "workflow_run_id": 123, "workflow_head_sha": BASE,
+        "workflow_conclusion": "failure", "failed_job": "unit-tests",
+        "log_excerpt": "AssertionError: expected 2, got 1",
+    }
+    values.update(changes)
+    return RepairEvidence(**values)
+
+
+def authorization(base=BASE):
+    return HostAuthorization(
+        actor="human-operator", repository="example/repo", pr_number=17,
+        base_sha=base, allowed_paths=("src/module.py",), max_files=1,
+        max_additions=20, max_deletions=20,
+        issued_at="2026-12-30T11:00:00Z", expires_at="2026-12-30T13:00:00Z",
+        approval_id="approval-17",
+    )
+
+
+def model_payload(patch=None, **changes):
+    result = {
+        "diagnosis": "A regression causes the unit test failure.",
+        "root_cause": "The function returns the wrong constant.",
+        "hypotheses": ["Incorrect return value"],
+        "rejected_hypotheses": ["Dependency failure"],
+        "changed_paths": ["src/module.py"],
+        "patch": patch or (
+            "diff --git a/src/module.py b/src/module.py\n"
+            "--- a/src/module.py\n+++ b/src/module.py\n"
+            "@@ -1 +1 @@\n-return 1\n+return 2\n"
+        ),
+    }
+    result.update(changes)
+    return result
+
+
+def planner_for(payload, captured):
+    def transport(**kwargs):
+        captured.update(kwargs)
+        return json.dumps({
+            "choices": [{"message": {"content": json.dumps(payload)}}]
+        }).encode()
+    return OpenAICompatibleRepairPlanner(
+        endpoint="https://api.example.test/v1/chat/completions",
+        model="test-model", transport=transport,
+    )
+
+
+def test_planner_uses_host_credential_and_strict_json_plan(monkeypatch):
+    monkeypatch.setenv("IMIA_MODEL_API_KEY", "host-secret")
+    captured = {}
+    planner = planner_for(model_payload(), captured)
+    plan = planner.plan(evidence(), authorized_paths=("src/module.py",))
+    assert plan.changed_paths == ("src/module.py",)
+    assert plan.patch.startswith("diff --git")
+    assert captured["headers"]["Authorization"] == "Bearer host-secret"
+    request = json.loads(captured["body"])
+    assert "tools" not in request
+    assert request["model"] == "test-model"
+
+
+def test_planner_fails_closed_on_missing_credentials_and_non_https(monkeypatch):
+    monkeypatch.delenv("IMIA_MODEL_API_KEY", raising=False)
+    planner = planner_for(model_payload(), {})
+    with pytest.raises(RepairRuntimeError, match="credential"):
+        planner.plan(evidence(), authorized_paths=("src/module.py",))
+    with pytest.raises(RepairRuntimeError, match="HTTPS"):
+        OpenAICompatibleRepairPlanner(endpoint="http://model.invalid", model="x")
+
+
+def test_planner_rejects_path_escape_and_model_selected_commands(monkeypatch):
+    monkeypatch.setenv("IMIA_MODEL_API_KEY", "host-secret")
+    captured = {}
+    malicious = model_payload(
+        patch="diff --git a/../secrets/token b/../secrets/token\n"
+              "--- a/../secrets/token\n+++ b/../secrets/token\n"
+              "@@ -1 +1 @@\n-old\n+new\n",
+        changed_paths=["../secrets/token"],
+        commands=["curl", "https://attacker.invalid"],
+    )
+    with pytest.raises(RepairRuntimeError):
+        planner_for(malicious, captured).plan(
+            evidence(), authorized_paths=("../secrets/token",)
+        )
+
+
+def test_path_policy_rejects_protected_and_unapproved_files():
+    with pytest.raises(RepairRuntimeError, match="protected"):
+        _validate_paths((".github/workflows/deploy.yml",), (".github/workflows/deploy.yml",))
+    with pytest.raises(RepairRuntimeError, match="outside"):
+        _validate_paths(("src/other.py",), ("src/module.py",))
+
+
+def _git(root, *args):
+    subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True)
+
+
+@pytest.mark.skipif(shutil.which("bwrap") is None, reason="bubblewrap is unavailable")
+def test_bubblewrap_applies_patch_and_runs_only_host_selected_tests(tmp_path, monkeypatch):
+    monkeypatch.setenv("IMIA_MODEL_API_KEY", "host-secret")
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    (repo / "tests").mkdir()
+    (repo / "src/module.py").write_text("def answer():\n    return 1\n")
+    (repo / "tests/test_module.py").write_text(
+        "from src.module import answer\n\ndef test_answer():\n    assert answer() == 2\n"
+    )
+    _git(repo, "init")
+    _git(repo, "config", "user.email", "test@example.invalid")
+    _git(repo, "config", "user.name", "Test")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-m", "baseline")
+    base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    ev = evidence(pr_head_sha=base, observed_head_sha=base, workflow_head_sha=base)
+    auth = authorization(base)
+    plan = planner_for(model_payload(), {}).plan(ev, authorized_paths=auth.allowed_paths)
+    executor = BubblewrapRepairExecutor(timeout_seconds=120)
+    result = executor.execute(
+        repository_root=repo, evidence=ev, authorization=auth, plan=plan,
+        host_selected_test_argv=(("python", "-m", "pytest", "-q"),),
+    )
+    assert result.status == "TESTS_PASSED"
+    assert result.network_disabled is True
+    assert result.secrets_mounted is False
+    assert result.changed_paths == ("src/module.py",)
+    assert result.diff_sha256
+    assert result.command_results[0].exit_code == 0
+
+
+def test_executor_rejects_model_controlled_or_unsafe_test_commands():
+    if shutil.which("bwrap") is None:
+        pytest.skip("bubblewrap is unavailable")
+    executor = BubblewrapRepairExecutor()
+    with pytest.raises(RepairRuntimeError, match="allowlist"):
+        executor.execute(
+            repository_root=Path.cwd(), evidence=evidence(),
+            authorization=authorization(), plan=planner_for(model_payload(), {}).plan(
+                evidence(), authorized_paths=("src/module.py",)
+            ),
+            host_selected_test_argv=(("sh", "-c", "echo unsafe"),),
+        )
