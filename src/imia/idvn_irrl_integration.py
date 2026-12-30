@@ -152,3 +152,76 @@ def assess_discovery_network_with_irrl(
         "IRRL reviewer identities and organizational independence remain externally unauthenticated.",
     ])
     return assessment
+
+
+def validate_signed_implementation_receipt(
+    claim: Mapping[str, Any],
+    evidence: Mapping[str, Any],
+    *,
+    signed_receipt: Mapping[str, Any],
+    trusted_public_keys: Mapping[str, bytes],
+) -> dict[str, Any]:
+    """Verify a signed independent-implementation receipt against IDVN claim/evidence.
+
+    This authenticates the receipt to a caller-supplied Ed25519 key and binds
+    its run, theorem, candidate, output, verifier, implementation, and
+    environment declarations. It does not observe execution or prove truth.
+    """
+    from .independent_verifier_receipt import validate_signed_verifier_receipt
+
+    errors: list[str] = []
+    if evidence.get("lane") != "independent_implementation":
+        errors.append("signed verifier receipt is only valid for the independent_implementation lane")
+    origin = claim.get("origin", {})
+    if not isinstance(origin, Mapping):
+        origin = {}
+    expected = {
+        "run_id": evidence.get("run_id"),
+        "candidate_digest": evidence.get("candidate_digest"),
+        "theorem_digest": claim.get("source_sha256"),
+        "output_digest": evidence.get("artifact_sha256"),
+    }
+    producer = {
+        "operator_id": origin.get("origin_actor_id"),
+        "implementation_id": origin.get("origin_implementation_id"),
+        "environment_id": origin.get("origin_environment_id"),
+    }
+    if not isinstance(evidence.get("actor_id"), str) or (
+        signed_receipt.get("verifier_id") != evidence.get("actor_id")
+    ):
+        errors.append("signed receipt verifier_id does not match the IDVN evidence actor_id")
+    if signed_receipt.get("receipt_id") != evidence.get("evidence_id"):
+        errors.append("signed receipt receipt_id does not match the IDVN evidence_id")
+    try:
+        result = validate_signed_verifier_receipt(
+            dict(signed_receipt),
+            trusted_public_keys=dict(trusted_public_keys),
+            expected=expected,
+            producer=producer,
+        )
+    except (TypeError, ValueError) as exc:
+        return {"valid": False, "status": "BLOCKED", "errors": [str(exc)]}
+    if result.get("status") != "SIGNED_RECEIPT_VALID":
+        errors.extend(result.get("errors", ["signed verifier receipt did not validate"]))
+    if errors:
+        return {
+            "valid": False, "status": "BLOCKED", "errors": errors,
+            "signature_valid": result.get("signature_valid", False),
+            "theorem_verified": False, "claim_promotion": False,
+        }
+    return {
+        "valid": True,
+        "status": "SIGNED_IMPLEMENTATION_RECEIPT_VALID",
+        "receipt_id": result.get("receipt_id"),
+        "receipt_digest": result.get("receipt_digest"),
+        "verifier_id": result.get("verifier_id"),
+        "implementation_id": result.get("implementation_id"),
+        "environment_id": result.get("environment_id"),
+        "signature_valid": True,
+        "bindings_valid": True,
+        "declared_separation_valid": True,
+        "execution_observed_by_validator": False,
+        "theorem_verified": False,
+        "claim_promotion": False,
+        "limitations": result.get("limitations", []),
+    }
