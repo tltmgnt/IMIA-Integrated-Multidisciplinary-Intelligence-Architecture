@@ -78,6 +78,20 @@ def reconcile_authoritative_approval(
             snapshot_assurance="AUTHORITATIVE_READ_NOT_COMPLETED",
         )
 
+    policy_failures = {
+        "POLICY_VERSION_UNAVAILABLE": "AUTHORITATIVE_POLICY_VERSION_UNAVAILABLE",
+        "STALE_POLICY_SNAPSHOT": "AUTHORITATIVE_POLICY_SNAPSHOT_STALE",
+        "POLICY_VERSION_MISMATCH": "AUTHORITATIVE_POLICY_VERSION_MISMATCH",
+    }
+    if consumption_verification.status in policy_failures:
+        return _quarantine(
+            approval_id, policy_failures[consumption_verification.status],
+            failed_source="approval_guard_policy",
+            policy_version=consumption_verification.policy_version,
+            required_policy_version=consumption_verification.required_policy_version,
+            verification_method=consumption_verification.verification_method,
+            snapshot_assurance="AUTHORITATIVE_POLICY_NOT_VERIFIED",
+        )
     try:
         history = event_store.read_events(session_id)
     except sqlite3.OperationalError as exc:
@@ -100,20 +114,6 @@ def reconcile_authoritative_approval(
             failed_source="event_store",
             failure_type=type(exc).__name__,
             snapshot_assurance="AUTHORITATIVE_READ_NOT_COMPLETED",
-        )
-    policy_failures = {
-        "POLICY_VERSION_UNAVAILABLE": "AUTHORITATIVE_POLICY_VERSION_UNAVAILABLE",
-        "STALE_POLICY_SNAPSHOT": "AUTHORITATIVE_POLICY_SNAPSHOT_STALE",
-        "POLICY_VERSION_MISMATCH": "AUTHORITATIVE_POLICY_VERSION_MISMATCH",
-    }
-    if consumption_verification.status in policy_failures:
-        return _quarantine(
-            approval_id, policy_failures[consumption_verification.status],
-            failed_source="approval_guard_policy",
-            policy_version=consumption_verification.policy_version,
-            required_policy_version=consumption_verification.required_policy_version,
-            verification_method=consumption_verification.verification_method,
-            snapshot_assurance="AUTHORITATIVE_POLICY_NOT_VERIFIED",
         )
     if consumption_verification.status == "UNAUTHENTICATED":
         return _quarantine(
