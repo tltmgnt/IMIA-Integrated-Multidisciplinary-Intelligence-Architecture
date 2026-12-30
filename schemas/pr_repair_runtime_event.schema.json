@@ -8,7 +8,8 @@
     "scope",
     "generated_from",
     "completeness_claim",
-    "events"
+    "events",
+    "coverage_summary"
   ],
   "properties": {
     "schema": {
@@ -187,6 +188,315 @@
         },
         "additionalProperties": false
       }
+    },
+    "coverage_summary": {
+      "type": "object",
+      "required": [
+        "event_count",
+        "dimensions",
+        "C_omega"
+      ],
+      "properties": {
+        "event_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dimensions": {
+          "type": "object",
+          "required": [
+            "detection",
+            "classification",
+            "handling",
+            "evidence",
+            "recovery",
+            "governance"
+          ],
+          "properties": {
+            "detection": {
+              "type": "object",
+              "required": [
+                "denominator",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_TESTED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ],
+              "properties": {
+                "denominator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "PASS": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "FAIL": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "BLOCKED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_TESTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_IMPLEMENTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_APPLICABLE": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "classification": {
+              "type": "object",
+              "required": [
+                "denominator",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_TESTED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ],
+              "properties": {
+                "denominator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "PASS": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "FAIL": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "BLOCKED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_TESTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_IMPLEMENTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_APPLICABLE": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "handling": {
+              "type": "object",
+              "required": [
+                "denominator",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_TESTED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ],
+              "properties": {
+                "denominator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "PASS": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "FAIL": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "BLOCKED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_TESTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_IMPLEMENTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_APPLICABLE": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "evidence": {
+              "type": "object",
+              "required": [
+                "denominator",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_TESTED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ],
+              "properties": {
+                "denominator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "PASS": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "FAIL": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "BLOCKED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_TESTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_IMPLEMENTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_APPLICABLE": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "recovery": {
+              "type": "object",
+              "required": [
+                "denominator",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_TESTED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ],
+              "properties": {
+                "denominator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "PASS": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "FAIL": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "BLOCKED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_TESTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_IMPLEMENTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_APPLICABLE": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "governance": {
+              "type": "object",
+              "required": [
+                "denominator",
+                "PASS",
+                "FAIL",
+                "BLOCKED",
+                "NOT_TESTED",
+                "NOT_IMPLEMENTED",
+                "NOT_APPLICABLE"
+              ],
+              "properties": {
+                "denominator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "PASS": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "FAIL": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "BLOCKED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_TESTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_IMPLEMENTED": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "NOT_APPLICABLE": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "C_omega": {
+          "type": "object",
+          "required": [
+            "definition",
+            "conservative_product",
+            "interpretation"
+          ],
+          "properties": {
+            "definition": {
+              "type": "string"
+            },
+            "conservative_product": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "interpretation": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false
