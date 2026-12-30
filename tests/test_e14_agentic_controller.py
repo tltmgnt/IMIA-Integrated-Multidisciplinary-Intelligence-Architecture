@@ -5,6 +5,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +38,18 @@ class TestE14AgenticController(unittest.TestCase):
         )
         self.assertEqual(result.status, "FAIL")
         self.assertEqual(result.exit_code, 7)
+
+    def test_execution_refuses_a_mismatched_expected_head_before_any_gate(self):
+        with patch.object(MODULE, "git", return_value="a" * 40):
+            with self.assertRaisesRegex(RuntimeError, "checkout SHA mismatch"):
+                MODULE.execute(Path("/tmp/e14-test-artifacts"), "b" * 40)
+
+    def test_fixture_export_requires_expected_declaration_markers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "fixture.log"
+            log.write_text('{"declaration":"only.one"}\\n', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "missing required markers"):
+                MODULE.verify_fixture_output(log)
 
     def test_scope_validator_rejects_missing_scope_summary(self):
         with tempfile.TemporaryDirectory() as tmp:
