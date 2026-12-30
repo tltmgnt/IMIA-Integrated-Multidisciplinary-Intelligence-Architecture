@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - "assurance/**"
+      - "docs/UEE_EVENTUALITY_MATRIX_V1.json"
+      - "docs/UEE_EVENTUALITY_MATRIX_V1.md"
+      - "tools/validate_eventuality_matrix.py"
+      - "tests/test_eventuality_matrix.py"
       - "rust/imia-cnf/**"
       - "src/imia/eventuality_ingest.py"
       - "src/imia/research_event_store.py"
@@ -82,6 +86,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Validate the 140-scenario UEE matrix
+        run: |
+          python tools/validate_eventuality_matrix.py
+          python -m unittest discover -s tests -p "test_eventuality_matrix.py" -v
       - name: Install JSON Schema validator
         run: python -m pip install "jsonschema>=4.20,<5"
       - name: Validate canonical catalog and universal registry
