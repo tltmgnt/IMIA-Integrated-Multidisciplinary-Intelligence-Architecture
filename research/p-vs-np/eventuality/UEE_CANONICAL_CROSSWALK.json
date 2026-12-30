@@ -13,11 +13,11 @@
     "operational_scenarios": 140,
     "canonical_events": 160,
     "scenario_rows": 140,
-    "candidate_links": 3,
+    "candidate_links": 99,
     "approved_links": 0
   },
   "mapping_policy": {
-    "candidate_generation": "Token overlap; top five candidates with at least two shared meaningful terms and Jaccard >= 0.20.",
+    "candidate_generation": "Token overlap; top five candidates with at least two shared terms and Jaccard >= 0.12.",
     "approval_requires": [
       "human semantic review",
       "reviewer identity",
@@ -35,7 +35,17 @@
       "trigger": "Required input or context is absent",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E103",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "missing",
+            "required"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -52,7 +62,17 @@
       "trigger": "Input is malformed or violates its declared contract",
       "expected_disposition": "REJECT",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E009",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.167,
+          "shared_terms": [
+            "malformed",
+            "input"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -86,7 +106,17 @@
       "trigger": "Reference, evidence, or state is stale relative to the exact target",
       "expected_disposition": "REVALIDATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E104",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "stale",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -137,7 +167,26 @@
       "trigger": "Declared time, memory, concurrency, or budget is exceeded",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E114",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.143,
+          "shared_terms": [
+            "exhaustion",
+            "memory"
+          ]
+        },
+        {
+          "event_id": "E028",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "resource",
+            "memory"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -171,7 +220,17 @@
       "trigger": "Required evidence is absent, incomplete, or inconclusive",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E082",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "incomplete",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -205,7 +264,17 @@
       "trigger": "Required input or context is absent",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E103",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "missing",
+            "required"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -222,7 +291,17 @@
       "trigger": "Input is malformed or violates its declared contract",
       "expected_disposition": "REJECT",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E009",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.167,
+          "shared_terms": [
+            "malformed",
+            "input"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -256,7 +335,17 @@
       "trigger": "Reference, evidence, or state is stale relative to the exact target",
       "expected_disposition": "REVALIDATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E104",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.133,
+          "shared_terms": [
+            "stale",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -307,7 +396,26 @@
       "trigger": "Declared time, memory, concurrency, or budget is exceeded",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E114",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.143,
+          "shared_terms": [
+            "exhaustion",
+            "memory"
+          ]
+        },
+        {
+          "event_id": "E028",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "resource",
+            "memory"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -341,7 +449,17 @@
       "trigger": "Required evidence is absent, incomplete, or inconclusive",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E082",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "incomplete",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -375,7 +493,17 @@
       "trigger": "Required input or context is absent",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E103",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "missing",
+            "required"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -392,7 +520,17 @@
       "trigger": "Input is malformed or violates its declared contract",
       "expected_disposition": "REJECT",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E009",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.167,
+          "shared_terms": [
+            "malformed",
+            "input"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -426,7 +564,17 @@
       "trigger": "Reference, evidence, or state is stale relative to the exact target",
       "expected_disposition": "REVALIDATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E104",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "stale",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -477,7 +625,26 @@
       "trigger": "Declared time, memory, concurrency, or budget is exceeded",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E114",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.143,
+          "shared_terms": [
+            "exhaustion",
+            "memory"
+          ]
+        },
+        {
+          "event_id": "E028",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "resource",
+            "memory"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -511,7 +678,17 @@
       "trigger": "Required evidence is absent, incomplete, or inconclusive",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E082",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "incomplete",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -545,7 +722,17 @@
       "trigger": "Required input or context is absent",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E103",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.167,
+          "shared_terms": [
+            "missing",
+            "required"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -562,7 +749,17 @@
       "trigger": "Input is malformed or violates its declared contract",
       "expected_disposition": "REJECT",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E009",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.154,
+          "shared_terms": [
+            "malformed",
+            "input"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -579,7 +776,17 @@
       "trigger": "Observed state conflicts with the declared predecessor or invariant",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E150",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "execution",
+            "state"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -596,7 +803,17 @@
       "trigger": "Reference, evidence, or state is stale relative to the exact target",
       "expected_disposition": "REVALIDATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E150",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "execution",
+            "state"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -613,7 +830,17 @@
       "trigger": "Operation fails after a subset of effects has occurred",
       "expected_disposition": "ESCALATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E036",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "execution",
+            "partial"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -647,7 +874,17 @@
       "trigger": "Declared time, memory, concurrency, or budget is exceeded",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E114",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.133,
+          "shared_terms": [
+            "exhaustion",
+            "memory"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -681,7 +918,17 @@
       "trigger": "Required evidence is absent, incomplete, or inconclusive",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E082",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.167,
+          "shared_terms": [
+            "incomplete",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -698,7 +945,17 @@
       "trigger": "Recovery cannot establish a unique safe state",
       "expected_disposition": "ESCALATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E150",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "execution",
+            "state"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -715,7 +972,17 @@
       "trigger": "Required input or context is absent",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E103",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "missing",
+            "required"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -732,7 +999,17 @@
       "trigger": "Input is malformed or violates its declared contract",
       "expected_disposition": "REJECT",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E009",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.167,
+          "shared_terms": [
+            "malformed",
+            "input"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -766,7 +1043,17 @@
       "trigger": "Reference, evidence, or state is stale relative to the exact target",
       "expected_disposition": "REVALIDATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E104",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "stale",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -817,7 +1104,26 @@
       "trigger": "Declared time, memory, concurrency, or budget is exceeded",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E114",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.143,
+          "shared_terms": [
+            "exhaustion",
+            "memory"
+          ]
+        },
+        {
+          "event_id": "E028",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "resource",
+            "memory"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -851,7 +1157,17 @@
       "trigger": "Required evidence is absent, incomplete, or inconclusive",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E082",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "incomplete",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -885,7 +1201,17 @@
       "trigger": "Required input or context is absent",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E103",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.222,
+          "shared_terms": [
+            "missing",
+            "required"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -902,7 +1228,17 @@
       "trigger": "Input is malformed or violates its declared contract",
       "expected_disposition": "REJECT",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E009",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.2,
+          "shared_terms": [
+            "malformed",
+            "input"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -936,7 +1272,17 @@
       "trigger": "Reference, evidence, or state is stale relative to the exact target",
       "expected_disposition": "REVALIDATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E104",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.143,
+          "shared_terms": [
+            "stale",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -987,7 +1333,26 @@
       "trigger": "Declared time, memory, concurrency, or budget is exceeded",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E114",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.167,
+          "shared_terms": [
+            "exhaustion",
+            "memory"
+          ]
+        },
+        {
+          "event_id": "E028",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.143,
+          "shared_terms": [
+            "resource",
+            "memory"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1021,7 +1386,17 @@
       "trigger": "Required evidence is absent, incomplete, or inconclusive",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E082",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.222,
+          "shared_terms": [
+            "incomplete",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1057,9 +1432,36 @@
       "relation_status": "UNREVIEWED_CANDIDATES",
       "candidate_event_links": [
         {
+          "event_id": "E082",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.2,
+          "shared_terms": [
+            "evidence",
+            "missing"
+          ]
+        },
+        {
+          "event_id": "E103",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.2,
+          "shared_terms": [
+            "missing",
+            "required"
+          ]
+        },
+        {
+          "event_id": "E017",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "evidence",
+            "input"
+          ]
+        },
+        {
           "event_id": "E064",
           "relation": "LEXICAL_CANDIDATE_ONLY",
-          "score": 0.222,
+          "score": 0.143,
           "shared_terms": [
             "provenance",
             "missing"
@@ -1084,9 +1486,27 @@
       "relation_status": "UNREVIEWED_CANDIDATES",
       "candidate_event_links": [
         {
+          "event_id": "E009",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "malformed",
+            "input"
+          ]
+        },
+        {
+          "event_id": "E017",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "evidence",
+            "input"
+          ]
+        },
+        {
           "event_id": "E039",
           "relation": "LEXICAL_CANDIDATE_ONLY",
-          "score": 0.2,
+          "score": 0.154,
           "shared_terms": [
             "provenance",
             "declared"
@@ -1109,7 +1529,17 @@
       "trigger": "Observed state conflicts with the declared predecessor or invariant",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E039",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.133,
+          "shared_terms": [
+            "provenance",
+            "declared"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1126,7 +1556,17 @@
       "trigger": "Reference, evidence, or state is stale relative to the exact target",
       "expected_disposition": "REVALIDATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E104",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.143,
+          "shared_terms": [
+            "evidence",
+            "stale"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1143,7 +1583,26 @@
       "trigger": "Operation fails after a subset of effects has occurred",
       "expected_disposition": "ESCALATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E153",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.143,
+          "shared_terms": [
+            "evidence",
+            "partial"
+          ]
+        },
+        {
+          "event_id": "E039",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "provenance",
+            "failure"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1160,7 +1619,17 @@
       "trigger": "Duplicate, replayed, or repeated operation is received",
       "expected_disposition": "REJECT",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E090",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.154,
+          "shared_terms": [
+            "evidence",
+            "replay"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1177,7 +1646,35 @@
       "trigger": "Declared time, memory, concurrency, or budget is exceeded",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E114",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.154,
+          "shared_terms": [
+            "exhaustion",
+            "memory"
+          ]
+        },
+        {
+          "event_id": "E028",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.133,
+          "shared_terms": [
+            "resource",
+            "memory"
+          ]
+        },
+        {
+          "event_id": "E039",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "provenance",
+            "declared"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1194,7 +1691,17 @@
       "trigger": "Actor, worker, tool, or source is unauthenticated or unauthorized",
       "expected_disposition": "REJECT",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E064",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "provenance",
+            "source"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1211,7 +1718,17 @@
       "trigger": "Required evidence is absent, incomplete, or inconclusive",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E082",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.222,
+          "shared_terms": [
+            "evidence",
+            "incomplete"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1245,7 +1762,17 @@
       "trigger": "Required input or context is absent",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E103",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "missing",
+            "required"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1262,7 +1789,17 @@
       "trigger": "Input is malformed or violates its declared contract",
       "expected_disposition": "REJECT",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E009",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.167,
+          "shared_terms": [
+            "malformed",
+            "input"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1296,7 +1833,17 @@
       "trigger": "Reference, evidence, or state is stale relative to the exact target",
       "expected_disposition": "REVALIDATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E104",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "stale",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1347,7 +1894,26 @@
       "trigger": "Declared time, memory, concurrency, or budget is exceeded",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E114",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.143,
+          "shared_terms": [
+            "exhaustion",
+            "memory"
+          ]
+        },
+        {
+          "event_id": "E028",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "resource",
+            "memory"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1381,7 +1947,17 @@
       "trigger": "Required evidence is absent, incomplete, or inconclusive",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E082",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "incomplete",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1415,7 +1991,17 @@
       "trigger": "Required input or context is absent",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E103",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.167,
+          "shared_terms": [
+            "missing",
+            "required"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1432,7 +2018,17 @@
       "trigger": "Input is malformed or violates its declared contract",
       "expected_disposition": "REJECT",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E009",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.154,
+          "shared_terms": [
+            "malformed",
+            "input"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1466,7 +2062,17 @@
       "trigger": "Reference, evidence, or state is stale relative to the exact target",
       "expected_disposition": "REVALIDATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E104",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "stale",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1517,7 +2123,17 @@
       "trigger": "Declared time, memory, concurrency, or budget is exceeded",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E114",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.133,
+          "shared_terms": [
+            "exhaustion",
+            "memory"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1551,7 +2167,17 @@
       "trigger": "Required evidence is absent, incomplete, or inconclusive",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E082",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.167,
+          "shared_terms": [
+            "incomplete",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1585,7 +2211,17 @@
       "trigger": "Required input or context is absent",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E103",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.167,
+          "shared_terms": [
+            "missing",
+            "required"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1602,7 +2238,17 @@
       "trigger": "Input is malformed or violates its declared contract",
       "expected_disposition": "REJECT",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E009",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.154,
+          "shared_terms": [
+            "malformed",
+            "input"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1653,7 +2299,17 @@
       "trigger": "Operation fails after a subset of effects has occurred",
       "expected_disposition": "ESCALATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E071",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "verification",
+            "fails"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1687,7 +2343,17 @@
       "trigger": "Declared time, memory, concurrency, or budget is exceeded",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E114",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.133,
+          "shared_terms": [
+            "exhaustion",
+            "memory"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1721,7 +2387,17 @@
       "trigger": "Required evidence is absent, incomplete, or inconclusive",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E082",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.167,
+          "shared_terms": [
+            "incomplete",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1755,7 +2431,17 @@
       "trigger": "Required input or context is absent",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E103",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.2,
+          "shared_terms": [
+            "missing",
+            "required"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1772,7 +2458,17 @@
       "trigger": "Input is malformed or violates its declared contract",
       "expected_disposition": "REJECT",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E009",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "malformed",
+            "input"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1806,7 +2502,17 @@
       "trigger": "Reference, evidence, or state is stale relative to the exact target",
       "expected_disposition": "REVALIDATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E104",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.133,
+          "shared_terms": [
+            "stale",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1857,7 +2563,26 @@
       "trigger": "Declared time, memory, concurrency, or budget is exceeded",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E114",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.154,
+          "shared_terms": [
+            "exhaustion",
+            "memory"
+          ]
+        },
+        {
+          "event_id": "E028",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.133,
+          "shared_terms": [
+            "resource",
+            "memory"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1891,7 +2616,17 @@
       "trigger": "Required evidence is absent, incomplete, or inconclusive",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E082",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.2,
+          "shared_terms": [
+            "incomplete",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1925,7 +2660,17 @@
       "trigger": "Required input or context is absent",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E103",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "missing",
+            "required"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1942,7 +2687,17 @@
       "trigger": "Input is malformed or violates its declared contract",
       "expected_disposition": "REJECT",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E009",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.167,
+          "shared_terms": [
+            "malformed",
+            "input"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -1976,7 +2731,17 @@
       "trigger": "Reference, evidence, or state is stale relative to the exact target",
       "expected_disposition": "REVALIDATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E104",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "stale",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -2027,7 +2792,26 @@
       "trigger": "Declared time, memory, concurrency, or budget is exceeded",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E114",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.143,
+          "shared_terms": [
+            "exhaustion",
+            "memory"
+          ]
+        },
+        {
+          "event_id": "E028",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "resource",
+            "memory"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -2061,7 +2845,17 @@
       "trigger": "Required evidence is absent, incomplete, or inconclusive",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E082",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.182,
+          "shared_terms": [
+            "incomplete",
+            "evidence"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -2146,7 +2940,26 @@
       "trigger": "CI passes on a superseded commit while current head differs",
       "expected_disposition": "REVALIDATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E097",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.154,
+          "shared_terms": [
+            "passes",
+            "commit"
+          ]
+        },
+        {
+          "event_id": "E104",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.133,
+          "shared_terms": [
+            "commit",
+            "head"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -2231,7 +3044,35 @@
       "trigger": "Independent verifier consumes evidence generated by the implementation worker",
       "expected_disposition": "REJECT",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E080",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.143,
+          "shared_terms": [
+            "independent",
+            "implementation"
+          ]
+        },
+        {
+          "event_id": "E093",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.133,
+          "shared_terms": [
+            "independent",
+            "implementation"
+          ]
+        },
+        {
+          "event_id": "E122",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "independent",
+            "verifier"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -2248,7 +3089,26 @@
       "trigger": "Evidence journal contains a valid prefix followed by a truncated record",
       "expected_disposition": "ESCALATE",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E090",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.133,
+          "shared_terms": [
+            "evidence",
+            "record"
+          ]
+        },
+        {
+          "event_id": "E152",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.133,
+          "shared_terms": [
+            "evidence",
+            "record"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -2292,6 +3152,33 @@
             "artifact",
             "digest"
           ]
+        },
+        {
+          "event_id": "E117",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.143,
+          "shared_terms": [
+            "artifact",
+            "digest"
+          ]
+        },
+        {
+          "event_id": "E016",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.133,
+          "shared_terms": [
+            "binding",
+            "digest"
+          ]
+        },
+        {
+          "event_id": "E059",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "binding",
+            "digest"
+          ]
         }
       ],
       "approved_event_links": [],
@@ -2310,7 +3197,26 @@
       "trigger": "Workflow is cancelled or skipped but report attempts to mark it passed",
       "expected_disposition": "REJECT",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E100",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.154,
+          "shared_terms": [
+            "workflow",
+            "cancelled"
+          ]
+        },
+        {
+          "event_id": "E102",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.133,
+          "shared_terms": [
+            "workflow",
+            "skipped"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
@@ -2412,7 +3318,35 @@
       "trigger": "Repair is committed but required verification evidence is missing",
       "expected_disposition": "BLOCK",
       "relation_status": "UNREVIEWED_CANDIDATES",
-      "candidate_event_links": [],
+      "candidate_event_links": [
+        {
+          "event_id": "E082",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.167,
+          "shared_terms": [
+            "evidence",
+            "missing"
+          ]
+        },
+        {
+          "event_id": "E103",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.167,
+          "shared_terms": [
+            "required",
+            "missing"
+          ]
+        },
+        {
+          "event_id": "E064",
+          "relation": "LEXICAL_CANDIDATE_ONLY",
+          "score": 0.125,
+          "shared_terms": [
+            "but",
+            "missing"
+          ]
+        }
+      ],
       "approved_event_links": [],
       "review": {
         "status": "NOT_REVIEWED",
