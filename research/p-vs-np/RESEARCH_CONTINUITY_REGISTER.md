@@ -1634,3 +1634,10 @@ Other exact-head successful workflows:
 - GTP focused runs `52649450041` and `52649452563`, M51 run `52649452791`, and ResearchOS integration run `52649452601` were queued at last observation; no completed job result was available. Generic CI `52649447079` and curriculum evidence `52649448507` failed with zero jobs exposed and remain UNKNOWN/UNCLASSIFIED.
 - The GTP eventuality catalog and schema were authored; all event test statuses remain NOT_TESTED pending a completed exact-head run. The single explicitly NOT_IMPLEMENTED lifecycle event remains outside this stateless component slice.
 - PR #1124 remains open/draft, so PR #1130 is a stacked dependent change. Do not merge #1130 until #1124 is resolved, the base is updated, and all exact-head checks are rerun.
+
+
+### PR #1130 branch ancestry and curriculum reconciliation
+
+- At the latest ancestry inspection, PR #1130 branch head was `9d6f1f1fe0e5ce3770b8d629091962031f9ad455`; stacked base PR #1124 had advanced to `2861cd7e42fe75c9dfaa1abd5d5f0b2e71445ed4`.
+- GitHub comparison reported 46 commits ahead, 3 behind, and `mergeable=false`. The base changes touch GTP-02 binding implementation/tests and the cumulative curriculum. The base's GTP-02 repair-cycle curriculum entry was synchronized into PR #1130's curriculum; this does not create the required merge ancestry.
+- No available repository operation in this workflow completed a rebase or merge of the base branch into PR #1130. Keep the PR draft and unmerged until the branch ancestry is reconciled and all exact-head checks are rerun.
