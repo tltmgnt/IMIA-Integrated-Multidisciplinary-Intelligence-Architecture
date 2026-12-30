@@ -597,7 +597,7 @@ def plan_and_execute_repair(
             "fresh_remote_ci_required": True,
             "commit_push_merge_performed": False,
         }
-    except (RepairRuntimeError, OSError, UnicodeDecodeError, ValueError) as exc:
+    except Exception as exc:
         return {
             "status": "ERROR",
             "phase": "MODEL_OR_SANDBOX_EXECUTION",
