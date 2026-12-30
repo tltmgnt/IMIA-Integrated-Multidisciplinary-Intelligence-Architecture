@@ -221,9 +221,11 @@ impl Campaign {
     }
 
     pub fn required_gates_passed(&self, workstream_id: &str) -> bool {
-        self.gates.iter()
+        let required_gates: Vec<&Gate> = self.gates.iter()
             .filter(|gate| gate.workstream_id == workstream_id && gate.required)
-            .all(|gate| !gate.evidence_ids.is_empty()
+            .collect();
+        !required_gates.is_empty()
+            && required_gates.iter().all(|gate| !gate.evidence_ids.is_empty()
                 && gate.evidence_ids.iter().all(|id| {
                     self.evidence.iter().any(|item| item.id == *id
                         && item.workstream_id == workstream_id
@@ -359,6 +361,18 @@ mod tests {
             rationale: "All required PR 1122 gates pass at the pinned head.".into(),
         });
         assert_eq!(c.validate(), Ok(()));
+    }
+
+    #[test]
+    fn refuses_acceptance_when_no_required_gates_are_defined() {
+        let mut c = campaign();
+        c.gates.clear();
+        c.decisions.push(WorkstreamDecision {
+            workstream_id: "pr-1122".into(),
+            decision: TectDecision::Accept,
+            rationale: "No gates were configured".into(),
+        });
+        assert_eq!(c.validate(), Err(CampaignError::InvalidAcceptDecision));
     }
 
     #[test]
