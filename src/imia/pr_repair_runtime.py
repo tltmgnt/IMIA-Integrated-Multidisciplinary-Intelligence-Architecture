@@ -220,10 +220,12 @@ class BubblewrapSandboxExecutor:
     """
 
     def __init__(self, *, authorization_verifier: Callable[[HostAuthorization], bool],
+                 target_head_verifier: Callable[[str, int, str], bool],
                  bubblewrap: str = "bwrap",
                  read_only_roots: tuple[str, ...] = ("/usr", "/bin", "/lib", "/lib64"),
                  timeout_seconds: int = 900):
         self._verify_authorization = authorization_verifier
+        self._verify_target_head = target_head_verifier
         self._bubblewrap = bubblewrap
         self._roots = tuple(Path(item) for item in read_only_roots)
         self._timeout = timeout_seconds
@@ -234,6 +236,8 @@ class BubblewrapSandboxExecutor:
                 now: str | None = None) -> SandboxExecutionResult:
         if not self._verify_authorization(authorization):
             raise RepairRuntimeError("trusted host authorization verification failed")
+        if not self._verify_target_head(repository, pr_number, base_sha):
+            raise RepairRuntimeError("live PR state/head changed or target is no longer open")
         if not test_argv or any(not isinstance(arg, str) or not arg for arg in test_argv):
             raise RepairRuntimeError("tests must be a non-empty host-selected argv, never model commands")
         executable = shutil.which(self._bubblewrap)
@@ -319,7 +323,8 @@ class AgenticRepairRuntime:
 
     def repair(self, *, evidence: RepairEvidence, assessment: RepairAssessment,
                authorization: HostAuthorization, source_context: str, workspace: str | Path,
-               test_argv: tuple[str, ...], now: str | None = None) -> tuple[ModelRepairPlan, SandboxExecutionResult]:
+               test_argv: tuple[str, ...], worker_id: str,
+               now: str | None = None) -> tuple[ModelRepairPlan, SandboxExecutionResult]:
         if evidence.pr_head_sha != evidence.observed_head_sha:
             raise RepairRuntimeError("PR head changed after diagnosis; re-observe before planning")
         if evidence.workflow_head_sha != evidence.pr_head_sha:
@@ -328,7 +333,7 @@ class AgenticRepairRuntime:
         result = self._executor.execute(
             workspace=workspace, plan=plan, authorization=authorization,
             repository=evidence.repository, pr_number=evidence.pr_number,
-            base_sha=evidence.pr_head_sha, worker_id="model-repair-worker",
+            base_sha=evidence.pr_head_sha, worker_id=worker_id,
             test_argv=test_argv, now=now,
         )
         return plan, result
