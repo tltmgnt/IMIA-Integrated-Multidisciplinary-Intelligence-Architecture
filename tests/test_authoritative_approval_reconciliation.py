@@ -8,6 +8,14 @@ from imia.research_event_store import ZERO_DIGEST, ResearchEventStore, event_dig
 
 APPROVAL = "approval-authoritative"
 DIGEST = "e" * 64
+SIGNING_KEY = b"FI-017 test key material with 32+ bytes!!"
+
+
+def authenticated_guard(tmp_path):
+    return DurableApprovalConsumptionGuard(
+        tmp_path / "approvals.sqlite3", receipt_signing_key=SIGNING_KEY,
+        receipt_key_id="fi017-test-key",
+    )
 
 
 def reconcile(guard, store):
@@ -17,7 +25,7 @@ def reconcile(guard, store):
 
 
 def test_empty_authoritative_stores_allow_only_no_observation_classification(tmp_path):
-    guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    guard = authenticated_guard(tmp_path)
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     result = reconcile(guard, store)
     assert result["status"] == "NO_DURABLE_OBSERVATION"
@@ -26,7 +34,7 @@ def test_empty_authoritative_stores_allow_only_no_observation_classification(tmp
 
 
 def test_consumption_receipt_without_transition_stays_consumed(tmp_path):
-    guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    guard = authenticated_guard(tmp_path)
     guard.consume(
         APPROVAL, request_digest=DIGEST, consumer_id="tect", consumed_at=10.0
     )
@@ -37,7 +45,7 @@ def test_consumption_receipt_without_transition_stays_consumed(tmp_path):
 
 
 def test_unreadable_or_corrupt_event_history_never_becomes_absence(tmp_path):
-    guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    guard = authenticated_guard(tmp_path)
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     connection = sqlite3.connect(store.database)
     connection.execute(
@@ -52,7 +60,7 @@ def test_unreadable_or_corrupt_event_history_never_becomes_absence(tmp_path):
 
 
 def test_guard_receipt_is_returned_only_after_integrity_checked_read(tmp_path):
-    guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    guard = authenticated_guard(tmp_path)
     guard.consume(
         APPROVAL, request_digest=DIGEST, consumer_id="tect", consumed_at=10.0
     )
@@ -61,7 +69,7 @@ def test_guard_receipt_is_returned_only_after_integrity_checked_read(tmp_path):
 
 
 def test_transition_without_consumption_is_quarantined(tmp_path):
-    guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    guard = authenticated_guard(tmp_path)
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     event = {
         "sequence": 0,
@@ -77,7 +85,7 @@ def test_transition_without_consumption_is_quarantined(tmp_path):
 
 
 def test_request_digest_disagreement_is_quarantined(tmp_path):
-    guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    guard = authenticated_guard(tmp_path)
     guard.consume(
         APPROVAL, request_digest=DIGEST, consumer_id="tect", consumed_at=10.0
     )
@@ -123,7 +131,7 @@ def _terminal(approval_id=APPROVAL, supersedes="intent-1", digest=DIGEST):
 
 
 def test_intent_without_terminal_is_blocked_even_if_consumption_absent(tmp_path):
-    guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    guard = authenticated_guard(tmp_path)
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     _journal_event(store, "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED", _intent())
     result = reconcile(guard, store)
@@ -133,7 +141,7 @@ def test_intent_without_terminal_is_blocked_even_if_consumption_absent(tmp_path)
 
 
 def test_matching_intent_transition_and_consumption_reconcile_consistently(tmp_path):
-    guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    guard = authenticated_guard(tmp_path)
     guard.consume(APPROVAL, request_digest=DIGEST, consumer_id="tect", consumed_at=10.0)
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     _journal_event(store, "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED", _intent())
@@ -148,7 +156,7 @@ def test_matching_intent_transition_and_consumption_reconcile_consistently(tmp_p
 
 
 def test_duplicate_intents_are_quarantined(tmp_path):
-    guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    guard = authenticated_guard(tmp_path)
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     _journal_event(store, "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED", _intent())
     _journal_event(
@@ -161,7 +169,7 @@ def test_duplicate_intents_are_quarantined(tmp_path):
 
 
 def test_stale_terminal_supersedes_reference_is_quarantined(tmp_path):
-    guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    guard = authenticated_guard(tmp_path)
     guard.consume(APPROVAL, request_digest=DIGEST, consumer_id="tect", consumed_at=10.0)
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     _journal_event(store, "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED", _intent())
@@ -175,7 +183,7 @@ def test_stale_terminal_supersedes_reference_is_quarantined(tmp_path):
 
 
 def test_failure_terminal_with_consumption_is_contradictory(tmp_path):
-    guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    guard = authenticated_guard(tmp_path)
     guard.consume(APPROVAL, request_digest=DIGEST, consumer_id="tect", consumed_at=10.0)
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     _journal_event(store, "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED", _intent())
@@ -189,7 +197,7 @@ def test_failure_terminal_with_consumption_is_contradictory(tmp_path):
 
 
 def test_conflicting_transition_and_failure_terminals_are_quarantined(tmp_path):
-    guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    guard = authenticated_guard(tmp_path)
     store = ResearchEventStore(tmp_path / "events.sqlite3")
     _journal_event(store, "TECT_X_TRANSITION_AUTHORIZATION_REQUESTED", _intent())
     _journal_event(
@@ -202,3 +210,28 @@ def test_conflicting_transition_and_failure_terminals_are_quarantined(tmp_path):
     )
     result = reconcile(guard, store)
     assert result["status"] == "CONTRADICTORY_OR_DUPLICATE_TERMINALS"
+
+
+
+def test_legacy_unauthed_consumption_receipt_is_not_treated_as_verified(tmp_path):
+    legacy_guard = DurableApprovalConsumptionGuard(tmp_path / "approvals.sqlite3")
+    legacy_guard.consume(
+        APPROVAL, request_digest=DIGEST, consumer_id="tect", consumed_at=10.0
+    )
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    result = reconcile(legacy_guard, store)
+    assert result["status"] == "UNAUTHENTICATED_CONSUMPTION_RECEIPT"
+    assert result["recommended_action"] == "QUARANTINE_READ_ONLY"
+    assert result["retry_authorized"] is False
+    assert result["storage_mutated"] is False
+
+
+def test_authenticated_receipt_is_explicitly_identified_in_result(tmp_path):
+    guard = authenticated_guard(tmp_path)
+    guard.consume(
+        APPROVAL, request_digest=DIGEST, consumer_id="tect", consumed_at=10.0
+    )
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    result = reconcile(guard, store)
+    assert result["consumption_verification"] == "AUTHENTICATED"
+    assert result["consumption_verification_method"] == "HMAC-SHA256"

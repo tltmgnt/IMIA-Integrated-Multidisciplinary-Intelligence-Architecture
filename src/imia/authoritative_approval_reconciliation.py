@@ -53,8 +53,24 @@ def reconcile_authoritative_approval(
     if not isinstance(approval_id, str) or not approval_id.strip():
         raise ValueError("approval_id is required")
 
-    consumption = guard.verified_lookup(approval_id)
+    consumption_verification = guard.verify_lookup(approval_id)
     history = event_store.read_events(session_id)
+    if consumption_verification.status == "UNAUTHENTICATED":
+        return _quarantine(
+            approval_id, "UNAUTHENTICATED_CONSUMPTION_RECEIPT",
+            receipt_version=consumption_verification.receipt_version,
+            verification_method=consumption_verification.verification_method,
+            key_id=None,
+        )
+    if consumption_verification.status not in {"AUTHENTICATED", "NOT_PRESENT"}:
+        return _quarantine(
+            approval_id, "UNRECOGNIZED_CONSUMPTION_VERIFICATION_STATUS",
+            verification_status=consumption_verification.status,
+        )
+    consumption = (
+        dict(consumption_verification.receipt)
+        if consumption_verification.receipt is not None else None
+    )
     intents = [
         event for event in history
         if event.get("event_type") == INTENT_EVENT
@@ -183,6 +199,8 @@ def reconcile_authoritative_approval(
     return {
         **result,
         "snapshot_assurance": "AUTHORITATIVE_READERS_COMPLETED_AND_VERIFIED",
+        "consumption_verification": consumption_verification.status,
+        "consumption_verification_method": consumption_verification.verification_method,
         "session_id": session_id,
         "intent_count": len(intents),
         "transition_count": len(transitions),
