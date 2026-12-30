@@ -86,3 +86,25 @@ At exact commit `955499244e1235bba759b3b8d38e04aeb67363e9`, the ALR workflow pas
 The bundle contains volatile monitoring-age diagnostics calculated from two adjacent wall-clock timestamps. A sub-millisecond floating-point age can be rendered differently by Python and Rust JSON serializers. The current repair rounds only the reported diagnostic age to millisecond precision; the unrounded value is still used for freshness/stop decisions. A regression test pins the report representation. This is a bounded repair hypothesis pending exact-head CI, not yet a verified root cause or accepted fix.
 
 The shared-journal adapter and its focused test were added after the failing run, and the ALR workflow was updated to execute those tests and register itself in the central curriculum evidence intake. The next exact-head run must establish both cross-language digest agreement and shared-journal adapter tests. Workflow runs with failure conclusions but zero jobs/logs remain UNCLASSIFIED; no step-level cause is inferred.
+
+
+## ALR-07 — structured rejection persistence (implementation added)
+
+The ALR adapter now accepts a structured verifier rejection containing an
+occurrence ID, local event identifier, rejection code, input digest, diagnostic
+digest, source component, timestamp, and optional exact commit. It appends
+through the existing EventJournal as a two-record `CREATED → INVALID`
+lifecycle. The failure record is `UNCLASSIFIED`, `FAILED`, and governance
+pending. Unknown local IDs are preserved in the event type while normalized
+to local catch-all `ALR-EVT-015`; no canonical E001-E160 mapping is invented.
+
+Tests cover ordinary digest mismatch persistence, unknown-ID retention, and
+rejection of malformed digests before writes. The appends are not atomic as a
+pair; an interruption can leave a CREATED-only occurrence that must be
+preserved and recovered through a linked follow-up. The helper is not yet
+invoked by the verifier CLI. Runtime integration and interruption fault
+injection remain pending.
+
+**Status at this PR:** IMPLEMENTED; EXACT-HEAD VERIFICATION PENDING.
+The workflow's existing ALR journal test command is the intended executable
+oracle. No event dimension is marked verified until that exact-head run passes.
