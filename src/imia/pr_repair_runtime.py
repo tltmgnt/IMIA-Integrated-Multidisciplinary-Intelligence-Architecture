@@ -282,8 +282,18 @@ class BubblewrapSandboxExecutor:
             [{"path": item.path, "content": item.content} for item in plan.files],
             sort_keys=True, ensure_ascii=False,
         ).encode())
-        for target, item in targets:
-            target.write_text(item.content, encoding="utf-8", newline="")
+        original_contents = [(target, target.read_bytes() if target.exists() else None)
+                             for target, _ in targets]
+        try:
+            for target, item in targets:
+                target.write_text(item.content, encoding="utf-8", newline="")
+        except OSError as exc:
+            for target, original in reversed(original_contents):
+                if original is None:
+                    target.unlink(missing_ok=True)
+                else:
+                    target.write_bytes(original)
+            raise RepairRuntimeError("patch application failed; workspace rollback attempted") from exc
 
         binds: list[str] = []
         for runtime_root in self._roots:
@@ -301,10 +311,20 @@ class BubblewrapSandboxExecutor:
             "--", *test_argv,
         ]
         started = time.monotonic()
-        completed = subprocess.run(
-            command, cwd=root, capture_output=True, text=True, timeout=self._timeout,
-            check=False, env={"PATH": "/usr/bin:/bin", "HOME": "/tmp/home", "LANG": "C.UTF-8"},
-        )
+        try:
+            completed = subprocess.run(
+                command, cwd=root, capture_output=True, text=True, timeout=self._timeout,
+                check=False, env={"PATH": "/usr/bin:/bin", "HOME": "/tmp/home", "LANG": "C.UTF-8"},
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            for target, original in reversed(original_contents):
+                if original is None:
+                    target.unlink(missing_ok=True)
+                else:
+                    target.write_bytes(original)
+            raise RepairRuntimeError(
+                "sandbox execution failed or timed out; workspace rollback attempted"
+            ) from exc
         duration = time.monotonic() - started
         return SandboxExecutionResult(
             execution_id=_sha256(f"{proposal_id}:{time.time_ns()}".encode())[:24],
