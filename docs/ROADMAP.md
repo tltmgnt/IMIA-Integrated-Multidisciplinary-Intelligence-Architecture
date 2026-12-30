@@ -178,11 +178,11 @@ The initial W25–W27 engine slice merged in PR #687 (merge commit `cf3629f1e6e1
 - [x] GTP-01 — Add versioned universal theorem contract, explicit scope/quantifiers/assumptions/dependencies/proof obligations, deterministic digest, and copy-on-write adapter into the existing ProofRegistry.
 - [ ] GTP-01 acceptance — exact-head unit/JSON-schema CI, adversarial review, and independent reproduction.
 - [ ] GTP-02 — Human-reviewed theorem-to-Lean formalization adapter with exact statement/assumption/import binding.
-- [ ] GTP-03 — Proof-search interface and bounded search-tree orchestration with kernel-checked outputs.
-- [ ] GTP-04 — Counterexample and falsification adapters; distinguish finite counterexamples from non-proof bounded searches.
-- [ ] GTP-05 — Domain-specific theorem libraries and reusable lemma retrieval.
-- [ ] GTP-06 — Independent proof artifact verification, axiom/dependency audit, replay, and governance integration.
-- [ ] GTP-07 — Research interface and multi-domain evaluation benchmarks.
+- [x] GTP-03 — Bounded candidate-stream orchestration with theorem-digest binding and verifier-gated acceptance; full tactic generation/search strategies remain pending.
+- [x] GTP-04 — Finite counterexample adapter with explicit finite scope and non-proof status; symbolic/SMT falsification remains pending.
+- [x] GTP-05 — Immutable digest-addressed lemma catalogue and deterministic lexical retrieval; source authentication and semantic retrieval remain pending.
+- [x] GTP-06 — Read-only artifact/digest/theorem/axiom consistency audit; independent kernel replay and governance integration remain pending.
+- [x] GTP-07 — Outcome aggregation and domain-stratified benchmark interface; independent multi-domain corpus and evaluation remain pending.
 
 GTP-01 is implemented in branch `feat/general-purpose-theorem-contract-v1`; verification is pending. It is a theorem representation/registration contract, not a general-purpose theorem prover.
 
@@ -195,3 +195,32 @@ GTP-01 is implemented in branch `feat/general-purpose-theorem-contract-v1`; veri
 - [ ] Execute GTP-02 tests and Ruff on the exact PR head; inspect actual CI step results.
 - [ ] Perform adversarial review and independent reproduction of the binding contract.
 - [ ] Add reviewed-manifest JSON Schema and durable formal-check evidence integration only after exact contract and runner behavior are verified.
+
+### GTP-03–GTP-07 parallel engine slice (IMPLEMENTED; VERIFICATION PENDING)
+
+- [x] Add bounded proof-search orchestration that accepts only verifier-reported Lean acceptance and records bounded outcomes separately.
+- [x] Add finite counterexample adapter over the existing finite checker; finite passes cannot prove universal claims.
+- [x] Add immutable digest-addressed lemma catalogue with deterministic lexical retrieval.
+- [x] Add read-only proof-artifact consistency/axiom audit with fail-closed missing-axiom handling.
+- [x] Add domain-stratified search-outcome benchmark aggregation.
+- [ ] Execute exact-head GTP focused tests, Ruff, and compile checks; inspect CI step results.
+- [ ] Add a real proof-search backend and Lean-kernel integration with bounded resource controls.
+- [ ] Add symbolic/SMT counterexample engines and independently checkable certificates.
+- [ ] Establish authenticated source provenance and reviewer-approved lemma dependency import.
+- [ ] Implement independent Lean replay/kernel verification and connect approved evidence to CampaignEvidenceRegistry/TECT-X without duplicating authority.
+- [ ] Build independently curated, multi-domain benchmark corpus and publish reproducible baseline results.
+
+
+### GTP-03–GTP-07 repair and eventuality hardening (IMPLEMENTED; EXACT-HEAD VERIFICATION PENDING)
+
+- [x] Correct the bounded-search regression oracle: distinguish exact stream exhaustion from a real over-budget stream; preserve the implementation's status semantics.
+- [x] Record candidate-stream exceptions, verifier exceptions, malformed candidates, and unserializable verifier records without promoting results.
+- [x] Validate immutable lemma record digests on registration and retrieval; reject duplicate IDs and tampered records.
+- [x] Add a component-scoped eventuality matrix, machine-readable catalog, and JSON Schema. Canonical taxonomy mapping and lifecycle ownership remain pending.
+- [x] Expand adversarial/boundary tests for finite-search limits, predicate failures, lemma tampering, audit mismatch, and benchmark invalid inputs.
+- [ ] Re-run focused GTP workflow, Ruff, GTP tests, and module compilation on the final exact head; inspect every step log.
+- [ ] Re-run aggregate CI and curriculum-evidence workflows; classify no-job/unknown outcomes separately from source failures.
+- [ ] Add dedicated missing-artifact, malformed-axiom, finite-no-counterexample, invalid catalogue limit, and benchmark domain tests.
+- [ ] Connect event records to existing durable event/evidence authorities and TECT-X; no parallel registry.
+- [ ] Implement independent Lean kernel replay, proof provenance authentication, resource/cancellation supervision, and restart/recovery only through approved existing architecture.
+- [ ] Reconcile PR #1130's stacked base with PR #1124 and revalidate downstream PRs before merge.

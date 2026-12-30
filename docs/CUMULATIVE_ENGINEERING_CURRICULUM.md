@@ -990,6 +990,22 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - **Verification:** tests authored; exact-head test/Ruff execution not yet observed. Independent reproduction NOT PERFORMED. No theorem proof or general theorem-proving capability is claimed.
 
 
+## M14.22 — GTP-03–GTP-07 eventuality-aware repair (IN PROGRESS)
+
+- **Work item:** PR #1130, GTP-03 through GTP-07 parallel engine slice.
+- **Repository / branch:** `tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture`, `feat/gtp-03-07-parallel-engine-slice`.
+- **Initial observed source head:** `4351f5608571dcfe91e5873b274f1cf085d022b5`; subsequent repair commits are recorded in the PR history. Final exact head must be re-read after all curriculum/continuity edits.
+- **Initial failures:** GTP focused workflow runs `52647841810` and `52647843670` failed at Ruff before test execution. Findings: TRY004 (malformed catalogue record should raise TypeError), BLE001 (untrusted verifier exception handler lacked explicit lint justification), and I001 (unsorted test imports). Aggregate M51 equivalence run `52647843515` ran the full Python suite and failed one GTP test: it expected LIMIT_REACHED for a one-item iterator with a one-item budget, although the implementation's look-ahead observed true exhaustion. The run reported 2,667 passed, 41 skipped, 35 subtests passed, and 1 failed.
+- **Root cause:** two lint-contract defects in implementation/test style and one incorrect test oracle. The budget test did not supply a candidate beyond the budget; it therefore did not exercise LIMIT_REACHED. The original status implementation was retained and the test was corrected to separately cover exact exhaustion and a stream with a second candidate.
+- **Competing hypotheses:** (a) change production status semantics to label any fully consumed budget LIMIT_REACHED; (b) preserve stream-aware semantics and correct the oracle; (c) add a third ambiguous terminal state. Evidence supports (b): one look-ahead distinguishes exact exhaustion from an actual remaining candidate. The look-ahead consumes one candidate and this behavior is documented.
+- **Corrected implementation:** record candidate iterator exceptions as ERROR; explicitly justify broad exception capture for untrusted candidate/verifier backends; classify unserializable verifier records; validate immutable lemma record digests on registration and retrieval; reject duplicate IDs and tampered catalogue records; preserve all claim-promotion flags as false.
+- **Tests added:** exact exhaustion versus over-budget stream; verifier and generator exceptions; malformed candidate; unserializable verifier record; invalid digest/budget; missing artifact despite LEAN_ACCEPTED; finite limit and predicate exception; catalogue tamper/duplicate/invalid limit; theorem/status/axiom audit mismatch; duplicate benchmark IDs, unknown outcomes, and empty input. The exact-head workflow has not yet been observed passing after these edits.
+- **Eventualities:** added `docs/GTP_PARALLEL_ENGINE_EVENTUALITY_MATRIX.md`, `docs/GTP_PARALLEL_ENGINE_EVENTUALITY_CATALOG.json`, and `schemas/gtp_parallel_eventuality_catalog.schema.json`. Events with no executable owner remain NOT_IMPLEMENTED; test-authored events remain NOT_TESTED until exact-head CI evidence exists.
+- **Failed approach preserved:** changing production semantics solely to satisfy the original one-item LIMIT_REACHED assertion would have mislabeled a fully exhausted stream. The corrected test fixture uses a second candidate to prove the budget is reached.
+- **Verification:** earlier focused runs failed at lint, and the aggregate run failed the test oracle. Repair tests and lint have been authored but not yet confirmed passing on the final exact head. No independent clean-checkout reproduction and no formal proof are claimed.
+- **Residual risks:** the GTP-03..07 primitives remain stateless and do not provide durable event persistence, process restart/replay, timeout/cancellation/resource supervision, concurrency controls, authenticated lemma provenance, independent Lean-kernel replay, or TECT-X/CampaignEvidenceRegistry integration. GTP-06 remains a read-only consistency audit. GTP-04 remains finite. GTP-07 has no independent benchmark corpus. Canonical event taxonomy mapping remains pending.
+- **Disposition:** IN PROGRESS / VERIFICATION PENDING. PR remains draft and unmerged. Do not promote GTP-03..07 acceptance until final-head focused tests, lint, compilation, aggregate CI, event-catalog schema validation, and branch-stack review are evidenced.
+
 ### GTP-02 repair cycle — binding revalidation hardening (IN PROGRESS)
 
 - **Work item:** PR #1124, follow-up repair commits b6b405dfd59fddaa0e7377507b271df484c3a33f and 177281b1e76bb76ceec00756d088b9d0d05827be.
@@ -1000,3 +1016,30 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - **Verification status:** implementation committed; exact-head CI for repaired head 177281b1e76bb76ceec00756d088b9d0d05827be not yet observed. Local execution and independent reproduction NOT PERFORMED. The original failed run remains a historical failure.
 - **Residual risks:** import extraction is a deliberately narrow source-text check, not a Lean parser; reviewer metadata is not a cryptographic identity; trusted Lean source execution is not sandboxed; theorem statement fidelity remains human-attested only.
 - **Next gate:** inspect the repaired exact-head workflow and job logs, resolve every failure, then independently reproduce positive and adversarial binding checks.
+
+### M14.22 verification addendum — workflow queue and finalization boundary
+
+- **Implementation/CI-wiring head before this addendum:** `e530ca30fc98c010727ec425f57428fad09404bc`.
+- **Exact-head workflow observation before this addendum:** GTP focused runs `52649450041` and `52649452563` were queued; M51 aggregate run `52649452791` and ResearchOS integration run `52649452601` were also queued. No job-step result was available at that observation. Generic CI run `52649447079` and curriculum-evidence run `52649448507` completed with failure but exposed zero jobs; classify these as UNKNOWN/UNCLASSIFIED, not as code failures or passes.
+- **Acceptance state:** all authored regression cases and JSON schema/catalog validation remain NOT_TESTED until the final-head workflows complete. Do not update event catalog statuses to PASS based on authored tests.
+- **Next:** inspect the final head after this record update; poll the focused GTP workflow and aggregate checks; preserve exact logs and update event statuses only from observed outcomes.
+
+
+### M14.22 branch ancestry addendum
+
+- **Observed PR branch head before this addendum:** `9d6f1f1fe0e5ce3770b8d629091962031f9ad455`.
+- **Current stacked base:** PR #1124 branch `feat/gtp-02-reviewed-lean-binding` at `2861cd7e42fe75c9dfaa1abd5d5f0b2e71445ed4`; comparison reported 46 commits ahead and 3 behind, with PR #1130 `mergeable=false`.
+- **Base changes inspected:** GTP-02 binding validator, its tests, and the cumulative curriculum. The current base's GTP-02 repair-cycle curriculum section was copied into this branch so the curriculum additions are retained. The GTP-02 source/test files are inherited base changes and are not part of the GTP-03–GTP-07 repair scope.
+- **Disposition:** content synchronization does not reconcile commit ancestry. Do not merge or mark PR #1130 ready while the base is ahead and GitHub reports mergeable=false. A proper branch update/rebase/merge operation and exact-head revalidation remain blocked.
+
+
+### PR #1130 — GTP-03–GTP-07 exact-head lint/schema-test repair addendum (IN PROGRESS)
+
+- **Repair commits:** `24ec613276dcae5f1a44d40cbe967307320fe36d` (malformed digest metadata raises TypeError); `d4ff5b3c192a543c3b42a94e0ad40a31a1711b49` (test imports); `c53d053581334497709d33e22465cc750ec7be2b` (regression test for non-string digest); `76ed1f7dc64ea89b59052cf8c300e9eebe890d1a` (UEE assurance-model crosswalk and boundary notes).
+- **Observed failed exact-head run:** GTP parallel engines run `52651026570`, job `162981251745`, failed Ruff with TRY004 at `gtp_lemma_library.py:27` and F821 undefined `Path`, `json`, and `jsonschema` in the catalog schema test. The test import correction also required isort grouping.
+- **Observed aggregate failure:** M51 equivalence run `52651026523`, job `162981252129`, passed its focused M51 test file, then full suite reported 2,689 passed, 41 skipped, 35 subtests passed, and one failure: the same catalog/schema test raised NameError because `Path` was not imported. This was a test harness defect, not evidence of a GTP algorithm failure.
+- **Correction:** malformed non-string digest metadata now raises TypeError; schema test imports json, Path, jsonschema, and pytest in sorted groups; an explicit regression test covers non-string digest metadata.
+- **UEE alignment:** matrix now documents the six UEE dimensions (detection, classification, handling, persistence, governance, verification) and carefully distinguishes them from local GTP event handling. Recovery is not silently mapped to persistence or verification. UEE's starter schema is not treated as an approved populated E001–E160 taxonomy.
+- **Verification:** repaired exact head `76ed1f7dc64ea89b59052cf8c300e9eebe890d1a` has nine GitHub checks queued at last observation, including focused GTP parallel engines, M51 equivalence, and other aggregate checks. No repaired-head test, lint, build, or CI pass is yet established. Independent clean-checkout reproduction NOT PERFORMED; formal proof and independent Lean-kernel replay NOT IMPLEMENTED.
+- **Residual risks:** event journal/persistence and crash recovery, canonical E001–E160 taxonomy, 960 event-dimension obligations, authenticated provenance, TECT-X authorization, independent proof replay, and independently curated benchmark data remain pending. GTP-06 remains a consistency audit only.
+- **Disposition:** implementation repair committed; acceptance remains pending exact-head checks and independent reproduction. PR remains draft and unmerged.

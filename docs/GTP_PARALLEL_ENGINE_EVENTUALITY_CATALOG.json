@@ -1,0 +1,372 @@
+{
+  "schema_version": "imia.gtp.eventualities.v1",
+  "component": "GTP-03-through-GTP-07",
+  "events": [
+    {
+      "id": "GTP03-E001",
+      "trigger": "Malformed theorem digest or candidate budget",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Validate lowercase SHA-256 digest and integer budget before iteration.",
+      "required_response": "ValueError; no candidate is consumed.",
+      "state_transition": "INPUT→INVALID",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [
+        "test_search_rejects_invalid_limits_and_digest"
+      ],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP03-E002",
+      "trigger": "Candidate stream yields non-object or theorem digest mismatch",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Reject candidate and continue within budget; preserve attempt index and classification.",
+      "required_response": "Attempt record includes MALFORMED_CANDIDATE or THEOREM_BINDING_MISMATCH.",
+      "state_transition": "CANDIDATE→REJECTED",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [
+        "test_search_requires_kernel_acceptance_and_exact_binding",
+        "test_search_rejects_malformed_candidates_and_unserializable_verifier_records"
+      ],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP03-E003",
+      "trigger": "Verifier raises, returns malformed data, or returns non-canonicalizable acceptance record",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Record failure; never promote result; continue searching where safe.",
+      "required_response": "VERIFIER_ERROR, MALFORMED_VERIFIER_RESULT, or UNSERIALIZABLE_VERIFIER_RESULT attempt.",
+      "state_transition": "VERIFYING→ERROR/REJECTED",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [
+        "test_search_records_verifier_and_stream_exceptions",
+        "test_search_rejects_malformed_candidates_and_unserializable_verifier_records",
+        "test_search_records_iterator_construction_failure",
+        "test_search_records_failure_during_budget_lookahead"
+      ],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP03-E004",
+      "trigger": "Candidate stream ends before or exactly at candidate budget",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Return EXHAUSTED; do not claim proof.",
+      "required_response": "Search terminal result with attempted count and claim_promoted=false.",
+      "state_transition": "SEARCHING→EXHAUSTED",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [
+        "test_search_distinguishes_exact_exhaustion_from_budget_limit"
+      ],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP03-E005",
+      "trigger": "Candidate stream contains more than budget",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Return LIMIT_REACHED; preserve bounded attempt records.",
+      "required_response": "Search terminal result; one look-ahead candidate is consumed to distinguish exact exhaustion.",
+      "state_transition": "SEARCHING→LIMIT_REACHED",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [
+        "test_search_distinguishes_exact_exhaustion_from_budget_limit"
+      ],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP03-E006",
+      "trigger": "Candidate verifier reports LEAN_ACCEPTED but artifact is missing or empty",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Reject candidate; no accepted proof artifact is emitted.",
+      "required_response": "REJECTED attempt with verifier status; claim_promoted=false.",
+      "state_transition": "VERIFYING→REJECTED",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP04-E001",
+      "trigger": "Finite-domain counterexample found",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Return exact finite witness and counts; bind record to theorem digest.",
+      "required_response": "COUNTEREXAMPLE with EXPLICIT_FINITE_DOMAINS_ONLY; universal_proof=false.",
+      "state_transition": "CHECKING→COUNTEREXAMPLE",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [
+        "test_counterexample_is_finite_scoped"
+      ],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP04-E002",
+      "trigger": "Finite domain completes without counterexample or reaches limit",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Retain NO_COUNTEREXAMPLE/VACUOUS/INCONCLUSIVE_LIMIT distinction; never infer unrestricted proof.",
+      "required_response": "Finite result and record digest; claim_promoted=false.",
+      "state_transition": "CHECKING→FINITE_RESULT/INCONCLUSIVE",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP04-E003",
+      "trigger": "Predicate or domain iterator fails",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Propagate failure to caller; no result is promoted or fabricated.",
+      "required_response": "Exception boundary handling is caller responsibility in current adapter.",
+      "state_transition": "CHECKING→ERROR (caller boundary)",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP05-E001",
+      "trigger": "New lemma ID or identical existing record",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Create deterministic digest-addressed snapshot; allow idempotent identical registration.",
+      "required_response": "Sorted immutable tuple snapshot with record_sha256.",
+      "state_transition": "CATALOGUE→REGISTERED",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [
+        "test_lemma_catalogue_is_immutable_and_retrievable"
+      ],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP05-E002",
+      "trigger": "Duplicate ID with changed content, duplicate catalogue ID, or tampered digest",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Reject catalogue; never silently overwrite history.",
+      "required_response": "ValueError with no trusted retrieval result.",
+      "state_transition": "CATALOGUE→QUARANTINED/ERROR",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [
+        "test_lemma_catalogue_is_immutable_and_retrievable"
+      ],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP05-E003",
+      "trigger": "Malformed record or invalid retrieval limit",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Fail closed rather than skipping malformed evidence or accepting unbounded work.",
+      "required_response": "TypeError/ValueError; no partial result returned.",
+      "state_transition": "RETRIEVING→INVALID",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP06-E001",
+      "trigger": "Proof artifact digest, theorem binding, Lean status, or axiom inventory mismatch",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Reject audit; report each inconsistency; never equate audit with independent kernel replay.",
+      "required_response": "AUDIT_REJECTED with explicit errors; claim_promoted=false.",
+      "state_transition": "AUDITING→DISPUTED/REJECTED",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [
+        "test_artifact_audit_checks_digest_and_axioms"
+      ],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP06-E002",
+      "trigger": "Verifier record omits axiom inventory or contains malformed axiom list",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Fail closed; missing/invalid inventory is not an empty trusted inventory.",
+      "required_response": "AUDIT_REJECTED.",
+      "state_transition": "AUDITING→REJECTED",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [
+        "test_artifact_audit_checks_digest_and_axioms"
+      ],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP07-E001",
+      "trigger": "Benchmark input contains duplicate IDs, unsupported outcomes, malformed rows, or empty set",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Reject malformed cases; count valid categories separately; empty set yields zero denominator-safe rate.",
+      "required_response": "ValueError or descriptive zero-case summary.",
+      "state_transition": "AGGREGATING→INVALID/AGGREGATED",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [
+        "test_benchmark_keeps_limit_distinct_from_exhaustion"
+      ],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP07-E002",
+      "trigger": "Unknown future outcome or domain metadata",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Do not classify unknown outcome as success; retain domain fallback only for invalid/missing domain label.",
+      "required_response": "Unsupported outcome rejected; missing/invalid domain maps to UNSPECIFIED.",
+      "state_transition": "AGGREGATING→INVALID/AGGREGATED",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "PASS only after the named test passes on the exact PR head; otherwise NOT_TESTED.",
+      "tests": [],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_TESTED"
+    },
+    {
+      "id": "GTP-ALL-E001",
+      "trigger": "Process crash, timeout, cancellation, memory exhaustion, partial durable write, restart/replay, concurrency, dependency/schema migration, stale evidence, or untrusted source provenance",
+      "preconditions": [
+        "GTP component invocation with caller-supplied inputs"
+      ],
+      "expected_behavior": "Current primitives are in-memory/stateless and do not own durable event lifecycle or recovery.",
+      "required_response": "NOT_IMPLEMENTED; use existing authoritative registries/workflows rather than creating parallel stores.",
+      "state_transition": "N/A",
+      "evidence": [
+        "Returned structured result",
+        "Exact-head test and workflow record when available"
+      ],
+      "failure_response": "Preserve the original failure classification; do not promote claims or treat missing evidence as PASS.",
+      "recovery": "Retry only after correcting the input/backend and preserve the original result in the caller's evidence system.",
+      "terminal_disposition": "NOT_IMPLEMENTED / BLOCKED pending an owning lifecycle service",
+      "tests": [],
+      "governance": "No ProofRegistry mutation or claim promotion; TECT-X/CampaignEvidenceRegistry remain external authorities.",
+      "status": "NOT_IMPLEMENTED"
+    }
+  ]
+}

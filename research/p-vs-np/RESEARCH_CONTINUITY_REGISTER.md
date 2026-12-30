@@ -1652,6 +1652,42 @@ The shared-journal adapter test was added to the ALR workflow, and the workflow 
 - **Disposition:** harness integration defect corrected in source; exact-head rerun is still required. The old run remains FAILED and is not overwritten or promoted. Independent reproduction remains NOT PERFORMED.
 
 
+## PR #1130 — GTP-03–GTP-07 eventuality-aware repair (IN PROGRESS)
+
+- **Branch / initial head:** `feat/gtp-03-07-parallel-engine-slice`, initially inspected at `4351f5608571dcfe91e5873b274f1cf085d022b5`; consult the live PR for the final head.
+- **Observed failures:** focused GTP workflow runs `52647841810` and `52647843670` stopped at Ruff (TRY004, BLE001, I001). Aggregate run `52647843515` executed the Python suite and exposed a single GTP test-oracle failure: a one-candidate stream was expected to be LIMIT_REACHED even though it was exhausted exactly at a one-candidate budget (2,667 passed, 41 skipped, 35 subtests passed, 1 failed).
+- **Repair:** retain correct stream-aware EXHAUSTED/LIMIT_REACHED semantics; correct the test with distinct exact-exhaustion and over-budget fixtures. Record stream and verifier exceptions; reject malformed/unserializable verifier evidence; verify lemma digests on retrieval and reject duplicate/tampered records. Add boundary/adversarial tests and a component-scoped eventuality matrix/catalog/schema.
+- **Governance boundary:** no ProofRegistry mutation or claim promotion. GTP-06 is not an independent Lean kernel; finite GTP-04 results do not establish universal claims; durable event, reproduction, and claim governance remain with existing authoritative services.
+- **Verification status:** exact-head repair CI is pending; no independent reproduction or formal proof is claimed. Earlier failed runs remain preserved as failures.
+- **Residual TGA-Ω gaps:** durable event history, crash/restart recovery, cancellation/resource limits, concurrency, trusted provenance, independent Lean replay, TECT-X authorization, and canonical eventuality taxonomy mapping remain unimplemented or pending.
+- **Disposition:** IN PROGRESS; PR remains draft and unmerged until exact-head acceptance and stacked-base reconciliation.
+
+
+### PR #1130 verification addendum
+
+- **Implementation/CI-wiring head before this addendum:** `e530ca30fc98c010727ec425f57428fad09404bc`.
+- GTP focused runs `52649450041` and `52649452563`, M51 run `52649452791`, and ResearchOS integration run `52649452601` were queued at last observation; no completed job result was available. Generic CI `52649447079` and curriculum evidence `52649448507` failed with zero jobs exposed and remain UNKNOWN/UNCLASSIFIED.
+- The GTP eventuality catalog and schema were authored; all event test statuses remain NOT_TESTED pending a completed exact-head run. The single explicitly NOT_IMPLEMENTED lifecycle event remains outside this stateless component slice.
+- PR #1124 remains open/draft, so PR #1130 is a stacked dependent change. Do not merge #1130 until #1124 is resolved, the base is updated, and all exact-head checks are rerun.
+
+
+### PR #1130 branch ancestry and curriculum reconciliation
+
+- At the latest ancestry inspection, PR #1130 branch head was `9d6f1f1fe0e5ce3770b8d629091962031f9ad455`; stacked base PR #1124 had advanced to `2861cd7e42fe75c9dfaa1abd5d5f0b2e71445ed4`.
+- GitHub comparison reported 46 commits ahead, 3 behind, and `mergeable=false`. The base changes touch GTP-02 binding implementation/tests and the cumulative curriculum. The base's GTP-02 repair-cycle curriculum entry was synchronized into PR #1130's curriculum; this does not create the required merge ancestry.
+- No available repository operation in this workflow completed a rebase or merge of the base branch into PR #1130. Keep the PR draft and unmerged until the branch ancestry is reconciled and all exact-head checks are rerun.
+
+
+### PR #1130 — GTP-03–GTP-07 repair evidence update
+
+- Latest inspected PR head: `76ed1f7dc64ea89b59052cf8c300e9eebe890d1a`.
+- Exact failed workflow evidence: GTP focused run `52651026570` failed Ruff on TRY004 and missing Path/json/jsonschema imports. Aggregate M51 run `52651026523` had 2,689 passed, 41 skipped, 35 subtests passed, and one failure in the GTP catalog/schema test due to missing Path import.
+- Repair commits `24ec613276dcae5f1a44d40cbe967307320fe36d`, `d4ff5b3c192a543c3b42a94e0ad40a31a1711b49`, `c53d053581334497709d33e22465cc750ec7be2b`, and `76ed1f7dc64ea89b59052cf8c300e9eebe890d1a` address the exception classification, missing imports, regression coverage, and UEE six-dimension crosswalk.
+- Nine exact-head checks were queued at the last poll. No repaired-head pass claimed. Independent reproduction NOT PERFORMED; formal proof / independent Lean kernel NOT IMPLEMENTED.
+- UEE six-dimension mapping documented; no E001–E160 taxonomy or 960 obligations claimed. Canonical event registry, durable event store, recovery, and governance integration remain pending.
+- GitHub reported PR #1130 mergeable=true at the latest inspection; it remains stacked on PR #1124 and draft. Do not merge before the base PR's acceptance and all dependent exact-head checks are satisfied.
+
+
 ## ALR-07 — durable structured verifier rejection journal (IMPLEMENTED; verification pending)
 
 - **PR / head:** PR #1131, exact head `17ca82ba7298605dddf815bbc3a199173a6a0677`.
