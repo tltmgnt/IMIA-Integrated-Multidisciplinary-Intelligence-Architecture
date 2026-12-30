@@ -61,7 +61,7 @@ elab "#imia_deps " n:ident : command => do
     ("end", toJson ranges.range.endPos),
     ("selection_start", toJson ranges.selectionRange.pos),
     ("selection_end", toJson ranges.selectionRange.endPos)]
-  let declarationType ← liftTermElabM none do
+  let declarationType ← liftTermElabM do
     ppExpr info.type
   let json := Json.mkObj [
     ("schema", toJson "imia.lean.dependency-closure.v2"),
