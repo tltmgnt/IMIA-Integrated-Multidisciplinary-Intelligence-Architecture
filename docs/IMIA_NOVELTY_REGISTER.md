@@ -388,3 +388,11 @@ The first local evidence-mapping utility is implemented in `scripts/map_novelty_
 This utility performs repository path-presence checks and extracts explicit PR references from each novelty cluster's first Evidence line. It does not establish implementation completeness, query GitHub/CI, validate test outcomes, or assess scientific validity or prior-art novelty. Its output therefore leaves implementation, CI, scientific-validity, and prior-art dispositions explicitly unassessed.
 
 **Next gate:** add exact-commit-bound GitHub metadata collection and tests for stale, unavailable, failing, and successful CI evidence. Do not promote any novelty or implementation claim based on path presence alone.
+
+## 11. Novelty claim coverage audit
+
+The structural claim-coverage audit is implemented in `scripts/audit_novelty_claim_coverage.py`, documented in `docs/NOVELTY_CLAIM_COVERAGE_AUDIT.md`, and covered by `tests/test_novelty_claim_coverage.py`. It combines the local path mapper and exact-SHA GitHub evidence collector outputs to flag missing source citations, unresolved cited paths, absent PR references, unavailable metadata, missing commit bindings, and pending/failed/unavailable checks.
+
+A `STRUCTURALLY_MAPPED` result means only that the supplied records contain no detected structural gap. It is not a semantic source-to-claim review and does not establish implementation correctness, scientific validity, prior-art novelty, or patentability. Missing citations are evidence gaps, not proof that code is absent. All claim-level dispositions remain unchanged pending human review.
+
+**Next gate:** generate the audit from a clean checkout and current GitHub evidence, inspect every flagged cluster, and have a reviewer confirm source-to-claim correspondence before any status promotion.
