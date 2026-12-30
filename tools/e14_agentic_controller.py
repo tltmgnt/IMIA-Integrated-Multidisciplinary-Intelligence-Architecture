@@ -263,7 +263,18 @@ def main() -> int:
     try:
         dossier = execute(args.artifact_dir)
     except Exception as exc:
-        print(json.dumps({"schema": "imia.e14.agentic_assurance_dossier.v1", "disposition": "BLOCK", "error": str(exc)}, indent=2), file=sys.stderr)
+        blocked = {
+            "schema": "imia.e14.agentic_assurance_dossier.v1",
+            "disposition": "BLOCK",
+            "error": str(exc),
+            "independent_reproduction": "NOT_PERFORMED_BY_THIS_RUNNER",
+            "human_approval": "NOT_REQUESTED_OR_GRANTED",
+            "mathematical_validity": "NOT_ASSESSED",
+        }
+        if args.receipt:
+            args.receipt.parent.mkdir(parents=True, exist_ok=True)
+            args.receipt.write_text(json.dumps(blocked, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
+        print(json.dumps(blocked, sort_keys=True, indent=2), file=sys.stderr)
         return 2
     payload = json.dumps(dossier, sort_keys=True, indent=2) + "\n"
     if args.receipt:
