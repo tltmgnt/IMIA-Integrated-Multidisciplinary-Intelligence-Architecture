@@ -152,6 +152,9 @@ def dispatch_cnf_event(
     if any(not isinstance(ref, str) or not _SHA256_REF.fullmatch(ref) for ref in artifact_refs):
         raise CNFEventHandlerError("artifact references must be artifact:sha256:<64-hex> or sha256:<64-hex>")
 
+    occurrence_id = _field(occurrence, "occurrence_id")
+    if not isinstance(occurrence_id, str) or not occurrence_id.strip():
+        raise CNFEventHandlerError("caller-assigned unique occurrence_id is required")
     handler_ref = f"{SOURCE_COMPONENT}#{event_id}:v1"
     summary = (
         f"{contract.summary} Canonical policy: {contract.required_response}; "
@@ -160,7 +163,7 @@ def dispatch_cnf_event(
     )
     receipt = {
         "scenario_id": event_id,
-        "occurrence_id": _field(occurrence, "occurrence_id") or f"{event_id}:{observed.get('input_sha256', 'no-input-digest')}",
+        "occurrence_id": occurrence_id.strip(),
         "source_commit": source_commit,
         "handler_ref": handler_ref,
         "executor_id": executor_id,
