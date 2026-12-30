@@ -160,8 +160,10 @@ def verify_scope(log_path: Path, report_path: Path) -> tuple[bool, str]:
     return True, json.dumps(report, sort_keys=True)
 
 
-def execute(artifact_dir: Path) -> dict:
+def execute(artifact_dir: Path, expected_head: str | None = None) -> dict:
     head_before = git(ROOT, "rev-parse", "HEAD")
+    if expected_head and head_before != expected_head:
+        raise RuntimeError(f"checkout SHA mismatch: expected {expected_head}, found {head_before}")
     branch = git(ROOT, "branch", "--show-current")
     if git(ROOT, "status", "--porcelain"):
         raise RuntimeError("working tree must be clean before assurance run")
@@ -262,6 +264,7 @@ def execute(artifact_dir: Path) -> dict:
         "repository": git(ROOT, "remote", "get-url", "origin"),
         "branch": branch,
         "head_sha": head_before,
+        "expected_head_sha": expected_head or head_before,
         "head_unchanged": head_stable,
         "scope": "E14 aggregate IMIA Lean declaration export, E15 source inventory, and provenance checks only",
         "mathematical_validity": "NOT_ASSESSED",
@@ -292,6 +295,8 @@ def validate_dossier(dossier: dict) -> None:
     head = dossier.get("head_sha")
     if not isinstance(head, str) or len(head) != 40 or any(ch not in "0123456789abcdef" for ch in head):
         raise ValueError("dossier must bind a lowercase full Git commit SHA")
+    if dossier.get("expected_head_sha") != head:
+        raise ValueError("dossier source SHA differs from the expected exact PR head")
     head_unchanged = dossier.get("head_unchanged")
     if not isinstance(head_unchanged, bool):
         raise ValueError("dossier must report whether HEAD and working tree stayed stable")
@@ -374,11 +379,12 @@ def main() -> int:
     parser.add_argument("--run", action="store_true", help="execute the bounded E14/E15 gate sequence")
     parser.add_argument("--artifact-dir", type=Path, default=Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "e14-agentic-assurance")
     parser.add_argument("--receipt", type=Path, help="write JSON dossier to this path; stdout if omitted")
+    parser.add_argument("--expected-head", help="required exact source commit SHA to bind this run to")
     args = parser.parse_args()
     if not args.run:
         parser.error("explicit --run is required; this controller never executes on import")
     try:
-        dossier = execute(args.artifact_dir)
+        dossier = execute(args.artifact_dir, args.expected_head)
         validate_dossier(dossier)
     except Exception as exc:
         blocked = {
