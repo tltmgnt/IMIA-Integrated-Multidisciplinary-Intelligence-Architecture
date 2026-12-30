@@ -231,9 +231,10 @@ def execute(artifact_dir: Path) -> dict:
                 results.append(GateResult("lean_scope_coverage", [], str(LEAN_ROOT.relative_to(ROOT)), "PASS", 0, "", "", 0))
 
     head_after = git(ROOT, "rev-parse", "HEAD")
-    if head_after != head_before:
+    dirty_after = git(ROOT, "status", "--porcelain")
+    if head_after != head_before or dirty_after:
         failed.add("source_head_stability")
-        results.append(GateResult("source_head_stability", [], ".", "FAIL", 1, "", "", 0, "HEAD changed during assurance run"))
+        results.append(GateResult("source_head_stability", [], ".", "FAIL", 1, "", "", 0, "HEAD or working tree changed during assurance run"))
     else:
         results.append(GateResult("source_head_stability", [], ".", "PASS", 0, "", "", 0))
 
