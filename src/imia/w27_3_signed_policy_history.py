@@ -181,14 +181,29 @@ def verify_signed_policy_history(
                 "verified_snapshots": 0, "anti_rollback_state_persisted": False}
     previous_digest = None
     previous_policy = None
+    previous_issued_at = None
+    now = _instant(verification_time, "verification_time")
     expected_sequence = minimum_sequence
     for index, snapshot in enumerate(snapshots):
         if not isinstance(snapshot, Mapping) or snapshot.get("sequence") != expected_sequence:
             errors.append(f"snapshot[{index}]: sequence must be exactly {expected_sequence}")
             break
+        issued_at = _instant(snapshot.get("issued_at"), f"snapshot[{index}].issued_at")
+        if issued_at > now:
+            errors.append(f"snapshot[{index}]: issued_at is in the future")
+            break
+        if previous_issued_at is not None and issued_at < previous_issued_at:
+            errors.append(f"snapshot[{index}]: issued_at moved backwards")
+            break
+        # Historical snapshots are verified at their own signed issuance time.
+        # Only the latest snapshot must still be active at the current verification time.
+        snapshot_verification_time = (
+            verification_time if index == len(snapshots) - 1
+            else snapshot.get("issued_at")
+        )
         result = verify_signed_policy_snapshot(
             snapshot=snapshot, trusted_root_public_key=trusted_root_public_key,
-            verification_time=verification_time,
+            verification_time=snapshot_verification_time,
             expected_previous_snapshot_sha256=previous_digest,
             minimum_sequence=expected_sequence,
         )
@@ -226,6 +241,7 @@ def verify_signed_policy_history(
             if errors:
                 break
         previous_policy = current
+        previous_issued_at = issued_at
         previous_digest = result["snapshot_sha256"]
         expected_sequence = snapshot["sequence"] + 1
     return {
