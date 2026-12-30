@@ -169,3 +169,46 @@ A PASS record is metadata about a result. The controller does not fetch or indep
 ### Current implementation boundary
 
 The current foundation provides repository audit, canonical catalog audit, local task journaling, commit-bound evidence metadata, a transition graph, and an external reasoning adapter. It does not yet perform autonomous source edits, spawn independently isolated model agents, run sandboxed commands with resource limits, directly write to ResearchEventStore/CampaignEvidenceRegistry, or independently verify GitHub workflow/job diagnostics. These remain explicit follow-on gates.
+
+
+## PR repair evidence agent — read-only diagnostic intake
+
+The repository now has a read-only GitHub evidence collector at
+`scripts/collect_pr_repair_evidence.py` and a manually dispatched workflow
+`.github/workflows/pr-repair-evidence-agent.yml`. Run it with a PR number
+(for example, PR #1183) to create a commit-bound evidence packet.
+
+The collector:
+- Reads the current PR base/head metadata and validates the exact 40-character head SHA.
+- Retrieves check runs for that exact SHA and follows GitHub Actions run links.
+- Collects workflow run status, job status, and step conclusions, with pagination.
+- Preserves API failures and empty job lists as explicit unavailable evidence.
+- Classifies failed workflows with no jobs as `FAILED_WORKFLOW_NO_JOBS_REPORTED`, not as a diagnosed test failure.
+- Keeps successful workflows scope-limited and pending/cancelled states distinct.
+- Does not write to the repository, create commits, approve, merge, or close PRs.
+
+### Agent execution sequence
+
+1. **Coordinator / scope lock:** confirm target PR, base, exact head, allowed paths, and no-merge policy.
+2. **Evidence collector:** dispatch `PR Repair Evidence Agent`; retain the artifact and run ID.
+3. **Failure analyst:** inspect failed checks, jobs, and steps. If no actionable job/step exists, set root cause to `NOT_ESTABLISHED` and request additional evidence; do not guess.
+4. **Independent hypothesis review:** compare at least two causes for actionable failures; reject hypotheses unsupported by logs.
+5. **Repair planner:** produce a minimal patch plan, changed-path allowlist, rollback, and regression test.
+6. **Human authorization:** approve the plan before any write-capable implementation worker acts.
+7. **Implementation worker:** use the existing standalone agent's configured reasoner and a dedicated branch; never operate on the protected base branch.
+8. **Verification worker:** run targeted regression first, then relevant full checks; bind all results to the new exact head SHA.
+9. **Adversarial / independent reviewers:** challenge the patch and reproduce through a distinct path where feasible.
+10. **TECT-X evidence gate:** keep the PR `INCONCLUSIVE` or `FURTHER_TESTING` while evidence is missing. A green workflow alone is not acceptance.
+11. **Human governance:** only an authorized human may approve, merge, close, or promote consequential claims.
+
+### Invocation
+
+From GitHub Actions, run **PR Repair Evidence Agent** using workflow dispatch and enter the PR number. For local collection:
+
+```bash
+GITHUB_TOKEN=READ_ONLY_TOKEN python scripts/collect_pr_repair_evidence.py \\
+  --repo tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture \\
+  --pr 1183 --output pr-repair-evidence/manifest.json
+```
+
+The workflow grants only read permissions and uploads the packet as a per-run artifact. Feed the artifact to the configured external reasoner using the repository's standalone engineering agent. The collector itself is not an LLM, does not generate source patches, and does not claim autonomous repair. Model-generated diagnoses remain hypotheses until matched to actual job/step evidence and independently reviewed.
