@@ -41,3 +41,11 @@ Obtain an actionable run for the exact current PR head, inspect the ALR focused 
 - **Latest observed workflow:** ALR focused tests run `52845914012`, conclusion `failure`, head matches exactly. GitHub jobs endpoint returned `total_count: 0`, and commit check-runs returned `total_count: 0`. Cause remains unknown; no job-level logs can be inspected. This is not a test failure diagnosis and not a pass.
 - **Continuity artifacts:** cumulative curriculum and this register now record the state-transition/event-schema/recovery deliverables and the jobless workflow event.
 - **Disposition:** keep open and unmerged. Do not infer tests passed or failed at assertion level. Exact-head verification is BLOCKED pending a workflow run that exposes job/check records.
+
+## PR #1183 — ALR-SCHED-019 jobless workflow eventuality (BLOCKED)
+
+- **New stable event:** `ALR-SCHED-019` — a workflow run reports failure but exposes no jobs, checks, or actionable logs. It is critical, status `BLOCKED`, and has no executable test reference yet. Root cause remains unknown.
+- **Evidence:** run `52845914012` at head `e79315da4d4afdf8995d35a852269245906c8fc1` concluded failure; jobs endpoint returned `total_count: 0`; commit check-runs returned zero. Do not conflate this with a test assertion failure.
+- **Catalog update:** 19 events; each of six coverage denominators is 19 and each accepted exact-head evidence numerator remains 0. Updated catalog, matrix, schema validation assertion, coverage requirements, and acceptance mapping.
+- **Residual risk:** no actionable exact-head CI result; no repaired-head test or build result; independent reproduction not performed. Scheduler remains planning-only.
+- **Next action:** restore GitHub Actions job/check observability for the PR head and execute focused ALR tests, full pytest, CNF tests, Rust verifier checks, and applicable assurance gates. Keep PR open and unmerged until evidence is available.
