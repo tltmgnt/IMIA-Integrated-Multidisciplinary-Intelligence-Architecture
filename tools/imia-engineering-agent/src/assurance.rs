@@ -796,16 +796,61 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let task_id = format!("e14-event-test-{}-{}", std::process::id(), now());
         init_task(&root, &task_id, "E14 event journal regression").unwrap();
-        let result = record_event(&root, &task_id, "EV-001", "test-run", "test trigger", &"a".repeat(64), "DETECTED").unwrap();
+        let result = record_event(
+            &root,
+            &task_id,
+            "EV-001",
+            "test-run",
+            "test trigger",
+            &"a".repeat(64),
+            "DETECTED",
+        )
+        .unwrap();
         assert!(result.contains("handler NOT_RUN"));
         let rows = read_log(&log_path(&root, &task_id).unwrap()).unwrap();
-        let event = rows.iter().find(|row| row.body.event_type == "eventuality_observed").unwrap();
-        assert_eq!(event.body.payload["agent_identity"], "UNAUTHENTICATED_CALLER");
-        assert_eq!(event.body.payload["action"], "RECORDED_ONLY_NO_HANDLER_DISPATCH");
+        let event = rows
+            .iter()
+            .find(|row| row.body.event_type == "eventuality_observed")
+            .unwrap();
+        assert_eq!(
+            event.body.payload["agent_identity"],
+            "UNAUTHENTICATED_CALLER"
+        );
+        assert_eq!(
+            event.body.payload["action"],
+            "RECORDED_ONLY_NO_HANDLER_DISPATCH"
+        );
         assert_eq!(event.body.payload["observation_status"], "DETECTED");
-        assert!(record_event(&root, &task_id, "EV-001", "test-run", "test trigger", &"a".repeat(64), "DETECTED").is_err());
-        assert!(record_event(&root, &task_id, "EV-999", "test-run", "bad event", &"a".repeat(64), "DETECTED").is_err());
-        assert!(record_event(&root, &task_id, "EV-001", "test-run", "bad digest", "bad", "DETECTED").is_err());
+        assert!(record_event(
+            &root,
+            &task_id,
+            "EV-001",
+            "test-run",
+            "test trigger",
+            &"a".repeat(64),
+            "DETECTED"
+        )
+        .is_err());
+        assert!(record_event(
+            &root,
+            &task_id,
+            "EV-999",
+            "test-run",
+            "bad event",
+            &"a".repeat(64),
+            "DETECTED"
+        )
+        .is_err());
+        assert!(record_event(
+            &root,
+            &task_id,
+            "EV-001",
+            "test-run",
+            "bad digest",
+            "bad",
+            "DETECTED"
+        )
+        .is_err());
         fs::remove_dir_all(task_dir(&root, &task_id).unwrap()).unwrap();
     }
 
