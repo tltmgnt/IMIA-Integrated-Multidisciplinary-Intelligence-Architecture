@@ -508,6 +508,69 @@ pub fn init_task(root: &Path, id: &str, title: &str) -> Result<String, String> {
     Ok(format!("Task {id} initialized at {head}; state PROPOSED."))
 }
 
+
+/// Append an observed E14 taxonomy occurrence to the existing task event journal.
+/// This records detection metadata only; it does not execute a domain handler,
+/// authenticate the caller, or authorize a TECT-X transition.
+pub fn record_event(
+    root: &Path,
+    task_id: &str,
+    event_id: &str,
+    run_id: &str,
+    trigger: &str,
+    input_digest: &str,
+    observation_status: &str,
+) -> Result<String, String> {
+    if !task_dir(root, task_id)?.join("task.json").exists() {
+        return Err(format!("unknown task {task_id}"));
+    }
+    if event_id.len() != 6 || !event_id.starts_with("EV-")
+        || !event_id[3..].bytes().all(|b| b.is_ascii_digit())
+        || event_id[3..].parse::<u16>().map_or(true, |n| !(1..=160).contains(&n)) {
+        return Err("event ID must be EV-001 through EV-160".into());
+    }
+    if run_id.trim().is_empty() || run_id.len() > 200
+        || trigger.trim().is_empty() || trigger.len() > 4096 {
+        return Err("run ID and trigger are required and bounded".into());
+    }
+    if input_digest.len() != 64 || !input_digest.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {
+        return Err("input digest must be a lowercase SHA-256 hex digest".into());
+    }
+    if !["DETECTED", "NOT_DETECTED", "INCONCLUSIVE", "NOT_RUN"].contains(&observation_status) {
+        return Err("invalid observation status".into());
+    }
+    let overlay: Value = serde_json::from_slice(
+        &fs::read(root.join(E14_OVERLAY_PATH)).map_err(|e| format!("cannot read E14 overlay: {e}"))?
+    ).map_err(|e| format!("invalid E14 overlay: {e}"))?;
+    let row = overlay.get("scenarios").and_then(Value::as_array)
+        .and_then(|rows| rows.iter().find(|row| row.get("id").and_then(Value::as_str) == Some(event_id)))
+        .ok_or_else(|| format!("event {event_id} is not registered in the E14 taxonomy overlay"))?;
+    let source_sha = git_head(root)?;
+    let payload = json!({
+        "event_id": event_id,
+        "event_class": row.get("domain").and_then(Value::as_str).unwrap_or("UNKNOWN"),
+        "event_title": row.get("title").and_then(Value::as_str).unwrap_or("UNKNOWN"),
+        "source_sha": source_sha,
+        "run_id": run_id,
+        "agent_identity": "UNAUTHENTICATED_CALLER",
+        "trigger": trigger,
+        "input_digest": input_digest,
+        "diagnosis": null,
+        "action": "RECORDED_ONLY_NO_HANDLER_DISPATCH",
+        "handler_result": "NOT_RUN",
+        "observation_status": observation_status,
+        "test_references": [],
+        "artifact_references": [],
+        "parent_event_id": null,
+        "invalidated_evidence": [],
+        "tect_x_disposition": row.get("tect_x").and_then(Value::as_str).unwrap_or("BLOCK"),
+        "human_approval": null,
+        "recovery_checkpoint": null
+    });
+    let digest = append(root, task_id, "eventuality_observed", payload)?;
+    Ok(format!("Event {event_id} appended to the existing task journal; event digest {digest}; handler NOT_RUN; caller unauthenticated."))
+}
+
 pub fn record_evidence(
     root: &Path,
     task_id: &str,
@@ -685,6 +748,23 @@ mod tests {
         let report = e14_taxonomy_audit(&root).expect("E14 overlay should pass structural audit");
         assert!(report.contains("Entries: 160"));
         assert!(report.contains("Canonical event mappings: 0 asserted"));
+    }
+
+    #[test]
+    fn e14_event_recording_uses_existing_task_journal_without_claiming_handler_execution() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let task_id = format!("e14-event-test-{}-{}", std::process::id(), now());
+        init_task(&root, &task_id, "E14 event journal regression").unwrap();
+        let result = record_event(&root, &task_id, "EV-001", "test-run", "test trigger", &"a".repeat(64), "DETECTED").unwrap();
+        assert!(result.contains("handler NOT_RUN"));
+        let rows = read_log(&log_path(&root, &task_id).unwrap()).unwrap();
+        let event = rows.iter().find(|row| row.body.event_type == "eventuality_observed").unwrap();
+        assert_eq!(event.body.payload["agent_identity"], "UNAUTHENTICATED_CALLER");
+        assert_eq!(event.body.payload["action"], "RECORDED_ONLY_NO_HANDLER_DISPATCH");
+        assert_eq!(event.body.payload["observation_status"], "DETECTED");
+        assert!(record_event(&root, &task_id, "EV-999", "test-run", "bad event", &"a".repeat(64), "DETECTED").is_err());
+        assert!(record_event(&root, &task_id, "EV-001", "test-run", "bad digest", "bad", "DETECTED").is_err());
+        fs::remove_dir_all(task_dir(&root, &task_id).unwrap()).unwrap();
     }
 
     #[test]
