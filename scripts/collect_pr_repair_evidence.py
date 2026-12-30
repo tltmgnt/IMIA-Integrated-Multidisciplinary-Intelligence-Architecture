@@ -110,7 +110,6 @@ def collect(repo: str, number: int, reader: GitHubReader) -> dict[str, Any]:
         raise ValueError("PR head SHA is missing or invalid")
 
     check_runs = reader.pages(f"/repos/{repo}/commits/{sha}/check-runs", "check_runs")
-        raise ValueError("check-runs response missing check_runs array")
 
     workflow_ids: dict[int, dict[str, Any]] = {}
     for check in check_runs:
