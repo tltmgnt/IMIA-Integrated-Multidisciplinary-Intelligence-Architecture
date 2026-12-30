@@ -42,4 +42,6 @@ def audit_proof_artifact(
             "theorem_digest": theorem_digest, "artifact_sha256": artifact_digest,
             "reported_axioms": sorted(set(reported)), "allowed_axioms": sorted(set(allowed_axioms)),
             "errors": errors, "claim_promoted": False,
-            "independence_note": "Read-only second-pass consistency audit; not an independent Lean kernel."}
+            "independence_note": (
+                "Read-only second-pass consistency audit; not an independent Lean kernel."
+            )}
