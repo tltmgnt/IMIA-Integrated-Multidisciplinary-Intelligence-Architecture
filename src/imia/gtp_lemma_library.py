@@ -41,7 +41,8 @@ def register_lemma(
     required = ("lemma_id", "statement", "domain", "source", "assumptions", "formal_artifact")
     if any(not isinstance(lemma.get(key), str) or not lemma[key].strip() for key in required):
         raise ValueError(
-            "lemma requires non-empty identity, statement, domain, source, assumptions, and formal_artifact"
+            "lemma requires non-empty identity, statement, domain, source, "
+            "assumptions, and formal_artifact"
         )
     if "record_sha256" in lemma:
         raise ValueError("record_sha256 is reserved for catalogue integrity metadata")
