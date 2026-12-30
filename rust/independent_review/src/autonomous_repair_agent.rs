@@ -23,7 +23,9 @@ impl Target {
 
     pub fn scope(self) -> &'static str {
         match self {
-            Self::Pr1122Historical => "merged Rust/Lean JSON wire-contract differential corpus and E12 evidence baseline",
+            Self::Pr1122Historical => {
+                "merged Rust/Lean JSON wire-contract differential corpus and E12 evidence baseline"
+            },
             Self::Pr978Historical => "merged DRAT checker regression and assurance baseline",
         }
     }
@@ -262,7 +264,7 @@ pub fn dual_target_plan(pr1122_head: &str, pr978_head: &str) -> Result<Value, Ag
 mod tests {
     use super::*;
 
-    const HEAD_A: &str = "2cecd529be5c8ec40e9237458b3a9994a176304a";
+    const HEAD_A: &str = "97c761f321c940a6aa4a6c5eead7951120bb5fa1";
     const HEAD_B: &str = "94c51577096e3a07c1ea9e6a74b6762c6874b9a0";
 
     #[test]
@@ -277,14 +279,19 @@ mod tests {
     }
 
     #[test]
-    fn merged_pr_1122_cannot_enter_repair_phase() {
-        let mut plan = TargetPlan::new(Target::Pr1122Historical, HEAD_A).unwrap();
-        plan.advance(Phase::Diagnose).unwrap();
-        plan.advance(Phase::Plan).unwrap();
-        assert_eq!(
-            plan.advance(Phase::Repair),
-            Err(AgentError::HistoricalTargetMutation)
-        );
+    fn merged_pr_baselines_cannot_enter_repair_phase() {
+        for (target, head) in [
+            (Target::Pr1122Historical, HEAD_A),
+            (Target::Pr978Historical, HEAD_B),
+        ] {
+            let mut plan = TargetPlan::new(target, head).unwrap();
+            plan.advance(Phase::Diagnose).unwrap();
+            plan.advance(Phase::Plan).unwrap();
+            assert_eq!(
+                plan.advance(Phase::Repair),
+                Err(AgentError::HistoricalTargetMutation)
+            );
+        }
     }
 
     #[test]
@@ -315,6 +322,9 @@ mod tests {
         let mut plan = TargetPlan::new(Target::Pr1122Historical, HEAD_A).unwrap();
         plan.advance(Phase::Diagnose).unwrap();
         plan.advance(Phase::Plan).unwrap();
-        assert_eq!(plan.advance(Phase::Repair), Err(AgentError::HistoricalTargetMutation));
+        assert_eq!(
+            plan.advance(Phase::Repair),
+            Err(AgentError::HistoricalTargetMutation)
+        );
     }
 }
