@@ -4,14 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from imia.research_event_store import ResearchEventStore
 from imia.cnf_event_handlers import (
     CNF_EVENT_CONTRACTS,
-    CNFEventHandlerError,
     SOURCE_COMPONENT,
+    CNFEventHandlerError,
     dispatch_cnf_event,
     dispatch_cnf_event_from_snapshots,
 )
+from imia.research_event_store import ResearchEventStore
 
 COMMIT = "a" * 40
 INVENTORY = "b" * 64
