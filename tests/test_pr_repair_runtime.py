@@ -219,7 +219,7 @@ def test_sandbox_never_accepts_model_selected_test_commands(tmp_path):
     plan = instance.plan(evidence(pr_head_sha=base, observed_head_sha=base,
                                   workflow_head_sha=base), assessment(), authorization(base_sha=base),
                          source_context="source")
-    executor = BubblewrapSandboxExecutor(authorization_verifier=lambda _: True)
+    executor = BubblewrapSandboxExecutor(authorization_verifier=lambda _: True, target_head_verifier=lambda *_: True)
     with patch("imia.pr_repair_runtime.shutil.which", return_value="/usr/bin/bwrap"):
         with pytest.raises(RepairRuntimeError, match="host-selected"):
             executor.execute(workspace=root, plan=plan, authorization=authorization(base_sha=base),
