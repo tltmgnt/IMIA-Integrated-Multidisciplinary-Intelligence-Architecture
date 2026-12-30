@@ -4,9 +4,9 @@ import base64
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from imia.idvn_signed_policy import resolve_idvn_verifier_keys
 from imia.w27_2_key_trust_policy import TRUST_POLICY_SCHEMA
 from imia.w27_3_signed_policy_history import create_signed_policy_snapshot
-from imia.idvn_signed_policy import resolve_idvn_verifier_keys
 
 
 def _policy(private_key, *, scope="independent_implementation", revoked_at=None, not_before="2026-01-01T00:00:00Z", not_after="2028-01-01T00:00:00Z"):
