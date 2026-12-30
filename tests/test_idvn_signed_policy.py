@@ -9,7 +9,7 @@ from imia.w27_3_signed_policy_history import create_signed_policy_snapshot
 from imia.idvn_signed_policy import resolve_idvn_verifier_keys
 
 
-def _policy(private_key, *, scope="independent_implementation", revoked_at=None):
+def _policy(private_key, *, scope="independent_implementation", revoked_at=None, not_before="2026-01-01T00:00:00Z", not_after="2028-01-01T00:00:00Z"):
     public = private_key.public_key().public_bytes_raw()
     return {
         "schema": TRUST_POLICY_SCHEMA,
@@ -19,8 +19,8 @@ def _policy(private_key, *, scope="independent_implementation", revoked_at=None)
             "algorithm": "Ed25519",
             "public_key_base64": base64.b64encode(public).decode("ascii"),
             "scopes": [scope],
-            "not_before": "2026-01-01T00:00:00Z",
-            "not_after": "2028-01-01T00:00:00Z",
+            "not_before": not_before,
+            "not_after": not_after,
             "revoked_at": revoked_at,
         }],
     }
@@ -97,3 +97,40 @@ def test_rejects_invalid_root_signature_and_rollback_history():
     )
     assert not result["valid"]
     assert result["trusted_public_keys"] == {}
+
+
+
+def test_minimum_sequence_is_checked_after_verifying_complete_history():
+    root = Ed25519PrivateKey.generate()
+    verifier = Ed25519PrivateKey.generate()
+    snapshot = _snapshot(root, _policy(verifier))
+    result = resolve_idvn_verifier_keys(
+        evidence_records=_evidence(), signed_policy_snapshots=[snapshot],
+        trusted_root_public_key=root.public_key(),
+        verification_time="2026-12-30T00:00:00Z",
+        minimum_sequence=2,
+    )
+    assert not result["valid"]
+    assert any("below minimum_sequence" in error for error in result["errors"])
+
+
+def test_rejects_key_outside_activation_and_expiry_window():
+    root = Ed25519PrivateKey.generate()
+    verifier = Ed25519PrivateKey.generate()
+    future = _snapshot(root, _policy(verifier, not_before="2027-01-01T00:00:00Z"))
+    result = resolve_idvn_verifier_keys(
+        evidence_records=_evidence(), signed_policy_snapshots=[future],
+        trusted_root_public_key=root.public_key(),
+        verification_time="2026-12-30T00:00:00Z",
+    )
+    assert not result["valid"]
+    assert any("not yet valid" in error for error in result["errors"])
+
+    expired = _snapshot(root, _policy(verifier, not_after="2026-12-29T00:00:00Z"))
+    result = resolve_idvn_verifier_keys(
+        evidence_records=_evidence(), signed_policy_snapshots=[expired],
+        trusted_root_public_key=root.public_key(),
+        verification_time="2026-12-30T00:00:00Z",
+    )
+    assert not result["valid"]
+    assert any("expired" in error for error in result["errors"])
