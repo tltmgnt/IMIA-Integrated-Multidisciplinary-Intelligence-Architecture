@@ -22,7 +22,7 @@ STATUSES = {"SPECIFIED_NOT_IMPLEMENTED", "PARTIALLY_IMPLEMENTED", "IMPLEMENTED"}
 EXECUTIONS = {"NOT_RUN", "PASS", "FAIL", "INCONCLUSIVE", "BLOCKED", "NOT_APPLICABLE"}
 SHA = re.compile(r"^[0-9a-f]{40}$")
 REQUIRED = {
-    "id", "domain", "category", "title", "detection", "required_response",
+    "id", "domain", "category", "title", "detection", "required_response", "canonical_event_id", "canonical_mapping_status", "canonical_mapping_evidence",
     "tect_x", "severity", "implementation_status", "execution_status",
     "required_evidence", "handler", "dependencies", "test_mapping",
 }
@@ -32,6 +32,10 @@ def validate(registry: Any, graph: Any, root: Path = ROOT) -> list[str]:
     errors: list[str] = []
     if not isinstance(registry, dict):
         return ["master registry root must be an object"]
+    if registry.get("registry_role") != "E14_CLASSIFICATION_OVERLAY_NOT_AUTHORITATIVE":
+        errors.append("master taxonomy must be explicitly non-authoritative overlay")
+    if registry.get("authoritative_source") != "research/p-vs-np/eventuality/UNIVERSAL_EVENTUALITY_REGISTRY.json":
+        errors.append("taxonomy overlay must point to canonical universal event registry")
     if registry.get("schema_version") != "imia.e14.master_eventuality_registry.v1":
         errors.append("unsupported master registry schema")
     policy = registry.get("policy")
@@ -69,6 +73,17 @@ def validate(registry: Any, graph: Any, root: Path = ROOT) -> list[str]:
         for key in ("title", "category", "detection", "required_response", "handler"):
             if not isinstance(row[key], str) or not row[key].strip():
                 errors.append(f"{event_id}: {key} must be non-empty text")
+        if row["canonical_mapping_status"] not in {"UNMAPPED", "PROPOSED", "REVIEWED"}:
+            errors.append(f"{event_id}: invalid canonical mapping status")
+        if row["canonical_mapping_status"] == "UNMAPPED" and (row["canonical_event_id"] is not None or row["canonical_mapping_evidence"] is not None):
+            errors.append(f"{event_id}: unmapped taxonomy event cannot claim canonical linkage")
+        if row["canonical_mapping_status"] == "PROPOSED":
+            if not isinstance(row["canonical_event_id"], str) or not re.fullmatch(r"E(?:00[1-9]|0[1-9][0-9]|1[0-5][0-9]|160)", row["canonical_event_id"]):
+                errors.append(f"{event_id}: proposed mapping requires a canonical E001..E160 ID")
+            if not isinstance(row["canonical_mapping_evidence"], str) or not row["canonical_mapping_evidence"].strip():
+                errors.append(f"{event_id}: proposed mapping requires review evidence")
+        if row["canonical_mapping_status"] == "REVIEWED":
+            errors.append(f"{event_id}: REVIEWED mapping requires a separate human-reviewed mapping dossier; validator will not self-certify it")
         if row["tect_x"] not in DISPOSITIONS:
             errors.append(f"{event_id}: invalid TECT-X disposition")
         if row["severity"] not in {"HIGH", "BLOCKING"}:
@@ -107,6 +122,8 @@ def validate(registry: Any, graph: Any, root: Path = ROOT) -> list[str]:
 
     if not isinstance(graph, dict):
         return errors + ["dependency graph root must be an object"]
+    if graph.get("graph_role") != "E14_TAXONOMY_RELATION_VIEW_NOT_CANONICAL_EVENT_DEPENDENCY_AUTHORITY":
+        errors.append("graph must be explicitly scoped as an E14 taxonomy relation view")
     if graph.get("schema_version") != "imia.e14.event_dependency_graph.v1":
         errors.append("unsupported dependency graph schema")
     nodes = graph.get("nodes")
