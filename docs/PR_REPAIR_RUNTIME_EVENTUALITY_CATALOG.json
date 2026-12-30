@@ -388,5 +388,69 @@
         "governance": "NOT_TESTED"
       }
     }
-  ]
+  ],
+  "coverage_summary": {
+    "event_count": 16,
+    "dimensions": {
+      "detection": {
+        "denominator": 16,
+        "PASS": 0,
+        "FAIL": 0,
+        "BLOCKED": 0,
+        "NOT_TESTED": 15,
+        "NOT_IMPLEMENTED": 1,
+        "NOT_APPLICABLE": 0
+      },
+      "classification": {
+        "denominator": 16,
+        "PASS": 0,
+        "FAIL": 0,
+        "BLOCKED": 0,
+        "NOT_TESTED": 15,
+        "NOT_IMPLEMENTED": 1,
+        "NOT_APPLICABLE": 0
+      },
+      "handling": {
+        "denominator": 16,
+        "PASS": 0,
+        "FAIL": 0,
+        "BLOCKED": 0,
+        "NOT_TESTED": 15,
+        "NOT_IMPLEMENTED": 1,
+        "NOT_APPLICABLE": 0
+      },
+      "evidence": {
+        "denominator": 16,
+        "PASS": 0,
+        "FAIL": 0,
+        "BLOCKED": 0,
+        "NOT_TESTED": 15,
+        "NOT_IMPLEMENTED": 1,
+        "NOT_APPLICABLE": 0
+      },
+      "recovery": {
+        "denominator": 16,
+        "PASS": 0,
+        "FAIL": 0,
+        "BLOCKED": 0,
+        "NOT_TESTED": 15,
+        "NOT_IMPLEMENTED": 1,
+        "NOT_APPLICABLE": 0
+      },
+      "governance": {
+        "denominator": 16,
+        "PASS": 0,
+        "FAIL": 0,
+        "BLOCKED": 0,
+        "NOT_TESTED": 15,
+        "NOT_IMPLEMENTED": 1,
+        "NOT_APPLICABLE": 0
+      }
+    },
+    "C_omega": {
+      "definition": "C_detection × C_classification × C_handling × C_recovery",
+      "conservative_product": 0,
+      "interpretation": "Zero event-level PASS records are currently accepted; this is not a reliability score. The catalog remains NOT_TESTED until exact-head executable evidence is reviewed."
+    }
+  }
 }
