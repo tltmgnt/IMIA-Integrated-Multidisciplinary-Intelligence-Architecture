@@ -55,7 +55,7 @@ jobs:
       - name: Validate GTP eventuality catalog and local classification boundary
         run: python scripts/validate_gtp_eventualities.py
       - name: Lint independent discovery and IRRL integration
-        run: ruff check src/imia/independent_discovery_network.py src/imia/idvn_irrl_integration.py src/imia/idvn_signed_policy.py src/imia/independent_review_gateway.py tests/test_independent_discovery_network.py tests/test_idvn_irrl_integration.py tests/test_idvn_signed_policy.py tests/test_independent_review_gateway.py
+        run: ruff check src/imia/independent_discovery_network.py src/imia/idvn_irrl_integration.py src/imia/idvn_signed_policy.py src/imia/idvn_signed_policy_state.py src/imia/independent_review_gateway.py tests/test_independent_discovery_network.py tests/test_idvn_irrl_integration.py tests/test_idvn_signed_policy.py tests/test_idvn_signed_policy_state.py tests/test_independent_review_gateway.py
       - name: Test
         run: python -m pytest
       - name: CLI smoke test
