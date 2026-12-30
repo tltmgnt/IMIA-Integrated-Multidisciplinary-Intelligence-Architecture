@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "feat/imia-alr-*"
+      - "feat/alr-*"
       - "fix/imia-alr-*"
   workflow_dispatch:
   pull_request:
