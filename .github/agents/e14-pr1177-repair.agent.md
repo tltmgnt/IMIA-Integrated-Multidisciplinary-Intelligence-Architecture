@@ -72,6 +72,30 @@ Rules:
 - Retrying a failed action creates a new attempt; it never overwrites the previous result.
 - No score, majority vote, model confidence, or aggregate percentage overrides a failed mandatory gate.
 
+# Executable assurance controller
+
+The deterministic gate runner is `tools/e14_agentic_controller.py`. The E14 workflow invokes it after installing the pinned Lean toolchain. It is executable orchestration for verification gates, not an autonomous model, repair agent, authenticated worker pool, or independent reviewer.
+
+For a clean checkout with the pinned Rust and Lean toolchains available, execute:
+
+```bash
+python3 tools/e14_agentic_controller.py \
+  --run \
+  --artifact-dir /tmp/e14-agentic-assurance \
+  --receipt /tmp/e14-agentic-assurance/e14-agentic-assurance.json
+```
+
+The controller:
+- pins the current Git HEAD and refuses a dirty working tree;
+- executes the E14 Python registry validators/tests, Rust formatting/tests/audit, pinned Lean build/export, scope accounting, E14 source inventory generation, E15 verification, and provenance checks;
+- runs commands without a shell, bounds each command to 30 minutes, captures stdout/stderr separately, and hashes both streams;
+- skips dependent gates after a failed prerequisite and records FAIL, TIMEOUT, or SKIPPED_DEPENDENCY distinctly;
+- records each command, exit code, duration, output digests, log paths, source SHA, and final head-stability result in a JSON dossier;
+- writes a BLOCK dossier even when controller initialization fails;
+- returns REVALIDATE, not ACCEPT, when local gates pass, because this runner does not perform independent clean-room reproduction or human approval.
+
+The workflow uploads the dossier and gate logs as a commit-associated artifact. A passing local controller run is necessary evidence, not sufficient acceptance. The exact-head GitHub workflow result, an independently executed reproduction, and human review remain separate gates. The controller does not modify source, repair failures, infer event handlers, or make mathematical-validity claims.
+
 # Execution process
 
 ## Phase 0 — Target lock and baseline
