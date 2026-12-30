@@ -246,8 +246,8 @@ def verify_signed_policy_history(
                     break
                 if (old_revoked is not None and new_revoked is not None
                         and _instant(new_revoked, "revoked_at") > _instant(old_revoked, "revoked_at")):
-                        errors.append(f"snapshot[{index}]: revocation was moved later for {key_id}")
-                        break
+                    errors.append(f"snapshot[{index}]: revocation was moved later for {key_id}")
+                    break
             if errors:
                 break
         previous_policy = current
