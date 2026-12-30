@@ -362,7 +362,6 @@ pub fn catalog_audit(root: &Path) -> Result<String, String> {
     Ok(out)
 }
 
-
 pub const E14_OVERLAY_PATH: &str = "docs/E14_MASTER_EVENTUALITY_REGISTRY.json";
 pub const E14_GRAPH_PATH: &str = "docs/E14_EVENT_DEPENDENCY_GRAPH.json";
 
@@ -377,33 +376,51 @@ pub fn e14_taxonomy_audit(root: &Path) -> Result<String, String> {
     let overlay: Value = serde_json::from_slice(&overlay_bytes)
         .map_err(|e| format!("invalid E14 taxonomy JSON: {e}"))?;
     if overlay.get("registry_role").and_then(Value::as_str)
-        != Some("E14_CLASSIFICATION_OVERLAY_NOT_AUTHORITATIVE") {
+        != Some("E14_CLASSIFICATION_OVERLAY_NOT_AUTHORITATIVE")
+    {
         return Err("E14 taxonomy must remain a non-authoritative overlay".into());
     }
     if overlay.get("authoritative_source").and_then(Value::as_str) != Some(REGISTRY_PATH) {
         return Err("E14 taxonomy must reference the canonical universal registry".into());
     }
-    let events = overlay.get("scenarios").and_then(Value::as_array)
+    let events = overlay
+        .get("scenarios")
+        .and_then(Value::as_array)
         .ok_or("E14 taxonomy scenarios array missing")?;
     if events.len() != 160 {
         return Err(format!("expected 160 E14 taxonomy entries; found {}", events.len()));
     }
     for (index, event) in events.iter().enumerate() {
         let expected = format!("EV-{:03}", index + 1);
-        let id = event.get("id").and_then(Value::as_str)
+        let id = event
+            .get("id")
+            .and_then(Value::as_str)
             .ok_or("E14 taxonomy event ID missing")?;
         if id != expected {
-            return Err(format!("expected ordered E14 taxonomy ID {expected}; found {id}"));
+            return Err(format!(
+                "expected ordered E14 taxonomy ID {expected}; found {id}"
+            ));
         }
         if event.get("implementation_status").and_then(Value::as_str)
             != Some("SPECIFIED_NOT_IMPLEMENTED")
-            || event.get("execution_status").and_then(Value::as_str) != Some("NOT_RUN") {
-            return Err(format!("{id} must remain explicitly unimplemented and not run"));
+            || event.get("execution_status").and_then(Value::as_str) != Some("NOT_RUN")
+        {
+            return Err(format!(
+                "{id} must remain explicitly unimplemented and not run"
+            ));
         }
-        if event.get("canonical_mapping_status").and_then(Value::as_str) != Some("UNMAPPED")
+        if event
+            .get("canonical_mapping_status")
+            .and_then(Value::as_str)
+            != Some("UNMAPPED")
             || !event.get("canonical_event_id").is_some_and(Value::is_null)
-            || !event.get("canonical_mapping_evidence").is_some_and(Value::is_null) {
-            return Err(format!("{id} cannot claim an unreviewed canonical event mapping"));
+            || !event
+                .get("canonical_mapping_evidence")
+                .is_some_and(Value::is_null)
+        {
+            return Err(format!(
+                "{id} cannot claim an unreviewed canonical event mapping"
+            ));
         }
     }
     let graph_bytes = fs::read(root.join(E14_GRAPH_PATH))
@@ -411,24 +428,43 @@ pub fn e14_taxonomy_audit(root: &Path) -> Result<String, String> {
     let graph: Value = serde_json::from_slice(&graph_bytes)
         .map_err(|e| format!("invalid E14 taxonomy graph JSON: {e}"))?;
     if graph.get("graph_role").and_then(Value::as_str)
-        != Some("E14_TAXONOMY_RELATION_VIEW_NOT_CANONICAL_EVENT_DEPENDENCY_AUTHORITY") {
+        != Some("E14_TAXONOMY_RELATION_VIEW_NOT_CANONICAL_EVENT_DEPENDENCY_AUTHORITY")
+    {
         return Err("E14 graph must remain a taxonomy relation view".into());
     }
-    let nodes = graph.get("nodes").and_then(Value::as_array)
+    let nodes = graph
+        .get("nodes")
+        .and_then(Value::as_array)
         .ok_or("E14 graph nodes missing")?;
     if nodes.len() != 160 {
         return Err("E14 graph must contain 160 taxonomy nodes".into());
     }
     let expected_nodes: BTreeSet<String> = (1..=160).map(|n| format!("EV-{n:03}")).collect();
-    let actual_nodes: BTreeSet<String> = nodes.iter().filter_map(Value::as_str).map(str::to_owned).collect();
+    let actual_nodes: BTreeSet<String> = nodes
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect();
     if actual_nodes != expected_nodes || nodes.len() != actual_nodes.len() {
         return Err("E14 graph nodes must be exactly EV-001..EV-160 without duplicates".into());
     }
-    for edge in graph.get("edges").and_then(Value::as_array).ok_or("E14 graph edges missing")? {
-        let from = edge.get("from").and_then(Value::as_str).ok_or("edge source missing")?;
-        let to = edge.get("to").and_then(Value::as_str).ok_or("edge target missing")?;
+    for edge in graph
+        .get("edges")
+        .and_then(Value::as_array)
+        .ok_or("E14 graph edges missing")?
+    {
+        let from = edge
+            .get("from")
+            .and_then(Value::as_str)
+            .ok_or("edge source missing")?;
+        let to = edge
+            .get("to")
+            .and_then(Value::as_str)
+            .ok_or("edge target missing")?;
         if !expected_nodes.contains(from) || !expected_nodes.contains(to) {
-            return Err(format!("E14 graph edge references unknown taxonomy node: {from} -> {to}"));
+            return Err(format!(
+                "E14 graph edge references unknown taxonomy node: {from} -> {to}"
+            ));
         }
     }
     Ok(format!(
