@@ -1,6 +1,5 @@
 import sqlite3
 
-import pytest
 
 from imia.authoritative_approval_reconciliation import reconcile_authoritative_approval
 from imia.durable_approval_guard import DurableApprovalConsumptionGuard
