@@ -127,17 +127,34 @@ class ModelBackedRepairPlanner:
             raise RepairRuntimeError("model response is missing or exceeds the response limit")
         try:
             value = json.loads(raw)
-            files = tuple(ProposedFile(**item) for item in value["files"])
+            if not isinstance(value, dict):
+                raise TypeError("top-level response must be an object")
+            if not isinstance(value.get("summary"), str):
+                raise TypeError("summary must be a string")
+            for field in ("hypotheses", "files", "risks"):
+                if not isinstance(value.get(field), list):
+                    raise TypeError(f"{field} must be an array")
+            if any(not isinstance(item, str) for item in value["hypotheses"] + value["risks"]):
+                raise TypeError("hypotheses and risks must contain strings")
+            files_list = []
+            for item in value["files"]:
+                if not isinstance(item, dict) or set(item) != {"path", "content", "rationale"}:
+                    raise TypeError("each file must contain exactly path, content, and rationale")
+                if any(not isinstance(item[key], str) for key in ("path", "content", "rationale")):
+                    raise TypeError("file path, content, and rationale must be strings")
+                files_list.append(ProposedFile(**item))
             plan = ModelRepairPlan(
                 summary=value["summary"],
                 hypotheses=tuple(value["hypotheses"]),
-                files=files,
+                files=tuple(files_list),
                 risks=tuple(value["risks"]),
             )
         except (ValueError, KeyError, TypeError) as exc:
             raise RepairRuntimeError("model response failed the repair-plan schema") from exc
         if not plan.summary.strip() or not plan.files:
             raise RepairRuntimeError("model plan must include a summary and at least one file")
+        if sum(len(item.content.encode("utf-8")) for item in plan.files) > 1_000_000:
+            raise RepairRuntimeError("model patch exceeds the one-megabyte host response limit")
         paths = [item.path for item in plan.files]
         if len(paths) != len(set(paths)) or any(path not in allowed for path in paths):
             raise RepairRuntimeError("model proposed duplicate or unauthorized paths")
