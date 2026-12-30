@@ -256,3 +256,24 @@ def test_policy_versions_reject_bool_and_negative_values(tmp_path):
     guard = DurableApprovalConsumptionGuard(tmp_path / "policy-invalid-expected.sqlite3")
     with pytest.raises(ValueError, match="required_policy_version"):
         guard.verify_lookup("approval", required_policy_version=-1)
+
+
+
+def test_stale_policy_blocks_approval_consumption_without_database_mutation(tmp_path):
+    from imia.durable_approval_guard import ApprovalPolicyVersionError
+
+    database = tmp_path / "policy-consume.sqlite3"
+    guard = DurableApprovalConsumptionGuard(
+        database,
+        receipt_signing_key=NEW_KEY,
+        receipt_key_id="key-new",
+        receipt_policy_version=20,
+    )
+    with pytest.raises(ApprovalPolicyVersionError) as error:
+        guard.consume(
+            "approval-blocked", request_digest=DIGEST,
+            consumer_id="worker", consumed_at=10.0,
+            required_policy_version=21,
+        )
+    assert error.value.status == "STALE_POLICY_SNAPSHOT"
+    assert guard.verify_lookup("approval-blocked").status == "NOT_PRESENT"
