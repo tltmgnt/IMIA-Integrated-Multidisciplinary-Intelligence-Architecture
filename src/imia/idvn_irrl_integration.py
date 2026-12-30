@@ -185,6 +185,8 @@ def validate_signed_implementation_receipt(
     """
     from .independent_verifier_receipt import validate_signed_verifier_receipt
 
+    if not all(isinstance(value, Mapping) for value in (claim, evidence, signed_receipt, trusted_public_keys)):
+        return {"valid": False, "status": "BLOCKED", "errors": ["claim, evidence, signed receipt, and trust keys must be objects"]}
     errors: list[str] = []
     if evidence.get("lane") != "independent_implementation":
         errors.append("signed verifier receipt is only valid for the independent_implementation lane")
@@ -320,7 +322,7 @@ def assess_discovery_network_with_trusted_authorities(
                 signed_receipt=signed_receipt,
                 trusted_public_keys=trusted_public_keys,
             )
-        except (TypeError, ValueError) as exc:
+        except (AttributeError, KeyError, TypeError, ValueError) as exc:
             result = {"valid": False, "status": "BLOCKED", "errors": [str(exc)]}
         receipt_results.append(result)
         if result.get("valid") is not True:
@@ -383,6 +385,10 @@ def validate_external_reproduction_binding(
     """Validate a signed external reproduction packet against one IDVN receipt."""
     from .independent_reproduction import validate_independent_reproduction_packet
 
+    if not all(isinstance(value, Mapping) for value in (
+        claim, evidence, packet, trusted_verifier_keys, trusted_reproduction_registry
+    )):
+        return {"valid": False, "status": "BLOCKED", "errors": ["claim, evidence, packet, and trust registries must be objects"]}
     errors: list[str] = []
     origin = claim.get("origin", {})
     if not isinstance(origin, Mapping):
