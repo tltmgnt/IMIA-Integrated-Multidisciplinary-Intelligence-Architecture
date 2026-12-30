@@ -53,8 +53,8 @@ recorded when the event store remains writable.
 | Malformed key/signature text | Record only safe digests/absence | malformed-input test |
 | Missing bundle | Persist classified rejection | missing-input test |
 | Corrupt existing event chain | Block append and success reporting | corruption test |
-| Verifier timeout or unavailable | Persist classified rejection if store writable | planned follow-up |
-| Event-store write failure | Raise; never return success | planned follow-up |
+| Verifier timeout or unavailable | Persist classified rejection if store writable | timeout and unavailable-verifier tests |
+| Event-store write failure | Raise; never return success | injected persistence-failure test |
 | Key rotation/revocation/rollback | Defer to governed trust-policy integration | not implemented |
 | Crash between verification and persistence | No success returned; retry is a new auditable attempt | architectural boundary |
 
