@@ -75,10 +75,10 @@ def build_reviewed_lean_binding(
         raise ValueError("theorem_name is not a valid Lean identifier")
     if len(review_attestation.strip()) < 20:
         raise ValueError("review_attestation must explicitly attest statement/source correspondence")
-    if not isinstance(imports, list) or not imports or any(
+    if not isinstance(imports, list) or any(
         not isinstance(item, str) or not item.strip() for item in imports
     ):
-        raise ValueError("imports must be a non-empty array of module names")
+        raise ValueError("imports must be an array of module names")
     declared_imports = [item.strip() for item in imports]
     if len(declared_imports) != len(set(declared_imports)):
         raise ValueError("imports must not contain duplicates")
