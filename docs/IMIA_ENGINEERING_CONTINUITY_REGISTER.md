@@ -34,3 +34,10 @@ Obtain an actionable run for the exact current PR head, inspect the ALR focused 
 - **TGA-Ω delta:** documentation and schema completeness improved; the event-envelope schema is now explicitly linked to an executable test. Structural gaps remain for durable authorization, hardware dispatch, and operator recovery. Evidence and verification gaps remain dominant because no repaired-head CI job evidence is available. The jobless-workflow failure adds a new event class: workflow conclusion without observable jobs/checks/logs.
 - **Coverage:** all 18 eventualities remain NOT_TESTED or NOT_IMPLEMENTED; all six dimensions remain at 0 accepted exact-head evidence / 18 catalogued events. This is a conservative evidence count, not source implementation coverage.
 - **Next action:** obtain a real, inspectable Actions job for this exact head or repair the workflow/run observability path; then execute the focused Python suite, CNF regressions, Rust formatting/tests/build/clippy, full pytest and applicable assurance gates. Only then bind evidence digests to catalog rows.
+
+## PR #1183 — Final recheck after curriculum append (BLOCKED / NO ACTIONABLE JOB RECORDS)
+
+- **Exact current head:** `e79315da4d4afdf8995d35a852269245906c8fc1`; base `979ff8a7024e60710367222536d605238f34b8f2`; compare reports 81 commits ahead, 0 behind; PR open.
+- **Latest observed workflow:** ALR focused tests run `52845914012`, conclusion `failure`, head matches exactly. GitHub jobs endpoint returned `total_count: 0`, and commit check-runs returned `total_count: 0`. Cause remains unknown; no job-level logs can be inspected. This is not a test failure diagnosis and not a pass.
+- **Continuity artifacts:** cumulative curriculum and this register now record the state-transition/event-schema/recovery deliverables and the jobless workflow event.
+- **Disposition:** keep open and unmerged. Do not infer tests passed or failed at assertion level. Exact-head verification is BLOCKED pending a workflow run that exposes job/check records.
