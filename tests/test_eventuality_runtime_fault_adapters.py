@@ -229,3 +229,36 @@ def test_fi016_failed_approval_recovery_preserves_source_and_escalates(tmp_path)
     assert registry.consume(
         record["approval_id"], request_digest=digest, now=21.0,
     )["decision"] == "APPROVAL_EXPIRED"
+
+
+def test_fi004_tampered_approval_record_signature_is_rejected_without_consumption():
+    """A modified signed field cannot be consumed with the original HMAC."""
+    from dataclasses import replace
+
+    registry = _approval_registry()
+    record, digest = _issue(registry)
+    approval_id = record["approval_id"]
+    original_events = list(registry.events)
+
+    # Simulate an attacker or corrupted persistence layer changing a signed
+    # identity-bearing field while retaining the originally issued signature.
+    stored = registry._records[approval_id]
+    registry._records[approval_id] = replace(
+        stored, approver_id="forged-approver",
+    )
+
+    result = registry.consume(
+        approval_id, request_digest=digest, consumer_id="test-consumer", now=7.0,
+    )
+
+    assert result == {
+        "allowed": False,
+        "decision": "APPROVAL_SIGNATURE_INVALID",
+    }
+    assert registry.record_snapshot(approval_id)["status"] == "ISSUED"
+    assert registry.events == original_events
+    assert not any(
+        event["event_type"] == "APPROVAL_CONSUMED"
+        and event["payload"].get("approval_id") == approval_id
+        for event in registry.events
+    )
