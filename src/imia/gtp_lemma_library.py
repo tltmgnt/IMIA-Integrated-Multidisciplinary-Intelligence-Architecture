@@ -24,7 +24,7 @@ def _validate_record(record: Mapping[str, Any]) -> dict[str, Any]:
     if not isinstance(lemma_id, str) or not lemma_id.strip():
         raise ValueError("catalogue record requires a non-empty lemma_id")
     if not isinstance(digest, str):
-        raise ValueError("catalogue record requires record_sha256")
+        raise TypeError("catalogue record record_sha256 must be a string")
     payload = {key: value for key, value in record.items() if key != "record_sha256"}
     expected = hashlib.sha256(_canonical(payload).encode("utf-8")).hexdigest()
     if digest != expected:
