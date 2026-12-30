@@ -13,7 +13,6 @@ from imia.pr_repair_runtime import (
     BubblewrapRepairExecutor,
     OpenAICompatibleRepairPlanner,
     RepairRuntimeError,
-    _validate_paths,
     plan_and_execute_repair,
 )
 
@@ -127,6 +126,8 @@ def test_planner_rejects_path_escape_and_model_selected_commands(monkeypatch):
 
 
 def test_path_policy_rejects_protected_and_unapproved_files():
+    from imia.pr_repair_runtime import _validate_paths
+
     with pytest.raises(RepairRuntimeError, match="protected"):
         _validate_paths((".github/workflows/deploy.yml",), (".github/workflows/deploy.yml",))
     with pytest.raises(RepairRuntimeError, match="outside"):
