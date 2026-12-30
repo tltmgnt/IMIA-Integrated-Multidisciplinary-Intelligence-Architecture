@@ -1,3 +1,5 @@
+import hashlib
+import json
 import unittest
 
 from imia.tect_pr_repair import (
@@ -42,6 +44,14 @@ class TECTRepairOrchestratorTests(unittest.TestCase):
         self.assertEqual(tuple(report.role for report in dossier.reports), REQUIRED_ROLES)
         self.assertEqual(len(dossier.dossier_sha256), 64)
         self.assertEqual(dossier.head_sha, HEAD)
+
+        serialized = dossier.to_dict()
+        unsigned = {key: value for key, value in serialized.items()
+                    if key != "dossier_sha256"}
+        expected = hashlib.sha256(json.dumps(
+            unsigned, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ).encode("utf-8")).hexdigest()
+        self.assertEqual(dossier.dossier_sha256, expected)
 
     def test_missing_role_blocks_readiness(self):
         configured = agents()
