@@ -168,7 +168,7 @@ A PASS record is metadata about a result. The controller does not fetch or indep
 
 ### Current implementation boundary
 
-The current foundation provides repository audit, canonical catalog audit, local task journaling, commit-bound evidence metadata, a transition graph, and an external reasoning adapter. It does not yet perform autonomous source edits, spawn independently isolated model agents, run sandboxed commands with resource limits, directly write to ResearchEventStore/CampaignEvidenceRegistry, or independently verify GitHub workflow/job diagnostics. These remain explicit follow-on gates.
+The current foundation provides repository audit, canonical catalog audit, local task journaling, commit-bound evidence metadata, a transition graph, an external reasoning adapter, and read-only exact-head GitHub PR/check/job/step evidence intake. It does not yet perform autonomous source edits, spawn independently isolated model agents, run sandboxed commands with resource limits, or directly write to ResearchEventStore/CampaignEvidenceRegistry. These remain explicit follow-on gates.
 
 
 ## PR repair evidence agent — read-only diagnostic intake
