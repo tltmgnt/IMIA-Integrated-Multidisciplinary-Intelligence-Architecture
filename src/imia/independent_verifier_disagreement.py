@@ -28,16 +28,24 @@ def _valid_record(record: Any) -> bool:
     if any(not isinstance(record.get(key), str) or not record[key].strip()
            for key in required_text):
         return False
+    try:
+        json.dumps(dict(record), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    except (TypeError, ValueError):
+        return False
     return (
-        record.get("verdict") in VERDICTS
+        isinstance(record.get("verdict"), str)
+        and record.get("verdict") in VERDICTS
         and bool(_SHA256.fullmatch(record["input_sha256"]))
         and bool(_SHA256.fullmatch(record["result_sha256"]))
         and bool(_COMMIT.fullmatch(record["commit_sha"]))
     )
 
 
-def _digest_record(record: Mapping[str, Any]) -> str:
-    encoded = json.dumps(dict(record), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+def _digest_record(record: Mapping[str, Any]) -> str | None:
+    try:
+        encoded = json.dumps(dict(record), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    except (TypeError, ValueError):
+        return None
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
