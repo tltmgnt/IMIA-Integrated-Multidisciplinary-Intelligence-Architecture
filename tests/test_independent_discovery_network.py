@@ -146,3 +146,14 @@ def test_non_mapping_evidence_is_blocked_without_exception():
     )
     assert result["status"] == "BLOCKED"
     assert result["claim_accepted"] is False
+
+
+def test_inconclusive_reproduction_cannot_satisfy_required_lane():
+    evidence = _complete_evidence()
+    evidence[1]["outcome"] = "INCONCLUSIVE"
+    result = assess_discovery_network(
+        _claim(), evidence,
+        required_lanes=["independent_implementation", "external_reproduction"],
+    )
+    assert result["status"] == "BLOCKED"
+    assert result["claim_accepted"] is False
