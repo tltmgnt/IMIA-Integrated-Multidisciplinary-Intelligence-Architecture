@@ -171,6 +171,7 @@ def execute(artifact_dir: Path, expected_head: str | None = None) -> dict:
         raise RuntimeError("working tree must be clean before assurance run")
     if (LEAN_ROOT / "lean-toolchain").read_text(encoding="utf-8").strip() != "leanprover/lean4:v4.37.1":
         raise RuntimeError("Lean toolchain does not match pinned v4.37.1")
+    artifact_dir = artifact_dir.resolve()
     artifact_dir.mkdir(parents=True, exist_ok=True)
     inventory = artifact_dir / "e14-source-inventory.json"
     fixture_log = artifact_dir / "e14-dependency-export-smoke.log"
@@ -266,7 +267,8 @@ def execute(artifact_dir: Path, expected_head: str | None = None) -> dict:
         "repository": git(ROOT, "remote", "get-url", "origin"),
         "branch": branch,
         "head_sha": head_before,
-        "expected_head_sha": expected_head or head_before,
+        "expected_head_sha": expected_head,
+        "artifact_dir": str(artifact_dir),
         "head_unchanged": head_stable,
         "scope": "E14 aggregate IMIA Lean declaration export, E15 source inventory, and provenance checks only",
         "mathematical_validity": "NOT_ASSESSED",
@@ -322,6 +324,12 @@ def validate_dossier(dossier: dict) -> None:
         raise ValueError("dossier must bind a lowercase full Git commit SHA")
     if dossier.get("expected_head_sha") != head:
         raise ValueError("dossier source SHA differs from the expected exact PR head")
+    artifact_root_value = dossier.get("artifact_dir")
+    if not isinstance(artifact_root_value, str) or not Path(artifact_root_value).is_absolute():
+        raise ValueError("dossier must bind an absolute artifact directory")
+    artifact_root = Path(artifact_root_value).resolve()
+    if not artifact_root.is_dir():
+        raise ValueError("dossier artifact directory does not exist")
     head_unchanged = dossier.get("head_unchanged")
     if not isinstance(head_unchanged, bool):
         raise ValueError("dossier must report whether HEAD and working tree stayed stable")
@@ -368,9 +376,14 @@ def validate_dossier(dossier: dict) -> None:
             artifact = row.get(artifact_key)
             if artifact:
                 path = Path(artifact)
-                if not path.is_file():
+                resolved = path.resolve()
+                try:
+                    resolved.relative_to(artifact_root)
+                except ValueError:
+                    raise ValueError(f"{gate_id}: {artifact_key} escapes the dossier artifact directory")
+                if not resolved.is_file():
                     raise ValueError(f"{gate_id}: referenced {artifact_key} is missing")
-                actual = hashlib.sha256(path.read_bytes()).hexdigest()
+                actual = hashlib.sha256(resolved.read_bytes()).hexdigest()
                 if actual != row.get(digest_key):
                     raise ValueError(f"{gate_id}: {artifact_key} digest mismatch")
     visiting: set[str] = set()
