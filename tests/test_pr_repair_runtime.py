@@ -144,7 +144,7 @@ def test_bubblewrap_applies_patch_and_runs_only_host_selected_tests(tmp_path, mo
     executor = BubblewrapRepairExecutor(timeout_seconds=120)
     result = executor.execute(
         repository_root=repo, evidence=ev, authorization=auth, plan=plan,
-        host_selected_test_argv=(("python", "-m", "pytest", "-q"),),
+        host_selected_test_argv=(("python", "-m", "pytest", "-q"),), now=NOW,
     )
     assert result.status == "TESTS_PASSED"
     assert result.network_disabled is True
