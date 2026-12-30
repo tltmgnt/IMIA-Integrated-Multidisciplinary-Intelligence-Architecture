@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -143,3 +144,19 @@ def test_concurrent_duplicate_successor_acceptance_has_single_winner(tmp_path):
     assert read_idvn_policy_head(
         database=db, trusted_root_public_key=root.public_key()
     )["sequence"] == 2
+
+
+
+def test_unknown_persistent_store_schema_fails_closed(tmp_path):
+    root = Ed25519PrivateKey.generate()
+    db = tmp_path / "idvn-policy.sqlite3"
+    with sqlite3.connect(db) as connection:
+        connection.execute(
+            "CREATE TABLE idvn_policy_store_metadata "
+            "(singleton INTEGER PRIMARY KEY, schema_id TEXT NOT NULL)"
+        )
+        connection.execute(
+            "INSERT INTO idvn_policy_store_metadata VALUES (1, 'future.unknown.schema')"
+        )
+    with pytest.raises(IDVNPolicyStateError, match="unsupported"):
+        read_idvn_policy_head(database=db, trusted_root_public_key=root.public_key())
