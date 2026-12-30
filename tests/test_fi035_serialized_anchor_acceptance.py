@@ -77,7 +77,7 @@ def test_concurrent_fork_is_rejected_without_advancing_anchor_again(tmp_path):
         second_started.set()
         try:
             results["second"] = _accept(anchor, database, root, competing)
-        except Exception as exc:  # capture worker result for assertion
+        except ApprovalPolicyAnchorError as exc:
             results["second_error"] = exc
 
     first_thread = threading.Thread(target=accept_first)
