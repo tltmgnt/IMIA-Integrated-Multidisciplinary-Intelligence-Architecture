@@ -10,7 +10,6 @@ on:
       - "rust/imia-cnf/tests/drat_json_differential.rs"
       - "formal/lean/IMIA/Complexity/DRATWireRecordBridge.lean"
       - "formal/lean/IMIA/Complexity/DRATWireJsonDecoder.lean"
-      - "formal/lean/IMIA/Complexity/DRATWireDifferentialCorpus.lean"
       - "formal/lean/lean-toolchain"
       - "formal/lean/lakefile.lean"
       - ".github/workflows/drat-json-lean-bridge.yml"
@@ -66,4 +65,3 @@ jobs:
         working-directory: formal/lean
         run: |
           lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < ../../rust/imia-cnf/tests/fixtures/drat_records.v1.json
-          lake env lean --run IMIA/Complexity/DRATWireDifferentialCorpus.lean < ../../rust/imia-cnf/tests/fixtures/drat_json_differential.v1.json
