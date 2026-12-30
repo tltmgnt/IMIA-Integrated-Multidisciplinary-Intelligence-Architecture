@@ -77,7 +77,7 @@ def main() -> int:
     args = parser.parse_args()
     report = audit(load(args.path_map), load(args.github_evidence) if args.github_evidence else None)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"Audited {report['cluster_count']} novelty clusters -> {args.output}")
     return 0
 
