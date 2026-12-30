@@ -1,0 +1,35 @@
+name: UEE eventuality matrix integrity
+
+on:
+  pull_request:
+    paths:
+      - 'docs/UEE_EVENTUALITY_MATRIX_V1.json'
+      - 'docs/UEE_EVENTUALITY_MATRIX_V1.md'
+      - 'tools/validate_eventuality_matrix.py'
+      - 'tests/test_eventuality_matrix.py'
+      - '.github/workflows/uee-eventuality-matrix.yml'
+  push:
+    branches:
+      - 'feat/uee-eventuality-matrix-v1'
+    paths:
+      - 'docs/UEE_EVENTUALITY_MATRIX_V1.json'
+      - 'docs/UEE_EVENTUALITY_MATRIX_V1.md'
+      - 'tools/validate_eventuality_matrix.py'
+      - 'tests/test_eventuality_matrix.py'
+      - '.github/workflows/uee-eventuality-matrix.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  matrix-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate versioned scenario catalogue
+        run: python tools/validate_eventuality_matrix.py
+      - name: Run matrix integrity regression tests
+        run: python -m unittest discover -s tests -p 'test_eventuality_matrix.py' -v
