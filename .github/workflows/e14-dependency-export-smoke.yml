@@ -50,3 +50,95 @@ jobs:
           path: ${{ runner.temp }}/e14-agentic-assurance/
           if-no-files-found: error
           retention-days: 30
+
+  e14-clean-room-reproduction:
+    needs: e14-exporter-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pinned Lean toolchain independently
+        shell: bash
+        run: |
+          set -euo pipefail
+          installer="$RUNNER_TEMP/elan-init.sh"
+          curl --fail --show-error --location --retry 6 --retry-all-errors \
+            --retry-delay 2 --retry-max-time 120 \
+            https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            --output "$installer"
+          sh "$installer" -y --default-toolchain leanprover/lean4:v4.37.1
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Retrieve primary-run evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: e14-agentic-assurance-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/primary-assurance
+
+      - name: Re-run assurance gates on a fresh runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/e14_agentic_controller.py \
+            --run \
+            --expected-head "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --artifact-dir "$RUNNER_TEMP/clean-room-assurance" \
+            --receipt "$RUNNER_TEMP/clean-room-assurance/e14-agentic-assurance.json"
+
+      - name: Compare independently generated deterministic artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/primary-assurance" "$RUNNER_TEMP/clean-room-assurance" "$RUNNER_TEMP/clean-room-reproduction.json" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          primary, reproduction, output = map(Path, sys.argv[1:])
+          names = [
+              "e14-source-inventory.json",
+              "e14-declaration-scope.json",
+              "e14-dependency-export-smoke.log",
+              "e14-repository-declarations.log",
+          ]
+          comparisons = []
+          for name in names:
+              left, right = primary / name, reproduction / name
+              if not left.is_file() or not right.is_file():
+                  comparisons.append({"artifact": name, "status": "BLOCK", "reason": "artifact missing"})
+                  continue
+              left_hash = hashlib.sha256(left.read_bytes()).hexdigest()
+              right_hash = hashlib.sha256(right.read_bytes()).hexdigest()
+              comparisons.append({
+                  "artifact": name,
+                  "primary_sha256": left_hash,
+                  "reproduction_sha256": right_hash,
+                  "status": "PASS" if left_hash == right_hash else "FAIL",
+              })
+          passed = all(item["status"] == "PASS" for item in comparisons)
+          dossier = {
+              "schema": "imia.e14.clean_runner_reproduction.v1",
+              "source_head_sha": "${{ github.event.pull_request.head.sha || github.sha }}",
+              "fresh_runner": True,
+              "independent_implementation": False,
+              "comparisons": comparisons,
+              "disposition": "REPRODUCED_SAME_IMPLEMENTATION" if passed else "BLOCK",
+              "limitation": "This verifies repeatability on a separate clean runner using the same repository implementation and pinned toolchain. It is not independent implementation reproduction or human acceptance.",
+          }
+          output.write_text(json.dumps(dossier, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(dossier, sort_keys=True))
+          if not passed:
+              raise SystemExit(1)
+          PY
+
+      - name: Upload clean-runner reproduction dossier
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e14-clean-room-reproduction-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/clean-room-assurance/
+          if-no-files-found: error
+          retention-days: 30
