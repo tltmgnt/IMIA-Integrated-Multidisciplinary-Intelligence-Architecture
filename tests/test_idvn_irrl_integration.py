@@ -11,9 +11,14 @@ from imia.idvn_irrl_integration import (
     assess_discovery_network_with_irrl,
     assess_discovery_network_with_trusted_authorities,
     validate_signed_implementation_receipt,
+    validate_external_reproduction_binding,
 )
 from imia.independent_verifier_receipt import canonical_receipt_bytes
+from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from imia.domain_model import VERIFICATION_SCHEMA
+from imia.independent_reproduction import INDEPENDENT_REPRODUCTION_PACKET_SCHEMA
+from imia.signed_verification import sign_verification_receipt
 from imia.independent_review_gateway import IndependentReviewGateway
 from imia.proof_registry import Claim, ProofRegistry
 
@@ -43,7 +48,7 @@ class IDVNIRRLIntegrationTests(unittest.TestCase):
             claim_id="claim-idvn", dossier_revision=1,
             dossier_digest=self.dossier_digest,
             evidence_ids=("evidence-1",), authors=("origin-actor",),
-            scope=("independent_implementation",)
+            scope=("independent_implementation", "external_reproduction")
         )
         self.gateway.register_reviewer(
             reviewer_id="irrl-reviewer", expertise=("formal_methods",),
@@ -57,7 +62,7 @@ class IDVNIRRLIntegrationTests(unittest.TestCase):
             report_id="report-idvn", review_id="review-idvn",
             reviewer_id="irrl-reviewer", dossier_revision=1,
             dossier_digest=self.dossier_digest,
-            scope=("independent_implementation",),
+            scope=("independent_implementation", "external_reproduction"),
             findings=({
                 "finding_id": "finding-1",
                 "evidence_ids": ["evidence-1"],
@@ -115,6 +120,85 @@ class IDVNIRRLIntegrationTests(unittest.TestCase):
             gateway=self.gateway,
             dossier_digest=dossier_digest or self.dossier_digest,
         )
+
+
+    def external_reproduction_fixture(self):
+        private_key = Ed25519PrivateKey.generate()
+        private_raw = private_key.private_bytes(
+            encoding=serialization.Encoding.Raw,
+            format=serialization.PrivateFormat.Raw,
+            encryption_algorithm=serialization.NoEncryption(),
+        )
+        public_raw = private_key.public_key().public_bytes(
+            encoding=serialization.Encoding.Raw,
+            format=serialization.PublicFormat.Raw,
+        )
+        evidence = {
+            "schema": "imia.independent-discovery-network.v1",
+            "evidence_id": "external-evidence-1", "claim_id": "claim-idvn",
+            "lane": "external_reproduction", "actor_id": "external-reviewer@lab.example",
+            "organization_id": "external-lab", "implementation_id": "external-impl",
+            "environment_id": "external-env", "method_id": "external-method",
+            "implementation_source_sha256": "e" * 64,
+            "dependency_lock_sha256": "d" * 64, "environment_sha256": "f" * 64,
+            "scope": "Frozen bounded domain D.", "source_sha256": "a" * 64,
+            "artifact_sha256": "1" * 64, "outcome": "REPRODUCED",
+            "executed_at": "2026-12-30T12:05:00Z",
+            "conflict_reviewed": True, "conflict_found": False,
+            "irrl_review_id": "review-idvn",
+        }
+        packet = {
+            "schema": VERIFICATION_SCHEMA,
+            "packet_schema": INDEPENDENT_REPRODUCTION_PACKET_SCHEMA,
+            "verification_mode": "INDEPENDENT_IMPLEMENTATION",
+            "candidate_implementation_id": "candidate-impl-v1",
+            "verifier_implementation_id": "external-reference-v1",
+            "frozen_input_sha256": "a" * 64,
+            "candidate_output_sha256": "b" * 64,
+            "verifier_output_sha256": "b" * 64,
+            "separate_authoring_attested": True,
+            "comparison_method": "canonical-json-sha256",
+            "outcome": "MATCH",
+            "problem_id": "claim-idvn",
+            "method_id": "external-method",
+            "candidate_organization_id": "origin-lab",
+            "verifier_organization_id": "external-lab",
+            "candidate_source_sha256": "a" * 64,
+            "verifier_source_sha256": "e" * 64,
+            "dependency_lock_sha256": "d" * 64,
+            "execution_environment_sha256": "f" * 64,
+            "execution_log_sha256": "1" * 64,
+            "execution_control": "VERIFIER_CONTROLLED",
+            "candidate_artifact_received_before_execution": True,
+            "candidate_artifact_received_at": "2026-12-30T11:00:00Z",
+            "execution_started_at": "2026-12-30T12:00:00Z",
+            "execution_completed_at": "2026-12-30T12:05:00Z",
+            "conflict_of_interest_reviewed": True,
+            "conflict_of_interest_found": False,
+            "external_review_reference": "review-idvn",
+        }
+        trust = {
+            "external-key-1": {
+                "verifier_identity": "external-reviewer@lab.example",
+                "public_key_b64": base64.b64encode(public_raw).decode("ascii"),
+            }
+        }
+        registry = {
+            "external-key-1": {
+                "organization_id": "external-lab",
+                "approved_for_reproduction": True,
+                "approved_problem_ids": ["claim-idvn"],
+            }
+        }
+        signed = sign_verification_receipt(
+            packet,
+            private_key_raw=private_raw,
+            verifier_key_id="external-key-1",
+            verifier_identity="external-reviewer@lab.example",
+            candidate_author_identity="origin-actor",
+        )
+        evidence["reproduction_packet"] = signed
+        return evidence, trust, registry
 
     def test_review_binding_requires_complete_audit_and_governance(self):
         result = self.assess()
@@ -282,6 +366,45 @@ class IDVNIRRLIntegrationTests(unittest.TestCase):
         self.assertEqual(result["status"], "BLOCKED")
         self.assertFalse(result["signed_implementation_receipts_valid"])
         self.assertFalse(result["claim_accepted"])
+
+
+    def test_external_reproduction_packet_binds_to_exact_idvn_evidence(self):
+        evidence, verifier_keys, registry = self.external_reproduction_fixture()
+        result = validate_external_reproduction_binding(
+            self.claim, evidence, packet=evidence["reproduction_packet"],
+            trusted_verifier_keys=verifier_keys,
+            trusted_reproduction_registry=registry,
+        )
+        self.assertTrue(result["valid"])
+        self.assertEqual(result["status"], "ELIGIBLE_FOR_EXTERNAL_REVIEW")
+        self.assertFalse(result["independent_reproduction_verified"])
+
+    def test_integrated_assessment_requires_trusted_external_reproduction(self):
+        evidence, verifier_keys, registry = self.external_reproduction_fixture()
+        result = assess_discovery_network_with_trusted_authorities(
+            self.claim, [evidence],
+            required_lanes=["external_reproduction"],
+            gateway=self.gateway, dossier_digest=self.dossier_digest,
+            trusted_public_keys={},
+            trusted_reproduction_verifier_keys=verifier_keys,
+            trusted_reproduction_registry=registry,
+        )
+        self.assertEqual(result["status"], "ELIGIBLE_FOR_HUMAN_ACCEPTANCE")
+        self.assertTrue(result["external_reproduction_packets_valid"])
+        self.assertFalse(result["claim_accepted"])
+
+    def test_integrated_assessment_blocks_external_reproduction_without_trust_registry(self):
+        evidence, verifier_keys, _ = self.external_reproduction_fixture()
+        result = assess_discovery_network_with_trusted_authorities(
+            self.claim, [evidence],
+            required_lanes=["external_reproduction"],
+            gateway=self.gateway, dossier_digest=self.dossier_digest,
+            trusted_public_keys={},
+            trusted_reproduction_verifier_keys=verifier_keys,
+            trusted_reproduction_registry={},
+        )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertFalse(result["external_reproduction_packets_valid"])
 
     def test_irrl_event_chain_tampering_blocks_binding(self):
         with self.gateway._connect() as db:
