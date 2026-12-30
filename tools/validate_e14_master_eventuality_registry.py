@@ -169,7 +169,9 @@ def validate(registry: Any, graph: Any, root: Path = ROOT) -> list[str]:
         if key in seen_edges:
             errors.append(f"duplicate dependency edge: {key}")
         seen_edges.add(key)
-        if target not in adjacency[source]:
+        # If the node inventory is malformed, report that structural error
+        # without turning validation into an uncontrolled KeyError.
+        if source in adjacency and target in adjacency and target not in adjacency[source]:
             adjacency[source].add(target)
             indegree[target] += 1
     if nodes:
