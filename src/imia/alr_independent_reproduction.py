@@ -38,7 +38,7 @@ def _validate_run(run: Mapping[str, Any], label: str) -> None:
         raise ALRReproductionError(f"{label} must be a mapping")
     if set(run) != _FIELDS:
         missing = sorted(_FIELDS - set(run))
-        unexpected = sorted(set(run) - _FIELDS)
+        unexpected = sorted(repr(key) for key in set(run) - _FIELDS)
         raise ALRReproductionError(
             f"{label} fields are invalid; missing={missing}, unexpected={unexpected}"
         )
