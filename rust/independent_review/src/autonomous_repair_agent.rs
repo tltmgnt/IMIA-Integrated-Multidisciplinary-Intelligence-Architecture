@@ -9,27 +9,27 @@ pub const AGENT_SCHEMA: &str = "imia.autonomous_repair_plan.v1";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Target {
-    Pr1122,
+    Pr1122Historical,
     Pr978Historical,
 }
 
 impl Target {
     pub fn pr_number(self) -> u32 {
         match self {
-            Self::Pr1122 => 1122,
+            Self::Pr1122Historical => 1122,
             Self::Pr978Historical => 978,
         }
     }
 
     pub fn scope(self) -> &'static str {
         match self {
-            Self::Pr1122 => "Rust/Lean JSON wire-contract differential corpus",
+            Self::Pr1122Historical => "merged Rust/Lean JSON wire-contract differential corpus and E12 evidence baseline",
             Self::Pr978Historical => "merged DRAT checker regression and assurance baseline",
         }
     }
 
     pub fn is_mutable(self) -> bool {
-        matches!(self, Self::Pr1122)
+        false
     }
 }
 
@@ -92,7 +92,7 @@ impl TargetPlan {
             return Err(AgentError::InvalidSha);
         }
         let gates = match target {
-            Target::Pr1122 => vec![
+            Target::Pr1122Historical => vec![
                 Gate {
                     name: "rust_wire_contract",
                     state: EvidenceState::NotRun,
@@ -248,12 +248,12 @@ impl TargetPlan {
 }
 
 pub fn dual_target_plan(pr1122_head: &str, pr978_head: &str) -> Result<Value, AgentError> {
-    let active = TargetPlan::new(Target::Pr1122, pr1122_head)?;
+    let historical_1122 = TargetPlan::new(Target::Pr1122Historical, pr1122_head)?;
     let historical = TargetPlan::new(Target::Pr978Historical, pr978_head)?;
     Ok(json!({
         "schema": AGENT_SCHEMA,
         "execution_model": "parallel_isolated_workspaces_shared_policy",
-        "targets": [active.report(), historical.report()],
+        "targets": [historical_1122.report(), historical.report()],
         "invariant": "evidence and acceptance decisions are isolated by PR and exact commit"
     }))
 }
@@ -272,12 +272,13 @@ mod tests {
         assert_eq!(plan["targets"][1]["target_pr"], 978);
         assert_eq!(plan["targets"][0]["head_sha"], HEAD_A);
         assert_eq!(plan["targets"][1]["head_sha"], HEAD_B);
+        assert_eq!(plan["targets"][0]["mutation_allowed"], false);
         assert_eq!(plan["targets"][1]["mutation_allowed"], false);
     }
 
     #[test]
-    fn historical_pr_cannot_enter_repair_phase() {
-        let mut plan = TargetPlan::new(Target::Pr978Historical, HEAD_B).unwrap();
+    fn merged_pr_1122_cannot_enter_repair_phase() {
+        let mut plan = TargetPlan::new(Target::Pr1122Historical, HEAD_A).unwrap();
         plan.advance(Phase::Diagnose).unwrap();
         plan.advance(Phase::Plan).unwrap();
         assert_eq!(
@@ -288,7 +289,7 @@ mod tests {
 
     #[test]
     fn stale_head_evidence_is_rejected() {
-        let mut plan = TargetPlan::new(Target::Pr1122, HEAD_A).unwrap();
+        let mut plan = TargetPlan::new(Target::Pr1122Historical, HEAD_A).unwrap();
         assert_eq!(
             plan.record_gate(
                 "rust_wire_contract",
@@ -302,7 +303,7 @@ mod tests {
 
     #[test]
     fn passing_gate_requires_run_identity() {
-        let mut plan = TargetPlan::new(Target::Pr1122, HEAD_A).unwrap();
+        let mut plan = TargetPlan::new(Target::Pr1122Historical, HEAD_A).unwrap();
         assert_eq!(
             plan.record_gate("rust_wire_contract", EvidenceState::Passed, HEAD_A, None),
             Err(AgentError::MissingRunIdentity)
@@ -310,12 +311,10 @@ mod tests {
     }
 
     #[test]
-    fn governance_fails_closed_until_every_gate_passes() {
-        let mut plan = TargetPlan::new(Target::Pr1122, HEAD_A).unwrap();
+    fn historical_baseline_cannot_be_repaired_to_reach_governance() {
+        let mut plan = TargetPlan::new(Target::Pr1122Historical, HEAD_A).unwrap();
         plan.advance(Phase::Diagnose).unwrap();
         plan.advance(Phase::Plan).unwrap();
-        plan.advance(Phase::Repair).unwrap();
-        plan.advance(Phase::Verify).unwrap();
-        assert_eq!(plan.advance(Phase::Govern), Err(AgentError::GateNotPassed));
+        assert_eq!(plan.advance(Phase::Repair), Err(AgentError::HistoricalTargetMutation));
     }
 }
