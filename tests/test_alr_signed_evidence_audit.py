@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import sqlite3
 import sys
 
 import pytest
@@ -150,8 +151,6 @@ def test_preexisting_corrupt_event_chain_blocks_acceptance(tmp_path):
         "event_digest": "f" * 64,
     }
     # Deliberately insert through SQLite to simulate an untrusted/corrupt store.
-    import sqlite3
-
     with sqlite3.connect(store.database) as connection:
         connection.execute(
             "INSERT INTO session_heads(session_id, event_count, head_digest) VALUES (?, ?, ?)",
@@ -186,6 +185,7 @@ def test_event_store_append_failure_never_returns_success(tmp_path):
     store = FailingStore(tmp_path / "events.sqlite3")
     with pytest.raises(OSError, match="injected persistence failure"):
         _call(tmp_path, store, _fake_verifier(tmp_path, _valid_verdict()))
+
 
 def test_unavailable_verifier_is_durably_recorded(tmp_path):
     store = ResearchEventStore(tmp_path / "events.sqlite3")
