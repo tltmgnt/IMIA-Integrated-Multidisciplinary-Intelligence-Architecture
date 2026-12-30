@@ -60,9 +60,19 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build Lean bridge dependencies
         working-directory: formal/lean
+        shell: bash
         run: |
-          lake update
-          lake build IMIA
+          set -euo pipefail
+          build_log="$RUNNER_TEMP/r25-24-lean-build.log"
+          : > "$build_log"
+          if lake update >>"$build_log" 2>&1 && lake build IMIA >>"$build_log" 2>&1; then
+            echo "Lean bridge dependency build completed."
+          else
+            status=$?
+            echo "::error title=Lean bridge build failed::exit $status"
+            tail -n 160 "$build_log"
+            exit "$status"
+          fi
       - name: Parse the exact Rust/Python shared fixture bytes in Lean
         working-directory: formal/lean
         shell: bash
@@ -71,8 +81,8 @@ jobs:
           run_lean_fixture() {
             local fixture="$1"
             local label="$2"
-            local output
-            output="$(mktemp)"
+            local output="$RUNNER_TEMP/r25-24-fixture-${label// /-}.log"
+            echo "Running $label"
             if timeout 180s lake env lean --run IMIA/Complexity/DRATWireJsonDecoder.lean < "$fixture" >"$output" 2>&1; then
               cat "$output"
             else
@@ -80,10 +90,18 @@ jobs:
               echo "::error title=Lean fixture failed::$label (exit $status)"
               echo "--- Last 160 lines of bounded diagnostic output ---"
               tail -n 160 "$output"
-              rm -f "$output"
               exit "$status"
             fi
-            rm -f "$output"
           }
           run_lean_fixture ../../rust/imia-cnf/tests/fixtures/drat_records.v1.json "R25-23 baseline fixture"
           run_lean_fixture ../../rust/imia-cnf/tests/fixtures/drat_json_differential.v1.json "R25-24 differential corpus"
+      - name: Retain bounded Lean bridge diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r25-24-lean-bridge-diagnostics-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/r25-24-lean-build.log
+            ${{ runner.temp }}/r25-24-fixture-*.log
+          if-no-files-found: warn
+          retention-days: 30
