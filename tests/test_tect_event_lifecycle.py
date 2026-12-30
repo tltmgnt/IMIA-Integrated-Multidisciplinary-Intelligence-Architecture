@@ -902,3 +902,62 @@ def test_duplicate_authorization_intent_is_rejected_on_replay(tmp_path):
         assert "exactly one prior authorization intent" in str(exc)
     else:
         raise AssertionError("duplicate authorization intent was replayed")
+
+
+def test_fi014_intent_is_durable_before_consumption_and_crash_blocks_retry(tmp_path):
+    store = ResearchEventStore(tmp_path / "events.sqlite3")
+    registry, approvals = make_registry(), make_approvals()
+    review = make_review(store, registry)
+    start_reviewed_claim(store, registry, approvals)
+    rationale = "Exercise crash after one-time approval consumption."
+    approval_id = issue_transition_approval(
+        approvals, registry, "claim-1", "supported",
+        actor="review-requester", rationale=rationale,
+        evidence_ids=["ev-1"],
+        review_request_id=review["payload"]["review_request_id"],
+        store=store,
+    )
+
+    original_consume = approvals.consume
+
+    def consume_then_interrupt(*args, **kwargs):
+        original_consume(*args, **kwargs)
+        raise SystemExit("simulated process termination after durable consume")
+
+    approvals.consume = consume_then_interrupt
+    with pytest.raises(SystemExit, match="simulated process termination"):
+        record_durable_transition(
+            store, SESSION, registry, "claim-1", "supported",
+            actor="review-requester", rationale=rationale,
+            evidence_ids=["ev-1"],
+            review_request_id=review["payload"]["review_request_id"],
+            commit_sha=COMMIT, approval_registry=approvals,
+            approval_id=approval_id,
+        )
+
+    history = store.read_events(SESSION)
+    intents = [
+        event for event in history
+        if event["event_type"] == AUTHORIZATION_INTENT_EVENT
+        and event["payload"]["approval_id"] == approval_id
+    ]
+    transitions = [
+        event for event in history
+        if event["event_type"] == TRANSITION_EVENT
+        and event["payload"]["approval_id"] == approval_id
+    ]
+    assert len(intents) == 1
+    assert transitions == []
+    assert history.index(intents[0]) < len(history)
+    assert approvals.record_snapshot(approval_id)["status"] == "CONSUMED"
+
+    # The persisted intent is the crash-recovery marker. Recovery must not
+    # infer completion or retry the consumed approval.
+    with pytest.raises(PermissionError, match="ambiguous approval-consumption outcome"):
+        recover_pending_tect_transitions(
+            store, SESSION, registry, signing_key=KEY,
+            authorize_approver=lambda *_: True, clock=lambda: 101.0,
+        )
+    projection = replay_tect_controller(store, SESSION, registry, approvals)
+    assert projection.claim("claim-1")["status"] == "under_review"
+    assert store.verify(SESSION)["valid"] is True
