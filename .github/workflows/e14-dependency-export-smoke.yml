@@ -90,7 +90,7 @@ jobs:
             --artifact-dir "$RUNNER_TEMP/clean-room-assurance" \
             --receipt "$RUNNER_TEMP/clean-room-assurance/e14-agentic-assurance.json"
 
-      - name: Compare independently generated deterministic artifacts
+      - name: Compare clean-runner generated deterministic artifacts
         shell: bash
         run: |
           set -euo pipefail
