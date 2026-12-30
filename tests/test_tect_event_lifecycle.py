@@ -916,6 +916,12 @@ def test_fi014_intent_is_durable_before_consumption_and_crash_blocks_retry(tmp_p
     original_consume = approvals.consume
 
     def consume_then_interrupt(*args, **kwargs):
+        durable_intents = [
+            event for event in store.read_events(SESSION)
+            if event["event_type"] == AUTHORIZATION_INTENT_EVENT
+            and event["payload"].get("approval_id") == approval_id
+        ]
+        assert len(durable_intents) == 1
         original_consume(*args, **kwargs)
         raise SystemExit("simulated process termination after durable consume")
 
