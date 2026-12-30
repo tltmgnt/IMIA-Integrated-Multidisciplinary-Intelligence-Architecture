@@ -52,7 +52,7 @@ def model_payload(patch=None, **changes):
         "patch": patch or (
             "diff --git a/src/module.py b/src/module.py\n"
             "--- a/src/module.py\n+++ b/src/module.py\n"
-            "@@ -1 +1 @@\n-return 1\n+return 2\n"
+            "@@ -1,2 +1,2 @@\n def answer():\n-    return 1\n+    return 2\n"
         ),
     }
     result.update(changes)
