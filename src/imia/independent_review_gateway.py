@@ -672,6 +672,38 @@ class IndependentReviewGateway:
         chain = self.verify_event_chain()
         if not chain.get("valid"):
             raise ReviewGatewayError("IRRL append-only event chain failed integrity verification")
+        with self._connect() as db:
+            event_rows = db.execute(
+                "SELECT event_type, payload_json FROM irrl_events WHERE event_id IN (?, ?, ?)",
+                (f"report:{report.get('report_id')}", f"audit:{audit.get('audit_id')}",
+                 f"governance:{decision.get('decision_id')}"),
+            ).fetchall()
+        events = {
+            row["event_type"]: json.loads(row["payload_json"])
+            for row in event_rows
+        }
+        report_event = events.get("REPORT_SUBMITTED", {})
+        audit_event = events.get("INDEPENDENT_AUDIT_RECORDED", {})
+        governance_event = events.get("GOVERNANCE_DECISION_RECORDED", {})
+        if (
+            report_event.get("report_digest") != report_digest
+            or report_event.get("review_id") != review_id
+            or report_event.get("dossier_revision") != rows["dossier_revision"]
+        ):
+            raise ReviewGatewayError("report row is not bound to its append-only journal event")
+        if (
+            audit_event.get("review_id") != review_id
+            or audit_event.get("report_digest") != report_digest
+            or audit_event.get("auditor_id") != rows["auditor_id"]
+            or audit_event.get("outcome") != rows["audit_outcome"]
+        ):
+            raise ReviewGatewayError("audit row is not bound to its append-only journal event")
+        if (
+            governance_event.get("review_id") != review_id
+            or governance_event.get("decision") != rows["decision"]
+            or governance_event.get("governance_actor") != decision.get("governance_actor")
+        ):
+            raise ReviewGatewayError("governance row is not bound to its append-only journal event")
         accepted = (
             rows["audit_outcome"] == "COMPLETE"
             and rows["decision"] == "ACCEPTED_AS_REVIEW"
