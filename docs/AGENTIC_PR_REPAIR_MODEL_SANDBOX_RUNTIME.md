@@ -4,7 +4,7 @@
 
 ## Connected lifecycle
 
-1. The controller's assess_repair(RepairEvidence) verifies PR/workflow head identity and classifies the observed failure.
+1. AgenticRepairRuntime invokes the existing assess_repair(RepairEvidence) controller itself. It verifies PR/workflow head identity and classifies the observed failure; BLOCK or ESCALATE dispositions stop before any model call.
 2. ModelBackedRepairPlanner sends the bounded diagnosis, exact-head evidence, allowlisted paths, and bounded source context to a model transport.
 3. The model returns a JSON patch proposal. The planner rejects malformed output, duplicate paths, missing rationales, and paths outside the intersection of controller and host allowlists.
 4. BubblewrapSandboxExecutor requires a trusted host authorization verifier, a live PR-state/head verifier, an exact-base clean disposable Git worktree, a host-selected test argv, and an available bubblewrap executable.
