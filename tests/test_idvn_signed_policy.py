@@ -4,7 +4,11 @@ import base64
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from imia.idvn_signed_policy import resolve_idvn_verifier_keys
+from imia.idvn_signed_policy import (
+    assess_discovery_network_with_persisted_signed_policy,
+    resolve_idvn_verifier_keys,
+)
+from imia.idvn_signed_policy_state import accept_idvn_policy_successor
 from imia.w27_2_key_trust_policy import TRUST_POLICY_SCHEMA
 from imia.w27_3_signed_policy_history import create_signed_policy_snapshot
 
@@ -134,3 +138,30 @@ def test_rejects_key_outside_activation_and_expiry_window():
     )
     assert not result["valid"]
     assert any("expired" in error for error in result["errors"])
+
+
+
+def test_persisted_assessment_blocks_when_external_policy_pin_is_stale(tmp_path):
+    root = Ed25519PrivateKey.generate()
+    verifier = Ed25519PrivateKey.generate()
+    snapshot = _snapshot(root, _policy(verifier))
+    database = tmp_path / "policy.sqlite3"
+    accepted = accept_idvn_policy_successor(
+        database=database, snapshots=[snapshot],
+        trusted_root_public_key=root.public_key(),
+        verification_time="2026-12-30T00:00:00Z",
+        pinned_sequence=0, pinned_snapshot_sha256=None,
+    )
+    assert accepted["accepted"]
+    result = assess_discovery_network_with_persisted_signed_policy(
+        {}, [], required_lanes=[], gateway=None, dossier_digest="a" * 64,
+        signed_policy_snapshots=[snapshot],
+        trusted_root_public_key=root.public_key(),
+        verification_time="2026-12-30T00:00:00Z",
+        policy_state_database=str(database),
+        pinned_policy_sequence=0,
+        pinned_policy_snapshot_sha256=None,
+    )
+    assert result["status"] == "BLOCKED"
+    assert result["durable_anti_rollback_verified"] is False
+    assert result["claim_accepted"] is False
