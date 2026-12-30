@@ -946,6 +946,10 @@ def _record_durable_transition(
             "artifact_digests": [item["record_digest"] for item in resolved],
         }, timestamp, history)
         intent_record_id = intent_event["payload"]["record_id"]
+        # Persist authorization intent before touching the one-time approval.
+        # ApprovalRegistry and ResearchEventStore do not share a transaction;
+        # this durable boundary makes a crash after consumption detectable.
+        store.append_event(session_id, intent_event)
     if intents:
         raise PermissionError(
             "pending TECT authorization has an ambiguous approval-consumption outcome; "
@@ -990,7 +994,7 @@ def _record_durable_transition(
             "supersedes": intent_record_id,
             "commit_sha": commit_sha,
         }, timestamp, failed_history)
-        store.append_events(session_id, [intent_event, failed_event])
+        store.append_event(session_id, failed_event)
         raise PermissionError(
             "TECT approval could not be consumed: " + consumed.get("decision", "UNKNOWN")
         )
@@ -1043,7 +1047,7 @@ def _record_durable_transition(
         "supersedes": intent_record_id,
         "commit_sha": commit_sha,
     }, timestamp, transition_history)
-    store.append_events(session_id, [intent_event, event])
+    store.append_event(session_id, event)
     projection = _replay_history(
         store.read_events(session_id), registry, approval_registry,
     )
