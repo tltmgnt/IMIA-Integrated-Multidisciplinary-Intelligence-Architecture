@@ -169,9 +169,9 @@ def checkDifferentialCase (entry : Json) : Except String Unit := do
   let expectedJson ← entry.getObjVal? "expected"
   let expected ← expectedJson.getStr?
   let variablesJson ← entry.getObjVal? "variable_count"
-  let variables ← variablesJson.getNat?
+  let variableCount ← variablesJson.getNat?
   let accepted ←
-    match decodeJsonWireRecordsWithin variables input with
+    match decodeJsonWireRecordsWithin variableCount input with
     | .ok _ => pure true
     | .error _ => pure false
   let shouldAccept := expected == "accept"
