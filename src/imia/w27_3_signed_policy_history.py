@@ -182,13 +182,21 @@ def verify_signed_policy_history(
     previous_digest = None
     previous_policy = None
     previous_issued_at = None
-    now = _instant(verification_time, "verification_time")
+    try:
+        now = _instant(verification_time, "verification_time")
+    except SignedPolicyError as exc:
+        return {"valid": False, "errors": [str(exc)],
+                "verified_snapshots": 0, "anti_rollback_state_persisted": False}
     expected_sequence = minimum_sequence
     for index, snapshot in enumerate(snapshots):
         if not isinstance(snapshot, Mapping) or snapshot.get("sequence") != expected_sequence:
             errors.append(f"snapshot[{index}]: sequence must be exactly {expected_sequence}")
             break
-        issued_at = _instant(snapshot.get("issued_at"), f"snapshot[{index}].issued_at")
+        try:
+            issued_at = _instant(snapshot.get("issued_at"), f"snapshot[{index}].issued_at")
+        except SignedPolicyError as exc:
+            errors.append(f"snapshot[{index}]: {exc}")
+            break
         if issued_at > now:
             errors.append(f"snapshot[{index}]: issued_at is in the future")
             break
