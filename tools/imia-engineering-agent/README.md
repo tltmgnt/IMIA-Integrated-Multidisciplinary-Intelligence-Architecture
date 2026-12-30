@@ -100,10 +100,10 @@ This closes one narrow gap in artifact assurance: it verifies the bytes currentl
 The `imia-independent-review` library now exposes `campaign` contracts for a shared supervisor coordinating multiple PR workstreams:
 
 - Each workstream has an independent ID, PR number, state, and exact 40-character source SHA.
-- Historical baselines must be marked merged; active repair targets cannot be marked merged.
+- Historical baselines must be marked merged and carry the actual 40-character GitHub merge commit SHA; active repair targets cannot be marked merged or carry a merge commit identity.
 - Evidence is bound to exactly one workstream and its current pinned SHA.
 - Gates may reference only evidence belonging to the same workstream.
-- Required gates fail closed when evidence is missing, stale, pending, failed, or not established.
+- Required gates fail closed when evidence is missing, stale, pending, failed, or not established. A gate may set `required: false` to keep a separately scoped research obligation visible without blocking the finite engineering campaign; the non-PASS state is still retained.
 - A TECT-X `Accept` decision is rejected unless that workstream's required gates pass.
 
 The contracts are in `rust/independent_review/src/campaign.rs` and are exported as `imia_independent_review::campaign`. Unit tests cover cross-workstream evidence substitution, stale evidence, historical PR state, pending required evidence, independent workstream acceptance, and duplicate references.
@@ -114,7 +114,7 @@ The agent's `campaign-audit` command adapts the versioned campaign JSON manifest
 cargo run --manifest-path tools/imia-engineering-agent/Cargo.toml -- campaign-audit . tools/imia-engineering-agent/campaigns/omega-dual-pr-1122-978.json
 ```
 
-It returns `CAMPAIGN_BLOCKED` when a required gate is failed, pending, or not established, and rejects malformed or cross-workstream evidence references. The command has been committed but has not yet been demonstrated by an exact-head CI run.
+It returns `CAMPAIGN_BLOCKED` when a required gate or global gate is failed, pending, or not established, and rejects malformed or cross-workstream evidence references. The adapter now records actual merge commit identities for historical baselines and honors explicit optional research gates. **Limitations:** the CLI does not yet execute full JSON Schema validation, retrieve evidence artifacts, verify artifact digests, or authenticate evidence provenance; its current adapter derives typed evidence records from manifest gate fields. These are still Level A implementation gaps, not completed capabilities.
 
 Example invocation of the crate test suite:
 
