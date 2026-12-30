@@ -168,8 +168,6 @@ class DurableApprovalConsumptionGuard:
             if self._receipt_signing_key is not None:
                 raise sqlite3.DatabaseError("unauthenticated legacy approval receipt rejected")
         elif version == 1:
-            if self._receipt_signing_key is None:
-                raise sqlite3.DatabaseError("authenticated approval receipt requires its verification key")
             if key_id in self._revoked_receipt_key_ids:
                 raise RevokedReceiptKeyError(f"approval receipt key is revoked: {key_id}")
             verification_key = self._receipt_verification_keys.get(key_id)
@@ -202,6 +200,8 @@ class DurableApprovalConsumptionGuard:
         """Atomically claim an approval ID once across independent instances."""
         if not isinstance(approval_id, str) or not approval_id.strip():
             raise ValueError("approval_id is required")
+        if self._receipt_verification_keys and self._receipt_signing_key is None:
+            raise PermissionError("verification-only keyring cannot consume approvals")
         if (not isinstance(request_digest, str) or len(request_digest) != 64
                 or any(ch not in "0123456789abcdef" for ch in request_digest)):
             raise ValueError("request_digest must be a lowercase SHA-256 digest")
