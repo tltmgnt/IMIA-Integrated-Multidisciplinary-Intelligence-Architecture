@@ -115,3 +115,23 @@ The tests cover specification validation, recommendation-only planning,
 synthetic simulation labeling, missing and mismatched authorization,
 high-risk blocking, and record tampering. They are software tests, not evidence
 of physical laboratory safety or scientific discovery.
+
+
+## Laboratory integration increment
+
+The first governed integration primitives are documented in
+[ALR Laboratory Integration](ALR_LABORATORY_INTEGRATION.md) and implemented in
+`imia.alr_laboratory`. They add a versioned digital-twin state model with
+explicit transitions and uncertainty propagation, simulation-only instrument
+adapter registry, conflict-aware in-memory experiment reservations,
+fail-closed software interlock assessment, signed authorization receipt
+verification through an injected trusted-key verifier, and measurement
+provenance records bound to raw-payload digests and metrology identifiers.
+
+This does not contradict the hardware boundary above: no physical driver is
+bundled, and the registry explicitly refuses physical dispatch. Scheduler
+reservations and consumed authorization IDs are process-local; they are not
+durable production services. Software interlocks do not operate hardware safety
+circuits. Provenance digests do not authenticate instruments, calibration
+authorities, or raw-data origin. The new layer is a software integration
+increment, not a certified autonomous laboratory.
