@@ -10,7 +10,7 @@ The standalone controller is a Rust executable with explicit authority boundarie
 - **Append-only task journal:** records task creation, evidence, and governance transitions in JSONL with sequence numbers and a SHA-256 predecessor chain. Each append uses a create-new lock and fsync.
 - **Evidence ledger:** stores evidence ID, type, result, reference, timestamp, and exact 40-character commit SHA in the task journal.
 - **TECT-X gate:** enforces an explicit transition graph and requires evidence bound to the current HEAD for promotion.
-- **Reasoning adapter:** passes the task and current repository audit to an explicitly configured external agent CLI. No model vendor or credentials are bundled.
+- **Reasoning adapter:** passes the task and current repository audit to an explicitly configured external agent CLI. No model vendor or credentials are bundled. The read-only PR repair evidence collector now supplies exact-head GitHub check, workflow, job, and step provenance for diagnosis.
 - **Command policy gate:** rejects arbitrary command shapes and permits only reviewed verification commands.
 - **Human governance:** retains approval over code publication and consequential GitHub actions.
 
@@ -73,7 +73,7 @@ These are minimum metadata gates. The controller does not independently inspect 
 
 1. Direct integration adapters for the authoritative ResearchEventStore and CampaignEvidenceRegistry.
 2. Schema-validated event-occurrence ingestion with event identity distinct from occurrence identity.
-3. Read-only GitHub PR/check-run adapter with exact run/job provenance.
+3. ~~Read-only GitHub PR/check-run adapter with exact run/job provenance.~~ Implemented as `scripts/collect_pr_repair_evidence.py` plus the manually dispatched `PR Repair Evidence Agent` workflow; it is evidence intake only, not patch generation.
 4. Reproducible sandbox execution with per-command time and resource limits.
 5. Rust patch worker with path allowlist and mandatory human authorization before writes.
 6. Lean theorem/axiom inventory and independent certificate-checker integration.
