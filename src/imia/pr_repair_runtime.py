@@ -20,7 +20,7 @@ from typing import Callable, Protocol
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from imia.pr_repair_agent import RepairAssessment, RepairEvidence
+from imia.pr_repair_agent import RepairAssessment, RepairEvidence, assess_repair
 from imia.pr_repair_orchestrator import (
     HostAuthorization, PatchFile, PatchProposal,
     validate_proposal,
@@ -99,6 +99,8 @@ class ModelBackedRepairPlanner:
             raise RepairRuntimeError("controller and host authorization have no common allowed paths")
         if len(source_context) > 100_000:
             raise RepairRuntimeError("source context exceeds the host model-context limit")
+        if len(evidence.log_excerpt) > 20_000:
+            raise RepairRuntimeError("failure log excerpt exceeds the host model-context limit")
         payload = {
             "task": "Propose the smallest repair for the diagnosed failure. Return JSON only.",
             "evidence": asdict(evidence),
@@ -321,14 +323,18 @@ class AgenticRepairRuntime:
     def __init__(self, planner: ModelBackedRepairPlanner, executor: BubblewrapSandboxExecutor):
         self._planner, self._executor = planner, executor
 
-    def repair(self, *, evidence: RepairEvidence, assessment: RepairAssessment,
-               authorization: HostAuthorization, source_context: str, workspace: str | Path,
-               test_argv: tuple[str, ...], worker_id: str,
-               now: str | None = None) -> tuple[ModelRepairPlan, SandboxExecutionResult]:
+    def repair(self, *, evidence: RepairEvidence, authorization: HostAuthorization,
+               source_context: str, workspace: str | Path, test_argv: tuple[str, ...],
+               worker_id: str, now: str | None = None) -> tuple[ModelRepairPlan, SandboxExecutionResult]:
         if evidence.pr_head_sha != evidence.observed_head_sha:
             raise RepairRuntimeError("PR head changed after diagnosis; re-observe before planning")
         if evidence.workflow_head_sha != evidence.pr_head_sha:
             raise RepairRuntimeError("failure evidence is stale for the PR head")
+        assessment = assess_repair(evidence)
+        if assessment.decision != "PATCH_PLAN":
+            raise RepairRuntimeError(
+                f"controller disposition {assessment.decision}; model planning is not authorized"
+            )
         plan = self._planner.plan(evidence, assessment, authorization, source_context=source_context)
         result = self._executor.execute(
             workspace=workspace, plan=plan, authorization=authorization,
