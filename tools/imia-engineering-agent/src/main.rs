@@ -1,5 +1,6 @@
 mod artifact;
 mod assurance;
+mod campaign;
 
 use std::env;
 use std::io::Write;
@@ -140,6 +141,13 @@ fn main() {
         "audit" => audit(&root).map(|s| print!("{s}")),
         "verify" => verify(&root).map(|s| print!("{s}")),
         "catalog-audit" => assurance::catalog_audit(&root).map(|s| print!("{s}")),
+        "campaign-audit" => {
+            if rest.len() != 1 {
+                Err("campaign-audit requires one repository-relative campaign JSON path".into())
+            } else {
+                campaign::audit(&root, &rest[0]).map(|s| print!("{s}"))
+            }
+        }
         "verify-artifact" => {
             if rest.len() != 2 {
                 Err("verify-artifact requires relative-path and expected-sha256".into())
