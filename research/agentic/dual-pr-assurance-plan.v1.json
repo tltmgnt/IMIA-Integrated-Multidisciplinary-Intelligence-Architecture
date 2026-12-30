@@ -1,6 +1,6 @@
 {
   "schema": "imia.agentic_dual_pr_plan.v1",
-  "status": "PROCESS_CONTRACT_ONLY_RUNTIME_NOT_IMPLEMENTED",
+  "status": "A1_IMPLEMENTED_TESTS_AUTHORED_EXACT_HEAD_CI_PENDING",
   "repository": "tltmgnt/IMIA-Integrated-Multidisciplinary-Intelligence-Architecture",
   "controller": {
     "name": "IMIA Ω Agentic Dual-PR Repair and Verification Controller",
@@ -73,7 +73,7 @@
     {
       "id": "A1",
       "name": "typed task/evidence/state contracts",
-      "status": "pending"
+      "status": "implemented_unverified"
     },
     {
       "id": "A2",
