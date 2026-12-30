@@ -3,7 +3,7 @@ name: PR Repair Model Sandbox Runtime
 on:
   pull_request:
     branches:
-      - feat/agentic-pr-repair-controller-1189
+      - feat/repair-agent-execution-governance
     paths:
       - "src/imia/pr_repair_agent.py"
       - "src/imia/pr_repair_orchestrator.py"
