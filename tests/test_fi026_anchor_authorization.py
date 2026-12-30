@@ -78,6 +78,33 @@ def test_read_only_principal_cannot_advance(tmp_path):
     assert raw.read_head(root_fingerprint=ROOT)["sequence"] == 0
 
 
+def test_advance_only_principal_can_advance_without_read_scope(tmp_path):
+    raw = SQLiteHostMonotonicAnchor(tmp_path / "anchor.sqlite3")
+    capability = registry(frozenset({"advance"})).authorize(
+        principal="worker-1", bearer_token=TOKEN,
+        root_fingerprint=ROOT, anchor=raw,
+    )
+    assert capability.compare_and_swap(
+        root_fingerprint=ROOT,
+        expected_sequence=0,
+        expected_snapshot_sha256=None,
+        new_sequence=1,
+        new_snapshot_sha256=DIGEST,
+    )
+    with pytest.raises(ApprovalPolicyAnchorError, match="not authorized"):
+        capability.read_head(root_fingerprint=ROOT)
+
+
+def test_capability_does_not_retain_plaintext_bearer_token(tmp_path):
+    raw = SQLiteHostMonotonicAnchor(tmp_path / "anchor.sqlite3")
+    capability = registry().authorize(
+        principal="worker-1", bearer_token=TOKEN,
+        root_fingerprint=ROOT, anchor=raw,
+    )
+    assert not hasattr(capability, "_bearer_token")
+    assert capability._token_sha256 == hashlib.sha256(TOKEN.encode()).hexdigest()
+
+
 def test_capability_cannot_cross_root_boundary(tmp_path):
     raw = SQLiteHostMonotonicAnchor(tmp_path / "anchor.sqlite3")
     capability = registry().authorize(
