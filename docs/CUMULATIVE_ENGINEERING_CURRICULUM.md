@@ -967,3 +967,13 @@ Run exact-head CI, inspect job logs, fix all observed failures, add per-event ex
 - **Root cause:** the executable declaration was nested inside namespace `IMIA.Complexity.DRAT`, while `lean --run` resolves a root-level `main` entry point.
 - **Correction:** commit `817eb6a7f9bb0726270fb4d63009b9f01e6c7364` closes the namespace before declaring global `main` and uses fully qualified decoder/test references. No parser acceptance rule or formal decoder semantics changed.
 - **Disposition:** harness integration defect corrected in source; exact-head rerun is still required. The old run remains FAILED and is not overwritten or promoted. Independent reproduction remains NOT PERFORMED.
+
+
+## GTP-02 — Human-reviewed theorem-to-Lean binding (IMPLEMENTED; VERIFICATION PENDING)
+
+- Added `src/imia/gtp_lean_binding.py` to bind GTP-01 theorem-contract digest, exact proposition, assumptions, dependencies, source digest, and import list to the existing reviewed Lean runner.
+- Required REVIEWED/FORMALIZED theorem metadata and explicit human statement/source attestation; exact source/import and assumption/dependency tampering are rejected before compiler invocation.
+- Reused `imia.lean_sublemma_runner`; no second runner or proof registry was introduced.
+- Added regression tests for positive binding, pre-review rejection, import mismatch, missing attestation, tampering, runner delegation, and fail-closed behavior.
+- Lean acceptance remains distinct from semantic statement fidelity and mathematical claim acceptance. Claim promotion and ProofRegistry mutation remain false.
+- **Verification:** tests authored; exact-head test/Ruff execution not yet observed. Independent reproduction NOT PERFORMED. No theorem proof or general theorem-proving capability is claimed.
