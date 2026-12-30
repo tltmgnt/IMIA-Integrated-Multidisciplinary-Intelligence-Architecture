@@ -30,6 +30,7 @@ on:
       - "docs/ALR_EVENTUALITY_MASTER_MATRIX.md"
       - "pyproject.toml"
       - ".github/workflows/alr-tests.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
