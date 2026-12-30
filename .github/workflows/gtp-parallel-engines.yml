@@ -9,6 +9,8 @@ on:
       - "docs/GTP_PARALLEL_ENGINE_EVENTUALITY_MATRIX.md"
       - "docs/GTP_PARALLEL_ENGINE_EVENTUALITY_CATALOG.json"
       - "schemas/gtp_parallel_eventuality_catalog.schema.json"
+      - "docs/CUMULATIVE_ENGINEERING_CURRICULUM.md"
+      - "research/p-vs-np/RESEARCH_CONTINUITY_REGISTER.md"
       - ".github/workflows/gtp-parallel-engines.yml"
   push:
     branches: [feat/gtp-03-07-parallel-engine-slice]
@@ -19,6 +21,8 @@ on:
       - "docs/GTP_PARALLEL_ENGINE_EVENTUALITY_MATRIX.md"
       - "docs/GTP_PARALLEL_ENGINE_EVENTUALITY_CATALOG.json"
       - "schemas/gtp_parallel_eventuality_catalog.schema.json"
+      - "docs/CUMULATIVE_ENGINEERING_CURRICULUM.md"
+      - "research/p-vs-np/RESEARCH_CONTINUITY_REGISTER.md"
       - ".github/workflows/gtp-parallel-engines.yml"
   workflow_dispatch:
 permissions:
