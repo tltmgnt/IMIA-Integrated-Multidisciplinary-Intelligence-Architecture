@@ -349,7 +349,7 @@ mod parser_tests {
     fn rejects_malformed_and_trailing_json() {
         for bytes in [
             br#"{"status":"PASS""#.as_slice(),
-            br#"{"status":"\\x"}"#.as_slice(),
+            br#"{"status":"\x"}"#.as_slice(),
             br#"{"status":"PASS"} trailing"#.as_slice(),
         ] {
             assert!(
