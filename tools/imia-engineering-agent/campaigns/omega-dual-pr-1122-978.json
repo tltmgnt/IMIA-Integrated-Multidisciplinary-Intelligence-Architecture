@@ -99,7 +99,7 @@
     {
       "gate_id": "evidence_isolation",
       "rule": "Every result is scoped to one workstream, exact commit, command, environment, and artifact. Evidence cannot satisfy another workstream.",
-      "status": "PASS"
+      "status": "PENDING"
     },
     {
       "gate_id": "lean_root_cause",
