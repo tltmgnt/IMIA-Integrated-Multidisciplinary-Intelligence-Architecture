@@ -169,21 +169,36 @@ class DurableExperimentScheduler:
             raise ValueError("schedule time must be timezone-aware")
         start = _utc(request.starts_at, "starts_at")
         end = _utc(request.ends_at, "ends_at")
-        if start <= now.astimezone(timezone.utc):
-            raise ValueError("new reservation must start in the future")
         request_payload = self._request_payload(request)
         request_digest = self._request_digest(request_payload)
 
+        # Idempotency applies to a previously committed request regardless of
+        # how much wall-clock time has elapsed since its scheduled start. Check
+        # the durable journal before enforcing the future-start rule for a new
+        # reservation; otherwise a delayed network retry is incorrectly rejected.
+        events, reservations, idempotency = self._replay()
+        if idempotency_key in idempotency:
+            existing_id = idempotency[idempotency_key]
+            existing = reservations[existing_id]
+            if existing.get("request_digest") != request_digest:
+                raise SchedulerConflictError(
+                    "idempotency key was already used for a different request"
+                )
+            return dict(existing)
+        if start <= now.astimezone(timezone.utc):
+            raise ValueError("new reservation must start in the future")
+
         for attempt in range(self.max_append_retries):
-            events, reservations, idempotency = self._replay()
-            if idempotency_key in idempotency:
-                existing_id = idempotency[idempotency_key]
-                existing = reservations[existing_id]
-                if existing.get("request_digest") != request_digest:
-                    raise SchedulerConflictError(
-                        "idempotency key was already used for a different request"
-                    )
-                return dict(existing)
+            if attempt:
+                events, reservations, idempotency = self._replay()
+                if idempotency_key in idempotency:
+                    existing_id = idempotency[idempotency_key]
+                    existing = reservations[existing_id]
+                    if existing.get("request_digest") != request_digest:
+                        raise SchedulerConflictError(
+                            "idempotency key was already used for a different request"
+                        )
+                    return dict(existing)
             if request.experiment_id in reservations:
                 raise SchedulerConflictError("experiment already has a durable reservation")
             for existing in reservations.values():
