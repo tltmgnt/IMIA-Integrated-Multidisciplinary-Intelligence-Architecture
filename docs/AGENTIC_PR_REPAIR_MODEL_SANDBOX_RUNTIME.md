@@ -35,3 +35,6 @@ This increment does not write Git commits, push branches, create PRs, merge, or 
 python -m pytest tests/test_pr_repair_runtime.py -q
 python -m pytest tests/test_pr_repair_agent.py tests/test_pr_repair_orchestrator.py -q
 ```
+
+
+The stacked PR is gated by `.github/workflows/pr-repair-runtime.yml`, which runs Ruff and the focused controller, governance, and runtime test suites on the exact pull-request head.
