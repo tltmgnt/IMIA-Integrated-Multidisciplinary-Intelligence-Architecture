@@ -95,7 +95,7 @@ The controller:
 - writes a BLOCK dossier even when controller initialization fails;
 - returns REVALIDATE, not ACCEPT, when local gates pass, because this runner does not perform independent clean-room reproduction or human approval.
 
-The workflow uploads the dossier and gate logs as a commit-associated artifact. A passing local controller run is necessary evidence, not sufficient acceptance. The exact-head GitHub workflow result, an independently executed reproduction, and human review remain separate gates. The controller does not modify source, repair failures, infer event handlers, or make mathematical-validity claims.
+The workflow uploads the dossier and gate logs as a commit-associated artifact, then runs a second clean-runner job that regenerates and byte-compares the inventory, scope report and Lean export logs. This is independent-environment repeatability using the same implementation, not independent implementation reproduction. A passing local controller run is necessary evidence, not sufficient acceptance. The exact-head GitHub workflow result, an independently executed reproduction, and human review remain separate gates. The controller does not modify source, repair failures, infer event handlers, or make mathematical-validity claims.
 
 # Execution process
 
