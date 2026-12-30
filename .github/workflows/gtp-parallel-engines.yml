@@ -30,8 +30,16 @@ permissions:
 jobs:
   gtp-parallel-engines:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Record exact workflow source context
+        run: |
+          echo "GITHUB_SHA=$GITHUB_SHA"
+          echo "GITHUB_REF=$GITHUB_REF"
+          echo "GITHUB_HEAD_REF=$GITHUB_HEAD_REF"
+          echo "GITHUB_BASE_REF=$GITHUB_BASE_REF"
+          git rev-parse HEAD
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
