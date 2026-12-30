@@ -5,7 +5,7 @@ verify scientific truth, or promote claims beyond PROPOSED.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 import json
 from typing import Protocol
 
@@ -71,9 +71,18 @@ class AgentNetworkResult:
     completed: bool
     governance_state: str
     error: str | None = None
+    controller: Controller = field(repr=False, compare=False, default_factory=Controller)
 
     def to_json(self) -> str:
-        return json.dumps(asdict(self), sort_keys=True)
+        return json.dumps({
+            "run_id": self.run_id,
+            "proposals": [asdict(item) for item in self.proposals],
+            "claim_ids": list(self.claim_ids),
+            "completed": self.completed,
+            "governance_state": self.governance_state,
+            "error": self.error,
+            "tect_events": [asdict(event) for event in self.controller.history()],
+        }, sort_keys=True)
 
 
 def _validate_request(question: str, run_id: str, evidence_ids: tuple[str, ...]) -> None:
@@ -141,9 +150,9 @@ def run_agent_network(
         except Exception as exc:
             return AgentNetworkResult(
                 run_id, tuple(proposals), tuple(claim_ids), False,
-                "PROPOSED_ONLY", f"{specialist.role}: {type(exc).__name__}",
+                "PROPOSED_ONLY", f"{specialist.role}: {type(exc).__name__}", tect,
             )
 
     return AgentNetworkResult(
-        run_id, tuple(proposals), tuple(claim_ids), True, "PROPOSED_ONLY",
+        run_id, tuple(proposals), tuple(claim_ids), True, "PROPOSED_ONLY", None, tect,
     )
